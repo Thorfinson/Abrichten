@@ -85,7 +85,7 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
 | Entry point without a display; store actions by name | yes: a module and a command line, a JSON list of actions with their arguments | `tests/unit/project-file-edit.test.mjs` |
 | Same validation and same write path as the UI save | the store's actions, the window's own checks before them, the load check on the result; written by `writeProjectFile`, which the window's `file:save` uses too (it builds on `safeWriteFile`) | same, and the guard on both sources |
 | Headless edit equals the UI's save | byte-identical for the same edit at the same time; in the real app equal but for `updatedAt` | same; `tests/integration/app.spec.ts` |
-| Same message as the UI for a rule violation, file unchanged | the app's own i18n texts (parameter names, a short word in use, the design lock, the load report's words) | same |
+| Same message as the UI for a rule violation, file unchanged | the app's own i18n texts (parameter names, a short word in use, the design lock, the load report's words); what the store refuses itself (the design lock, a part beyond the bounds a file may hold) in the sentence the window shows, from the one function both use (`store/designLock.ts` `lockedNoticeText`) | same |
 | A failed run leaves the target byte-identical | yes: every check comes before the write; the write itself is atomic and guarded | same; `tests/unit/save-file.test.mjs` |
 | Dry run | `--dry-run`: the same report and exit code, nothing written | same |
 

@@ -41,9 +41,7 @@ import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
 import { useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { StaticLegend } from './components/overlays/StaticLegend'
-import { setDesignLockedNotice } from './store/designLock'
-import { designKey } from './hooks/useDesignLocked'
-import { keyCombo } from './utils/shortcutKeys'
+import { lockedNoticeText, setDesignLockedNotice } from './store/designLock'
 import i18n from './i18n'
 
 export default function App() {
@@ -58,9 +56,10 @@ export default function App() {
   // Restore project from IndexedDB on startup (an unreadable save is kept as a backup)
   useEffect(() => { restoreAutoSave() }, [])
 
-  // A change the assembly workspace refuses says where it belongs (store/designLock.ts)
+  // A change the store refuses says why: where it belongs, or that the file could not hold it
+  // (store/designLock.ts; a script reports the same sentence)
   useEffect(() => setDesignLockedNotice((kind) => useUIStore.getState().setExportStatus(
-    i18n.t(`designLock.${kind}`, { key: designKey(), undo: keyCombo('Z', ['cmd']), redo: keyCombo('Z', ['cmd', 'shift']) })
+    lockedNoticeText((key, values) => i18n.t(key, values), kind)
   )), [])
 
   // Every project load — sample, open file, restore, new — frames the model.
