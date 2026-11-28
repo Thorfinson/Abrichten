@@ -211,6 +211,20 @@ test('payload: Board.loadKg overrides the global payload, utilisation is linear 
   near(run(cabinet(0, { loadKg: 0 }), 20).results.get('shelf0').uMax, self, 1e-9)
 })
 
+test('the payload per shelf goes on parts that hold things, by part role; a rail, a plinth, a hob get none', async () => {
+  const { takesPayload } = await import('../../src/renderer/src/services/static-sim.ts')
+  for (const role of [undefined, 'carcass', 'worktop', 'drawer']) {
+    assert.equal(run(cabinet(0, role ? { role } : {}), 20).results.get('shelf0').payloadKg, 20, String(role))
+  }
+  for (const role of ['substructure', 'plinth', 'back', 'visible', 'appliance']) {
+    assert.equal(run(cabinet(0, { role }), 20).results.get('shelf0').payloadKg, 0, role)
+    // its own Payload field still counts
+    assert.equal(run(cabinet(0, { role, loadKg: 7 }), 20).results.get('shelf0').payloadKg, 7, `${role} with its own payload`)
+  }
+  // a hob placeholder (thick steel lying on the worktop) carries no shelf load, whatever its role
+  assert.equal(takesPayload(board('hob', 580, 50, 510, [0, 0, 0], { materialId: 'stahl' }), getMaterialById('stahl')), false)
+})
+
 test('appliance placeholders (thick steel / glass bodies) are not rated and weigh like appliances', () => {
   const oven = board('oven', 600, 850, 600, [0, 0, 0], { materialId: 'stahl' })
   const shelfOnOven = board('onOven', 600, 19, 600, [0, 850, 0])

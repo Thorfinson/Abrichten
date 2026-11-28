@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { isLoadKg, MAX_LOAD_KG } from '../../utils/validateProject'
 import { getMaterialById } from '../../data/materials'
-import { boardWeightKg } from '../../services/static-sim'
+import { boardWeightKg, takesPayload } from '../../services/static-sim'
 import type { Board, PlacedLoad } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
@@ -89,6 +89,10 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
   const { t } = useTranslation()
   const id = useId()
   const globalKg = useUIStore((s) => s.staticLoadKg)
+  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  // empty: the payload per shelf, unless the part role holds nothing (a rail, a plinth …: then none)
+  const takes = takesPayload(board, getMaterialById(board.materialId, customMaterials))
+  const hint = takes ? t('sim.boardLoadHint', { kg: globalKg }) : t('sim.boardLoadHintNone', { role: board.role ? t(`role.${board.role}`) : '' })
   // a load is part of the design: no field in the assembly workspace (store/designLock.ts)
   const locked = useDesignLocked()
   const update = (patch: Partial<Board>): void => useProjectStore.getState().updateBoard(assemblyId, board.id, patch)
@@ -100,7 +104,7 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
   if (locked) return null
   return (
     <div>
-      <div className="flex items-center gap-2" title={t('sim.boardLoadHint', { kg: globalKg })}>
+      <div className="flex items-center gap-2" title={hint}>
         <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
           {t('sim.boardLoad')}
         </label>
@@ -108,7 +112,7 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
           id={id}
           value={board.loadKg}
           optional
-          placeholder={String(globalKg)}
+          placeholder={takes ? String(globalKg) : '0'}
           testId="board-load-field"
           onCommit={(kg) => update({ loadKg: kg })}
         />

@@ -1,4 +1,4 @@
-import type { Board, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
+import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
 import { bridgingHardware, carriesHardware, hasShelfPins } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
@@ -105,7 +105,7 @@ const BODY_MIN_THICKNESS_MM = 30
 /** Typical appliance mass per bounding volume (oven ≈ 60 kg in 0.3 m³). */
 const BODY_DENSITY = 200
 
-const isBody = (b: Board, material: Material | undefined): boolean =>
+const isBody = (b: Pick<Board, 'width' | 'height' | 'depth'>, material: Material | undefined): boolean =>
   (material?.category === 'metal' || material?.category === 'glass') && Math.min(b.width, b.height, b.depth) > BODY_MIN_THICKNESS_MM
 const ownWeight = (b: Board): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
 /** Its own weight is known: entered, or from a material with a density (an appliance placeholder has one) */
@@ -129,6 +129,21 @@ export function boardVolumeM3(b: Board): number {
  */
 export function boardWeightKg(b: Board, material: Material | undefined): number {
   return ownWeight(b) ?? boardVolumeM3(b) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+}
+
+/**
+ * Part roles that hold nothing of their own (Board.role): a rail, batten or frame, a plinth, a back, a front or
+ * filler, an appliance placeholder. They get no payload per shelf; their own Payload field (Board.loadKg) still
+ * applies. Parts without a role get it as before, as do shelves, bottoms, tops (carcass), drawer bottoms and worktops.
+ */
+const NO_PAYLOAD_ROLES: readonly BoardRole[] = ['substructure', 'plinth', 'back', 'visible', 'appliance']
+
+/**
+ * Whether the global payload per shelf goes on this part when it lies with a free top (and has no Payload of its
+ * own): by its part role, never by its name; never on an appliance placeholder (a hob carries no shelf load).
+ */
+export function takesPayload(b: Pick<Board, 'role' | 'width' | 'height' | 'depth'>, material: Material | undefined): boolean {
+  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && !isBody(b, material)
 }
 
 /** Turned by other than multiples of 90°: the simulation takes its world-aligned bounding box (utils/projection worldAligned). */
@@ -882,7 +897,7 @@ function ownLoads(m: Member, payloadKg: number): OwnLoads {
   // the weight shown in the properties card (cutouts taken off, a round hole as a circle), its own weight if set
   const selfN = boardWeightKg(raw, m.material) * GRAVITY
   const coveredTop = m.covers.reduce((s, r) => s + rectArea(r), 0) >= COVERED_TOP * rectArea(footprint(m.box))
-  const own = typeof raw.loadKg === 'number' && raw.loadKg >= 0 ? raw.loadKg : m.lying && !coveredTop ? payloadKg : 0
+  const own = typeof raw.loadKg === 'number' && raw.loadKg >= 0 ? raw.loadKg : m.lying && !coveredTop && takesPayload(raw, m.material) ? payloadKg : 0
   const placed = map ? (raw.loads ?? []).flatMap((l: PlacedLoad) => {
     const r = clip(faceRect(map, l.x, l.z, l.w, l.d), m.box)
     return r && l.kg > 0 ? [{ rect: r, F: l.kg * GRAVITY }] : []
