@@ -173,7 +173,7 @@ interface Support extends ContactSupport {
 }
 
 /** What explains a gap between two boards, so a support or joint counts across it. */
-type GapReason = { because: 'glued' } | { because: 'hardware'; hardwareId: string }
+type GapReason = { because: 'glued' } | { because: 'bed' } | { because: 'hardware'; hardwareId: string }
 
 /** Air no support or joint counts across, kept per member (BoardStatic.air) */
 interface Air {
@@ -236,7 +236,7 @@ export interface SupportGap {
   /** Width of the gap (mm) */
   mm: number
   /** What explains it */
-  because: 'glued' | 'hardware'
+  because: 'glued' | 'bed' | 'hardware'
   /** The hardware that bridges it (because: 'hardware') */
   hardwareId?: string
   /** Where (world mm), for the 3D label */
@@ -306,6 +306,7 @@ export interface StaticContact {
     | { code: 'elsewhere'; board: string }
     | { code: 'joinHelps' | 'stillFails' | 'noScrew'; board: string; without: StaticStatus; with: StaticStatus }
     | { code: 'moves'; board: string; by: MovesBy }
+    | { code: 'loose' | 'bed'; board: string }
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
     | { code: 'notChecked'; board: string }
@@ -322,9 +323,11 @@ export interface StaticContact {
  *  butt       a butt or mitre joint without fasteners: it only presses across its seam
  *  screwless  a screw or pocket-screw joint with no screw entered: which screw, and whether there is one, is not known
  *  dado       a dado or rabbet joint where the board does not reach into the other: no groove holds it
- * A pair with several joints is one contact; the first kind in this order that applies names it.
+ *  bed        laid on an elastic or removable bed (cork, silicone): it presses, it does not hold an end
+ *  loose      laid in loose on purpose (a shelf, a pane): it presses, it does not hold an end
+ * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, butt names it.
  */
-export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado'
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'bed' | 'loose'
 
 /**
  * Support not proven: this board's end face touches another board, but
@@ -414,8 +417,9 @@ export interface BoardStatic {
  *  kreis, wahl, folge  see BoardStatic.unsure
  *  schief  turned by other than 90°: computed as its world-aligned bounding box
  *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
+ *  bett     rests on withId on an elastic or removable bed (JointType bed): computed as on rigid supports
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
@@ -1297,6 +1301,8 @@ const CARRIED_RANK = 1
 /** Less than this share of the utilisation left with a connection: the contact is on the board's load path */
 const HELPS_RATIO = 0.9
 const SCREW_JOINTS: (JointType | undefined)[] = ['screw', 'pocket_screw']
+/** What carries a part that is to stay removable: it rests on it, nothing holds it down */
+const CARRIES_REMOVABLE: readonly SupportRemedy[] = ['pins', 'cleat', 'dado']
 const CONTACT_ORDER = Object.keys(noContacts()) as ContactClass[]
 
 /** What carries a part that moves: check its runner, hinge or shelf pins, or enter a fitting where the model has none */
@@ -1348,6 +1354,13 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   const isBox = (m: MovesBy | null | undefined): boolean => m === 'slides' || m === 'drawer'
   // a fixed pair (neither moves, or a drawer box and its own front) or what it means already
   const fixedOrClass = (p: Pair): Pick<StaticContact, 'a' | 'class' | 'why' | 'remedies'> | null => {
+    // laid in loose or on a bed on purpose (JointType loose, bed): what carries it is a support that leaves it
+    // removable (shelf pins, a cleat, a groove), never a screw, bracket or dowel
+    if (p.kind === 'loose' || p.kind === 'bed') {
+      const a = [...p.sides.keys()].sort()[0] ?? p.ids[0]
+      const fit = (p.sides.get(a)?.remedies ?? []).filter((r) => r.fits && CARRIES_REMOVABLE.includes(r.remedy))
+      return { a, class: 'movable', why: { code: p.kind, board: a }, remedies: fit.length ? fit : [{ remedy: 'below', fits: false, inUse: false }] }
+    }
     const [x, y] = p.ids, mx = moving.get(x), my = moving.get(y)
     if (mx && my) {
       // a loose shelf is never one part with another; a drawer box and a front are when they are stored together
@@ -1440,13 +1453,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
-  const explain = gapExplainer(options)
   const all = options.joints ?? []
   const pairs = pairJoints(all, members)
+  const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
   applyJoints(members, pairs, explain)
   reportLooseJoints(members, pairs)
   canonicalLists(members)
+  // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
+  const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
+    .sort().map((by) => ({ id: m.raw.id, by })))
   const processed = new Array<boolean>(members.length).fill(false)
   const results = new Map<string, BoardStatic>()
   let solved = 0
@@ -1548,6 +1564,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       queue.push(...(below.get(id) ?? []))
     }
   }
+  for (const { id, by } of onBed) doubt(id, { reason: 'bett', withId: by, kg: 0 })
   // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
   for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
   for (const [id, list] of unsure) {
@@ -1588,15 +1605,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
  * a glued joint between them up to the glue bed, or hardware on either board whose
  * bridgesMm range holds the width (data/hardware bridgingHardware). Nothing else does.
  */
-function gapExplainer(options: SimulationOptions): Explain {
-  const glued = new Set((options.joints ?? []).filter((j) => j.type === 'glued').map((j) => idPair(j.boardA, j.boardB)))
+function gapExplainer(options: SimulationOptions, pairs: Map<string, PairJoints>): Explain {
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
   const byHardware = (m: Member, gap: number): GapReason | null => {
     const hardwareId = bridgingHardware(m.raw, gap, ranges)
     return hardwareId ? { because: 'hardware', hardwareId } : null
   }
   const explain = ((a: Member, b: Member, gap: number): GapReason | null => {
-    if (gap <= GLUE_BED_MM + GAP_EPS_MM && glued.has(idPair(a.raw.id, b.raw.id))) return { because: 'glued' }
+    const pair = pairs.get(idPair(a.raw.id, b.raw.id))
+    if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.glued) return { because: 'glued' }
+    if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.bed) return { because: 'bed' }
     return byHardware(a, gap) ?? byHardware(b, gap)
   }) as Explain
   explain.floor = byHardware
@@ -1615,11 +1633,18 @@ const idPair = (p: string, q: string): string => (p < q ? `${p}|${q}` : `${q}|${
  */
 export function fastenedJoint(j: { type?: JointType; fasteners?: unknown[] }): boolean {
   const fastened = (j.fasteners?.length ?? 0) > 0
+  if (PRESS_ONLY.includes(j.type)) return false
   if (j.type === undefined || j.type === 'butt' || j.type === 'miter' || SCREW_JOINTS.includes(j.type)) return fastened
   return true
 }
 
 const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
+/**
+ * Joints that only press (JointType bed, loose): they are no connection, never pull and brace nothing, so a frame
+ * under a top on cork is not braced by the top. A bed explains a gap up to the bed (GLUE_BED_MM); what rests on it
+ * is computed as on rigid supports and marked unsure ('bett'): how an elastic bed spreads the load is not known.
+ */
+const PRESS_ONLY: readonly (JointType | undefined)[] = ['bed', 'loose']
 
 /** A joint of these boxes holds (fastenedJoint), a dado or rabbet without fasteners only where one reaches into the other. */
 function jointHolds(j: JointIn, a: StaticBox, b: StaticBox): boolean {
@@ -1649,6 +1674,8 @@ interface PairJoints {
   claims: boolean
   /** One of its joints is glued: it explains a gap up to the glue bed */
   glued: boolean
+  /** One of its joints is an elastic or removable bed (JointType 'bed'): it explains a gap up to the bed, and only presses */
+  bed: boolean
   /** It has joints but none holds: what they are, named by the first that applies (UnprovenKind order) */
   notHolding: Exclude<UnprovenKind, 'end'> | null
   /** A screw or pocket-screw joint with no screw entered is among them */
@@ -1658,7 +1685,7 @@ interface PairJoints {
 }
 
 /** The order in which a pair's joints that do not hold name it (PairJoints.notHolding). */
-const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end'>[] = ['screwless', 'dado', 'butt']
+const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end'>[] = ['loose', 'bed', 'screwless', 'dado', 'butt']
 
 function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoints> {
   const box = new Map(members.map((m) => [m.raw.id, m.box]))
@@ -1669,15 +1696,18 @@ function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoint
     if (!ba || !bb || j.boardA === j.boardB) continue
     const key = idPair(j.boardA, j.boardB)
     const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
-    const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, notHolding: null, screwless: false, type: undefined }
+    const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
     const holds = jointHolds(j, ba, bb)
     const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
-    const kind: Exclude<UnprovenKind, 'end'> = screwless ? 'screwless' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
+    const kind: Exclude<UnprovenKind, 'end'> = j.type === 'loose' || j.type === 'bed' ? j.type
+      : screwless ? 'screwless' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
     if (holds && !p.holds) p.type = j.type
     if (!holds && !p.holds && (p.notHolding === null || NOT_HOLDING_ORDER.indexOf(kind) < NOT_HOLDING_ORDER.indexOf(p.notHolding))) { p.notHolding = kind; p.type = j.type }
     p.holds ||= holds
-    p.claims ||= (j.type !== undefined && j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0
+    // a bed or a loose lay-in only presses: it claims no connection, also with something entered as fastener
+    p.claims ||= !PRESS_ONLY.includes(j.type) && ((j.type !== undefined && j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0)
     p.glued ||= j.type === 'glued'
+    p.bed ||= j.type === 'bed'
     p.screwless ||= screwless
     out.set(key, p)
   }
