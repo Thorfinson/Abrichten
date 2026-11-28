@@ -229,19 +229,32 @@ test('the command line: exit 0 written or would be, 1 refused, 2 wrong use', asy
   assert.equal((await run(['--gibts-nicht', file, req])).code, 2)
 })
 
-test('formulas: a parameter change sizes the boards again; sizes that disagree with their formula are said (E19)', async (t) => {
+test('formulas: a parameter change sizes the boards again; a file whose sizes disagree with their formula is said and not edited (E19)', async (t) => {
   const { file, hash } = await setup(t)
   const r = await editProject(file, request(hash, [{ action: 'setParameter', args: ['H', 800] }]))
   assert.equal(r.ok, true, JSON.stringify(r.error))
   const written = JSON.parse(await readFile(file, 'utf8'))
   assert.deepEqual(written.assemblies[0].boards.slice(0, 2).map((b) => b.height), [800, 800])
   assert.deepEqual(r.formulaMismatch, [])
-  // a script that wrote the parameter into the file directly left the sizes as they were
+  // a script that wrote the parameter into the file directly left the sizes as they were. Loading gives
+  // them what the formula gives (decision 0015), which the script would write unasked: the file is
+  // refused like any the loader would change, and each size is named with its formula
   const stale = musterregal()
   stale.parameters.H = 750
   const s = await setup(t, stale)
-  const r2 = await editProject(s.file, request(s.hash, [widen]), { dryRun: true })
-  assert.deepEqual(r2.formulaMismatch.map((m) => [m.boardId, m.field, m.value, m.evaluated]), [['seite-l', 'height', 720, 750], ['seite-r', 'height', 720, 750]])
+  const before = await readFile(s.file)
+  for (const dryRun of [true, false]) {
+    const r2 = await editProject(s.file, request(s.hash, [widen]), { dryRun })
+    assert.equal(r2.ok, false)
+    assert.equal(r2.error.code, 'needs-repair')
+    assert.deepEqual(r2.error.details, ['Seite links: Höhe 720 → 750 (Formel „H“)', 'Seite rechts: Höhe 720 → 750 (Formel „H“)'])
+    assert.deepEqual(r2.formulaMismatch.map((m) => [m.boardId, m.field, m.formula, m.value, m.evaluated]),
+      [['seite-l', 'height', 'H', 720, 750], ['seite-r', 'height', 'H', 720, 750]])
+  }
+  assert.deepEqual(await readFile(s.file), before)
+  // the loader's evaluation, not a copy of it (one rule: utils/boardFormulas)
+  const script = await readFile(new URL('scripts/edit-project.mjs', ROOT), 'utf8')
+  assert.doesNotMatch(script, /\b(evalFormula|formulaSize|evaluateFormulas)\(/)
 })
 
 test('part numbers that only the load gives out are reported, and written', async (t) => {

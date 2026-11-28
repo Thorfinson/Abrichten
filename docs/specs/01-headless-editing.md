@@ -96,7 +96,7 @@ Further requirements:
 - **One write claim:** built; a claim left by a crash is taken over when its process is gone or after 60 s ([decision 0018](../decisions/0018-guarded-project-writes.md)).
 - **Read-back:** built.
 - **Ids first:** built: parts without an id or with an id used twice are refused before any edit.
-- **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed.
+- **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed. Since loading gives such a size what its formula gives ([decision 0015](../decisions/0015-size-and-formula-stay-together.md)), a file with one is a file the loader would change: it is refused (`needs-repair`), with each size in the refusal and in `formulaMismatch`, which is read off the loaded project (the script evaluates no formula itself).
 - **Scope and version:** the result names the code version (`version`). The script edits only; it makes no evaluation, so it names no scope.
 
 Answers to the open questions, as built:
