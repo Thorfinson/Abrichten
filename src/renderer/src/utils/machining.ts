@@ -2,7 +2,7 @@ import type { Assembly, Board, Joint, JointType, MachiningKind, MachiningStep, P
 import { boardFace, type BoardAxis } from './boardFace'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { boardBox } from './snap'
-import { boxToFace, faceRoomName, roomAxisOfDim, squareToRoom } from './machiningFace'
+import { boxToFace, faceRoomName, fromFace, roomAxisOfDim, squareToRoom } from './machiningFace'
 import { edgeRoomNames, type EdgeKey } from './faceDrawing'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -279,6 +279,24 @@ export function partMachining(board: Board, joints?: JointMachining): PlacedStep
   const own = (board.machining ?? []).map((s, i) => placeStep(board, s, i + 1))
   const derived = (joints?.grooves.get(board.id) ?? []).map((g, i) => ({ ...g, n: own.length + i + 1 }))
   return [...own, ...derived]
+}
+
+const jointCache = new WeakMap<Assembly[], JointMachining>()
+/** jointMachining for the project's assemblies, worked out once per version of them (the 3D view asks per part). */
+export function jointMachiningOf(assemblies: Assembly[]): JointMachining {
+  let m = jointCache.get(assemblies)
+  if (!m) { m = jointMachining({ assemblies }); jointCache.set(assemblies, m) }
+  return m
+}
+
+/** The region a placed step takes away, as a box of the room (centre and size, mm): what the joint markers draw. */
+export function stepWorldBox(board: Board, s: Pick<PlacedStep, 'u0' | 'u1' | 'v0' | 'v1' | 't0' | 't1'>): { centre: [number, number, number]; size: [number, number, number] } {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]
+  for (const u of [s.u0, s.u1]) for (const v of [s.v0, s.v1]) for (const t of [s.t0, s.t1]) {
+    const p = fromFace(board, { u, v, t })
+    ;[p.x, p.y, p.z].forEach((c, i) => { lo[i] = Math.min(lo[i], c); hi[i] = Math.max(hi[i], c) })
+  }
+  return { centre: [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2) as [number, number, number], size: [0, 1, 2].map((i) => hi[i] - lo[i]) as [number, number, number] }
 }
 
 /** The parts of these assemblies by id (the joints' partners may be in any of them). */

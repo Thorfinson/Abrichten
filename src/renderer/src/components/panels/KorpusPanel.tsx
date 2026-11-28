@@ -162,7 +162,7 @@ export function KorpusPanel() {
       const assemblyId = addAssembly(cfg.assemblyName)
       const ids = addBoardsBatch(assemblyId, boards)
       // the back sits in grooves: dado joints mark that overlap as intended. The groove is cut into
-      // the host (boardA, utils/geometry grooveBox): the side, bottom or top, and the back is let in
+      // the host (boardA, utils/machining jointGroove): the side, bottom or top, and the back is let in
       for (const [back, other] of dados) {
         addJoint(assemblyId, {
           type: 'dado',
