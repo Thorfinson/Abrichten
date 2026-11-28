@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, suggestSteps, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyInstructionHtml, fastenerLabel, type Translate } from '../../utils/assemblyInstructions'
+import { planAssembly, fastenerLines, suggestSteps, hardwareLines, type PlacedBoard } from '../../utils/assemblySteps'
+import { assemblyInstructionHtml, fastenerLabel, hardwareLabel, type Translate } from '../../utils/assemblyInstructions'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -130,6 +130,8 @@ export function AssemblyModePanel() {
   )
   const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id)) : []
   const fasteners = current ? fastenerLines(current.joints) : []
+  // the hardware the step fits: what is on its parts (a drawer's runner), with its accessories
+  const hardware = current ? hardwareLines(current.boards.map((p) => p.board), project.customHardware) : []
 
   return (
     <div
@@ -256,6 +258,25 @@ export function AssemblyModePanel() {
                     <li key={i}>
                       <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {fastenerLabel(l, tr, lang)}
                       {l.note && <span className="text-white/45">, {l.note}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Hardware of this step, from its parts (utils/assemblySteps hardwareLines) */}
+            <section>
+              <h3 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h3>
+              {hardware.length === 0 ? (
+                <p className="text-[10px] italic text-white/40">{t('montage.noHardware')}</p>
+              ) : (
+                <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-hardware">
+                  {hardware.map((l) => (
+                    <li key={l.hardwareId}>
+                      <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
+                      {l.accessories.map((a, i) => (
+                        <div key={i} className="pl-4 text-white/60">+ <span className="font-mono tabular-nums">{a.qty.toLocaleString(lang)} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
+                      ))}
                     </li>
                   ))}
                 </ul>

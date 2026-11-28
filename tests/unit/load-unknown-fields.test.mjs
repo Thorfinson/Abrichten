@@ -26,7 +26,9 @@ const full = () => ({
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
-  customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13] }],
+  customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13],
+    articleNo: 'R-450', nominalLengthMm: 450, loadCapacityKg: 30, accessories: [{ name: 'Kupplung', articleNo: 'K-1', quantity: 2, unitPrice: 1.5 }],
+    drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
   // the room (spec 07): every field of an element, a value with a source, an open one
   room: { elements: [

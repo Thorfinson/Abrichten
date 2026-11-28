@@ -38,6 +38,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0041](0041-room-values-open-and-within-tolerance.md) | A room value says how it is known; an open value answers "unknown", a tolerance "within the tolerance" | room |
 | [0042](0042-the-room-is-shown-and-checked-never-counted.md) | The room is shown and checked, never counted | room |
 | [0043](0043-a-cutout-names-what-it-frees.md) | A cutout may name what it is for; the check looks along the part's thickness to the element it frees | room |
+| [0050](0050-runner-data-lives-on-the-hardware-item.md) | A runner's data and box rules live on its hardware item; the catalogue gives no article numbers or rules | drawer runners |
+| [0051](0051-travel-direction-comes-from-the-drawer.md) | A drawer pulls out along the depth of the part that carries its runner; two checks, in use and when put in | drawer runners |
+| [0052](0052-a-runner-is-no-support.md) | A runner is no support in the statics; it bridges only its gap range, as before | drawer runners |
+| [0053](0053-the-order-list-counts-what-the-plan-uses.md) | The order list counts what the plan uses, groups by article number, and a missing price stays missing | drawer runners |
 | [0060](0060-values-along-and-across-the-grain.md) | A material may give its stiffness and strength across the grain, and the check uses them for every category | statics |
 | [0061](0061-no-direction-is-computed-both-ways.md) | A part without a usable grain direction is computed both ways, and rated only where both agree | statics |
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
