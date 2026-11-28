@@ -24,8 +24,11 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
-const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
-const run = (boards, joints = [], payloadKg = 20) => simulateStatics(boards, { payloadKg, joints })
+const joint = (a, b, type = 'screw', fasteners = []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// a butt joint holds only with fasteners: nailed, it is a connection
+const nail = { id: 'n', type: 'nail', diameter: 2, length: 30, quantity: 6, headType: 'countersunk' }
+const nailed = (a, b) => joint(a, b, 'butt', [nail])
+const run = (boards, joints = [], payloadKg = 20, customHardware) => simulateStatics(boards, { payloadKg, joints, customHardware })
 const near = (a, b, rel, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-9), `${msg} ${a} ≠ ${b}`)
 const handed = (r, to) => r.reactions.filter((x) => x.to === to).reduce((s, x) => s + x.F, 0)
 
@@ -41,7 +44,7 @@ function cladFrame(cladY = 50) {
   ]
   const joints = [
     joint('battenLow', 'postL'), joint('battenLow', 'postR'), joint('battenHigh', 'postL'), joint('battenHigh', 'postR'),
-    joint('clad', 'postL', 'butt'), joint('clad', 'postR', 'butt'), joint('clad', 'battenLow', 'butt'), joint('clad', 'battenHigh', 'butt')
+    nailed('clad', 'postL'), nailed('clad', 'postR'), nailed('clad', 'battenLow'), nailed('clad', 'battenHigh')
   ]
   return { boards, joints }
 }
@@ -87,7 +90,7 @@ test('a nailed panel is braced: its buckling length is the gap between the nails
   // the battens run on to a post beside the panel, screwed to it; the panel is nailed to them
   const posts = [board('p', 40, 2100, 40, [740, 0, 60], { materialId: 'fichte' })]
   const reach = battens.map((b) => ({ ...b, width: 740 }))
-  const joints = [...battens.map((b) => joint(b.id, 'p')), ...battens.map((b) => joint('panel', b.id, 'butt'))]
+  const joints = [...battens.map((b) => joint(b.id, 'p')), ...battens.map((b) => nailed('panel', b.id))]
   const sim = run([panel, ...reach, ...posts], joints).results
   const braced = sim.get('panel')
   for (const b of battens) assert.equal(sim.get(b.id).status, 'ok', b.id)
@@ -101,11 +104,23 @@ test('a shelf screwed to two side panels rests on them as on its ends, but the s
     board('right', 18, 720, 300, [582, 0, 0], { materialId: 'multiplex-birke' })
   ]
   const shelf = board('shelf', 564, 19, 300, [18, 400, 0])
+  // its end faces only touching hold nothing; a butt joint without fasteners neither
   const loose = run([...sides, shelf]).results.get('shelf')
+  assert.equal(loose.status, 'unsupported')
+  assert.deepEqual(loose.unproven.map((u) => [u.by, u.kind]), [['left', 'end'], ['right', 'end']])
+  const butt = run([...sides, shelf], [joint('shelf', 'left', 'butt'), joint('right', 'shelf', 'butt')]).results.get('shelf')
+  assert.equal(butt.status, 'unsupported')
+  assert.deepEqual(butt.unproven.map((u) => [u.by, u.kind]), [['left', 'butt'], ['right', 'butt']])
+  // screwed it rests on its ends: the clear width is its span, each side takes half
   const screwed = run([...sides, shelf], [joint('shelf', 'left'), joint('right', 'shelf')]).results.get('shelf')
-  near(screwed.uMax, loose.uMax, 1e-6, 'same as resting on its ends')
-  near(screwed.deflectionMm, loose.deflectionMm, 1e-6)
+  assert.equal(screwed.unproven, undefined)
+  assert.equal(screwed.cantilever, false)
+  near(screwed.spanMm, 564, 0.02, 'span between the sides')
   near(handed(screwed, 'left'), screwed.totalLoadN / 2, 1e-6)
+  // a butt joint with screws is the same connection
+  const screw = { id: 's', type: 'wood_screw', diameter: 4, length: 50, quantity: 2, headType: 'countersunk' }
+  const buttScrewed = run([...sides, shelf], [joint('shelf', 'left', 'butt', [screw]), joint('right', 'shelf', 'butt', [screw])]).results.get('shelf')
+  near(buttScrewed.uMax, screwed.uMax, 1e-9, 'butt joint with screws = screw joint')
   // both directions: a plank on two rails with a heavy load on its overhang tips off them;
   // screwed down it holds
   const rails = [0, 580].map((x, k) => board(`r${k}`, 40, 400, 300, [x, 0, 0], { materialId: 'fichte' }))
@@ -127,9 +142,10 @@ test('a board hanging under another by a joint passes its load up to it', () => 
   ]
   const shelf = board('shelf', 564, 19, 300, [18, 400, 0], { materialId: 'multiplex-birke' })
   const hanging = board('hanging', 300, 16, 200, [150, 384, 50], { loadKg: 5 })
-  const alone = run([...sides, shelf, hanging], [], 0).results
+  const shelfHeld = [joint('shelf', 'left'), joint('shelf', 'right')]
+  const alone = run([...sides, shelf, hanging], shelfHeld, 0).results
   assert.equal(alone.get('hanging').status, 'unsupported', 'nothing holds it without the joint')
-  const sim = run([...sides, shelf, hanging], [joint('hanging', 'shelf')], 0).results
+  const sim = run([...sides, shelf, hanging], [...shelfHeld, joint('hanging', 'shelf')], 0).results
   const h = sim.get('hanging')
   assert.equal(h.status, 'ok')
   near(handed(h, 'shelf'), h.totalLoadN, 1e-9, 'all of it goes up into the shelf')
@@ -160,7 +176,7 @@ test('joints are directed from the floor up: a chain and a loop of joints have n
     board('low', 500, 40, 40, [40, 200, 0], { materialId: 'fichte' }),
     board('plate', 500, 460, 6, [40, 240, 40], { materialId: 'mdf' })
   ]
-  const ring = [joint('top', 'pL'), joint('pR', 'top'), joint('low', 'pL'), joint('low', 'pR'), joint('plate', 'top', 'butt'), joint('low', 'plate', 'butt')]
+  const ring = [joint('top', 'pL'), joint('pR', 'top'), joint('low', 'pL'), joint('low', 'pR'), nailed('plate', 'top'), nailed('low', 'plate')]
   const r = run(loop, ring, 0).results
   for (const id of ['top', 'low', 'plate']) assert.equal(r.get(id).status, 'ok', id)
   const total = loop.reduce((s, b) => s + weightN(b), 0)
@@ -182,18 +198,21 @@ test('a 40 × 60 timber screwed onto a plinth is a beam: a load over its edge do
 
 test('a drawer hangs on its runners: the joint bridges the 12.7 mm gap, a rail its bottom touches does not carry it', () => {
   // drawer box (bottom glued between two sides) on side-mounted runners between two cabinet
-  // sides; its bottom touches a rail at the front edge only (5 mm gap), where it would tip
+  // sides; its bottom touches a rail at the front edge only (5 mm gap), where it would tip.
+  // The runner on each drawer side says it bridges 12.5–13 mm
   const ply = { materialId: 'multiplex-birke' }
+  const onRunner = { ...ply, hardware: [{ hardwareId: 'runner', quantity: 1 }] }   // one rail on each drawer side
+  const customHardware = [{ id: 'runner', name: 'Auszug', nameEn: 'Runner', category: 'slides', unitPrice: 9, bridgesMm: [12.5, 13] }]
   const boards = [
     board('wallL', 19, 700, 540, [0, 0, 0], ply),
     board('wallR', 19, 700, 540, [582.4, 0, 0], ply),
     board('rail', 600, 100, 60, [0, 0, 480], { materialId: 'fichte' }),
     board('bottom', 538, 12, 500, [31.7, 105, 20], ply),
-    board('sideL', 15, 68, 500, [31.7, 117, 20], ply),
-    board('sideR', 15, 68, 500, [554.7, 117, 20], ply)
+    board('sideL', 15, 68, 500, [31.7, 117, 20], onRunner),
+    board('sideR', 15, 68, 500, [554.7, 117, 20], onRunner)
   ]
   const joints = [joint('bottom', 'sideL', 'glued'), joint('bottom', 'sideR', 'glued'), joint('sideL', 'wallL'), joint('sideR', 'wallR')]
-  const sim = run(boards, joints, 20).results
+  const sim = run(boards, joints, 20, customHardware).results
   const bottom = sim.get('bottom')
   assert.notEqual(bottom.status, 'unsupported')
   const onRunners = handed(sim.get('sideL'), 'wallL') + handed(sim.get('sideR'), 'wallR')

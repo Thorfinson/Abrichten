@@ -1,13 +1,20 @@
-import type { Assembly, Joint, Project } from '../types/furniture'
+import type { Assembly, Board, Joint, Project } from '../types/furniture'
 
 /**
- * Assemblies that count. Hiding an assembly (eye icon in the assembly drawer)
- * takes it out of the 3D view AND out of every list and total — cutting list,
- * fastener summary, cost, nesting, boring list, shop drawings. This is how
- * design variants of one project are switched.
+ * Does this assembly count? The one reading of its tick (Assembly.visible, the tick in the
+ * parts column, components/ui/CountsCheck): an unticked assembly is out of the 3D view AND
+ * out of every list and total — cutting list, fastener summary, cost, nesting, boring list,
+ * shop drawings, statics, assembly steps. This is how design variants of one project are
+ * switched. No tick saved means it counts (older files). What only hides from view is the
+ * eye (store/useUIStore hiddenParts), not this. A guard test keeps every reading here.
  */
-export function activeAssemblies(project: Project): Assembly[] {
-  return project.assemblies.filter((a) => a.visible !== false)
+export function assemblyCounts(a: { visible?: unknown }): boolean {
+  return a.visible !== false
+}
+
+/** The assemblies that count (assemblyCounts). */
+export function activeAssemblies(project: Pick<Project, 'assemblies'>): Assembly[] {
+  return project.assemblies.filter(assemblyCounts)
 }
 
 export interface ActiveJoint {
@@ -16,13 +23,43 @@ export interface ActiveJoint {
   ownerId: string
 }
 
-/** Joints stored in a visible assembly whose two boards are both in visible assemblies. */
-export function activeJoints(project: Project): ActiveJoint[] {
-  const active = activeAssemblies(project)
-  const boardIds = new Set(active.flatMap((a) => a.boards.map((b) => b.id)))
-  return active.flatMap((a) =>
+/**
+ * Joints whose two boards both count, wherever the joint is stored. A joint belongs to its boards:
+ * unticking the assembly that merely stores it (often the one it was drawn in) does not take it out.
+ * The one reading of "which joints count" — statics, collisions,
+ * markers, grooves, fasteners, assembly steps, the AI context. A guard test keeps every reading here.
+ */
+export function activeJoints(project: Pick<Project, 'assemblies'>): ActiveJoint[] {
+  const boardIds = new Set(activeAssemblies(project).flatMap((a) => a.boards.map((b) => b.id)))
+  return project.assemblies.flatMap((a) =>
     a.joints
       .filter((j) => boardIds.has(j.boardA) && boardIds.has(j.boardB))
       .map((joint) => ({ joint, ownerId: a.id }))
   )
+}
+
+/** The joints that count (activeJoints), without where they are stored. */
+export function countingJoints(assemblies: Assembly[]): Joint[] {
+  return activeJoints({ assemblies }).map((x) => x.joint)
+}
+
+/**
+ * What the load simulation reads (services/static-sim simulateStatics): the boards of the assemblies that
+ * count, the joints that count, the assembly each board is stored in, and the project's own materials and
+ * hardware. The one reading for the statics window, the AI context and an outside script,
+ * so all three count the same boards and contacts.
+ */
+export function staticInputs(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges'>): {
+  boards: Board[]
+  options: { joints: Joint[]; assemblyOf: Record<string, string>; customMaterials: Project['customMaterials']; customHardware: Project['customHardware']; hardwareBridges: Project['hardwareBridges'] }
+} {
+  const active = activeAssemblies(project)
+  return {
+    boards: active.flatMap((a) => a.boards),
+    options: {
+      joints: countingJoints(project.assemblies),
+      assemblyOf: Object.fromEntries(active.flatMap((a) => a.boards.map((b) => [b.id, a.id]))),
+      customMaterials: project.customMaterials, customHardware: project.customHardware, hardwareBridges: project.hardwareBridges
+    }
+  }
 }

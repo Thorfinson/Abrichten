@@ -24,7 +24,16 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
-const run = (boards, payloadKg = 20) => simulateStatics(boards, { payloadKg })
+/**
+ * Shelves and carriers between `left` and `right`, and the rail between the posts, are screwed in, as in a real
+ * carcass; a shelf on shelf pins is not (the pins hold it). Without either, an end face that only touches holds
+ * nothing (tests/unit/sim-supports).
+ */
+const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+const HELD_BY = { shelf: ['left', 'right'], carrier: ['left', 'right'], rail: ['p1', 'p2'] }
+const carcassJoints = (boards) => boards.flatMap((b) => (b.hardware?.length ? [] : (HELD_BY[b.id] ?? [])
+  .filter((id) => boards.some((o) => o.id === id)).map((id) => joint(b.id, id))))
+const run = (boards, payloadKg = 20) => simulateStatics(boards, { payloadKg, joints: carcassJoints(boards) })
 const near = (a, b, rel, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-9), `${msg} ${a} ≠ ${b}`)
 /** Field value nearest to (a, b) mm from the board's min corner along field.axes. */
 const at = (r, key, a, b) => {
@@ -35,7 +44,7 @@ const at = (r, key, a, b) => {
 }
 const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
 
-/** Two side panels on the floor and a 19 mm shelf between them at 400. */
+/** Two side panels on the floor and a 19 mm shelf screwed between them at 400 (carcassJoints). */
 const cabinet = (shelfExtra = {}, width = 564, depth = 300) => [
   board('left', 18, 720, depth, [0, 0, 0], { materialId: 'multiplex-birke' }),
   board('right', 18, 720, depth, [18 + width, 0, 0], { materialId: 'multiplex-birke' }),
@@ -43,6 +52,7 @@ const cabinet = (shelfExtra = {}, width = 564, depth = 300) => [
 ]
 
 test('a shelf on four shelf pins hands point loads to the side panels at the pin positions', () => {
+  // the reference: a shelf held along its end lines (screwed in, carcassJoints; a dado holds it the same way)
   const dado = run(cabinet()).results
   const pins = run(cabinet(PINS)).results
   const shelf = pins.get('shelf')

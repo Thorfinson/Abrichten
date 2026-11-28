@@ -4,13 +4,19 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { getMaterialById, materials } from '../../data/materials'
-import { hardwareItems } from '../../data/hardware'
 import { resolvePrice, type PriceSource } from '../../data/defaultPrices'
 import { faceAreaSqm } from '../../utils/boardFace'
 import { csvCell, escapeHtml } from '../../utils/textSafety'
+import { costCsvRows, costPrintParts, NO_PRICE, type CostLine, type CostMaterialRow, type CostTable, type CostTableText } from '../../utils/costExport'
 import { printHtml } from '../../utils/printHtml'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { groupByRole, roleKey, type RoleGroup } from '../../utils/boardRole'
+import type { BoardRole } from '../../types/furniture'
+import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { numberFieldValue } from '../../utils/units'
+import { hardwareCostRows } from '../../utils/usage'
+import { exportFile } from '../../services/exportFile'
 
 /** Format a number as currency, locale-aware */
 function formatCurrency(value: number, lang: 'de' | 'en'): string {
@@ -28,6 +34,13 @@ function formatArea(value: number, lang: 'de' | 'en'): string {
   })
 }
 
+type MatRow = CostMaterialRow
+
+/** All rows as one group, or one group per part role (with `byRole`) */
+const groupsOf = <T extends { role?: BoardRole }>(rows: T[], byRole: boolean): RoleGroup<T>[] =>
+  byRole ? groupByRole(rows, (r) => r.role) : [{ role: undefined, items: rows }]
+const sumCost = (rows: { cost: number }[]): number => rows.reduce((s, r) => s + r.cost, 0)
+
 /** Small tag telling a guide price ("Richtwert") from the project's own price */
 function PriceTag({ source }: { source: PriceSource }) {
   const { t } = useTranslation()
@@ -37,15 +50,29 @@ function PriceTag({ source }: { source: PriceSource }) {
     : <span className="ml-1.5 rounded bg-chrome-surface px-1 py-px text-[10px] font-medium text-chrome-secondary">{t('dlg.ownPrice')}</span>
 }
 
+/** Section row above a role's lines: its name and what its lines add up to */
+function RoleHeaderRow({ label, total }: { label: string; total: string }) {
+  return (
+    <tr data-testid="role-group" className="bg-chrome-surface/60 text-chrome-text">
+      <th colSpan={3} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left text-xs font-semibold">{label}</th>
+      <td className="border-b border-chrome-border px-2 py-1 text-right font-mono text-xs font-semibold tabular-nums">{total}</td>
+    </tr>
+  )
+}
+
 export function CostPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
   const project = useProjectStore((s) => s.project)
   const setMaterialPrice = useProjectStore((s) => s.setMaterialPrice)
   const setLaborDetails = useProjectStore((s) => s.setLaborDetails)
+  // prices and labour are project data of the design: read only in the assembly workspace
+  const locked = useDesignLocked()
+  const { readOnly } = useDesignHint()
   const showCostPanel = useUIStore((s) => s.showCostPanel)
   const setShowCostPanel = useUIStore((s) => s.setShowCostPanel)
   const [editingPrices, setEditingPrices] = useState(false)
+  const [byRoleState, setByRole] = useState(false)
 
   if (!showCostPanel) return null
 
@@ -57,25 +84,39 @@ export function CostPanel() {
   const laborRate    = project.laborRate     ?? 0
   const overheadPct  = project.overheadPct  ?? 0
 
+  // ── By part role ─────────────────────────────────────────────────────────
+  // Offered once a part has a role; then every row is per role as well
+  const active = activeAssemblies(project)
+  const rolesUsed = active.some((a) => a.boards.some((b) => b.role))
+  const byRole = rolesUsed && byRoleState
+  /** Map key per material / hardware item, per role too when grouped (roles contain no '|') */
+  const keyOf = (role: BoardRole | undefined, id: string): string => (byRole ? `${role ?? ''}|${id}` : id)
+  const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
+
   // ── Material cost ────────────────────────────────────────────────────────
   // Maps, not objects keyed by id: ids come from project files.
   // Boards with an unknown material (older files) still count, under their raw id.
-  const usageMap = new Map<string, { name: string; areaSqm: number; cost: number }>()
-  for (const assembly of activeAssemblies(project)) {
+  const usageMap = new Map<string, MatRow>()
+  for (const assembly of active) {
     for (const board of assembly.boards) {
       const mat = getMaterialById(board.materialId, customMaterials)
       const areaSqm = faceAreaSqm(board)
-      const prev = usageMap.get(board.materialId) ?? {
+      const role = byRole ? board.role : undefined
+      const key = keyOf(role, board.materialId)
+      const prev = usageMap.get(key) ?? {
+        materialId: board.materialId,
+        role,
         name: mat ? (lang === 'de' ? mat.name : mat.nameEn) : `${board.materialId} (${t('calc.unknownMaterial')})`,
         areaSqm: 0,
         cost: 0
       }
-      usageMap.set(board.materialId, { ...prev, areaSqm: prev.areaSqm + areaSqm, cost: prev.cost + areaSqm * priceOf(board.materialId).price })
+      usageMap.set(key, { ...prev, areaSqm: prev.areaSqm + areaSqm, cost: prev.cost + areaSqm * priceOf(board.materialId).price })
     }
   }
-  const matRows = [...usageMap.entries()]
-  const totalMaterialCost = matRows.reduce((s, [, v]) => s + v.cost, 0)
-  const usesGuidePrices = matRows.some(([id]) => priceOf(id).source === 'default')
+  const matRows = [...usageMap.values()]
+  const usedMaterials = new Map(matRows.map((r) => [r.materialId, r.name]))
+  const totalMaterialCost = sumCost(matRows)
+  const usesGuidePrices = matRows.some((r) => priceOf(r.materialId).source === 'default')
 
   // Price editor: materials in use first, then the other project and built-in
   // materials (a project material overrides a built-in one with the same id)
@@ -84,25 +125,22 @@ export function CostPanel() {
     ...materials.filter((m) => !customMaterials.some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: lang === 'de' ? m.name : m.nameEn }))
   ]
   const priceEditorRows = [
-    ...matRows.map(([id, v]) => ({ id, name: allMaterials.find((m) => m.id === id)?.name ?? v.name })),
-    ...allMaterials.filter((m) => !usageMap.has(m.id))
+    ...[...usedMaterials].map(([id, name]) => ({ id, name: allMaterials.find((m) => m.id === id)?.name ?? name })),
+    ...allMaterials.filter((m) => !usedMaterials.has(m.id))
   ]
 
-  // ── Hardware cost ────────────────────────────────────────────────────────
-  const hwMap = new Map<string, { name: string; qty: number; unitPrice: number; total: number }>()
-  for (const assembly of activeAssemblies(project)) {
-    for (const board of assembly.boards) {
-      for (const attached of board.hardware ?? []) {
-        const hw = hardwareItems.find((h) => h.id === attached.hardwareId)
-          ?? project.customHardware?.find((h) => h.id === attached.hardwareId)   // project-defined hardware counts too
-        if (!hw) continue
-        const prev = hwMap.get(hw.id) ?? { name: lang === 'de' ? hw.name : hw.nameEn, qty: 0, unitPrice: hw.unitPrice, total: 0 }
-        hwMap.set(hw.id, { ...prev, qty: prev.qty + attached.quantity, total: prev.total + attached.quantity * hw.unitPrice })
-      }
-    }
-  }
-  const hwRows = [...hwMap.entries()]
-  const totalHardwareCost = hwRows.reduce((s, [, v]) => s + v.total, 0)
+  // ── Hardware cost (counted under the role of the board it is attached to) ─
+  // An unknown item (deleted, or an older file) stays in the list, marked missing (utils/usage.ts)
+  const hwRows = hardwareCostRows(active, project.customHardware, { byRole, lang })
+  const missingHw = hwRows.some((r) => r.missing)
+  const totalHardwareCost = sumCost(hwRows)
+  const matGroups = groupsOf(matRows, byRole)
+  const hwGroups = groupsOf(hwRows, byRole)
+  // print and CSV: per role its material, then its hardware (one table, utils/costExport.ts)
+  const lineGroups = groupsOf<CostLine & { role?: BoardRole }>([
+    ...matRows.map((row) => { const p = priceOf(row.materialId); return { kind: 'material' as const, row, unitPrice: p.price, guide: p.source === 'default', role: row.role } }),
+    ...hwRows.map((row) => ({ kind: 'hardware' as const, row, role: row.role }))
+  ], byRole)
 
   // ── Labor & overhead ─────────────────────────────────────────────────────
   const laborSubtotal = laborHours * laborRate
@@ -118,20 +156,35 @@ export function CostPanel() {
     { label: `Overhead (${(overheadPct * 100).toFixed(0)} %)`, value: overheadAmount, show: overheadAmount > 0 }
   ].filter((r) => r.show)
   const money = (v: number) => `${cur}${formatCurrency(v, lang)}`
-  const guideMark = (id: string) => (priceOf(id).source === 'default' ? ' *' : '')
+
+  // print and CSV: one table, the same cells and notes in both (utils/costExport.ts)
+  const table: CostTable = {
+    byRole,
+    groups: lineGroups,
+    extras: [
+      ...(laborSubtotal > 0 ? [{ label: lang === 'de' ? 'Arbeit' : 'Labor', detail: `${laborHours}h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
+      ...(overheadAmount > 0 ? [{ label: 'Overhead', detail: `${(overheadPct * 100).toFixed(0)}%`, amount: overheadAmount }] : [])
+    ],
+    total: grandTotal
+  }
+  const text: CostTableText = {
+    money,
+    area: (v) => `${formatArea(v, lang)} m²`,
+    roleLabel,
+    type: { material: 'Material', hardware: lang === 'de' ? 'Beschlag' : 'Hardware' },
+    missing: t('cost.hardwareMissing'),
+    guidePrice: t('dlg.guidePrice'),
+    notes: { guide: t('dlg.guidePriceNote'), missing: t('cost.hardwareMissingNote') },
+    extrasHeading: lang === 'de' ? 'Arbeitskosten & Overhead' : 'Labor & Overhead'
+  }
 
   const handlePrint = () => {
-    const matSection = matRows.map(([id, v]) =>
-      `<tr><td>Material</td><td>${escapeHtml(v.name)}</td><td>${formatArea(v.areaSqm, lang)} m²</td><td>${escapeHtml(money(v.cost))}${guideMark(id)}</td></tr>`
-    ).join('')
-    const hwSection = hwRows.map(([, v]) =>
-      `<tr><td>${lang === 'de' ? 'Beschlag' : 'Hardware'}</td><td>${escapeHtml(v.name)}</td><td>${escapeHtml(String(v.qty))}</td><td>${escapeHtml(money(v.total))}</td></tr>`
-    ).join('')
+    const { body, notes } = costPrintParts(table, text)
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${lang === 'de' ? 'Kosten' : 'Cost'}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
+th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${lang === 'de' ? 'Kostenkalkulation' : 'Cost Summary'}</h1>
 <table><thead><tr>
@@ -139,41 +192,20 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
 <th>${lang === 'de' ? 'Name' : 'Name'}</th>
 <th>${lang === 'de' ? 'Menge' : 'Quantity'}</th>
 <th>${lang === 'de' ? 'Kosten' : 'Cost'}</th>
-</tr></thead><tbody>${matSection}${hwSection}</tbody>
+</tr></thead><tbody>${body}</tbody>
 <tfoot><tr><td colspan="3">${lang === 'de' ? 'Gesamt' : 'Total'}</td><td>${escapeHtml(money(grandTotal))}</td></tr></tfoot>
-</table>${usesGuidePrices ? `<p>* ${escapeHtml(t('dlg.guidePriceNote'))}</p>` : ''}</body></html>`
+</table>${notes}</body></html>`
     printHtml(html)
   }
 
   const handleExportCsv = () => {
-    const rows: unknown[][] = []
-    rows.push(lang === 'de' ? ['Typ', 'Name', 'Menge', 'Einheitspreis', 'Gesamt'] : ['Type', 'Name', 'Quantity', 'Unit Price', 'Total'])
-    for (const [matId, v] of matRows) {
-      const p = priceOf(matId)
-      const unit = p.source === 'default' ? `${money(p.price)} (${t('dlg.guidePrice')})` : money(p.price)
-      rows.push(['Material', v.name, `${formatArea(v.areaSqm, lang)} m²`, unit, money(v.cost)])
-    }
-    for (const [, v] of hwRows) {
-      rows.push([lang === 'de' ? 'Beschlag' : 'Hardware', v.name, v.qty, money(v.unitPrice), money(v.total)])
-    }
-    if (laborSubtotal > 0) {
-      rows.push([lang === 'de' ? 'Arbeit' : 'Labor', `${laborHours}h × ${money(laborRate)}`, '', '', money(laborSubtotal)])
-    }
-    if (overheadAmount > 0) {
-      rows.push(['Overhead', `${(overheadPct * 100).toFixed(0)}%`, '', '', money(overheadAmount)])
-    }
-    rows.push(['', '', '', '', money(grandTotal)])
+    const rows = costCsvRows(table, text, lang === 'de'
+      ? { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: t('role.label') }
+      : { type: 'Type', name: 'Name', qty: 'Quantity', unit: 'Unit Price', total: 'Total', role: t('role.label') })
     const sep = getCsvDelimiter()
     const csv = rows.map((r) => r.map(csvCell).join(sep)).join('\n')
     const filename = `${project.name}_cost.csv`
-    if ((window as any).electronAPI?.fileExport) {
-      ;(window as any).electronAPI.fileExport(csv, filename)
-    } else {
-      const blob = new Blob([csv], { type: 'text/csv' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a'); a.href = url; a.download = filename; a.click()
-      URL.revokeObjectURL(url)
-    }
+    void exportFile(csv, filename, 'text/csv')
   }
 
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
@@ -215,7 +247,7 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                 const p = priceOf(mat.id)
                 return (
                   <label key={mat.id} className="flex items-center gap-2">
-                    <span className={`flex-1 truncate text-xs ${usageMap.has(mat.id) ? 'text-chrome-text' : 'text-chrome-muted'}`}>{mat.name}</span>
+                    <span className={`flex-1 truncate text-xs ${usedMaterials.has(mat.id) ? 'text-chrome-text' : 'text-chrome-muted'}`}>{mat.name}</span>
                     {/* guide values in accent, own prices tagged: the editor stays quiet for the common case */}
                     {p.source === 'project' && <span className="text-[10px] text-chrome-hint">{t('dlg.ownPrice')}</span>}
                     <input
@@ -227,12 +259,13 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                       defaultValue={p.price || ''}
                       placeholder="0"
                       onBlur={(e) => {
-                        const v = parseFloat(e.target.value)
+                        const v = numberFieldValue(e.target.value) ?? NaN
                         // only an actual change becomes an own price; tabbing past keeps the guide value
                         if (!isNaN(v) && v !== p.price) setMaterialPrice(mat.id, v)
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-                      title={p.source === 'default' ? t('dlg.guidePriceTitle') : undefined}
+                      disabled={locked}
+                      title={locked ? readOnly : p.source === 'default' ? t('dlg.guidePriceTitle') : undefined}
                       className={`${numInput} ${p.source === 'default' ? 'text-accent!' : ''}`}
                     />
                   </label>
@@ -247,7 +280,15 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
           <p className="text-xs italic text-chrome-hint">{t('cutting.noBoards')}</p>
         ) : (
           <section>
-            <h3 className={`${SECTION_LABEL_CLASS} mb-1.5`}>{t('cost.materialCost')}</h3>
+            <div className="mb-1.5 flex items-center justify-between gap-3">
+              <h3 className={SECTION_LABEL_CLASS}>{t('cost.materialCost')}</h3>
+              {rolesUsed && (
+                <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-chrome-secondary" title={t('role.groupTitle')}>
+                  <input type="checkbox" checked={byRole} onChange={(e) => setByRole(e.target.checked)} className={CHECK_CLASS} />
+                  {t('role.groupBy')}
+                </label>
+              )}
+            </div>
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr>
@@ -257,23 +298,26 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                   <th className={`${TH_CLASS} text-right`}>{t('cost.total')}</th>
                 </tr>
               </thead>
-              <tbody>
-                {matRows.map(([matId, v]) => {
-                  const p = priceOf(matId)
-                  return (
-                    <tr key={matId} className="hover:bg-chrome-surface/40">
-                      <td className={TD_CLASS}>{v.name}</td>
-                      <td className={num}>{formatArea(v.areaSqm, lang)}</td>
-                      <td className={`${TD_CLASS} text-right`}>
-                        {p.price
-                          ? <><span className="font-mono tabular-nums">{money(p.price)}</span><PriceTag source={p.source} /></>
-                          : <span className="italic text-chrome-hint">{t('cost.noPrice')}</span>}
-                      </td>
-                      <td className={`${num} font-medium`}>{v.cost > 0 ? money(v.cost) : '—'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
+              {matGroups.map((g) => (
+                <tbody key={g.role ?? 'none'}>
+                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={money(sumCost(g.items))} />}
+                  {g.items.map((v) => {
+                    const p = priceOf(v.materialId)
+                    return (
+                      <tr key={v.materialId} className="hover:bg-chrome-surface/40">
+                        <td className={TD_CLASS}>{v.name}</td>
+                        <td className={num}>{formatArea(v.areaSqm, lang)}</td>
+                        <td className={`${TD_CLASS} text-right`}>
+                          {p.price
+                            ? <><span className="font-mono tabular-nums">{money(p.price)}</span><PriceTag source={p.source} /></>
+                            : <span className="italic text-chrome-hint">{t('cost.noPrice')}</span>}
+                        </td>
+                        <td className={`${num} font-medium`}>{v.cost > 0 ? money(v.cost) : '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              ))}
               <tfoot>
                 <tr className="font-semibold">
                   <td className="px-2 py-1.5" colSpan={3}>{t('cost.materialCost')}</td>
@@ -300,16 +344,22 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                   <th className={`${TH_CLASS} text-right`}>{t('cost.total')}</th>
                 </tr>
               </thead>
-              <tbody>
-                {hwRows.map(([hwId, v]) => (
-                  <tr key={hwId} className="hover:bg-chrome-surface/40">
-                    <td className={TD_CLASS}>{v.name}</td>
-                    <td className={num}>{v.qty}</td>
-                    <td className={num}>{money(v.unitPrice)}</td>
-                    <td className={`${num} font-medium`}>{money(v.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
+              {hwGroups.map((g) => (
+                <tbody key={g.role ?? 'none'}>
+                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={money(sumCost(g.items))} />}
+                  {g.items.map((v) => (
+                    <tr key={v.hardwareId} className="hover:bg-chrome-surface/40" data-testid={v.missing ? 'cost-hw-missing' : undefined}>
+                      <td className={TD_CLASS}>
+                        {v.name}
+                        {v.missing && <span className="ml-1.5 rounded bg-danger-dim/60 px-1 py-px text-[10px] font-medium text-danger-text" title={t('cost.hardwareMissingTitle')}>{t('cost.hardwareMissing')}</span>}
+                      </td>
+                      <td className={num}>{v.qty}</td>
+                      <td className={num}>{v.missing ? NO_PRICE : money(v.unitPrice)}</td>
+                      <td className={`${num} font-medium`}>{v.missing ? NO_PRICE : money(v.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
               <tfoot>
                 <tr className="font-semibold">
                   <td className="px-2 py-1.5" colSpan={3}>{t('cost.hardwareCost')}</td>
@@ -317,6 +367,9 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                 </tr>
               </tfoot>
             </table>
+            {missingHw && (
+              <p className="mt-1.5 text-[11px] text-danger-text" data-testid="cost-hw-missing-note">{t('cost.hardwareMissingNote')}</p>
+            )}
           </section>
         )}
 
@@ -333,7 +386,9 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                 min="0"
                 step="0.5"
                 value={laborHours}
-                onChange={(e) => setLaborDetails(parseFloat(e.target.value) || 0, laborRate, overheadPct)}
+                onChange={(e) => setLaborDetails(numberFieldValue(e.target.value) ?? 0, laborRate, overheadPct)}
+                disabled={locked}
+                title={locked ? readOnly : undefined}
                 className={`${FIELD_CLASS} w-16 text-right`}
               />
               <span className="text-chrome-hint">h</span>
@@ -345,7 +400,9 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                 min="0"
                 step="1"
                 value={laborRate}
-                onChange={(e) => setLaborDetails(laborHours, parseFloat(e.target.value) || 0, overheadPct)}
+                onChange={(e) => setLaborDetails(laborHours, numberFieldValue(e.target.value) ?? 0, overheadPct)}
+                disabled={locked}
+                title={locked ? readOnly : undefined}
                 className={`${FIELD_CLASS} w-16 text-right`}
               />
               <span className="text-chrome-hint">{cur}/h</span>
@@ -357,8 +414,10 @@ th{background:#f0f0f0}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;
                 min="0"
                 max="100"
                 step="1"
-                value={Math.round(overheadPct * 100)}
-                onChange={(e) => setLaborDetails(laborHours, laborRate, (parseFloat(e.target.value) || 0) / 100)}
+                value={Math.round(overheadPct * 10000) / 100}   // as typed: 12.5 % stays 12.5
+                onChange={(e) => setLaborDetails(laborHours, laborRate, (numberFieldValue(e.target.value) ?? 0) / 100)}
+                disabled={locked}
+                title={locked ? readOnly : undefined}
                 className={`${FIELD_CLASS} w-16 text-right`}
               />
               <span className="text-chrome-hint">%</span>

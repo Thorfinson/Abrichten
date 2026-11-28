@@ -1,0 +1,240 @@
+// Guards which contacts are supports (services/static-sim.ts, as a structural engineer and a cabinetmaker
+// treat them): a board lying on another rests on it; an end face that only touches holds
+// nothing unless a joint, shelf pins or a groove holds it; a butt joint without fasteners only presses across
+// its seam. Every end contact that is no support is reported (BoardStatic.unproven) with what would make it one,
+// one report per contact (StaticSimulation.contacts) with what it means.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    try { return next(spec, ctx) } catch (e) {
+      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
+      throw e
+    }
+  }
+})
+const { simulateStatics, fastenedJoint } = await import('../../src/renderer/src/services/static-sim.ts')
+
+const board = (id, w, h, d, pos, extra = {}) => ({
+  id, name: id, width: w, height: h, depth: d,
+  position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
+  materialId: 'spanplatte', color: '#fff', ...extra
+})
+const fastener = (type) => ({ id: type, type, diameter: 4, length: 40, quantity: 2, headType: 'countersunk' })
+const joint = (a, b, type = 'screw', fasteners = []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+const run = (boards, joints = []) => simulateStatics(boards, { payloadKg: 20, joints })
+const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
+const MX = { materialId: 'multiplex-birke' }
+const sides = [board('left', 18, 720, 300, [0, 0, 0], MX), board('right', 18, 720, 300, [582, 0, 0], MX)]
+const shelf = (extra = {}, x = 18, w = 564) => board('shelf', w, 19, 300, [x, 400, 0], { ...MX, ...extra })
+const kinds = (r) => (r.unproven ?? []).map((u) => [u.by, u.kind])
+
+test('an end face that only touches is no support: the shelf falls, both ends are reported', () => {
+  const sim = run([...sides, shelf()])
+  const r = sim.results.get('shelf')
+  assert.equal(r.status, 'unsupported')
+  assert.deepEqual(kinds(r), [['left', 'end'], ['right', 'end']])
+  assert.deepEqual(r.reactions, [])
+  // two contacts, each needed: with a connection the shelf would be carried
+  assert.equal(sim.unprovenCount, 2)
+  assert.deepEqual(sim.contacts.map((c) => [c.a, c.b, c.class, c.why.code, c.why.with]), [['shelf', 'left', 'unproven', 'joinHelps', 'ok'], ['shelf', 'right', 'unproven', 'joinHelps', 'ok']])
+  assert.deepEqual(sim.contactCounts, { problem: 0, unproven: 2, unknown: 0, movable: 0, harmless: 0 })
+  // the sides carry nothing of it
+  assert.equal(sim.results.get('left').reactions.reduce((s, x) => s + x.F, 0) < 0.2 * 9.81 * 20, true)
+})
+
+test('held ends are supports and nothing is reported: shelf pins, a groove, a screw, a butt joint with fasteners', () => {
+  const cases = {
+    pins: run([...sides, shelf(PINS)]),
+    groove: run([...sides, shelf({}, 12, 576)]),   // 6 mm into each side
+    screw: run([...sides, shelf()], [joint('shelf', 'left', 'screw', [fastener('wood_screw')]), joint('shelf', 'right', 'screw', [fastener('wood_screw')])]),
+    dowel: run([...sides, shelf()], [joint('shelf', 'left', 'dowel'), joint('shelf', 'right', 'dowel')]),
+    bracket: run([...sides, shelf()], [joint('shelf', 'left', 'butt', [fastener('angle_bracket')]), joint('shelf', 'right', 'butt', [fastener('angle_bracket')])])
+  }
+  for (const [name, sim] of Object.entries(cases)) {
+    const r = sim.results.get('shelf')
+    assert.equal(r.status, 'ok', name)
+    assert.equal(r.unproven, undefined, name)
+    assert.deepEqual([...new Set(r.reactions.map((x) => x.to))].sort(), ['left', 'right'], name)
+    assert.equal(sim.unprovenCount, 0, name)
+  }
+})
+
+test('a butt joint without fasteners is no connection: it is reported as such', () => {
+  const r = run([...sides, shelf()], [joint('shelf', 'left', 'butt'), joint('shelf', 'right', 'miter')]).results.get('shelf')
+  assert.equal(r.status, 'unsupported')
+  assert.deepEqual(kinds(r), [['left', 'butt'], ['right', 'butt']])
+  assert.equal(fastenedJoint({ type: 'butt', fasteners: [] }), false)
+  assert.equal(fastenedJoint({ type: 'butt', fasteners: [fastener('nail')] }), true)
+  for (const type of ['screw', 'dado', 'dowel', 'glued', 'rabbet', 'dovetail']) assert.equal(fastenedJoint({ type, fasteners: [] }), true, type)
+})
+
+test('a board lying on something rests on it, joint or not: a shelf on two cleats', () => {
+  const cleats = [board('cleatL', 20, 20, 300, [18, 380, 0], { materialId: 'fichte' }), board('cleatR', 20, 20, 300, [562, 380, 0], { materialId: 'fichte' })]
+  const sim = run([...sides, ...cleats, shelf()], [joint('cleatL', 'left'), joint('cleatR', 'right')])
+  const r = sim.results.get('shelf')
+  assert.equal(r.status, 'ok')
+  assert.deepEqual([...new Set(r.reactions.map((x) => x.to))].sort(), ['cleatL', 'cleatR'])
+  // its end faces still only touch the sides: reported, but the board is carried by what it lies on
+  assert.deepEqual(kinds(r), [['left', 'end'], ['right', 'end']])
+})
+
+test('one end held, the other only touching: the touching end is reported, the board hangs on the held one', () => {
+  const r = run([...sides, shelf()], [joint('shelf', 'left')]).results.get('shelf')
+  assert.deepEqual(kinds(r), [['right', 'end']])
+  assert.deepEqual([...new Set(r.reactions.map((x) => x.to))], ['left'])
+})
+
+test('shelf pins hold only in a standing board: two halves on pins do not hold each other at their seam', () => {
+  const halves = [board('A', 282, 19, 300, [18, 400, 0], { ...MX, ...PINS }), board('B', 282, 19, 300, [300, 400, 0], { ...MX, ...PINS })]
+  const sim = run([...sides, ...halves])
+  for (const [id, other] of [['A', 'B'], ['B', 'A']]) {
+    assert.equal(sim.results.get(id).status, 'unsupported', id)
+    assert.deepEqual(kinds(sim.results.get(id)), [[other, 'end']], id)
+  }
+  assert.equal(sim.balance.droppedN, 0, 'no loop')
+})
+
+test('the remedies: what the dimensions allow first, among them what the boards already use; nothing changed', () => {
+  // between side panels: everything but a board below fits; an angle bracket on another joint of the shelf comes first
+  const back = board('back', 600, 720, 8, [0, 0, 300], MX)
+  const shelfBoards = [...sides, back, shelf()]
+  const used = run(shelfBoards, [joint('shelf', 'back', 'butt', [fastener('angle_bracket')])]).results.get('shelf')
+  const left = used.unproven.find((u) => u.by === 'left')
+  // a board below is no connection and never recognised as fitting: it is only advised where a connection does not mend the load path
+  assert.deepEqual(left.remedies.map((x) => x.remedy), ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat'])
+  assert.deepEqual(left.remedies.map((x) => x.fits), [true, true, true, true, true, true])
+  assert.equal(left.remedies[0].inUse, true)
+  // with shelf pins elsewhere in the model, they come first
+  const pinned = run([...shelfBoards, board('other', 564, 19, 300, [18, 100, 0], { ...MX, ...PINS })]).results.get('shelf')
+  assert.deepEqual(pinned.unproven[0].remedies.slice(0, 1).map((x) => [x.remedy, x.inUse]), [['pins', true]])
+  // a rail meeting the edge of a lying board of its own height (one rest butting into the side of another):
+  // no shelf pins, no groove, no cleat and no bracket leg; a screw through the 50 mm board fits
+  const rest = board('rest', 50, 20, 700, [0, 400, 50], { materialId: 'fichte' })
+  const along = board('along', 730, 20, 50, [30, 400, 0], { materialId: 'fichte' })
+  const post = board('post', 30, 420, 30, [0, 0, 750], { materialId: 'fichte' })
+  const corner = run([rest, along, post, board('postA', 30, 420, 30, [760, 0, 0], { materialId: 'fichte' })],
+    [joint('rest', 'post', 'butt', [fastener('angle_bracket'), fastener('wood_screw')]), joint('along', 'postA')]).results.get('rest')
+  const u = corner.unproven.find((x) => x.by === 'along')
+  assert.equal(u.kind, 'end')
+  const fit = u.remedies.filter((x) => x.fits).map((x) => x.remedy)
+  assert.deepEqual(fit, ['screw', 'dowel'])
+  assert.equal(u.remedies[0].remedy, 'screw')
+  assert.equal(u.remedies[0].inUse, true, 'a wood screw is already used on this board')
+  assert.equal(u.remedies.some((x) => x.remedy === 'below'), false)
+})
+
+test('a butt joint without fasteners that is no end contact is reported too: a front hung on a side panel', () => {
+  // a drawer front in front of a carcass side, above the floor, joined only by a butt joint
+  const side = board('side', 18, 720, 500, [0, 0, 0], MX)
+  const front = board('front', 600, 300, 18, [0, 100, -18], MX)
+  const loose = run([side, front], [joint('front', 'side', 'butt')]).results
+  assert.equal(loose.get('front').status, 'unsupported')
+  const u = loose.get('front').unproven
+  assert.deepEqual(u.map((x) => [x.by, x.kind]), [['side', 'butt']])
+  assert.ok(u[0].remedies.some((x) => x.remedy === 'screw' && x.fits), JSON.stringify(u[0].remedies))
+  assert.equal(loose.get('side').unproven, undefined, 'the side stands on the floor: it needs nothing from the front')
+  // screwed on, it hangs on the side and nothing is reported
+  const held = run([side, front], [joint('front', 'side', 'butt', [fastener('wood_screw')])]).results
+  assert.notEqual(held.get('front').status, 'unsupported')
+  assert.equal(held.get('front').unproven, undefined)
+})
+
+test('a butt joint without fasteners between a board and what it lies on is no case: it rests', () => {
+  const sim = run([...sides, board('cleat', 564, 20, 20, [18, 380, 0], MX), shelf({}, 18, 564)],
+    [joint('cleat', 'left'), joint('cleat', 'right'), joint('shelf', 'left'), joint('shelf', 'right'), joint('shelf', 'cleat', 'butt')])
+  assert.equal(sim.results.get('shelf').unproven, undefined)
+  assert.equal(sim.results.get('cleat').unproven, undefined)
+})
+
+// ── what a contact means (StaticContact.class), from the model data only ──
+
+const FRONT = { role: 'visible', hardware: [{ hardwareId: 'griff-bar-128', quantity: 1 }] }
+const SLIDES = { role: 'drawer', hardware: [{ hardwareId: 'blum-tandem-450', quantity: 1 }] }
+
+test('a contact is one report with both its parts, not one per side: two worktops butted on a carcass', () => {
+  // both lie on the carcass top and butt against each other: each reports the other, the seam is one contact, harmless
+  const base = board('top', 1200, 19, 600, [0, 700, 0], MX)
+  const legs = [board('l', 19, 700, 600, [0, 0, 0], MX), board('m', 19, 700, 600, [590, 0, 0], MX), board('r', 19, 700, 600, [1181, 0, 0], MX)]
+  const glued = (a, b) => joint(a, b, 'glued')
+  const sim = run([...legs, base, board('wa', 600, 38, 600, [0, 719, 0], MX), board('wb', 600, 38, 600, [600, 719, 0], MX)],
+    [glued('top', 'l'), glued('top', 'm'), glued('top', 'r'), joint('wa', 'wb', 'butt')])
+  assert.deepEqual(kinds(sim.results.get('wa')), [['wb', 'butt']])
+  assert.deepEqual(kinds(sim.results.get('wb')), [['wa', 'butt']])
+  assert.equal(sim.contacts.length, 1)
+  assert.deepEqual([sim.contacts[0].a, sim.contacts[0].b, sim.contacts[0].class, sim.contacts[0].why.code], ['wa', 'wb', 'harmless', 'carried'])
+  assert.deepEqual(sim.contacts[0].remedies, [], 'nothing needed')
+  assert.equal(sim.results.get('wa').unproven[0].class, 'harmless')
+})
+
+test('a statical problem: the shelf needs its ends, and even screwed there it stays critical: a board below is advised', () => {
+  const s2 = [board('left', 18, 720, 300, [0, 0, 0]), board('right', 18, 720, 300, [1618, 0, 0])]
+  const sim = run([...s2, board('shelf', 1600, 16, 300, [18, 400, 0], { loadKg: 20 })])
+  assert.deepEqual(sim.contacts.map((c) => [c.class, c.why.code, c.why.without, c.why.with]), [['problem', 'stillFails', 'unsupported', 'critical'], ['problem', 'stillFails', 'unsupported', 'critical']])
+  assert.deepEqual(sim.contacts[0].remedies.map((x) => x.remedy), ['below'])
+})
+
+test('a moving part: the front of a pull-out against the fixed bottom gets no screw, bracket or dowel', () => {
+  // the front carries a handle, is drawn with a butt joint to the cabinet bottom and touches two rests at its ends
+  const bottom = board('bottom', 600, 19, 500, [0, 0, 0], MX)
+  const restL = board('restL', 19, 40, 500, [0, 400, 0], MX), restR = board('restR', 19, 40, 500, [581, 400, 0], MX)
+  const front = board('front', 600, 440, 19, [0, 19, -19], { ...MX, ...FRONT })
+  const sim = run([bottom, board('sideL', 19, 440, 500, [-19, 0, 0], MX), restL, restR, front], [joint('front', 'bottom', 'butt')])
+  const mine = sim.contacts.filter((c) => c.a === 'front' || c.b === 'front')
+  assert.ok(mine.length >= 1)
+  for (const c of mine) {
+    assert.equal(c.class, 'movable', `${c.a}–${c.b}`)
+    assert.deepEqual(c.why, { code: 'moves', board: 'front', by: 'handles' })
+    assert.deepEqual(c.remedies.map((x) => x.remedy), ['fitting'], 'enter the fitting that carries it')
+    assert.equal(c.remedies.some((x) => ['screw', 'bracket', 'dowel'].includes(x.remedy)), false)
+  }
+  // with a runner on it: check the runner
+  const onRunner = run([bottom, front].map((b) => (b.id === 'front' ? { ...b, hardware: [...FRONT.hardware, ...SLIDES.hardware] } : b)), [joint('front', 'bottom', 'butt')])
+  assert.deepEqual(onRunner.contacts.map((c) => [c.class, c.why.by, c.remedies.map((x) => x.remedy)]), [['movable', 'slides', ['runner']]])
+})
+
+test('a drawer box and its own front are one part: their joint is judged like a fixed one, else the model cannot tell', () => {
+  // a drawer side with runners touching its front: the box hangs on its runners only, which the statics do not count
+  const side = board('dside', 12, 150, 450, [0, 100, 19], { materialId: 'multiplex-birke', ...SLIDES })
+  const dfront = board('dfront', 400, 180, 19, [0, 90, 0], { ...MX, ...FRONT })
+  const one = simulateStatics([side, dfront], { payloadKg: 20, joints: [], assemblyOf: { dside: 'drawer', dfront: 'drawer' } })
+  assert.deepEqual(one.contacts.map((c) => [c.class, c.why.code]), [['unknown', 'onFitting']])
+  // stored apart: two moving parts, no fastener between them
+  const two = simulateStatics([side, dfront], { payloadKg: 20, joints: [], assemblyOf: { dside: 'drawer', dfront: 'front' } })
+  assert.deepEqual(two.contacts.map((c) => [c.class, c.why.code]), [['movable', 'bothMove']])
+  // where the boards are stored is not given: not guessed
+  assert.deepEqual(run([side, dfront]).contacts.map((c) => [c.class, c.why.code]), [['unknown', 'unitUnknown']])
+})
+
+test('a joint of type screw with no screw entered holds, but is reported: which screw is not known', () => {
+  const sim = run([...sides, shelf()], [joint('shelf', 'left'), joint('shelf', 'right', 'screw', [fastener('wood_screw')])])
+  assert.equal(sim.results.get('shelf').status, 'ok')
+  assert.deepEqual(sim.contacts.map((c) => [c.a, c.b, c.kind, c.class, c.why.code, c.remedies.map((x) => x.remedy)]), [['shelf', 'left', 'screwless', 'unproven', 'noScrew', ['screw']]])
+})
+
+test('window, AI context and outside scripts read the same boards and joints (utils/activeParts staticInputs)', async () => {
+  const { staticInputs } = await import('../../src/renderer/src/utils/activeParts.ts')
+  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const { staticSimulation, clearStaticCache } = { ...(await import('../../src/renderer/src/store/useStaticStore.ts')), ...(await import('../../src/renderer/src/services/static-sim.ts')) }
+  // an unticked variant with a shelf that only touches: it counts nowhere; the joint stored there between counting boards counts
+  const project = {
+    name: 'p', assemblies: [
+      { id: 'a', name: 'A', visible: true, boards: [...sides, shelf()], joints: [] },
+      { id: 'v', name: 'V', visible: false, boards: [board('loose', 564, 19, 300, [18, 200, 0], MX)], joints: [joint('shelf', 'left', 'screw', [fastener('wood_screw')])] }
+    ]
+  }
+  const { boards, options } = staticInputs(project)
+  assert.deepEqual(boards.map((b) => b.id), ['left', 'right', 'shelf'])
+  assert.deepEqual(options.assemblyOf, { left: 'a', right: 'a', shelf: 'a' })
+  clearStaticCache()
+  const direct = simulateStatics(boards, { payloadKg: 20, ...options })
+  const win = staticSimulation(project.assemblies, 20)
+  assert.deepEqual(win.contacts, direct.contacts)
+  assert.deepEqual(win.contactCounts, direct.contactCounts)
+  const ctx = serializeProjectContext(project, 'de', 20)
+  assert.match(ctx, new RegExp(`Kontakte ohne Nachweis \\(${direct.contacts.length}: `))
+  assert.match(ctx, /shelf – right: Tragfähigkeit nicht nachgewiesen\./)
+  assert.doesNotMatch(ctx, /loose –|– loose/)
+})
