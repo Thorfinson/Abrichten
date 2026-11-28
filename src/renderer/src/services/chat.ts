@@ -1,6 +1,6 @@
 import type { Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { staticInputs } from '../utils/activeParts'
+import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
@@ -165,9 +165,13 @@ Respond in English.`
   for (const assembly of project.assemblies) {
     if (assembly.boards.length === 0) continue
 
+    // an unticked assembly is a variant: out of every list, total and the statics notes below (decision 0004)
+    const variant = !assemblyCounts(assembly)
+      ? (isDe ? ' – nicht angehakt: eine Variante, zählt in keiner Liste, Summe und Statik' : ' – unticked: a variant, counted in no list, total or statics')
+      : ''
     context += isDe
-      ? `\nBaugruppe "${assembly.name}" (${assembly.boards.length} Boards):\n`
-      : `\nAssembly "${assembly.name}" (${assembly.boards.length} boards):\n`
+      ? `\nBaugruppe "${assembly.name}" (${assembly.boards.length} Boards)${variant}:\n`
+      : `\nAssembly "${assembly.name}" (${assembly.boards.length} boards)${variant}:\n`
 
     for (const board of assembly.boards) {
       const mat = getMaterialById(board.materialId, project.customMaterials)
@@ -177,6 +181,7 @@ Respond in English.`
       if (board.rotation.x || board.rotation.y || board.rotation.z) {
         context += `, rot(${board.rotation.x},${board.rotation.y},${board.rotation.z})`
       }
+      if (board.grainDirection) context += isDe ? `, Faser entlang ${board.grainDirection}` : `, grain along ${board.grainDirection}`
       context += '\n'
 
       // Same simulation as the static heat map and the static summary

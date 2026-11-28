@@ -57,6 +57,7 @@
 - Joint markers have one colour per joint type and a legend in the HUD while they are shown. Eight of the eleven types drew the same grey, and the colour table named three types the app does not have.
 - The groove of a dado or rabbet joint is drawn where the two boards touch now; moving a part left it behind at the joint's stored position.
 - AI import: the material word that says most wins ("Multiplex Birke" and "birch plywood" are plywood, no longer solid birch), glass, steel, HPL and OSB are recognised, a part whose size lies outside what the import takes is listed as skipped instead of being cut to 10 m or 3 mm, and one import is one undo step.
+- The AI context marks an unticked assembly as a variant that counts in no list, total or statics, and gives each part's grain direction; before, every assembly was described alike while the statics notes counted only the ticked ones.
 
 ### Fixed — files and safety
 - Saving keeps what the old file had on macOS: Finder tags and other extended attributes, its access list, permission bits and flags (since the safe write the file lost its tags). The measurement CSV and the nesting SVG now go through the save dialog like every other export, and a failure is said. A locked folder and a disk mounted read-only are each said as such, not as a locked file; a link without a target is followed from the folder it really is in.
