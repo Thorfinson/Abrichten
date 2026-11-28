@@ -61,3 +61,18 @@ Source: fork review. Not yet acceptance criteria.
 - Whether the grooves that dado and rabbet joints draw today should become machining steps derived from the joint, so that one list feeds 3D, cut list and DXF.
 - How a grooved or rebated part enters the structural check. The simplest rule: reduce the thickness along the groove; state the rule or report "not considered".
 - Miters between parts that are not at 90° to each other, and compound miters.
+
+## Built
+
+The "Today" section above describes the code before this was built. Decisions [0032](../decisions/0032-machining-from-a-named-edge.md) and [0033](../decisions/0033-grooves-and-miters-come-from-the-joint.md).
+
+- **Items 1 and 2.** A part carries machining steps (`Board.machining`): groove (width, depth, distance from the edge, length or through, a stopped groove from either end), rebate, chamfer, round. Each runs along a face edge E1–E4 and sits on a named face, measured from its edge, so it keeps its place when the part changes size (`utils/machining.ts` `placeStep`). The properties card has a "Machining" section to add and edit them.
+- **Item 3, miter.** A `miter` joint marks both parts: 45°, the mitered end, the long and the short point, across the face or through the thickness (`miterMarks`). A part that stops short of the corner is sawn to the long point, and the cut list says so; parts that meet at another angle or in line are named, not mitered.
+- **Items 4 and 5, outputs.** 3D draws the steps in each part (`views3d/Machining3D.tsx`): grooves and rebates as inlays, chamfers and rounds as a strip, miters as their cut line. The cut list has a "Machining" column (screen, print, CSV); the shop drawings draw and list the steps; the DXF draws them on `MACHINING_FACE` or `MACHINING_REVERSE` by the face they are on, miters on `MITER`, and writes them below the part.
+- **Not fitting, said:** as deep as the part is thick or deeper, past the face, larger than the part (not built), longer than the edge (built to its end).
+- **Collision and cut list** are unchanged by a step: it takes nothing from a neighbour and leaves the outer and the cut size.
+- **Dado and rabbet** (the open question): their grooves are machining steps derived from the joint, in the host where the let-in part reaches in, as deep as it reaches in; where it only touches, the depth is "not known" and nothing is drawn ([decision 0033](../decisions/0033-grooves-and-miters-come-from-the-joint.md)). One list feeds 3D, cut list and DXF.
+- **Tests:** `tests/unit/machining.test.mjs`, `workshop-dxf.test.mjs`, `ui-jointPosition.test.mjs`; `tests/e2e/61-machining.spec.ts` (the acceptance test).
+- **Further requirements:** a step from a joint follows the part; one groove depth holds for drawing, cut list and DXF, not yet for the collision check (half the thickness) and the statics (25 mm); edge banding with a thickness and notches in the DXF outline were built before.
+- **The statics** does not consider grooves or rebates: a grooved part is computed with its full thickness (said in the user documentation, not yet in the statics window).
+- **Left:** one groove depth in the collision check and the statics; compound miters and miters at other angles; profiles other than a 45° chamfer and a round; steps that cross each other are not checked against each other.

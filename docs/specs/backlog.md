@@ -22,12 +22,12 @@ Ideas for the app that came out of planning a real piece of fitted furniture wit
 | Grain requirement of the structural check in cut list and DXF; stiffness values for plywood | [03](03-grain-in-statics.md) |
 | Drawer runners with real data; bores where the runner is screwed; pulled-out collision; a bridged gap bound to one runner pair | [04](04-drawer-runners.md) |
 | Hardware in the assembly steps; order list with article numbers | [04](04-drawer-runners.md) |
-| Printable drilling plan per part, all drillings from one place, drillings from joints; which part a screw goes through first | [05](05-drillings-from-joints.md) |
-| Fasteners as bodies in 3D; can a fastener still be reached at its step | [05](05-drillings-from-joints.md) |
+| Printable drilling plan per part, all drillings from one place, drillings from joints; which part a screw goes through first | [05](05-drillings-from-joints.md); built (the shop drawings print each part with its drillings) |
+| Fasteners as bodies in 3D; can a fastener still be reached at its step | [05](05-drillings-from-joints.md); built (reach as a first version: a free tool path) |
 | Link a part to the decision behind it; the "why" on the model for people and machines | [06](06-design-decisions.md) |
 | The room as reference: walls, skirting, tiles, sockets, keep-free zones; room values with history; parts that follow a room value | [07](07-room-reference.md) |
 | A cutout knows what it is for and what lies behind it | [07](07-room-reference.md), [08](08-machining.md) |
-| Grooves, chamfers, rebates, mitres on the part | [08](08-machining.md) |
+| Grooves, chamfers, rebates, mitres on the part | [08](08-machining.md); built |
 | Entries with provenance and life cycle, typed relations, checks per relation, "not OK yet" in every output, views for people and AI, change propagation | [09](09-design-module.md) |
 | The criteria for "ready for use" | [ready-for-use.md](ready-for-use.md) |
 
@@ -156,7 +156,7 @@ Source: fork review.
 
 **Check the joints.**
 Report a screw too short to hold or long enough to come out the other side, and glue on a surface that takes none. Rate how many screws really grip, and where they go into end grain or a panel edge.
-Today: a fastener has diameter, length and material (`types/furniture.ts:134-142`), and nothing compares them with the two boards. A joint does not say which part the screw goes through first ([05](05-drillings-from-joints.md)).
+Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)). How many screws grip, end grain, a panel edge and glue are not checked.
 Size: M.
 Source: wish list; the fork's check scripts.
 
@@ -533,7 +533,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 15 | Lists the parts present at only one of two shelf heights | Spatial query | as 14 |
 | 16 | Checks whether two shelves could swap heights: what they would hit, rest on, and be joined to | "What if" check of a variant | backlog "Design variants" |
 | 17 | Validates a file, counts parts and joints, and compares collisions before and after a change | Change report | [01](01-headless-editing.md) dry run; [02](02-outside-changes.md) "compare" |
-| 18 | Per screwed joint: which part the screw passes first, embedment, whether it grips or comes out, end grain, panel edge; joints whose parts do not touch | Joint and fastener check | backlog "Check the joints"; [05](05-drillings-from-joints.md) (direction) |
+| 18 | Per screwed joint: which part the screw passes first, embedment, whether it grips or comes out, end grain, panel edge; joints whose parts do not touch | Joint and fastener check | backlog "Check the joints"; [05](05-drillings-from-joints.md): built in part (direction, too short, coming out, parts that do not touch) |
 | 19 | Total weight, centre of gravity, distance to the tipping edge, an open door inside the footprint | Stability | backlog "Stability at a glance" |
 | 20 | Counts parts, joints and parts per role after validation | Role summary | already built (roles) |
 | 21 | Imports requirements per part from a table; checks that part ids exist once and that decisions exist | Requirements attached to parts, with a check criterion | [06](06-design-decisions.md) item 5; [09](09-design-module.md) |
@@ -550,7 +550,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 32 | Lists every value that is not measured (photo, estimate, computed, open), with tolerance, source, parts and the entries that depend on it | How a value is known, and what depends on it | [07](07-room-reference.md) items 2 and 6; [09](09-design-module.md) parts 1 and 8 |
 | 33 | Runs the statics without a window and lists what "problems only" would show; "unknown" is never 0 | Headless statics with a named scope | backlog "Named scope and a stable interface" (the scope is built) |
 | 34 | Searches a path (position and angle) to slide and turn a loose shelf out past posts and walls | Removal and insertion paths | backlog "Insertion and removal paths" |
-| 35 | Starts back panels above the skirting, and staples them only where enough wood lies behind | Fastener spacing; a fastener must hit material | [05](05-drillings-from-joints.md) item 1 and "a fastener must hit material" |
+| 35 | Starts back panels above the skirting, and staples them only where enough wood lies behind | Fastener spacing; a fastener must hit material | [05](05-drillings-from-joints.md) item 1 and "a fastener must hit material": spacing built, over a cutout and too little material behind said |
 
 Script 24 checks:
 - the form of every entry, duplicate ids and duplicate entries;

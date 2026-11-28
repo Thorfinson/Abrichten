@@ -34,6 +34,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0026](0026-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
 | [0027](0027-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
 | [0028](0028-a-part-may-name-its-thickness.md) | A part may name its thickness; otherwise the smallest dimension is the thickness (supersedes 0001) | 2026-11-28 |
+| [0030](0030-every-drilling-from-one-list.md) | Every drilling comes from one list, placed from where the parts touch | workshop |
+| [0031](0031-a-fastener-needs-a-free-tool-path.md) | A fastener needs a free tool path at its step (first version) | workshop |
+| [0032](0032-machining-from-a-named-edge.md) | A machining step is measured from a named edge, on a named face | workshop |
+| [0033](0033-grooves-and-miters-come-from-the-joint.md) | A dado's groove and a miter come from the joint, and follow the parts | workshop |
 
 ## When to write one
 
