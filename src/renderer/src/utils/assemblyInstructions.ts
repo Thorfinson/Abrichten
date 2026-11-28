@@ -1,6 +1,6 @@
 import type { Board, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { fastenerLines, partLines, type AssemblyPlan, type FastenerLine, type PartLine } from './assemblySteps'
+import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
 import { joinLabels, partLabels } from './partLabel'
 import { escapeHtml } from './textSafety'
@@ -32,6 +32,12 @@ export function fastenerLabel(l: FastenerLine, t: Translate, lang: 'de' | 'en'):
   const n = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1, useGrouping: false })
   const head = SCREW_TYPES.has(l.type) ? ` ${t(`montage.head_${l.headType}`)}` : ''
   return `${t(`joints.f_${l.type}`)}${head} ${n(l.diameter)} × ${n(l.length)}`
+}
+
+/** "Musterschiene 450 (Art.-Nr. MS-450)", "griff-x (fehlt)" — without count and accessories. */
+export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en'): string {
+  const name = lang === 'de' ? l.name : l.nameEn
+  return `${name}${l.articleNo ? ` (${t('montage.articleNo', { no: l.articleNo })})` : ''}${l.missing ? ` (${t('montage.hardwareMissing')})` : ''}`
 }
 
 /** Builds the whole HTML document for printHtml. */
@@ -67,6 +73,12 @@ export function assemblyInstructionHtml(
     ? `<p class="muted">${e(empty)}</p>`
     : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `<span class="note">, ${e(l.note)}</span>` : ''}</li>`).join('')}</ul>`
 
+  // the hardware on the parts, with what is bought with it (utils/assemblySteps hardwareLines)
+  const hardwareList = (lines: HardwareLine[], empty: string): string => lines.length === 0
+    ? (empty ? `<p class="muted">${e(empty)}</p>` : '')
+    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}${l.accessories.map((a) =>
+      `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(a.name)}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
+
   const total = plan.steps.length
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
@@ -76,6 +88,8 @@ ${picture(images.overview, project.name)}
 ${partsTable(allParts, true)}
 <h3>${e(t('montage.fastenersAll'))}</h3>
 ${fastenerList(fastenerLines([...plan.steps.flatMap((s) => s.joints), ...plan.unplannedJoints], false), t('montage.noFasteners'))}
+<h3>${e(t('montage.hardwareAll'))}</h3>
+${hardwareList(hardwareLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)], project.customHardware), t('montage.noHardwareAll'))}
 ${plan.unplanned.length ? `<p class="warn">${e(t('montage.unplannedCount', { count: plan.unplanned.length }))}</p>` : ''}
 </section>`
 
@@ -85,7 +99,8 @@ ${s.step.note ? `<p class="note">${e(s.step.note)}</p>` : ''}
 ${picture(images.steps[i], s.step.title)}
 <div class="cols">
 <div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(boardsOf(s.boards)), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
-<div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}</div>
+<div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}
+<h3>${e(t('montage.hardware'))}</h3>${hardwareList(hardwareLines(boardsOf(s.boards), project.customHardware), t('montage.noHardware'))}</div>
 </div>
 </section>`)
 

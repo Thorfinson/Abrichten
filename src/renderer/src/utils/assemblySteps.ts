@@ -1,6 +1,7 @@
 import type {
-  Assembly, AssemblyStep, Board, BoardRole, FastenerType, HeadType, Joint, JointType, Project
+  Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Project
 } from '../types/furniture'
+import { hardwareById } from '../data/hardware'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { boardFace } from './boardFace'
@@ -270,4 +271,45 @@ function kindOf(b: Board): SuggestedStepKind {
     default:
       return 'other'
   }
+}
+
+// ── Hardware of a step (spec 04) ──────────────────────────────────────────────
+
+/** One hardware item of a step (or of the whole plan): how many, its article number, and what is bought with it */
+export interface HardwareLine {
+  hardwareId: string
+  name: string
+  nameEn: string
+  articleNo?: string
+  qty: number
+  /** Neither the project's nor the catalogue's (deleted, an older file): listed under its id */
+  missing: boolean
+  /** Per accessory: pieces for this many items (quantity per piece × qty), not rounded */
+  accessories: { name: string; articleNo?: string; qty: number }[]
+}
+
+/**
+ * The hardware on these boards, summed per item (the project's own item first, data/hardware hardwareById), with
+ * its accessories: what the step that installs the boards fits, a drawer's runner with its couplings. An unknown
+ * item stays a line under its id, marked missing. Sorted by name.
+ */
+export function hardwareLines(boards: Board[], customHardware?: CustomHardwareItem[]): HardwareLine[] {
+  const lines = new Map<string, HardwareLine>()
+  for (const b of boards) {
+    for (const h of b.hardware ?? []) {
+      if (!(h.quantity > 0)) continue
+      const item = hardwareById(h.hardwareId, customHardware)
+      const line = lines.get(h.hardwareId) ?? {
+        hardwareId: h.hardwareId, name: item?.name ?? h.hardwareId, nameEn: item?.nameEn ?? h.hardwareId,
+        ...(item?.articleNo ? { articleNo: item.articleNo } : {}), qty: 0, missing: !item, accessories: []
+      }
+      line.qty += h.quantity
+      lines.set(h.hardwareId, line)
+    }
+  }
+  for (const line of lines.values()) {
+    const item = hardwareById(line.hardwareId, customHardware)
+    line.accessories = (item?.accessories ?? []).map((a) => ({ name: a.name, ...(a.articleNo ? { articleNo: a.articleNo } : {}), qty: Math.round(a.quantity * line.qty * 1000) / 1000 }))
+  }
+  return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name) || a.hardwareId.localeCompare(b.hardwareId))
 }
