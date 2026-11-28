@@ -173,7 +173,10 @@ test('DXF: cutouts of standing boards are drawn, a round hole as a circle', asyn
   assert.ok(circle > 0, 'a CIRCLE entity')
   assert.equal(lines[circle + 2], 'CUTOUT')
   assert.equal(Number(lines[lines.indexOf('40', circle)  + 1]), 30, 'radius 30')
-  assert.ok(lines.filter((l, i) => l === 'POLYLINE' && lines[i + 2] === 'CUTOUT').length === 1, 'the notch as a polyline')
+  // the notch is cut into the one outline (it used to be a rectangle of its own on CUTOUT, touching the outline)
+  assert.equal(lines.filter((l, i) => l === 'POLYLINE' && lines[i + 2] === 'CUTOUT').length, 0, 'no separate notch')
+  assert.equal(lines.filter((l, i) => l === 'POLYLINE' && lines[i + 2] === 'OUTLINE').length, 1, 'one outline')
+  assert.equal(lines.filter((l, i) => l === 'VERTEX' && lines[i + 2] === 'OUTLINE').length, 6, 'a rectangle with one corner notch')
 })
 
 test('drawings show a part as it stands: up is up, a lying part from above with the wall side on top', async () => {

@@ -124,3 +124,28 @@ test('edges E1–E4 are named in the room as the drawings put them', async () =>
   const type = await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')
   assert.doesNotMatch(type, /e1\?: boolean\s*\/\/ front/, 'the type no longer calls E1 the front edge')
 })
+
+test('DXF: one closed outline per part, notches cut into it, laid as drawn, edges named', async () => {
+  const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
+  const at = (w, h, d, extra = {}) => ({ id: 'b', name: 'Boden', width: w, height: h, depth: d, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', ...extra })
+  // a shelf 600 wide, 400 deep, with a 100 × 50 notch at its back left corner (x 0–100, z 0–50) and a hole
+  const shelf = at(600, 18, 400, { edgeBanding: { e2: true }, cutouts: [{ id: 'n', x: 0, z: 0, width: 100, depth: 50 }, { id: 'h', x: 250, z: 150, width: 100, depth: 100 }] })
+  const lines = exportDxf([shelf]).split('\n')
+  const vertices = (layer) => {
+    const out = []
+    for (let i = 0; i < lines.length; i++) if (lines[i] === 'VERTEX' && lines[i + 2] === layer) out.push([Number(lines[i + 4]), Number(lines[i + 6])])
+    return out
+  }
+  const outline = vertices('OUTLINE')
+  // six corners: the stepped outline, not the uncut rectangle
+  assert.equal(outline.length, 6)
+  const area = outline.reduce((s, [ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length]; return s + ax * by - bx * ay }, 0) / 2
+  assert.equal(area, 600 * 400 - 100 * 50, 'counter-clockwise, the notch taken out')
+  // drawn from above with the wall side on top: the notch at the back left is the top left corner
+  assert.ok(outline.some(([x, y]) => x === 100 && y === 400) && outline.some(([x, y]) => x === 0 && y === 350))
+  // only the hole inside is a CUTOUT contour
+  assert.equal(lines.filter((l, i) => l === 'POLYLINE' && lines[i + 2] === 'CUTOUT').length, 1)
+  // the text names the banded edge in the room
+  assert.match(lines.join('\n'), /Boden {2}600x400x18mm {2}E2 front/)
+  assert.match(exportDxf([shelf], undefined, { edge: (n) => ({ front: 'vorn' })[n] ?? n, grainThickness: 'Faser: Dicke?' }), /E2 vorn/)
+})

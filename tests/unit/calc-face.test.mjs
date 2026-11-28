@@ -51,7 +51,8 @@ test('edge banding E1 of a side panel runs along its 720 mm height', () => {
   assert.equal(edgeBandingLengthMm(board(564, 18, 300, { edgeBanding: { e1: true, e3: true } })), 864)
 })
 
-test('DXF outline of a side panel is its 720 × 300 face', () => {
+test('DXF outline of a side panel is its 720 × 300 face, standing as the shop drawing shows it', () => {
+  // laid as drawn: 300 across, 720 up (it used to lie on its raw face axes, 720 across)
   const dxf = exportDxf([board(18, 720, 300)]).split('\n')
   const xs = [], ys = []
   for (let i = 0; i < dxf.length - 1; i += 2) {
@@ -59,8 +60,8 @@ test('DXF outline of a side panel is its 720 × 300 face', () => {
       xs.push(Number(dxf[i + 3])); ys.push(Number(dxf[i + 5]))
     }
   }
-  assert.equal(Math.max(...xs) - Math.min(...xs), 720)
-  assert.equal(Math.max(...ys) - Math.min(...ys), 300)
+  assert.equal(Math.max(...xs) - Math.min(...xs), 300)
+  assert.equal(Math.max(...ys) - Math.min(...ys), 720)
 })
 
 test('32 mm system rows of a side panel stay on its 300 mm face', () => {
