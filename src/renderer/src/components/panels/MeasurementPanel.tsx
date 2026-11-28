@@ -2,23 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button } from '../ui/Dialog'
-import { formatValue } from '../../utils/units'
 import { exportFile } from '../../services/exportFile'
+import { getCsvDelimiter } from '../layout/SettingsDialog'
+import { measurementCsv, measurementValue } from '../../utils/measurementCsv'
 import type { Measurement } from '../../types/measurement'
+import type { Unit } from '../../types/furniture'
 
-function measurementLabel(m: Measurement, displayUnit: string, lang: 'de' | 'en'): string {
-  if (m.type === 'distance') {
-    return `${lang === 'de' ? 'Abstand' : 'Distance'}: ${formatValue(m.distance, displayUnit as any, lang)}`
-  }
-  if (m.type === 'angle') {
-    return `${lang === 'de' ? 'Winkel' : 'Angle'}: ${m.angle.toFixed(1)}°`
-  }
-  if (m.type === 'area') {
-    const a = m.area
-    const aStr = a < 100 ? `${a.toFixed(1)} mm²` : a < 1e6 ? `${(a / 100).toFixed(1)} cm²` : `${(a / 1e6).toFixed(3)} m²`
-    return `${lang === 'de' ? 'Fläche' : 'Area'}: ${aStr}`
-  }
-  return '?'
+function measurementLabel(m: Measurement, displayUnit: Unit, lang: 'de' | 'en', kind: string): string {
+  return `${kind}: ${measurementValue(m, displayUnit, lang)}`
 }
 
 function typeIcon(m: Measurement): string {
@@ -40,10 +31,12 @@ export function MeasurementPanel() {
 
   if (!showMeasurementPanel) return null
 
+  const kinds = { distance: t('measurements.distance'), angle: t('measurements.angle'), area: t('measurements.area') }
+  // the separator from the settings, headers in the app's language, like the cut list, cost and boring exports
   const handleExportCsv = () => {
-    const rows = measurements.map((m, i) => `${i + 1};${m.type};${measurementLabel(m, displayUnit, lang)}`)
-    const csv = ['#;Type;Value', ...rows].join('\n')
-    void exportFile(csv, 'measurements.csv', 'text/csv')
+    const csv = measurementCsv(measurements, getCsvDelimiter(),
+      { index: t('measurements.csvIndex'), type: t('measurements.csvType'), value: t('measurements.csvValue'), kinds }, displayUnit, lang)
+    void exportFile(csv, t('measurements.csvFile'), 'text/csv')
   }
 
   return (
@@ -85,7 +78,7 @@ export function MeasurementPanel() {
               </span>
               <span className="flex-1 text-xs text-chrome-text">
                 <span className="mr-1 font-mono text-chrome-hint">#{i + 1}</span>
-                {measurementLabel(m, displayUnit, lang)}
+                {measurementLabel(m, displayUnit, lang, kinds[m.type])}
               </span>
               <Button
                 variant="danger"
