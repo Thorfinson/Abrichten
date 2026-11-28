@@ -147,13 +147,25 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
   }
 }
 
+/**
+ * Why a board cannot be loaded, or null when it can: a size that is not a number above 0 and up to
+ * MAX_MM, or a position that is not finite and within ±MAX_MM. The one rule for refusing a file
+ * (validateBoard) and for refusing a change in the store that would give such a board, which would
+ * make the file and the auto-save unloadable (store/useProjectStore `set`).
+ */
+export function boardProblem(b: unknown, path: string): string | null {
+  if (!isRecord(b)) return `${path} is not an object`
+  for (const dim of ['width', 'height', 'depth'] as const) {
+    if (!isDimension(b[dim])) return `${path}.${dim} must be a positive number up to ${MAX_MM} mm`
+  }
+  if (!isVec3(b.position) || !isBoundedVec3(b.position)) return `${path}.position must be finite and within ±${MAX_MM} mm`
+  return null
+}
+
 /** Validates one board; throws with `path` in the message. Also used for AI-imported boards. */
 export function validateBoard(b: unknown, path: string): Board {
-  if (!isRecord(b)) throw new Error(`${path} is not an object`)
-  for (const dim of ['width', 'height', 'depth'] as const) {
-    if (!isDimension(b[dim])) throw new Error(`${path}.${dim} must be a positive number up to ${MAX_MM} mm`)
-  }
-  if (!isVec3(b.position) || !isBoundedVec3(b.position)) throw new Error(`${path}.position must be finite and within ±${MAX_MM} mm`)
+  const problem = boardProblem(b, path)
+  if (problem !== null || !isRecord(b) || !isVec3(b.position)) throw new Error(problem ?? `${path} is not an object`)
   return {
     ...b,
     id: str(b.id, crypto.randomUUID()),
