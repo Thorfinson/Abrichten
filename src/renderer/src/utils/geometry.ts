@@ -1,7 +1,7 @@
 import type { MeasurementPoint } from '../types/measurement'
-import type { Board, BoardCutout, GrainDirection, Vec3 } from '../types/furniture'
+import type { Board, BoardCutout, Vec3 } from '../types/furniture'
 import { boardCorners3D } from './projection'
-import { boardFace, type BoardAxis } from './boardFace'
+import { boardFace } from './boardFace'
 
 // ── Joint geometry ────────────────────────────────────────────────────────────
 
