@@ -65,6 +65,11 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
   const n = r.notChecked
   if (!n) return t('sim.notChecked')
   if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
+  if (n.reason === 'grain') {
+    // the rating one way and the other (services/static-sim grainWays): "grain along 564 mm: ok; along 300 mm: critical"
+    const ways = n.ways.map((w) => t('sim.notCheckedWhy.grainWay', { mm: Math.round(w.mm * 10) / 10, status: t(`sim.contact.status.${w.status}`) })).join('; ')
+    return t(n.grain === 'thickness' ? 'sim.notCheckedWhy.grainThickness' : 'sim.notCheckedWhy.grain', { ways })
+  }
   return t('sim.notCheckedWhy.materialValues', { list: n.missing.map((k) => t(`sim.materialValue.${k}`)).join(', ') })
 }
 

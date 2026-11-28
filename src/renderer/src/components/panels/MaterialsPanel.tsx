@@ -27,6 +27,9 @@ interface FormState {
   density: string
   eModul: string
   bendingStrength: string
+  /** Across the grain (Material.eModulAcross, bendingStrengthAcross): both or neither; empty = one value, as before */
+  eModulAcross: string
+  bendingStrengthAcross: string
   thicknesses: string
   color: string
   grain: boolean
@@ -48,6 +51,8 @@ function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
     density:         given(mat?.density),
     eModul:          given(mat?.eModul),
     bendingStrength: given(mat?.bendingStrength),
+    eModulAcross:    given(mat?.eModulAcross),
+    bendingStrengthAcross: given(mat?.bendingStrengthAcross),
     thicknesses:     (mat?.defaultThickness ?? [18, 22, 25]).map(thickness).join('; '),
     color:           mat?.color ?? '#C8A882',
     grain:           mat?.grain ?? false
@@ -118,6 +123,10 @@ export function MaterialsPanel() {
     if (list.values.length === 0) { setError(lang === 'de' ? 'Mind. eine Dicke' : 'At least one thickness'); return false }
     // no stand-in values: what the structural check computes with is what was entered
     if ([form.density, form.eModul, form.bendingStrength].some((v) => positive(v) === null)) { setError(t('materials.staticValuesMissing')); return false }
+    // across the grain: both values or neither, and a material with values across has a direction (decision 0060)
+    const across = [form.eModulAcross, form.bendingStrengthAcross]
+    if (across.some((v) => v.trim() !== '') && across.some((v) => positive(v) === null)) { setError(t('materials.acrossBoth')); return false }
+    if (across.every((v) => positive(v) !== null) && !form.grain) { setError(t('materials.acrossNeedsGrain')); return false }
     setError('')
     return true
   }
@@ -129,6 +138,9 @@ export function MaterialsPanel() {
     density:         positive(form.density) ?? 0,
     eModul:          positive(form.eModul) ?? 0,
     bendingStrength: positive(form.bendingStrength) ?? 0,
+    // empty: one value, the material as before (an edit that clears them removes them)
+    eModulAcross:    positive(form.eModulAcross) ?? undefined,
+    bendingStrengthAcross: positive(form.bendingStrengthAcross) ?? undefined,
     defaultThickness: parseThicknesses(form.thicknesses).values,
     color:           form.color,
     grain:           form.grain
@@ -236,6 +248,18 @@ export function MaterialsPanel() {
         </label>
       </div>
       <p className="text-[11px] text-chrome-muted">{t('materials.staticValuesHint')}</p>
+
+      <div className="grid grid-cols-3 gap-2">
+        <label>
+          <span className={LABEL_CLASS}>{t('materials.eModulAcross')}</span>
+          <input type="number" min={0} className={field} value={form.eModulAcross} placeholder={t('materials.acrossEmpty')} data-testid="material-emodul-across" onChange={(e) => setF('eModulAcross', e.target.value)} />
+        </label>
+        <label>
+          <span className={LABEL_CLASS}>{t('materials.bendingStrengthAcross')}</span>
+          <input type="number" min={0} className={field} value={form.bendingStrengthAcross} placeholder={t('materials.acrossEmpty')} data-testid="material-strength-across" onChange={(e) => setF('bendingStrengthAcross', e.target.value)} />
+        </label>
+      </div>
+      <p className="text-[11px] text-chrome-muted">{t('materials.acrossHint')}</p>
 
       <label>
         <span className={LABEL_CLASS}>{t('materials.thicknesses')}</span>

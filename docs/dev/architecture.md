@@ -76,6 +76,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The self-check: same result in any order, load balance, "unsicher" | `services/static-sim.ts` `simulateStatics` ([model sheet](model/statics-self-check.md), [decision 0009](../decisions/0009-same-input-same-statics.md)) |
 | Rating of a result (ok, warning, critical) and the colour scale | `services/static-calc.ts` |
 | Material strengths, stiffnesses and safety factors | `data/materials.ts` ([decision 0002](../decisions/0002-long-term-characteristic-strength.md)) |
+| Whether the structural check uses a part's grain direction, and so whether the cut list, the DXF and nesting require it | `utils/grainUse.ts` `grainUse`, with `data/materials.ts` `grainDependent` (decisions [0060](../decisions/0060-values-along-and-across-the-grain.md)–[0062](../decisions/0062-required-grain-is-derived.md)) |
 | Wording of contact reports, shared by the window and the AI | `services/contactText.ts` ([decision 0014](../decisions/0014-one-report-per-contact.md)) |
 | A joint counts while both its boards count, wherever it is stored | [decision 0010](../decisions/0010-joint-belongs-to-its-boards.md) |
 | Saving writes a temporary file and renames it; it refuses files it may not write | `src/main/safeWrite.ts` ([decision 0011](../decisions/0011-safe-saving.md)) |

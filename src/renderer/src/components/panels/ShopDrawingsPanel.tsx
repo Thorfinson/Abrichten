@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { boardFace } from '../../utils/boardFace'
 import { printHtml } from '../../utils/printHtml'
-import { cuttingDims, grainTextKey, isSawn } from '../../utils/cuttingDims'
+import { cuttingDims, grainText as grainWords, isSawn } from '../../utils/cuttingDims'
 import { doubledWords, partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
@@ -168,10 +168,9 @@ function hingeSideText(board: Board, project: Project, t: TFunction): string {
  * the page needs no scripts or external resources (printHtml, preview iframe).
  */
 function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): string {
-  const grainText = (b: Board): string => {
-    const g = cuttingDims(b).grain
-    return g ? t(grainTextKey(g)) : ''
-  }
+  // "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
+  const grainText = (b: Board): string =>
+    grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
 
   // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below
   const allBoards: { board: Board; assemblyName: string }[] = activeAssemblies(project).flatMap((a) =>
@@ -273,8 +272,9 @@ export function ShopDrawingsPanel() {
     // the DXF names edges in the room in the UI language ("E1 hinten")
     const content = exportDxf(boards, partLabels(project.assemblies), {
       edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
-    })
+      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }),
+      grainRequired: t('dlg.grainRequiredNote')
+    }, project.customMaterials)
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
   }

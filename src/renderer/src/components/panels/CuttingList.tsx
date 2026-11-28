@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { edgeBandingLengthMm } from '../../utils/boardFace'
-import { cuttingDims, grainTextKey, isSawn, type GrainRelation } from '../../utils/cuttingDims'
+import { cuttingDims, grainText, isSawn, type GrainRelation } from '../../utils/cuttingDims'
 import { printHtml } from '../../utils/printHtml'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
@@ -54,6 +54,8 @@ interface Row {
   width: number
   thickness: number
   grain: GrainRelation | null
+  /** The structural check relies on the grain direction (utils/cuttingDims grainRequired) */
+  grainRequired: boolean
   ebLabel: string
   /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
   cutLabel: string
@@ -115,7 +117,8 @@ export function CuttingList() {
     setTimeout(() => setExportToast(null), 3000)
   }
 
-  const grainLabel = (g: GrainRelation | null): string => (g ? t(grainTextKey(g)) : '')
+  // "längs", or "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
+  const grainLabel = (r: Pick<Row, 'grain' | 'grainRequired'>): string => grainText(r, (key, params) => t(key, params ?? {}))
   const warningText = (w: { n: number; problem: CutoutProblem; other?: number }): string =>
     t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
@@ -130,7 +133,7 @@ export function CuttingList() {
       for (const board of assembly.boards) {
         if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
         const mat = getMaterialById(board.materialId, project.customMaterials)
-        const dims = cuttingDims(board)
+        const dims = cuttingDims(board, mat)
         result.push({
           nr: order.get(board.id) ?? 0,
           labels: [labels.get(board.id) ?? ''],
@@ -143,6 +146,7 @@ export function CuttingList() {
           width: dims.width,
           thickness: dims.thickness,
           grain: dims.grain,
+          grainRequired: dims.grainRequired,
           ebLabel: edgeBandingLabel(board, t),
           // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
           cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
@@ -304,7 +308,7 @@ export function CuttingList() {
     for (const r of rows) {
       csvRows.push([
         joinLabels(r.labels), r.assemblyName, r.name, r.material,
-        dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r.grain), r.ebLabel,
+        dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r), r.ebLabel,
         ...(cutsUsed ? [r.cutLabel] : []),
         ...(rolesUsed ? [roleLabel(r.role)] : []),
         ...(groupIdentical ? [r.qty ?? 1] : [])
@@ -362,7 +366,7 @@ export function CuttingList() {
     const rows = roleGroups.flatMap((g) => [
       ...(groupRole ? [`<tr class="g"><td colspan="${columnCount}">${escapeHtml(`${roleLabel(g.role)} · ${t('role.pieces', { count: pieceCount(g.items) })}`)}</td></tr>`] : []),
       ...g.items.map((r) => {
-        const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r.grain), r.ebLabel]
+        const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r), r.ebLabel]
         if (cutsUsed) cols.push(r.cutLabel)
         if (rolesUsed) cols.push(roleLabel(r.role))
         if (groupIdentical) cols.push(r.qty ?? 1)
@@ -399,11 +403,12 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
   // the DXF names edges in the room in the UI language ("E1 hinten")
   const dxfWords = {
     edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-    cutoutWarning: warningText
+    cutoutWarning: warningText,
+    grainRequired: t('dlg.grainRequiredNote')
   }
   const handleExportDxf = () => {
     const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
-    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords)
+    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords, project.customMaterials)
     const filename = `${project.name}.dxf`
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
@@ -547,7 +552,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     <td className={`${num} text-chrome-secondary`}>{dim(r.thickness)}</td>
                     <td className={`${TD_CLASS} text-center`}>
                       {r.grain
-                        ? <span className={`font-medium ${r.grain === 'thickness' ? 'text-danger-text' : 'text-accent'}`} title={r.grain === 'thickness' ? t('dlg.grainThicknessTitle') : undefined}>{grainLabel(r.grain)}</span>
+                        ? <span className={`font-medium ${r.grain === 'thickness' ? 'text-danger-text' : 'text-accent'}`} title={r.grain === 'thickness' ? t('dlg.grainThicknessTitle') : r.grainRequired ? t('dlg.grainRequiredTitle') : undefined}>{grainLabel(r)}</span>
                         : <span className="text-chrome-hint">—</span>}
                     </td>
                     <td className={`${TD_CLASS} text-center font-mono`}>

@@ -61,7 +61,7 @@ export const KNOWN_FIELDS = {
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note']),
   fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
-    'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
+    'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm']),
   step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds'])
 } as const

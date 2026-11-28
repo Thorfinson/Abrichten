@@ -2,7 +2,7 @@ import { escapeHtml } from './textSafety'
 import type { Board, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
-import { cutFace, isSawn } from './cuttingDims'
+import { cutFace, cuttingDims, isSawn } from './cuttingDims'
 import { isBarPart } from './barCutting'
 
 export interface NestingRect {
@@ -122,14 +122,17 @@ export type SheetGrain = 'width' | 'height'
  * not allowed), the grain-axis dimension goes along the sheet's grain — its width (sheet X) or its
  * height, as the sheet is entered — and the part is locked. A part's own direction counts whatever
  * its material says (a decor chipboard has a grain too), so the cut list's "along" always holds.
+ * A direction the structural check relies on (utils/cuttingDims grainRequired) is kept even when
+ * rotation is allowed: turning that part would make the check's result wrong.
  * Without one the longer side goes along X and the packer may rotate it.
  */
-function sheetRect(b: Board, allowRotation: boolean, sheetGrain: SheetGrain): { w: number; h: number; grainLocked: boolean } {
+function sheetRect(b: Board, allowRotation: boolean, sheetGrain: SheetGrain, material?: Material): { w: number; h: number; grainLocked: boolean } {
   // the face as sawn: banded edges with a band thickness come off (utils/cuttingDims cutFace)
   const f = cutFace(b)
   const locked = (along: number, across: number) => (sheetGrain === 'width' ? { w: along, h: across } : { w: across, h: along })
-  if (!allowRotation && b.grainDirection === f.uAxis) return { ...locked(f.u, f.v), grainLocked: true }
-  if (!allowRotation && b.grainDirection === f.vAxis) return { ...locked(f.v, f.u), grainLocked: true }
+  const keep = !allowRotation || cuttingDims(b, material).grainRequired
+  if (keep && b.grainDirection === f.uAxis) return { ...locked(f.u, f.v), grainLocked: true }
+  if (keep && b.grainDirection === f.vAxis) return { ...locked(f.v, f.u), grainLocked: true }
   return { w: Math.max(f.u, f.v), h: Math.min(f.u, f.v), grainLocked: false }
 }
 
@@ -166,7 +169,8 @@ function placedArea(sheets: NestingSheet[]): number {
 
 /**
  * Main entry point — groups boards by materialId+thickness, runs nesting per group.
- * @param allowRotation When true, boards may be rotated 90° even if they have a grain direction set.
+ * @param allowRotation When true, boards may be rotated 90° even if they have a grain direction set, unless the
+ *   structural check relies on it (utils/cuttingDims grainRequired).
  * @param customMaterials Project materials, so their boards get a name.
  * @param options.sheetGrain Which sheet dimension carries the grain (missing: its width, sheet X, as before).
  */
@@ -191,7 +195,7 @@ export function nestBoards(
     if (isBarPart(b, customMaterials)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'barStock' }); continue } // part-name-ok: the panel adds the label
     const { thickness } = boardFace(b)
     // a part with a grain direction keeps it, also on a material without grain (decor chipboard)
-    const { w, h, grainLocked } = sheetRect(b, allowRotation, sheetGrain)
+    const { w, h, grainLocked } = sheetRect(b, allowRotation, sheetGrain, getMaterialById(b.materialId, customMaterials))
     // Round thickness to nearest 0.5mm for grouping tolerance
     const thickKey = Math.round(thickness * 2) / 2
     const key = `${b.materialId}::${thickKey}`

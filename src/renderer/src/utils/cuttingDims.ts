@@ -1,5 +1,6 @@
 import { boardFace, type BoardAxis } from './boardFace'
-import type { Board } from '../types/furniture'
+import type { Board, Material } from '../types/furniture'
+import { grainUse } from './grainUse'
 
 /**
  * Whether a part is sawn from the cut list: not an appliance placeholder and not a bought part (part
@@ -17,6 +18,14 @@ export type GrainRelation = 'along' | 'across' | 'thickness'
  *  for a grain set along the thickness. */
 export const grainTextKey = (g: GrainRelation): string =>
   g === 'along' ? 'dlg.grainAlong' : g === 'across' ? 'dlg.grainAcross' : 'dlg.grainThickness'
+
+/** A part's grain in words, the same in every list: grainTextKey's word, and where the structural check relies on the
+ *  direction (CuttingDims.grainRequired) that it is required: "längs – Pflicht (Statik)". Empty without a direction. */
+export function grainText(d: Pick<CuttingDims, 'grain' | 'grainRequired'>, t: (key: string, params?: Record<string, string>) => string): string {
+  if (!d.grain) return ''
+  const word = t(grainTextKey(d.grain))
+  return d.grainRequired ? t('dlg.grainRequired', { grain: word }) : word
+}
 
 type CutInput = Pick<Board, 'width' | 'height' | 'depth' | 'grainDirection'> & Partial<Pick<Board, 'thicknessAxis' | 'edgeBanding'>>
 
@@ -60,6 +69,9 @@ export interface CuttingDims {
   widthAxis: BoardAxis
   /** null: no grain set; 'thickness': set along the thickness (to be checked) */
   grain: GrainRelation | null
+  /** The structural check computes the part with this direction (utils/grainUse 'required', decision 0062): it must be
+   *  cut that way, the lists and the DXF say so, and nesting never turns it. False when no material is given. */
+  grainRequired: boolean
   /** Banded edges without a band thickness (cutFace): the size is the model size */
   bandMissing: boolean
 }
@@ -68,8 +80,9 @@ export interface CuttingDims {
  * A part as the saw sees it: length × width × thickness. The thickness is the sheet thickness and
  * the face the other two (utils/boardFace), so a side panel 18 × 720 × 300 is 720 × 300 × 18 whichever
  * way it stands in the model; each banded edge with a band thickness is sawn that much smaller (cutFace).
+ * `material`: the part's material, to say whether its grain direction is required (grainRequired).
  */
-export function cuttingDims(b: CutInput): CuttingDims {
+export function cuttingDims(b: CutInput, material?: Material): CuttingDims {
   const f = cutFace(b)
   const uIsLength = f.u >= f.v
   const lengthAxis = uIsLength ? f.uAxis : f.vAxis
@@ -83,6 +96,7 @@ export function cuttingDims(b: CutInput): CuttingDims {
     lengthAxis,
     widthAxis,
     grain,
+    grainRequired: (grain === 'along' || grain === 'across') && grainUse(b, material) === 'required',
     bandMissing: f.bandMissing
   }
 }
