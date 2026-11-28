@@ -34,6 +34,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0026](0026-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
 | [0027](0027-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
 | [0028](0028-a-part-may-name-its-thickness.md) | A part may name its thickness; otherwise the smallest dimension is the thickness (supersedes 0001) | 2026-11-28 |
+| [0040](0040-room-axes-and-the-finished-surface.md) | The room uses the parts' axes, and a gap to a wall is measured from its finished surface | room |
+| [0041](0041-room-values-open-and-within-tolerance.md) | A room value says how it is known; an open value answers "unknown", a tolerance "within the tolerance" | room |
+| [0042](0042-the-room-is-shown-and-checked-never-counted.md) | The room is shown and checked, never counted | room |
+| [0043](0043-a-cutout-names-what-it-frees.md) | A cutout may name what it is for; the check looks along the part's thickness to the element it frees | room |
 
 ## When to write one
 

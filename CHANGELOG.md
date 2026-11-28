@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Room
+The room as reference geometry (spec [07](docs/specs/07-room-reference.md)): shown and checked against the furniture, never counted. See decisions [0040](docs/decisions/0040-room-axes-and-the-finished-surface.md)–[0043](docs/decisions/0043-a-cutout-names-what-it-frees.md) and the [file format](docs/dev/file-format.md#room).
+- A project may hold a room (`room` in the file): walls, the floor, skirting, sockets, switches, valves, pipes, boxes and openings, each a box with a name, the side facing the room, an optional tolerance and a zone to keep free in front of it. A project without a room loads, saves and behaves as before.
+- Every room value says how it is known (measured, from a photo, estimated, computed, assumed, open) and may name its source; an open value has no number and is shown as open. A position may say which side it gives (a height to the middle). A value replaced through a script keeps the one before it, with its reason; a superseded value is never used. Values without a known status, or with an unusable number, are read as open and reported.
+- The room is drawn in every view, apart from the parts (translucent, dashed where not measured, keep-free zones amber), with its own switch, the "Room" light in the HUD. It is in no list, total, sheet layout, boring list, drawing, statics, weight or assembly step; a guard test keeps it so.
+- Every part that counts is checked against it: reaching into an element or into a keep-free zone is named with both names (light, red box, room list). A check that needs an open value says unknown, counted apart; a part within an element's tolerance is named, not clear. A part's own cut-out frees what lies in it, an opening frees the wall.
+- For the selected part, the properties card and the views show the gap to each wall it stands in front of, from the finished surface (two walls in an inside corner: z = 0 and x = 0).
+- The room list shows the room as measured: every value with status, side, source, reason and history.
+- A script writes the room without a window: `setRoom`, `setRoomElement`, `removeRoomElement` in `scripts/edit-project.mjs`; a description the app would read differently is refused with what would change.
+- A cut-out may say what it is for and which room element it frees. The cut-out editor shows what lies behind it: clear, blocked by a part (a post behind a socket's opening), or the element no longer behind it. The purpose is printed in the cutting list (screen, CSV, print), the shop drawings' list and the DXF.
+
 ### Statics
 The structural check no longer shows "ok" where it does not know, and says what it does not check. See the [statics guide](docs/user/statics.md) and decisions [0020](docs/decisions/0020-a-joint-holds-only-when-it-can.md)–[0027](docs/decisions/0027-joints-hinge-first-the-pull-is-shown.md).
 - The summary, the legend and the AI context say what is not checked: tipping, racking, joint and fastener strength, wall fixing, loads across standing parts, impact.
