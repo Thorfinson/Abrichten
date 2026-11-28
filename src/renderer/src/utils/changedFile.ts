@@ -42,6 +42,12 @@ export interface ChangedProjectFile {
   startup?: boolean
 }
 
+/**
+ * A load-report entry that changes what the file holds: an entry removed, a value changed, an id given
+ * twice. Entries that only say something (a field kept as it is) are no repair.
+ */
+export const isRepair = (c: LoadChange): boolean => c.kind === 'removed' || c.kind === 'changed' || c.kind === 'duplicate'
+
 export type FileContentCheck =
   /** Loads; `repairs` is what loading would change in it (empty for a file the app wrote) */
   | { kind: 'ok'; project: Project; raw: unknown; repairs: LoadChange[] }
@@ -54,7 +60,7 @@ export function checkFileContent(content: string): FileContentCheck {
     if (content.length > MAX_FILE_CHARS) throw new Error('file too large')
     const raw = JSON.parse(content)
     const project = validateProject(structuredClone(raw))
-    return { kind: 'ok', project, raw, repairs: describeLoadChanges(raw, project) }
+    return { kind: 'ok', project, raw, repairs: describeLoadChanges(raw, project).filter(isRepair) }
   } catch (err) {
     return { kind: 'invalid', reason: err instanceof Error ? err.message : String(err) }
   }
