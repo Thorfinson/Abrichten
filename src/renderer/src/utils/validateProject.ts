@@ -116,7 +116,7 @@ export function validateBoard(b: unknown, path: string): Board {
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? (b.edgeBanding as Board['edgeBanding']) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
-    hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware) : undefined,
+    hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
     loads: Array.isArray(b.loads)
@@ -261,6 +261,13 @@ export const isLoadKg = (v: unknown): v is number => isFiniteNum(v) && v >= 0 &&
 const isVec3 = (v: unknown): v is Vec3 => isRecord(v) && ['x', 'y', 'z'].every((k) => isFiniteNum(v[k]))
 const isBoundedVec3 = (v: Vec3): boolean => isBounded(v.x) && isBounded(v.y) && isBounded(v.z)
 const isHardware = (h: unknown): h is AttachedHardware => isRecord(h) && typeof h.hardwareId === 'string' && isQuantity(h.quantity)
+const FACE_EDGES: readonly string[] = ['e1', 'e2', 'e3', 'e4']
+/** The edge an item sits at (a hinge side) is one of E1–E4, or it is dropped (and the load report says so). */
+const cleanAttached = (h: AttachedHardware): AttachedHardware => {
+  if (h.edge === undefined || FACE_EDGES.includes(h.edge)) return h
+  const { edge: _bad, ...rest } = h
+  return rest
+}
 const str = (v: unknown, fallback: string): string => (typeof v === 'string' && v ? v : fallback)
 /** A single-line display name: control characters become one space; empty or non-string → fallback. */
 export const cleanName = (v: unknown, fallback: string): string =>

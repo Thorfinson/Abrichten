@@ -73,6 +73,12 @@ export function edgeSides(board: Board): Record<EdgeKey, SheetSide> {
   return { e1: side('e1'), e2: side('e2'), e3: side('e3'), e4: side('e4') }
 }
 
+/** The edge E1–E4 that is drawn on this side of the sheet (edgeSides the other way round). */
+export function edgeAtSide(board: Board, side: SheetSide): EdgeKey {
+  const sides = edgeSides(board)
+  return EDGE_KEYS.find((k) => sides[k] === side) ?? 'e3'
+}
+
 /** A cutout on the sheet (mm, before scaling). */
 export function cutoutOnSheet(d: FaceDrawing, c: BoardCutout): { x: number; y: number; w: number; h: number } {
   return d.rect(c.x, c.z, c.width, c.depth)

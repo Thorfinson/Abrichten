@@ -199,6 +199,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 |---|---|---|---|---|
 | `hardwareId` | string | A catalogue item (`data/hardware.ts`) or a `customHardware` id | **yes** | Entry dropped. Unknown ids are not checked. |
 | `quantity` | number | Pieces, 0 to 1,000 | **yes** | Entry dropped |
+| `edge` | `"e1"`, `"e2"`, `"e3"`, `"e4"` | The face edge the item sits at, named as for edge banding. For a hinge: the hinge side, the cups are drilled along it (`services/boring-calc.ts`). Missing: not given; the boring list puts the cups on the left and says so. An older build keeps the field and ignores it. | no | Dropped (reported) |
 
 ## Joint
 

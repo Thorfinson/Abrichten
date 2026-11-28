@@ -1,5 +1,5 @@
 import { carriesHardware, drilledInRows, hardwareItems, hasShelfPins, hingePositionsMm, HINGE_CUP_EDGE_MM } from '../data/hardware'
-import { faceDrawing } from '../utils/faceDrawing'
+import { edgeSides, faceDrawing } from '../utils/faceDrawing'
 import { faceAxesInRoom } from '../utils/cutoutPlace'
 import { boardFace } from '../utils/boardFace'
 import { worldAligned } from '../utils/projection'
@@ -57,6 +57,7 @@ export type BoringNoteReason =
   | 'noDrillingData'       // a project item of a kind the list cannot drill
   | 'noDiameter'           // a hinge without a cup diameter
   | 'noCupDepth'           // a project hinge: cup depth not given
+  | 'hingeSideMissing'     // no hinge side stored (older files): cups shown on the left
   | 'runnerNoFront'        // a runner on a lying part, or one whose front edge cannot be told
   | 'runnerLengthMissing'  // a project runner without a length: only the front hole
   | 'runnerHeightGuessed'  // runner rows spread evenly: the drawer heights are not stored
@@ -100,12 +101,18 @@ export function hardwareBoring(board: Board, customHardware?: CustomHardwareItem
     const source = hw.nameEn
 
     if (hw.category === 'hinges') {
-      // Cup bores at the shared edge distance, spread along the door height
+      // Cup bores at the shared edge distance from the hinge side (AttachedHardware.edge), spread
+      // along that edge; without a side (older files) on the left of the drawing, and said so
       if (!hw.drillingDiameter) { note('noDiameter'); continue }
       const cupDepth = hw.cupDepth ?? null
       if (cupDepth === null) note('noCupDepth')
-      for (const y of hingePositionsMm(face.y, attached.quantity)) {
-        bores.push({ x: HINGE_CUP_EDGE_MM, y, diameter: hw.drillingDiameter, depth: cupDepth, side: 'face', source, hardwareId: attached.hardwareId })
+      const side = attached.edge ? edgeSides(board)[attached.edge] : 'left'
+      if (!attached.edge) note('hingeSideMissing')
+      const along = side === 'left' || side === 'right' ? face.y : face.x
+      for (const p of hingePositionsMm(along, attached.quantity)) {
+        const [x, y] = side === 'left' ? [HINGE_CUP_EDGE_MM, p] : side === 'right' ? [face.x - HINGE_CUP_EDGE_MM, p]
+          : side === 'top' ? [p, face.y - HINGE_CUP_EDGE_MM] : [p, HINGE_CUP_EDGE_MM]
+        bores.push({ x, y, diameter: hw.drillingDiameter, depth: cupDepth, side: 'face', source, hardwareId: attached.hardwareId })
       }
     } else if (hw.category === 'slides') {
       // Runner screw holes in the 32 mm system: front hole 37 mm from the front edge

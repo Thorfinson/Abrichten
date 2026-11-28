@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
-import { HINGE_CUP_EDGE_MM, hingePositionsMm, hardwareItems, withHinges } from '../../data/hardware'
+import { HINGE_CUP_EDGE_MM, hingeEdgeOf, hingePositionsMm, hardwareItems, withHinges } from '../../data/hardware'
 import { getMaterialById } from '../../data/materials'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { boardFace } from '../../utils/boardFace'
-import { faceDrawing } from '../../utils/faceDrawing'
+import { edgeAtSide, edgeSides, faceDrawing, type SheetSide } from '../../utils/faceDrawing'
+import { faceSideNames } from '../../utils/cutoutText'
 import type { Board } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 
@@ -78,13 +79,14 @@ const SELECT = 'flex-1 min-w-0 text-xs bg-chrome-deep border border-chrome-borde
 const LABEL = 'text-xs text-chrome-secondary w-36 shrink-0'
 const COPY_BTN = 'text-[9px] px-1 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
 
-/** Epic 18b: SVG diagram showing door with hinge positions */
+/** Epic 18b: SVG diagram showing door with hinge positions, on its hinge side (as drawn) */
 function HingeDiagram({
-  doorHeight, hingePositions, lang
+  doorHeight, hingePositions, lang, side
 }: {
   doorHeight: number
   hingePositions: number[]
   lang: 'de' | 'en'
+  side: SheetSide
 }) {
   // SVG dimensions — door rendered proportionally, capped at 200px tall
   const SVG_W = 200
@@ -93,24 +95,35 @@ function HingeDiagram({
   const doorH = 180
   const doorX = 70  // left edge of door in SVG
   const doorY = 20  // top of door
+  const flap = side === 'top' || side === 'bottom'
 
-  // Scale factor: doorH SVG pixels = doorHeight mm
-  const scale = doorH / doorHeight
+  // Scale factor: the hinge edge in SVG pixels = its length in mm
+  const scale = (flap ? doorW : doorH) / doorHeight
 
   return (
     <div>
       <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
         {lang === 'de' ? 'Scharnierdiagramm' : 'Hinge Diagram'}
       </h3>
-      <svg width={SVG_W} height={SVG_H} className="border border-chrome-border rounded bg-chrome-deep block mx-auto">
+      <svg width={SVG_W} height={SVG_H} className="border border-chrome-border rounded bg-chrome-deep block mx-auto" data-hinge-side={side}>
         {/* Door rectangle */}
         <rect x={doorX} y={doorY} width={doorW} height={doorH}
           fill="#3f3f46" stroke="#a1a1aa" strokeWidth={1.5} />
 
         {/* Hinge circles + dimension lines */}
-        {hingePositions.map((pos, i) => {
+        {flap && hingePositions.map((pos, i) => {
+          const cx = doorX + pos * scale
+          const cy = side === 'top' ? doorY + 8 : doorY + doorH - 8
+          return (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={5} fill="#3b82f6" stroke="#93c5fd" strokeWidth={1} />
+              <circle cx={cx} cy={cy} r={2} fill="#18181b" />
+            </g>
+          )
+        })}
+        {!flap && hingePositions.map((pos, i) => {
           const cy = doorY + pos * scale
-          const circleX = doorX + 8  // near left edge of door
+          const circleX = side === 'right' ? doorX + doorW - 8 : doorX + 8  // near the hinge edge
           const lineX = doorX + doorW + 8
 
           return (
@@ -171,6 +184,7 @@ export function HingeCalcPanel() {
   const showHingeCalcPanel = useUIStore((s) => s.showHingeCalcPanel)
   const setShowHingeCalcPanel = useUIStore((s) => s.setShowHingeCalcPanel)
   const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  const project = useProjectStore((s) => s.project)
   const door = useSelectedDoor()
   const labels = usePartLabels()
 
@@ -181,21 +195,39 @@ export function HingeCalcPanel() {
   const [overlay, setOverlay] = useState<OverlayType>('full')
   const [hingeId, setHingeId] = useState('blum-clip-top')
   const [hingeCount, setHingeCount] = useState(2)
+  // the hinge side as the shop drawing shows the door (utils/faceDrawing): stored on the door as
+  // the edge E1–E4 it lies on, so it stays with the door when it is turned
+  const [hingeSide, setHingeSide] = useState<SheetSide>('left')
+  const flap = hingeSide === 'top' || hingeSide === 'bottom'
 
-  // Opened with one board selected: take height, thickness and weight from it
+  // Opened with one board selected: take height, thickness, weight and hinge side from it
   const doorId = door?.board.id
   useEffect(() => {
     if (!showHingeCalcPanel || !door) return
     const b = door.board
-    // the door's height as drawn (standing parts upright, utils/faceDrawing)
-    const height = Math.round(faceDrawing(b).height)
+    const edge = hingeEdgeOf(b, project.customHardware)
+    const side = edge ? edgeSides(b)[edge] : 'left'
+    // the length of the hinge edge as drawn (standing parts upright, utils/faceDrawing)
+    const drawn = faceDrawing(b)
+    const height = Math.round(side === 'top' || side === 'bottom' ? drawn.width : drawn.height)
     const density = getMaterialById(b.materialId, customMaterials)?.density ?? 700
     const weight = Math.max(0.5, Math.round((b.weightKg ?? (density * b.width * b.height * b.depth) / 1e9) * 2) / 2)
+    setHingeSide(side)
     setDoorHeight(height)
     setDoorThickness(Math.round(boardFace(b).thickness * 10) / 10)
     setDoorWeightKg(weight)
     setHingeCount(recommendHingeCount(height, weight))
   }, [showHingeCalcPanel, doorId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Another hinge side: the hinge edge of the selected door changes its length too. */
+  const pickSide = (side: SheetSide): void => {
+    setHingeSide(side)
+    if (!door) return
+    const drawn = faceDrawing(door.board)
+    setDoorHeight(Math.round(side === 'top' || side === 'bottom' ? drawn.width : drawn.height))
+  }
+  // the four sides by their names in the room ("links", or "hinten" on a door turned sideways)
+  const sideNames = door ? faceSideNames(door.board, t) : { left: t('cutout.edge.left'), right: t('cutout.edge.right'), top: t('cutout.edge.top'), bottom: t('cutout.edge.bottom') }
 
   // a tool of the design: not in the assembly workspace (store/designLock.ts)
   const locked = useDesignLocked()
@@ -221,12 +253,13 @@ export function HingeCalcPanel() {
   /** Attach the chosen hinges to the selected door (replacing any other hinge type), one undo step. */
   const applyToDoor = () => {
     if (!door) return
-    const hardware = withHinges(door.board.hardware, sys.hardwareId, hingeCount)
+    const hardware = withHinges(door.board.hardware, sys.hardwareId, hingeCount, edgeAtSide(door.board, hingeSide))
     useProjectStore.getState().updateBoard(door.assemblyId, door.board.id, { hardware })
     const item = hardwareItems.find((h) => h.id === sys.hardwareId)
     const count = hardware.at(-1)?.quantity ?? hingeCount
     useUIStore.getState().setExportStatus(t('func.hingesApplied', {
-      count, hinge: item ? (lang === 'de' ? item.name : item.nameEn) : sys.name, board: partTitle(labels.get(door.board.id), door.board.name)
+      count, hinge: item ? (lang === 'de' ? item.name : item.nameEn) : sys.name, board: partTitle(labels.get(door.board.id), door.board.name),
+      side: sideNames[hingeSide]
     }))
     close()
   }
@@ -268,12 +301,18 @@ export function HingeCalcPanel() {
               </select>
             </div>
             <div className="flex items-center gap-2">
+              <label className={LABEL} htmlFor="hinge-side">{t('hinge.side')}</label>
+              <select id="hinge-side" value={hingeSide} onChange={(e) => pickSide(e.target.value as SheetSide)} className={SELECT} title={t('hinge.sideTitle')}>
+                {(['left', 'right', 'top', 'bottom'] as const).map((s) => <option key={s} value={s}>{sideNames[s]}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
               <label className={LABEL}>{t('hinge.doorThickness')}</label>
               <input type="number" value={doorThickness} min={12} onChange={(e) => setDoorThickness(Number(e.target.value))} className={INPUT} />
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{lang === 'de' ? 'Türhöhe' : 'Door Height'}</label>
+              <label className={LABEL}>{flap ? t('hinge.doorWidth') : lang === 'de' ? 'Türhöhe' : 'Door Height'}</label>
               <input type="number" value={doorHeight} min={100} onChange={(e) => setDoorHeight(Number(e.target.value))} className={INPUT} />
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
@@ -345,7 +384,7 @@ export function HingeCalcPanel() {
           {/* Hinge positions */}
           <div>
             <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
-              {lang === 'de' ? 'Scharnierposition (ab Türoberkante)' : 'Hinge Position (from door top)'}
+              {flap ? t('hinge.positionsFromLeft') : lang === 'de' ? 'Scharnierposition (ab Türoberkante)' : 'Hinge Position (from door top)'}
             </h3>
             <div className="space-y-1">
               {hingePositions.map((pos, i) => (
@@ -368,7 +407,7 @@ export function HingeCalcPanel() {
           </div>
 
           {/* Epic 18b — hinge position diagram */}
-          <HingeDiagram doorHeight={doorHeight} hingePositions={hingePositions} lang={lang} />
+          <HingeDiagram doorHeight={doorHeight} hingePositions={hingePositions} lang={lang} side={hingeSide} />
         </div>
 
         <div className="p-3 border-t border-chrome-border flex justify-end gap-2">

@@ -36,4 +36,41 @@ test.describe('Workshop output', () => {
     await expect(notes).toContainText('Schubkastenboden')
     await expect(notes).toContainText(/Vorderkante nicht bestimmbar/)
   })
+
+  test('a door knows its hinge side: picked in the calculator, drilled there, named in the drawing', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
+    await page.evaluate(({ a, b }) => window.__uiStore.getState().selectBoard(a, b), { a: assemblyId, b: doorId })
+    await open(page, 'setShowHingeCalcPanel')
+    const calc = page.getByRole('dialog', { name: /Scharnier|Hinge/ })
+    await calc.getByLabel(/^(Anschlagseite|Hinge side)$/).selectOption('right')
+    await expect(calc.locator('svg[data-hinge-side="right"]')).toBeVisible()
+    await calc.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ }).click()
+    // the door is drawn from the front: its right side is the far end of its width, E4
+    const hardware = await page.evaluate((id) => window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === id).hardware, doorId)
+    expect(hardware).toEqual([{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }])
+
+    await open(page, 'setShowBoringPanel')
+    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' })
+    await expect(cups).toHaveCount(2)
+    // 22 mm from the right edge of the 564 mm wide door
+    expect(new Set((await cups.locator('td:nth-child(5)').allInnerTexts()).map((s) => s.trim()))).toEqual(new Set(['542']))
+    await page.keyboard.press('Escape')
+
+    await open(page, 'setShowShopDrawingsPanel')
+    await expect(page.frameLocator('iframe[title]').getByText('Anschlag rechts (E4)')).toBeVisible()
+  })
+
+  test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
+    await page.evaluate(({ a, b }) => window.__uiStore.getState().selectBoard(a, b), { a: assemblyId, b: doorId })
+    await open(page, 'setShowHardwarePanel')
+    const dialog = page.getByRole('dialog', { name: /Beschläge|Hardware/ })
+    await dialog.getByLabel(/Anschlagseite|Hinge side/).selectOption('left')
+    await dialog.getByRole('button', { name: /Blum CLIP top 110°/ }).click()
+    const hardware = await page.evaluate((id) => window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === id).hardware, doorId)
+    expect(hardware).toEqual([{ hardwareId: 'blum-clip-top-110', quantity: 1, edge: 'e3' }])
+  })
 })

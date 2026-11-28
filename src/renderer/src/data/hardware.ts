@@ -282,10 +282,18 @@ export function hingePositionsMm(doorHeightMm: number, count: number): number[] 
   return Array.from({ length: n }, (_, i) => Math.round(margin + i * step))
 }
 
-/** The board's hardware with every hinge replaced by `quantity` × `hardwareId`: one hinge
- *  type per door, so switching systems in the calculator never doubles the cups. */
-export function withHinges(list: AttachedHardware[] | undefined, hardwareId: string, quantity: number): AttachedHardware[] {
+/** The board's hardware with every hinge replaced by `quantity` × `hardwareId` on the hinge
+ *  side `edge` (AttachedHardware.edge): one hinge type per door, so switching systems in the
+ *  calculator never doubles the cups. */
+export function withHinges(list: AttachedHardware[] | undefined, hardwareId: string, quantity: number, edge?: AttachedHardware['edge']): AttachedHardware[] {
   const hinge = (id: string): boolean => hardwareItems.some((h) => h.id === id && h.category === 'hinges')
   const n = Number.isFinite(quantity) ? Math.max(1, Math.min(MAX_HINGES_PER_DOOR, Math.round(quantity))) : 1
-  return [...(list ?? []).filter((h) => !hinge(h.hardwareId)), { hardwareId, quantity: n }]
+  return [...(list ?? []).filter((h) => !hinge(h.hardwareId)), { hardwareId, quantity: n, ...(edge ? { edge } : {}) }]
+}
+
+/** The hinge side a door has (the edge of its first hinge that gives one), or undefined. */
+export function hingeEdgeOf(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): AttachedHardware['edge'] {
+  const isHinge = (id: string): boolean =>
+    (hardwareItems.find((i) => i.id === id) ?? customHardware?.find((i) => i.id === id))?.category === 'hinges'
+  return (board.hardware ?? []).find((h) => h.edge && isHinge(h.hardwareId))?.edge
 }
