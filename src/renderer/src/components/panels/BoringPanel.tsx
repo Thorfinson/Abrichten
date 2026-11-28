@@ -1,271 +1,210 @@
-import { useState } from 'react'
 import { activeAssemblies } from '../../utils/activeParts'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { hardwareBoring, shelfPinPanels, systemBoringRows, type BoringNote } from '../../services/boring-calc'
-import { hasShelfPins } from '../../data/hardware'
-import { boardFace } from '../../utils/boardFace'
+import { collectDrillings, type Drilling, type RowsMode } from '../../utils/drillings'
+import { rowSettings, useRowFields, type RowFields } from '../../utils/drillingRows'
+import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from '../../utils/drillingText'
+import { drillingColor, drillingMarks, SOURCE_COLOR } from '../../utils/drillingDiagram'
 import { faceDrawing } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
-import { worldAligned } from '../../utils/projection'
 import type { Board } from '../../types/furniture'
 import { csvCell } from '../../utils/textSafety'
-import { partLabels } from '../../utils/partLabel'
-import { partTitle } from '../../utils/partLabel'
+import { partLabels, partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
-import { useNumberField, type NumberField } from '../../hooks/useNumberField'
+import { numberFieldValue } from '../../utils/units'
 
-/** Which hole row: the system rows at the left / right edge of the face, or a hardware bore */
-type HoleRow = 'left' | 'right' | 'hardware'
-/** Where the 32 mm rows go: beside shelves on pins, in every side panel, or nowhere */
-type RowsMode = 'pins' | 'all' | 'off'
 const ROWS_MODES: RowsMode[] = ['pins', 'all', 'off']
-
-interface BoringHole {
-  boardId: string
-  boardName: string // part-name-ok: the label has its own field and column
-  /** Part label, "Regal 2" (utils/partLabel) */
-  label: string
-  assemblyName: string
-  row: HoleRow
-  x: number  // mm from the left side of the part as drawn (utils/faceDrawing, as the shop drawing)
-  y: number  // mm from its bottom side
-  diameter: number
-  /** mm; null when the hardware gives none */
-  depth: number | null
-}
-
-/** Hole colours, shared by the previews and the legend */
-const ROW_COLOR: Record<HoleRow, string> = {
-  left: '#60a5fa',      // info
-  right: '#f59e0b',     // accent
-  hardware: '#10b981'   // success
-}
 
 /** Height of the tallest preview in px; every board uses the same scale */
 const PREVIEW_HEIGHT_PX = 120
 const PREVIEW_PAD = 6
 
-function BoardBoringPreview({ board, holes, scale }: {
-  board: Board & { label: string }
-  holes: BoringHole[]
-  scale: number
-}) {
+type Part = Board & { label: string; assemblyName: string }
+
+/**
+ * The drilling diagram of one part (spec 05): the part as the shop drawing shows it (utils/faceDrawing), every
+ * drilling numbered as in the list, coloured by its source; dashed when drilled from the face the drawing does
+ * not show, a stroke from the outline when it goes into an edge. Each hole names itself, its size and its source
+ * on hover; the list below holds the same holes with their distances.
+ */
+function DrillingDiagram({ board, holes, scale, describe }: { board: Part; holes: Drilling[]; scale: number; describe: (d: Drilling) => string }) {
   const { t } = useTranslation()
-  // the part as the shop drawing shows it (one rule for every picture of a part)
   const drawn = faceDrawing(board)
   // X runs from the left side of the drawing: say what that side is in the room ("hinten" on a side panel)
   const sides = faceSideNames(board, t)
-  const face = { x: drawn.width, y: drawn.height }
-  const w = face.x * scale
-  const h = face.y * scale
-  const boardHoles = holes.filter((ho) => ho.boardId === board.id)
+  const w = drawn.width * scale
+  const h = drawn.height * scale
+  const marks = drillingMarks(board, holes, scale, 1.75)
   return (
-    <figure className="flex shrink-0 flex-col items-center gap-1">
-      <svg width={w + 2 * PREVIEW_PAD} height={h + 2 * PREVIEW_PAD} role="img" aria-label={`${partTitle(board.label, board.name)}: ${boardHoles.length}`}>
+    <figure className="flex shrink-0 flex-col items-center gap-1" data-testid="drilling-diagram" data-part={board.label}>
+      <svg width={w + 2 * PREVIEW_PAD} height={h + 2 * PREVIEW_PAD} role="img" aria-label={`${partTitle(board.label, board.name)}: ${holes.length}`}>
         <rect x={PREVIEW_PAD} y={PREVIEW_PAD} width={w} height={h} rx={1} fill="#d9c6a5" stroke="#a1a1aa" strokeWidth={0.75} />
-        {boardHoles.map((ho, i) => (
-          <circle key={i}
-            cx={PREVIEW_PAD + ho.x * scale}
-            cy={PREVIEW_PAD + (face.y - ho.y) * scale}
-            r={Math.max(1.75, (ho.diameter * scale) / 2)}
-            fill={ROW_COLOR[ho.row]}
-            stroke="#18181b"
-            strokeWidth={0.5}
-          />
+        {marks.map((m) => (
+          <g key={m.d.n} data-source={m.d.source.kind}>
+            <title>{describe(m.d)}</title>
+            {m.stroke && <line x1={PREVIEW_PAD + m.cx} y1={PREVIEW_PAD + m.cy} x2={PREVIEW_PAD + m.stroke.x2} y2={PREVIEW_PAD + m.stroke.y2} stroke={drillingColor(m.d)} strokeWidth={1.5} />}
+            <circle cx={PREVIEW_PAD + m.cx} cy={PREVIEW_PAD + m.cy} r={m.r}
+              fill={m.dashed ? 'none' : drillingColor(m.d)} stroke={m.dashed ? drillingColor(m.d) : '#18181b'} strokeWidth={m.dashed ? 1 : 0.5}
+              strokeDasharray={m.dashed ? '2 1.5' : undefined} />
+          </g>
         ))}
       </svg>
-      <figcaption className="max-w-[140px] text-center text-[11px] leading-tight">
+      <figcaption className="max-w-[160px] text-center text-[11px] leading-tight">
         <div className="truncate text-chrome-text" title={partTitle(board.label, board.name)}><PartName label={board.label} name={board.name} labelClassName="font-semibold" /></div>
-        <div className="font-mono text-chrome-muted">{face.x} × {face.y}</div>
+        <div className="font-mono text-chrome-muted">{drawn.width} × {drawn.height}</div>
         <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} →</div>
       </figcaption>
     </figure>
   )
 }
 
+/**
+ * The drilling list (spec 05): every drilling of the parts that count, from the joints and their fasteners, the
+ * hardware and the 32 mm rows, from one list (utils/drillings collectDrillings) — the same one the shop drawings
+ * and the DXF read. A diagram per part, a table with each hole's place, size, face and source, and what is not
+ * drilled, with the reason.
+ */
 export function BoringPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
   const project = useProjectStore((s) => s.project)
   const showBoringPanel = useUIStore((s) => s.showBoringPanel)
   const setShowBoringPanel = useUIStore((s) => s.setShowBoringPanel)
-
-  // the fields as typed: an empty one is no number, and no rows are drilled from it (never a silent 0)
-  const spacingField = useNumberField(32)
-  const startOffsetField = useNumberField(37)
-  const sideInsetField = useNumberField(37)
-  const minHeightField = useNumberField(400)
-  const diameterField = useNumberField(5)
-  const depthField = useNumberField(12)
-  // null = automatic: on as soon as any board carries hardware (e.g. hinges from the calculator)
-  const [autoChoice, setAutoFromHardware] = useState<boolean | null>(null)
-  const autoFromHardware = autoChoice ?? activeAssemblies(project).some((a) => a.boards.some((b) => b.hardware?.length))
-  // the 32 mm rows for shelf pins: 'pins' (at start) only in the panels a shelf on shelf pins
-  // (Bodenträger) rests in (services/boring-calc shelfPinPanels), 'all' in every side panel of at
-  // least minHeight, or off — no rows of holes in posts, end panels or panels that hold no shelf
-  const [rowsMode, setRowsMode] = useState<RowsMode>('pins')
+  // the row settings live in one store, so the shop drawings and the DXF drill the same rows (utils/drillingRows)
+  const fields = useRowFields()
 
   if (!showBoringPanel) return null
 
-  const spacing = spacingField.value, startOffset = startOffsetField.value, sideInset = sideInsetField.value
-  const diameter = diameterField.value, depth = depthField.value, minHeight = minHeightField.value
-  const rowFields = [spacing, startOffset, sideInset, diameter, depth, ...(rowsMode === 'all' ? [minHeight] : [])]
-  const rowFieldEmpty = rowsMode !== 'off' && rowFields.some((v) => v === null)
-
-  const rowLabel = (row: HoleRow): string =>
-    t(row === 'left' ? 'dlg.rowLeft' : row === 'right' ? 'dlg.rowRight' : 'dlg.rowHardware')
-
-  // 'all': side panels standing at least minHeight tall with their thickness across x
-  // (a back panel stands too, but its thickness runs front to back — no shelf pins there)
-  const isSidePanel = (b: Board): boolean => {
-    const w = worldAligned(b)
-    return minHeight !== null && w.height >= minHeight && boardFace(w).thicknessAxis === 'width'
-  }
+  const settings = rowSettings(fields)
+  const plan = collectDrillings(project, settings)
   const labels = partLabels(project.assemblies)
-  // every counting part: the rows go on side panels, hardware bores on whatever carries the hardware
-  // (doors, lying parts, posts turned 90° …)
-  const allBoards = activeAssemblies(project).flatMap((a) =>
+  const parts: Part[] = activeAssemblies(project).flatMap((a) =>
     a.boards.map((b) => ({ ...b, assemblyName: assemblyPath(project.assemblies, a.id), label: labels.get(b.id) ?? '' }))
   )
-  const pinRows = shelfPinPanels(allBoards, project.customHardware)
-  const pinsPlanned = allBoards.some((b) => hasShelfPins(b, project.customHardware))
-  const getsRows = (b: Board): boolean => !rowFieldEmpty && (rowsMode === 'all' ? isSidePanel(b) : rowsMode === 'pins' && pinRows.panels.has(b.id))
-
-  // part-name-ok: the label travels with the name
-  const notes: (BoringNote & { boardId: string; label: string; boardName: string })[] = []
-  if (rowsMode === 'pins') {
-    for (const b of allBoards.filter((x) => pinRows.lonely.includes(x.id))) {
-      const pins = t('hardware.shelfPins')
-      notes.push({ hardwareId: '', name: pins, nameEn: pins, reason: 'pinsWithoutPanel', boardId: b.id, label: b.label, boardName: b.name }) // part-name-ok: label alongside
-    }
-  }
-  const allHoles: BoringHole[] = allBoards.flatMap((b) => {
-    // spacing is clamped and the row count capped in systemBoringRows; an empty field drills no rows (getsRows)
-    const grid: BoringHole[] = !getsRows(b) ? [] : systemBoringRows(b, { spacing: spacing!, startOffset: startOffset!, sideInset: sideInset!, diameter: diameter!, depth: depth! })
-      .map(({ side, ...h }) => ({ ...h, row: side, boardId: b.id, boardName: b.name, label: b.label, assemblyName: b.assemblyName })) // part-name-ok: label alongside
-    if (!autoFromHardware) return grid
-
-    // Add hardware-inferred holes, catalogue and project hardware alike; what cannot be placed is a note
-    const fromHardware = hardwareBoring(b, project.customHardware)
-    for (const n of fromHardware.notes) notes.push({ ...n, boardId: b.id, label: b.label, boardName: b.name }) // part-name-ok: label alongside
-    const inferred = fromHardware.bores.map((ih): BoringHole => ({
-      boardId: b.id,
-      boardName: b.name, // part-name-ok: label alongside
-      label: b.label,
-      assemblyName: b.assemblyName,
-      row: 'hardware',
-      x: ih.x,
-      y: ih.y,
-      diameter: ih.diameter,
-      depth: ih.depth
-    }))
-    return [...grid, ...inferred]
-  })
-  const noteText = (n: BoringNote): string =>
-    `${lang === 'de' ? n.name : n.nameEn}: ${t(`boring.note.${n.reason}`)}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
-
-  // previews only for parts with holes; one scale for all, so their sizes compare
-  const drilled = allBoards.filter((b) => allHoles.some((h) => h.boardId === b.id))
-  const tallest = Math.max(1, ...drilled.map((b) => faceDrawing(b).height))
-  const previewScale = PREVIEW_HEIGHT_PX / tallest
+  const byId = new Map(parts.map((p) => [p.id, p]))
+  const partWord = (id: string): string => { const p = byId.get(id); return p ? partTitle(p.label, p.name) : id }
+  const holes = parts.flatMap((p) => (plan.byBoard.get(p.id) ?? []).map((d) => ({ part: p, d })))
+  const rowHoles = holes.filter((h) => h.d.source.kind === 'row').length
+  const describe = (p: Part) => (d: Drilling): string =>
+    `${d.n} · ${drillingKindText(d, t)} Ø ${d.diameter} × ${drillingDepthText(d, t)} · X ${d.x} Y ${d.y} · ${drillingIntoText(p, d, t)} · ${drillingSourceText(d, t, lang, partWord)}`
 
   const handleExport = () => {
     const sep = getCsvDelimiter()
-    const headers = [t('partLabel.nr'), t('cutting.assembly'), t('board.name'), t('boring.side'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth')]
-    const rows = allHoles.map((h) =>
-      [h.label, h.assemblyName, h.boardName, rowLabel(h.row), // part-name-ok: label in the first column
-       h.x, h.y, h.diameter, h.depth ?? '?'].map(csvCell).join(sep)
+    const headers = [t('partLabel.nr'), t('cutting.assembly'), t('board.name'), t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')]
+    const rows = holes.map(({ part, d }) =>
+      [part.label, part.assemblyName, part.name, d.n, drillingKindText(d, t), // part-name-ok: label in the first column
+       d.x, d.y, d.diameter, drillingDepthText(d, t), drillingIntoText(part, d, t), drillingSourceText(d, t, lang, partWord)].map(csvCell).join(sep)
     )
-    // what the hardware needs but the list cannot place, after the holes
-    const noteRows = notes.length
-      ? ['', csvCell(t('boring.notesTitle')), ...notes.map((n) => [n.label, '', n.boardName, noteText(n)].map(csvCell).join(sep))] // part-name-ok: label in the first column
+    // what is not drilled, after the holes
+    const noteRows = plan.notes.length
+      ? ['', csvCell(t('boring.notesTitle')), ...plan.notes.map((n) => { const p = byId.get(n.boardId); return [p?.label ?? '', '', p?.name ?? '', drillingNoteText(n, t, lang, partWord)].map(csvCell).join(sep) })] // part-name-ok: label in the first column
       : []
-    const csv = [headers.map(csvCell).join(sep), ...rows, ...noteRows].join('\n')
-    const filename = `${project.name}_boring.csv`
-    void exportFile(csv, filename, 'text/csv;charset=utf-8;')
+    const csv = [headers.map(csvCell).join(sep), ...rows, ...noteRows, '', csvCell(t('drilling.sourceGuide'))].join('\n')
+    void exportFile(csv, `${project.name}_boring.csv`, 'text/csv;charset=utf-8;')
   }
 
-  const field = (label: string, f: NumberField, min?: number) => (
+  const field = (label: string, key: keyof Omit<RowFields, 'mode' | 'fromHardware'>, min?: number) => (
     <label>
       <span className={LABEL_CLASS}>{label}</span>
-      <input type="number" min={min} value={f.text} onChange={f.onChange} aria-invalid={f.value === null || undefined}
+      <input type="number" min={min} value={fields[key]} onChange={(e) => fields.set({ [key]: e.target.value } as Partial<RowFields>)}
+        aria-invalid={numberFieldValue(fields[key]) === null || undefined}
         className={`${FIELD_CLASS} w-24 text-right`} />
     </label>
   )
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
+
+  // diagrams only for parts with holes; one scale for all, so their sizes compare
+  const drilled = parts.filter((p) => plan.byBoard.get(p.id)?.length)
+  const tallest = Math.max(1, ...drilled.map((b) => faceDrawing(b).height))
+  const previewScale = PREVIEW_HEIGHT_PX / tallest
+  const rowsHint = rowHoles > 0 ? null
+    : fields.mode === 'off' ? t('boring.noneRowsOff')
+    : fields.mode === 'pins' ? (plan.pinsPlanned ? t('boring.nonePinPanels') : t('boring.noneWithoutRows'))
+    : t('dlg.boringNoBoards', { min: settings.minHeight ?? '?' })
+  const jointNotes = plan.notes.filter((n) => n.source === 'joint')
+  const otherNotes = plan.notes.filter((n) => n.source !== 'joint')
+  const noteList = (list: typeof plan.notes, testId: string, title: string) => list.length > 0 && (
+    <section data-testid={testId}>
+      <h3 className={`${SECTION_LABEL_CLASS} mb-1`}>{title}</h3>
+      <ul className="space-y-0.5 text-xs text-accent-text">
+        {list.map((n, i) => {
+          const p = byId.get(n.boardId)
+          return <li key={i}>{p ? <PartName label={p.label} name={p.name} labelClassName="font-semibold" /> : n.boardId} · {drillingNoteText(n, t, lang, partWord)}</li>
+        })}
+      </ul>
+    </section>
+  )
 
   return (
     <Dialog
       title={t('boring.title')}
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
-      className="w-[820px]"
+      className="w-[980px]"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">
-          {t('cutting.total')}: <span className="font-mono text-chrome-text">{allHoles.length}</span> {t('dlg.holes')}
+          {t('cutting.total')}: <span className="font-mono text-chrome-text">{holes.length}</span> {t('dlg.holes')}
         </span>
-        <Button variant="primary" onClick={handleExport} disabled={allHoles.length === 0 && notes.length === 0}>{t('boring.export')}</Button>
+        <Button variant="primary" onClick={handleExport} disabled={holes.length === 0 && plan.notes.length === 0}>{t('boring.export')}</Button>
         <Button onClick={() => setShowBoringPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          {field(t('boring.spacing'), spacingField, 1)}
-          {field(t('boring.startOffset'), startOffsetField)}
-          {field(t('boring.sideInset'), sideInsetField)}
-          {field(t('boring.diameter'), diameterField)}
-          {field(t('boring.depth'), depthField)}
-          {field(t('dlg.minHeight'), minHeightField)}
-          <div title={rowsMode === 'pins' && !pinsPlanned ? t('boring.rowsNoPins') : undefined}>
+          {field(t('boring.spacing'), 'spacing', 1)}
+          {field(t('boring.startOffset'), 'startOffset')}
+          {field(t('boring.sideInset'), 'sideInset')}
+          {field(t('boring.diameter'), 'diameter')}
+          {field(t('boring.depth'), 'depth')}
+          {field(t('dlg.minHeight'), 'minHeight')}
+          <div title={fields.mode === 'pins' && !plan.pinsPlanned ? t('boring.rowsNoPins') : undefined}>
             {/* label and select side by side, so the options' words do not become part of the label */}
             <label htmlFor="boring-rows-mode" className={LABEL_CLASS}>{t('boring.rows')}</label>
-            <select id="boring-rows-mode" value={rowsMode} onChange={(e) => setRowsMode(e.target.value as RowsMode)} className={FIELD_CLASS}>
+            <select id="boring-rows-mode" value={fields.mode} onChange={(e) => fields.set({ mode: e.target.value as RowsMode })} className={FIELD_CLASS}>
               {ROWS_MODES.map((m) => <option key={m} value={m}>{t(`boring.rowsMode.${m}`)}</option>)}
             </select>
           </div>
           <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary">
             <input
               type="checkbox"
-              checked={autoFromHardware}
-              onChange={(e) => setAutoFromHardware(e.target.checked)}
+              checked={plan.fromHardware}
+              onChange={(e) => fields.set({ fromHardware: e.target.checked })}
               className={CHECK_CLASS}
             />
-            {i18n.language === 'de' ? 'Auto aus Beschlägen' : 'Auto from hardware'}
+            {lang === 'de' ? 'Auto aus Beschlägen' : 'Auto from hardware'}
           </label>
         </div>
-        {rowFieldEmpty && <p className="text-xs text-danger-text" data-testid="boring-field-empty">{t('boring.fieldEmpty')}</p>}
+        {plan.rowFieldEmpty && <p className="text-xs text-danger-text" data-testid="boring-field-empty">{t('boring.fieldEmpty')}</p>}
+        {rowsHint && <p className="text-xs italic text-chrome-hint" data-testid="boring-empty">{rowsHint}</p>}
 
         {drilled.length > 0 && (
-          <section className="rounded border border-chrome-border bg-chrome-deep/60 p-3">
+          <section className="rounded border border-chrome-border bg-chrome-deep/60 p-3" aria-label={t('drilling.diagram')}>
             <div className="flex gap-5 overflow-x-auto pb-1">
               {drilled.map((b) => (
-                <BoardBoringPreview key={b.id} board={b} holes={allHoles} scale={previewScale} />
+                <DrillingDiagram key={b.id} board={b} holes={plan.byBoard.get(b.id) ?? []} scale={previewScale} describe={describe(b)} />
               ))}
             </div>
-            <div className="mt-2 flex gap-4 text-[11px] text-chrome-muted">
-              {([...(rowsMode !== 'off' ? ['left', 'right'] as const : []), ...(autoFromHardware ? ['hardware' as const] : [])] as HoleRow[]).map((row) => (
-                <span key={row} className="flex items-center gap-1.5">
-                  <span className="inline-block h-2 w-2 rounded-full" style={{ background: ROW_COLOR[row] }} />
-                  {rowLabel(row)}
+            <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-chrome-muted">
+              {([['rowLeft', t('drilling.source.row', { side: t('dlg.rowLeft') })], ['rowRight', t('drilling.source.row', { side: t('dlg.rowRight') })],
+                ['hardware', t('dlg.rowHardware')], ['joint', t('joints.list')]] as const).map(([k, label]) => (
+                <span key={k} className="flex items-center gap-1.5">
+                  <span className="inline-block h-2 w-2 rounded-full" style={{ background: SOURCE_COLOR[k] }} />
+                  {label}
                 </span>
               ))}
+              <span className="text-chrome-hint">{t('drilling.hidden')}</span>
               <span className="ml-auto text-chrome-hint">{t('dlg.boringFaceHint')}</span>
             </div>
           </section>
         )}
 
-        {allHoles.length === 0 ? (
-          <p className="text-xs italic text-chrome-hint" data-testid="boring-empty">
-            {rowsMode === 'off' ? t('boring.noneRowsOff')
-              : rowsMode === 'pins' ? (pinsPlanned ? t('boring.nonePinPanels') : t('boring.noneWithoutRows'))
-              : t('dlg.boringNoBoards', { min: minHeight ?? '?' })}
-          </p>
+        {holes.length === 0 ? (
+          <p className="text-xs italic text-chrome-hint" data-testid="boring-none">{t('boring.none')}</p>
         ) : (
           <table className="w-full border-collapse text-xs">
             <thead>
@@ -273,46 +212,43 @@ export function BoringPanel() {
                 <th className={TH_CLASS}>{t('partLabel.nr')}</th>
                 <th className={TH_CLASS}>{t('cutting.assembly')}</th>
                 <th className={TH_CLASS}>{t('board.name')}</th>
-                <th className={TH_CLASS}>{t('boring.side')}</th>
+                <th className={`${TH_CLASS} text-right`}>{t('drilling.col.nr')}</th>
+                <th className={TH_CLASS}>{t('drilling.col.kind')}</th>
                 <th className={`${TH_CLASS} text-right`}>X (mm)</th>
                 <th className={`${TH_CLASS} text-right`}>Y (mm)</th>
                 <th className={`${TH_CLASS} text-right`}>Ø (mm)</th>
                 <th className={`${TH_CLASS} text-right`}>{t('boring.depth')}</th>
+                <th className={TH_CLASS}>{t('drilling.col.into')}</th>
+                <th className={TH_CLASS}>{t('drilling.col.source')}</th>
               </tr>
             </thead>
             <tbody>
-              {allHoles.map((h, i) => (
-                <tr key={i} className="hover:bg-chrome-surface/40">
-                  <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{h.label}</td>
-                  <td className={`${TD_CLASS} text-chrome-secondary`}>{h.assemblyName}</td>
+              {holes.map(({ part, d }) => (
+                <tr key={`${part.id}-${d.n}`} className="hover:bg-chrome-surface/40" data-source={d.source.kind}>
+                  <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{part.label}</td>
+                  <td className={`${TD_CLASS} text-chrome-secondary`}>{part.assemblyName}</td>
                   {/* part-name-ok: the label has the first column */}
-                  <td className={TD_CLASS}>{h.boardName}</td>
-                  <td className={TD_CLASS}>
-                    <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: ROW_COLOR[h.row] }} aria-hidden="true" />
-                    {rowLabel(h.row)}
+                  <td className={TD_CLASS}>{part.name}</td>
+                  <td className={num}>{d.n}</td>
+                  <td className={TD_CLASS}>{drillingKindText(d, t)}</td>
+                  <td className={num} data-col="x">{d.x}</td>
+                  <td className={num} data-col="y">{d.y}</td>
+                  <td className={num}>{d.diameter}</td>
+                  <td className={num} data-col="depth">{drillingDepthText(d, t)}</td>
+                  <td className={`${TD_CLASS} text-chrome-secondary`} data-col="into">{drillingIntoText(part, d, t)}</td>
+                  <td className={TD_CLASS} data-col="source">
+                    <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: drillingColor(d) }} aria-hidden="true" />
+                    {drillingSourceText(d, t, lang, partWord)}
                   </td>
-                  <td className={num}>{h.x}</td>
-                  <td className={num}>{h.y}</td>
-                  <td className={num}>{h.diameter}</td>
-                  <td className={num}>{h.depth ?? '?'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
 
-        {notes.length > 0 && (
-          <section data-testid="boring-notes">
-            <h3 className={`${SECTION_LABEL_CLASS} mb-1`}>{t('boring.notesTitle')}</h3>
-            <ul className="space-y-0.5 text-xs text-accent-text">
-              {notes.map((n, i) => (
-                <li key={i}>
-                  <PartName label={n.label} name={n.boardName} labelClassName="font-semibold" /> · {noteText(n)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {noteList(jointNotes, 'drilling-joint-notes', t('drilling.notesTitle'))}
+        {noteList(otherNotes, 'boring-notes', t('boring.notesTitle'))}
+        <p className="text-[11px] text-chrome-hint">{t('drilling.sourceGuide')}</p>
       </div>
     </Dialog>
   )
