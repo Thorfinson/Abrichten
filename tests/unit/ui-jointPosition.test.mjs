@@ -68,3 +68,16 @@ test('rotated boards use their rotated bounding box', () => {
   assert.ok(Math.abs(p.y - -291) < 1e-9, `y=${p.y}`)
   assert.ok(Math.abs(p.z - 280) < 1e-9, `z=${p.z}`)
 })
+
+// E28: the groove is drawn where the boards touch now, not at the position stored with the joint (moving a
+// part does not move the stored position, and the dark groove used to stay where it was)
+test('a groove follows its shelf when the shelf moves; the overlay reads the boards, not joint.position', async () => {
+  const side = board(0, 0, 0, 18, 720, 560)
+  const moved = board(18, 400, 0, 564, 18, 560)
+  assert.equal(grooveBox(computeJointPosition(side, moved), side, moved).centre[1], 409)
+  const { readFile } = await import('node:fs/promises')
+  const { srcPath } = await import('./src-paths.mjs')
+  const src = await readFile(srcPath('../../src/renderer/src/components/overlays/JointGrooves3D.tsx', import.meta.url), 'utf8')
+  assert.match(src, /grooveBox\(computeJointPosition\(boardA, boardB\)/)
+  assert.doesNotMatch(src, /joint\.position/)
+})
