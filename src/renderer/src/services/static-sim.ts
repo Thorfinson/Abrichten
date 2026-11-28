@@ -1954,8 +1954,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
 
 /**
  * The one rule what explains air between two boards:
- * a glued joint between them up to the glue bed, or hardware on either board whose
- * bridgesMm range holds the width (data/hardware bridgingHardware). Nothing else does.
+ * a glued joint or an elastic bed between them up to the glue bed, or hardware on either board whose
+ * bridgesMm range holds the width (data/hardware bridgesOf) and that bridges this kind of gap (BRIDGE_USE).
+ * Nothing else does.
  */
 function gapExplainer(options: SimulationOptions, pairs: Map<string, PairJoints>): Explain {
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
