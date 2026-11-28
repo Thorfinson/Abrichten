@@ -24,7 +24,10 @@ const FASTENER_DEFAULTS: Record<FastenerType, { diameter: number; length: number
   pocket_screw: { diameter: 4, length: 32 },
   angle_bracket: { diameter: 40, length: 40 },
   joist_hanger: { diameter: 60, length: 100 },
-  nail: { diameter: 1.2, length: 25 }
+  nail: { diameter: 1.2, length: 25 },
+  // a flat plate across the seam: width × length; a cam connector: housing Ø × its distance from the edge (data/fasteners.ts)
+  flat_connector: { diameter: 40, length: 120 },
+  cam_lock: { diameter: 15, length: 34 }
 }
 const FASTENER_TYPES = Object.keys(FASTENER_DEFAULTS) as FastenerType[]
 

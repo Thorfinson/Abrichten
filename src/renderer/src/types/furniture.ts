@@ -7,7 +7,12 @@ export type GrainDirection = 'width' | 'height' | 'depth'
  * fastenedJoint). An older build reads either as 'butt' and its load report says so.
  */
 export type JointType = 'butt' | 'miter' | 'dado' | 'rabbet' | 'dowel' | 'biscuit' | 'screw' | 'pocket_screw' | 'dovetail' | 'lap' | 'glued' | 'bed' | 'loose'
-export type FastenerType = 'wood_screw' | 'confirmat' | 'dowel_pin' | 'biscuit' | 'pocket_screw' | 'angle_bracket' | 'joist_hanger' | 'nail'
+/**
+ * flat_connector: a flat plate across the seam (Flachverbinder); cam_lock: a cam connector (Minifix and the like),
+ * its diameter the housing's, its length the housing's distance from the edge. What each kind needs drilled:
+ * data/fasteners.ts. An older build drops a fastener of the last two kinds and its load report says so.
+ */
+export type FastenerType = 'wood_screw' | 'confirmat' | 'dowel_pin' | 'biscuit' | 'pocket_screw' | 'angle_bracket' | 'joist_hanger' | 'nail' | 'flat_connector' | 'cam_lock'
 export type HeadType = 'countersunk' | 'pan' | 'hex'
 export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
 
@@ -89,6 +94,40 @@ export interface BoardCutout {
   vFrom?: 'min' | 'max'
 }
 
+/**
+ * A machining step on a part that does not go through (spec 08): a groove, a rebate (Falz), a chamfer (Fase)
+ * or a round (Rundung). Each runs along one face edge E1–E4 (named as for edge banding, utils/faceDrawing)
+ * and sits on one face of the part: `face` 'min' is the face at the start of the thickness axis, 'max' the
+ * far one (utils/boardFace; the outputs name it in the room, "unten"). Measured from its edge, so it keeps its
+ * place from that edge when the part changes size, as cutouts do. Read it through utils/machining.
+ *  groove   width × depth, `offset` from the edge to its near flank; `length` along the edge (missing:
+ *           through), starting `start` from the edge's start (`startFrom` 'max': from its end)
+ *  rebate   width × depth at the edge, along the whole edge
+ *  chamfer  45°, `size` the leg; round: `size` the radius
+ * An older build keeps the field unread (unknown field) and its outputs do not show the step.
+ */
+export const MACHINING_KINDS = ['groove', 'rebate', 'chamfer', 'round'] as const
+export type MachiningKind = (typeof MACHINING_KINDS)[number]
+export interface MachiningStep {
+  id: string
+  kind: MachiningKind
+  edge: 'e1' | 'e2' | 'e3' | 'e4'
+  face: 'min' | 'max'
+  /** groove: mm from the edge to the groove's near flank */
+  offset?: number
+  /** groove, rebate: mm across the edge */
+  width?: number
+  /** groove, rebate: mm into the face */
+  depth?: number
+  /** chamfer: leg in mm; round: radius in mm */
+  size?: number
+  /** groove: mm along the edge; missing = through */
+  length?: number
+  /** groove with a length: mm from the edge's start (or its end, startFrom 'max') to the groove's start */
+  start?: number
+  startFrom?: 'min' | 'max'
+}
+
 /** A load placed on a board's top face: a w × d patch at x/z from the board's
  *  min corner in its width/depth plane (like cutouts), carrying kg. */
 export interface PlacedLoad {
@@ -124,6 +163,8 @@ export interface Board {
   partNo?: number
   edgeBanding?: EdgeBanding
   cutouts?: BoardCutout[]
+  /** Grooves, rebates, chamfers and rounds that do not go through (MachiningStep, utils/machining) */
+  machining?: MachiningStep[]
   hardware?: AttachedHardware[]
   /** Payload in kg on this board for the load simulation; missing = the global payload per shelf */
   loadKg?: number  /** Loads placed on the top face for the load simulation (a box of books, a TV) */
@@ -161,6 +202,10 @@ export interface Joint {
   fasteners: Fastener[]
   /** Workshop note, e.g. "schräg, vorgebohrt". Joints may reference boards in other assemblies. */
   note?: string
+  /** The part the fasteners are driven in from (go through first): 'a' boardA, 'b' boardB. Missing: told
+   *  from the parts, the one whose face touches the other's edge (utils/drillings); where that cannot be
+   *  told (face to face), a driven fastener is not drilled and the drilling list says so. */
+  fastenFrom?: 'a' | 'b'
 }
 
 export interface Fastener {

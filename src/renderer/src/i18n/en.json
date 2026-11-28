@@ -236,6 +236,11 @@
     "f_angle_bracket": "Angle bracket",
     "f_joist_hanger": "Joist hanger",
     "f_nail": "Staple/nail",
+    "f_flat_connector": "Flat connector",
+    "f_cam_lock": "Cam connector",
+    "fastenFrom": "Driven in from",
+    "fastenFromAuto": "from the parts: through the part that touches with its face",
+    "fastenFromHint": "Which part screws and nails go through first. Face to face it must be given, else nothing is drilled.",
     "list": "Joints",
     "delete": "Remove joint"
   },
@@ -374,8 +379,64 @@
       "runnerLengthMissing": "runner length not given – only the front hole",
       "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
       "handleNotPlaced": "where the handle sits is not modelled – no holes",
-      "camLockNotPlaced": "belongs to a joint, and joints carry no drilling data – no holes",
+      "camLockNotPlaced": "a cam connector is drilled with its joint: enter it there as the fastener “Cam connector” – no holes here",
       "pinsWithoutPanel": "no two panels found at the ends of this shelf, or panels both ways – no rows"
+    }
+  },
+  "drilling": {
+    "title": "Drilling plan",
+    "sourceGuide": "Fastener drilling sizes: guide values for chipboard, MDF, plywood and softwood; the maker’s sheet comes first.",
+    "col": {
+      "nr": "No.",
+      "kind": "Hole",
+      "into": "Where",
+      "source": "Source"
+    },
+    "kind": {
+      "cup": "cup",
+      "runner": "runner hole",
+      "row": "row hole",
+      "clearance": "clearance hole",
+      "pilot": "pilot hole",
+      "dowel": "dowel hole",
+      "camHousing": "cam housing",
+      "camBolt": "bolt hole",
+      "camEdge": "edge bore",
+      "slot": "biscuit slot"
+    },
+    "into": {
+      "face": "{{face}} face",
+      "faceUnknown": "face not known",
+      "edge": "edge {{edge}}"
+    },
+    "through": "through",
+    "countersink": "countersink Ø {{mm}}",
+    "slot": "{{mm}} long",
+    "source": {
+      "row": "32 mm row {{side}}",
+      "joint": "{{fastener}} · {{type}} with {{part}}"
+    },
+    "hidden": "dashed: drilled from the other face; a stroke at the outline: into the edge",
+    "diagram": "Drilling diagram",
+    "notesTitle": "Joints not drilled, or not fully",
+    "jointWith": "{{type}} with {{part}}",
+    "note": {
+      "jointNoFastener": "no fastener entered – no holes",
+      "noDrillingData": "no drilling data for this kind of fastener – no holes",
+      "noSize": "diameter or length missing – no holes",
+      "noContact": "the parts do not touch – no holes",
+      "turned": "a part is turned at an angle – no holes",
+      "directionMissing": "face to face: which part is screwed through first is not given – set it in the joint; no holes",
+      "driveThroughEdge": "the joint screws through the part that touches with its edge – no holes",
+      "endDistance": "the contact is too short for an end distance of {{mm}} mm – spread over its length",
+      "pitchLarge": "{{mm}} mm between two fasteners, more than the guide value of {{count}} mm",
+      "overCutout": "a fastener at {{mm}} mm would hit a cut-out – not placed",
+      "jig": "{{count}} pocket holes with the jig, at {{positions}} mm",
+      "noDrilling": "{{count}} pieces, fixed without drilling",
+      "tooShort": "too short: does not reach through the first part into the second – not placed",
+      "comesThrough": "too long: would come out of the second part’s other face – not placed",
+      "tooLong": "longer than the two holes the parts can take – not placed",
+      "camNeedsEdge": "a cam connector joins a face to an edge – no holes"
     }
   },
   "nesting": {
@@ -1037,5 +1098,55 @@
       "web": "less than 3 mm from the edge of the part – the web breaks off easily"
     },
     "warning": "⚠ cut-out {{n}}: {{text}}"
+  },
+  "machining": {
+    "title": "Machining",
+    "column": "Machining",
+    "add": "Machining step",
+    "kind": {
+      "groove": "groove",
+      "rebate": "rebate",
+      "chamfer": "chamfer",
+      "round": "round"
+    },
+    "fromEdge": "{{mm}} from {{edge}}",
+    "atEdge": "at {{edge}}",
+    "onFace": "{{face}} face",
+    "through": "through",
+    "stopped": "{{length}} long from {{start}}",
+    "fromJoint": "from {{type}} with {{part}}",
+    "miter": "miter {{angle}}° at {{edge}}",
+    "longPoint": "long point {{long}}, short point {{short}}",
+    "miterThickness": "through the thickness",
+    "miterFace": "across the face",
+    "withPart": "with {{part}}",
+    "shortOfCorner": "the model stops {{mm}} short of the corner: saw to the long point",
+    "warning": "⚠ machining {{n}}: {{text}}",
+    "problem": {
+      "deeper": "as deep as the part is thick, or deeper – not built",
+      "outside": "reaches past the face – not built",
+      "longer": "longer than the edge – cut to the end of the edge",
+      "tooBig": "larger than the part – not built",
+      "noDepth": "depth not known: the part does not reach in – not built"
+    },
+    "miterProblem": {
+      "turned": "miter with {{part}}: a part is turned at an angle – not worked out",
+      "notCorner": "miter with {{part}}: the parts do not form a right-angled corner – not worked out"
+    },
+    "field": {
+      "kind": "Kind",
+      "edge": "Edge",
+      "face": "Face",
+      "offset": "Distance",
+      "width": "Width",
+      "depth": "Depth",
+      "size": "Size",
+      "length": "Length",
+      "start": "Start",
+      "through": "through",
+      "fromStart": "from the start",
+      "fromEnd": "from the end",
+      "remove": "Remove machining step"
+    }
   }
 }
