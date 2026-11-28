@@ -138,7 +138,8 @@ function SummaryDialog() {
   }
 
   // "only problems" shows every state that is not a clean ok: also not checked (hung on a wall) and unsure
-  const displayed = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || (contactsOf.get(row.board.id) ?? []).some(needsLook)) : rows
+  // and every board whose load does not reach the floor, apart from its own rating (BoardStatic.loadPath)
+  const displayed = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || !!row.r.loadPath || (contactsOf.get(row.board.id) ?? []).some(needsLook)) : rows
   const th = 'px-2 py-1.5 font-medium border-b border-chrome-border'
   const td = 'px-2 py-1 border-b border-chrome-border/60 whitespace-nowrap'
 
@@ -157,6 +158,7 @@ function SummaryDialog() {
             {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
             {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
             {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
+            {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
             {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, tr) })}`}
           </span>
           <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
@@ -222,6 +224,11 @@ function SummaryDialog() {
                         {contactNotes(row.board.id)}
                         {airNotes(r)}
                         {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
+                        {r.loadPath && (
+                          <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
+                            {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map((x) => titles.get(x) ?? x).join(', ') })}
+                          </div>
+                        )}
                         {unsureNotes(r)}
                         {(r.pulls ?? []).map((p, i) => (
                           <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">

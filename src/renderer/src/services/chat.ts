@@ -49,7 +49,10 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   const air = airNote(r, nameOf, isDe)
   // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
   const kg = (v: number): string => String(Math.round(v * 10) / 10)
-  const unsure = [...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))]
+  const unsure = [
+    ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
+    ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
+  ]
   if (r.status === 'unsupported') {
     return (isDe
       ? `"${name}": kein ausreichendes Auflager (fällt, kippt oder liegt nur auf einem schmalen Punkt)`

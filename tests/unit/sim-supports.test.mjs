@@ -312,3 +312,25 @@ test('a file keeps the joint types bed and loose; a type this build does not kno
   assert.equal(unknown.assemblies[0].joints[0].type, 'butt')
   assert.deepEqual(describeLoadChanges(file('cork'), unknown).map((c) => [c.kind, c.before, c.after]), [['changed', 'cork', 'butt']])
 })
+
+test('a board rated ok whose load ends in a part without support says so, apart from its rating', async () => {
+  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  // the cabinet stands on a base that floats: the shelf itself is fine, but its load never reaches the floor
+  const base = board('base', 600, 19, 300, [0, 100, 0], MX)
+  const lifted = [board('left', 18, 720, 300, [0, 119, 0], MX), board('right', 18, 720, 300, [582, 119, 0], MX), board('shelf', 564, 19, 300, [18, 519, 0], MX)]
+  const joints = [joint('shelf', 'left'), joint('shelf', 'right')]
+  const sim = run([base, ...lifted], joints)
+  assert.equal(sim.results.get('base').status, 'unsupported')
+  const shelf = sim.results.get('shelf')
+  assert.equal(shelf.status, 'ok', 'its own use is fine')
+  assert.deepEqual(shelf.loadPath, { endsIn: ['base'] }, 'its load path is not')
+  assert.deepEqual(sim.results.get('left').loadPath, { endsIn: ['base'] })
+  assert.equal(sim.results.get('base').loadPath, undefined, 'the base says it itself: no support')
+  assert.equal(sim.pathBroken, 3)
+  // the same cabinet on the floor: nothing to say
+  const grounded = run(lifted.map((b) => ({ ...b, position: { ...b.position, y: b.position.y - 119 } })), joints)
+  assert.equal(grounded.pathBroken, 0)
+  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+    assemblies: [{ id: 'a', name: 'a', visible: true, joints, boards: [base, ...lifted] }] }, 'de')
+  assert.match(ctx, /"shelf": Lastweg unterbrochen: die Last endet in base/)
+})
