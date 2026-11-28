@@ -53,6 +53,7 @@ export function PanelHub() {
   const setShowCost           = useUIStore((s) => s.setShowCostPanel)
   const setShowOrderList      = useUIStore((s) => s.setShowOrderListPanel)
   const setShowShopDrawings   = useUIStore((s) => s.setShowShopDrawingsPanel)
+  const setShowKeyDimensions  = useUIStore((s) => s.setShowKeyDimensionsPanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
   const locked                = useDesignLocked()
@@ -233,6 +234,14 @@ export function PanelHub() {
           descDe: 'Druckfertige Bauteil-Zeichnungen',
           descEn: 'Print-ready part drawings',
           action: () => open(setShowShopDrawings)
+        },
+        {
+          icon: 'tolerance',
+          labelDe: t('keyDims.title', { lng: 'de' }),
+          labelEn: t('keyDims.title', { lng: 'en' }),
+          descDe: t('keyDims.desc', { lng: 'de' }),
+          descEn: t('keyDims.desc', { lng: 'en' }),
+          action: () => open(setShowKeyDimensions)
         },
         {
           icon: 'assembly',

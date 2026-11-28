@@ -426,6 +426,50 @@ export interface Room {
   elements: RoomElement[]
 }
 
+/**
+ * A face of a part, named by the side of the room it faces: '+x' its right face, '-x' its left, '+y' its top,
+ * '-y' its bottom, '+z' its front, '-z' its back (for a part turned in 90° steps; utils/keyDims faceAt).
+ */
+export const PART_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const
+export type PartFace = (typeof PART_FACES)[number]
+
+/** One end of a key dimension: a face of a part */
+export interface KeyDimensionEnd {
+  boardId: string
+  face: PartFace
+}
+
+/**
+ * A key dimension (Schlüsselmaß, stage 1 of "key dimensions and tolerances"): a dimension between a face of one
+ * part and a face of another that matters more than the rest — a clear height for an appliance, a reveal, the
+ * height of a worktop. It is an annotation: it changes no part, and the app checks the model against it
+ * (utils/keyDims keyDimensionCheck), shows it on the parts, in the shop drawing as a toleranced dimension and at
+ * its assembly step as a check. Both faces lie across the same room axis; the dimension is their distance along it.
+ * An older build keeps the field unread (unknown field).
+ */
+export interface KeyDimension {
+  id: string
+  /** What it is, one line ("Lichte Höhe Backofen") */
+  name: string
+  a: KeyDimensionEnd
+  b: KeyDimensionEnd
+  /** The target, mm */
+  target: number
+  /** How far below and above the target it may lie, mm (0: exact). Missing: not given, and the check says
+   *  "limits not given" instead of a result. */
+  minus?: number
+  plus?: number
+  /** Where the target comes from (a data sheet, the room), one line. Missing: not said. */
+  source?: string
+  /** The part that takes up a deviation (a filler strip, levelling feet), by its id. Missing: none named. */
+  compensatedBy?: string
+  /** The assembly step at which it is checked (AssemblyStep.id). Missing: no step. */
+  checkStepId?: string
+  /** Not final: measured and marked on the workpiece (at the step, or on site) rather than taken from the model.
+   *  The check then shows the model's value as provisional, never as ok. */
+  mark?: boolean
+}
+
 export interface Project {
   id: string
   name: string
@@ -451,4 +495,6 @@ export interface Project {
   overheadPct?: number  // 0–1
   /** The room as reference geometry: shown and checked, never counted (spec 07). Missing: no room. */
   room?: Room
+  /** Key dimensions between faces of parts, with their limits (KeyDimension). Missing: none. */
+  keyDimensions?: KeyDimension[]
 }

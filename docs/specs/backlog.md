@@ -92,8 +92,8 @@ Not every dimension matters equally. In stages, each useful alone:
 4. **Measured sizes.** Enter the sizes measured after machining, and recompute what depends on them.
 
 Angles, twist and statistics stay out; they remain check steps in assembly. The fork's scripts did stages 2 and 3 outside the app, but with heights written into the code, so they stopped finding chains when the model changed.
-Today: the tolerance panel is a fixed list of standard clearances (`components/panels/TolerancePanel.tsx:139-142`); nothing in the model names a dimension or a gap.
-Size: stage 1 M, stages 3 and 4 L with high risk. Stages 1 to 3 need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
+Today: the tolerance panel is a fixed list of standard clearances (`components/panels/TolerancePanel.tsx:139-142`). **Stage 1 is built:** a key dimension between two faces of two parts with target, limits, source, compensating part and check step, checked against the model (ok, out, to mark, or not checked with the reason), shown on the parts in 3D, in the shop drawings as a toleranced dimension, at its step in the assembly workspace and in the binder's instruction (`Project.keyDimensions`, `utils/keyDims.ts`, [decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). The step panel of the assembly workspace does not list them yet. Nothing names a gap (stage 2).
+Size: stage 1 M (built), stages 3 and 4 L with high risk. Stages 1 to 3 need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
 Source: wish list; the fork's check scripts.
 
 **Levelling and compensation as a modelled concept.**

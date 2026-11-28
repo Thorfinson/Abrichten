@@ -491,6 +491,73 @@
       "camNeedsEdge": "a cam connector joins a face to an edge – no holes"
     }
   },
+  "binder": {
+    "draft": "Draft – not released"
+  },
+  "keyDims": {
+    "title": "Key dimensions",
+    "desc": "Dimensions between two parts with limits, source, compensation and check step",
+    "hint": "A key dimension changes no part: it is checked against the model and shown on the parts, in the shop drawing and at its assembly step.",
+    "none": "No key dimensions yet. Select two parts and \"+ Key dimension\".",
+    "add": "+ Key dimension",
+    "edit": "Edit",
+    "remove": "Delete key dimension K{{n}}",
+    "save": "Apply",
+    "cancel": "Cancel",
+    "nr": "No.",
+    "name": "Name",
+    "namePlaceholder": "e.g. clear height of the bottom compartment",
+    "defaultName": "Key dimension",
+    "value": "Target (mm)",
+    "between": "Between",
+    "result": "In the model",
+    "step": "Checked at step",
+    "partA": "Part A",
+    "faceA": "Face A",
+    "partB": "Part B",
+    "faceB": "Face B",
+    "target": "Target (mm)",
+    "minus": "may be smaller by (mm)",
+    "plus": "may be larger by (mm)",
+    "fromModel": "from the model: {{mm}}",
+    "source": "Source",
+    "compensatedBy": "Taken up by",
+    "noPart": "– none –",
+    "noStep": "– no step –",
+    "mark": "not final: mark on the workpiece",
+    "badTarget": "The target is no size in mm.",
+    "badLimit": "A limit is no size in mm (empty: not given).",
+    "partGone": "(part missing)",
+    "stepMissing": "step no longer there",
+    "checkAt": "Step {{n}}: {{title}}",
+    "checkNow": "Check:",
+    "noLimitsShort": "limits not given",
+    "sourceShort": "source: {{source}}",
+    "compensatedShort": "taken up by {{part}}",
+    "toleranced": "Key dimension",
+    "stepChecks": "Check dimensions at this step",
+    "face": {
+      "+x": "right face",
+      "-x": "left face",
+      "+y": "top face",
+      "-y": "bottom face",
+      "+z": "front face",
+      "-z": "back face"
+    },
+    "state": {
+      "ok": "✓ {{actual}} in the model",
+      "out": "✗ {{actual}} in the model ({{dev}})",
+      "mark": "to mark, not final: {{actual}} in the model",
+      "unknown": "not checked"
+    },
+    "reason": {
+      "partMissing": "a part is not in the project",
+      "notCounting": "a part does not count (its assembly's tick)",
+      "turned": "a part is turned at an angle",
+      "axes": "the two faces do not lie across the same direction",
+      "noLimits": "limits not given, {{actual}} in the model"
+    }
+  },
   "nesting": {
     "title": "Sheet layout",
     "sheetWidth": "Sheet Width (mm)",
