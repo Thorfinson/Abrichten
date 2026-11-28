@@ -17,6 +17,9 @@
 - Hinge cup position is 22 mm from the edge everywhere (the boring list used 35 mm); drawer runner holes follow the 32 mm system.
 - Custom materials are used by cost, statics and nesting.
 
+### Fixed — workshop output
+- Boring list: drawer runner holes are measured from the front edge. Before, the first hole sat 37 mm from the wall side of an unrotated side panel. The front is the room's front, or on a cabinet turned sideways the far end of the panel's own depth; a runner on a lying part gets no guessed holes (`frontSideAsDrawn` in `services/boring-calc.ts`).
+
 ### Fixed — editing
 - The cost list's CSV and print show a missing hardware item like the panel: "–" for unit price and total, and the note that the total is too low (the CSV had empty cells and no note). Print and CSV are now drawn from one table, so they cannot drift apart; the print also lists labour and overhead as lines (before, its total included them without showing them), and the CSV ends with the notes (guide prices, missing hardware).
 - A joint belongs to its two boards, not to the assembly that stores it. Unticking or deleting an assembly used to take out the joints stored in it, also joints between boards of other assemblies. Now a joint counts while both of its boards count, wherever it is stored — statics, collisions, joint markers and grooves read it so — and deleting an assembly keeps the joints whose two boards live on (moved to the assembly of the first board); one undo brings the assembly back with all its joints. Guarded by tests/unit/joints-belong-to-boards.
