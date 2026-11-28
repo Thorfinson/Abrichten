@@ -550,6 +550,20 @@ export function FloatingPropertiesCard() {
             hasGrain={mat?.grain ?? false}
             onChange={(grainDirection) => handleUpdate({ grainDirection })}
           />
+          {/* the sheet thickness: the smallest dimension unless the part names another (utils/boardFace) */}
+          <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.thicknessAxis')}</div>
+          <select
+            value={board.thicknessAxis ?? ''}
+            onChange={(e) => handleUpdate({ thicknessAxis: (e.target.value || undefined) as Board['thicknessAxis'] })}
+            className="w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+            aria-label={t('board.thicknessAxis')}
+            title={t('board.thicknessAxisTitle')}
+          >
+            <option value="" className={OPTION_DARK}>{t('board.thicknessAuto', { mm: boardFace({ width: board.width, height: board.height, depth: board.depth }).thickness })}</option>
+            {(['width', 'height', 'depth'] as const).map((axis) => (
+              <option key={axis} value={axis} className={OPTION_DARK}>{t(`board.${axis}`)} · {board[axis]} mm</option>
+            ))}
+          </select>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
           <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
           {/* Weight of the part for the load simulation (statics mode; an appliance from its datasheet) */}

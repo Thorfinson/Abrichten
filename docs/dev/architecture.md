@@ -61,7 +61,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 
 | Rule | Home |
 |---|---|
-| The smallest dimension of a board is its thickness; cost, edge banding, nesting, DXF and boring work on the other two | `utils/boardFace.ts` ([decision 0001](../decisions/0001-smallest-dimension-is-thickness.md)) |
+| The thickness of a board is the dimension it names (`thicknessAxis`), else its smallest; cost, edge banding, nesting, DXF and boring work on the other two | `utils/boardFace.ts` ([decision 0015](../decisions/0015-a-part-may-name-its-thickness.md)) |
 | An unticked assembly is out of the view and out of every list and total (cutting list, cost, nesting, boring, shop drawings, statics, assembly steps) | `utils/activeParts.ts` `assemblyCounts` ([decision 0004](../decisions/0004-tick-counts-eye-hides.md)) |
 | Nesting of assemblies: what moves, hides and deletes with a group | `utils/assemblyTree.ts` |
 | How typed numbers are read and shown; what drag handles write on release | `utils/units.ts`, `utils/handleRelease.ts` ([model sheet](model/inputs.md), [decision 0007](../decisions/0007-numbers-stay-as-typed.md)) |

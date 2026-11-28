@@ -112,6 +112,7 @@ export function validateBoard(b: unknown, path: string): Board {
     materialId: str(b.materialId, 'spanplatte'),
     color: color(b.color, '#D2B48C'),
     grainDirection: GRAIN_DIRECTIONS.includes(b.grainDirection as GrainDirection) ? (b.grainDirection as GrainDirection) : undefined,
+    thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? (b.edgeBanding as Board['edgeBanding']) : undefined,

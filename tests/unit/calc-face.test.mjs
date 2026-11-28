@@ -264,3 +264,26 @@ test('whether shelf pins are planned is decided in one place (hasShelfPins) — 
   for (const f of await files(SRC)) if (!allowed.includes(relative(SRC, f)) && /['"`]shelfPins['"`]/.test(await readFile(f, 'utf8'))) offenders.push(relative(SRC, f))
   assert.deepEqual(offenders, [])
 })
+
+test('a part may name its thickness; without one the smallest dimension stays the thickness', async () => {
+  const { cuttingDims } = await import('../../src/renderer/src/utils/cuttingDims.ts')
+  const { worldAligned } = await import('../../src/renderer/src/utils/projection.ts')
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  // an apron 600 wide and 15 high, cut from 18 mm sheet (depth 18): before, it was listed 15 mm thick
+  const apron = board(600, 15, 18)
+  assert.equal(boardFace(apron).thickness, 15, 'unchanged without a named axis')
+  const named = { ...apron, thicknessAxis: 'depth' }
+  assert.deepEqual(boardFace(named), { thicknessAxis: 'depth', thickness: 18, uAxis: 'width', u: 600, vAxis: 'height', v: 15 })
+  assert.deepEqual([cuttingDims(named).length, cuttingDims(named).width, cuttingDims(named).thickness], [600, 15, 18])
+  const nest = nestBoards([named, board(564, 18, 300, { id: 'shelf' })], 2800, 2070, 3)
+  assert.deepEqual(nest.groups.map((g) => g.thickness), [18], 'nested with the 18 mm sheet')
+  // the named axis turns with the part
+  const turned = worldAligned({ ...named, rotation: { x: 90, y: 0, z: 0 } })
+  assert.equal(boardFace(turned).thickness, 18)
+  // a file: a valid axis is kept, anything else dropped and reported
+  const raw = { name: 'Musterregal', assemblies: [{ id: 'a', name: 'Regal', boards: [{ ...named, id: 'z1' }, { ...apron, id: 'z2', thicknessAxis: 'dicke' }], joints: [] }] }
+  const p = validateProject(structuredClone(raw))
+  assert.deepEqual(p.assemblies[0].boards.map((b) => b.thicknessAxis), ['depth', undefined])
+  assert.deepEqual(describeLoadChanges(raw, p).map((c) => [c.kind, c.field, c.before]), [['removed', 'thicknessAxis', 'dicke']])
+})

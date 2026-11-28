@@ -102,6 +102,9 @@ export interface Board {
   materialId: string
   color: string
   grainDirection?: GrainDirection
+  /** The dimension that is the sheet thickness (an apron 15 mm high cut from 18 mm sheet: 'depth').
+   *  Missing: the smallest dimension (utils/boardFace, decision 0015). */
+  thicknessAxis?: GrainDirection
   /** Part role (Bauteilart) for lists and costing; missing = not assigned */
   role?: BoardRole
   /**
