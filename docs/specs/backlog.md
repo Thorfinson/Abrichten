@@ -21,7 +21,7 @@ Ideas for the app that came out of planning a real piece of fitted furniture wit
 | An implementation candidate for headless editing and file watching (exists in the fork, not published) | [01](01-headless-editing.md), [02](02-outside-changes.md) |
 | Grain requirement of the structural check in cut list and DXF; stiffness values for plywood | [03](03-grain-in-statics.md) |
 | Drawer runners with real data; bores where the runner is screwed; pulled-out collision; a bridged gap bound to one runner pair | [04](04-drawer-runners.md) |
-| Hardware in the assembly steps; order list with article numbers | [04](04-drawer-runners.md) |
+| Hardware in the assembly steps; order list with article numbers | [04](04-drawer-runners.md); built, see its "Built" section |
 | Printable drilling plan per part, all drillings from one place, drillings from joints; which part a screw goes through first | [05](05-drillings-from-joints.md) |
 | Fasteners as bodies in 3D; can a fastener still be reached at its step | [05](05-drillings-from-joints.md) |
 | Link a part to the decision behind it; the "why" on the model for people and machines | [06](06-design-decisions.md) |
@@ -284,6 +284,7 @@ Today:
 - One stock bar length for all materials, kept only while the panel is open (`utils/barCutting.ts:24`, `components/panels/CuttingList.tsx:109`).
 - One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`).
 - Cost is face area times a price per m², without waste ([W25](../known-defects.md); `components/panels/CostPanel.tsx:100-114`).
+- **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`). Still open from this item: stock length, sheet format and allowance per material stored in the project, stock on hand, supplier cuts, survey parts, waves, order readiness and a model version.
 
 Size: M. The cutting kernels exist; the open part is the data per material.
 Source: wish list; the fork's requirement notes (draft).

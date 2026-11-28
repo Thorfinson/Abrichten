@@ -537,3 +537,4 @@ No output means the app would load the file unchanged. Node prints a `MODULE_TYP
 - `tests/unit/save-file.test.mjs`: safe writing, file names, read-only refusals.
 - `tests/unit/file-changed.test.mjs`, `tests/e2e/36-changed-file.spec.ts`: the startup question about a changed file.
 - `tests/unit/func-sample.test.mjs`: the bundled sample project.
+- `tests/unit/hardware-data.test.mjs`: the hardware fields of spec 04 (article number, nominal length, capacity, accessories, box rules).
