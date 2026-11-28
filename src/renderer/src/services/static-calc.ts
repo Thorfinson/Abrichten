@@ -15,15 +15,25 @@ export const LOAD_FACTOR = 1.2
 export const DEFLECTION_WARNING_RATIO = 300
 export const DEFLECTION_CRITICAL_RATIO = 200
 
+/** Deflection limits as span divisors: a warning beyond span/warning, critical beyond span/critical */
+export interface DeflectionLimits { warning: number; critical: number }
+export const DEFLECTION_LIMITS: DeflectionLimits = { warning: DEFLECTION_WARNING_RATIO, critical: DEFLECTION_CRITICAL_RATIO }
+/**
+ * Stone is brittle and does not follow a sagging support: a stone part and every part that carries stone (a timber
+ * carrier under a slate top, the rails under it) get the limit for natural stone on a timber substructure, span/720,
+ * critical at span/480 (the same 1.5 between the two as 300/200).
+ */
+export const STONE_DEFLECTION_LIMITS: DeflectionLimits = { warning: 720, critical: 480 }
+
 /**
  * Rating from the maximum utilisation u = σ/f (1 = breaks) and the deflection as a share
  * of the span it occurs in:
- *  - critical: u ≥ 1, or deflection > span/200
- *  - warning:  u ≥ 1/γ_M (the material safety margin is used up), or deflection > span/300
+ *  - critical: u ≥ 1, or deflection > span/critical (200; stone and what carries it 480)
+ *  - warning:  u ≥ 1/γ_M (the material safety margin is used up), or deflection > span/warning (300; 720)
  */
-export function rateMember(uMax: number, deflectionPerSpan: number, gammaM: number): StaticRating {
-  if (uMax >= 1 || deflectionPerSpan > 1 / DEFLECTION_CRITICAL_RATIO) return 'critical'
-  if (uMax >= 1 / gammaM || deflectionPerSpan > 1 / DEFLECTION_WARNING_RATIO) return 'warning'
+export function rateMember(uMax: number, deflectionPerSpan: number, gammaM: number, limits: DeflectionLimits = DEFLECTION_LIMITS): StaticRating {
+  if (uMax >= 1 || deflectionPerSpan > 1 / limits.critical) return 'critical'
+  if (uMax >= 1 / gammaM || deflectionPerSpan > 1 / limits.warning) return 'warning'
   return 'ok'
 }
 

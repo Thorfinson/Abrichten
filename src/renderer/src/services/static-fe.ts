@@ -2,7 +2,7 @@ import type { Material, MaterialCategory } from '../types/furniture'
 import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type PlateRigidity, type PatchLoad } from '../utils/fe/plate'
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
 import { buildLines } from '../utils/fe/grid'
-import { DEFLECTION_CRITICAL_RATIO, DEFLECTION_WARNING_RATIO } from './static-calc'
+import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
 
 /*
  * The finite-element model of one board in the load simulation (services/static-sim.ts):
@@ -88,7 +88,7 @@ export interface StaticField {
   cells: Uint8Array
   /** Utilisation per node: stress / strength, for a standing panel at least its buckling share (1 = breaks) */
   u: Float32Array
-  /** Deflection per node against its free span / 200 (1 = critical) */
+  /** Deflection per node against its free span / its critical limit (200, stone 480; 1 = critical) */
   sag: Float32Array
   /** Deflection per node, mm downward (a standing board: its in-plane vertical displacement) */
   w: Float32Array
@@ -254,20 +254,20 @@ function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
 
 interface SagResult { sag: Float32Array; node: number; ratio: number; deflectionMm: number; allowableMm: number; spanMm: number; cantilever: boolean }
 
-function sagFrom(w: ArrayLike<number>, refs: LineRef[]): SagResult {
+function sagFrom(w: ArrayLike<number>, refs: LineRef[], limits: DeflectionLimits = DEFLECTION_LIMITS): SagResult {
   const sag = new Float32Array(w.length)
   let node = -1, ratio = 0
   for (let n = 0; n < w.length; n++) {
     const r = refs[n]
     if (!r || r.ref <= 0) continue
     const q = Math.max(0, w[n]) / r.ref
-    sag[n] = q * DEFLECTION_CRITICAL_RATIO
+    sag[n] = q * limits.critical
     if (q > ratio) ratio = q
   }
   node = peakNode(sag)
   if (ratio <= 0 || node < 0) return { sag, node: 0, ratio: 0, deflectionMm: 0, allowableMm: 0, spanMm: 0, cantilever: false }
   const r = refs[node]
-  return { sag, node, ratio, deflectionMm: w[node], allowableMm: r.ref / DEFLECTION_WARNING_RATIO, spanMm: r.span, cantilever: r.cantilever }
+  return { sag, node, ratio, deflectionMm: w[node], allowableMm: r.ref / limits.warning, spanMm: r.span, cantilever: r.cantilever }
 }
 
 /**
@@ -380,6 +380,8 @@ export interface LyingInput {
   received: EnteringLoad[]
   /** Lying boards resting on this one over most of their area: they bend with it */
   layers: { rect: Rect; D: PlateRigidity }[]
+  /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
+  limits?: DeflectionLimits
 }
 
 /**
@@ -566,7 +568,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     uMax = Math.max(uMax, u[n])
   }
   uNode = Math.max(0, peakNode(u))
-  const s = sagFrom(res.w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t))
+  const s = sagFrom(res.w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t), inp.limits)
   const ax = xa.map((v) => v + box.x0), bz = xb.map((v) => v + box.z0)
   const reactions = collectReactions(res.R, res.held, cover, (n, si) => {
     const sup = inp.supports[si]
@@ -648,6 +650,8 @@ export interface StandingInput {
   bucklingGap?: [number, number]
   /** The base is fastened: its supports hold in both directions (a panel the carcass keeps from tipping) */
   fastened?: boolean
+  /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
+  limits?: DeflectionLimits
 }
 
 /**
@@ -785,7 +789,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   // Deflection: a column of the grid that rests somewhere does not span; the others span between those that do
   const colHeld = (i: number): boolean => { for (let j = 0; j < nb; j++) if (res.held[j * na + i]) return true; return false }
   const colRefs = lineRefs(xa, colHeld)
-  const s = sagFrom(res.v, deepSpansOff(Array.from({ length: nodes }, (_, n) => colRefs[n % na]), H))
+  const s = sagFrom(res.v, deepSpansOff(Array.from({ length: nodes }, (_, n) => colRefs[n % na]), H), inp.limits)
 
   const aw = xa.map((v) => v + a0), bw = xb.map((v) => v + box.y0)
   const reactions = collectReactions(res.R, res.held, cover, (n, si) => {

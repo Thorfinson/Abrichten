@@ -318,3 +318,19 @@ test('Board.loadKg is validated at the trust boundary', () => {
     assert.equal(validateBoard(raw(bad), 'b').loadKg, undefined, String(bad))
   }
 })
+
+test('stone, and what carries stone, may sag much less than a shelf: span/720 for a warning, span/480 critical', async () => {
+  const { rateMember, STONE_DEFLECTION_LIMITS } = await import('../../src/renderer/src/services/static-calc.ts')
+  assert.equal(rateMember(0.1, 1 / 500, 1.3), 'ok', 'a shelf at span/500')
+  assert.equal(rateMember(0.1, 1 / 500, 2.0, STONE_DEFLECTION_LIMITS), 'warning', 'stone at span/500')
+  assert.equal(rateMember(0.1, 1 / 450, 2.0, STONE_DEFLECTION_LIMITS), 'critical')
+  // a slate layer on a carrier between two sides: both get the stone limit; the shelf beside them does not
+  const sides = cabinet().slice(0, 2)
+  const carrier = board('carrier', 564, 12, 300, [18, 400, 0], { materialId: 'mdf' })
+  const slate = board('slate', 540, 30, 300, [30, 412, 0], { materialId: 'schiefer' })
+  const sim = run([...sides, carrier, slate])
+  for (const id of ['carrier', 'slate']) assert.equal(sim.results.get(id).deflectionLimit, 720, id)
+  const c = sim.results.get('carrier')
+  near(c.allowableDeflectionMm, c.spanMm / 720, 1e-6, 'allowed: span/720')
+  assert.equal(run(cabinet()).results.get('shelf0').deflectionLimit, 300)
+})

@@ -812,7 +812,7 @@
     "selectHint": "Klick auf eine Zeile wählt das Bauteil aus.",
     "close": "Schließen"
 ,
-    "deflectionHint": "Durchbiegung gegen die freie Spannweite: Spannweite/200 = 100 %",
+    "deflectionHint": "Durchbiegung gegen die freie Spannweite: Spannweite/200 = 100 % (Stein und was Stein trägt: Spannweite/480)",
     "resultType": "Ergebnis",
     "resultStress": "Spannung",
     "resultDeflection": "Durchbiegung",
