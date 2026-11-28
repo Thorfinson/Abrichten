@@ -4,15 +4,7 @@ import { useViewHidden } from '../../hooks/useViewHidden'
 import { computeJointPosition } from '../../utils/geometry'
 import type { Board, Joint } from '../../types/furniture'
 import { assemblyCounts, countingJoints } from '../../utils/activeParts'
-
-const JOINT_COLORS: Record<string, string> = {
-  dowel: '#6366f1',    // indigo
-  screw: '#f59e0b',    // amber
-  biscuit: '#10b981',  // emerald
-  domino: '#3b82f6',   // blue
-  pocket: '#8b5cf6',   // violet
-  mortise: '#ec4899'   // pink
-}
+import { JOINT_COLORS } from './jointColors'
 
 function JointMarker({ joint, allBoards }: { joint: Joint; allBoards: Board[] }) {
   const boardA = allBoards.find((b) => b.id === joint.boardA)
@@ -22,7 +14,7 @@ function JointMarker({ joint, allBoards }: { joint: Joint; allBoards: Board[] })
   // Same contact point the joint dialogs store: centre of the touching region
   const p = computeJointPosition(boardA, boardB)
   const pos: [number, number, number] = [p.x, p.y, p.z]
-  const color = JOINT_COLORS[joint.type] ?? '#94a3b8'
+  const color = JOINT_COLORS[joint.type] ?? JOINT_COLORS.butt
 
   return (
     <mesh position={pos}>
