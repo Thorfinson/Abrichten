@@ -191,7 +191,9 @@ const WORDS_DE: Record<string, string> = {
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
   materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
   bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung',
-  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer'
+  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer',
+  machining: 'Bearbeitung', kind: 'Art', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
+  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -200,7 +202,9 @@ const WORDS_EN: Record<string, string> = {
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
   customMaterials: 'custom material', customHardware: 'custom hardware',
   bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id',
-  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given'
+  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given',
+  machining: 'machining step', kind: 'kind', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
+  startFrom: 'start measured from', fastenFrom: 'fasteners driven from'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
@@ -221,6 +225,7 @@ function valueWords(x: unknown): string {
     if (typeof x.kg === 'number') return `${x.kg} kg`
     if (typeof x.name === 'string') return `„${x.name}“`
     if (typeof x.type === 'string') return String(x.type)
+    if (typeof x.kind === 'string' && typeof x.edge === 'string') return `${x.kind} ${x.edge.toUpperCase()}`
     if (typeof x.hardwareId === 'string') return `${x.hardwareId}${typeof x.quantity === 'number' ? ` × ${x.quantity}` : ''}`
   }
   const s = JSON.stringify(x) ?? String(x)
