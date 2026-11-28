@@ -38,3 +38,31 @@ test('the overlay labels each line with the length it spans, not with a board fi
   assert.match(src, /viewLengths\(/)
   assert.doesNotMatch(src, /formatValue\(board\[/)
 })
+
+// The marquee finds a turned part where it lies (E27): it used to test the unrotated corner box, so a
+// side panel turned 90° was found where it would lie unturned, and Del could remove a part not framed.
+const { boardSpan } = await import('../../src/renderer/src/utils/collision.ts')
+test('a part turned 90° spans its rotated box; the marquee reads that span', async () => {
+  const turned = shelf({ x: 0, y: 0, z: 90 })   // 500 wide, turned to stand: 18 across, 500 high
+  const [x0, x1] = boardSpan(turned, 'x')
+  const [y0, y1] = boardSpan(turned, 'y')
+  assert.ok(Math.abs(x1 - x0 - 18) < 1e-9 && Math.abs(y1 - y0 - 500) < 1e-9)
+  assert.ok(Math.abs((x0 + x1) / 2 - 250) < 1e-9, 'turned about its centre')
+  const src = await readFile(srcPath('../../src/renderer/src/components/tools/MarqueeSelect.tsx', import.meta.url), 'utf8')
+  assert.match(src, /boardSpan\(board, wAxis\)/)
+  assert.doesNotMatch(src, /board\.position\[wAxis\]/)
+})
+
+// The resize keys change the size that lies along the arrow's axis on screen, rotation included (E27,
+// "arrow-key resize"): before, a part turned 90° grew its width when the up arrow was pressed in the
+// front view, while its width was upright.
+const { dimAlong, viewAxes } = await import('../../src/renderer/src/utils/dimensionLines.ts')
+test('the resize keys find the size along the screen axis, also on a turned part', async () => {
+  assert.deepEqual(dimAlong(shelf({ x: 0, y: 0, z: 0 }), 'x'), { dim: 'width', sign: 1 })
+  assert.deepEqual(dimAlong(shelf({ x: 0, y: 0, z: 90 }), 'y'), { dim: 'width', sign: 1 })
+  assert.deepEqual(dimAlong(shelf({ x: 0, y: 0, z: 90 }), 'x'), { dim: 'height', sign: -1 })
+  assert.deepEqual(dimAlong(shelf({ x: 0, y: 0, z: 180 }), 'x'), { dim: 'width', sign: -1 })
+  assert.deepEqual(viewAxes('side'), { h: 'z', v: 'y' })
+  const src = await readFile(srcPath('../../src/renderer/src/hooks/useKeyboard.ts', import.meta.url), 'utf8')
+  assert.match(src, /dimAlong\(b, axis\)/)
+})

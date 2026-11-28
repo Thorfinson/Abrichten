@@ -8,6 +8,8 @@ import { cancelDragHistory } from '../utils/dragHistory'
 import { isCmdKey, noCmdKey, keyName, digitOf, isLetterKey } from '../utils/shortcutKeys'
 import { undo, redo } from '../services/history'
 import { isDesignLocked, tellDesignLocked } from '../store/designLock'
+import { dimAlong, viewAxes } from '../utils/dimensionLines'
+import { resizeFromFace } from '../utils/projection'
 
 /** A dialog the UI store doesn't track (e.g. the assembly drawer's joint
  *  dialog) is open — every modal in the app sets aria-modal. */
@@ -191,18 +193,14 @@ export function useKeyboard() {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1 // mm
 
-        // Scale mode: arrows resize selected boards along axes of the active view
+        // Scale mode: arrows resize selected boards along the axes of the active view. The size that lies
+        // along that axis on screen changes (a part turned 90° grows its width upwards), and the face on
+        // the arrow's side moves while the opposite face stays put (utils/dimensionLines dimAlong)
         if (ui.transformMode === 'scale') {
           const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
           const sign = (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -1 : 1
-
-          let dim: 'width' | 'height' | 'depth'
-          switch (ui.activeView) {
-            case 'front': dim = horizontal ? 'width' : 'height'; break
-            case 'side':  dim = horizontal ? 'depth' : 'height'; break
-            case 'top':   dim = horizontal ? 'width' : 'depth';  break
-            default:      dim = horizontal ? 'width' : 'height'  // 3d
-          }
+          const axes = viewAxes(ui.activeView)
+          const axis = horizontal ? axes.h : axes.v
 
           const delta = sign * step
           const assembly = proj.project.assemblies.find((a) => a.id === ui.selectedAssemblyId)
@@ -210,10 +208,13 @@ export function useKeyboard() {
           for (const bid of ui.selectedBoardIds) {
             const b = assembly.boards.find((x) => x.id === bid)
             if (!b) continue
-            const current = b[dim] as number
+            const { dim, sign: face } = dimAlong(b, axis)
+            const current = b[dim]
             const next = Math.max(1, current + delta)
             if (next !== current) {
-              proj.updateBoard(ui.selectedAssemblyId, bid, { [dim]: next })
+              const position = resizeFromFace(b, dim, face, next)
+              const moved = position.x !== b.position.x || position.y !== b.position.y || position.z !== b.position.z
+              proj.updateBoard(ui.selectedAssemblyId, bid, moved ? { [dim]: next, position } : { [dim]: next })
             }
           }
           return

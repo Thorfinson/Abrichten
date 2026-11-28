@@ -11,6 +11,7 @@ import { clampCentre } from '../layout/layoutRules'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
+import { boardSpan } from '../../utils/collision'
 
 /** Lift above the board's top centre so the pill clears the TC gizmo (~70 px) */
 const LIFT_PX = 80
@@ -62,9 +63,10 @@ export function SelectionToolbar3D() {
   const board = assembly?.boards.find((b) => b.id === selectedBoardIds[0])
   if (!board) return null
 
-  // Anchor: top-centre of the board bounding box
+  // Anchor: top-centre of the board's rotated box (a part turns about its centre; its top is where
+  // the turned part ends, not where it would end unturned)
   const px = board.position.x + board.width / 2
-  const py = board.position.y + board.height
+  const py = boardSpan(board, 'y')[1]
   const pz = board.position.z + board.depth / 2
 
   const handleDelete = (e: React.MouseEvent) => {
