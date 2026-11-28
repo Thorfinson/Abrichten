@@ -7,6 +7,7 @@ npm run build            # the E2E tests run against the build output in out/ren
 npm test                 # all E2E specs (Playwright)
 npm run test:e2e:headed  # the same, with the browser visible
 npm run test:unit        # node:test unit tests, no extra dependencies
+npm run test:electron    # the built Electron app itself (tests/integration), after npm run build
 npm run typecheck        # tsc for renderer and main
 ```
 
@@ -28,9 +29,19 @@ Some unit tests do not run code but read the sources, and fail when a file bypas
 
 When a guard test builds a path to a source file, it uses `srcPath` and `relative` from `tests/unit/src-paths.mjs`, never `URL.pathname` or `path.relative` directly. Those two give `/C:/…` and back-slashes on Windows, and the allow-lists in the tests are written with forward slashes.
 
+## The real app (`tests/integration/`)
+
+`npm run test:electron` starts the built app (`out/`, so `npm run build` first) with Playwright's Electron driver: the `electron` package from `node_modules`, a temporary `--user-data-dir` (your own auto-save is not touched), its own config `tests/integration/playwright.config.ts`. Main process, preload and renderer run together as shipped; only the native open and save dialogs are answered in the main process (`app.evaluate`).
+
+`app.spec.ts` opens a project with the open key through the real `file:open` handler, edits it with the keys, saves with the save key through the real `file:save` handler and compares the file with the window's project and with the same edit made by `scripts/edit-project.mjs`. Then a script changes the file next to the running app: with nothing unsaved the app reloads, with unsaved work it asks, and a save in between is refused. After a restart the app holds its file again, and asks about a change made while it was closed. It runs on Windows and macOS (the keys follow the platform); it takes about half a minute.
+
+## Headless editing
+
+`scripts/edit-project.mjs` is tested as a module and as a command line in `tests/unit/project-file-edit.test.mjs` (spec [01](../specs/01-headless-editing.md)).
+
 ## What the tests do not cover
 
-Electron-only behaviour (main process, preload, printing in the real window) is outside Playwright's reach. Smoke-test the built app with `electron.exe .` and a separate `--user-data-dir`, so your own auto-save is not touched.
+Printing in the real window, and the macOS menu with native key presses (whether a key the page handles also reaches the menu, [E9](../known-defects.md)), are not tested. For anything else Electron-only, smoke-test the built app with `electron.exe .` and a separate `--user-data-dir`.
 
 ## Platforms
 

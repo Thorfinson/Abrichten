@@ -21,7 +21,9 @@ playwright-report/
 
 # Personal planning files — remove these lines if they should be published
 bilder/
-scripts/
+scripts/*
+!scripts/screenshot.mjs
+!scripts/edit-project.mjs
 *.abrichten.json
 
 # OS

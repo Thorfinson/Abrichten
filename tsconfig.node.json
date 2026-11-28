@@ -12,6 +12,7 @@
     "types": ["node"]
   },
   "include": [
+    "src/shared/**/*",
     "electron.vite.config.ts",
     "src/main/**/*",
     "src/preload/**/*"

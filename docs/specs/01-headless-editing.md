@@ -2,6 +2,8 @@
 
 Source: `esany/Abrichten#1` · Depends on: nothing · Unblocks: 06, 07, 09
 
+**Status: built** (see [Built](#built) below). The "Today" section describes the code before it.
+
 ## User story
 
 As someone who generates or batch-edits project files with scripts, I want to open a project, run the app's own editing commands with their validation and rules, and save through the same path, without a window, so that scripted edits cannot bypass the rules the UI applies.
@@ -73,6 +75,35 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
 - **Ids first.** A run refuses a file with duplicate part ids, or one whose parts lack ids, instead of editing one of them at random ([E16, E17](../known-defects.md)).
 - **Formulas.** A run that changes a parameter evaluates the formulas again, as the UI does. A run that loads a file says when its formulas and sizes disagree ([E19](../known-defects.md)).
 - **Scope and version.** A headless evaluation (statics, lists) names its scope (`staticInputs`) and the code version in its result. A script that falls back to "all boards" when an import fails must stop, not report a different scope with exit code 0.
+
+## Built
+
+`scripts/edit-project.mjs` (module `editProject`, `ACTIONS`, and a command line), the guarded write in `src/main/safeWrite.ts` (`writeProjectFile`, [decision 0018](../decisions/0018-guarded-project-writes.md)) and the one serialisation `projectFileContent` in `src/shared/projectFile.ts`. Usage is in the script's head comment.
+
+| Criterion | Built | Test |
+|---|---|---|
+| Entry point without a display; store actions by name | yes: a module and a command line, a JSON list of actions with their arguments | `tests/unit/project-file-edit.test.mjs` |
+| Same validation and same write path as the UI save | the store's actions, the window's own checks before them, the load check on the result; written by `writeProjectFile`, which the window's `file:save` uses too (it builds on `safeWriteFile`) | same, and the guard on both sources |
+| Headless edit equals the UI's save | byte-identical for the same edit at the same time; in the real app equal but for `updatedAt` | same; `tests/integration/app.spec.ts` |
+| Same message as the UI for a rule violation, file unchanged | the app's own i18n texts (parameter names, a short word in use, the design lock, the load report's words) | same |
+| A failed run leaves the target byte-identical | yes: every check comes before the write; the write itself is atomic and guarded | same; `tests/unit/save-file.test.mjs` |
+| Dry run | `--dry-run`: the same report and exit code, nothing written | same |
+
+Further requirements:
+- **Fixed list:** built (`ACTIONS`, 43 store actions; loading, resetting and marking as saved are not on it).
+- **A no-op is an error:** built, per action.
+- **Expected input:** built (`expectedSha256` is required; checked on reading and again under the claim and before the rename).
+- **One write claim:** built; a claim left by a crash is taken over when its process is gone or after 60 s ([decision 0018](../decisions/0018-guarded-project-writes.md)).
+- **Read-back:** built.
+- **Ids first:** built: parts without an id or with an id used twice are refused before any edit.
+- **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed.
+- **Scope and version:** the result names the code version (`version`). The script edits only; it makes no evaluation, so it names no scope.
+
+Answers to the open questions, as built:
+- The actions a script may call: the store's editing actions, listed in `ACTIONS`.
+- The design lock: a request is "design" unless it says `"workspace": "assembly"`; then the lock applies with the window's message.
+- The auto-save: no store action depends on it (it is a React hook outside the store); the script never touches it.
+- `updatedAt`: set by the store's actions, as in the window. A run that changes nothing is refused, so it never rewrites the file.
 
 ## Out of scope
 

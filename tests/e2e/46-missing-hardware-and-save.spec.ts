@@ -92,14 +92,17 @@ test.describe('Missing hardware and the project file', () => {
       w.__saveCalls = [] as string[]
       w.__saveRefuse = false
       const content = JSON.stringify(window.__projectStore.getState().project)
+      const path = '/Ablage/Musterküche.abrichten.json'
+      const revision = (hash: string) => ({ path, target: path, hash })
       w.electronAPI = {
         ...w.electronAPI,
-        fileOpen: async () => ({ path: '/Ablage/Musterküche.abrichten.json', content }),
+        fileOpen: async () => ({ kind: 'file', token: 't1', revision: revision('h1'), content, modifiedAt: 0 }),
+        acceptFile: async () => revision('h1'),
         fileSave: async (_data: string, name: string) => {
           w.__saveCalls.push(name)
           // what the renderer receives when main throws ReadOnlyFileError (src/main/safeWrite.ts)
           if (w.__saveRefuse) throw new Error(`Error invoking remote method 'file:save': ReadOnlyFileError: abrichten:read-only ${name}`)
-          return name
+          return { revision: { path: name, target: name, hash: 'h2' }, notes: [] }
         }
       }
     })
@@ -111,12 +114,13 @@ test.describe('Missing hardware and the project file', () => {
 
     page.on('dialog', (d) => void d.accept())
     await page.keyboard.press('ControlOrMeta+o')
-    await expect(page).toHaveTitle(/^Musterküche\.abrichten\.json( •)? — Abrichten$/)
+    // the title names the file and its folder, so a copy elsewhere can be told apart
+    await expect(page).toHaveTitle(/^Musterküche\.abrichten\.json( •)? — \/Ablage — Abrichten$/)
     await edit()
-    await expect(page).toHaveTitle('Musterküche.abrichten.json • — Abrichten')
+    await expect(page).toHaveTitle('Musterküche.abrichten.json • — /Ablage — Abrichten')
     await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(saves).toEqual(['/Ablage/Musterküche.abrichten.json'])
-    await expect(page).toHaveTitle('Musterküche.abrichten.json — Abrichten')
+    await expect(page).toHaveTitle('Musterküche.abrichten.json — /Ablage — Abrichten')
 
     // read-only: refused with a clear sentence, the project stays unsaved
     await edit()
@@ -125,7 +129,7 @@ test.describe('Missing hardware and the project file', () => {
     await expect(page.getByTestId('app-toast')).toContainText('„Musterküche.abrichten.json“ ist schreibgeschützt')
     await expect(page.getByTestId('app-toast')).toContainText('Nichts wurde geschrieben')
     await expect(page.getByTestId('app-toast')).not.toContainText('invoking remote method')
-    await expect(page).toHaveTitle('Musterküche.abrichten.json • — Abrichten')
+    await expect(page).toHaveTitle('Musterküche.abrichten.json • — /Ablage — Abrichten')
     await page.evaluate(() => { (window as any).__saveRefuse = false })
 
     // New: a project without a file, ⌘S suggests the bare (safe) name, not the old file
