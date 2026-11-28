@@ -313,6 +313,7 @@ export function MaterialsPanel() {
                       <Button
                         variant="danger"
                         size="sm"
+                        disabled={locked}
                         onClick={() => confirmRemoval('material', mat.id, lang === 'de' ? mat.name : mat.nameEn) && removeCustomMaterial(mat.id)}
                         title={lang === 'de' ? 'Löschen' : 'Delete'}
                         aria-label={lang === 'de' ? 'Löschen' : 'Delete'}
