@@ -822,7 +822,10 @@
     "unsupported": "No adequate support",
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
-      "materialValues": "not checked: the material has no {{list}}"
+      "materialValues": "not checked: the material has no {{list}}",
+      "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
+      "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
+      "grainWay": "grain along {{mm}} mm: {{status}}"
     },
     "materialValue": { "density": "density", "eModul": "E-modulus", "bendingStrength": "bending strength" },
     "notChecked": "not checked",
@@ -905,7 +908,8 @@
         "unitUnknown": "both parts move; the model does not tell whether they are one part (then joined) or move against each other",
         "handleOnly": "{{part}} has a handle; the model does not tell whether it moves (runner, hinge) or is fixed",
         "onFitting": "{{part}} belongs to a moving part ({{by}}) that hangs on its fitting only, which the statics do not count as a support",
-        "notChecked": "{{part}} is not checked (material or values missing)"
+        "notChecked": "{{part}} is not checked (material or values missing)",
+        "grainUnknown": "{{part}} is not checked (no usable grain direction, the rating depends on it)"
       },
       "by": { "slides": "runner", "hinges": "hinge", "handles": "handle", "pins": "loose shelf on pins", "drawer": "drawer" },
       "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "notChecked": "not checked" }

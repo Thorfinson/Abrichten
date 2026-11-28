@@ -182,6 +182,14 @@ export interface Material {
   eModul: number               // N/mm²
   bendingStrength: number      // N/mm²
   compressiveStrength?: number // N/mm²
+  /**
+   * Mean bending modulus across the grain, N/mm² (eModul is the one along it): across the face grain of a plywood,
+   * along the minor axis of an OSB. Missing: solid wood takes E/30 (EN 338), every other category the same in every
+   * direction, as before (services/static-fe inPlane). An older build ignores it and computes as without.
+   */
+  eModulAcross?: number
+  /** Characteristic bending strength across the grain, N/mm². Missing: as eModulAcross (solid wood f/60). */
+  bendingStrengthAcross?: number
   /** Strength factor under permanent load (EN 1995-1-1 k_mod); missing = by category (data/materials.ts PERMANENT) */
   kmod?: number
   /** Creep factor (EN 1995-1-1 k_def): final deflection = (1 + k_def) × instant; missing = by category */

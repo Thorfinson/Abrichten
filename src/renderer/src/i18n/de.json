@@ -822,7 +822,10 @@
     "unsupported": "Kein ausreichendes Auflager",
     "notCheckedWhy": {
       "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
-      "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}"
+      "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}",
+      "grain": "nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
+      "grainThickness": "nicht geprüft: die Faserrichtung ist entlang der Dicke eingetragen, wo sie nichts bedeutet, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
+      "grainWay": "Faser längs {{mm}} mm: {{status}}"
     },
     "materialValue": { "density": "die Dichte", "eModul": "der E-Modul", "bendingStrength": "die Biegefestigkeit" },
     "notChecked": "nicht geprüft",
@@ -905,7 +908,8 @@
         "unitUnknown": "beide Teile sind beweglich; ob sie zu einem Teil gehören (dann verbunden) oder sich gegeneinander bewegen, sagt das Modell nicht",
         "handleOnly": "{{part}} hat einen Griff; ob es beweglich ist (Auszug, Band) oder fest, sagt das Modell nicht",
         "onFitting": "{{part}} gehört zu einem beweglichen Teil ({{by}}), das nur an seinem Beschlag hängt; den rechnet die Statik nicht als Auflager",
-        "notChecked": "{{part}} wird nicht geprüft (Werkstoff oder Werte fehlen)"
+        "notChecked": "{{part}} wird nicht geprüft (Werkstoff oder Werte fehlen)",
+        "grainUnknown": "{{part}} wird nicht geprüft (keine brauchbare Faserrichtung, die Bewertung hängt von ihr ab)"
       },
       "by": { "slides": "Auszug", "hinges": "Band", "handles": "Griff", "pins": "Einlegeboden auf Bodenträgern", "drawer": "Schubkasten" },
       "status": { "ok": "ok", "warning": "Warnung", "critical": "kritisch", "unsupported": "ohne Auflager", "notChecked": "nicht geprüft" }
