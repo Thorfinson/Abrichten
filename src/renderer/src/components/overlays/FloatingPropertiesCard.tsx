@@ -21,6 +21,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { CommitInput } from '../ui/CommitInput'
 import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
+import { DesignPartSection } from '../../design/DesignPartSection'
 import { MachiningEditor } from './MachiningEditor'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
@@ -675,6 +676,9 @@ export function FloatingPropertiesCard() {
 
         {/* The room (spec 07): gaps to the walls, what it hits, its cutouts' purposes */}
         <RoomPartSection board={board} />
+
+        {/* The design module (specs 06, 09): the entries about this part; only with an entries file */}
+        <DesignPartSection board={board} />
 
         {/* Building group */}
         {assemblyPicker}
