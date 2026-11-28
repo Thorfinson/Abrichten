@@ -197,12 +197,13 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 - **Lying on something**: a part whose bottom lies on the top of another part (their outlines overlap, no air between them, see [Gaps and air](#gaps-and-air)) rests on it. This is always a support.
 - **An end face against another part** (a shelf between side panels, a rail between posts) is a support only when something holds that end:
   - a joint between the two parts that holds (next point), or
-  - shelf pins on the lying part, against a standing part (a side panel), or
-  - a groove: the part reaches more than 1 mm into the other.
+  - shelf pins on the lying part, against a standing part (a side panel).
+
+  A part that reaches into the other without a dado or rabbet joint holds nothing there: the workshop output cuts no groove where no joint asks for one ([decision 0090](../decisions/0090-one-groove-depth-in-the-statics.md)).
 
   An end face that only touches holds nothing up. The app looks at the ends of lying boards and of rails on edge. Parts thinner than 10 mm (backs) hold no ends.
 - **A notch** at the top of a standing part (a cutout open at its top edge): a part whose bottom lies on the notch's bottom rests there (a rail laid into side panels).
-- **Joints** ([decision 0020](../decisions/0020-a-joint-holds-only-when-it-can.md)): a dowel, biscuit, dovetail, lap or glued joint holds by its form or its glue. A butt or mitre joint holds only with a fastener entered (screw, nail, angle bracket …); without one it only presses across its seam. A **screw or pocket screw joint holds only with its screw entered**; without, which screw, and whether there is one, is not known, and it holds nothing. A **dado or rabbet** holds where the part reaches more than 1 mm into the other, else only with a fastener. All joints between the same two parts count together, in any order.
+- **Joints** ([decision 0020](../decisions/0020-a-joint-holds-only-when-it-can.md)): a dowel, biscuit, dovetail, lap or glued joint holds by its form or its glue. A butt or mitre joint holds only with a fastener entered (screw, nail, angle bracket …); without one it only presses across its seam. A **screw or pocket screw joint holds only with its screw entered**; without, which screw, and whether there is one, is not known, and it holds nothing. A **dado or rabbet** holds where its groove is deeper than 1 mm, else only with a fastener. The groove is the one the 3D view, the cut list and the DXF show: in the joint's first part (Board A, the host), where the other part reaches in, as deep as it reaches in. Where the other part only touches, the depth is not known and the joint holds nothing; where the groove would go through the host or lie outside it (the let-in part entered first), it holds nothing either, and the cut list says why. All joints between the same two parts count together, in any order.
 - **Elastic bed** (**Elastisches Bett (abnehmbar)**) and **laid in loose** (**Lose eingelegt**) ([decision 0021](../decisions/0021-press-only-joints.md)): they only press, never pull, brace nothing and hold no end. A bed fills a gap up to 5 mm; what rests on it is unsure, as the app computes it on rigid supports. The joint dialog says under the type list what each type means in the check.
 
 ### The kinds
@@ -213,6 +214,8 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 | butt joint without fasteners, only presses across the seam (**stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge**) | a butt or mitre joint is drawn, with no fastener. Also reported where it is no end contact, such as a front that would hang on a side panel by it. |
 | joint of type screw with no screw entered, counts as no connection (**Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung**) | a screw or pocket screw joint without a fastener; reported also where the parts do not need it (then harmless) |
 | dado or rabbet the part does not reach into (**Nut oder Falz, in die das Teil nicht eingreift …**) | a dado or rabbet is drawn, but the parts only touch |
+| dado or rabbet whose groove cannot be cut as drawn (**Nut oder Falz, die so nicht gefräst werden kann …**) | the groove would go through the joint's first part or lie outside it: usually the let-in part was entered as Board A |
+| the end reaches into the other part, but no dado or rabbet joint is drawn there (**die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet …**) | an end overlaps the other part with no groove joint; the collision check reports the overlap too |
 | elastic bed, presses only and holds no end (**elastisches Bett …**); laid in loose (**lose eingelegt …**) | a bed or loose joint at an end contact |
 
 ### The five classes
@@ -267,7 +270,7 @@ How far apart two parts may be:
 - **Up to 0.5 mm**: they touch. This is rounding.
 - **More than 0.5 mm, up to 5 mm**: air. Air carries nothing, unless something explains it (below).
 - **More than 5 mm**: apart. Nothing is reported, unless a joint claims to connect them.
-- A part may sink up to 5 mm into the part below it and still rest on it. An end may reach up to 25 mm (at most a quarter of its length) into the other part; more than 1 mm counts as a groove.
+- A part may sink up to 5 mm into the part below it and still rest on it. An end may reach into the other part as deep as the groove of a dado or rabbet joint between them (at most a quarter of its length); without such a joint the check looks 25 mm in, to report an end that reaches in and holds nothing.
 
 Two things explain air:
 
@@ -448,7 +451,8 @@ Read every result with these in mind. A missing warning is not proof.
 - **Frames and loops** (posts, beams, rails carrying each other): loops are closed by repeated passes, but every board is still solved on its own, on rigid supports; see [The self-check](#the-self-check).
 - **Shapes**: parts turned by other than 90° steps are computed as their bounding box, and marked unsure; their cutouts are not in the model. Placed loads count only on lying boards whose height is their thickness.
 - **Direction of the material**: only solid wood and materials with values across the grain depend on the direction; veneered plywood, MDF, chipboard and the others are the same in every direction. A part without a direction is computed both ways, and not checked where the two differ. A plywood's values across are those of 18 mm whatever its thickness. Shear across the thickness (rolling shear) is not computed.
-- **Hard limits**: 0.5 mm, 5 mm, 1 mm and 25 mm decide touching, air and grooves. A part moved by a fraction of a millimetre can change its rating.
+- **Hard limits**: 0.5 mm, 5 mm and 1 mm decide touching, air and grooves; 25 mm is how far the check looks for an end in another part without a groove joint. A part moved by a fraction of a millimetre can change its rating.
+- **Grooves weaken nothing**: a part with a groove or rebate is computed with its full thickness.
 - **Climate**: indoors and heated only (service class 1).
 
 The defects known in the check, with their state, are listed under "Load simulation" in [Known defects](../known-defects.md).

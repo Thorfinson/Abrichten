@@ -5,6 +5,7 @@ import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount }
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
+import { isBuilt, jointGroove } from '../utils/machining'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
@@ -80,9 +81,14 @@ const GLUE_BED_MM = 5
 const GAP_EPS_MM = 1e-6
 /** Air between two boards beyond rounding (more than GAP_SHOWN_MM) */
 const isAir = (gap: number): boolean => gap > GAP_SHOWN_MM + GAP_EPS_MM
-/** How far a board may reach into another at its end (groove, dado, tenon) and still rest on it. */
+/**
+ * How far the check looks for an end that reaches into another board without a groove the outputs know (no dado or
+ * rabbet joint of the pair with a depth): such an end holds nothing and is reported ('overlap'). Where the pair has a
+ * dado or rabbet joint, the end may reach in as deep as the joint's groove (utils/machining jointGroove): one groove
+ * depth for the 3D view, the cut list, the DXF and the statics (decision 0090).
+ */
 const MAX_PENETRATION_MM = 25
-/** A board reaching more than this into another at its end sits in a groove (dado): that holds the end without a joint */
+/** A dado or rabbet whose groove (utils/machining jointGroove) is deeper than this holds the end without fasteners */
 const GROOVE_MM = 1
 /** Overlaps below this are rounding noise. */
 const MIN_OVERLAP_MM = 0.5
@@ -342,12 +348,16 @@ export interface StaticContact {
  *  end        an end face only touches, no joint is drawn
  *  butt       a butt or mitre joint without fasteners: it only presses across its seam
  *  screwless  a screw or pocket-screw joint with no screw entered: which screw, and whether there is one, is not known
- *  dado       a dado or rabbet joint where the board does not reach into the other: no groove holds it
+ *  dado       a dado or rabbet joint where the board does not reach into the other: no groove holds it (its depth is not known)
+ *  grooveFault  a dado or rabbet joint whose groove the outputs cannot cut as drawn (through its host or outside it; the
+ *             host is boardA, utils/machining jointGroove): no groove holds it
+ *  overlap    the end reaches into the other board, but no dado or rabbet joint gives a groove there: the outputs cut
+ *             none, so it holds nothing (decision 0090)
  *  bed        laid on an elastic or removable bed (cork, silicone): it presses, it does not hold an end
  *  loose      laid in loose on purpose (a shelf, a pane): it presses, it does not hold an end
- * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, butt names it.
+ * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, grooveFault, butt names it.
  */
-export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'bed' | 'loose'
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'grooveFault' | 'overlap' | 'bed' | 'loose'
 
 /**
  * Support not proven: this board's end face touches another board, but
@@ -653,7 +663,7 @@ export function cutoutBoxes(raw: Board): StaticBox[] {
  * broad faces of a panel standing on edge are no ends, and a horizontal board met with
  * its own end face is a continuation (a worktop seam), not a support.
  */
-function endContact(b: StaticBox, s: StaticBox, sVertical: boolean, ends: readonly HAxis[]): { rect: Rect; area: number; axis: HAxis; gap: number } | null {
+function endContact(b: StaticBox, s: StaticBox, sVertical: boolean, ends: readonly HAxis[], into = MAX_PENETRATION_MM): { rect: Rect; area: number; axis: HAxis; gap: number } | null {
   const reach = CONTACT_MM + GAP_EPS_MM
   const oy = overlap(b.y0, b.y1, s.y0, s.y1)
   if (oy <= MIN_OVERLAP_MM) return null
@@ -662,7 +672,7 @@ function endContact(b: StaticBox, s: StaticBox, sVertical: boolean, ends: readon
     const across = overlap(lo(b, o), hi(b, o), lo(s, o), hi(s, o))
     if (across <= MIN_OVERLAP_MM) continue
     if (!sVertical && hi(s, a) - lo(s, a) >= hi(s, o) - lo(s, o)) continue
-    const pen = Math.min(MAX_PENETRATION_MM, 0.25 * (hi(b, a) - lo(b, a)))
+    const pen = Math.min(into, 0.25 * (hi(b, a) - lo(b, a)))
     let at: number | null = null
     if (lo(s, a) >= hi(b, a) - pen && lo(s, a) <= hi(b, a) + reach && hi(s, a) > hi(b, a) + MIN_OVERLAP_MM) at = hi(b, a)
     else if (hi(s, a) <= lo(b, a) + pen && hi(s, a) >= lo(b, a) - reach && lo(s, a) < lo(b, a) - MIN_OVERLAP_MM) at = lo(b, a)
@@ -774,7 +784,11 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
         continue
       }
       if (m.vertical || s.face.thickness < MIN_END_SUPPORT_THICKNESS_MM) continue
-      const end = endContact(b, sb, s.vertical, ends)
+      const key = idPair(m.raw.id, s.raw.id)
+      const pair = joints.get(key)
+      // into the groove of the pair's dado or rabbet as deep as the groove is (utils/machining jointGroove); else the
+      // check looks MAX_PENETRATION_MM in, to report an end that reaches in without a groove
+      const end = endContact(b, sb, s.vertical, ends, Math.max(MAX_PENETRATION_MM, (pair?.grooveMm ?? 0) + GAP_SHOWN_MM))
       if (!end) continue
       const y0 = Math.max(b.y0, sb.y0), y1 = Math.min(b.y1, sb.y1)
       const why = isAir(end.gap) ? explain(m, s, end.gap, 'end', end.axis) : null
@@ -782,13 +796,14 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
         if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, ...(m.lying && m.pins && s.vertical ? { pins: true as const } : {}), at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
-      const key = idPair(m.raw.id, s.raw.id)
-      // held: a fastened joint (applyJoints replaces this contact by it), shelf pins, a groove, or what bridges the gap
-      // shelf pins sit in a standing board (a side panel), not in the end of another shelf
+      // held: a joint that holds (applyJoints replaces this contact by it; a dado or rabbet by its groove), shelf pins,
+      // or what bridges the gap. Shelf pins sit in a standing board (a side panel), not in the end of another shelf. An
+      // end that reaches into the other board without a groove the outputs know holds nothing: the workshop cuts no
+      // groove there ('overlap', decision 0090)
       const onPins = m.lying && m.pins && s.vertical
-      const pair = joints.get(key)
-      if (!why && !pair?.holds && !onPins && -end.gap <= GROOVE_MM) {
-        m.unproven.push({ by: s.index, kind: pair?.notHolding ?? 'end', axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
+      if (!why && !pair?.holds && !onPins) {
+        const kind: UnprovenKind = pair?.notHolding ?? (-end.gap > GROOVE_MM ? 'overlap' : 'end')
+        m.unproven.push({ by: s.index, kind, axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
       const pins = onPins ? pinPositions(m, end.rect, end.axis) : undefined
@@ -2106,16 +2121,27 @@ const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
  */
 const PRESS_ONLY: readonly (JointType | undefined)[] = ['bed', 'loose']
 
-/** A joint of these boxes holds (fastenedJoint), a dado or rabbet without fasteners only where one reaches into the other. */
-function jointHolds(j: JointIn, a: StaticBox, b: StaticBox): boolean {
-  if (!fastenedJoint(j)) return false
-  if (!GROOVE_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0) return true
-  return engagement(a, b) > GROOVE_MM
+/**
+ * The groove a dado or rabbet joint asks of its host (boardA) where the let-in part (boardB) reaches in: the one the 3D
+ * view, the cut list and the DXF give (utils/machining jointGroove, decision 0033). Its depth in mm, or why there is
+ * none the workshop can cut: 'noDepth' where the part only touches (the depth is not known), 'fault' where the groove
+ * would go through the host or lie outside it (as drawn, with this host).
+ */
+function jointGrooveDepth(j: JointIn, a: Board, b: Board): number | 'noDepth' | 'fault' {
+  const g = jointGroove(a, b, { id: '', type: j.type ?? 'dado' }, 0)
+  if (g.problems.includes('noDepth')) return 'noDepth'
+  return isBuilt(g) ? g.step.depth ?? 0 : 'fault'
 }
 
-/** How far two boxes reach into each other: the smallest of their overlaps along x, y and z (0 when they only touch). */
-function engagement(a: StaticBox, b: StaticBox): number {
-  return Math.max(0, Math.min(overlap(a.x0, a.x1, b.x0, b.x1), overlap(a.y0, a.y1, b.y0, b.y1), overlap(a.z0, a.z1, b.z0, b.z1)))
+/**
+ * A joint of these boards holds (fastenedJoint); a dado or rabbet without fasteners only where its groove
+ * (jointGrooveDepth) is deeper than GROOVE_MM. A groove whose depth is not known holds nothing: the conservative side.
+ */
+function jointHolds(j: JointIn, a: Board, b: Board): boolean {
+  if (!fastenedJoint(j)) return false
+  if (!GROOVE_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0) return true
+  const depth = jointGrooveDepth(j, a, b)
+  return typeof depth === 'number' && depth > GROOVE_MM
 }
 
 type JointIn = NonNullable<SimulationOptions['joints']>[number]
@@ -2137,30 +2163,34 @@ interface PairJoints {
   /** One of its joints is an elastic or removable bed (JointType 'bed'): it explains a gap up to the bed, and only presses */
   bed: boolean
   /** It has joints but none holds: what they are, named by the first that applies (UnprovenKind order) */
-  notHolding: Exclude<UnprovenKind, 'end'> | null
+  notHolding: Exclude<UnprovenKind, 'end' | 'overlap'> | null
   /** A screw or pocket-screw joint with no screw entered is among them */
   screwless: boolean
   /** The type to name it by: the first that holds, else the one notHolding names */
   type: JointType | undefined
+  /** The deepest groove its dado or rabbet joints give (jointGrooveDepth), mm: how far an end may reach in; missing: none */
+  grooveMm?: number
 }
 
 /** The order in which a pair's joints that do not hold name it (PairJoints.notHolding). */
-const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end'>[] = ['loose', 'bed', 'screwless', 'dado', 'butt']
+const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end' | 'overlap'>[] = ['loose', 'bed', 'screwless', 'dado', 'grooveFault', 'butt']
 
 function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoints> {
-  const box = new Map(members.map((m) => [m.raw.id, m.box]))
+  const raw = new Map(members.map((m) => [m.raw.id, m.raw]))
   const out = new Map<string, PairJoints>()
   const sorted = [...joints].sort((p, q) => byKey(p, q, (j) => `${j.type ?? ''}|${j.fasteners?.length ?? 0}`))
   for (const j of sorted) {
-    const ba = box.get(j.boardA), bb = box.get(j.boardB)
+    const ba = raw.get(j.boardA), bb = raw.get(j.boardB)
     if (!ba || !bb || j.boardA === j.boardB) continue
     const key = idPair(j.boardA, j.boardB)
     const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
     const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
     const holds = jointHolds(j, ba, bb)
     const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
-    const kind: Exclude<UnprovenKind, 'end'> = j.type === 'loose' || j.type === 'bed' ? j.type
-      : screwless ? 'screwless' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
+    const groove = GROOVE_JOINTS.includes(j.type) ? jointGrooveDepth(j, ba, bb) : null
+    if (typeof groove === 'number') p.grooveMm = Math.max(p.grooveMm ?? 0, groove)
+    const kind: Exclude<UnprovenKind, 'end' | 'overlap'> = j.type === 'loose' || j.type === 'bed' ? j.type
+      : screwless ? 'screwless' : groove === 'fault' ? 'grooveFault' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
     if (holds && !p.holds) p.type = j.type
     if (!holds && !p.holds && (p.notHolding === null || NOT_HOLDING_ORDER.indexOf(kind) < NOT_HOLDING_ORDER.indexOf(p.notHolding))) { p.notHolding = kind; p.type = j.type }
     p.holds ||= holds
