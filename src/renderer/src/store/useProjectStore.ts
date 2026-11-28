@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
-import { validateProject, isDimension, cleanName, MAX_QUANTITY } from '../utils/validateProject'
+import { validateProject, cleanName, MAX_QUANTITY } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { subtreeIds } from '../utils/assemblyTree'
 import { cleanShortName, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
-import { evalFormula, isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
+import { isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
+import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormulas'
 import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
@@ -89,30 +90,6 @@ function mapStep(list: AssemblyStep[], id: string, fn: (st: AssemblyStep) => Ass
 
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
 
-const FORMULA_FIELDS = [['width', 'widthFormula'], ['height', 'heightFormula'], ['depth', 'depthFormula']] as const
-
-/** Formula dimensions re-evaluated with `params`; a formula that gives no usable size keeps the current number. */
-function evaluateFormulas(b: Board, params: Record<string, number>): Board {
-  const updates: Partial<Board> = {}
-  for (const [dim, key] of FORMULA_FIELDS) {
-    const f = b[key]
-    const v = f ? evalFormula(f, params) : null
-    const mm = v === null ? null : Math.round(v * 10) / 10   // same rounding as the dimension input
-    if (mm !== null && isDimension(mm)) updates[dim] = mm
-  }
-  return patch(b, updates)
-}
-
-/** `fn` applied to each formula string of the board; the same board when none changed. */
-function mapFormulas(b: Board, fn: (formula: string) => string | undefined): Board {
-  const updates: Partial<Board> = {}
-  for (const [, key] of FORMULA_FIELDS) {
-    const f = b[key]
-    if (f) updates[key] = fn(f)
-  }
-  return patch(b, updates)
-}
-
 /** Joint with `updates` merged in, or the same joint when every field already has that value. */
 function patchJoint(j: Joint, updates: Partial<Omit<Joint, 'id'>>): Joint {
   const same = Object.entries(updates).every(([k, v]) => JSON.stringify(j[k as keyof Joint]) === JSON.stringify(v))
@@ -153,6 +130,7 @@ interface ProjectState {
 
   // Board (single)
   addBoard: (assemblyId: string, board: Omit<Board, 'id'>) => string
+  /** A size changed without its formula drops that formula (utils/boardFormulas withSizeRule). */
   updateBoard: (assemblyId: string, boardId: string, updates: Partial<Board>) => void
   removeBoard: (assemblyId: string, boardId: string) => void
   duplicateBoard: (assemblyId: string, boardId: string) => string | null
@@ -417,9 +395,10 @@ export const useProjectStore = create<ProjectState>()(
         return refused ? '' : id
       },
 
+      // a size set by hand (a handle, the arrow keys, a calculator, a typed number) replaces its formula
       updateBoard: (assemblyId, boardId, updates) =>
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
-          mapBoards(a, (b) => patch(b, updates), new Set([boardId]))))),
+          mapBoards(a, (b) => patch(b, withSizeRule(b, updates)), new Set([boardId]))))),
 
       removeBoard: (assemblyId, boardId) => get().removeBoards(assemblyId, [boardId]),
 
