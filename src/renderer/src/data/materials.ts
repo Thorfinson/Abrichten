@@ -341,6 +341,18 @@ export const GAMMA_M: Record<MaterialCategory, number> = {
   metal: 1.1
 }
 
+/** The values the structural check needs from a material, in the order they are named. */
+export const STATIC_VALUES = ['density', 'eModul', 'bendingStrength'] as const
+export type StaticValue = (typeof STATIC_VALUES)[number]
+
+/**
+ * The values of a material the structural check needs but that are not given (missing, 0 or not a positive
+ * number). A board of such a material is not checked, never computed with a stand-in value.
+ */
+export function missingValues(m: Pick<Material, StaticValue>): StaticValue[] {
+  return STATIC_VALUES.filter((k) => !(typeof m[k] === 'number' && Number.isFinite(m[k]) && m[k] > 0))
+}
+
 export function getMaterialById(id: string, customMaterials?: Material[]): Material | undefined {
   if (customMaterials?.length) {
     const custom = customMaterials.find(m => m.id === id)

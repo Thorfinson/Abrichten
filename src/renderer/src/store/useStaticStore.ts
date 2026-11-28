@@ -20,7 +20,7 @@ export type StaticScaleMode = 'model' | 'board' | 'absolute'
 export function modelFieldMax(sim: StaticSimulation, type: StaticResultType): number {
   let max = 0
   for (const r of sim.results.values()) {
-    if (r.status === 'unsupported' || r.status === 'wallHung') continue
+    if (r.status === 'unsupported' || r.status === 'notChecked') continue
     const values = type === 'stress' ? r.field.u : r.field.sag
     for (let i = 0; i < values.length; i++) if (values[i] > max) max = values[i]
   }

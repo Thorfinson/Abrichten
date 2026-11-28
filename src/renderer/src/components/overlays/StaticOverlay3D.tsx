@@ -9,6 +9,7 @@ import { useViewHidden } from '../../hooks/useViewHidden'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
 import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass } from '../../services/static-sim'
+import { notCheckedText } from '../../services/contactText'
 import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR } from '../../services/static-calc'
 import { MAX_LOADS_PER_BOARD } from '../../utils/validateProject'
 import { HTML_Z_RANGE } from '../canvasTheme'
@@ -63,7 +64,7 @@ const noRaycast = (): void => {}
 
 const heatAlpha = (v: number): number => MIN_ALPHA + (1 - MIN_ALPHA) * Math.min(1, Math.max(0, v) / SOLID_FROM)
 const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits })
-const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'wallHung'
+const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
 /** Critical by its deflection, not its stress: the deflection is what to point at. */
 const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1
@@ -99,7 +100,7 @@ export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResul
 
 function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, t: TFunction, lang: string): string | null {
   if (r.status === 'unsupported') return selected ? t('sim.unsupported') : null   // purple + legend say it; labels would pile up
-  if (r.status === 'wallHung') return selected ? t('sim.wallHung') : null
+  if (r.status === 'notChecked') return selected ? notCheckedText(r, t) : null
   if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
   const u = Math.round(r.uMax * 100)
   const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
@@ -112,7 +113,7 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, 
 /** Colour of a board's outline and label accent. */
 function accentColor(r: BoardStatic): string {
   if (r.status === 'unsupported') return UNSUPPORTED_COLOR
-  if (r.status === 'wallHung') return NEUTRAL_COLOR
+  if (r.status === 'notChecked') return NEUTRAL_COLOR
   if (r.status === 'critical') return BREAK_COLOR
   if (r.status === 'warning') return WARNING_COLOR
   return utilisationCss(r.uMax)

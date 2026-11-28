@@ -4,7 +4,7 @@ import { staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, translateFrom, unsureText, type Translate } from './contactText'
+import { contactCountList, contactText, notCheckedText, translateFrom, unsureText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -54,6 +54,8 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
       ? `"${name}": kein ausreichendes Auflager (fällt, kippt oder liegt nur auf einem schmalen Punkt)`
       : `"${name}": no adequate support (falls, tips or rests on one narrow point)`) + ([...air, ...unsure].length ? `; ${[...air, ...unsure].join('; ')}` : '')
   }
+  // the model cannot rate it: say why, never leave it out
+  if (r.status === 'notChecked') return `"${name}": ${[notCheckedText(r, t), ...air, ...unsure].join('; ')}`
   if (r.status !== 'critical' && r.status !== 'warning') {
     const joints = [...air.filter((_, i) => r.air?.[i]?.kind === 'joint'), ...unsure]
     return joints.length ? `"${name}": ${joints.join('; ')}` : null
@@ -203,6 +205,9 @@ Respond in English.`
     }
   }
   // the self-check of the whole run: load that does not reach the floor makes every number above unsure
+  if (sim.balance.unknownWeight > 0) context += `
+${t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}
+`
   const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / GRAVITY
   if (lostKg > 0.5) {
     const totalKg = sim.balance.inN / GRAVITY
