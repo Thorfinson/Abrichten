@@ -306,7 +306,20 @@
     "minHeight": "Min height (mm)",
     "rows": "Rows for shelf pins",
     "rowsNoPins": "Off because no shelf pins are planned in the project. Switch on if they are.",
-    "noneWithoutRows": "No holes. Rows for shelf pins are off because no shelf pins are planned in the project."
+    "noneWithoutRows": "No holes. Rows for shelf pins are off because no shelf pins are planned in the project.",
+    "notesTitle": "Hardware not drilled, or not fully",
+    "holeSpacing": "hole spacing {{mm}} mm",
+    "note": {
+      "unknownItem": "unknown hardware item – no holes",
+      "noDrillingData": "no drilling data for this kind of hardware – no holes",
+      "noDiameter": "no cup diameter given – no cup holes",
+      "noCupDepth": "cup depth not given – look it up in the maker's sheet",
+      "runnerNoFront": "the front edge cannot be told (a lying part, or turned oddly) – no holes",
+      "runnerLengthMissing": "runner length not given – only the front hole",
+      "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
+      "handleNotPlaced": "where the handle sits is not modelled – no holes",
+      "camLockNotPlaced": "belongs to a joint, and joints carry no drilling data – no holes"
+    }
   },
   "nesting": {
     "title": "Sheet layout",

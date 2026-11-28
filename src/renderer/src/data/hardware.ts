@@ -18,6 +18,8 @@ export interface HardwareItem {
   length?: number
   /** Width in mm */
   width?: number
+  /** Centre distance of a handle's two screw holes (mm) */
+  holeSpacingMm?: number
   /** Load capacity in kg */
   loadCapacityKg?: number
   /** Extension type: full / partial */
@@ -148,6 +150,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Bar Handle 128mm CC',
     manufacturer: 'Generic',
     length: 160,
+    holeSpacingMm: 128,
     width: 12,
     drillingDiameter: 4,
     unitPrice: 2.80
@@ -159,6 +162,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Bar Handle 160mm CC',
     manufacturer: 'Generic',
     length: 192,
+    holeSpacingMm: 160,
     width: 12,
     drillingDiameter: 4,
     unitPrice: 3.20
@@ -199,6 +203,10 @@ export const hardwareItems: HardwareItem[] = [
 export function hasShelfPins(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): boolean {
   return carriesHardware(board, 'shelfPins', customHardware)
 }
+
+/** True for hardware that is not drilled into its own part but into the 32 mm rows of the side
+ *  panels next to it (shelf pins on a shelf). */
+export const drilledInRows = (category: string): boolean => category === 'shelfPins'
 
 /** True when the board carries hardware of this category (catalogue or the project's own). */
 export function carriesHardware(board: Pick<Board, 'hardware'>, category: HardwareCategory, customHardware?: CustomHardwareItem[]): boolean {

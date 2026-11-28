@@ -11,22 +11,28 @@ const undoSteps = (page: Page) => page.evaluate(() => (window.__projectStore.tem
 
 test.describe('Calculators that act on the model', () => {
   test('hinge calculator: prefilled from the selected door, apply attaches the hinges', async ({ page }) => {
-    await bootWithSample(page)
-    await selectBoard(page, 'asm-1', 'b-links')   // 18 × 720 × 300, stands upright
+    const { assemblyId } = await bootWithSample(page)
+    // a door in front of the sample cabinet, 564 × 700 × 19, standing with its thickness front to back
+    // (this test used to take the left side panel as the "door"; the boring list then only drilled side panels)
+    const doorId = await page.evaluate((a) => window.__projectStore.getState().addBoard(a, {
+      name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 }, rotation: { x: 0, y: 0, z: 0 },
+      materialId: 'multiplex-birke', color: '#E8D5B7'
+    }), assemblyId)
+    const doorHardware = () => page.evaluate((id) =>
+      window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === id).hardware, doorId)
+    await selectBoard(page, assemblyId, doorId)
     await page.evaluate(() => window.__uiStore.getState().setShowHingeCalcPanel(true))
     const dialog = page.getByRole('dialog', { name: /Scharnier|Hinge/ })
     await expect(dialog).toBeVisible()
     const numberRow = (label: RegExp) => dialog.locator('label', { hasText: label }).locator('xpath=following-sibling::input')
-    await expect(numberRow(/^(Türhöhe|Door Height)$/)).toHaveValue('720')
-    await expect(numberRow(/Türdicke|Door thickness|Door Thickness/)).toHaveValue('18')
+    await expect(numberRow(/^(Türhöhe|Door Height)$/)).toHaveValue('700')
+    await expect(numberRow(/Türdicke|Door thickness|Door Thickness/)).toHaveValue('19')
 
     await dialog.getByRole('combobox').first().selectOption('hettich-sensys')
     const steps = await undoSteps(page)
     await dialog.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ }).click()
     await expect(dialog).toBeHidden()
-    const hardware = await page.evaluate(() =>
-      window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === 'b-links').hardware)
-    expect(hardware).toEqual([{ hardwareId: 'hettich-sensys-110', quantity: 2 }])
+    expect(await doorHardware()).toMatchObject([{ hardwareId: 'hettich-sensys-110', quantity: 2 }])
     expect(await undoSteps(page)).toBe(steps + 1)
     await expect(page.getByText(/Bohrliste zeigt die Töpfe|boring list shows the cups/)).toBeVisible()
 
@@ -34,15 +40,13 @@ test.describe('Calculators that act on the model', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowHingeCalcPanel(true))
     await dialog.getByRole('combobox').first().selectOption('blum-clip-top')
     await dialog.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ }).click()
-    const again = await page.evaluate(() =>
-      window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === 'b-links').hardware)
-    expect(again).toEqual([{ hardwareId: 'blum-clip-top-110', quantity: 2 }])
+    expect(await doorHardware()).toMatchObject([{ hardwareId: 'blum-clip-top-110', quantity: 2 }])
 
-    // the boring list shows two Ø35 cups on that panel
+    // the boring list shows two Ø35 cups on the door
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const boring = page.getByRole('dialog', { name: /32mm/ })
-    await boring.getByRole('checkbox', { name: /Auto aus Beschlägen|Auto from hardware/ }).check()
-    const cups = boring.locator('tbody tr').filter({ hasText: 'Seitenwand Links' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
+    await expect(boring.getByRole('checkbox', { name: /Auto aus Beschlägen|Auto from hardware/ })).toBeChecked()
+    const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)
   })
 

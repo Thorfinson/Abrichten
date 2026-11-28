@@ -118,6 +118,37 @@ test('runner holes follow the front when the panel is turned', async () => {
   assert.deepEqual(inferBoringFromHardware(board(564, 18, 500, runner)), [])
 })
 
+test('project hardware gives bores like catalogue hardware; what cannot be placed is a note', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const custom = [
+    { id: 'my-hinge', name: 'Mein Band', nameEn: 'My hinge', category: 'hinges', drillingDiameter: 35, unitPrice: 2 },
+    { id: 'my-flat-hinge', name: 'Flachband', nameEn: 'Flat hinge', category: 'hinges', unitPrice: 2 },
+    { id: 'my-runner', name: 'Meine Schiene', nameEn: 'My runner', category: 'slides', unitPrice: 9 },
+    { id: 'my-thing', name: 'Ding', nameEn: 'Thing', category: 'other', unitPrice: 1 }
+  ]
+  const door = board(500, 700, 19, { hardware: [{ hardwareId: 'my-hinge', quantity: 2 }] })
+  const own = hardwareBoring(door, custom)
+  assert.deepEqual(own.bores.map((b) => [b.x, b.y, b.diameter, b.depth]), [[22, 100, 35, null], [22, 600, 35, null]])
+  assert.deepEqual(own.notes.map((n) => n.reason), ['noCupDepth'])
+  // before, an item that is not in the catalogue was skipped without a word
+  const reasons = (hardware, b = board(18, 720, 560)) => hardwareBoring({ ...b, hardware }, custom).notes.map((n) => n.reason)
+  assert.deepEqual(reasons([{ hardwareId: 'my-flat-hinge', quantity: 2 }]), ['noDiameter'])
+  assert.deepEqual(reasons([{ hardwareId: 'gone', quantity: 1 }]), ['unknownItem'])
+  assert.deepEqual(reasons([{ hardwareId: 'my-thing', quantity: 1 }]), ['noDrillingData'])
+  assert.deepEqual(reasons([{ hardwareId: 'griff-bar-128', quantity: 1 }]), ['handleNotPlaced'])
+  assert.equal(hardwareBoring({ ...board(500, 700, 19), hardware: [{ hardwareId: 'griff-bar-128', quantity: 1 }] }).notes[0].spacingMm, 128)
+  assert.deepEqual(reasons([{ hardwareId: 'minifix-15', quantity: 4 }]), ['camLockNotPlaced'])
+  assert.deepEqual(reasons([{ hardwareId: 'shelf-pin-5mm', quantity: 4 }]), [], 'shelf pins go into the rows of the side panels')
+  // a runner without a length: the front hole only, and it says so
+  const ownRunner = hardwareBoring({ ...board(18, 720, 560), hardware: [{ hardwareId: 'my-runner', quantity: 1 }] }, custom)
+  assert.deepEqual(ownRunner.bores.map((b) => b.x), [523])
+  assert.deepEqual(ownRunner.notes.map((n) => n.reason), ['runnerLengthMissing', 'runnerHeightGuessed'])
+  // a runner on a lying part (a drawer bottom): no front edge to measure from, no guessed holes
+  assert.deepEqual(reasons([{ hardwareId: 'blum-tandem-500', quantity: 1 }], board(564, 16, 500)), ['runnerNoFront'])
+  // a quantity of 0 drills nothing and needs no note
+  assert.deepEqual(hardwareBoring({ ...door, hardware: [{ hardwareId: 'gone', quantity: 0 }] }, custom), { bores: [], notes: [] })
+})
+
 test('one margin rule for hinge positions; huge quantities are capped', () => {
   assert.deepEqual(hingePositionsMm(700, 2), [100, 600])
   assert.deepEqual(hingePositionsMm(700, 1), [350])

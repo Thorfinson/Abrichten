@@ -306,7 +306,20 @@
     "minHeight": "Mindesh\u00f6he (mm)",
     "rows": "Lochreihen für Bodenträger",
     "rowsNoPins": "Aus, weil im Projekt keine Bodenträger geplant sind. Einschalten, wenn doch.",
-    "noneWithoutRows": "Keine Bohrungen. Lochreihen für Bodenträger sind aus, weil im Projekt keine Bodenträger geplant sind."
+    "noneWithoutRows": "Keine Bohrungen. Lochreihen für Bodenträger sind aus, weil im Projekt keine Bodenträger geplant sind.",
+    "notesTitle": "Beschläge ohne oder mit unvollständigen Bohrungen",
+    "holeSpacing": "Lochabstand {{mm}} mm",
+    "note": {
+      "unknownItem": "unbekannter Beschlag – keine Bohrungen",
+      "noDrillingData": "keine Bohrdaten für diese Art Beschlag – keine Bohrungen",
+      "noDiameter": "kein Topfdurchmesser angegeben – keine Topfbohrungen",
+      "noCupDepth": "Topftiefe nicht angegeben – im Datenblatt des Herstellers nachsehen",
+      "runnerNoFront": "Vorderkante nicht bestimmbar (liegendes Teil oder ungewöhnlich gedreht) – keine Bohrungen",
+      "runnerLengthMissing": "Schienenlänge nicht angegeben – nur das vordere Loch",
+      "runnerHeightGuessed": "Höhe der Lochreihen geschätzt (gleichmäßig verteilt), weil die Schubkastenhöhen nicht gespeichert sind – vor dem Bohren prüfen",
+      "handleNotPlaced": "Lage des Griffs ist nicht modelliert – keine Bohrungen",
+      "camLockNotPlaced": "gehört zu einer Verbindung, und Verbindungen haben keine Bohrdaten – keine Bohrungen"
+    }
   },
   "nesting": {
     "title": "Plattenbelegung",
