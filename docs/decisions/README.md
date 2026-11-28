@@ -21,6 +21,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
 | [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
 | [0015](0015-size-and-formula-stay-together.md) | A size and its formula stay together | 2026-11-28 |
+| [0016](0016-ids-are-unique-and-kept.md) | Part, assembly and joint ids are unique, and a part keeps its id | 2026-11-28 |
 
 ## When to write one
 

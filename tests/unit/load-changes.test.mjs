@@ -89,3 +89,45 @@ test('a range given in reverse is reported as put in order, not as a removed ent
   const map = changes({ ...project([board('b1', 'Seite')]), hardwareBridges: { 'catalogue-runner': [13, 12.5] } })
   assert.deepEqual(map.map((c) => [c.kind, c.field]), [['changed', 'hardwareBridges.catalogue-runner']])
 })
+
+// Part ids (E16, E17): joints, steps and scripts find parts by id across the whole project
+test('the same part id in two assemblies is reported and made unique; joints keep the first part (E16)', () => {
+  const raw = {
+    id: 'p1', name: 'Probe',
+    assemblies: [
+      { id: 'a1', name: 'Regal', boards: [board('b1', 'Boden')], joints: [] },
+      { id: 'a2', name: 'Anbau', boards: [board('b1', 'Deckel'), board('b2', 'Seite')],
+        joints: [{ id: 'j1', type: 'screw', boardA: 'b1', boardB: 'b2', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] }
+    ]
+  }
+  const checked = validateProject(structuredClone(raw))
+  const [boden, deckel] = [checked.assemblies[0].boards[0], checked.assemblies[1].boards[0]]
+  assert.equal(boden.id, 'b1')
+  assert.notEqual(deckel.id, 'b1')
+  assert.equal(checked.assemblies[1].joints[0].boardA, 'b1')
+  const ch = describeLoadChanges(raw, checked)
+  assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field]), [['changed', 'Deckel', 'id'], ['duplicate', 'Projekt', 'boards']])
+  assert.equal(formatLoadChange(ch[1], 'de'), 'Projekt: zwei Einträge in „Teil“ haben dieselbe Kennung „b1“')
+  // saved by the app, the file loads without a message
+  assert.deepEqual(describeLoadChanges(structuredClone(checked), validateProject(structuredClone(checked))), [])
+})
+
+test('a repeated id within one assembly gets a new one too, and nothing else is reported for it', () => {
+  const ch = changes(project([board('b1', 'Boden'), board('b1', 'Deckel', { position: { x: 0, y: 700, z: 0 } })]))
+  assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field]), [['duplicate', 'Regal', 'boards'], ['changed', 'Deckel', 'id']])
+})
+
+test('a part with an empty id is kept with a new id, and the report says so instead of "removed" (E17)', () => {
+  const ch = changes(project([board('', 'Seite'), board('b2', 'Boden')]))
+  assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field, c.before]), [['changed', 'Seite', 'id', '']])
+  assert.match(formatLoadChange(ch[0], 'de'), /^Seite: Kennung „“ → „[0-9a-f-]{8}/)
+})
+
+test('a part without an id gets one, and the report says so: the file should keep it (E17)', () => {
+  const raw = project([board('b1', 'Boden')])
+  delete raw.assemblies[0].boards[0].id
+  const checked = validateProject(structuredClone(raw))
+  const ch = describeLoadChanges(raw, checked)
+  assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field, c.after]), [['added', 'Boden', 'id', checked.assemblies[0].boards[0].id]])
+  assert.match(formatLoadChange(ch[0], 'en'), /^Boden: id added \(„/)
+})

@@ -109,7 +109,7 @@ The last column says what loading does with a missing or invalid value. All rule
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Assembly id | filled | New UUID |
+| `id` | string | – | Assembly id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier assembly also gets a new one (reported) |
 | `name` | string | – | Name, one line | filled | Cleaned like the project name; empty becomes `Baugruppe` |
 | `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
 | `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
@@ -121,7 +121,7 @@ The last column says what loading does with a missing or invalid value. All rule
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string |
+| `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier board, in any assembly, also gets a new one. Both are reported, a missing id too ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)) |
 | `name` | string | – | Part name, one line | filled | Cleaned; empty becomes `Brett` |
 | `width` | number | mm | Size along x before rotation | **yes** | File rejected unless 0 < value ≤ 100,000 |
 | `height` | number | mm | Size along y before rotation | **yes** | As `width` |
@@ -204,7 +204,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Joint id | filled | New UUID |
+| `id` | string | – | Joint id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier joint also gets a new one (reported) |
 | `type` | `"butt"`, `"miter"`, `"dado"`, `"rabbet"`, `"dowel"`, `"biscuit"`, `"screw"`, `"pocket_screw"`, `"dovetail"`, `"lap"`, `"glued"` | – | Kind of joint | filled | `"butt"` |
 | `boardA`, `boardB` | string | – | The two boards, by id, in any assembly | **yes** | Joint dropped when either names no board in the project |
 | `position` | `{x, y, z}` | mm | Where the joint is. The app puts it at the middle of the region where the boards touch (`utils/geometry.ts` `computeJointPosition`). | **yes** | Joint dropped unless all three are finite. No range check. |
@@ -287,7 +287,7 @@ Any non-empty string is a valid id. The app does not parse them. It makes them i
 | Project | keys of `hardwareBridges` | Catalogue hardware ids | Not checked |
 | Board | `*Formula` | Names in `parameters` | Not reported. A formula that names a missing parameter gives no size and leaves the size as it is. |
 
-Board ids must be unique in the whole project, because joints and steps look them up across all assemblies. The loader does not enforce this. Two entries with the same id in one list are reported and kept. The same board id in two different assemblies is not reported at all. Assembly and joint ids are not made unique either. Which board a joint or step resolves to when two boards share an id was not checked.
+Assembly, board and joint ids must be unique in the whole project, because joints and steps look boards up across all assemblies. The loader enforces this: an id already used earlier in the file gets a new one, and the report names it and says which id was used twice ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)). The first entry keeps its id, so joints and steps that name it point at the first board. Ids of cutouts, loads and fasteners only need to be unique in their list; a repeat there is reported and kept.
 
 The project `id` matters for scripts: the startup question about a changed file only comes when the file holds the same project id as the app's auto-save.
 
@@ -329,11 +329,12 @@ Everything else is repaired. Bad list entries are dropped, bad values get their 
 
 - **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
 - **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`.
-- **duplicate:** two entries in one list have the same id.
+- **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
+- **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)).
 
 Not reported:
 
-- Fields the loader only adds: defaults, ids for entries without one, part numbers for parts without one.
+- Fields the loader only adds: defaults, ids for entries other than boards, part numbers for parts without one.
 - Values that are `null` in the file. They count as absent.
 - Fields abolished on purpose (`highlight`).
 
@@ -341,8 +342,7 @@ The report is shown in a window that stays until it is closed (`components/onboa
 
 Known wrong reports, reproduced with the script below (for other defects see [known-defects.md](../known-defects.md)):
 
-- A board with `"id": ""` keeps its place and gets a new id. The report says the part was removed.
-- The same board id in two different assemblies is not reported; only duplicates within one list are.
+- None known at present.
 
 ### Not checked
 
@@ -353,7 +353,6 @@ Known wrong reports, reproduced with the script below (for other defects see [kn
 - The sign of a fastener's diameter and length, and whether its quantity is whole.
 - Ranges of `materialPrices`, the labour fields and `rotation`.
 - The format of `createdAt` and `updatedAt`.
-- Unique assembly, board and joint ids.
 - Whether `visible` agrees within a subtree.
 
 ## Compatibility
