@@ -22,7 +22,7 @@ export const MAX_LOADS_PER_BOARD = 50
 /** A placed load may reach this far past the face edge (rounding of a resized board), mm. */
 const LOAD_EDGE_TOLERANCE_MM = 0.5
 
-const JOINT_TYPES: readonly JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'dovetail', 'lap', 'glued']
+const JOINT_TYPES: readonly JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'dovetail', 'lap', 'glued', 'bed', 'loose']
 const FASTENER_TYPES: readonly FastenerType[] = ['wood_screw', 'confirmat', 'dowel_pin', 'biscuit', 'pocket_screw', 'angle_bracket', 'joist_hanger', 'nail']
 const HEAD_TYPES: readonly HeadType[] = ['countersunk', 'pan', 'hex']
 const FASTENER_MATERIALS: readonly FastenerMaterial[] = ['steel', 'stainless', 'brass']

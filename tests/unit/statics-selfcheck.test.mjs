@@ -20,7 +20,8 @@ const sim = await import('../../src/renderer/src/services/static-sim.ts')
 
 const bd = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
   position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const j = (a, b, type = 'screw', fasteners = []) => ({ id: a + b, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// eine Schraubverbindung hält nur mit eingetragener Schraube (services/static-sim fastenedJoint)
+const j = (a, b, type = 'screw', fasteners = type === 'screw' ? [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk' }] : []) => ({ id: a + b, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 // a butt joint holds only with fasteners; an end face that only touches holds nothing
 const SCHRAUBE = [{ id: 's', type: 'wood_screw', diameter: 5, length: 80, quantity: 2, headType: 'countersunk' }]
 const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }

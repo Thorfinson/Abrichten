@@ -21,7 +21,7 @@ export function translateFrom(words: unknown): Translate {
 export function contactText(c: StaticContact, t: Translate, titleOf: (id: string) => string): { line: string; advice: string | null } {
   const w = c.why
   const params: Record<string, string> = { part: 'board' in w ? titleOf(w.board) : '' }
-  if (w.code === 'joinHelps' || w.code === 'stillFails') {
+  if (w.code === 'joinHelps' || w.code === 'stillFails' || w.code === 'noScrew') {
     params.without = t(`sim.contact.status.${w.without}`)
     params.with = t(`sim.contact.status.${w.with}`)
   }

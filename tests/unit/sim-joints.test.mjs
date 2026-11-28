@@ -24,7 +24,9 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
-const joint = (a, b, type = 'screw', fasteners = []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const joint = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREWS : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 // a butt joint holds only with fasteners: nailed, it is a connection
 const nail = { id: 'n', type: 'nail', diameter: 2, length: 30, quantity: 6, headType: 'countersunk' }
 const nailed = (a, b) => joint(a, b, 'butt', [nail])

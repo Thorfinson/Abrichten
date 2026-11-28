@@ -1,7 +1,12 @@
 export type Unit = 'mm' | 'cm' | 'm'
 export type MaterialCategory = 'solid_wood' | 'panel' | 'stone' | 'glass' | 'metal'
 export type GrainDirection = 'width' | 'height' | 'depth'
-export type JointType = 'butt' | 'miter' | 'dado' | 'rabbet' | 'dowel' | 'biscuit' | 'screw' | 'pocket_screw' | 'dovetail' | 'lap' | 'glued'
+/**
+ * How two parts are joined. bed: laid on an elastic or removable bed (cork, silicone under a stone top), loose: laid
+ * in loose (a shelf on pins, a pane in a rebate). Both only press, never pull, and brace nothing (services/static-sim
+ * fastenedJoint). An older build reads either as 'butt' and its load report says so.
+ */
+export type JointType = 'butt' | 'miter' | 'dado' | 'rabbet' | 'dowel' | 'biscuit' | 'screw' | 'pocket_screw' | 'dovetail' | 'lap' | 'glued' | 'bed' | 'loose'
 export type FastenerType = 'wood_screw' | 'confirmat' | 'dowel_pin' | 'biscuit' | 'pocket_screw' | 'angle_bracket' | 'joist_hanger' | 'nail'
 export type HeadType = 'countersunk' | 'pan' | 'hex'
 export type FastenerMaterial = 'steel' | 'stainless' | 'brass'

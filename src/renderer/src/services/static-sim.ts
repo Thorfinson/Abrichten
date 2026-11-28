@@ -218,7 +218,7 @@ interface Member {
    * End contacts nothing holds (no joint, pins, groove), and butt joints without fasteners elsewhere: no support,
    * reported (BoardStatic.unproven). axis: the end's axis; null for a butt joint that is no end contact.
    */
-  unproven: { by: number; butt: boolean; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
+  unproven: { by: number; kind: UnprovenKind; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
 }
 
 /** A force handed down to a supporting board (world point of its centre, N). */
@@ -297,15 +297,14 @@ export type MovesBy = 'slides' | 'hinges' | 'handles' | 'pins' | 'drawer'
 export interface StaticContact {
   a: string
   b: string
-  /** end: an end face touches; butt: a butt or mitre joint without fasteners; screwless: a screw joint with no screw entered (it holds in the calculation) */
-  kind: 'end' | 'butt' | 'screwless'
+  /** What the contact is: an end face that only touches, or the joint drawn there that does not hold (UnprovenKind) */
+  kind: UnprovenKind
   class: ContactClass
   /** Why, from the model data */
   why:
     | { code: 'carried' }
     | { code: 'elsewhere'; board: string }
-    | { code: 'joinHelps' | 'stillFails'; board: string; without: StaticStatus; with: StaticStatus }
-    | { code: 'noScrew' }
+    | { code: 'joinHelps' | 'stillFails' | 'noScrew'; board: string; without: StaticStatus; with: StaticStatus }
     | { code: 'moves'; board: string; by: MovesBy }
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
@@ -318,6 +317,16 @@ export interface StaticContact {
 }
 
 /**
+ * What a contact that holds nothing is (UnprovenSupport.kind, StaticContact.kind):
+ *  end        an end face only touches, no joint is drawn
+ *  butt       a butt or mitre joint without fasteners: it only presses across its seam
+ *  screwless  a screw or pocket-screw joint with no screw entered: which screw, and whether there is one, is not known
+ *  dado       a dado or rabbet joint where the board does not reach into the other: no groove holds it
+ * A pair with several joints is one contact; the first kind in this order that applies names it.
+ */
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado'
+
+/**
  * Support not proven: this board's end face touches another board, but
  * nothing holds it there. An end face only presses against the face it meets; it does not
  * carry the board's weight down into it. So it is no support, and the board is solved
@@ -328,7 +337,7 @@ export interface StaticContact {
 export interface UnprovenSupport {
   /** The board the end face touches */
   by: string
-  kind: 'end' | 'butt'
+  kind: UnprovenKind
   /**
    * What would make it a support. The ones the dimensions allow (fits) come first, among
    * them first those already used on one of the two boards (inUse: the same fastener or
@@ -595,10 +604,10 @@ interface Explain {
 
 /**
  * Support relations, built once for all members. A gap nothing explains is air (Member.air), no support.
- * An end contact counts only where something holds it (`joined`: pairs with a fastened joint, by id; see the
- * head of this file); otherwise it is reported (Member.unproven), `loose`: pairs with a butt joint without fasteners.
+ * An end contact counts only where something holds it (a pair whose joints hold, PairJoints.holds; see the head of
+ * this file); otherwise it is reported (Member.unproven) with what the pair's joints are (PairJoints.notHolding).
  */
-function findSupports(members: Member[], explain: Explain, joined: Set<string>, loose: Set<string>): void {
+function findSupports(members: Member[], explain: Explain, joints: Map<string, PairJoints>): void {
   for (const m of members) {
     const b = m.box
     // on the floor; or up to CONTACT_MM above it across a gap that hardware on the board bridges (levelling shims)
@@ -644,8 +653,9 @@ function findSupports(members: Member[], explain: Explain, joined: Set<string>, 
       // held: a fastened joint (applyJoints replaces this contact by it), shelf pins, a groove, or what bridges the gap
       // shelf pins sit in a standing board (a side panel), not in the end of another shelf
       const onPins = m.lying && m.pins && s.vertical
-      if (!why && !joined.has(key) && !onPins && -end.gap <= GROOVE_MM) {
-        m.unproven.push({ by: s.index, butt: loose.has(key), axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
+      const pair = joints.get(key)
+      if (!why && !pair?.holds && !onPins && -end.gap <= GROOVE_MM) {
+        m.unproven.push({ by: s.index, kind: pair?.notHolding ?? 'end', axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
       const pins = onPins ? pinPositions(m, end.rect, end.axis) : undefined
@@ -708,17 +718,16 @@ function separation(a: StaticBox, b: StaticBox): number {
   return Math.max(0, b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, b.z0 - a.z1, a.z0 - b.z1)
 }
 
-function applyJoints(members: Member[], joints: NonNullable<SimulationOptions['joints']>, explain: Explain): void {
+function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain: Explain): void {
   const n = members.length
   const index = new Map(members.map((m) => [m.raw.id, m.index]))
   const pairs = new Map<string, { a: number; b: number; region: StaticBox; gap: number; why: GapReason | null }>()
-  const seen = new Set<string>()
-  for (const j of joints) {
-    const a = index.get(j.boardA), b = index.get(j.boardB)
+  // every pair with a joint that claims to connect, once, in the order of its ids (several joints of one pair are
+  // one connection); only those whose joints hold become one
+  for (const [key, j] of [...joints].sort((p, q) => byKey(p, q, (x) => x[0]))) {
+    if (!j.claims) continue
+    const a = index.get(j.a), b = index.get(j.b)
     if (a === undefined || b === undefined || a === b) continue
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`
-    if (seen.has(key)) continue
-    seen.add(key)
     // the joint replaces the contact of its pair: so does its verdict on the air between them
     members[a].air = members[a].air.filter((x) => x.by !== b)
     members[b].air = members[b].air.filter((x) => x.by !== a)
@@ -736,7 +745,7 @@ function applyJoints(members: Member[], joints: NonNullable<SimulationOptions['j
       members[b].air.push({ ...air, by: a })
       continue
     }
-    if (!region) continue
+    if (!region || !j.holds) continue
     // the pair is stored by id, not by the order the two boards were clicked (swapping A and B
     // of one joint must not change the results of other boards)
     const [lo, hi] = members[a].raw.id < members[b].raw.id ? [a, b] : [b, a]
@@ -1320,12 +1329,13 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
       const key = idPair(r.boardId, u.by)
       const p = pairs.get(key) ?? { ids: [r.boardId, u.by].sort() as [string, string], kind: 'end', sides: new Map() }
       p.sides.set(r.boardId, u)
-      if (u.kind === 'butt') p.kind = 'butt'
+      if (u.kind !== 'end') p.kind = u.kind
       pairs.set(key, p)
     }
   }
-  // a joint of a screw kind without a screw entered: it holds in the calculation, but which screw is not known
-  for (const j of options.joints ?? []) {
+  // a joint of a screw kind without a screw entered: it holds nothing, and which screw is meant is not known; reported
+  // also where the boards do not need it (then it is harmless), so the plan can be completed
+  for (const j of [...(options.joints ?? [])].sort((p, q) => byKey(p, q, (x) => idPair(x.boardA, x.boardB)))) {
     const key = idPair(j.boardA, j.boardB)
     if (!SCREW_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0 || !byId.has(j.boardA) || !byId.has(j.boardB) || pairs.has(key)) continue
     const at = j.position ?? byId.get(j.boardA)!.position
@@ -1373,7 +1383,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
 
   // once more with a connection at every fixed contact that a board not ok reports
   const pre = new Map([...pairs].map(([k, p]) => [k, fixedOrClass(p)]))
-  const extra = [...pairs].filter(([k, p]) => !pre.get(k) && p.kind !== 'screwless' && needing(p).some((id) => RANK[status(id)!] !== undefined))
+  const extra = [...pairs].filter(([k, p]) => !pre.get(k) && needing(p).some((id) => RANK[status(id)!] !== undefined))
     .map(([, p]) => ({ boardA: p.ids[0], boardB: p.ids[1], type: 'screw' as JointType, fasteners: [{ type: 'wood_screw' as const }] }))
   const joined = extra.length ? simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results : new Map<string, BoardStatic>()
   const carried1 = carriedIn(joined)
@@ -1383,7 +1393,6 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   for (const [key, p] of pairs) {
     const first = [...p.sides.keys()].sort()[0] ?? p.ids[0]
     let c = pre.get(key)
-    if (!c && p.kind === 'screwless') c = { a: p.ids[0], class: 'unproven', why: { code: 'noScrew' }, remedies: [{ remedy: 'screw', fits: true, inUse: false }] }
     if (!c) {
       const need = needing(p)
       const hung = need.find((id) => RANK[status(id)!] === undefined)
@@ -1408,6 +1417,10 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
             : { a: side.id, class: 'problem', why: { code: 'stillFails', board: side.id, without: side.s0, with: side.s1 }, remedies: [{ remedy: 'below', fits: false, inUse: false }] }
       }
     }
+    // a screw joint without its screw that a board needs: enter the screw (the joint type says it is meant to be one)
+    if (p.kind === 'screwless' && c.class === 'unproven' && c.why.code === 'joinHelps') {
+      c = { ...c, why: { ...c.why, code: 'noScrew' }, remedies: [{ remedy: 'screw', fits: true, inUse: true }] }
+    }
     const b = p.ids[0] === c.a ? p.ids[1] : p.ids[0]
     contacts.push({ ...c, b, kind: p.kind, at: p.sides.get(c.a)?.at ?? p.sides.get(first)?.at ?? p.at! })
   }
@@ -1429,12 +1442,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
   const explain = gapExplainer(options)
   const all = options.joints ?? []
-  const fastened = all.filter(fastenedJoint)
-  const ids = (list: typeof all): Set<string> => new Set(list.map((j) => idPair(j.boardA, j.boardB)))
-  const joined = ids(fastened)
-  findSupports(members, explain, joined, new Set([...ids(all.filter((j) => !fastenedJoint(j)))].filter((k) => !joined.has(k))))
-  applyJoints(members, fastened, explain)
-  reportLooseJoints(members, all.filter((j) => !fastenedJoint(j)), joined)
+  const pairs = pairJoints(all, members)
+  findSupports(members, explain, pairs)
+  applyJoints(members, pairs, explain)
+  reportLooseJoints(members, pairs)
   canonicalLists(members)
   const processed = new Array<boolean>(members.length).fill(false)
   const results = new Map<string, BoardStatic>()
@@ -1552,7 +1563,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     const gaps = supportGaps(m, members)
     const air = m.air.map((x): SupportAir => ({ by: members[x.by].raw.id, kind: x.kind, mm: Math.round(x.mm * 10) / 10, ...(x.jointType ? { jointType: x.jointType } : {}), at: x.at }))
     const unproven = m.unproven.map((x): UnprovenSupport => ({
-      by: members[x.by].raw.id, kind: x.butt ? 'butt' : 'end', remedies: remedies(m, members[x.by], x.axis, all, pinsInModel), at: x.at
+      by: members[x.by].raw.id, kind: x.kind, remedies: remedies(m, members[x.by], x.axis, all, pinsInModel), at: x.at
     }))
     if (gaps.length || air.length || unproven.length) {
       results.set(m.raw.id, { ...r, ...(gaps.length ? { gaps } : {}), ...(air.length ? { air } : {}), ...(unproven.length ? { unproven } : {}) })
@@ -1595,31 +1606,102 @@ function gapExplainer(options: SimulationOptions): Explain {
 const idPair = (p: string, q: string): string => (p < q ? `${p}|${q}` : `${q}|${p}`)
 
 /**
- * A joint that connects (as a structural engineer and a cabinetmaker see it): every type but a butt or mitre
- * joint holds by its form or its glue (dado, dowel, screw, glued …); a butt or mitre joint only with fasteners
- * (screws, nails, an angle bracket). Without, it only presses across the seam: no connection.
+ * A joint that connects (as a structural engineer and a cabinetmaker see it): a dowel, biscuit, dovetail, lap,
+ * dado, rabbet or glued joint holds by its form or its glue; a butt or mitre joint only with fasteners (screws,
+ * nails, an angle bracket), and a screw or pocket-screw joint only with its screw entered (which screw, and whether
+ * there is one, is otherwise not known). Without, it only presses across the seam: no connection. A joint without a
+ * type counts as a butt joint. A dado or rabbet holds without fasteners only where the board reaches into the
+ * other (jointHolds, which knows the geometry).
  */
 export function fastenedJoint(j: { type?: JointType; fasteners?: unknown[] }): boolean {
-  return (j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0
+  const fastened = (j.fasteners?.length ?? 0) > 0
+  if (j.type === undefined || j.type === 'butt' || j.type === 'miter' || SCREW_JOINTS.includes(j.type)) return fastened
+  return true
+}
+
+const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
+
+/** A joint of these boxes holds (fastenedJoint), a dado or rabbet without fasteners only where one reaches into the other. */
+function jointHolds(j: JointIn, a: StaticBox, b: StaticBox): boolean {
+  if (!fastenedJoint(j)) return false
+  if (!GROOVE_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0) return true
+  return engagement(a, b) > GROOVE_MM
+}
+
+/** How far two boxes reach into each other: the smallest of their overlaps along x, y and z (0 when they only touch). */
+function engagement(a: StaticBox, b: StaticBox): number {
+  return Math.max(0, Math.min(overlap(a.x0, a.x1, b.x0, b.x1), overlap(a.y0, a.y1, b.y0, b.y1), overlap(a.z0, a.z1, b.z0, b.z1)))
+}
+
+type JointIn = NonNullable<SimulationOptions['joints']>[number]
+
+/**
+ * What all joints between one pair of boards say together: several joints of one pair are one connection, and
+ * the result does not depend on their order in the file.
+ */
+interface PairJoints {
+  /** The pair's ids, the smaller first */
+  a: string
+  b: string
+  /** At least one of its joints holds (jointHolds): a connection, pushing and pulling */
+  holds: boolean
+  /** One of its joints claims to connect (any type but a butt or mitre joint without fasteners): across air it is reported */
+  claims: boolean
+  /** One of its joints is glued: it explains a gap up to the glue bed */
+  glued: boolean
+  /** It has joints but none holds: what they are, named by the first that applies (UnprovenKind order) */
+  notHolding: Exclude<UnprovenKind, 'end'> | null
+  /** A screw or pocket-screw joint with no screw entered is among them */
+  screwless: boolean
+  /** The type to name it by: the first that holds, else the one notHolding names */
+  type: JointType | undefined
+}
+
+/** The order in which a pair's joints that do not hold name it (PairJoints.notHolding). */
+const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end'>[] = ['screwless', 'dado', 'butt']
+
+function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoints> {
+  const box = new Map(members.map((m) => [m.raw.id, m.box]))
+  const out = new Map<string, PairJoints>()
+  const sorted = [...joints].sort((p, q) => byKey(p, q, (j) => `${j.type ?? ''}|${j.fasteners?.length ?? 0}`))
+  for (const j of sorted) {
+    const ba = box.get(j.boardA), bb = box.get(j.boardB)
+    if (!ba || !bb || j.boardA === j.boardB) continue
+    const key = idPair(j.boardA, j.boardB)
+    const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
+    const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, notHolding: null, screwless: false, type: undefined }
+    const holds = jointHolds(j, ba, bb)
+    const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
+    const kind: Exclude<UnprovenKind, 'end'> = screwless ? 'screwless' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
+    if (holds && !p.holds) p.type = j.type
+    if (!holds && !p.holds && (p.notHolding === null || NOT_HOLDING_ORDER.indexOf(kind) < NOT_HOLDING_ORDER.indexOf(p.notHolding))) { p.notHolding = kind; p.type = j.type }
+    p.holds ||= holds
+    p.claims ||= (j.type !== undefined && j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0
+    p.glued ||= j.type === 'glued'
+    p.screwless ||= screwless
+    out.set(key, p)
+  }
+  for (const p of out.values()) if (p.holds) p.notHolding = null
+  return out
 }
 
 /**
- * A butt joint without fasteners that is no end contact holds nothing either (a front that would hang on a side
- * panel by it). Reported on each board of the pair that does not stand on the floor, rests on
+ * A joint that does not hold and is no end contact holds nothing either (a front that would hang on a side
+ * panel by a butt joint). Reported on each board of the pair that does not stand on the floor, rests on
  * nothing of the other and carries nothing of it, once per pair; an end contact of the pair is reported already.
  */
-function reportLooseJoints(members: Member[], loose: NonNullable<SimulationOptions['joints']>, joined: Set<string>): void {
+function reportLooseJoints(members: Member[], joints: Map<string, PairJoints>): void {
   const index = new Map(members.map((m) => [m.raw.id, m.index]))
-  for (const j of loose) {
-    const a = index.get(j.boardA), b = index.get(j.boardB)
-    if (a === undefined || b === undefined || a === b || joined.has(idPair(j.boardA, j.boardB))) continue
+  for (const j of joints.values()) {
+    const a = index.get(j.a), b = index.get(j.b)
+    if (a === undefined || b === undefined || j.holds || j.notHolding === null) continue
     for (const [x, y] of [[a, b], [b, a]]) {
       const m = members[x], o = members[y]
       if (m.supports.some((s) => s.kind === 'floor' || s.by === y) || o.supports.some((s) => s.by === x) || m.unproven.some((u) => u.by === y)) continue
       if (separation(m.box, o.box) > CONTACT_MM + GAP_EPS_MM) continue   // apart: no contact to claim anything for
       const r = contactRegion(m.box, o.box, CONTACT_MM + GAP_EPS_MM)
       const at = r ? { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: (r.z0 + r.z1) / 2 } : centreBetween(m.box, o.box)
-      m.unproven.push({ by: y, butt: true, axis: null, at })
+      m.unproven.push({ by: y, kind: j.notHolding, axis: null, at })
     }
   }
 }
