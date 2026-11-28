@@ -1,6 +1,6 @@
 import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
-import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems, shelfPinCount } from '../data/hardware'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
@@ -1960,8 +1960,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
  */
 function gapExplainer(options: SimulationOptions, pairs: Map<string, PairJoints>): Explain {
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
-  const categoryOf = (id: string): string | undefined =>
-    options.customHardware?.find((h) => h.id === id)?.category ?? hardwareItems.find((h) => h.id === id)?.category
+  // found as everywhere (data/hardware hardwareById: the project's own item first)
+  const categoryOf = (id: string): string | undefined => hardwareById(id, options.customHardware)?.category
   // hardware on board m whose range holds the gap, and whose kind fits the contact and its direction (BRIDGE_USE)
   const byHardware = (m: Member, gap: number, kind: BridgeKind, axis: 'x' | 'y' | 'z'): GapReason | null => {
     const EPS = 1e-6
