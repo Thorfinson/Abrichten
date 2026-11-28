@@ -35,6 +35,8 @@ export function PanelHub() {
   const toggleStaticOverlay   = useUIStore((s) => s.toggleStaticOverlay)
   const showCollisionOverlay  = useUIStore((s) => s.showCollisionOverlay)
   const toggleCollisionOverlay = useUIStore((s) => s.toggleCollisionOverlay)
+  const showAssemblyDims      = useUIStore((s) => s.showAssemblyDims)
+  const toggleAssemblyDims    = useUIStore((s) => s.toggleAssemblyDims)
   const showBoringOverlay     = useUIStore((s) => s.showBoringOverlay)
   const toggleBoringOverlay   = useUIStore((s) => s.toggleBoringOverlay)
 
@@ -147,6 +149,15 @@ export function PanelHub() {
           descEn: 'Show 3D collision overlaps',
           switchOn: showCollisionOverlay,
           action: toggleCollisionOverlay
+        },
+        {
+          icon: 'measure',
+          labelDe: t('layout.hud.assemblyDims', { lng: 'de' }),
+          labelEn: t('layout.hud.assemblyDims', { lng: 'en' }),
+          descDe: t('layout.hud.assemblyDimsDesc', { lng: 'de' }),
+          descEn: t('layout.hud.assemblyDimsDesc', { lng: 'en' }),
+          switchOn: showAssemblyDims,
+          action: toggleAssemblyDims
         },
         {
           icon: 'measure',

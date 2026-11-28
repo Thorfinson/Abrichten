@@ -67,6 +67,14 @@ export function useKeyboard() {
         return
       }
 
+      // Esc in the AI chat closes it, also from its text field. The chat is a side panel, not a modal
+      // (the model stays usable beside it): it is the one dialog without aria-modal
+      if (e.key === 'Escape' && ui.showChatPanel && target?.closest('[role="dialog"]:not([aria-modal="true"])')) {
+        e.preventDefault()
+        ui.setShowChatPanel(false)
+        return
+      }
+
       // Ctrl+S: save project — also from a text field (what was typed is handed over first) and
       // while a modal is open (it changes nothing on screen)
       if (cmd && k === 's') {

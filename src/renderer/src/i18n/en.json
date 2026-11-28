@@ -672,7 +672,9 @@
       "collisionPair": "{{a}} × {{b}}: {{depth}}",
       "collisions_one": "{{count}} collision (click: show in the model)",
       "collisions_other": "{{count}} collisions (click: show in the model)",
-      "noCollision": "No collision"
+      "noCollision": "No collision",
+      "assemblyDims": "Assembly dimensions",
+      "assemblyDimsDesc": "Overall size of the selected assembly (orange) on/off"
     },
     "status": {
       "label": "Status bar",
