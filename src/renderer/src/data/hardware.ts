@@ -324,6 +324,22 @@ export function runnerOn(boards: Pick<Board, 'id' | 'hardware'>[], customHardwar
   return undefined
 }
 
+/**
+ * A catalogue item as the project's own, to give it what the catalogue leaves out (article number, accessories,
+ * box rules): its names, maker, category, price, bore, nominal length and capacity, and the gap it bridges in this
+ * project. Nothing is added that the catalogue does not hold.
+ */
+export function ownCopyOf(item: HardwareItem, hardwareBridges?: Record<string, [number, number]>): Omit<CustomHardwareItem, 'id'> {
+  const bridgesMm = hardwareBridges?.[item.id] ?? item.bridgesMm
+  return {
+    name: item.name, nameEn: item.nameEn, category: item.category, manufacturer: item.manufacturer, unitPrice: item.unitPrice,
+    ...(item.drillingDiameter !== undefined ? { drillingDiameter: item.drillingDiameter } : {}),
+    ...(item.nominalLengthMm !== undefined ? { nominalLengthMm: item.nominalLengthMm } : {}),
+    ...(item.loadCapacityKg !== undefined ? { loadCapacityKg: item.loadCapacityKg } : {}),
+    ...(bridgesMm ? { bridgesMm } : {})
+  }
+}
+
 /** The name of an item in the language */
 export const hardwareName = (item: Pick<AnyHardwareItem, 'name' | 'nameEn'>, lang: string): string => (lang === 'de' ? item.name : item.nameEn)
 
