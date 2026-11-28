@@ -45,8 +45,9 @@ test.describe('Dialogs', () => {
     const dialog = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
     await expect(dialog.getByRole('columnheader', { name: /Länge|Length/ })).toBeVisible()
     // side panel 18 × 720 × 300 (grain along the height): 720 × 300 × 18, along; its E1 is the back edge
-    // (the edge is named in the room now, it used to read only "E1")
-    expect((await rowCells(page, 'Seitenwand Links')).slice(4, 9)).toEqual(['720', '300', '18', 'längs', 'E1 hinten'])
+    // (the edge is named in the room now, it used to read only "E1"). Birch plywood differs along and across its
+    // grain, so the structural check relies on the direction and the cut list says it is required (spec 03)
+    expect((await rowCells(page, 'Seitenwand Links')).slice(4, 9)).toEqual(['720', '300', '18', 'längs – Pflicht (Statik)', 'E1 hinten'])
     // back 564 × 684 × 8: the height is the longer face side
     expect((await rowCells(page, 'Rückwand')).slice(4, 7)).toEqual(['684', '564', '8'])
 

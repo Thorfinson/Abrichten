@@ -11,6 +11,8 @@ import type { NestingResult, NestingGroup, SheetGrain } from '../../utils/nestin
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
 import { useNumberField, type NumberField } from '../../hooks/useNumberField'
 import { numberFieldValue } from '../../utils/units'
+import { cuttingDims } from '../../utils/cuttingDims'
+import { getMaterialById } from '../../data/materials'
 
 const SHEET_PRESETS = [
   { label: 'standard', w: 2800, h: 2070 },
@@ -56,6 +58,8 @@ export function NestingPanel() {
   const [activeSheet, setActiveSheet] = useState(0)
 
   const allBoards = useMemo(() => activeAssemblies(project).flatMap((a) => a.boards), [project])
+  // parts whose grain the structural check relies on keep it also with rotation allowed (utils/nesting sheetRect)
+  const anyRequired = useMemo(() => allBoards.some((b) => cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)).grainRequired), [allBoards, project.customMaterials])
   const labels = usePartLabels()
 
   // Optimise on open (at once) and whenever an input or the project changes
@@ -169,7 +173,7 @@ export function NestingPanel() {
           <input type="number" min={0} value={kerfField.text} onChange={kerfField.onChange} aria-invalid={!fieldsOk && (kerfField.value === null || kerf < 0) || undefined}
             className={`${FIELD_CLASS} w-16 text-right`} />
         </label>
-        <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary">
+        <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary" title={t('nesting.allowRotationTitle')}>
           <input
             type="checkbox"
             checked={allowRotation}
@@ -181,7 +185,7 @@ export function NestingPanel() {
         <div title={t('nesting.sheetGrainTitle')}>
           {/* label and select side by side, so the options' words do not become part of the label */}
           <label htmlFor="nesting-sheet-grain" className={LABEL_CLASS}>{t('nesting.sheetGrain')}</label>
-          <select id="nesting-sheet-grain" value={sheetGrain} onChange={(e) => setSheetGrain(e.target.value as SheetGrain)} className={FIELD_CLASS} disabled={allowRotation}>
+          <select id="nesting-sheet-grain" value={sheetGrain} onChange={(e) => setSheetGrain(e.target.value as SheetGrain)} className={FIELD_CLASS} disabled={allowRotation && !anyRequired}>
             <option value="width">{t('nesting.sheetGrainWidth')}</option>
             <option value="height">{t('nesting.sheetGrainHeight')}</option>
           </select>
