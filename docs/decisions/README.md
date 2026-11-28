@@ -20,6 +20,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0012](0012-deleting-used-items-asks.md) | Deleting something in use asks first; it is not a lock | fork |
 | [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
 | [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
+| [0015](0015-size-and-formula-stay-together.md) | A size and its formula stay together | 2026-11-28 |
 
 ## When to write one
 
