@@ -18,9 +18,12 @@ async function recordSaves(page: Page): Promise<void> {
     w.electronAPI = {
       fileOpen: async () => null,
       fileExport: async () => null,
-      lastFileChanged: async () => null,
-      lastFileSeen: async () => {},
-      fileSave: async (data: string, name: string) => { w.__saved.push(data); return `/test/${name}` },
+      // what file:save answers: the revision written, and what it could not keep (src/shared/projectFile.ts)
+      fileSave: async (data: string, name: string) => {
+        w.__saved.push(data)
+        const path = `/test/${name}`
+        return { revision: { path, target: path, hash: 'h' }, notes: [] }
+      },
       onMenuCommand: () => () => {}
     }
   })

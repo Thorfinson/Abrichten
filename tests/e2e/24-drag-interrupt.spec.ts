@@ -82,9 +82,12 @@ test.describe('Interrupting a drag', () => {
       w.electronAPI = {
         fileOpen: async () => null,
         fileExport: async () => null,
-        lastFileChanged: async () => null,
-        lastFileSeen: async () => {},
-        fileSave: async (_data: string, name: string) => { w.__saveCalls.push(name); return `/test/${name}` },
+        // what file:save answers: the revision written, and what it could not keep (src/shared/projectFile.ts)
+        fileSave: async (_data: string, name: string) => {
+          w.__saveCalls.push(name)
+          const path = `/test/${name}`
+          return { revision: { path, target: path, hash: 'h' }, notes: [] }
+        },
         onMenuCommand: (handler: (c: string) => void) => { w.__menu = handler; return () => { w.__menu = null } }
       }
       window.addEventListener('keydown', (e) => {
