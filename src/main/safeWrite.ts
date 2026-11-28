@@ -1,9 +1,10 @@
 import { execFile } from 'child_process'
-import { randomBytes } from 'crypto'
+import { createHash, randomBytes } from 'crypto'
 import { constants, type Stats } from 'fs'
-import { access, lstat, open, readlink, realpath, rename, stat, unlink, type FileHandle } from 'fs/promises'
+import { access, lstat, open, readFile, readlink, realpath, rename, stat, unlink, type FileHandle } from 'fs/promises'
+import { hostname } from 'os'
 import { basename, dirname, join, resolve } from 'path'
-import type { SaveNote } from '../shared/projectFile'
+import type { FileRevision, SaveNote } from '../shared/projectFile'
 
 /**
  * Marks the refusal to write over a file without write permission. The renderer turns it into a sentence
@@ -263,4 +264,125 @@ async function replaceFile(filePath: string, target: string, data: string, befor
     throw removed ? err : withLeftBehind(err, tmp)
   }
   return notesOf(old, kept)
+}
+
+export const contentHash = (content: string | Buffer): string => createHash('sha256').update(content).digest('hex')
+
+/** sha256 of the file's bytes; null when there is no file */
+export async function fileHash(path: string): Promise<string | null> {
+  try {
+    return contentHash(await readFile(path))
+  } catch (err) {
+    if (codeOf(err) === 'ENOENT') return null
+    throw err
+  }
+}
+
+/**
+ * A guarded write was refused: another writer holds the claim on the file (busy), the file is not the
+ * version the writer read (changed), or what was written could not be read back (readback). The message
+ * is the mark, then the path; the renderer says each in its own sentence (utils/changedFile.ts conflictOf).
+ */
+export class ProjectFileConflict extends Error {
+  readonly reason: 'busy' | 'changed' | 'readback'
+  constructor(reason: 'busy' | 'changed' | 'readback', path: string) {
+    super(`abrichten:project-file-${reason} ${path}`)
+    this.name = 'ProjectFileConflict'
+    this.reason = reason
+  }
+}
+
+/** A claim left by a writer that is gone counts as released after this long (a write takes well under a second) */
+export const CLAIM_STALE_MS = 60_000
+
+/** The claim file next to the target: one name per target, short whatever the target's name */
+export function claimNameFor(target: string): string {
+  const key = contentHash(basename(target).normalize('NFC').toLowerCase()).slice(0, 16)
+  return join(dirname(target), `.abrichten-${key}.lock`)
+}
+
+/** Whether the process that wrote a claim is still running (only meaningful on the same computer) */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return codeOf(err) === 'EPERM'   // it exists, but belongs to someone else
+  }
+}
+
+/**
+ * Take the claim on the target, the same for the window and for scripts (scripts/edit-project.mjs):
+ * an exclusive file `.abrichten-<key>.lock` next to it, holding who took it (process id, computer, time).
+ * A claim that exists is refused as busy, unless it was left behind by a crash: its process is gone
+ * (same computer) or it is older than CLAIM_STALE_MS. Such a claim is removed and taken again, so a crash
+ * never needs a manual delete. Returns the release.
+ */
+async function takeClaim(target: string, filePath: string): Promise<() => Promise<void>> {
+  const claim = claimNameFor(target)
+  const who = JSON.stringify({ pid: process.pid, host: hostname(), at: Date.now() })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const fh = await open(claim, 'wx', 0o600)
+      try { await fh.writeFile(who, 'utf-8') } finally { await fh.close() }
+      return () => retrying(() => unlink(claim)).catch((err) => {
+        if (codeOf(err) !== 'ENOENT') console.warn('Releasing the write claim failed:', err)
+      })
+    } catch (err) {
+      if (codeOf(err) !== 'EEXIST') throw createRefusal(err, filePath)
+    }
+    if (attempt === 0 && await staleClaim(claim)) {
+      await unlink(claim).catch(() => {})
+      continue
+    }
+    break
+  }
+  throw new ProjectFileConflict('busy', filePath)
+}
+
+async function staleClaim(claim: string): Promise<boolean> {
+  try {
+    const [text, info] = await Promise.all([readFile(claim, 'utf-8'), stat(claim)])
+    if (Date.now() - info.mtimeMs > CLAIM_STALE_MS) return true
+    const owner = JSON.parse(text) as { pid?: unknown; host?: unknown }
+    return owner.host === hostname() && typeof owner.pid === 'number' && owner.pid !== process.pid && !alive(owner.pid)
+  } catch (err) {
+    // gone meanwhile: free; unreadable or half written: only its age tells
+    return codeOf(err) === 'ENOENT'
+  }
+}
+
+/** What a guarded write expects to find: these hashes (null: no file), or whatever is there now */
+export type ExpectedVersion = ReadonlySet<string | null> | 'current'
+
+/**
+ * Write a project file only over the version the writer knows (spec 01 and 02, decision 0015):
+ *  1. take the claim on the resolved target (takeClaim), shared by the window and scripts;
+ *  2. the file there must have one of the expected hashes, else ProjectFileConflict 'changed', nothing written;
+ *  3. safe write (temporary file, flush, rename), with the same check again just before the rename;
+ *  4. read the file back: its hash must be that of `data`, else 'readback';
+ *  5. release the claim.
+ * Limits: a writer that does not take the claim (an editor, a sync client) can still replace the file
+ * between the last check and the rename; this is no compare-and-swap of the file system.
+ */
+export async function writeProjectFile(path: string, data: string, expected: ExpectedVersion): Promise<{ revision: FileRevision; notes: SaveNote[] }> {
+  const target = await writeTarget(path)
+  const release = await takeClaim(target, path)
+  try {
+    const now = await fileHash(target)
+    const allowed = expected === 'current' ? new Set([now]) : expected
+    const check = async (): Promise<void> => {
+      if (await writeTarget(path) !== target || !allowed.has(await fileHash(target))) {
+        throw new ProjectFileConflict('changed', path)
+      }
+    }
+    if (!allowed.has(now)) throw new ProjectFileConflict('changed', path)
+    const notes = await replaceFile(path, target, data, check)
+    const hash = contentHash(Buffer.from(data, 'utf-8'))
+    const back = await fileHash(target).catch(() => null)
+    if (back !== hash) throw new ProjectFileConflict('readback', path)
+    return { revision: { path, target, hash }, notes }
+  } finally {
+    await release()
+  }
 }

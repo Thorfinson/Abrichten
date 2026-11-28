@@ -1,6 +1,6 @@
 import i18n from '../i18n'
 import { useUIStore } from '../store/useUIStore'
-import { ipcErrorReason, refusalOf, safeFileName } from '../utils/changedFile'
+import { ipcErrorReason, isExportOverProject, refusalOf, safeFileName } from '../utils/changedFile'
 
 /**
  * Hand an export (CSV, DXF, SVG) to the native save dialog in Electron, or to the browser as a download.
@@ -25,7 +25,9 @@ export async function exportFile(content: string, fileName: string, type: string
     const message = refused
       ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
           refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
-      : i18n.t('func.exportFailed', { reason: ipcErrorReason(err) })
+      : isExportOverProject(err)
+        ? i18n.t('func.exportOverProject')
+        : i18n.t('func.exportFailed', { reason: ipcErrorReason(err) })
     // exports start from an open dialog, which covers the status bar:
     // the failure is said in its own window, and stays in the status bar for after
     window.alert(message)

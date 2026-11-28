@@ -14,21 +14,12 @@ interface ImportMeta {
 }
 
 /**
- * API exposed by src/preload/index.ts via contextBridge — keep in sync.
- * Optional because the renderer also runs without Electron (E2E tests).
+ * API exposed by src/preload/index.ts via contextBridge, typed once in src/shared/projectFile.ts.
+ * Optional because the renderer also runs without Electron (E2E tests, which may stand in for
+ * only some of it: callers use `?.` on the members a stand-in may leave out).
  */
 interface Window {
-  electronAPI?: {
-    fileSave: (data: string, defaultName: string) => Promise<string | null>
-    fileOpen: () => Promise<{ path: string; content: string } | null>
-    fileExport: (content: string, defaultName: string) => Promise<string | null>
-    /** The project file last opened or saved, when it was changed outside the app since (null otherwise) */
-    lastFileChanged: () => Promise<{ path: string; content: string; modifiedAt: number } | null>
-    /** The user answered about that change (loaded or kept): it is not reported again */
-    lastFileSeen: () => Promise<void>
-    /** A command from the macOS menu (File › Save, Edit › Undo/Redo, src/main/appMenu.ts); returns the unsubscribe */
-    onMenuCommand?: (handler: (command: 'save' | 'undo' | 'redo') => void) => () => void
-  }
+  electronAPI?: Partial<import('../../shared/projectFile').ElectronAPI>
   /** Set while there are unsaved changes; the main process calls it when the user discards them on close. */
   __abrichtenDiscard?: () => Promise<void>
 }
