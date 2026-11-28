@@ -352,7 +352,13 @@
     "newAccessory": "New accessory",
     "rules": "Box rules",
     "rulesHint": "What the runner asks of the drawer box, from the maker's installation instructions. Empty means: not given.",
-    "rule": { "sideDeductionMm": "Deduction per side", "sideDeductionMmHint": "Box outer width = clear width − 2 × this value", "lengthDeductionMm": "Length deduction", "lengthDeductionMmHint": "Box length = nominal length − this value (empty: as long as the nominal length)", "heightDeductionMm": "Height deduction", "heightDeductionMmHint": "Highest box = clear height − this value", "bottomRaiseMm": "Bottom raised by", "bottomRaiseMmHint": "The bottom sits this far above the lower edge of the sides (room for an under-mount runner)", "sideThicknessMm": "Side thickness", "sideThicknessMmHint": "The side thickness the runner is made for", "pushGapMm": "Push-to-open gap", "pushGapMmHint": "Free space behind the front that push-to-open needs to press the drawer in" }
+    "rule": { "sideDeductionMm": "Deduction per side", "sideDeductionMmHint": "Box outer width = clear width − 2 × this value", "lengthDeductionMm": "Length deduction", "lengthDeductionMmHint": "Box length = nominal length − this value (empty: as long as the nominal length)", "heightDeductionMm": "Height deduction", "heightDeductionMmHint": "Highest box = clear height − this value", "bottomRaiseMm": "Bottom raised by", "bottomRaiseMmHint": "The bottom sits this far above the lower edge of the sides (room for an under-mount runner)", "sideThicknessMm": "Side thickness", "sideThicknessMmHint": "The side thickness the runner is made for", "pushGapMm": "Push-to-open gap", "pushGapMmHint": "Free space behind the front that push-to-open needs to press the drawer in" },
+    "copyAsOwn": "Copy as own item",
+    "copyAsOwnTitle": "Copy as your own item to enter article number, accessories and box rules (Custom tab)",
+    "copiedAsOwn": "Copied – in the Custom tab",
+    "otherCategory": "Other ({{category}})",
+    "details": "Details",
+    "detailsTitle": "Article number, nominal length, load capacity, accessories, box rules"
   },
   "boring": {
     "title": "32mm Grid",
