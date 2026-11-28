@@ -150,7 +150,9 @@
     "panel": "Panel Products",
     "stone": "Stone",
     "glass": "Glass",
-    "metal": "Metal"
+    "metal": "Metal",
+    "thicknesses": "Default thicknesses (mm, separated by \";\" or \", \")",
+    "thicknessesInvalid": "Thicknesses: numbers above 0, separated by \";\" or \", \" (comma and space), e.g. \"18; 22; 6.5\". A comma between digits is a decimal comma."
   },
   "statusBar": {
     "collisionCount": "{{count}} collision(s)",
@@ -252,7 +254,14 @@
     "edgeBandingM": "m edge banding"
   },
   "measurements": {
-    "delete": "Delete measurement"
+    "delete": "Delete measurement",
+    "distance": "Distance",
+    "angle": "Angle",
+    "area": "Area",
+    "csvIndex": "No.",
+    "csvType": "Type",
+    "csvValue": "Value",
+    "csvFile": "measurements.csv"
   },
   "parameters": {
     "title": "Parameters",
@@ -413,9 +422,9 @@
     "saved": "Saved",
     "confirmNew": "Unsaved changes will be lost. Create new project?",
     "invalidProjectFile": "Invalid project file: {{reason}}",
-    "loadChangesTitle_one": "Opening adjusted {{count}} entry",
-    "loadChangesTitle_other": "Opening adjusted {{count}} entries",
-    "loadChangesIntro": "The app could not use these entries as they were. The file itself is unchanged; only saving takes over the adjustment. Until then the project counts as unsaved.",
+    "loadChangesTitle_one": "Opening adjusted or did not know {{count}} entry",
+    "loadChangesTitle_other": "Opening adjusted or did not know {{count}} entries",
+    "loadChangesIntro": "The app could not use these entries as they were. The file itself is unchanged; only saving takes over the adjustment. Until then the project counts as unsaved. Fields this version does not know (from a newer version, or misspelt) are kept as they are and saved with the project; they are named only the first time.",
     "loadChangesCopy": "Copy list",
     "loadChangesOk": "Got it",
     "confirmOpen": "Unsaved changes will be lost. Open file?"
@@ -659,7 +668,13 @@
     },
     "hud": {
       "collapse": "Hide shortcuts",
-      "expand": "Show shortcuts"
+      "expand": "Show shortcuts",
+      "collisionPair": "{{a}} × {{b}}: {{depth}}",
+      "collisions_one": "{{count}} collision (click: show in the model)",
+      "collisions_other": "{{count}} collisions (click: show in the model)",
+      "noCollision": "No collision",
+      "assemblyDims": "Assembly dimensions",
+      "assemblyDimsDesc": "Overall size of the selected assembly (orange) on/off"
     },
     "status": {
       "label": "Status bar",
@@ -809,6 +824,7 @@
     "change": "Belongs to the design – change it there ({{key}})",
     "undo": "The last change belongs to the design – undo it there ({{key}}, then {{undo}})",
     "redo": "The next change belongs to the design – redo it there ({{key}}, then {{redo}})",
+    "outOfRange": "Not taken: a part may be at most 100 m in size and at most 100 m from the origin, or the file could not be opened again.",
     "hint": "Change parts in the design ({{key}})",
     "inDesign": "in the design ({{key}})",
     "readOnly": "Read only in assembly – change it in the design ({{key}})"

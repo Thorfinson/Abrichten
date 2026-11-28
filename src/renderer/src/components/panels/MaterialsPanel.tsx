@@ -6,7 +6,7 @@ import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, SECTION_LABEL_CLASS, CHECK_CL
 import { materials as builtinMaterials } from '../../data/materials'
 import type { Material, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, parseNumberList } from '../../utils/units'
 import { confirmRemoval } from '../../services/confirmRemoval'
 
 const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
@@ -57,10 +57,11 @@ function formDefaults(mat?: Partial<Material>): FormState {
   }
 }
 
-function parseThicknesses(raw: string): number[] {
-  return raw.split(',')
-    .map((s) => parseFloat(s.trim()))
-    .filter((n) => !isNaN(n) && n > 0)
+/** The standard thicknesses as typed ("18; 22; 6,5", utils/units parseNumberList), or null when one is no
+ *  usable thickness: then the form says so instead of keeping only the readable ones. */
+function parseThicknesses(raw: string): number[] | null {
+  const list = parseNumberList(raw)
+  return list && list.length > 0 && list.every((n) => n > 0 && n <= 100_000) ? list : null
 }
 
 export function MaterialsPanel() {
@@ -114,7 +115,7 @@ export function MaterialsPanel() {
 
   const validateForm = (): boolean => {
     if (!form.name.trim()) { setError(lang === 'de' ? 'Name erforderlich' : 'Name required'); return false }
-    if (parseThicknesses(form.thicknesses).length === 0) { setError(lang === 'de' ? 'Mind. eine Dicke' : 'At least one thickness'); return false }
+    if (!parseThicknesses(form.thicknesses)) { setError(t('materials.thicknessesInvalid')); return false }
     setError('')
     return true
   }
@@ -126,7 +127,7 @@ export function MaterialsPanel() {
     density:         numberFieldValue(form.density) || 750,
     eModul:          numberFieldValue(form.eModul) || 10000,
     bendingStrength: numberFieldValue(form.bendingStrength) || 80,
-    defaultThickness: parseThicknesses(form.thicknesses),
+    defaultThickness: parseThicknesses(form.thicknesses) ?? [18],   // validateForm refused anything else
     color:           form.color,
     grain:           form.grain
   })
@@ -235,13 +236,13 @@ export function MaterialsPanel() {
 
       <label>
         <span className={LABEL_CLASS}>
-          {lang === 'de' ? 'Standard-Dicken (mm, kommagetrennt)' : 'Default Thicknesses (mm, comma-separated)'}
+          {t('materials.thicknesses')}
         </span>
         <input
           className={field}
           value={form.thicknesses}
           onChange={(e) => setF('thicknesses', e.target.value)}
-          placeholder="18, 22, 25"
+          placeholder="18; 22; 25"
         />
       </label>
 
@@ -313,6 +314,7 @@ export function MaterialsPanel() {
                       <Button
                         variant="danger"
                         size="sm"
+                        disabled={locked}
                         onClick={() => confirmRemoval('material', mat.id, lang === 'de' ? mat.name : mat.nameEn) && removeCustomMaterial(mat.id)}
                         title={lang === 'de' ? 'Löschen' : 'Delete'}
                         aria-label={lang === 'de' ? 'Löschen' : 'Delete'}

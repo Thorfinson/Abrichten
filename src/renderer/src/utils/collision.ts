@@ -1,7 +1,8 @@
-import type { Board, Joint } from '../types/furniture'
+import type { Assembly, Board, Joint, Project } from '../types/furniture'
 import { boardCorners3D, projectAABB, type Rect2D } from './projection'
 import { insideCutout } from './cutoutPlace'
 import { boardFace } from './boardFace'
+import { assemblyCounts, countingJoints } from './activeParts'
 
 export interface CollisionPair {
   boardIdA: string
@@ -162,6 +163,13 @@ export function board3DAABB(board: Board): AABB3D {
     if (c.z > maxZ) maxZ = c.z
   }
   return { minX, maxX, minY, maxY, minZ, maxZ }
+}
+
+/** Where a board lies along one world axis, rotation included: [min, max] of its rotated box. Every
+ *  rule that asks "where is this part on screen" (the marquee) reads this, not position + size. */
+export function boardSpan(board: Board, axis: 'x' | 'y' | 'z'): [number, number] {
+  const box = board3DAABB(board)
+  return axis === 'x' ? [box.minX, box.maxX] : axis === 'y' ? [box.minY, box.maxY] : [box.minZ, box.maxZ]
 }
 
 /**
@@ -326,9 +334,16 @@ export function detectCollisions(
   return collisions
 }
 
+/** Two parts that overlap, and the box where they do (axis-aligned). */
+export interface Collision3D {
+  boardIdA: string
+  boardIdB: string
+  overlapAABB: AABB3D
+}
+
 /**
  * Detect 3D collisions and return AABB overlap volumes for visual rendering.
- * Used by CollisionOverlay3D — replaces its private duplicated implementation.
+ * The app asks projectCollisions (below), which calls this with the parts that count.
  *
  * Same sweep-and-prune + SAT algorithm as detectCollisions().
  * @param joints  Project joints: dado/rabbet pairs may overlap by their groove
@@ -336,12 +351,12 @@ export function detectCollisions(
 export function detectCollisions3D(
   boards: Board[],
   joints: Joint[] = []
-): { boardIdA: string; boardIdB: string; overlapAABB: AABB3D }[] {
+): Collision3D[] {
   if (boards.length < 2) return []
 
   const sorted = buildSorted(boards)
   const grooved = groovedPairs(joints)
-  const results: { boardIdA: string; boardIdB: string; overlapAABB: AABB3D }[] = []
+  const results: Collision3D[] = []
 
   for (let i = 0; i < sorted.length; i++) {
     const a = sorted[i]
@@ -362,4 +377,27 @@ export function detectCollisions3D(
   }
 
   return results
+}
+
+/** How far two parts reach into each other: the smallest side of their overlap box (exact for parts turned in 90° steps). */
+export const overlapDepth = (box: AABB3D): number =>
+  Math.min(box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ)
+
+const collisionsOf = new WeakMap<Assembly[], Collision3D[]>()
+
+/**
+ * The collisions of a project, the one rule for the overlay, the light in the HUD and anything else that
+ * asks: every pair of parts that count (the tick, utils/activeParts assemblyCounts) and overlap by more than
+ * touching, unless the overlap is meant (inside a cutout, or the groove of a dado or rabbet joint between
+ * them). The eye and the assembly step view only hide (decision 0004): a hidden part still collides. Found
+ * whether the overlay is on or not; computed once per change of the parts (the same list is handed back
+ * while `project.assemblies` is the same).
+ */
+export function projectCollisions(project: Pick<Project, 'assemblies'>): Collision3D[] {
+  const known = collisionsOf.get(project.assemblies)
+  if (known) return known
+  const boards = project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
+  const found = detectCollisions3D(boards, countingJoints(project.assemblies))
+  collisionsOf.set(project.assemblies, found)
+  return found
 }

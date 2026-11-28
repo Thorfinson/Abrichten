@@ -85,6 +85,7 @@ const DESIGN_ACTIONS = {
   updateJoint: ['A', 'j1', { type: 'glued' }],
   removeJoint: ['A', 'j1'],
   addBoardsBatch: ['A', [newBoard]],
+  addAssemblyWithBoards: ['Import', [newBoard]],
   setParameter: ['H', 700],
   removeParameter: ['H'],
   renameParameter: ['H', 'HH'],

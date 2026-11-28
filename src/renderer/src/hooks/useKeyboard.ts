@@ -8,6 +8,8 @@ import { cancelDragHistory } from '../utils/dragHistory'
 import { isCmdKey, noCmdKey, keyName, digitOf, isLetterKey } from '../utils/shortcutKeys'
 import { undo, redo } from '../services/history'
 import { isDesignLocked, tellDesignLocked } from '../store/designLock'
+import { dimAlong, viewAxes } from '../utils/dimensionLines'
+import { resizeFromFace } from '../utils/projection'
 
 /** A dialog the UI store doesn't track (e.g. the assembly drawer's joint
  *  dialog) is open — every modal in the app sets aria-modal. */
@@ -23,8 +25,12 @@ export function useKeyboard() {
       // closes the dialog around it / deselects the board.
       if (e.defaultPrevented) return
 
-      const tag = (e.target as HTMLElement)?.tagName
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+      // A text field keeps its own typing, undo and select all; any other control (a checkbox, a
+      // slider, a list) keeps only the plain keys it reacts to (Space, arrows, letters), and Ctrl
+      // shortcuts such as undo stay the app's there
+      const target = e.target instanceof Element ? e.target : null
+      const typing = editsText(target)
+      const control = typing || isFormControl(target)
 
       // "Ctrl" below is Ctrl, or ⌘ on macOS; plain letters fire without either
       // (utils/shortcutKeys). Letters compare in lower case: ⇧ / Caps Lock.
@@ -61,8 +67,25 @@ export function useKeyboard() {
         return
       }
 
-      // Don't intercept when user is typing in an input/textarea
+      // Esc in the AI chat closes it, also from its text field. The chat is a side panel, not a modal
+      // (the model stays usable beside it): it is the one dialog without aria-modal
+      if (e.key === 'Escape' && ui.showChatPanel && target?.closest('[role="dialog"]:not([aria-modal="true"])')) {
+        e.preventDefault()
+        ui.setShowChatPanel(false)
+        return
+      }
+
+      // Ctrl+S: save project — also from a text field (what was typed is handed over first) and
+      // while a modal is open (it changes nothing on screen)
+      if (cmd && k === 's') {
+        e.preventDefault()
+        saveWithFocus()
+        return
+      }
+
+      // Don't intercept when user is typing in a text field; a checkbox or slider keeps its plain keys
       if (typing) return
+      if (control && !cmd && !e.altKey) return
 
       // In the assembly workspace a shortcut that would change the design does nothing
       // but say where it works (store/designLock.ts) — no half step, no stray selection
@@ -71,13 +94,6 @@ export function useKeyboard() {
         e.preventDefault()
         tellDesignLocked('change')
         return true
-      }
-
-      // Ctrl+S: save project — also while a modal is open (it changes nothing on screen)
-      if (cmd && k === 's') {
-        e.preventDefault()
-        void saveProjectFile()
-        return
       }
 
       // A modal is open: ? closes the shortcut overlay (Esc see above), and
@@ -185,18 +201,14 @@ export function useKeyboard() {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1 // mm
 
-        // Scale mode: arrows resize selected boards along axes of the active view
+        // Scale mode: arrows resize selected boards along the axes of the active view. The size that lies
+        // along that axis on screen changes (a part turned 90° grows its width upwards), and the face on
+        // the arrow's side moves while the opposite face stays put (utils/dimensionLines dimAlong)
         if (ui.transformMode === 'scale') {
           const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
           const sign = (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -1 : 1
-
-          let dim: 'width' | 'height' | 'depth'
-          switch (ui.activeView) {
-            case 'front': dim = horizontal ? 'width' : 'height'; break
-            case 'side':  dim = horizontal ? 'depth' : 'height'; break
-            case 'top':   dim = horizontal ? 'width' : 'depth';  break
-            default:      dim = horizontal ? 'width' : 'height'  // 3d
-          }
+          const axes = viewAxes(ui.activeView)
+          const axis = horizontal ? axes.h : axes.v
 
           const delta = sign * step
           const assembly = proj.project.assemblies.find((a) => a.id === ui.selectedAssemblyId)
@@ -204,10 +216,13 @@ export function useKeyboard() {
           for (const bid of ui.selectedBoardIds) {
             const b = assembly.boards.find((x) => x.id === bid)
             if (!b) continue
-            const current = b[dim] as number
+            const { dim, sign: face } = dimAlong(b, axis)
+            const current = b[dim]
             const next = Math.max(1, current + delta)
             if (next !== current) {
-              proj.updateBoard(ui.selectedAssemblyId, bid, { [dim]: next })
+              const position = resizeFromFace(b, dim, face, next)
+              const moved = position.x !== b.position.x || position.y !== b.position.y || position.z !== b.position.z
+              proj.updateBoard(ui.selectedAssemblyId, bid, moved ? { [dim]: next, position } : { [dim]: next })
             }
           }
           return
@@ -338,27 +353,53 @@ export function useKeyboard() {
   }, [])
 }
 
-/** Focus in a field that keeps its own typing (its own undo): the same test as for the keys above */
-const typingIn = (el: Element | null): boolean =>
+/** Input types that edit text, with their own caret, undo and select all. A checkbox, radio, slider,
+ *  colour or button input does not: undo there is the app's. */
+const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
+  'text', 'search', 'email', 'password', 'url', 'tel', 'number', 'date', 'datetime-local', 'month', 'time', 'week'
+])
+
+/** Focus in a field that keeps its own typing (its own undo): the same test for the keys and the menu */
+export function editsText(el: Element | null): boolean {
+  if (!el) return false
+  if (el.tagName === 'TEXTAREA' || (el as HTMLElement).isContentEditable) return true
+  return el.tagName === 'INPUT' && TEXT_INPUT_TYPES.has((el as HTMLInputElement).type)
+}
+
+/** Any form control: its plain keys (Space, arrows, letters) are its own */
+const isFormControl = (el: Element | null): boolean =>
   el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT'
+
+/**
+ * Save, also from a text field: the field hands over what was typed first, as a Mac document ends
+ * editing before it saves (the fields here take their value on blur, synchronously), so the file has
+ * it. Then the field gets the focus back: the next Backspace edits the field, not the selected part.
+ */
+function saveWithFocus(): void {
+  const el = document.activeElement
+  if (!editsText(el)) { void saveProjectFile(); return }
+  ;(el as HTMLElement).blur()
+  void saveProjectFile()
+  if (el && el.isConnected) (el as HTMLElement).focus()
+}
 
 /**
  * A command from the macOS menu (src/main/appMenu.ts): a click on Ablage › Sichern or Bearbeiten ›
  * Widerrufen / Wiederholen, or its key when the page left the key alone (⌘Z, ⌘S in a text field). The
- * same rules as for the key: save also under a dialog; undo and redo are the field's typing while a text
- * field has focus, else the app's, and nothing while a dialog is open.
+ * same rules as for the key: nothing during a drag; save also under a dialog; undo and redo are the
+ * field's typing while a text field has focus, else the app's, and nothing while a dialog is open.
  */
 export function runMenuCommand(command: 'save' | 'undo' | 'redo'): void {
+  // Every shortcut waits for the drag to end (the key handler above). The page leaves ⌘S alone during a
+  // drag, so macOS hands it to the menu and it arrives here: saving now would write the half-moved part
+  // and mark that state as saved
+  if (isDragActive()) return
   if (command === 'save') {
-    // ⌘S in a text field reaches the page as a menu command (the page leaves keys in fields alone): the
-    // field hands over what was typed first, as a Mac document ends editing before it saves (most fields
-    // here take their value on blur, synchronously), so the file has it
-    const el = document.activeElement
-    if (typingIn(el)) (el as HTMLElement).blur()
-    void saveProjectFile()
+    // a click on File › Save, or ⌘S when the page left the key alone
+    saveWithFocus()
     return
   }
-  if (typingIn(document.activeElement)) {
+  if (editsText(document.activeElement)) {
     // the field's own undo, what the role "undo" of the menu did before (webContents.undo)
     document.execCommand(command)
     return

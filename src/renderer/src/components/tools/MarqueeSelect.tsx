@@ -5,6 +5,7 @@ import type { ViewMode } from '../../types/measurement'
 import { cameraDragFor } from '../../utils/canvasInput'
 import * as THREE from 'three'
 import { assemblyCounts } from '../../utils/activeParts'
+import { boardSpan } from '../../utils/collision'
 
 /** Axis mapping per ortho view: which world axes map to screen X and Y */
 const VIEW_AXES: Record<Exclude<ViewMode, '3d'>, { screenX: 'x' | 'y' | 'z'; screenY: 'x' | 'y' | 'z'; flipY: boolean }> = {
@@ -93,11 +94,10 @@ export function MarqueeSelect({ canvasRef, cameraRef }: MarqueeSelectProps) {
         if (!assemblyCounts(assembly)) continue
         for (const board of assembly.boards) {
           if (hidden.has(board.id)) continue
-          // Board AABB in world space (position is corner, not center)
-          const bMinW = board.position[wAxis]
-          const bMaxW = board.position[wAxis] + (wAxis === 'x' ? board.width : wAxis === 'y' ? board.height : board.depth)
-          const bMinH = board.position[hAxis]
-          const bMaxH = board.position[hAxis] + (hAxis === 'x' ? board.width : hAxis === 'y' ? board.height : board.depth)
+          // where the board is seen: its rotated box (a turned part is found where it lies, not where it
+          // would lie unrotated, so Del never removes a part the marquee did not frame)
+          const [bMinW, bMaxW] = boardSpan(board, wAxis)
+          const [bMinH, bMaxH] = boardSpan(board, hAxis)
 
           // AABB overlap test
           if (bMaxW >= minW && bMinW <= maxW && bMaxH >= minH && bMinH <= maxH) {

@@ -109,7 +109,7 @@ The last column says what loading does with a missing or invalid value. All rule
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Assembly id | filled | New UUID |
+| `id` | string | – | Assembly id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier assembly also gets a new one (reported) |
 | `name` | string | – | Name, one line | filled | Cleaned like the project name; empty becomes `Baugruppe` |
 | `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
 | `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
@@ -121,7 +121,7 @@ The last column says what loading does with a missing or invalid value. All rule
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string |
+| `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier board, in any assembly, also gets a new one. Both are reported, a missing id too ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)) |
 | `name` | string | – | Part name, one line | filled | Cleaned; empty becomes `Brett` |
 | `width` | number | mm | Size along x before rotation | **yes** | File rejected unless 0 < value ≤ 100,000 |
 | `height` | number | mm | Size along y before rotation | **yes** | As `width` |
@@ -141,7 +141,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `weightKg` | number | kg | The part's own weight (an appliance's datasheet). Missing: volume × density. | no | Dropped unless 0 to 1,000 |
 | `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
 
-Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). Loading does not evaluate them. The stored `width`, `height` and `depth` are the sizes. A formula is applied when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A formula that gives no usable size leaves the size as it is.
+Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). A size with a formula is what the formula gives with the project's `parameters`, rounded to tenths of a mm (`utils/boardFormulas.ts`, [decision 0015](../decisions/0015-size-and-formula-stay-together.md)). Loading applies every formula and reports each size that changes. The store applies them when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A size set by hand (handle, arrow keys, calculator, a typed number) drops its formula. A formula that gives no usable size leaves the size as it is.
 
 ### Edge banding
 
@@ -204,7 +204,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
-| `id` | string | – | Joint id | filled | New UUID |
+| `id` | string | – | Joint id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier joint also gets a new one (reported) |
 | `type` | `"butt"`, `"miter"`, `"dado"`, `"rabbet"`, `"dowel"`, `"biscuit"`, `"screw"`, `"pocket_screw"`, `"dovetail"`, `"lap"`, `"glued"` | – | Kind of joint | filled | `"butt"` |
 | `boardA`, `boardB` | string | – | The two boards, by id, in any assembly | **yes** | Joint dropped when either names no board in the project |
 | `position` | `{x, y, z}` | mm | Where the joint is. The app puts it at the middle of the region where the boards touch (`utils/geometry.ts` `computeJointPosition`). | **yes** | Joint dropped unless all three are finite. No range check. |
@@ -285,9 +285,9 @@ Any non-empty string is a valid id. The app does not parse them. It makes them i
 | Attached hardware | `hardwareId` | Catalogue item or `customHardware[].id` | Not checked |
 | Project | keys of `materialPrices` | Material ids | Not checked |
 | Project | keys of `hardwareBridges` | Catalogue hardware ids | Not checked |
-| Board | `*Formula` | Names in `parameters` | Not checked on load |
+| Board | `*Formula` | Names in `parameters` | Not reported. A formula that names a missing parameter gives no size and leaves the size as it is. |
 
-Board ids must be unique in the whole project, because joints and steps look them up across all assemblies. The loader does not enforce this. Two entries with the same id in one list are reported and kept. The same board id in two different assemblies is not reported at all. Assembly and joint ids are not made unique either. Which board a joint or step resolves to when two boards share an id was not checked.
+Assembly, board and joint ids must be unique in the whole project, because joints and steps look boards up across all assemblies. The loader enforces this: an id already used earlier in the file gets a new one, and the report names it and says which id was used twice ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)). The first entry keeps its id, so joints and steps that name it point at the first board. Ids of cutouts, loads and fasteners only need to be unique in their list; a repeat there is reported and kept.
 
 The project `id` matters for scripts: the startup question about a changed file only comes when the file holds the same project id as the app's auto-save.
 
@@ -319,31 +319,31 @@ Only these stop the load. The project in the app stays as it was, and the status
 
 An auto-save that is rejected is moved to its backup key, and the app starts with an empty project. A changed last file that is rejected is reported, and the app keeps its state.
 
+The app itself never makes a board that 5 or 6 would refuse: the project store refuses any change (a drag, a nudge, a resize, a calculator) that would give a board such a size or position, and says so (`store/useProjectStore.ts` `set`, with `utils/validateProject.ts` `boardProblem`).
+
 ### Repaired
 
 Everything else is repaired. Bad list entries are dropped, bad values get their default, names lose control characters and outer spaces. The tables above give each rule. Nothing is moved or resized to fit, except that a circle's `depth` is set to its `width`.
 
 ### Reported
 
-`utils/loadChanges.ts` `describeLoadChanges` compares the file as read with the checked project. It reports three kinds of change, each with the name of the part or assembly from the file:
+`utils/loadChanges.ts` `describeLoadChanges` compares the file as read with the checked project. It reports five kinds, each with the name of the part or assembly from the file:
 
 - **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
-- **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`.
-- **duplicate:** two entries in one list have the same id.
+- **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`. A size that follows its formula says so: `Seite: Höhe 500 → 700 (Formel „H - 20“)`. A list of plain values that was only put in order is one change: `bridgesMm [13,12.5] → [12.5,13]`.
+- **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
+- **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)).
+- **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)).
 
 Not reported:
 
-- Fields the loader only adds: defaults, ids for entries without one, part numbers for parts without one.
+- Fields the loader only adds: defaults, ids for entries other than boards, part numbers for parts without one.
 - Values that are `null` in the file. They count as absent.
 - Fields abolished on purpose (`highlight`).
 
-The report is shown in a window that stays until it is closed (`components/onboarding/LoadChangesDialog.tsx`). When anything was reported, the project counts as unsaved. See the [model sheet](model/load-reports.md).
+The report is shown in a window that stays until it is closed (`components/onboarding/LoadChangesDialog.tsx`). When anything but an unknown field was reported, the project counts as unsaved. See the [model sheet](model/load-reports.md).
 
-Known wrong reports, reproduced with the script below (for other defects see [known-defects.md](../known-defects.md)):
-
-- A reversed range such as `bridgesMm: [13, 12.5]` is sorted to `[12.5, 13]`. The report says `bridgesMm 1 removed (13)`.
-- A board with `"id": ""` keeps its place and gets a new id. The report says the part was removed.
-- The same board id in two different assemblies is not reported; only duplicates within one list are.
+Known wrong reports: none at present (for other defects see [known-defects.md](../known-defects.md)). The script below reproduces any report.
 
 ### Not checked
 
@@ -354,9 +354,7 @@ Known wrong reports, reproduced with the script below (for other defects see [kn
 - The sign of a fastener's diameter and length, and whether its quantity is whole.
 - Ranges of `materialPrices`, the labour fields and `rotation`.
 - The format of `createdAt` and `updatedAt`.
-- Unique assembly, board and joint ids.
 - Whether `visible` agrees within a subtree.
-- Whether formulas agree with the sizes.
 
 ## Compatibility
 
@@ -394,9 +392,11 @@ When each field came in is not recorded here; the list is what the code itself s
 
 ### Unknown fields
 
-Fields the app does not know are kept, and written back on the next save, on: the project, an assembly, a board, a joint, an assembly step, a custom material, a custom hardware item, an attached hardware entry, and the edge banding object.
+Fields the app does not know are kept on every object, written back on the next save, and listed in the load report as unknown, for example `Seite: Ausschnitt 1, chamfer – unbekanntes Feld, bleibt unverändert erhalten (2)` ([decision 0017](../decisions/0017-unknown-fields-are-kept-and-named.md)). The fields the app knows are listed per kind of object in `utils/validateProject.ts` `KNOWN_FIELDS`; the typecheck fails when a field of `types/furniture.ts` is missing there.
 
-On a fastener, a cutout and a placed load they are dropped, and the report lists them as removed. These three are rebuilt field by field.
+- A kept unknown field changes nothing, so on its own it does not make the project unsaved.
+- Each unknown field is listed the first time a project shows it, not at every start from the auto-save. The app remembers which it listed per project id in `localStorage` (`abrichten-unknown-fields-seen`).
+- Inside a map (`parameters`, `materialPrices`, `hardwareBridges`) the keys are names, not fields; nothing there is unknown.
 
 ## Minimal example
 

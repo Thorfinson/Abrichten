@@ -1,16 +1,17 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
-import { validateProject, isDimension, cleanName, MAX_QUANTITY } from '../utils/validateProject'
+import { validateProject, cleanName, MAX_QUANTITY, boardProblem } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { subtreeIds } from '../utils/assemblyTree'
 import { cleanShortName, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
-import { evalFormula, isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
+import { isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
+import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormulas'
 import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
-import { describeLoadChanges, type LoadChange } from '../utils/loadChanges'
+import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10)
@@ -87,31 +88,44 @@ function mapStep(list: AssemblyStep[], id: string, fn: (st: AssemblyStep) => Ass
   return next === list[i] ? list : list.map((st, k) => (k === i ? next : st))
 }
 
+/** Where the app remembers which unknown fields it has listed, per project id (localStorage). */
+const UNKNOWN_SEEN_KEY = 'abrichten-unknown-fields-seen'
+
+/**
+ * An unknown field kept as it is (utils/loadChanges 'unknown') is listed the first time a project shows
+ * it, not again: the auto-save keeps the field too, and every start of the app would list it once more.
+ * Remembered per project id; without storage (a test, a locked-down browser) it is listed every time.
+ */
+function unknownOnce(projectId: string, changes: LoadChange[]): LoadChange[] {
+  if (!changes.some((c) => c.kind === 'unknown')) return changes
+  let seen: Record<string, string[]> = {}
+  try { seen = JSON.parse(localStorage.getItem(UNKNOWN_SEEN_KEY) ?? '{}') ?? {} } catch { /* none remembered */ }
+  const said = new Set(Array.isArray(seen[projectId]) ? seen[projectId] : [])
+  const key = (c: LoadChange): string => `${c.where}|${c.field}`
+  const fresh = changes.filter((c) => c.kind !== 'unknown' || !said.has(key(c)))
+  try {
+    seen[projectId] = [...new Set([...said, ...changes.filter((c) => c.kind === 'unknown').map(key)])]
+    localStorage.setItem(UNKNOWN_SEEN_KEY, JSON.stringify(seen))
+  } catch { /* listed again next time */ }
+  return fresh
+}
+
+/**
+ * The first board in `after` that is new or changed against `before` and that a file could not hold
+ * (utils/validateProject boardProblem: a size or position beyond 100 m), or undefined. Only changed boards
+ * are looked at, so a drag costs a check of the dragged board.
+ */
+function unloadableBoard(before: Assembly[], after: Assembly[]): Board | undefined {
+  const old = new Set<Assembly | Board>(before)
+  for (const a of before) for (const b of a.boards) old.add(b)
+  for (const a of after) {
+    if (old.has(a)) continue
+    for (const b of a.boards) if (!old.has(b) && boardProblem(b, b.id) !== null) return b
+  }
+  return undefined
+}
+
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
-
-const FORMULA_FIELDS = [['width', 'widthFormula'], ['height', 'heightFormula'], ['depth', 'depthFormula']] as const
-
-/** Formula dimensions re-evaluated with `params`; a formula that gives no usable size keeps the current number. */
-function evaluateFormulas(b: Board, params: Record<string, number>): Board {
-  const updates: Partial<Board> = {}
-  for (const [dim, key] of FORMULA_FIELDS) {
-    const f = b[key]
-    const v = f ? evalFormula(f, params) : null
-    const mm = v === null ? null : Math.round(v * 10) / 10   // same rounding as the dimension input
-    if (mm !== null && isDimension(mm)) updates[dim] = mm
-  }
-  return patch(b, updates)
-}
-
-/** `fn` applied to each formula string of the board; the same board when none changed. */
-function mapFormulas(b: Board, fn: (formula: string) => string | undefined): Board {
-  const updates: Partial<Board> = {}
-  for (const [, key] of FORMULA_FIELDS) {
-    const f = b[key]
-    if (f) updates[key] = fn(f)
-  }
-  return patch(b, updates)
-}
 
 /** Joint with `updates` merged in, or the same joint when every field already has that value. */
 function patchJoint(j: Joint, updates: Partial<Omit<Joint, 'id'>>): Joint {
@@ -153,6 +167,7 @@ interface ProjectState {
 
   // Board (single)
   addBoard: (assemblyId: string, board: Omit<Board, 'id'>) => string
+  /** A size changed without its formula drops that formula (utils/boardFormulas withSizeRule). */
   updateBoard: (assemblyId: string, boardId: string, updates: Partial<Board>) => void
   removeBoard: (assemblyId: string, boardId: string) => void
   duplicateBoard: (assemblyId: string, boardId: string) => string | null
@@ -176,6 +191,8 @@ interface ProjectState {
 
   // Board batch (atomic)
   addBoardsBatch: (assemblyId: string, boards: Omit<Board, 'id'>[]) => string[]
+  /** A new top-level assembly with these boards, in one undo step (the AI import); its id, '' when refused. */
+  addAssemblyWithBoards: (name: string, boards: Omit<Board, 'id'>[]) => string
 
   // Parameters (each change re-evaluates every board formula in the same undo step)
   setParameter: (name: string, value: number) => void
@@ -254,6 +271,8 @@ export const useProjectStore = create<ProjectState>()(
       // Loading or starting a project (`load`) is not a change of the design.
       // Every change that touches the parts numbers new ones (Board.partNo): the next
       // free number of their assembly, in the same set — so in the same undo step.
+      // A change that would give a part a size or position the file check refuses (beyond 100 m) is
+      // refused too, and said: such a state could not be opened again, nor its auto-save.
       // (No action replaces the whole state, so `set` takes partial updates only.)
       // `refused` tells an action that returns a new id that nothing was made (the id
       // would point at nothing): it then returns '', null, [] or false instead.
@@ -268,6 +287,11 @@ export const useProjectStore = create<ProjectState>()(
         }
         const assemblies = next.project?.assemblies
         if (!next.project || !assemblies || assemblies === s.project.assemblies) return next
+        if (!load && unloadableBoard(s.project.assemblies, assemblies)) {
+          refused = true
+          tellDesignLocked('outOfRange')
+          return s
+        }
         const numbered = numberParts(assemblies)
         return numbered === assemblies ? next : { ...next, project: { ...next.project, assemblies: numbered } }
       })
@@ -293,12 +317,12 @@ export const useProjectStore = create<ProjectState>()(
       loadProject: (project) => {
         const loaded = validateProject(project)
         const changes = describeLoadChanges(project, loaded)
-        // what loading changed is not what the file says: then it is not "saved"
-        // a separate copy, not null: the project shows as unsaved, and "discard" on closing still has a
-        // version to keep instead of deleting the auto-save
-        set({ project: loaded, savedProject: changes.length ? structuredClone(loaded) : loaded }, true)
+        // what loading changed is not what the file says: then it is not "saved" (an unknown field kept
+        // as it is changes nothing). A separate copy, not null: the project shows as unsaved, and
+        // "discard" on closing still has a version to keep instead of deleting the auto-save
+        set({ project: loaded, savedProject: changes.some(isLoadChange) ? structuredClone(loaded) : loaded }, true)
         useProjectStore.temporal.getState().clear()
-        return changes
+        return unknownOnce(loaded.id, changes)
       },
 
       resetProject: () => {
@@ -417,9 +441,10 @@ export const useProjectStore = create<ProjectState>()(
         return refused ? '' : id
       },
 
+      // a size set by hand (a handle, the arrow keys, a calculator, a typed number) replaces its formula
       updateBoard: (assemblyId, boardId, updates) =>
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
-          mapBoards(a, (b) => patch(b, updates), new Set([boardId]))))),
+          mapBoards(a, (b) => patch(b, withSizeRule(b, updates)), new Set([boardId]))))),
 
       removeBoard: (assemblyId, boardId) => get().removeBoards(assemblyId, [boardId]),
 
@@ -573,6 +598,16 @@ export const useProjectStore = create<ProjectState>()(
         if (newBoards.length === 0) return ids
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => ({ ...a, boards: [...a.boards, ...newBoards] }))))
         return refused ? [] : ids
+      },
+
+      addAssemblyWithBoards: (name, boards) => {
+        const assemblyId = uid()
+        const added: Assembly = {
+          id: assemblyId, name, visible: true, joints: [],
+          boards: boards.map((b) => ({ ...b, id: uid(), partNo: undefined }))
+        }
+        set((s) => ({ project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, added] } }))
+        return refused ? '' : assemblyId
       },
 
       setParameter: (name, value) =>

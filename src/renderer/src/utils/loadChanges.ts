@@ -1,3 +1,5 @@
+import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProject'
+
 /**
  * What loading changed in a project file, found by comparing the file as read with the validated project
  * (utils/validateProject). Without it the validator dropped a placed load,
@@ -5,41 +7,63 @@
  * saved. One generic comparison instead of a note in every branch: a new rule in the validator is reported
  * without anyone remembering to. Fields the validator only adds (defaults, part numbers) change nothing
  * that was in the file and are not reported; nor is a value that is null in the file (it counts as absent).
+ * A field this version does not know (utils/validateProject KNOWN_FIELDS) is kept as it is and listed as
+ * 'unknown': it changes nothing, so on its own it does not make the project unsaved (isLoadChange).
  */
 export interface LoadChange {
-  kind: 'removed' | 'changed' | 'duplicate'
+  /** added: only for a part without an id (it gets one, which the file should keep: joints, steps and
+   *  scripts name parts by it); every other value the check only adds is not reported */
+  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown'
   /** The part, assembly or "Projekt" the change belongs to, by its name in the file */
   where: string
   /** Path of the field inside it, e.g. "loads[0]" or "cutouts[1].depth" */
   field: string
   before: unknown
   after?: unknown
+  /** A size that follows its formula: the formula, so the line can say why the size changed */
+  formula?: string
 }
 
 /** Fields the app itself retired on purpose: dropping them is no change to report. */
 const RETIRED = new Set(['highlight'])
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' ? v.id : null)
+/** The id of a list entry; an empty one is no id (the check gives such an entry a new one) */
+const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' && v.id !== '' ? v.id : null)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is. */
+export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown'
+const isPlain = (v: unknown): boolean => v === null || typeof v !== 'object'
+/** Two lists of plain values that hold the same values in another order (a range [13, 12.5] put as [12.5, 13]). */
+const reordered = (r: unknown[], c: unknown[]): boolean =>
+  r.length === c.length && r.every(isPlain) && c.every(isPlain) && !same(r, c) && same([...r].sort(), [...c].sort())
 
 export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[] {
   const out: LoadChange[] = []
-  const walk = (r: unknown, c: unknown, where: string, path: string): void => {
+  const walk = (r: unknown, c: unknown, where: string, path: string, kind?: FileObjectKind): void => {
     if (Array.isArray(r)) {
       if (!Array.isArray(c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
+      // only put in order: one changed value, not a removed entry and a changed one
+      if (reordered(r, c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
       const at = (i: number) => `${path}[${i}]`
       const inner = (x: unknown, i: number): [string, string] => (named(x) ? [label(x, where), ''] : [where, at(i)])
       // two entries with the same id: said, and then compared in order (an id lookup would mix them up)
       const ids = r.map(idOf)
       const dup = new Set(ids.filter((id, i) => id !== null && ids.indexOf(id) !== i))
       for (const id of dup) out.push({ kind: 'duplicate', where, field: path, before: id })
+      // as long as nothing is gone, the entries are the same ones in the same order (the check never adds
+      // or reorders entries): pair them so, also when the check gave one a new id (a repeated or empty one)
+      if (r.length === c.length) {
+        r.forEach((x, i) => walk(x, c[i], ...inner(x, i), kind))
+        return
+      }
       if (ids.every((id) => id !== null) && !dup.size && c.every((x) => idOf(x) !== null)) {
         const index = new Map(c.map((x) => [idOf(x) as string, x]))
         r.forEach((x, i) => {
           const twin = index.get(idOf(x) as string)
           if (twin === undefined) out.push({ kind: 'removed', where: label(x, where), field: at(i), before: x })
-          else walk(x, twin, ...inner(x, i))
+          else walk(x, twin, ...inner(x, i), kind)
         })
         return
       }
@@ -49,7 +73,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       r.forEach((x, i) => {
         const j = pairs.get(i)
         if (j === undefined) out.push({ kind: 'removed', where: named(x) ? label(x, where) : where, field: at(i), before: x })
-        else walk(x, c[j], ...inner(x, i))
+        else walk(x, c[j], ...inner(x, i), kind)
       })
       return
     }
@@ -58,16 +82,53 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       for (const [k, v] of Object.entries(r)) {
         const p = path ? `${path}.${k}` : k
         if (v === undefined || v === null || RETIRED.has(k)) continue
+        const formula = c[`${k}Formula`]
+        const known = !kind || KNOWN_FIELDS[kind].has(k)
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
-        else walk(v, c[k], where, p)
+        else if (!known) out.push({ kind: 'unknown', where, field: p, before: v })
+        else if (typeof formula === 'string' && typeof v === 'number' && v !== c[k]) out.push({ kind: 'changed', where, field: p, before: v, after: c[k], formula })
+        else walk(v, c[k], where, p, kind && FIELD_KINDS[kind][k])
       }
       return
     }
     if (r !== c && !(typeof r === 'number' && typeof c === 'number' && Number.isNaN(r) && Number.isNaN(c)))
       out.push({ kind: 'changed', where, field: path, before: r, after: c })
   }
-  walk(raw, cleaned, 'Projekt', '')
+  walk(raw, cleaned, 'Projekt', '', 'project')
+  partIds(raw, cleaned, out)
   return out
+}
+
+/**
+ * What the comparison cannot see about part and joint ids: the same id in two assemblies (the lookups
+ * across the project could hit either one; the check gives the later one a new id, which the comparison
+ * reports as changed), and a part with no id at all, which gets one. Parts are never removed and never
+ * reordered, so the file's parts and the checked ones pair up by place.
+ */
+function partIds(raw: unknown, cleaned: unknown, out: LoadChange[]): void {
+  if (!isRecord(raw) || !isRecord(cleaned) || !Array.isArray(raw.assemblies) || !Array.isArray(cleaned.assemblies)) return
+  const rawAssemblies = raw.assemblies.filter(isRecord), cleanAssemblies = cleaned.assemblies
+  for (const list of ['boards', 'joints'] as const) {
+    const firstIn = new Map<string, number>(), told = new Set<string>()
+    rawAssemblies.forEach((a, ai) => {
+      if (!Array.isArray(a[list])) return
+      for (const x of a[list] as unknown[]) {
+        const id = idOf(x)
+        if (id === null) continue
+        const first = firstIn.get(id)
+        if (first === undefined) firstIn.set(id, ai)
+        else if (first !== ai && !told.has(id)) { told.add(id); out.push({ kind: 'duplicate', where: 'Projekt', field: list, before: id }) }
+      }
+    })
+  }
+  raw.assemblies.forEach((a, ai) => {
+    if (!isRecord(a) || !Array.isArray(a.boards)) return
+    a.boards.forEach((b, bi) => {
+      if (!isRecord(b) || (b.id !== undefined && b.id !== null)) return
+      const after = (cleanAssemblies[ai] as { boards?: { id?: unknown }[] } | undefined)?.boards?.[bi]?.id
+      out.push({ kind: 'added', where: label(b, isRecord(a) ? label(a, 'Projekt') : 'Projekt'), field: 'id', before: undefined, after })
+    })
+  })
 }
 
 /**
@@ -111,14 +172,16 @@ const WORDS_DE: Record<string, string> = {
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
-  materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag'
+  materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
+  bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
-  customMaterials: 'custom material', customHardware: 'custom hardware'
+  customMaterials: 'custom material', customHardware: 'custom hardware',
+  bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
@@ -151,5 +214,8 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   const field = c.field ? fieldWords(c.field, lang) : (de ? 'Eintrag' : 'entry')
   if (c.kind === 'duplicate') return de ? `${c.where}: zwei Einträge in „${field}“ haben dieselbe Kennung ${valueWords(c.before)}` : `${c.where}: two entries in "${field}" share the id ${valueWords(c.before)}`
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
-  return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}`
+  if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
+  if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
+  const why = c.formula === undefined ? '' : de ? ` (Formel „${c.formula}“)` : ` (formula "${c.formula}")`
+  return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}${why}`
 }

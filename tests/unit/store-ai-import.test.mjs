@@ -87,3 +87,44 @@ test('extractBoardActions passes the skipped boards on, also when none is usable
   assert.equal(none.boards.length, 0)
   assert.equal(none.skipped.length, 1)
 })
+
+// E32: the material word that says most wins, a size outside the import's range drops the board with a
+// reason instead of being cut to fit, and one import is one undo step.
+test('the longest matching material word wins: plywood of birch is plywood, veneered oak is veneered', () => {
+  const material = (word) => parseSketchResponse(reply({ boards: [{ name: 'Teil', width: 600, height: 400, depth: 18, material: word }] })).boards[0].materialId
+  assert.equal(material('Multiplex Birke'), 'multiplex-birke')
+  assert.equal(material('birch plywood'), 'multiplex-birke')
+  assert.equal(material('Birke massiv'), 'birke')
+  assert.equal(material('OSB'), 'osb')
+  assert.equal(material('Glas'), 'floatglas')
+  assert.equal(material('Stahlblech'), 'stahl')
+  assert.equal(material('irgendwas'), 'spanplatte')
+})
+
+test('a size outside the import range is a reason to leave the board out, not cut to fit', () => {
+  const { boards, skipped } = parseSketchResponse(reply({ boards: [
+    { name: 'lang', width: 12000, height: 400, depth: 18 },
+    { name: 'dünn', width: 600, height: 400, depth: 2 },
+    { name: 'gut', width: 600, height: 400, depth: 18 }
+  ] }))
+  assert.deepEqual(boards.map((b) => b.name), ['gut'])
+  assert.equal(skipped.length, 2)
+  assert.match(skipped[0], /"lang": width 12000 mm is outside 10–10000 mm/)
+  assert.match(skipped[1], /"dünn": depth 2 mm is outside 3–10000 mm/)
+})
+
+test('one import, one undo step: the assembly and its boards together', async () => {
+  const mem = new Map([['abrichten-welcomed', '1']])
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) }
+  try {
+    const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
+    useProjectStore.getState().loadProject({ id: 'p', name: 'Regal', assemblies: [] })
+    const { boards } = parseSketchResponse(reply({ boards: [{ name: 'Boden', width: 600, height: 18, depth: 300 }, { name: 'Seite', width: 18, height: 700, depth: 300 }] }))
+    const id = useProjectStore.getState().addAssemblyWithBoards('Import', boards)
+    assert.ok(id)
+    assert.equal(useProjectStore.getState().project.assemblies[0].boards.length, 2)
+    assert.equal(useProjectStore.temporal.getState().pastStates.length, 1)
+    useProjectStore.temporal.getState().undo()
+    assert.deepEqual(useProjectStore.getState().project.assemblies, [])
+  } finally { delete globalThis.localStorage }
+})

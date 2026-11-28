@@ -1,16 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
+import { useProjectStore } from '../../store/useProjectStore'
+import { usePartLabels } from '../../hooks/usePartLabels'
+import { overlapDepth, projectCollisions } from '../../utils/collision'
+import { countingJoints } from '../../utils/activeParts'
+import { JOINT_COLORS } from './jointColors'
+import type { JointType } from '../../types/furniture'
+import { formatValue } from '../../utils/units'
 import { Icon } from '../layout/Icon'
 import { isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
 
 function LedPill({
-  label, active, warn, onClick
+  label, active, warn, count, title, testId, onClick
 }: {
   label: string
   active: boolean
+  /** Something to look at (a collision): the light is red, whether the overlay is on or not */
   warn?: boolean
+  /** How many, shown next to the label when there are any */
+  count?: number
+  title?: string
+  testId?: string
   onClick: () => void
 }) {
   return (
@@ -18,19 +30,23 @@ function LedPill({
       role="switch"
       aria-checked={active}
       onClick={onClick}
+      title={title}
+      data-testid={testId}
+      data-warn={warn ? 'true' : undefined}
       className={`h-5 flex items-center gap-1 px-1.5 rounded text-[10px] font-semibold uppercase tracking-wide cursor-pointer transition-colors ${
-        active
-          ? 'bg-success-dim text-success-text hover:bg-success/40'
-          : warn
-            ? 'text-danger hover:bg-danger-dim/60'
+        warn
+          ? active ? 'bg-danger-dim text-danger hover:bg-danger-dim/60' : 'text-danger hover:bg-danger-dim/60'
+          : active
+            ? 'bg-success-dim text-success-text hover:bg-success/40'
             : 'text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface'
       }`}
     >
       <span
         aria-hidden="true"
-        className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-success' : warn ? 'bg-danger' : 'border border-chrome-hint'}`}
+        className={`w-1.5 h-1.5 rounded-full ${warn ? 'bg-danger' : active ? 'bg-success' : 'border border-chrome-hint'}`}
       />
       {label}
+      {count ? <span className="font-mono tabular-nums" data-testid={testId && `${testId}-count`}>{count}</span> : null}
     </button>
   )
 }
@@ -62,7 +78,16 @@ export function ContextHUD() {
   const toggleCollisionOverlay = useUIStore((s) => s.toggleCollisionOverlay)
   const showJointMarkers       = useUIStore((s) => s.showJointMarkers)
   const toggleJointMarkers     = useUIStore((s) => s.toggleJointMarkers)
-  const collisionPairs         = useUIStore((s) => s.collisionPairs)
+  // found whether the overlay is on or not (utils/collision projectCollisions)
+  const collisions             = useProjectStore((s) => projectCollisions(s.project))
+  const displayUnit            = useProjectStore((s) => s.project.displayUnit)
+  const labels                 = usePartLabels()
+  const assemblies             = useProjectStore((s) => s.project.assemblies)
+  // the joint types the markers show, for their legend (one colour each, ./jointColors)
+  const jointTypes = useMemo(() => {
+    const used = new Set(countingJoints(assemblies).map((j) => j.type))
+    return (Object.keys(JOINT_COLORS) as JointType[]).filter((type) => used.has(type))
+  }, [assemblies])
   const selectedBoardIds       = useUIStore((s) => s.selectedBoardIds)
   const viewLayout             = useUIStore((s) => s.viewLayout)
   const hudCollapsed           = useUIStore((s) => s.hudCollapsed)
@@ -137,7 +162,16 @@ export function ContextHUD() {
         <LedPill
           label={lang === 'de' ? 'Kollision' : 'Collision'}
           active={showCollisionOverlay}
-          warn={!showCollisionOverlay && collisionPairs.length > 0}
+          warn={collisions.length > 0}
+          count={collisions.length}
+          testId="hud-collision"
+          title={collisions.length === 0 ? t('layout.hud.noCollision') : [
+            t('layout.hud.collisions', { count: collisions.length }),
+            ...collisions.map((c) => t('layout.hud.collisionPair', {
+              a: labels.get(c.boardIdA) ?? '?', b: labels.get(c.boardIdB) ?? '?',
+              depth: formatValue(overlapDepth(c.overlapAABB), displayUnit, lang)
+            }))
+          ].join('\n')}
           onClick={toggleCollisionOverlay}
         />
         <LedPill
@@ -155,6 +189,18 @@ export function ContextHUD() {
           <Icon name={expanded ? 'chevronDown' : 'chevronUp'} className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* What the joint markers' colours mean, while they are shown */}
+      {showJointMarkers && jointTypes.length > 0 && (
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5 px-2.5 py-1 border-t border-chrome-border max-w-[280px]" data-testid="joint-legend">
+          {jointTypes.map((type) => (
+            <span key={type} className="flex items-center gap-1 text-[10px] text-chrome-muted">
+              <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: JOINT_COLORS[type] }} />
+              {t(`joints.${type}`)}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Contextual shortcuts */}
       {expanded && (

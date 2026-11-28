@@ -24,8 +24,10 @@ export function designChanged(before: Project, after: Project): boolean {
   return false
 }
 
-/** What was refused: a change, an undo or a redo. */
-export type LockedKind = 'change' | 'undo' | 'redo'
+/** What was refused: a change, an undo or a redo of the design in the assembly workspace, or a change that
+ *  would put a part beyond the bounds a file may hold (`outOfRange`, store/useProjectStore `set`). This is
+ *  the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
+export type LockedKind = 'change' | 'undo' | 'redo' | 'outOfRange'
 
 let lockedNow: () => boolean = () => false
 let notice: (kind: LockedKind) => void = () => {}
