@@ -51,6 +51,7 @@ export function PanelHub() {
   const setShowHardware       = useUIStore((s) => s.setShowHardwarePanel)
   const setShowMaterials      = useUIStore((s) => s.setShowMaterialsPanel)
   const setShowCost           = useUIStore((s) => s.setShowCostPanel)
+  const setShowOrderList      = useUIStore((s) => s.setShowOrderListPanel)
   const setShowShopDrawings   = useUIStore((s) => s.setShowShopDrawingsPanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
@@ -216,6 +217,14 @@ export function PanelHub() {
           descDe: 'Material- und Beschlagskosten',
           descEn: 'Material and hardware costs',
           action: () => open(setShowCost)
+        },
+        {
+          icon: 'table',
+          labelDe: t('order.title', { lng: 'de' }),
+          labelEn: t('order.title', { lng: 'en' }),
+          descDe: 'Beschläge nach Artikelnummer mit Zubehör, Platten und Stäbe; Druck, CSV',
+          descEn: 'Hardware by article number with accessories, sheets and bars; print, CSV',
+          action: () => open(setShowOrderList)
         },
         {
           icon: 'drawings',
