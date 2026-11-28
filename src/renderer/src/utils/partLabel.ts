@@ -98,19 +98,29 @@ export function joinLabels(labels: string[]): string {
 
 /**
  * Every part gets a number: missing or doubled numbers (a later part with the
- * same number) become the next free one of the assembly (highest + 1), in list
- * order. Returns the same arrays and objects where nothing changes.
+ * same number) become the next free one of the assembly, in list order. The next
+ * free one comes after the highest number the assembly has ever given
+ * (Assembly.lastPartNo, kept up here), so a deleted part's number is not given
+ * again: a label already written on a cut part names one part only. Returns the
+ * same arrays and objects where nothing changes.
  */
 export function numberParts(assemblies: Assembly[]): Assembly[] {
   let changed = false
   const next = assemblies.map((a) => {
+    const given = isPartNo(a.lastPartNo) ? a.lastPartNo : 0
     const used = new Set<number>()
     let ok = true
     for (const b of a.boards) {
       if (!isPartNo(b.partNo) || used.has(b.partNo)) { ok = false; break }
       used.add(b.partNo)
     }
-    if (ok) return a
+    if (ok) {
+      // remember the highest number given (an older file, or numbers set from outside)
+      const high = Math.max(given, ...used)
+      if (high === given) return a
+      changed = true
+      return { ...a, lastPartNo: high }
+    }
     changed = true
     const taken = new Set<number>()
     const valid = a.boards.map((b) => {
@@ -118,8 +128,9 @@ export function numberParts(assemblies: Assembly[]): Assembly[] {
       if (keep) taken.add(b.partNo as number)
       return keep
     })
-    let max = Math.max(0, ...taken)
-    return { ...a, boards: a.boards.map((b, i) => (valid[i] ? b : { ...b, partNo: ++max })) }
+    let max = Math.max(given, ...taken)
+    const boards = a.boards.map((b, i) => (valid[i] ? b : { ...b, partNo: ++max }))
+    return { ...a, boards, lastPartNo: max }
   })
   return changed ? next : assemblies
 }
@@ -129,9 +140,11 @@ export function numberParts(assemblies: Assembly[]): Assembly[] {
 export function renumberParts(assemblies: Assembly[]): Assembly[] {
   let changed = false
   const next = assemblies.map((a) => {
-    if (a.boards.every((b, i) => b.partNo === i + 1)) return a
+    // the count starts again after the last part (Assembly.lastPartNo): the gaps are closed on request
+    const last = a.boards.length || undefined
+    if (a.boards.every((b, i) => b.partNo === i + 1) && (a.lastPartNo ?? undefined) === last) return a
     changed = true
-    return { ...a, boards: a.boards.map((b, i) => (b.partNo === i + 1 ? b : { ...b, partNo: i + 1 })) }
+    return { ...a, boards: a.boards.map((b, i) => (b.partNo === i + 1 ? b : { ...b, partNo: i + 1 })), lastPartNo: last }
   })
   return changed ? next : assemblies
 }

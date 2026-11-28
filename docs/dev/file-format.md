@@ -300,6 +300,7 @@ The project `id` matters for scripts: the startup question about a changed file 
 - **On load:** `numberParts` gives every board without a valid number (missing, not a whole number from 1 to 99,999, or a repeat of an earlier one in the same assembly) the next free number of its assembly: the highest valid number plus 1, in list order. A file without any numbers gets 1, 2, 3 … per assembly.
 - Numbers filled in for missing ones are not reported, and they do not make the project count as unsaved. A replaced number (a repeat, or 0) is reported.
 - **On every change:** the store numbers new parts the same way, in the same undo step. New and duplicated boards, and boards moved to another assembly, get a new number.
+- **Never twice:** the next number comes after the highest the assembly has given since it was last renumbered, kept in `Assembly.lastPartNo` (a whole number from 1 to 99,999; missing: the highest in use; anything else dropped and reported). So a deleted part's number is not given to the next new part. An older build ignores the field and gives highest + 1 again.
 - **On save:** the numbers in the store are written to the file.
 - So a file written by a script has no numbers until the app saves it. If the user opens it and changes nothing, it still counts as saved, and the file keeps no numbers.
 - "Teilenummern neu vergeben" (`services/partNumbers.ts`, cutting list and command palette) renumbers 1, 2, 3 … without gaps, after asking.
