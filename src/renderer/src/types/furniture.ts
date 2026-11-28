@@ -24,15 +24,31 @@ export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
  *  worktop      Arbeitsplatte and what carries it
  *  plinth       Sockel
  *  appliance    Einbaugerät (oven, fridge … as a placeholder part)
+ *  bought       Kaufteil: bought ready-made, not sawn from the list (a glass shelf, a steel frame)
+ * Appliances and bought parts are not sawn: they leave the cut list, the sheet layout and the
+ * sheet cost and are listed as items (utils/cuttingDims.ts isSawn).
  */
-export const BOARD_ROLES = ['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance'] as const
+export const BOARD_ROLES = ['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'] as const
 export type BoardRole = (typeof BOARD_ROLES)[number]
 
+/**
+ * Banded edges of the face (utils/boardFace: u and v, utils/faceDrawing edgeSegment). Where an edge is
+ * in the room depends on how the part lies; the outputs name it in words ("E1 hinten"):
+ *  e1  along u, at v = 0: on a lying part the back edge (wall side), on a side panel the back edge too
+ *  e2  along u, at v = V: on a lying part and a side panel the front edge
+ *  e3  along v, at u = 0: on a lying part the left edge, on a side panel the bottom edge
+ *  e4  along v, at u = U: on a lying part the right edge, on a side panel the top edge
+ * (An older comment called e1 the front edge; the drawings and the edge picker always put it at v = 0.)
+ */
 export interface EdgeBanding {
-  e1?: boolean  // front face edge (along width)
-  e2?: boolean  // back face edge (along width)
-  e3?: boolean  // left face edge (along depth)
-  e4?: boolean  // right face edge (along depth)
+  e1?: boolean
+  e2?: boolean
+  e3?: boolean
+  e4?: boolean
+  /** Band thickness in mm, the same on every banded edge of the part. The model holds the finished
+   *  size, so each banded edge is sawn this much smaller (utils/cuttingDims). Missing: not given;
+   *  the cut size is the model size and the cut list says so. */
+  thickness?: number
 }
 
 export interface Vec3 {
@@ -44,6 +60,10 @@ export interface Vec3 {
 export interface AttachedHardware {
   hardwareId: string
   quantity: number
+  /** The face edge it sits at, named as for edge banding (E1–E4, utils/faceDrawing edgeSegment).
+   *  For hinges the hinge side: the cups are drilled along this edge. Missing: not given (older
+   *  files); the boring list then puts the cups on the left of the drawing and says so. */
+  edge?: 'e1' | 'e2' | 'e3' | 'e4'
 }
 
 /** A cutout through the full thickness of a board, lying or standing: a rectangle (a
@@ -91,6 +111,9 @@ export interface Board {
   materialId: string
   color: string
   grainDirection?: GrainDirection
+  /** The dimension that is the sheet thickness (an apron 15 mm high cut from 18 mm sheet: 'depth').
+   *  Missing: the smallest dimension (utils/boardFace, decision 0028). */
+  thicknessAxis?: GrainDirection
   /** Part role (Bauteilart) for lists and costing; missing = not assigned */
   role?: BoardRole
   /**
@@ -121,6 +144,10 @@ export interface Assembly {
   visible: boolean
   /** Short word for the part labels ("Regal" → "Regal 2"); missing = the first word of the name */
   shortName?: string
+  /** The highest part number this assembly has given since it was last renumbered: a new part takes the
+   *  next one, so the number of a deleted part is not given again (utils/partLabel numberParts).
+   *  Missing: the highest number in use (older files). */
+  lastPartNo?: number
   boards: Board[]
   joints: Joint[]
 }

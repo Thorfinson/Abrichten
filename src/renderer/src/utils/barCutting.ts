@@ -1,5 +1,6 @@
-import type { Material } from '../types/furniture'
+import type { Board, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
+import { cuttingDims } from './cuttingDims'
 
 /**
  * Cut plan for bar stock (battens, rails, square timber): the parts of one material and
@@ -36,7 +37,9 @@ export interface BarPart {
 
 export interface Bar {
   pieces: BarPart[]
-  /** Left over after the last piece, from the trimmed end (mm) */
+  /** Left over after the last piece, from the trimmed end (mm): after the cut that frees the last
+   *  piece, so one kerf less than the gap; 0 when the last piece ends at the trimmed end or the gap
+   *  is no wider than a cut */
   restMm: number
 }
 
@@ -54,6 +57,11 @@ export interface BarGroup {
 
 export function isBarStock(p: Pick<BarPart, 'width' | 'thickness'>, material: Material | undefined): boolean {
   return material?.category === 'solid_wood' && p.width <= BAR_MAX_WIDTH_MM && p.thickness >= BAR_MIN_THICKNESS_MM
+}
+
+/** A board that is cut from bar stock (the bar plan of the cut list), not from a sheet. */
+export function isBarPart(board: Board, customMaterials?: Material[]): boolean {
+  return isBarStock(cuttingDims(board), getMaterialById(board.materialId, customMaterials))
 }
 
 const round1 = (v: number): number => Math.round(v * 10) / 10
@@ -82,7 +90,7 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
       thickness: list[0].thickness,
       count: list.length,
       totalMm: list.reduce((s, p) => s + p.length, 0),
-      bars: bars.map((b) => ({ pieces: b.pieces, restMm: round1(usable - b.used) })),
+      bars: bars.map((b) => ({ pieces: b.pieces, restMm: round1(Math.max(0, usable - b.used - settings.kerfMm)) })),
       tooLong
     }
   }).sort((a, b) => a.materialId.localeCompare(b.materialId) || b.width - a.width || b.thickness - a.thickness)

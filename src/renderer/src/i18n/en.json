@@ -49,6 +49,11 @@
     "grainHeight": "Vertical (Height)",
     "grainDepth": "Across (Depth)",
     "grainNone": "None",
+    "edgeThickness": "Band thickness",
+    "edgeThicknessTitle": "Thickness of the edge band in mm. The model holds the finished size: each banded edge is sawn this much smaller (cut list, sheet layout, DXF). Empty: cut size = model size.",
+    "thicknessAxis": "Sheet thickness",
+    "thicknessAuto": "smallest size ({{mm}} mm)",
+    "thicknessAxisTitle": "Which size is the sheet thickness. Without one the smallest – an apron 15 mm high cut from 18 mm sheet: choose “Depth”. Cut list, sheet layout, cost, DXF and boring follow.",
     "edgeBanding": "Edge Banding",
     "edgeE1": "Front Edge (Width)",
     "edgeE2": "Back Edge (Width)",
@@ -75,6 +80,7 @@
     "worktop": "Worktop",
     "plinth": "Plinth",
     "appliance": "Appliance",
+    "bought": "Bought part",
     "hint_visible": "Front, end panel, filler",
     "hint_carcass": "Bottoms, sides, middle sides, shelves",
     "hint_back": "Back of the carcass",
@@ -82,7 +88,8 @@
     "hint_drawer": "Drawer box (without its front)",
     "hint_worktop": "Worktop and what carries it",
     "hint_plinth": "Plinth panel and feet",
-    "hint_appliance": "Placeholder for a built-in appliance"
+    "hint_appliance": "Placeholder for a built-in appliance",
+    "hint_bought": "bought ready-made, not sawn (glass shelf, steel frame …)"
   },
   "montage": {
     "title": "Assembly",
@@ -266,12 +273,23 @@
     "grain": "Grain",
     "edgeBanding": "Edge Banding",
     "edgeBandingTotal": "Total edge banding",
+    "filterNote": "Filtered by {{filter}}: not every part is in this list.",
     "hiddenExcluded_one": "{{count}} hidden assembly not included",
     "hiddenExcluded_other": "{{count}} hidden assemblies not included",
     "fasteners": "Fasteners",
     "fastenerSize": "Size (mm)",
+    "fastenerHead": "Head",
+    "fastenerMaterial": "Material",
+    "fmat_steel": "steel",
+    "fmat_stainless": "stainless steel",
+    "fmat_brass": "brass",
     "qty": "Qty",
-    "edgeBandingM": "m edge banding"
+    "edgeBandingM": "m edge banding",
+    "bandMissing_one": "{{count}} banded part has no band thickness: cut size = model size. If the model holds the finished size, it is sawn too large by the band on each edge.",
+    "bandMissing_other": "{{count}} banded parts have no band thickness: cut size = model size. If the model holds the finished size, they are sawn too large by the band on each edge.",
+    "items": "Not sawn: appliances and bought parts",
+    "itemsHint": "Part role appliance or bought part: not in the cut list, the sheet layout or the sheet cost.",
+    "itemSize": "W × H × D ({{unit}})"
   },
   "measurements": {
     "delete": "Delete measurement",
@@ -334,8 +352,31 @@
     "sideInset": "Side inset (mm)",
     "minHeight": "Min height (mm)",
     "rows": "Rows for shelf pins",
-    "rowsNoPins": "Off because no shelf pins are planned in the project. Switch on if they are.",
-    "noneWithoutRows": "No holes. Rows for shelf pins are off because no shelf pins are planned in the project."
+    "rowsMode": {
+      "pins": "beside shelves on shelf pins",
+      "all": "in every side panel from min height",
+      "off": "off"
+    },
+    "rowsNoPins": "No shelf pins are planned in the project: rows go only beside shelves on shelf pins. Choose “in every side panel” to drill them anyway.",
+    "noneWithoutRows": "No holes. Rows go only into the panels beside shelves on shelf pins, and no shelf pins are planned in the project.",
+    "noneRowsOff": "No holes. The rows are off.",
+    "nonePinPanels": "No holes. No shelf on shelf pins stands against a panel (see the notes).",
+    "fieldEmpty": "A field of the rows is empty: no rows until it is filled in (an empty field does not count as 0).",
+    "notesTitle": "Hardware not drilled, or not fully",
+    "holeSpacing": "hole spacing {{mm}} mm",
+    "note": {
+      "unknownItem": "unknown hardware item – no holes",
+      "noDrillingData": "no drilling data for this kind of hardware – no holes",
+      "noDiameter": "no cup diameter given – no cup holes",
+      "noCupDepth": "cup depth not given – look it up in the maker's sheet",
+      "hingeSideMissing": "hinge side missing – cups put on the left; set it in the hinge calculator or the hardware catalogue",
+      "runnerNoFront": "the front edge cannot be told (a lying part, or turned oddly) – no holes",
+      "runnerLengthMissing": "runner length not given – only the front hole",
+      "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
+      "handleNotPlaced": "where the handle sits is not modelled – no holes",
+      "camLockNotPlaced": "belongs to a joint, and joints carry no drilling data – no holes",
+      "pinsWithoutPanel": "no two panels found at the ends of this shelf, or panels both ways – no rows"
+    }
   },
   "nesting": {
     "title": "Sheet layout",
@@ -349,6 +390,19 @@
     "sheets": "Sheets",
     "sheet": "Sheet",
     "noBoards": "No boards available for nesting.",
+    "fieldEmpty": "Sheet size or saw kerf missing: no layout until they are filled in.",
+    "sheetGrain": "Sheet grain along",
+    "sheetGrainWidth": "the sheet width (1st size)",
+    "sheetGrainHeight": "the sheet height (2nd size)",
+    "sheetGrainTitle": "Parts with a grain direction lay their grain along this direction of the sheet. A 1250 × 2500 sheet with the grain lengthwise: “the sheet height”.",
+    "unplacedSvg_one": "Not placed ({{count}} part, fits no sheet): {{parts}}",
+    "unplacedSvg_other": "Not placed ({{count}} parts, fit no sheet): {{parts}}",
+    "leftOut": {
+      "notSawn_one": "{{count}} part not sawn (appliance, bought part), not on sheets",
+      "notSawn_other": "{{count}} parts not sawn (appliances, bought parts), not on sheets",
+      "barStock_one": "{{count}} part from bar stock, in the cut list's bar plan",
+      "barStock_other": "{{count}} parts from bar stock, in the cut list's bar plan"
+    },
     "result": "Result",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -370,6 +424,9 @@
     "currency": "\u20ac",
     "editPrices": "Edit Prices",
     "noPrice": "No price set",
+    "itemsNote_one": "{{count}} part is an appliance or bought part: no sheet material, no price, not in the total ({{parts}}).",
+    "itemsNote_other": "{{count}} parts are appliances or bought parts: no sheet material, no price, not in the total ({{parts}}).",
+    "materialNoPriceNote": "A material has no price and is left out of the total. The total is therefore too low. Enter a price under “Edit Prices”.",
     "total": "Total"
   },
   "ai": {
@@ -520,7 +577,20 @@
     "cupCenter": "Cup Centre from Door Edge",
     "platePos": "Overlay",
     "cupDiameter": "Cup Bore Ø × Depth",
-    "mountingHoles": "Mounting Plate"
+    "mountingHoles": "Mounting Plate",
+    "side": "Hinge side",
+    "sideTitle": "The edge the door is hinged on, named as the shop drawing shows the door. The cups go along this edge; it is saved with the door.",
+    "doorWidth": "Door width",
+    "positionsFromLeft": "Hinge position (from the left edge)",
+    "sideShown": "Hinged {{side}} ({{edge}})",
+    "sideMissing": "Hinge side missing – cups drawn on the left; set it in the hinge calculator",
+    "ruleOfThumb": "Rule of thumb, no maker's source: {{count}} hinges for a {{height}} mm door ({{kg}} kg) – one per 600 mm, one more per 20 kg above 15 kg. The maker's load chart decides.",
+    "cupThrough": "The cup is {{depth}} mm deep and the door only {{door}} mm thick: it goes through.",
+    "overlayNominal": "Nominal, with the standard mounting plate; depends on plate height and side thickness – check the maker's table",
+    "plateRow": "32 mm system, 37 mm from the front edge",
+    "plateNotListed": "The mounting plate's holes in the side are not in the boring list; hole pattern per the data sheet",
+    "fieldEmpty": "A field is empty: recommendation and positions follow once it is filled in.",
+    "cupEdgeNote": "Cup centre from the door edge: {{mm}} mm (Ø35 cup: radius 17.5 mm + 3–6 mm boring distance = 20.5–23.5 mm). All dimensions in mm."
   },
   "calc": {
     "close": "Close",
@@ -545,6 +615,8 @@
     "editShortName": "Change short word",
     "doubled": "“{{word}}” is used by another assembly too – the part numbers would repeat. Click to change.",
     "taken": "Another assembly already uses the short word “{{word}}”.",
+    "doubledShort": "Part numbers doubled: {{words}}",
+    "doubledList": "Part numbers not unique: “{{words}}” is the short word of more than one assembly, and their parts carry the same numbers. Change the short word (right-click the assembly).",
     "renumber": "Renumber parts",
     "renumberHint": "Numbers the parts of every assembly again (1, 2, 3 …), without gaps. Meant for just before printing.",
     "renumberConfirm": "Renumber all parts? Parts already labelled will no longer match the lists.",
@@ -625,7 +697,7 @@
     "hingeDoorFrom": "Sizes taken from the selected part “{{board}}”.",
     "hingeSelectDoor": "Select exactly one part (the door) to attach the hinges.",
     "hingeApply": "Apply to selected door",
-    "hingesApplied": "{{count}} × {{hinge}} on “{{board}}” – the boring list shows the cups under “Auto from hardware”.",
+    "hingesApplied": "{{count}} × {{hinge}} on “{{board}}”, hinged {{side}} – the boring list shows the cups under “Auto from hardware”.",
     "slideLength": "Slide length",
     "drawerCreate": "Create drawer box",
     "drawerAssembly": "Drawer {{w}} × {{h}}",
@@ -648,6 +720,8 @@
     "thicknessTitle": "Smallest dimension of the part",
     "grainAlong": "along",
     "grainAcross": "across",
+    "grainThickness": "thickness?",
+    "grainThicknessTitle": "The grain direction is set along the thickness. For a sawn part that means nothing: check the direction in the properties card.",
     "grainTitle": "Grain direction relative to the length",
     "cutHint": "Length × width × thickness as cut · grain relative to the length",
     "guidePrice": "guide",
@@ -959,7 +1033,9 @@
       "splits": "would cut the part in two – not built",
       "splitsWith": "would cut the part in two together with cut-out {{n}} – not built",
       "beyond": "reaches past the edge of the part – cut back there",
-      "overlaps": "overlaps or touches cut-out {{n}} – not built"
-    }
+      "overlaps": "overlaps or touches cut-out {{n}} – not built",
+      "web": "less than 3 mm from the edge of the part – the web breaks off easily"
+    },
+    "warning": "⚠ cut-out {{n}}: {{text}}"
   }
 }

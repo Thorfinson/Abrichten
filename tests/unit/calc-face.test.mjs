@@ -51,7 +51,8 @@ test('edge banding E1 of a side panel runs along its 720 mm height', () => {
   assert.equal(edgeBandingLengthMm(board(564, 18, 300, { edgeBanding: { e1: true, e3: true } })), 864)
 })
 
-test('DXF outline of a side panel is its 720 × 300 face', () => {
+test('DXF outline of a side panel is its 720 × 300 face, standing as the shop drawing shows it', () => {
+  // laid as drawn: 300 across, 720 up (it used to lie on its raw face axes, 720 across)
   const dxf = exportDxf([board(18, 720, 300)]).split('\n')
   const xs = [], ys = []
   for (let i = 0; i < dxf.length - 1; i += 2) {
@@ -59,8 +60,8 @@ test('DXF outline of a side panel is its 720 × 300 face', () => {
       xs.push(Number(dxf[i + 3])); ys.push(Number(dxf[i + 5]))
     }
   }
-  assert.equal(Math.max(...xs) - Math.min(...xs), 720)
-  assert.equal(Math.max(...ys) - Math.min(...ys), 300)
+  assert.equal(Math.max(...xs) - Math.min(...xs), 300)
+  assert.equal(Math.max(...ys) - Math.min(...ys), 720)
 })
 
 test('32 mm system rows of a side panel stay on its 300 mm face', () => {
@@ -79,7 +80,8 @@ test('a spacing of 0 or a huge board cannot hang the row loop', () => {
 })
 
 test('hinge cups sit at the shared edge distance on the door face', () => {
-  assert.ok(HINGE_CUP_EDGE_MM >= 21.5 && HINGE_CUP_EDGE_MM <= 23.5)
+  // the Ø35 cup's radius 17.5 plus a boring distance of 3–6 mm: 20.5–23.5 (this test used to pin 21.5–23.5)
+  assert.ok(HINGE_CUP_EDGE_MM >= 17.5 + 3 && HINGE_CUP_EDGE_MM <= 17.5 + 6)
   const door = board(400, 700, 18, { hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] })
   const bores = inferBoringFromHardware(door)
   assert.deepEqual(bores.map((b) => b.x), [HINGE_CUP_EDGE_MM, HINGE_CUP_EDGE_MM])
@@ -87,12 +89,154 @@ test('hinge cups sit at the shared edge distance on the door face', () => {
 })
 
 test('runner holes: 37 mm from the front edge and on the 32 mm grid within the runner length', () => {
+  // The drawing shows an unrotated side panel with the wall side (z = 0) on the left and the
+  // front on the right, so the front hole sits 37 mm from the right side of the drawing.
+  // (This test used to expect x = 37, which is 37 mm from the back edge.)
   const side = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 2 }] })
   const holes = inferBoringFromHardware(side).map((b) => [b.x, b.y])
-  // 500 runner: 37 + 14·32 = 485; one row per runner from 37 above the bottom to 37 below the top
-  assert.deepEqual(holes, [[37, 37], [485, 37], [37, 683], [485, 683]])
+  // 500 runner: 37 + 14·32 = 485 from the front; one row per runner from 37 above the bottom to 37 below the top
+  assert.deepEqual(holes, [[523, 37], [75, 37], [523, 683], [75, 683]])
   const lots = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1e9 }] })
   assert.ok(inferBoringFromHardware(lots).length <= 20, 'runner count is capped')
+})
+
+test('runner holes follow the front when the panel is turned', async () => {
+  const { frontSideAsDrawn } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const runner = { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1 }] }
+  // turned by 180°: its own depth now runs to the wall, the room's front is still +z
+  const turned = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 180, z: 0 } })
+  assert.equal(frontSideAsDrawn(turned), 'right')
+  assert.deepEqual(inferBoringFromHardware(turned).map((b) => b.x), [523, 75])
+  // a side panel of a cabinet turned 90° (its depth runs left–right in the room): the front is
+  // the far end of its own depth (+x here, drawn on the right)
+  const sideways = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 90, z: 0 } })
+  assert.equal(frontSideAsDrawn(sideways), 'right')
+  assert.deepEqual(inferBoringFromHardware(sideways).map((b) => b.x), [523, 75])
+  const otherWay = board(18, 720, 560, { ...runner, rotation: { x: 0, y: -90, z: 0 } })
+  assert.equal(frontSideAsDrawn(otherWay), 'left')
+  assert.deepEqual(inferBoringFromHardware(otherWay).map((b) => b.x), [37, 485])
+  // a lying part has no front edge in the drawing's width: no runner holes guessed
+  assert.equal(frontSideAsDrawn(board(564, 18, 500)), null)
+  assert.deepEqual(inferBoringFromHardware(board(564, 18, 500, runner)), [])
+})
+
+test('project hardware gives bores like catalogue hardware; what cannot be placed is a note', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const custom = [
+    { id: 'my-hinge', name: 'Mein Band', nameEn: 'My hinge', category: 'hinges', drillingDiameter: 35, unitPrice: 2 },
+    { id: 'my-flat-hinge', name: 'Flachband', nameEn: 'Flat hinge', category: 'hinges', unitPrice: 2 },
+    { id: 'my-runner', name: 'Meine Schiene', nameEn: 'My runner', category: 'slides', unitPrice: 9 },
+    { id: 'my-thing', name: 'Ding', nameEn: 'Thing', category: 'other', unitPrice: 1 }
+  ]
+  const door = board(500, 700, 19, { hardware: [{ hardwareId: 'my-hinge', quantity: 2 }] })
+  const own = hardwareBoring(door, custom)
+  assert.deepEqual(own.bores.map((b) => [b.x, b.y, b.diameter, b.depth]), [[22, 100, 35, null], [22, 600, 35, null]])
+  assert.deepEqual(own.notes.map((n) => n.reason), ['noCupDepth', 'hingeSideMissing'])
+  // before, an item that is not in the catalogue was skipped without a word
+  const reasons = (hardware, b = board(18, 720, 560)) => hardwareBoring({ ...b, hardware }, custom).notes.map((n) => n.reason)
+  assert.deepEqual(reasons([{ hardwareId: 'my-flat-hinge', quantity: 2 }]), ['noDiameter'])
+  assert.deepEqual(reasons([{ hardwareId: 'gone', quantity: 1 }]), ['unknownItem'])
+  assert.deepEqual(reasons([{ hardwareId: 'my-thing', quantity: 1 }]), ['noDrillingData'])
+  assert.deepEqual(reasons([{ hardwareId: 'griff-bar-128', quantity: 1 }]), ['handleNotPlaced'])
+  assert.equal(hardwareBoring({ ...board(500, 700, 19), hardware: [{ hardwareId: 'griff-bar-128', quantity: 1 }] }).notes[0].spacingMm, 128)
+  assert.deepEqual(reasons([{ hardwareId: 'minifix-15', quantity: 4 }]), ['camLockNotPlaced'])
+  assert.deepEqual(reasons([{ hardwareId: 'shelf-pin-5mm', quantity: 4 }]), [], 'shelf pins go into the rows of the side panels')
+  // a runner without a length: the front hole only, and it says so
+  const ownRunner = hardwareBoring({ ...board(18, 720, 560), hardware: [{ hardwareId: 'my-runner', quantity: 1 }] }, custom)
+  assert.deepEqual(ownRunner.bores.map((b) => b.x), [523])
+  assert.deepEqual(ownRunner.notes.map((n) => n.reason), ['runnerLengthMissing', 'runnerHeightGuessed'])
+  // a runner on a lying part (a drawer bottom): no front edge to measure from, no guessed holes
+  assert.deepEqual(reasons([{ hardwareId: 'blum-tandem-500', quantity: 1 }], board(564, 16, 500)), ['runnerNoFront'])
+  // a quantity of 0 drills nothing and needs no note
+  assert.deepEqual(hardwareBoring({ ...door, hardware: [{ hardwareId: 'gone', quantity: 0 }] }, custom), { bores: [], notes: [] })
+})
+
+test('32 mm rows go only into the panels a shelf on pins rests in', async () => {
+  const { shelfPinPanels } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const at = (b, x, y, z) => ({ ...b, position: { x, y, z } })
+  const pins = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
+  const left = { ...at(board(18, 720, 300), 0, 0, 0), id: 'left' }
+  const right = { ...at(board(18, 720, 300), 582, 0, 0), id: 'right' }
+  // a second carcass next to it, whose shelf is screwed: before, it got rows as soon as any pin was planned
+  const otherLeft = { ...at(board(18, 720, 300), 700, 0, 0), id: 'other-left' }
+  const otherRight = { ...at(board(18, 720, 300), 1282, 0, 0), id: 'other-right' }
+  const shelf = { ...at(board(562, 18, 288, pins), 19, 340, 10), id: 'shelf' }   // 1 mm play each side
+  const screwed = { ...at(board(564, 18, 288), 718, 340, 10), id: 'screwed' }
+  const floating = { ...at(board(400, 18, 300, pins), 2000, 300, 0), id: 'floating' }
+  // the back behind the shelf and the door in front of it take no pins
+  const back = { ...at(board(564, 684, 8), 18, 18, 0), id: 'back' }
+  const door = { ...at(board(600, 720, 19, { hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] }), 0, 0, 300), id: 'door' }
+  const r = shelfPinPanels([left, right, otherLeft, otherRight, shelf, screwed, floating, back, door])
+  assert.deepEqual([...r.panels].sort(), ['left', 'right'])
+  assert.deepEqual(r.lonely, ['floating'])
+  // one panel at one end only: no pair, not guessed
+  assert.deepEqual(shelfPinPanels([left, shelf]).lonely, ['shelf'])
+  // panels at the ends both ways (a thick back and a fixed front without hinges): which pair holds the pins is not known
+  const thickBack = { ...at(board(564, 684, 18), 18, 18, -8), id: 'thick-back' }
+  const fixedFront = { ...at(board(564, 684, 18), 18, 18, 300), id: 'fixed-front' }
+  const both = shelfPinPanels([left, right, shelf, thickBack, fixedFront])
+  assert.deepEqual([both.panels.size, both.lonely], [0, ['shelf']])
+  // a panel that carries the pins itself gets its rows
+  assert.deepEqual([...shelfPinPanels([{ ...otherLeft, ...pins }]).panels], ['other-left'])
+  // a cabinet turned 90°: the panels' thickness runs front to back, the shelf rests between them along z
+  const turned = [
+    { ...at(board(300, 720, 18), 0, 0, 0), id: 'back-panel' },
+    { ...at(board(300, 720, 18), 0, 0, 582), id: 'front-panel' },
+    { ...at(board(288, 18, 562, pins), 5, 340, 19), id: 'turned-shelf' }
+  ]
+  assert.deepEqual([...shelfPinPanels(turned).panels].sort(), ['back-panel', 'front-panel'])
+})
+
+test('hinge cups follow the hinge side stored with the hinge, also when the door is turned', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const { edgeAtSide, edgeSides } = await import('../../src/renderer/src/utils/faceDrawing.ts')
+  const { withHinges, hingeEdgeOf } = await import('../../src/renderer/src/data/hardware.ts')
+  const door = board(500, 700, 19)
+  // the door is drawn from the front: its right side is E4 (the far end of the width)
+  assert.equal(edgeAtSide(door, 'right'), 'e4')
+  const hung = (side) => ({ ...door, hardware: withHinges(undefined, 'blum-clip-top-110', 2, edgeAtSide(door, side)) })
+  assert.deepEqual(hardwareBoring(hung('right')).bores.map((b) => [b.x, b.y]), [[478, 100], [478, 600]])
+  assert.deepEqual(hardwareBoring(hung('left')).bores.map((b) => [b.x, b.y]), [[22, 100], [22, 600]])
+  // a flap hinged at the top: the cups run along the width, 22 mm below the top edge
+  assert.deepEqual(hardwareBoring(hung('top')).bores.map((b) => [b.x, b.y]), [[75, 678], [425, 678]])
+  assert.deepEqual(hardwareBoring(hung('right')).notes, [], 'with a side there is nothing to say')
+  assert.equal(hingeEdgeOf(hung('right')), 'e4')
+  // without a side (older files) the cups stay on the left, and the list says the side is missing
+  const old = { ...door, hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] }
+  assert.deepEqual(hardwareBoring(old).bores.map((b) => b.x), [22, 22])
+  assert.deepEqual(hardwareBoring(old).notes.map((n) => n.reason), ['hingeSideMissing'])
+  // the side is an edge of the door itself: turned by 180°, the hinge edge is drawn on the other side
+  const turned = { ...hung('right'), rotation: { x: 0, y: 180, z: 0 } }
+  assert.equal(edgeSides(turned).e4, 'left')
+  assert.deepEqual(hardwareBoring(turned).bores.map((b) => b.x), [22, 22])
+})
+
+test('a hinge side in a file is one of E1–E4, or it is dropped and reported', async () => {
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  const raw = { name: 'Musterregal', assemblies: [{ id: 'a', name: 'Regal', boards: [board(500, 700, 19, {
+    id: 'door', hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }, { hardwareId: 'blum-clip-top-107', quantity: 2, edge: 'links' }]
+  })], joints: [] }] }
+  const p = validateProject(structuredClone(raw))
+  assert.deepEqual(p.assemblies[0].boards[0].hardware, [{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }, { hardwareId: 'blum-clip-top-107', quantity: 2 }])
+  const changes = describeLoadChanges(raw, p)
+  assert.deepEqual(changes.map((c) => [c.kind, c.field, c.before]), [['removed', 'hardware[1].edge', 'links']])
+})
+
+test('hardware data: makers as sold, no unused or unexplained hinge figures', async () => {
+  const { hardwareItems } = await import('../../src/renderer/src/data/hardware.ts')
+  const { readFile } = await import('node:fs/promises')
+  const maker = (id) => hardwareItems.find((h) => h.id === id).manufacturer
+  // Minifix and Rafix are Häfele products, not Blum and Hettich ones
+  assert.equal(maker('minifix-15'), 'Häfele')
+  assert.equal(maker('rafix-20'), 'Häfele')
+  const src = await readFile(new URL('../../src/renderer/src/data/hardware.ts', import.meta.url), 'utf8')
+  assert.match(src, /20\.5–23\.5 mm/, 'the cup-centre range follows from 17.5 + 3 to 6 mm')
+  const calc = await readFile(new URL('../../src/renderer/src/components/panels/HingeCalcPanel.tsx', import.meta.url), 'utf8')
+  // a figure that is read but never used looks like it mattered: the plate spacing and the side thickness are gone
+  assert.doesNotMatch(calc, /mountingHoleSpacing|cabinetThickness/)
+  // the cup size comes from the catalogue item the calculator attaches, not from a second copy
+  assert.doesNotMatch(calc, /cupDepth:\s*\d/)
 })
 
 test('one margin rule for hinge positions; huge quantities are capped', () => {
@@ -119,4 +263,27 @@ test('whether shelf pins are planned is decided in one place (hasShelfPins) — 
   const allowed = ['data/hardware.ts', 'components/panels/HardwarePanel.tsx']
   for (const f of await files(SRC)) if (!allowed.includes(relative(SRC, f)) && /['"`]shelfPins['"`]/.test(await readFile(f, 'utf8'))) offenders.push(relative(SRC, f))
   assert.deepEqual(offenders, [])
+})
+
+test('a part may name its thickness; without one the smallest dimension stays the thickness', async () => {
+  const { cuttingDims } = await import('../../src/renderer/src/utils/cuttingDims.ts')
+  const { worldAligned } = await import('../../src/renderer/src/utils/projection.ts')
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  // an apron 600 wide and 15 high, cut from 18 mm sheet (depth 18): before, it was listed 15 mm thick
+  const apron = board(600, 15, 18)
+  assert.equal(boardFace(apron).thickness, 15, 'unchanged without a named axis')
+  const named = { ...apron, thicknessAxis: 'depth' }
+  assert.deepEqual(boardFace(named), { thicknessAxis: 'depth', thickness: 18, uAxis: 'width', u: 600, vAxis: 'height', v: 15 })
+  assert.deepEqual([cuttingDims(named).length, cuttingDims(named).width, cuttingDims(named).thickness], [600, 15, 18])
+  const nest = nestBoards([named, board(564, 18, 300, { id: 'shelf' })], 2800, 2070, 3)
+  assert.deepEqual(nest.groups.map((g) => g.thickness), [18], 'nested with the 18 mm sheet')
+  // the named axis turns with the part
+  const turned = worldAligned({ ...named, rotation: { x: 90, y: 0, z: 0 } })
+  assert.equal(boardFace(turned).thickness, 18)
+  // a file: a valid axis is kept, anything else dropped and reported
+  const raw = { name: 'Musterregal', assemblies: [{ id: 'a', name: 'Regal', boards: [{ ...named, id: 'z1' }, { ...apron, id: 'z2', thicknessAxis: 'dicke' }], joints: [] }] }
+  const p = validateProject(structuredClone(raw))
+  assert.deepEqual(p.assemblies[0].boards.map((b) => b.thicknessAxis), ['depth', undefined])
+  assert.deepEqual(describeLoadChanges(raw, p).map((c) => [c.kind, c.field, c.before]), [['removed', 'thicknessAxis', 'dicke']])
 })

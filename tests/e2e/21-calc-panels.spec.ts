@@ -45,6 +45,9 @@ test.describe('Calculation panels', () => {
         // 600 × 720 outer, 18 mm panels: back reaches 8 mm into each groove
         expect({ w: back.width, h: back.height }).toEqual({ w: 600 - 36 + 16, h: 720 - 36 + 16 })
         expect(result.joints.filter((j: any) => j.type === 'dado').length).toBe(4)
+        // the groove is cut into the host (boardA): the side, bottom or top, never the 6 mm back
+        // (the back used to be the host, so the groove was drawn into it)
+        expect(result.joints.filter((j: any) => j.type === 'dado').every((j: any) => j.boardA !== back.id && j.boardB === back.id)).toBe(true)
         // without the joints the groove overlap is a collision
         expect(detectCollisions3D(result.boards).length).toBe(4)
       }
@@ -118,7 +121,7 @@ test.describe('Calculation panels', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const dialog = page.getByRole('dialog', { name: /32mm/ })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('checkbox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).check()
+    await dialog.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
     const spacing = dialog.locator('input[type="number"]').first()
     await spacing.fill('')
     await spacing.fill('0')

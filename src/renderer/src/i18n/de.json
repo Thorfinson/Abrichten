@@ -49,6 +49,11 @@
     "grainHeight": "Vertikal (H\u00f6he)",
     "grainDepth": "Quer (Tiefe)",
     "grainNone": "Keine",
+    "edgeThickness": "Kantenstärke",
+    "edgeThicknessTitle": "Dicke des Kantenbands in mm. Das Modell hält das Fertigmaß: jede belegte Kante wird um diese Stärke kleiner gesägt (Zuschnittliste, Plattenbelegung, DXF). Leer: Zuschnitt = Modellmaß.",
+    "thicknessAxis": "Plattendicke",
+    "thicknessAuto": "kleinstes Maß ({{mm}} mm)",
+    "thicknessAxisTitle": "Welches Maß die Plattendicke ist. Ohne Angabe das kleinste – eine 15 mm hohe Zarge aus 18-mm-Platte: „Tiefe“ wählen. Zuschnitt, Plattenbelegung, Kosten, DXF und Bohrbild folgen.",
     "edgeBanding": "Kantenband",
     "edgeE1": "Vorderkante (Breite)",
     "edgeE2": "Hinterkante (Breite)",
@@ -75,6 +80,7 @@
     "worktop": "Arbeitsplatte",
     "plinth": "Sockel",
     "appliance": "Einbaugerät",
+    "bought": "Kaufteil",
     "hint_visible": "Front, Wange, Blende",
     "hint_carcass": "Böden, Seiten, Mittelseiten, Einlegeböden",
     "hint_back": "Rückwand des Korpus",
@@ -82,7 +88,8 @@
     "hint_drawer": "Schubkasten-Kasten (ohne Front)",
     "hint_worktop": "Arbeitsplatte und Unterbau",
     "hint_plinth": "Sockelblende und Sockelfüße",
-    "hint_appliance": "Platzhalter für ein Einbaugerät"
+    "hint_appliance": "Platzhalter für ein Einbaugerät",
+    "hint_bought": "fertig gekauft, nicht gesägt (Glasboden, Stahlrahmen …)"
   },
   "montage": {
     "title": "Montage",
@@ -266,12 +273,23 @@
     "grain": "Faser",
     "edgeBanding": "Kantenband",
     "edgeBandingTotal": "Kantenband gesamt",
+    "filterNote": "Gefiltert nach {{filter}}: nicht alle Teile stehen in dieser Liste.",
     "hiddenExcluded_one": "{{count}} ausgeblendete Baugruppe nicht enthalten",
     "hiddenExcluded_other": "{{count}} ausgeblendete Baugruppen nicht enthalten",
     "fasteners": "Verbindungsmittel",
     "fastenerSize": "Größe (mm)",
+    "fastenerHead": "Kopf",
+    "fastenerMaterial": "Werkstoff",
+    "fmat_steel": "Stahl",
+    "fmat_stainless": "Edelstahl",
+    "fmat_brass": "Messing",
     "qty": "Anzahl",
-    "edgeBandingM": "m Kantenband"
+    "edgeBandingM": "m Kantenband",
+    "bandMissing_one": "{{count}} Teil mit Kantenband hat keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, wird es pro Kante um die Kantenstärke zu groß gesägt.",
+    "bandMissing_other": "{{count}} Teile mit Kantenband haben keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, werden sie pro Kante um die Kantenstärke zu groß gesägt.",
+    "items": "Nicht gesägt: Einbaugeräte und Kaufteile",
+    "itemsHint": "Bauteilart Einbaugerät oder Kaufteil: nicht in Zuschnitt, Plattenbelegung und Plattenkosten.",
+    "itemSize": "B × H × T ({{unit}})"
   },
   "measurements": {
     "delete": "Messung l\u00f6schen",
@@ -334,8 +352,31 @@
     "sideInset": "Seitenversatz (mm)",
     "minHeight": "Mindesh\u00f6he (mm)",
     "rows": "Lochreihen für Bodenträger",
-    "rowsNoPins": "Aus, weil im Projekt keine Bodenträger geplant sind. Einschalten, wenn doch.",
-    "noneWithoutRows": "Keine Bohrungen. Lochreihen für Bodenträger sind aus, weil im Projekt keine Bodenträger geplant sind."
+    "rowsMode": {
+      "pins": "neben Böden auf Bodenträgern",
+      "all": "in jeder Seitenwand ab Mindesthöhe",
+      "off": "aus"
+    },
+    "rowsNoPins": "Im Projekt sind keine Bodenträger geplant: Lochreihen kommen nur neben Böden auf Bodenträgern. „In jeder Seitenwand“ wählen, wenn sie trotzdem gebohrt werden sollen.",
+    "noneWithoutRows": "Keine Bohrungen. Lochreihen kommen nur in die Wände neben Böden auf Bodenträgern, und im Projekt sind keine Bodenträger geplant.",
+    "noneRowsOff": "Keine Bohrungen. Die Lochreihen sind aus.",
+    "nonePinPanels": "Keine Bohrungen. Kein Boden auf Bodenträgern steht an einer Wand (siehe Hinweise).",
+    "fieldEmpty": "Ein Feld der Lochreihen ist leer: keine Lochreihen, bis es ausgefüllt ist (ein leeres Feld zählt nicht als 0).",
+    "notesTitle": "Beschläge ohne oder mit unvollständigen Bohrungen",
+    "holeSpacing": "Lochabstand {{mm}} mm",
+    "note": {
+      "unknownItem": "unbekannter Beschlag – keine Bohrungen",
+      "noDrillingData": "keine Bohrdaten für diese Art Beschlag – keine Bohrungen",
+      "noDiameter": "kein Topfdurchmesser angegeben – keine Topfbohrungen",
+      "noCupDepth": "Topftiefe nicht angegeben – im Datenblatt des Herstellers nachsehen",
+      "hingeSideMissing": "Anschlagseite fehlt – Töpfe links gesetzt; im Scharnierrechner oder Beschläge-Katalog festlegen",
+      "runnerNoFront": "Vorderkante nicht bestimmbar (liegendes Teil oder ungewöhnlich gedreht) – keine Bohrungen",
+      "runnerLengthMissing": "Schienenlänge nicht angegeben – nur das vordere Loch",
+      "runnerHeightGuessed": "Höhe der Lochreihen geschätzt (gleichmäßig verteilt), weil die Schubkastenhöhen nicht gespeichert sind – vor dem Bohren prüfen",
+      "handleNotPlaced": "Lage des Griffs ist nicht modelliert – keine Bohrungen",
+      "camLockNotPlaced": "gehört zu einer Verbindung, und Verbindungen haben keine Bohrdaten – keine Bohrungen",
+      "pinsWithoutPanel": "keine zwei Wände an den Enden dieses Bodens gefunden, oder Wände in beiden Richtungen – keine Lochreihen"
+    }
   },
   "nesting": {
     "title": "Plattenbelegung",
@@ -349,6 +390,19 @@
     "sheets": "Platten",
     "sheet": "Platte",
     "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
+    "fieldEmpty": "Plattengröße oder Sägeblattbreite fehlt: keine Belegung, bis sie ausgefüllt sind.",
+    "sheetGrain": "Faser der Platte entlang",
+    "sheetGrainWidth": "der Plattenbreite (1. Maß)",
+    "sheetGrainHeight": "der Plattenhöhe (2. Maß)",
+    "sheetGrainTitle": "Teile mit Faserrichtung legen ihre Faser in diese Richtung der Platte. Eine Platte 1250 × 2500 mit der Faser längs: „der Plattenhöhe“.",
+    "unplacedSvg_one": "Nicht platziert ({{count}} Teil, passt auf keine Platte): {{parts}}",
+    "unplacedSvg_other": "Nicht platziert ({{count}} Teile, passen auf keine Platte): {{parts}}",
+    "leftOut": {
+      "notSawn_one": "{{count}} Teil nicht gesägt (Einbaugerät, Kaufteil), nicht auf Platten",
+      "notSawn_other": "{{count}} Teile nicht gesägt (Einbaugeräte, Kaufteile), nicht auf Platten",
+      "barStock_one": "{{count}} Teil aus Stangenware, im Stangenplan der Zuschnittliste",
+      "barStock_other": "{{count}} Teile aus Stangenware, im Stangenplan der Zuschnittliste"
+    },
     "result": "Ergebnis",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -370,6 +424,9 @@
     "currency": "\u20ac",
     "editPrices": "Preise bearbeiten",
     "noPrice": "Kein Preis",
+    "itemsNote_one": "{{count}} Teil ist ein Einbaugerät oder Kaufteil: kein Plattenmaterial, ohne Preis und nicht in der Summe ({{parts}}).",
+    "itemsNote_other": "{{count}} Teile sind Einbaugeräte oder Kaufteile: kein Plattenmaterial, ohne Preis und nicht in der Summe ({{parts}}).",
+    "materialNoPriceNote": "Ein Material hat keinen Preis und fehlt in der Summe. Die Summe ist darum zu niedrig. Preis unter „Preise bearbeiten“ eintragen.",
     "total": "Gesamt"
   },
   "ai": {
@@ -520,7 +577,20 @@
     "cupCenter": "Topfmitte von Türkante",
     "platePos": "Überschlag",
     "cupDiameter": "Topfbohrung Ø × Tiefe",
-    "mountingHoles": "Montageplatte"
+    "mountingHoles": "Montageplatte",
+    "side": "Anschlagseite",
+    "sideTitle": "Kante, an der die Tür angeschlagen ist, so benannt wie die Werkstattzeichnung die Tür zeigt. Die Töpfe kommen an diese Kante; gespeichert wird sie an der Tür.",
+    "doorWidth": "Türbreite",
+    "positionsFromLeft": "Scharnierposition (ab linker Kante)",
+    "sideShown": "Anschlag {{side}} ({{edge}})",
+    "sideMissing": "Anschlagseite fehlt – Töpfe links gezeichnet; im Scharnierrechner festlegen",
+    "ruleOfThumb": "Faustregel ohne Herstellerquelle: {{count}} Scharniere für {{height}} mm Tür ({{kg}} kg) – eines je 600 mm, eines mehr je 20 kg über 15 kg. Maßgebend ist die Tragtabelle des Herstellers.",
+    "cupThrough": "Der Topf ist {{depth}} mm tief, die Tür nur {{door}} mm dick: Er geht durch.",
+    "overlayNominal": "Richtwert mit Standard-Montageplatte; hängt von Plattenhöhe und Seitendicke ab – Herstellertabelle prüfen",
+    "plateRow": "32-mm-Raster, 37 mm von der Vorderkante",
+    "plateNotListed": "Die Bohrungen der Montageplatte in der Seite stehen nicht in der Bohrliste; Lochbild nach Datenblatt",
+    "fieldEmpty": "Ein Feld ist leer: Empfehlung und Positionen folgen, wenn es ausgefüllt ist.",
+    "cupEdgeNote": "Topfmitte von der Türkante: {{mm}} mm (Ø35-Topf: Radius 17,5 mm + 3–6 mm Bohrabstand = 20,5–23,5 mm). Alle Maße in mm."
   },
   "calc": {
     "close": "Schließen",
@@ -545,6 +615,8 @@
     "editShortName": "Kurzwort ändern",
     "doubled": "„{{word}}“ hat noch eine Baugruppe – die Teilenummern wären doppelt. Klicken zum Ändern.",
     "taken": "Das Kurzwort „{{word}}“ hat schon eine andere Baugruppe.",
+    "doubledShort": "Teilenummern doppelt: {{words}}",
+    "doubledList": "Teilenummern nicht eindeutig: „{{words}}“ ist das Kurzwort von mehr als einer Baugruppe, ihre Teile tragen dieselben Nummern. Kurzwort ändern (Rechtsklick auf die Baugruppe).",
     "renumber": "Teilenummern neu vergeben",
     "renumberHint": "Zählt die Teile jeder Baugruppe neu durch (1, 2, 3 …), ohne Lücken. Gedacht für kurz vor dem Drucken.",
     "renumberConfirm": "Alle Teilenummern neu vergeben? Teile, die schon beschriftet sind, passen danach nicht mehr zu den Listen.",
@@ -625,7 +697,7 @@
     "hingeDoorFrom": "Maße aus dem gewählten Bauteil „{{board}}“.",
     "hingeSelectDoor": "Genau ein Bauteil (die Tür) wählen, um die Scharniere anzubringen.",
     "hingeApply": "Auf gewählte Tür anwenden",
-    "hingesApplied": "{{count}} × {{hinge}} an „{{board}}“ – die Bohrliste zeigt die Töpfe unter „Auto aus Beschlägen“.",
+    "hingesApplied": "{{count}} × {{hinge}} an „{{board}}“, Anschlag {{side}} – die Bohrliste zeigt die Töpfe unter „Auto aus Beschlägen“.",
     "slideLength": "Schienenlänge",
     "drawerCreate": "Schubkasten erzeugen",
     "drawerAssembly": "Schubkasten {{w}} × {{h}}",
@@ -648,6 +720,8 @@
     "thicknessTitle": "Kleinstes Maß des Bauteils",
     "grainAlong": "längs",
     "grainAcross": "quer",
+    "grainThickness": "Dicke?",
+    "grainThicknessTitle": "Die Faserrichtung ist entlang der Dicke eingetragen. Für ein gesägtes Teil bedeutet das nichts: Richtung im Eigenschaften-Fenster prüfen.",
     "grainTitle": "Faserrichtung bezogen auf die Länge",
     "cutHint": "Länge × Breite × Dicke wie gesägt · Faser bezogen auf die Länge",
     "guidePrice": "Richtwert",
@@ -957,7 +1031,9 @@
       "splits": "würde das Teil durchtrennen – wird nicht gebaut",
       "splitsWith": "würde zusammen mit Ausschnitt {{n}} das Teil durchtrennen – wird nicht gebaut",
       "beyond": "reicht über den Rand des Teils – wird dort gekürzt",
-      "overlaps": "überschneidet oder berührt Ausschnitt {{n}} – wird nicht gebaut"
-    }
+      "overlaps": "überschneidet oder berührt Ausschnitt {{n}} – wird nicht gebaut",
+      "web": "weniger als 3 mm vom Rand des Teils – der Steg bricht leicht aus"
+    },
+    "warning": "⚠ Ausschnitt {{n}}: {{text}}"
   }
 }

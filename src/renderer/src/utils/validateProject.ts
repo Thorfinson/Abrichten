@@ -141,6 +141,7 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
       name: cleanName(a.name, 'Baugruppe'),
       visible: assemblyCounts(a),
       shortName: cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || undefined,
+      lastPartNo: isPartNo(a.lastPartNo) ? a.lastPartNo : undefined,
       boards,
       joints: []
     },
@@ -179,11 +180,12 @@ export function validateBoard(b: unknown, path: string): Board {
     materialId: str(b.materialId, 'spanplatte'),
     color: color(b.color, '#D2B48C'),
     grainDirection: GRAIN_DIRECTIONS.includes(b.grainDirection as GrainDirection) ? (b.grainDirection as GrainDirection) : undefined,
+    thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
-    edgeBanding: isRecord(b.edgeBanding) ? (b.edgeBanding as Board['edgeBanding']) : undefined,
+    edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
-    hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware) : undefined,
+    hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
     loads: Array.isArray(b.loads)
@@ -336,6 +338,21 @@ export const isLoadKg = (v: unknown): v is number => isFiniteNum(v) && v >= 0 &&
 const isVec3 = (v: unknown): v is Vec3 => isRecord(v) && ['x', 'y', 'z'].every((k) => isFiniteNum(v[k]))
 const isBoundedVec3 = (v: Vec3): boolean => isBounded(v.x) && isBounded(v.y) && isBounded(v.z)
 const isHardware = (h: unknown): h is AttachedHardware => isRecord(h) && typeof h.hardwareId === 'string' && isQuantity(h.quantity)
+const FACE_EDGES: readonly string[] = ['e1', 'e2', 'e3', 'e4']
+/** Largest accepted edge band thickness in mm */
+export const MAX_EDGE_BAND_MM = 10
+/** The band thickness is a number from above 0 to MAX_EDGE_BAND_MM mm, or it is dropped (and reported). */
+const cleanEdgeBanding = (eb: NonNullable<Board['edgeBanding']>): NonNullable<Board['edgeBanding']> => {
+  if (eb.thickness === undefined || (isFiniteNum(eb.thickness) && eb.thickness > 0 && eb.thickness <= MAX_EDGE_BAND_MM)) return eb
+  const { thickness: _bad, ...rest } = eb
+  return rest
+}
+/** The edge an item sits at (a hinge side) is one of E1–E4, or it is dropped (and the load report says so). */
+const cleanAttached = (h: AttachedHardware): AttachedHardware => {
+  if (h.edge === undefined || FACE_EDGES.includes(h.edge)) return h
+  const { edge: _bad, ...rest } = h
+  return rest
+}
 const str = (v: unknown, fallback: string): string => (typeof v === 'string' && v ? v : fallback)
 /** A single-line display name: control characters become one space; empty or non-string → fallback. */
 export const cleanName = (v: unknown, fallback: string): string =>

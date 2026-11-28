@@ -37,8 +37,6 @@ export function PanelHub() {
   const toggleCollisionOverlay = useUIStore((s) => s.toggleCollisionOverlay)
   const showAssemblyDims      = useUIStore((s) => s.showAssemblyDims)
   const toggleAssemblyDims    = useUIStore((s) => s.toggleAssemblyDims)
-  const showBoringOverlay     = useUIStore((s) => s.showBoringOverlay)
-  const toggleBoringOverlay   = useUIStore((s) => s.toggleBoringOverlay)
 
   const setShowKorpus         = useUIStore((s) => s.setShowKorpusPanel)
   const setShowDrawerCalc     = useUIStore((s) => s.setShowDrawerCalcPanel)
@@ -193,18 +191,9 @@ export function PanelHub() {
           icon: 'boring',
           labelDe: 'Bohrbild (32mm)',
           labelEn: 'Boring Pattern (32mm)',
-          descDe: 'Europäisches 32mm-Bohrraster',
-          descEn: 'European 32mm boring grid',
+          descDe: 'Bohrliste: Beschläge und 32-mm-Lochreihen je Teil',
+          descEn: 'Boring list: hardware and 32 mm rows per part',
           action: () => open(setShowBoring)
-        },
-        {
-          icon: 'boring',
-          labelDe: 'Bohrungen anzeigen',
-          labelEn: 'Show Borings',
-          descDe: '3D-Overlay für Bohrpositionen',
-          descEn: '3D overlay for bore positions',
-          switchOn: showBoringOverlay,
-          action: toggleBoringOverlay
         },
         {
           icon: 'hardware',

@@ -210,3 +210,31 @@ test('renaming an assembly keeps its part labels', () => {
   assert.equal(fach.name, 'Regalfach')
   assert.equal(fach.shortName, undefined)
 })
+
+test('a deleted part\'s number is not given again until renumbering', () => {
+  // Regalfach has 1, 2, 3; the highest is deleted and a new part comes
+  ui().removeBoard('fach', 'boden')
+  const id = ui().addBoard('fach', board('neu'))
+  // it used to get 3 again, while a label "Regalfach 3" may already be written on the deleted part
+  assert.equal(labels().get(id), 'Regalfach 4')
+  assert.equal(ui().project.assemblies.find((a) => a.id === 'fach').lastPartNo, 4)
+  // renumbering closes the gaps and starts the count again after the last part
+  ui().renumberParts()
+  assert.deepEqual(boardsOf('fach').map((b) => b.partNo), [1, 2, 3])
+  const again = ui().addBoard('fach', board('noch'))
+  assert.equal(labels().get(again), 'Regalfach 4')
+  // a file keeps a valid mark and drops a bad one
+  const p = validateProject({ id: 'p', name: 'P', assemblies: [asm('a', 'Regal', [board('x', { partNo: 2 })], { lastPartNo: 9 }), asm('b', 'Anbau', [board('y')], { lastPartNo: 'viel' })] })
+  assert.deepEqual(p.assemblies.map((a) => a.lastPartNo), [9, 1])
+})
+
+test('two assemblies with one short word: grouping shows the doubled label, and the lists can name the word', async () => {
+  const { doubledWords } = await import('../../src/renderer/src/utils/partLabel.ts')
+  // two different parts are both "Regal 1": the group of two used to show a single "Regal 1"
+  assert.equal(joinLabels(['Regal 1', 'Regal 1']), 'Regal 1 ×2')
+  assert.equal(joinLabels(['Regal 1', 'Regal 2', 'Regal 1', 'Regal 3']), 'Regal 1 ×2, 2, 3')
+  assert.equal(joinLabels(['Regal 1', 'Regal 2', 'Regal 3']), 'Regal 1–3', 'unchanged without doubles')
+  const two = [asm('a', 'Regal links', [board('x')]), asm('b', 'Regal rechts', [board('y')]), asm('c', 'Anbau', [board('z')])]
+  assert.deepEqual(doubledWords(two), ['Regal'])
+  assert.deepEqual(doubledWords([two[0], two[2]]), [])
+})

@@ -8,15 +8,18 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { boardFace } from '../../utils/boardFace'
 import { printHtml } from '../../utils/printHtml'
-import { cuttingDims } from '../../utils/cuttingDims'
-import { partLabels } from '../../utils/partLabel'
+import { cuttingDims, grainTextKey, isSawn } from '../../utils/cuttingDims'
+import { doubledWords, partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
-import { clampCutouts, numberedCutouts } from '../../utils/geometry'
+import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from '../../utils/geometry'
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
-import { EDGE_KEYS, cutoutOnSheet, edgeSegment, faceDrawing } from '../../utils/faceDrawing'
+import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
+import { formatNumber } from '../../utils/units'
+import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
+import { hardwareItems, hingeEdgeOf } from '../../data/hardware'
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -33,8 +36,9 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
-/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }): string {
+/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
+ *  `bores`: the bores of its hardware (services/boring-calc), drawn as circles */
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, bores: InferredBore[] = []): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -97,6 +101,10 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
       : `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#fff" stroke="#c2410c" stroke-width="0.8"/>`
     return `${shape}<text x="${x + cw / 2}" y="${y + ch / 2 + 2.5}" font-size="7" text-anchor="middle" fill="#c2410c">${n}</text>`
   }).join('')
+  // Hardware bores (hinge cups, runner holes): x from the left, y from the bottom of the part as drawn
+  const boreShapes = bores.map((b) =>
+    `<circle cx="${30 + b.x * scale}" cy="${top + (rawH - b.y) * scale}" r="${Math.max(1, (b.diameter * scale) / 2)}" fill="none" stroke="#059669" stroke-width="0.8"/>`
+  ).join('')
   // The sides named in the room (hinten, oben …), so drawing and part agree (utils/cutoutText)
   const sideNames = showSides && sides ? `<text x="${30 + w / 2}" y="${top - 14}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.top)}</text>
   <text x="${30 + w / 2}" y="${top + h + 10}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.bottom)}</text>
@@ -112,6 +120,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   <!-- Board rect -->
   <rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>
   ${cutShapes}
+  ${boreShapes}
   ${edgeLines}
   ${sideNames}
   <g transform="translate(30,${top})">${grainLine}</g>
@@ -142,6 +151,18 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
 </svg>`
 }
 
+/** "Anschlag links (E3)" for a part with hinges (its side named in the room), "Anschlagseite fehlt"
+ *  when a hinge has none, '' without hinges. */
+function hingeSideText(board: Board, project: Project, t: TFunction): string {
+  const hinges = (board.hardware ?? []).filter((h) => h.quantity > 0 &&
+    (hardwareItems.find((i) => i.id === h.hardwareId) ?? project.customHardware?.find((i) => i.id === h.hardwareId))?.category === 'hinges')
+  if (hinges.length === 0) return ''
+  const edge = hingeEdgeOf(board, project.customHardware)
+  if (!edge || hinges.some((h) => !h.edge)) return t('hinge.sideMissing')
+  const { sides } = faceDrawing(board)
+  return t('hinge.sideShown', { side: t(`cutout.edge.${sides[edgeSides(board)[edge]]}`), edge: edge.toUpperCase() })
+}
+
 /**
  * The printable shop drawings: one drawing per part, then the cutting list
  * (length × width × thickness, utils/cuttingDims). Every user string is escaped;
@@ -150,21 +171,30 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
 function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): string {
   const grainText = (b: Board): string => {
     const g = cuttingDims(b).grain
-    return g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : ''
+    return g ? t(grainTextKey(g)) : ''
   }
 
+  // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below
   const allBoards: { board: Board; assemblyName: string }[] = activeAssemblies(project).flatMap((a) =>
-    a.boards.map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
+    a.boards.filter(isSawn).map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
   )
+  const items = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)))
 
   const labels = partLabels(project.assemblies)
+  // two assemblies with the same short word: their labels are not unique, said on top
+  const doubled = doubledWords(activeAssemblies(project))
   const rows = allBoards.map(({ board, assemblyName }) => {
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t))
+    const bored = hardwareBoring(board, project.customHardware)
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
     const cuts = describeCutouts(board, t)
+    // cutouts a resize cut back or left out: said under the drawing, not dropped silently
+    const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
+    // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
+    const hinge = hingeSideText(board, project, t)
     const matName = escapeHtml(materialName(board, lang, project.customMaterials))
     const face = boardFace(board)
-    const eb = board.edgeBanding ?? {}
-    const edges = [eb.e1 && 'E1', eb.e2 && 'E2', eb.e3 && 'E3', eb.e4 && 'E4'].filter(Boolean).join(' ')
+    // each banded edge with its name in the room, as on the drawing's sides: "E1 hinten · E3 links"
+    const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
     const grain = grainText(board)
     return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
   ${svg}
@@ -173,17 +203,24 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
     ${edges ? `<div style="color:#2563eb">${lang === 'de' ? 'Kantenband' : 'Edge Banding'}: ${edges}</div>` : ''}
     ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
+    ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
+    ${warnings.map((w) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
   </div>
 </div>`
   }).join('')
 
-  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), t('dlg.length'), t('dlg.width'), t('dlg.thickness'), t('cutting.grain')]
-  const assemblyGroups = activeAssemblies(project).map((a) => {
-    const boards = a.boards.map((b) => {
+  // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
+  const unit = project.displayUnit
+  const dim = (mm: number): string => formatNumber(mm, unit, lang)
+  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column')]
+  const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(isSawn)).map((a) => {
+    const boards = a.boards.filter(isSawn).map((b) => {
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
-      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${d.length}</td><td class="n">${d.width}</td><td class="n">${d.thickness}</td><td>${escapeHtml(grainText(b))}</td></tr>`
+      const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+      const cutoutText = describeCutouts(b, t).map((c) => `${c.n} ${c.text}`).join('; ')
+      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td></tr>`
     }).join('')
     return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
   }).join('')
@@ -208,11 +245,13 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 <body>
 <h1>${escapeHtml(project.name)}</h1>
 <p style="color:#666;font-size:9px">${new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}</p>
+${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 <h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
 <div>${rows}</div>
 <div style="page-break-before:always"></div>
 <h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
 ${assemblyGroups}
+${items.length ? `<h3>${escapeHtml(t('cutting.items'))}</h3><p>${escapeHtml(items.map((b) => partTitle(labels.get(b.id), b.name)).join(', '))}</p>` : ''}
 </body>
 </html>`
 }
@@ -226,12 +265,17 @@ export function ShopDrawingsPanel() {
 
   if (!showShopDrawingsPanel) return null
 
-  const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.length, 0)
+  // the part drawings: sawn parts only (utils/cuttingDims isSawn)
+  const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
   const html = shopDrawingsHtml(project, lang, t)
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)
-    const content = exportDxf(boards, partLabels(project.assemblies))
+    // the DXF names edges in the room in the UI language ("E1 hinten")
+    const content = exportDxf(boards, partLabels(project.assemblies), {
+      edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
+      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
+    })
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
   }

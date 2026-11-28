@@ -18,6 +18,8 @@ export interface HardwareItem {
   length?: number
   /** Width in mm */
   width?: number
+  /** Centre distance of a handle's two screw holes (mm) */
+  holeSpacingMm?: number
   /** Load capacity in kg */
   loadCapacityKg?: number
   /** Extension type: full / partial */
@@ -148,6 +150,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Bar Handle 128mm CC',
     manufacturer: 'Generic',
     length: 160,
+    holeSpacingMm: 128,
     width: 12,
     drillingDiameter: 4,
     unitPrice: 2.80
@@ -159,6 +162,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Bar Handle 160mm CC',
     manufacturer: 'Generic',
     length: 192,
+    holeSpacingMm: 160,
     width: 12,
     drillingDiameter: 4,
     unitPrice: 3.20
@@ -179,7 +183,7 @@ export const hardwareItems: HardwareItem[] = [
     category: 'camLocks',
     name: 'Rafix 20 Exzenterverbinder',
     nameEn: 'Rafix 20 Cam Lock',
-    manufacturer: 'Hettich',
+    manufacturer: 'Häfele',
     drillingDiameter: 20,
     unitPrice: 1.20
   },
@@ -188,7 +192,7 @@ export const hardwareItems: HardwareItem[] = [
     category: 'camLocks',
     name: 'Minifix 15 Exzenterverbinder',
     nameEn: 'Minifix 15 Cam Lock',
-    manufacturer: 'Blum',
+    manufacturer: 'Häfele',
     drillingDiameter: 15,
     unitPrice: 0.95
   }
@@ -199,6 +203,10 @@ export const hardwareItems: HardwareItem[] = [
 export function hasShelfPins(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): boolean {
   return carriesHardware(board, 'shelfPins', customHardware)
 }
+
+/** True for hardware that is not drilled into its own part but into the 32 mm rows of the side
+ *  panels next to it (shelf pins on a shelf). */
+export const drilledInRows = (category: string): boolean => category === 'shelfPins'
 
 /**
  * The hardware item an id names: the project's own item first, then the catalogue, the same order as
@@ -279,8 +287,9 @@ export function getHardwareByCategory(cat: HardwareCategory): HardwareItem[] {
 
 // ── Hinge layout (shared by the hinge calculator and the boring list) ──────
 
-/** Cup centre from the door edge: Ø35 cup + 3–6 mm boring distance gives
- *  21.5–23.5 mm; 22 mm is the usual default (Blum, Hettich, Grass). */
+/** Cup centre from the door edge: the Ø35 cup's radius 17.5 mm plus the boring distance
+ *  (cup rim to door edge, 3–6 mm) gives 20.5–23.5 mm; 22 mm is the usual default
+ *  (Blum, Hettich, Grass), a boring distance of 4.5 mm. */
 export const HINGE_CUP_EDGE_MM = 22
 /** More hinges than this on one door is a data error, not a layout. */
 export const MAX_HINGES_PER_DOOR = 10
@@ -301,10 +310,18 @@ export function hingePositionsMm(doorHeightMm: number, count: number): number[] 
   return Array.from({ length: n }, (_, i) => Math.round(margin + i * step))
 }
 
-/** The board's hardware with every hinge replaced by `quantity` × `hardwareId`: one hinge
- *  type per door, so switching systems in the calculator never doubles the cups. */
-export function withHinges(list: AttachedHardware[] | undefined, hardwareId: string, quantity: number): AttachedHardware[] {
+/** The board's hardware with every hinge replaced by `quantity` × `hardwareId` on the hinge
+ *  side `edge` (AttachedHardware.edge): one hinge type per door, so switching systems in the
+ *  calculator never doubles the cups. */
+export function withHinges(list: AttachedHardware[] | undefined, hardwareId: string, quantity: number, edge?: AttachedHardware['edge']): AttachedHardware[] {
   const hinge = (id: string): boolean => hardwareItems.some((h) => h.id === id && h.category === 'hinges')
   const n = Number.isFinite(quantity) ? Math.max(1, Math.min(MAX_HINGES_PER_DOOR, Math.round(quantity))) : 1
-  return [...(list ?? []).filter((h) => !hinge(h.hardwareId)), { hardwareId, quantity: n }]
+  return [...(list ?? []).filter((h) => !hinge(h.hardwareId)), { hardwareId, quantity: n, ...(edge ? { edge } : {}) }]
+}
+
+/** The hinge side a door has (the edge of its first hinge that gives one), or undefined. */
+export function hingeEdgeOf(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): AttachedHardware['edge'] {
+  const isHinge = (id: string): boolean =>
+    (hardwareItems.find((i) => i.id === id) ?? customHardware?.find((i) => i.id === id))?.category === 'hinges'
+  return (board.hardware ?? []).find((h) => h.edge && isHinge(h.hardwareId))?.edge
 }

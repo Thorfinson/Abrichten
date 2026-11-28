@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { edgeBandingLengthMm } from '../../utils/boardFace'
-import { cuttingDims, type GrainRelation } from '../../utils/cuttingDims'
+import { cuttingDims, grainTextKey, isSawn, type GrainRelation } from '../../utils/cuttingDims'
 import { printHtml } from '../../utils/printHtml'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
@@ -16,22 +16,22 @@ import { formatNumber } from '../../utils/units'
 import { planBars, DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
 import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './BarCutPlan'
 import { groupByRole, roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type Board, type BoardRole } from '../../types/furniture'
-import { joinLabels, partLabels, partOrder } from '../../utils/partLabel'
+import { BOARD_ROLES, type Board, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { fastenerSummary } from '../../utils/usage'
+import { doubledWords, joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { describeCutouts } from '../../utils/cutoutText'
+import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from '../../utils/geometry'
+import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 
-function edgeBandingLabel(board: Board): string {
-  const eb = board.edgeBanding
-  if (!eb) return ''
-  const parts: string[] = []
-  if (eb.e1) parts.push('E1')
-  if (eb.e2) parts.push('E2')
-  if (eb.e3) parts.push('E3')
-  if (eb.e4) parts.push('E4')
-  return parts.join('+')
+/** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
+ *  bandedEdges), and the band thickness the cut size allows for */
+function edgeBandingLabel(board: Board, t: (key: string) => string): string {
+  const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+  const mm = board.edgeBanding?.thickness
+  return edges && mm ? `${edges} · ${mm} mm` : edges
 }
 
 type SortCol = 'nr' | 'assemblyName' | 'name' | 'material' | 'length' | 'width' | 'thickness'
@@ -58,6 +58,8 @@ interface Row {
   /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
   cutLabel: string
   ebMm: number
+  /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
+  bandMissing: boolean
   qty?: number
 }
 
@@ -113,7 +115,11 @@ export function CuttingList() {
     setTimeout(() => setExportToast(null), 3000)
   }
 
-  const grainLabel = (g: GrainRelation | null): string => (g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : '')
+  const grainLabel = (g: GrainRelation | null): string => (g ? t(grainTextKey(g)) : '')
+  const warningText = (w: { n: number; problem: CutoutProblem; other?: number }): string =>
+    t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
+  const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
+  const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows = useMemo<Row[]>(() => {
@@ -122,6 +128,7 @@ export function CuttingList() {
     const order = partOrder(project.assemblies)
     for (const assembly of activeAssemblies(project)) {
       for (const board of assembly.boards) {
+        if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
         const mat = getMaterialById(board.materialId, project.customMaterials)
         const dims = cuttingDims(board)
         result.push({
@@ -136,14 +143,25 @@ export function CuttingList() {
           width: dims.width,
           thickness: dims.thickness,
           grain: dims.grain,
-          ebLabel: edgeBandingLabel(board),
-          cutLabel: describeCutouts(board, t).map((c) => c.text).join('; '),
-          ebMm: edgeBandingLengthMm(board)
+          ebLabel: edgeBandingLabel(board, t),
+          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
+          cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
+          ebMm: edgeBandingLengthMm(board),
+          bandMissing: dims.bandMissing
         })
       }
     }
     return result
   }, [project.assemblies, project.customMaterials, lang, t])
+
+  // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
+  const itemRows = useMemo(() => {
+    const labels = partLabels(project.assemblies)
+    return activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => ({
+      label: labels.get(b.id) ?? '', name: b.name, assemblyName: assemblyPath(project.assemblies, a.id), role: b.role, // part-name-ok: the label has its own column
+      width: b.width, height: b.height, depth: b.depth
+    })))
+  }, [project.assemblies])
 
   // The role column and controls appear once a part has a role; until then the list is as before
   // (and a filter or grouping left over from then does nothing)
@@ -207,6 +225,8 @@ export function CuttingList() {
   const shown = useMemo(() => roleGroups.flatMap((g) => g.items), [roleGroups])
 
   const totalEdgeBandingMm = sorted.reduce((sum, r) => sum + r.ebMm, 0)
+  // banded parts whose band has no thickness: sawn to the model size (said, not assumed)
+  const bandMissing = sorted.filter((r) => r.bandMissing).reduce((s, r) => s + (r.qty ?? 1), 0)
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -230,16 +250,11 @@ export function CuttingList() {
     return result
   }, [rawRows])
 
-  // Fastener summary over the joints of visible assemblies (joints may span assemblies)
-  const fastenerRows = useMemo(() => {
-    const map = new Map<string, { type: string; size: string; qty: number }>()
-    for (const { joint: j } of activeJoints(project)) for (const f of j.fasteners) {
-      const key = `${f.type}|${f.diameter}|${f.length}`
-      const prev = map.get(key)
-      map.set(key, { type: f.type, size: `${f.diameter} × ${f.length}`, qty: (prev?.qty ?? 0) + f.quantity })
-    }
-    return [...map.values()].sort((p, q) => p.type.localeCompare(q.type) || p.size.localeCompare(q.size))
-  }, [project.assemblies])
+  // Fastener summary over the joints of visible assemblies (joints may span assemblies), as bought:
+  // per type, size, head and material (utils/usage.ts fastenerSummary)
+  const fastenerRows = useMemo(() => fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({
+    ...f, size: `${f.diameter} × ${f.length}`
+  })), [project.assemblies])
 
   // Battens, rails, square timber (solid wood bar stock) packed onto stock bars
   const barGroups = useMemo(() => planBars(filtered, barSettings, project.customMaterials), [filtered, barSettings, project.customMaterials])
@@ -248,6 +263,9 @@ export function CuttingList() {
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList) return null
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
+  // two counting assemblies with the same short word give the same labels: said here and in print and CSV
+  const doubled = doubledWords(activeAssemblies(project))
+  const doubledText = t('partLabel.doubledList', { words: doubled.join(', ') })
   const totalPieces = sorted.reduce((s, r) => s + (r.qty ?? 1), 0)
 
   // Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit
@@ -263,6 +281,8 @@ export function CuttingList() {
   const dimHeaders = [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   const pieceCount = (rows: Row[]): number => rows.reduce((s, r) => s + (r.qty ?? 1), 0)
+  /** An item as modelled, width × height × depth in the display unit */
+  const itemSize = (r: { width: number; height: number; depth: number }): string => `${dim(r.width)} × ${dim(r.height)} × ${dim(r.depth)}`
   /** Columns of the table and the print: the role column only once roles are used */
   const columnCount = 9 + (cutsUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
 
@@ -291,18 +311,47 @@ export function CuttingList() {
       ].map(csvCell).join(sep))
     }
     if (totalEdgeBandingMm > 0) {
+      // the total stands under the edge banding column (it used to land in the grain column)
+      const total = headers.map(() => '')
+      total[0] = t('cutting.edgeBandingTotal')
+      total[headers.indexOf(t('cutting.edgeBanding'))] = `${(totalEdgeBandingMm / 1000).toFixed(2)} m`
       csvRows.push('')
-      csvRows.push([t('cutting.edgeBandingTotal'), '', '', '', '', '', '',
-        `${(totalEdgeBandingMm / 1000).toFixed(2)} m`].map(csvCell).join(sep))
+      csvRows.push(total.map(csvCell).join(sep))
     }
     if (fastenerRows.length > 0) {
       csvRows.push('')
-      csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.qty')].map(csvCell).join(sep))
-      for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, f.qty].map(csvCell).join(sep))
+      csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
+      for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material), f.qty].map(csvCell).join(sep))
+    }
+    if (bandMissing > 0) {
+      csvRows.push('')
+      csvRows.push(csvCell(t('cutting.bandMissing', { count: bandMissing })))
+    }
+    if (scopeNotes.length > 0) {
+      csvRows.push('')
+      for (const n of scopeNotes) csvRows.push(csvCell(n))
+    }
+    if (itemRows.length > 0) {
+      csvRows.push('')
+      csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
+      for (const r of itemRows) csvRows.push([r.label, r.assemblyName, r.name, itemSize(r), roleLabel(r.role)].map(csvCell).join(sep))
     }
     csvRows.push(...barPlanCsvRows(barGroups, barSettings, lengthFormat, t, sep))
     return csvRows.join('\n')
   }
+
+  // what the list leaves out: unticked assemblies and an active filter, said in print and CSV as on screen
+  const filterParts = [
+    ...(filterText.trim() ? [`„${filterText.trim()}“`] : []),
+    ...(filterMaterial ? [uniqueMaterials.find((m) => m.id === filterMaterial)?.label ?? filterMaterial] : []),
+    ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : [])
+  ]
+  const scopeNotes = [
+    ...(doubled.length ? [doubledText] : []),
+    ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
+    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
+  ]
+  const edgeTotalText = totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${(totalEdgeBandingMm / 1000).toFixed(2)} m` : ''
 
   const handlePrint = () => {
     const colHeaders = [
@@ -328,8 +377,13 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4p
 td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
+${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
 <table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('')}</tbody></table>
+${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
+${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
+${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSize(r), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((f) => `<tr>${[t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${f.qty}</td></tr>`).join('')}</tbody></table>` : ''}
 ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
 </body></html>`
     printHtml(html)
@@ -342,15 +396,20 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
     void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
 
+  // the DXF names edges in the room in the UI language ("E1 hinten")
+  const dxfWords = {
+    edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
+    cutoutWarning: warningText
+  }
   const handleExportDxf = () => {
     const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
-    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies))
+    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords)
     const filename = `${project.name}.dxf`
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
 
-  const empty = sorted.length === 0
+  const empty = sorted.length === 0 && itemRows.length === 0
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
 
   return (
@@ -371,6 +430,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
         {hiddenCount > 0 && (
           <span className="rounded bg-accent-dim/60 px-2 py-0.5 text-xs font-medium text-accent-text">
             {t('cutting.hiddenExcluded', { count: hiddenCount })}
+          </span>
+        )}
+        {doubled.length > 0 && (
+          <span className="rounded bg-danger-dim/60 px-2 py-0.5 text-xs font-medium text-danger-text" data-testid="cut-doubled" title={doubledText}>
+            ⚠ {t('partLabel.doubledShort', { words: doubled.join(', ') })}
           </span>
         )}
       </>}
@@ -483,7 +547,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     <td className={`${num} text-chrome-secondary`}>{dim(r.thickness)}</td>
                     <td className={`${TD_CLASS} text-center`}>
                       {r.grain
-                        ? <span className="font-medium text-accent">{grainLabel(r.grain)}</span>
+                        ? <span className={`font-medium ${r.grain === 'thickness' ? 'text-danger-text' : 'text-accent'}`} title={r.grain === 'thickness' ? t('dlg.grainThicknessTitle') : undefined}>{grainLabel(r.grain)}</span>
                         : <span className="text-chrome-hint">—</span>}
                     </td>
                     <td className={`${TD_CLASS} text-center font-mono`}>
@@ -508,6 +572,38 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
             ))}
           </table>
         )}
+        {bandMissing > 0 && (
+          <p className="mt-2 text-[11px] text-accent-text" data-testid="cut-band-missing">{t('cutting.bandMissing', { count: bandMissing })}</p>
+        )}
+        {itemRows.length > 0 && (
+          <section className="mt-5" data-testid="cut-items">
+            <h3 className={`${SECTION_LABEL_CLASS} mb-0.5`}>{t('cutting.items')}</h3>
+            <p className="mb-1.5 text-[11px] text-chrome-hint">{t('cutting.itemsHint')}</p>
+            <table className="border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th className={TH_CLASS}>{t('partLabel.nr')}</th>
+                  <th className={TH_CLASS}>{t('cutting.assembly')}</th>
+                  <th className={TH_CLASS}>{t('board.name')}</th>
+                  <th className={TH_CLASS}>{t('cutting.itemSize', { unit })}</th>
+                  <th className={TH_CLASS}>{t('role.label')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itemRows.map((r, i) => (
+                  <tr key={i}>
+                    <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
+                    <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
+                    {/* part-name-ok: the label has the first column */}
+                    <td className={TD_CLASS}>{r.name}</td>
+                    <td className={`${TD_CLASS} font-mono`}>{itemSize(r)}</td>
+                    <td className={`${TD_CLASS} text-chrome-secondary`}>{roleLabel(r.role)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
         {fastenerRows.length > 0 && (
           <section className="mt-5">
             <h3 className={`${SECTION_LABEL_CLASS} mb-1.5`}>{t('cutting.fasteners')}</h3>
@@ -516,14 +612,18 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                 <tr>
                   <th className={TH_CLASS}>{t('joints.fastener')}</th>
                   <th className={TH_CLASS}>{t('cutting.fastenerSize')}</th>
+                  <th className={TH_CLASS}>{t('cutting.fastenerHead')}</th>
+                  <th className={TH_CLASS}>{t('cutting.fastenerMaterial')}</th>
                   <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>
                 </tr>
               </thead>
               <tbody>
                 {fastenerRows.map((f) => (
-                  <tr key={`${f.type}-${f.size}`}>
+                  <tr key={`${f.type}-${f.size}-${f.headType ?? ''}-${f.material ?? ''}`} data-testid="fastener-row">
                     <td className={TD_CLASS}>{t(`joints.f_${f.type}`)}</td>
                     <td className={`${TD_CLASS} font-mono`}>{f.size}</td>
+                    <td className={TD_CLASS}>{headText(f.headType) || <span className="text-chrome-hint">—</span>}</td>
+                    <td className={TD_CLASS}>{materialText(f.material) || <span className="text-chrome-hint">—</span>}</td>
                     <td className={`${num} font-bold`}>{f.qty}</td>
                   </tr>
                 ))}
