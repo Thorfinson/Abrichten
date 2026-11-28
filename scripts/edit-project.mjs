@@ -39,7 +39,8 @@ const { setDesignLockSource, setDesignLockedNotice } = await import(src('rendere
 const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
 const { describeDifferences, describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
-const { isParamName, evalFormula } = await import(src('renderer/src/utils/formulaEval.ts'))
+const { isParamName } = await import(src('renderer/src/utils/formulaEval.ts'))
+const { FORMULA_FIELDS } = await import(src('renderer/src/utils/boardFormulas.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
 const { keyCombo } = await import(src('renderer/src/utils/shortcutKeys.ts'))
 const { projectFileContent } = await import(src('shared/projectFile.ts'))
@@ -213,21 +214,19 @@ function checkIds(raw, lang) {
   return lines
 }
 
-/** Sizes that their formula gives otherwise (E19): said, not changed. Same rounding as the store, to tenths. */
-function formulaMismatches(project) {
-  const params = project.parameters ?? {}
-  const out = []
-  for (const a of project.assemblies) for (const b of a.boards) {
-    for (const [dim, key] of [['width', 'widthFormula'], ['height', 'heightFormula'], ['depth', 'depthFormula']]) {
-      const f = b[key]
-      if (!f) continue
-      const v = evalFormula(f, params)
-      if (v === null) continue
-      const mm = Math.round(v * 10) / 10
-      if (mm !== b[dim]) out.push({ assemblyId: a.id, boardId: b.id, field: dim, formula: f, value: b[dim], evaluated: mm })
-    }
-  }
-  return out
+/**
+ * Sizes the file holds otherwise than their formula gives (E19). Loading sets each to what its formula
+ * gives (utils/validateProject with utils/boardFormulas evaluateFormulas, decision 0015), so they are read
+ * off the loaded project, never evaluated here again. The loader neither drops nor reorders parts, so the
+ * file's parts and the loaded ones pair up by place (ids were checked before: none missing, none twice).
+ */
+function formulaMismatches(raw, loaded) {
+  return loaded.assemblies.flatMap((a, i) => a.boards.flatMap((b, j) => {
+    const before = raw.assemblies[i]?.boards?.[j]
+    return FORMULA_FIELDS.flatMap(([dim, key]) => (typeof b[key] === 'string' && before?.[dim] !== b[dim]
+      ? [{ assemblyId: a.id, boardId: b.id, field: dim, formula: b[key], value: before?.[dim], evaluated: b[dim] }]
+      : []))
+  }))
 }
 
 const packageVersion = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version
@@ -267,21 +266,23 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
     const ids = checkIds(raw, lang)
     if (ids.length) throw new Refusal('ids', lang === 'de' ? 'Die Datei hat Teile ohne oder mit doppelter Kennung; ein Skript könnte das falsche treffen.' : 'The file has parts without an id or with the same id twice; a script could hit the wrong one.', ids)
 
-    // load as the window does; a file the loader would change is not edited (its repairs would be written silently)
+    // load as the window does; a file the loader would change is not edited (its repairs would be written
+    // silently). Among them a size that disagrees with its formula: the loader gives it the formula's size
+    // (decision 0015), which a script would write unasked, so it is said and the file is refused
     let repairs
     try {
       repairs = store().loadProject(raw).filter(isRepair)
     } catch (err) {
       throw new Refusal('invalid-file', t('actions.invalidProjectFile', { reason: err.message }))
     }
+    const loaded = store().project
+    result.formulaMismatch = formulaMismatches(raw, loaded)
     if (repairs.length) {
       throw new Refusal('needs-repair', lang === 'de' ? 'Laden würde die Datei ändern. Öffne und speichere sie zuerst in der App.' : 'Loading would change the file. Open and save it in the app first.', repairs.map((c) => formatLoadChange(c, lang)))
     }
-    const loaded = store().project
     const labels = partLabels(loaded.assemblies)
     result.partNumbersAssigned = loaded.assemblies.flatMap((a, i) => a.boards.flatMap((b, j) =>
       raw.assemblies[i]?.boards?.[j]?.partNo == null && b.partNo != null ? [{ assemblyId: a.id, boardId: b.id, partNo: b.partNo, label: labels.get(b.id) }] : []))
-    result.formulaMismatch = formulaMismatches(loaded)
 
     // the actions, one after the other, each through the store, each one a change
     result.actions = []
