@@ -55,7 +55,10 @@ const full = () => ({
   ],
   // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
   keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1,
-    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }]
+    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],
+  // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
+  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],
+    parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef' }
 })
 
 /** Every key in the checked project, by the kind of object it sits in. */

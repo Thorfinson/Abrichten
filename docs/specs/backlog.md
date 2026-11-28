@@ -252,8 +252,8 @@ Source: the fork's analysis of the views.
 - **Model or proposal.** A sheet says whether it shows the model or an undecided proposal.
 
 The fork produces such sheets outside the app, with a generator that mixes model data with parts and labels written into its code, which went stale.
-Today: orthographic views (`components/CameraController.tsx:76-80`), dimension lines on parts (`components/overlays/DimensionOverlay.tsx`) and shop drawings per part. There is no section cut (no clipping plane anywhere in `src/`).
-Size: L.
+Today: **a first version is built** ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): the "Plan set" panel draws the parts that count from the front, the right and above, and sections across a chosen plane, with dimension chains (overall, per bay, per part), as SVG in the app and in the workshop binder. Edges in the material's dark tone, hidden edges dashed, labels thin, red only for the draft mark. Every printed set is a revision in the project (`Project.planSets`) with its date, the model's fingerprint and what changed since the last set; the panel shows the changes before printing (`utils/planSet.ts`, `utils/planSetLog.ts`). Still open: a headless command, how each dimension's value is known, the decisions used, parts that rest on an uncertain value, model or proposal, the file's own checksum.
+Size: L (a first version built).
 Source: `esany/Abrichten#9`; the fork's working notes.
 
 **Outputs carry their limits and never look released.**

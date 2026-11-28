@@ -114,6 +114,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `laborRate` | number | per h | Hourly rate | no | Dropped unless finite |
 | `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
 | `room` | Room | – | The room as reference geometry: shown and checked against the parts, never counted (spec 07). Missing: no room, as before. An older build keeps it as an unknown field and names it. | no | Not an object: dropped (reported). See [Room](#room) |
+| `planSets` | PlanSetLog | – | The printed plan sets and the parts as the last one saw them ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)). Written when a plan set is printed, also in the assembly workspace. Missing: no set printed yet. An older build keeps it as an unknown field. | no | Not an object: dropped (reported). See [Plan set log](#plan-set-log) |
 | `keyDimensions` | array of KeyDimension | – | Key dimensions between faces of parts, with their limits ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). Missing: none, as before. An older build keeps it as an unknown field and names it. | no | Not an array: dropped (reported). See [Key dimension](#key-dimension) |
 
 ## Assembly
@@ -412,6 +413,16 @@ A dimension between a face of one part and a face of another that the plan must 
 | `checkStepId` | string | – | The assembly step at which it is checked, by id | no | As `compensatedBy`; a step that is not there is kept and named so |
 | `mark` | boolean | – | Not final: marked on the workpiece; the model's value is provisional, never ok | no | Not a boolean: dropped (reported) |
 
+## Plan set log
+
+What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): each set a revision, and the parts and joints as the last one saw them, so the next set can say what changed since. The app writes it when a set is printed (store `recordPlanSet`, also `scripts/edit-project.mjs`); nothing reads it but the plan set and the binder.
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints", label, what? }`, `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
+| `parts` | object part id → `{ l, s, p, r, m, o }` | Each part that counted at the last set: its label and name, size `w×h×d`, place `x,y,z`, turn `x,y,z`, material id, and a hash of its cutouts, machining, edges, hardware, grain and role | filled | Not an object: `{}`; an entry without all six strings dropped (reported) |
+| `jointsHash` | string | A hash of the joints and key dimensions that counted at the last set | filled | `""` |
+
 ## IDs and references
 
 These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
@@ -526,6 +537,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `BoardCutout.purpose`, `roomElementId` | No purpose named; not checked against the room |
 | `Project.room` | No room: nothing drawn, nothing checked, the room light not shown |
 | `Project.keyDimensions` | No key dimensions |
+| `Project.planSets` | No plan set printed yet: the next is revision 1 |
 | `KeyDimension.minus`, `plus` | Limits not given: the value is shown, not judged |
 | `RoomElement.facing`, `tolerance`, `keepFree` | Not said (a floor faces up); exact; nothing to keep free |
 | `RoomValue.at`, `life` | The min corner; valid |

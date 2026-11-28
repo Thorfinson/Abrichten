@@ -494,6 +494,58 @@
   "binder": {
     "draft": "Entwurf – nicht freigegeben"
   },
+  "planSet": {
+    "title": "Plansatz",
+    "desc": "Ansichten von vorn, von der Seite und von oben, Schnitte, Maßketten; Druck mit Revisionszeile",
+    "preview": "Vorschau des Plansatzes",
+    "print": "Plansatz drucken",
+    "empty": "Keine Teile, die zählen.",
+    "view": {
+      "front": "Ansicht von vorn",
+      "side": "Ansicht von rechts",
+      "top": "Ansicht von oben"
+    },
+    "from": {
+      "front": "von vorn",
+      "side": "von rechts",
+      "top": "von oben"
+    },
+    "section": "Schnitt bei {{axis}} = {{at}} mm, {{view}} gesehen",
+    "sectionFrom": "Schnitt, gesehen",
+    "sectionAt": "bei {{axis}} (mm)",
+    "sectionRange": "{{from}} bis {{to}}, leer: Mitte",
+    "addSection": "+ Schnitt",
+    "badSection": "Die Lage des Schnitts ist kein Maß in mm.",
+    "removeSection": "{{title}} entfernen",
+    "scale": "M 1:{{n}} (bei 100 % Druck)",
+    "chain": {
+      "overall": "Gesamt",
+      "bays": "Fächer",
+      "parts": "Teile"
+    },
+    "rev": "Rev. {{n}}",
+    "fingerprint": "Modell {{hash}}",
+    "firstSet": "erster Plansatz",
+    "since": "seit Rev. {{n}}: {{changes}}",
+    "unchanged": "seit Rev. {{n}} unverändert",
+    "notPrinted": "noch nicht gedruckt",
+    "noSetYet": "Noch kein Plansatz gedruckt: der nächste ist Rev. 1.",
+    "noChanges": "Seit dem letzten gedruckten Plansatz unverändert.",
+    "changesSince": "Seit Rev. {{n}} geändert:",
+    "change": {
+      "added": "{{part}} neu",
+      "removed": "{{part}} entfernt",
+      "changed": "{{part}} geändert ({{what}})",
+      "joints": "Verbindungen oder Schlüsselmaße geändert"
+    },
+    "what": {
+      "size": "Maße",
+      "position": "Lage",
+      "rotation": "Drehung",
+      "material": "Werkstoff",
+      "details": "Ausschnitte, Bearbeitung, Kanten oder Beschläge"
+    }
+  },
   "keyDims": {
     "title": "Schlüsselmaße",
     "desc": "Maße zwischen zwei Teilen mit Grenzen, Quelle, Ausgleich und Prüfschritt",
