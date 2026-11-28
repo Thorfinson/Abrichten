@@ -12,9 +12,10 @@ import { cuttingDims, grainTextKey, isSawn } from '../../utils/cuttingDims'
 import { doubledWords, partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
-import type { Board, Material, Project } from '../../types/furniture'
+import type { Board, BoardCutout, Material, Project } from '../../types/furniture'
 import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from '../../utils/geometry'
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
+import { cutoutPurposeText } from '../../utils/roomText'
 import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 import { formatNumber } from '../../utils/units'
@@ -168,6 +169,8 @@ function hingeSideText(board: Board, project: Project, t: TFunction): string {
  * the page needs no scripts or external resources (printHtml, preview iframe).
  */
 function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): string {
+  // what a cutout is for, with the room element it frees (spec 07)
+  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   const grainText = (b: Board): string => {
     const g = cuttingDims(b).grain
     return g ? t(grainTextKey(g)) : ''
@@ -185,7 +188,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
   const rows = allBoards.map(({ board, assemblyName }) => {
     const bored = hardwareBoring(board, project.customHardware)
     const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
-    const cuts = describeCutouts(board, t)
+    const cuts = describeCutouts(board, t, purposeOf)
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
     // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
@@ -218,7 +221,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
       const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
-      const cutoutText = describeCutouts(b, t).map((c) => `${c.n} ${c.text}`).join('; ')
+      const cutoutText = describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`).join('; ')
       return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td></tr>`
     }).join('')
     return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
@@ -273,7 +276,8 @@ export function ShopDrawingsPanel() {
     // the DXF names edges in the room in the UI language ("E1 hinten")
     const content = exportDxf(boards, partLabels(project.assemblies), {
       edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
+      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }),
+      cutoutPurpose: (c) => cutoutPurposeText(c, project.room, t)
     })
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
