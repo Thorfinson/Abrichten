@@ -186,3 +186,24 @@ test('Board.loads is validated at the trust boundary', () => {
   // a missing id is made up
   assert.ok(typeof validateBoard(raw([{ x: 0, z: 0, kg: 5, w: 50, d: 50 }]), 'b').loads[0].id === 'string')
 })
+
+test('shelf pins: their number sets the points, what one carries is compared, end play without a range is named', () => {
+  const pins = (q) => ({ hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: q }] })
+  // two pins carry a shelf on one point per end: it tips about that line
+  assert.equal(run(cabinet(pins(2))).results.get('shelf').status, 'unsupported')
+  // six pins: three per end
+  const six = run(cabinet(pins(6))).results.get('shelf')
+  assert.equal(six.reactions.length, 6)
+  near(six.reactions.reduce((s, x) => s + x.F, 0), six.totalLoadN, 1e-9)
+  // a 5 mm pin holds 20 kg (catalogue): 20 kg on the shelf is fine, 200 kg is not, whatever the board says
+  const light = run(cabinet(pins(4)), 20).results.get('shelf')
+  assert.ok(light.pinLoad.kg < light.pinLoad.capacityKg, JSON.stringify(light.pinLoad))
+  assert.equal(light.pinLoad.capacityKg, 20)
+  const heavy = run(cabinet({ ...pins(4), materialId: 'multiplex-birke' }), 200).results.get('shelf')
+  assert.ok(heavy.pinLoad.kg > 20, JSON.stringify(heavy.pinLoad))
+  assert.equal(heavy.status, 'critical')
+  // 1 mm of end play with pins entered but no range: the air says the pins need their play entered
+  const short = [board('left', 18, 720, 300, [0, 0, 0]), board('right', 18, 720, 300, [584, 0, 0]), board('shelf', 564, 19, 300, [19, 400, 0], pins(4))]
+  const air = run(short).results.get('shelf').air
+  assert.deepEqual(air.map((a) => [a.kind, a.mm, a.pins]), [['end', 1, true], ['end', 1, true]])
+})
