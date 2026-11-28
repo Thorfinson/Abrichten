@@ -11,12 +11,14 @@ type T = (key: string, options?: Record<string, unknown>) => string
  * label and name by id, for the other part of a joint.
  */
 export function drillingKindText(d: Drilling, t: T): string {
-  const extra = [
-    ...(d.countersink ? [t('drilling.countersink', { mm: d.countersink })] : []),
-    ...(d.slotLength ? [t('drilling.slot', { mm: d.slotLength })] : [])
-  ]
-  return [t(`drilling.kind.${d.kind}`), ...extra].join(', ')
+  return [t(`drilling.kind.${d.kind}`), ...drillingExtras(d, t)].join(', ')
 }
+
+/** What a drilling has besides its diameter and depth: a countersink, a slot's length. */
+const drillingExtras = (d: Drilling, t: T): string[] => [
+  ...(d.countersink ? [t('drilling.countersink', { mm: d.countersink })] : []),
+  ...(d.slotLength ? [t('drilling.slot', { mm: d.slotLength })] : [])
+]
 
 export function drillingIntoText(board: Board, d: Drilling, t: T): string {
   if ('edge' in d.into) return t('drilling.into.edge', { edge: `${d.into.edge.toUpperCase()} ${t(`cutout.edge.${edgeRoomNames(board)[d.into.edge]}`)}` })
@@ -43,7 +45,8 @@ export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label
   return `${joint} · ${fastener}${t(`drilling.note.${n.reason}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', ') })}`
 }
 
-/** One line for a drilling, for the shop drawing and the DXF: "3 Durchgangsloch Ø 4 × durch (18) · X 50 Y 9 · Fläche links · …". */
+/** One line for a drilling, for the shop drawing and the DXF: "3 Durchgangsloch Ø 4 × durch (18), Senkung Ø 8 · X 50 Y 9 · Fläche links · …". */
 export function drillingLine(board: Board, d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string): string {
-  return `${d.n} ${drillingKindText(d, t)} Ø ${d.diameter} × ${drillingDepthText(d, t)} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label)}`
+  const size = [`${t(`drilling.kind.${d.kind}`)} Ø ${d.diameter} × ${drillingDepthText(d, t)}`, ...drillingExtras(d, t)].join(', ')
+  return `${d.n} ${size} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label)}`
 }
