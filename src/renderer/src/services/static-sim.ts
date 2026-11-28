@@ -4,7 +4,7 @@ import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems } from '../data
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
-import { GRAVITY, DEFLECTION_WARNING_RATIO, rateMember, minBeamThickness, minPanelThickness, type StaticStatus } from './static-calc'
+import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
@@ -392,6 +392,8 @@ export interface BoardStatic {
   /** Largest deflection against span/200 (1 = critical) and where it is */
   sagMax: number
   sagAt: { x: number; y: number; z: number }
+  /** Its deflection limit as a span divisor for a warning: 300, for stone and what carries stone 720 (critical 200 / 480) */
+  deflectionLimit: number
   /** Free span (between supports, or a cantilever's length) where the deflection is worst; 0 if none */
   spanMm: number
   cantilever: boolean
@@ -1010,7 +1012,7 @@ function centreTop(box: StaticBox): { x: number; y: number; z: number } {
   return { x: (box.x0 + box.x1) / 2, y: box.y1, z: (box.z0 + box.z1) / 2 }
 }
 
-function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: OwnLoads): BoardStatic {
+function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: OwnLoads, members: Member[]): BoardStatic {
   const box = m.box
   const axes: StaticField['axes'] = m.lying ? ['x', 'z'] : m.face.thicknessAxis === 'depth' ? ['x', 'y'] : ['z', 'y']
   return {
@@ -1024,6 +1026,7 @@ function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: Ow
     totalLoadN,
     payloadKg: own.payloadKg,
     ownKg: own.selfN / GRAVITY,
+    deflectionLimit: deflectionLimits(m, members).warning,
     placedKg: own.placedKg,
     field: restingField(box, axes),
     uMax: 0,
@@ -1081,6 +1084,20 @@ function pushingOnly(reactions: FeOutcome['reactions'], totalN: number): FeOutco
   })
 }
 
+/** The limits for a warning divisor (BoardStatic.deflectionLimit) */
+const limitsOf = (warning: number): DeflectionLimits => (warning === STONE_DEFLECTION_LIMITS.warning ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS)
+
+/**
+ * The deflection limits of a board: stone's (STONE_DEFLECTION_LIMITS) for a stone part, a board a stone layer bends
+ * with, and a board a stone part rests on or hangs on; else span/300 and span/200.
+ */
+function deflectionLimits(m: Member, members: Member[]): DeflectionLimits {
+  const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
+  const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
+  const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
+  return carriesStone ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS
+}
+
 /** BoardStatic and the loads handed down from a finite-element solution. */
 function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]): Outcome {
   const gammaM = base.gammaM
@@ -1116,7 +1133,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     result: {
       ...base,
       model: m.lying ? 'plate' : 'plane',
-      status: rateMember(fe.uMax, fe.ratio, gammaM),
+      status: rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base.deflectionLimit)),
       field: f,
       uMax: fe.uMax,
       governing: fe.uBuckling > fe.uStress ? 'buckling' : 'stress',
@@ -1191,17 +1208,17 @@ function remember(key: string, outcome: Outcome): void {
 function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
   // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
-  if (m.supports.length === 0) return { result: baseResult(m, 'unsupported', totalN, own), transfers: [] }
+  if (m.supports.length === 0) return { result: baseResult(m, 'unsupported', totalN, own, members), transfers: [] }
   const missing = m.material ? missingValues(m.material) : []
   if (!m.material || missing.length) {
     // the model cannot rate it (its material, or a value of it, is not given): not checked, never a stand-in
     // value; what it carries goes on to its supports by contact area, so nothing above it is lost
     const transfers = rigidTransfers(m, totalN, members)
     const notChecked: BoardStatic['notChecked'] = m.material ? { reason: 'materialValues', missing } : { reason: 'material', materialId: m.raw.materialId }
-    return { result: { ...baseResult(m, 'notChecked', totalN, own), notChecked, reactions: asReactions(transfers) }, transfers }
+    return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked, reactions: asReactions(transfers) }, transfers }
   }
   if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
-  const base = baseResult(m, 'ok', totalN, own)
+  const base = baseResult(m, 'ok', totalN, own, members)
   const loads = [
     { rect: footprint(m.box), F: own.selfN + own.payloadN },
     ...own.placed,
@@ -1224,6 +1241,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       return r ? [r] : []
     }) : []
     const fe = solveLying({
+      limits: limitsOf(base.deflectionLimit),
       box: m.box,
       material: m.longTerm!,
       grain: m.grain,
@@ -1253,6 +1271,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
     : []
   const input = {
+    limits: limitsOf(base.deflectionLimit),
     box: m.box,
     along,
     material: m.longTerm!,
@@ -1280,7 +1299,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
   if (r.status === 'unsupported' || !k.material) return r
   const lf = layerField(r.field, { material: k.longTerm!, grain: k.grain, t: k.face.thickness }, host)
   if (!lf) return r
-  const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * DEFLECTION_WARNING_RATIO) : 0
+  const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * r.deflectionLimit) : 0
   if (lf.uMax <= r.uMax && host.ratio <= ownRatio) return r
   let sagMax = 0
   for (let n = 0; n < lf.field.sag.length; n++) sagMax = Math.max(sagMax, lf.field.sag[n])
@@ -1289,7 +1308,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
   return {
     ...r,
     model: 'plate',
-    status: rateMember(lf.uMax, host.ratio, r.gammaM),
+    status: rateMember(lf.uMax, host.ratio, r.gammaM, limitsOf(r.deflectionLimit)),
     field: lf.field,
     uMax: lf.uMax,
     maxAt: at(lf.uNode),

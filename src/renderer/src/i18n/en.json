@@ -813,7 +813,7 @@
     "selectHint": "Click a row to select the part.",
     "close": "Close"
 ,
-    "deflectionHint": "Deflection against the free span: span/200 = 100 %",
+    "deflectionHint": "Deflection against the free span: span/200 = 100 % (stone and what carries stone: span/480)",
     "resultType": "Result",
     "resultStress": "Stress",
     "resultDeflection": "Deflection",
