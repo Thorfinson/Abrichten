@@ -111,7 +111,7 @@ test('a shelf laid in loose on purpose: no support at its ends, and what carries
   assert.deepEqual(kinds(sim.results.get('shelf')), [['left', 'loose'], ['right', 'loose']])
   for (const c of sim.contacts) {
     assert.deepEqual([c.kind, c.class, c.why.code, c.why.board], ['loose', 'movable', 'loose', 'shelf'])
-    assert.deepEqual(c.remedies.map((x) => x.remedy), ['pins', 'dado', 'cleat'].filter((r) => c.remedies.some((x) => x.remedy === r)))
+    assert.deepEqual(c.remedies.map((x) => x.remedy), ['pins', 'cleat', 'dado'].filter((r) => c.remedies.some((x) => x.remedy === r)))
     assert.equal(c.remedies.some((x) => ['screw', 'bracket', 'dowel'].includes(x.remedy)), false)
   }
   // on shelf pins it is carried, and nothing is reported
@@ -156,7 +156,9 @@ test('the remedies: what the dimensions allow first, among them what the boards 
   const used = run(shelfBoards, [joint('shelf', 'back', 'butt', [fastener('angle_bracket')])]).results.get('shelf')
   const left = used.unproven.find((u) => u.by === 'left')
   // a board below is no connection and never recognised as fitting: it is only advised where a connection does not mend the load path
-  assert.deepEqual(left.remedies.map((x) => x.remedy), ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat'])
+  // a lying board between standing ones: first what carries it and leaves it removable, then what fastens it;
+  // among what fits, what the boards already use comes first (the bracket on the shelf's other joint)
+  assert.deepEqual(left.remedies.map((x) => x.remedy), ['bracket', 'pins', 'cleat', 'dado', 'screw', 'dowel'])
   assert.deepEqual(left.remedies.map((x) => x.fits), [true, true, true, true, true, true])
   assert.equal(left.remedies[0].inUse, true)
   // with shelf pins elsewhere in the model, they come first
@@ -237,8 +239,10 @@ test('a moving part: the front of a pull-out against the fixed bottom gets no sc
   const mine = sim.contacts.filter((c) => c.a === 'front' || c.b === 'front')
   assert.ok(mine.length >= 1)
   for (const c of mine) {
-    assert.equal(c.class, 'movable', `${c.a}–${c.b}`)
-    assert.deepEqual(c.why, { code: 'moves', board: 'front', by: 'handles' })
+    // a handle alone is a hint, no proof that it moves (a fixed front has one too): the class is unknown, and still
+    // no screw, bracket or dowel is advised; enter the fitting that carries it
+    assert.equal(c.class, 'unknown', `${c.a}–${c.b}`)
+    assert.deepEqual(c.why, { code: 'handleOnly', board: 'front' })
     assert.deepEqual(c.remedies.map((x) => x.remedy), ['fitting'], 'enter the fitting that carries it')
     assert.equal(c.remedies.some((x) => ['screw', 'bracket', 'dowel'].includes(x.remedy)), false)
   }
@@ -255,7 +259,8 @@ test('a drawer box and its own front are one part: their joint is judged like a 
   assert.deepEqual(one.contacts.map((c) => [c.class, c.why.code]), [['unknown', 'onFitting']])
   // stored apart: two moving parts, no fastener between them
   const two = simulateStatics([side, dfront], { payloadKg: 20, joints: [], assemblyOf: { dside: 'drawer', dfront: 'front' } })
-  assert.deepEqual(two.contacts.map((c) => [c.class, c.why.code]), [['movable', 'bothMove']])
+  // stored apart, two moving parts may still be one (a front screwed to its box): not "no fastener", but unknown
+  assert.deepEqual(two.contacts.map((c) => [c.class, c.why.code]), [['unknown', 'unitUnknown']])
   // where the boards are stored is not given: not guessed
   assert.deepEqual(run([side, dfront]).contacts.map((c) => [c.class, c.why.code]), [['unknown', 'unitUnknown']])
 })
@@ -333,4 +338,35 @@ test('a board rated ok whose load ends in a part without support says so, apart 
   const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints, boards: [base, ...lifted] }] }, 'de')
   assert.match(ctx, /"shelf": Lastweg unterbrochen: die Last endet in base/)
+})
+
+test('whether a board needs a contact is computed for that board alone, never with the fixes of other boards', () => {
+  // shelf A lies loose between the sides; board B lies on A and touches the left side with its end. Screwing A's
+  // ends would carry B through A; that must not make B's own end contact look like the fix for B
+  const A = shelf()
+  const B = board('B', 282, 19, 300, [18, 419, 0], MX)
+  const sim = run([...sides, A, B])
+  const byPair = new Map(sim.contacts.map((c) => [`${c.a}|${c.b}`, c]))
+  assert.deepEqual(['shelf|left', 'shelf|right'].map((k) => [byPair.get(k)?.class, byPair.get(k)?.why.code]), [['unproven', 'joinHelps'], ['unproven', 'joinHelps']])
+  const b = byPair.get('B|left')
+  assert.ok(b, JSON.stringify(sim.contacts.map((c) => [c.a, c.b])))
+  assert.notEqual(b.class, 'unproven', 'B is not carried by a screw at its own end: it lies on the loose shelf')
+  assert.deepEqual(sim.results.get('B').loadPath, { endsIn: ['shelf'] })
+})
+
+test('a hardware range bridges only what that hardware bridges: a runner no gap below, shelf pins only the end play', () => {
+  const hw = [{ id: 'runner', name: 'Auszug', nameEn: 'Runner', category: 'slides', unitPrice: 9, bridgesMm: [1, 5] },
+    { id: 'shim', name: 'Unterlage', nameEn: 'Shim', category: 'other', unitPrice: 1, bridgesMm: [1, 5] }]
+  const on = (id) => ({ hardware: [{ hardwareId: id, quantity: 1 }] })
+  const base = board('base', 600, 100, 300, [0, 0, 0], MX)
+  // 3 mm above the base: shims explain it, a runner does not (it bridges the gap beside a drawer side, through a joint)
+  const lid = (extra) => board('lid', 600, 19, 300, [0, 103, 0], { ...MX, ...extra })
+  assert.notEqual(simulateStatics([base, lid(on('shim'))], { payloadKg: 0, customHardware: hw }).results.get('lid').status, 'unsupported')
+  assert.equal(simulateStatics([base, lid(on('runner'))], { payloadKg: 0, customHardware: hw }).results.get('lid').status, 'unsupported')
+  // a shelf 2 mm short at one end on a runner range: no end play explained; with shelf pins' range it is
+  const short = (extra) => [...sides, board('shelf', 562, 19, 300, [18, 400, 0], { ...MX, ...PINS, ...extra })]
+  const pins = simulateStatics(short({}), { payloadKg: 0, hardwareBridges: { 'shelf-pin-5mm': [0, 3] } }).results.get('shelf')
+  assert.equal(pins.air, undefined)
+  const runner = simulateStatics(short({ hardware: [...PINS.hardware, { hardwareId: 'runner', quantity: 1 }] }), { payloadKg: 0, customHardware: hw }).results.get('shelf')
+  assert.deepEqual(runner.air.map((a) => [a.kind, a.mm]), [['end', 2]])
 })
