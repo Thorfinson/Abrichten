@@ -157,7 +157,7 @@ function LegendCard() {
       )}
       {!collapsed && (<>
         {/* what the check does not look at, next to the result */}
-        <div data-testid="static-legend-limits" className="mt-1 text-chrome-muted">{t('sim.limits')}</div>
+        <div data-testid="static-legend-limits" className="mt-1 text-chrome-muted truncate" title={t('sim.limits')}>{t('sim.limitsShort')}</div>
         {/* Result type: what the colours show */}
         <div className="flex items-center gap-2 mt-1.5 mb-1.5">
           <span className="text-chrome-muted">{t('sim.resultType')}</span>

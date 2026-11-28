@@ -740,6 +740,7 @@
     "boardWeightHint": "Leer = aus Material und Maßen ({{kg}} kg); für Geräte das Gewicht laut Datenblatt",
     "summaryTitle": "Statik-Übersicht",
     "limits": "Nicht geprüft: Kippen des ganzen Möbels und Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog werden verglichen), Wandbefestigung und Verankerung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
+    "limitsShort": "Nicht geprüft: Kippen, Aussteifung, Verbindungen, Wandbefestigung, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
     "duplicateIds": "Unsicher: mehrere Teile haben dieselbe Kennung ({{ids}}); die Statik kann sie nicht auseinanderhalten und rechnet nur eines davon.",
     "payloadNote": "Nutzlast: {{kg}} kg je Fachboden, einstellbar in der Legende der Statik-Ansicht, auf jedem liegenden Teil mit freier Oberseite außer Unterkonstruktion, Sockel, Rückwand, Sichtteil und Einbaugerät (nach Bauteilart; Teile ohne Bauteilart bekommen sie). Je Teil im Feld Nutzlast änderbar. Eigengewicht und aufliegende Bauteile werden mitgerechnet.",
     "onlyIssues": "Nur Probleme",
