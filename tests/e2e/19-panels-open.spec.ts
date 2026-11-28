@@ -12,9 +12,11 @@ const PANEL_SETTERS = [
   'setShowCuttingList', 'setShowNestingPanel', 'setShowCostPanel', 'setShowHardwarePanel',
   'setShowBoringPanel', 'setShowParametersPanel', 'setShowTolerancePanel', 'setShowShopDrawingsPanel',
   'setShowKorpusPanel', 'setShowDrawerCalcPanel', 'setShowHingeCalcPanel', 'setShowPanelHub',
-  'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowCommandPalette',
+  'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
   'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen'
 ]
+/** Opened from a selected joint, not by a toggle alone */
+const NOT_A_TOGGLE = ['setShowJointDialog']
 
 test.describe('Panels open without crashing', () => {
   test('cutting list opens, lists parts and the fastener summary', async ({ page }) => {
@@ -48,6 +50,9 @@ test.describe('Panels open without crashing', () => {
 
   test('every panel toggle opens and closes without a page error', async ({ page }) => {
     await bootWithSample(page)
+    // the list names every panel setter the UI store has, and only setters it has (a new panel must be added)
+    const setters = await page.evaluate(() => Object.keys(window.__uiStore.getState()).filter((k) => /^setShow|^setSettingsOpen$/.test(k)).sort())
+    expect(setters.filter((s) => !NOT_A_TOGGLE.includes(s))).toEqual([...PANEL_SETTERS].sort())
     const pageErrors: string[] = []
     page.on('pageerror', (e) => pageErrors.push(e.message))
     for (const setter of PANEL_SETTERS) {
