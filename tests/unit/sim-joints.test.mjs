@@ -221,3 +221,27 @@ test('a drawer hangs on its runners: the joint bridges the 12.7 mm gap, a rail i
   assert.ok(onRunners > 0.5 * bottom.totalLoadN, `runners carry ${onRunners} of ${bottom.totalLoadN}`)
   assert.ok(handed(bottom, 'sideL') > 0 && handed(bottom, 'sideR') > 0, 'the bottom hangs on the sides')
 })
+
+test('a glue line in a panel\'s own plane does not brace it: two panels glued edge to edge buckle together', () => {
+  // two thin MDF panels standing side by side under a load on their top edges
+  const a = board('a', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  const b = board('b', 600, 2000, 6, [600, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  const loose = run([a, b]).results.get('a')
+  const glued = run([a, b], [joint('a', 'b', 'glued')]).results.get('a')
+  assert.equal(loose.governing, 'buckling')
+  assert.equal(glued.governing, 'buckling')
+  near(glued.uMax, loose.uMax, 0.02, 'the joint in its plane holds nothing sideways')
+  // a batten across its face does brace it (the nailed panel case above), and so does a panel across its edge
+  const side = board('side', 6, 2000, 300, [600, 0, 106], { materialId: 'mdf' })
+  const corner = run([a, side], [joint('a', 'side', 'glued')]).results.get('a')
+  assert.ok(corner.uMax < loose.uMax, `across its edge: ${corner.uMax} vs ${loose.uMax}`)
+})
+
+test('every standing board is checked for buckling, also one a millimetre wider than it is high', () => {
+  // the same slender panel 999, 1000 and 1001 mm wide: buckling governs all three, no jump at the square
+  const at = (w) => run([board('p', w, 1000, 4, [0, 0, 0], { materialId: 'hdf', loadKg: 30 })]).results.get('p')
+  const [narrow, square, wide] = [999, 1000, 1001].map(at)
+  for (const r of [narrow, square, wide]) assert.equal(r.governing, 'buckling')
+  near(wide.uMax, narrow.uMax, 0.01, 'one millimetre changes nothing much')
+  assert.equal(wide.status, narrow.status)
+})
