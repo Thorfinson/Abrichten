@@ -141,7 +141,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `weightKg` | number | kg | The part's own weight (an appliance's datasheet). Missing: volume × density. | no | Dropped unless 0 to 1,000 |
 | `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
 
-Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). Loading does not evaluate them. The stored `width`, `height` and `depth` are the sizes. A formula is applied when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A formula that gives no usable size leaves the size as it is.
+Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). A size with a formula is what the formula gives with the project's `parameters`, rounded to tenths of a mm (`utils/boardFormulas.ts`, [decision 0015](../decisions/0015-size-and-formula-stay-together.md)). Loading applies every formula and reports each size that changes. The store applies them when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A size set by hand (handle, arrow keys, calculator, a typed number) drops its formula. A formula that gives no usable size leaves the size as it is.
 
 ### Edge banding
 
@@ -285,7 +285,7 @@ Any non-empty string is a valid id. The app does not parse them. It makes them i
 | Attached hardware | `hardwareId` | Catalogue item or `customHardware[].id` | Not checked |
 | Project | keys of `materialPrices` | Material ids | Not checked |
 | Project | keys of `hardwareBridges` | Catalogue hardware ids | Not checked |
-| Board | `*Formula` | Names in `parameters` | Not checked on load |
+| Board | `*Formula` | Names in `parameters` | Not reported. A formula that names a missing parameter gives no size and leaves the size as it is. |
 
 Board ids must be unique in the whole project, because joints and steps look them up across all assemblies. The loader does not enforce this. Two entries with the same id in one list are reported and kept. The same board id in two different assemblies is not reported at all. Assembly and joint ids are not made unique either. Which board a joint or step resolves to when two boards share an id was not checked.
 
@@ -356,7 +356,6 @@ Known wrong reports, reproduced with the script below (for other defects see [kn
 - The format of `createdAt` and `updatedAt`.
 - Unique assembly, board and joint ids.
 - Whether `visible` agrees within a subtree.
-- Whether formulas agree with the sizes.
 
 ## Compatibility
 

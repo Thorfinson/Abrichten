@@ -9,6 +9,7 @@ import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
+import { evaluateFormulas } from './boardFormulas'
 
 /** Largest accepted size or |position| in mm (100 m). Beyond it the boring and nesting loops blow up. */
 export const MAX_MM = 100_000
@@ -47,9 +48,12 @@ export function validateProject(raw: unknown): Project {
   if (!Array.isArray(raw.assemblies)) throw new Error('"assemblies" missing')
   const parsed = raw.assemblies.map((a, i) => validateAssembly(a, `assemblies[${i}]`))
   const boardIds = new Set(parsed.flatMap(({ assembly }) => assembly.boards.map((b) => b.id)))
-  // every part gets its number (older files: 1, 2, 3 … per assembly in list order)
+  const parameters = numberRecord(raw.parameters, isParamName)
+  // every part gets its number (older files: 1, 2, 3 … per assembly in list order); a size with a
+  // formula is what the formula gives with the file's parameters (utils/boardFormulas, reported)
   const assemblies = numberParts(sanitizeParents(parsed.map(({ assembly, rawJoints }) => ({
     ...assembly,
+    boards: assembly.boards.map((b) => evaluateFormulas(b, parameters ?? {})),
     joints: rawJoints.flatMap((j) => validateJoint(j, boardIds))
   }))))
   return {
@@ -62,7 +66,7 @@ export function validateProject(raw: unknown): Project {
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
     assemblies,
     assemblySteps: Array.isArray(raw.assemblySteps) ? validateSteps(raw.assemblySteps, boardIds) : undefined,
-    parameters: numberRecord(raw.parameters, isParamName),
+    parameters,
     materialPrices: numberRecord(raw.materialPrices),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
