@@ -1,7 +1,7 @@
 import type { Project } from '../types/furniture'
 import type { FileRevision } from '../../../shared/projectFile'
 import { validateProject } from './validateProject'
-import { describeLoadChanges, formatLoadChange, type LoadChange } from './loadChanges'
+import { describeDifferences, describeLoadChanges, formatLoadChange, type LoadChange } from './loadChanges'
 
 /** Sanity cap for project files; a real project is well under 1 MB. */
 export const MAX_FILE_CHARS = 50_000_000
@@ -86,7 +86,8 @@ export function checkChangedFile(currentProjectId: string, content: string): Cha
 }
 
 /**
- * "Vergleichen" in the question: the two versions in the words of the load report (utils/loadChanges).
+ * "Vergleichen" in the question: the two versions in the words of the load report (utils/loadChanges
+ * describeDifferences: entries by id, as both versions may add, remove or reorder them).
  * `byLoading`: what loading the file changes or removes in the app's state; `byKeeping`: what keeping the
  * app's state would remove of the file's (at the next save). The time of the last change is left out.
  */
@@ -98,8 +99,8 @@ export function compareProjects(mine: Project, file: Project, lang: string): { b
   const a = strip(mine)
   const b = strip(file)
   return {
-    byLoading: describeLoadChanges(a, b).map((c) => formatLoadChange(c, lang)),
-    byKeeping: describeLoadChanges(b, a).filter((c) => c.kind === 'removed').map((c) => formatLoadChange(c, lang))
+    byLoading: describeDifferences(a, b).map((c) => formatLoadChange(c, lang)),
+    byKeeping: describeDifferences(b, a).filter((c) => c.kind === 'removed').map((c) => formatLoadChange(c, lang))
   }
 }
 

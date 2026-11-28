@@ -37,7 +37,7 @@ const src = (p) => new URL(`../src/${p}`, import.meta.url).href
 const { useProjectStore } = await import(src('renderer/src/store/useProjectStore.ts'))
 const { setDesignLockSource, setDesignLockedNotice } = await import(src('renderer/src/store/designLock.ts'))
 const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
-const { describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
+const { describeDifferences, describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
 const { isParamName, evalFormula } = await import(src('renderer/src/utils/formulaEval.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
@@ -317,10 +317,11 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
       throw new Refusal('rule', t('actions.invalidProjectFile', { reason: err.message }))
     }
     if (check.length) throw new Refusal('rule', lang === 'de' ? 'Das Ergebnis würde beim Öffnen geändert:' : 'Opening the result would change it:', check.map((c) => formatLoadChange(c, lang)))
-    // what changed, in the words of the load report; the time of the last change is left out
-    result.changes = describeLoadChanges(loaded, edited).filter((c) => c.field !== 'updatedAt')
+    // what changed, in the words of the load report (entries by id, as an edit may add and remove them);
+    // the time of the last change is left out
+    result.changes = describeDifferences(loaded, edited).filter((c) => c.field !== 'updatedAt')
       .map((c) => ({ ...c, text: formatLoadChange(c, lang) }))
-    result.added = describeLoadChanges(edited, loaded).filter((c) => c.kind === 'removed').map(({ where, field, before }) => ({ where, field, value: before }))
+    result.added = describeDifferences(edited, loaded).filter((c) => c.kind === 'removed').map(({ where, field, before }) => ({ where, field, value: before }))
     result.sha256After = contentHash(Buffer.from(content, 'utf8'))
 
     if (dryRun) {

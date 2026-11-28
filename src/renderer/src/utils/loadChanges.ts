@@ -40,6 +40,23 @@ const reordered = (r: unknown[], c: unknown[]): boolean =>
   r.length === c.length && r.every(isPlain) && c.every(isPlain) && !same(r, c) && same([...r].sort(), [...c].sort())
 
 export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[] {
+  return describe(raw, cleaned, true)
+}
+
+/**
+ * What differs between two versions of a project that both loaded, in the load report's kinds and words:
+ * the app's state and a file changed outside (utils/changedFile compareProjects), a project before and
+ * after a script's edit (scripts/edit-project.mjs). Unlike loading, either version may add, remove or
+ * reorder entries, so entries pair up by id, never by place (a part deleted and another added is not one
+ * part with a new id and name); a field the app does not know is a value like any other (both versions
+ * keep it, so it is a difference only when it differs), and there is no report about the file's ids.
+ */
+export function describeDifferences(before: unknown, after: unknown): LoadChange[] {
+  return describe(before, after, false)
+}
+
+/** `load`: `cleaned` is `raw` as the check on loading made it (which never adds or reorders entries). */
+function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   const out: LoadChange[] = []
   const walk = (r: unknown, c: unknown, where: string, path: string, kind?: FileObjectKind): void => {
     if (Array.isArray(r)) {
@@ -54,7 +71,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       for (const id of dup) out.push({ kind: 'duplicate', where, field: path, before: id })
       // as long as nothing is gone, the entries are the same ones in the same order (the check never adds
       // or reorders entries): pair them so, also when the check gave one a new id (a repeated or empty one)
-      if (r.length === c.length) {
+      if (load && r.length === c.length) {
         r.forEach((x, i) => walk(x, c[i], ...inner(x, i), kind))
         return
       }
@@ -83,7 +100,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
         const p = path ? `${path}.${k}` : k
         if (v === undefined || v === null || RETIRED.has(k)) continue
         const formula = c[`${k}Formula`]
-        const known = !kind || KNOWN_FIELDS[kind].has(k)
+        const known = !load || !kind || KNOWN_FIELDS[kind].has(k)
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
         else if (!known) out.push({ kind: 'unknown', where, field: p, before: v })
         else if (typeof formula === 'string' && typeof v === 'number' && v !== c[k]) out.push({ kind: 'changed', where, field: p, before: v, after: c[k], formula })
@@ -95,7 +112,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       out.push({ kind: 'changed', where, field: path, before: r, after: c })
   }
   walk(raw, cleaned, 'Projekt', '', 'project')
-  partIds(raw, cleaned, out)
+  if (load) partIds(raw, cleaned, out)
   return out
 }
 
