@@ -2,7 +2,7 @@ import { escapeHtml } from './textSafety'
 import type { Board, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
-import { isSawn } from './cuttingDims'
+import { cutFace, isSawn } from './cuttingDims'
 import { isBarPart } from './barCutting'
 
 export interface NestingRect {
@@ -125,7 +125,8 @@ export type SheetGrain = 'width' | 'height'
  * Without one the longer side goes along X and the packer may rotate it.
  */
 function sheetRect(b: Board, allowRotation: boolean, sheetGrain: SheetGrain): { w: number; h: number; grainLocked: boolean } {
-  const f = boardFace(b)
+  // the face as sawn: banded edges with a band thickness come off (utils/cuttingDims cutFace)
+  const f = cutFace(b)
   const locked = (along: number, across: number) => (sheetGrain === 'width' ? { w: along, h: across } : { w: across, h: along })
   if (!allowRotation && b.grainDirection === f.uAxis) return { ...locked(f.u, f.v), grainLocked: true }
   if (!allowRotation && b.grainDirection === f.vAxis) return { ...locked(f.v, f.u), grainLocked: true }

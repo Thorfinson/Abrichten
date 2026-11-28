@@ -1,7 +1,7 @@
 import type { Board } from '../types/furniture'
 import { clampCutouts, cutoutWarnings, isNotch, notchedOutline, type CutoutProblem } from './geometry'
 import { boardFace } from './boardFace'
-import { cuttingDims, isSawn } from './cuttingDims'
+import { cutFace, cuttingDims, isSawn } from './cuttingDims'
 import { bandedEdges, cutoutOnSheet, edgeSegment, faceDrawing } from './faceDrawing'
 import type { EdgeName } from './cutoutPlace'
 
@@ -111,8 +111,17 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     const cuts = clampCutouts(board)
 
     // ── Outline (OUTLINE layer): one closed loop, the notches cut into it ──
-    const loop = notchedOutline(face.u, face.v, cuts.filter((c) => isNotch(board, c))).map(([pu, pv]) => at(pu, pv))
-    const outline: [number, number][] = loop.length >= 3 ? loop : [at(0, 0), at(face.u, 0), at(face.u, face.v), at(0, face.v)]
+    // as sawn: with a band thickness each banded edge lies that much inside the finished face (cutFace);
+    // holes keep their place, so they move by the band relative to the sawn edge, as they must
+    const cut = cutFace(board)
+    const { u0, v0 } = cut.inset
+    const sawnNotches = cuts.filter((c) => isNotch(board, c)).flatMap((c) => {
+      const x = Math.max(0, c.x - u0), z = Math.max(0, c.z - v0)
+      const w = Math.min(cut.u, c.x + c.width - u0) - x, d = Math.min(cut.v, c.z + c.depth - v0) - z
+      return w > 0 && d > 0 ? [{ ...c, x, z, width: w, depth: d }] : []
+    })
+    const loop = notchedOutline(cut.u, cut.v, sawnNotches).map(([pu, pv]) => at(pu + u0, pv + v0))
+    const outline: [number, number][] = loop.length >= 3 ? loop : [at(u0, v0), at(u0 + cut.u, v0), at(u0 + cut.u, v0 + cut.v), at(u0, v0 + cut.v)]
     // counter-clockwise, as CAM programs expect an outer contour (the drawing may mirror the face)
     const area = outline.reduce((s, [ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length]; return s + ax * by - bx * ay }, 0)
     polyline('OUTLINE', area < 0 ? [...outline].reverse() : outline)

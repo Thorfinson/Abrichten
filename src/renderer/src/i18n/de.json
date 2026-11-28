@@ -49,6 +49,8 @@
     "grainHeight": "Vertikal (H\u00f6he)",
     "grainDepth": "Quer (Tiefe)",
     "grainNone": "Keine",
+    "edgeThickness": "Kantenstärke",
+    "edgeThicknessTitle": "Dicke des Kantenbands in mm. Das Modell hält das Fertigmaß: jede belegte Kante wird um diese Stärke kleiner gesägt (Zuschnittliste, Plattenbelegung, DXF). Leer: Zuschnitt = Modellmaß.",
     "thicknessAxis": "Plattendicke",
     "thicknessAuto": "kleinstes Maß ({{mm}} mm)",
     "thicknessAxisTitle": "Welches Maß die Plattendicke ist. Ohne Angabe das kleinste – eine 15 mm hohe Zarge aus 18-mm-Platte: „Tiefe“ wählen. Zuschnitt, Plattenbelegung, Kosten, DXF und Bohrbild folgen.",
@@ -260,6 +262,8 @@
     "fmat_brass": "Messing",
     "qty": "Anzahl",
     "edgeBandingM": "m Kantenband",
+    "bandMissing_one": "{{count}} Teil mit Kantenband hat keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, wird es pro Kante um die Kantenstärke zu groß gesägt.",
+    "bandMissing_other": "{{count}} Teile mit Kantenband haben keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, werden sie pro Kante um die Kantenstärke zu groß gesägt.",
     "items": "Nicht gesägt: Einbaugeräte und Kaufteile",
     "itemsHint": "Bauteilart Einbaugerät oder Kaufteil: nicht in Zuschnitt, Plattenbelegung und Plattenkosten.",
     "itemSize": "B × H × T ({{unit}})"

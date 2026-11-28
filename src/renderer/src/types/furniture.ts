@@ -40,6 +40,10 @@ export interface EdgeBanding {
   e2?: boolean
   e3?: boolean
   e4?: boolean
+  /** Band thickness in mm, the same on every banded edge of the part. The model holds the finished
+   *  size, so each banded edge is sawn this much smaller (utils/cuttingDims). Missing: not given;
+   *  the cut size is the model size and the cut list says so. */
+  thickness?: number
 }
 
 export interface Vec3 {

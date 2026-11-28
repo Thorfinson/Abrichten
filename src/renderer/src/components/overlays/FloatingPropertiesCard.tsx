@@ -9,6 +9,7 @@ import { DimInput, Vec3Input } from '../layout/DimensionInputs'
 import { openJointEditor } from '../panels/JointDialog'
 import { BoardLoadField, BoardWeightField } from './BoardLoadField'
 import { boardFace, edgeBandingLengthMm } from '../../utils/boardFace'
+import { parseNumber } from '../../utils/units'
 import { EDGE_KEYS, edgeSides, faceDrawing, type EdgeKey, type SheetSide } from '../../utils/faceDrawing'
 import { worldAligned } from '../../utils/projection'
 import { roleKey } from '../../utils/boardRole'
@@ -142,6 +143,28 @@ function EdgeBandingPicker({ board, onChange }: { board: Board; onChange: (eb: E
       <div className="text-[9px] text-white/40 mt-0.5">
         {t('func.edgesTotal', { len: edgeBandingLengthMm(board) })}
       </div>
+      {/* the band's thickness: each banded edge is sawn this much smaller (utils/cuttingDims cutFace) */}
+      <label className="mt-1 flex items-center gap-1.5 text-[9px] text-white/40" title={t('board.edgeThicknessTitle')}>
+        {t('board.edgeThickness')}
+        <input
+          key={eb.thickness ?? ''}
+          defaultValue={eb.thickness ?? ''}
+          inputMode="decimal"
+          placeholder="—"
+          aria-label={t('board.edgeThickness')}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          onBlur={(e) => {
+            const text = e.target.value.trim()
+            const v = text === '' ? undefined : parseNumber(text)
+            // empty removes it; a number above 0 and up to 10 mm is kept; anything else falls back
+            if (v === undefined) { if (eb.thickness !== undefined) { const { thickness: _gone, ...rest } = eb; onChange(rest) } }
+            else if (v !== null && v > 0 && v <= 10 && v !== eb.thickness) onChange({ ...eb, thickness: v })
+            else e.target.value = String(eb.thickness ?? '')
+          }}
+          className="w-12 text-right text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none"
+        />
+        mm
+      </label>
     </div>
   )
 }
