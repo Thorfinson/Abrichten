@@ -652,6 +652,8 @@ export interface StandingInput {
   fastened?: boolean
   /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
   limits?: DeflectionLimits
+  /** Cutouts through it, in its plane: from a0 to a1 along it, from y0 to y1 in world height */
+  cutouts?: { a0: number; a1: number; y0: number; y1: number }[]
 }
 
 /**
@@ -693,9 +695,24 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     fa.push(g.min - a0, g.max - a0)
     for (const y of g.ys) fb.push(y - box.y0)
   }
+  // cutouts: their edges are grid lines, their cells carry nothing
+  const holes = (inp.cutouts ?? []).map((c) => ({ a0: c.a0 - a0, a1: c.a1 - a0, b0: c.y0 - box.y0, b1: c.y1 - box.y0 }))
+  for (const c of holes) { fa.push(c.a0, c.a1); fb.push(c.b0, c.b1) }
   const { xa, xb } = buildLines(La, H, fa, fb)
   const na = xa.length, nb = xb.length
   const cells = new Uint8Array((na - 1) * (nb - 1)).fill(1)
+  let solidArea = 0
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const x = (xa[i] + xa[i + 1]) / 2, y = (xb[j] + xb[j + 1]) / 2
+    if (holes.some((c) => x > c.a0 && x < c.a1 && y > c.b0 && y < c.b1)) cells[j * (na - 1) + i] = 0
+    else solidArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
+  }
+  // a node holds only where there is material around it (a notch at the foot stands on nothing)
+  const solidNode = (n: number): boolean => {
+    const i = n % na, j = Math.floor(n / na)
+    for (const [ci, cj] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (ci >= 0 && cj >= 0 && ci < na - 1 && cj < nb - 1 && cells[cj * (na - 1) + ci]) return true
+    return false
+  }
 
   const cover: number[][] = Array.from({ length: na * nb }, () => [])
   // Nodes on a fastened joint's row of fasteners: they hold both ways
@@ -734,6 +751,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     const r0 = s.kind === 'floor' ? 0 : lo(s.rect, along) - a0, r1 = s.kind === 'floor' ? La : hi(s.rect, along) - a0
     for (let i = 0; i < na; i++) if (inside(xa[i], r0, r1)) cover[i].push(si)
   })
+  for (let n = 0; n < cover.length; n++) if (cover[n].length && !solidNode(n)) cover[n] = []
   const supportNodes = cover.flatMap((c, n) => (c.length ? [n] : []))
   if (supportNodes.length === 0) return null
   const contactNodes = supportNodes.filter((n) => !fastener[n])
@@ -748,7 +766,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const props = inPlane(inp.material, inp.grain, along, 'y', false)
   const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: l.y - box.y0, F: l.F }))
   const res = solvePlaneStress({
-    xa, xb, cells, t, C: planeMaterial(props), weight: La * H > 0 ? inp.weightN / (La * H) : 0, loads,
+    xa, xb, cells, t, C: planeMaterial(props), weight: solidArea > 0 ? inp.weightN / solidArea : 0, loads,
     supports: [{ nodes: contactNodes, unilateral: !inp.fastened }, { nodes: jointNodes, unilateral: false, holdU: mode === 'clamped' }],
     fixU,
     // no warm start: the contact problem can have several solutions, and starting from an earlier one made
