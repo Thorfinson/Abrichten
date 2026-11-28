@@ -7,7 +7,7 @@ import { getMaterialById, materials } from '../../data/materials'
 import { resolvePrice, type PriceSource } from '../../data/defaultPrices'
 import { faceAreaSqm } from '../../utils/boardFace'
 import { csvCell, escapeHtml } from '../../utils/textSafety'
-import { costCsvRows, costPrintParts, NO_PRICE, type CostLine, type CostMaterialRow, type CostTable, type CostTableText } from '../../utils/costExport'
+import { cents, costCsvRows, costPrintParts, NO_PRICE, type CostLine, type CostMaterialRow, type CostTable, type CostTableText } from '../../utils/costExport'
 import { printHtml } from '../../utils/printHtml'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
@@ -39,7 +39,8 @@ type MatRow = CostMaterialRow
 /** All rows as one group, or one group per part role (with `byRole`) */
 const groupsOf = <T extends { role?: BoardRole }>(rows: T[], byRole: boolean): RoleGroup<T>[] =>
   byRole ? groupByRole(rows, (r) => r.role) : [{ role: undefined, items: rows }]
-const sumCost = (rows: { cost: number }[]): number => rows.reduce((s, r) => s + r.cost, 0)
+/** The sum of lines as shown: each line in whole cents (utils/costExport cents) */
+const sumCost = (rows: { cost: number }[]): number => cents(rows.reduce((s, r) => s + cents(r.cost), 0))
 
 /** Small tag telling a guide price ("Richtwert") from the project's own price */
 function PriceTag({ source }: { source: PriceSource }) {
@@ -113,10 +114,14 @@ export function CostPanel() {
       usageMap.set(key, { ...prev, areaSqm: prev.areaSqm + areaSqm, cost: prev.cost + areaSqm * priceOf(board.materialId).price })
     }
   }
-  const matRows = [...usageMap.values()]
+  // every line in whole cents, so the headings and totals add up what is shown
+  const matRows = [...usageMap.values()].map((r) => ({ ...r, cost: cents(r.cost) }))
   const usedMaterials = new Map(matRows.map((r) => [r.materialId, r.name]))
   const totalMaterialCost = sumCost(matRows)
   const usesGuidePrices = matRows.some((r) => priceOf(r.materialId).source === 'default')
+  // no price at all (neither the project's nor a guide price): "no price", out of the total, and said so
+  const noPrice = (materialId: string): boolean => priceOf(materialId).source === 'none'
+  const unpriced = matRows.some((r) => noPrice(r.materialId))
 
   // Price editor: materials in use first, then the other project and built-in
   // materials (a project material overrides a built-in one with the same id)
@@ -131,22 +136,22 @@ export function CostPanel() {
 
   // ── Hardware cost (counted under the role of the board it is attached to) ─
   // An unknown item (deleted, or an older file) stays in the list, marked missing (utils/usage.ts)
-  const hwRows = hardwareCostRows(active, project.customHardware, { byRole, lang })
+  const hwRows = hardwareCostRows(active, project.customHardware, { byRole, lang }).map((r) => ({ ...r, cost: cents(r.cost) }))
   const missingHw = hwRows.some((r) => r.missing)
   const totalHardwareCost = sumCost(hwRows)
   const matGroups = groupsOf(matRows, byRole)
   const hwGroups = groupsOf(hwRows, byRole)
   // print and CSV: per role its material, then its hardware (one table, utils/costExport.ts)
   const lineGroups = groupsOf<CostLine & { role?: BoardRole }>([
-    ...matRows.map((row) => { const p = priceOf(row.materialId); return { kind: 'material' as const, row, unitPrice: p.price, guide: p.source === 'default', role: row.role } }),
+    ...matRows.map((row) => { const p = priceOf(row.materialId); return { kind: 'material' as const, row, unitPrice: p.price, guide: p.source === 'default', noPrice: p.source === 'none', role: row.role } }),
     ...hwRows.map((row) => ({ kind: 'hardware' as const, row, role: row.role }))
   ], byRole)
 
   // ── Labor & overhead ─────────────────────────────────────────────────────
-  const laborSubtotal = laborHours * laborRate
-  const baseForOverhead = totalMaterialCost + totalHardwareCost + laborSubtotal
-  const overheadAmount = baseForOverhead * overheadPct
-  const grandTotal = baseForOverhead + overheadAmount
+  const laborSubtotal = cents(laborHours * laborRate)
+  const baseForOverhead = cents(totalMaterialCost + totalHardwareCost + laborSubtotal)
+  const overheadAmount = cents(baseForOverhead * overheadPct)
+  const grandTotal = cents(baseForOverhead + overheadAmount)
 
   const hasData = matRows.length > 0 || hwRows.length > 0
   const breakdown = [
@@ -174,7 +179,8 @@ export function CostPanel() {
     type: { material: 'Material', hardware: lang === 'de' ? 'Beschlag' : 'Hardware' },
     missing: t('cost.hardwareMissing'),
     guidePrice: t('dlg.guidePrice'),
-    notes: { guide: t('dlg.guidePriceNote'), missing: t('cost.hardwareMissingNote') },
+    noPrice: t('cost.noPrice'),
+    notes: { guide: t('dlg.guidePriceNote'), missing: t('cost.hardwareMissingNote'), noPrice: t('cost.materialNoPriceNote') },
     extrasHeading: lang === 'de' ? 'Arbeitskosten & Overhead' : 'Labor & Overhead'
   }
 
@@ -303,16 +309,18 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                   {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={money(sumCost(g.items))} />}
                   {g.items.map((v) => {
                     const p = priceOf(v.materialId)
+                    const none = noPrice(v.materialId)
                     return (
-                      <tr key={v.materialId} className="hover:bg-chrome-surface/40">
+                      <tr key={v.materialId} className="hover:bg-chrome-surface/40" data-testid={none ? 'cost-no-price' : undefined}>
                         <td className={TD_CLASS}>{v.name}</td>
                         <td className={num}>{formatArea(v.areaSqm, lang)}</td>
                         <td className={`${TD_CLASS} text-right`}>
-                          {p.price
+                          {/* an own price of 0 is the user's choice and shown; only a missing one reads "no price" */}
+                          {!none
                             ? <><span className="font-mono tabular-nums">{money(p.price)}</span><PriceTag source={p.source} /></>
-                            : <span className="italic text-chrome-hint">{t('cost.noPrice')}</span>}
+                            : <span className="italic text-danger-text">{t('cost.noPrice')}</span>}
                         </td>
-                        <td className={`${num} font-medium`}>{v.cost > 0 ? money(v.cost) : '—'}</td>
+                        <td className={`${num} font-medium`}>{none ? NO_PRICE : money(v.cost)}</td>
                       </tr>
                     )
                   })}
@@ -327,6 +335,9 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
             </table>
             {usesGuidePrices && (
               <p className="mt-1.5 text-[11px] text-chrome-muted">{t('dlg.guidePriceNote')}</p>
+            )}
+            {unpriced && (
+              <p className="mt-1.5 text-[11px] text-danger-text" data-testid="cost-no-price-note">{t('cost.materialNoPriceNote')}</p>
             )}
           </section>
         )}

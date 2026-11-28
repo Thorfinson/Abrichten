@@ -62,3 +62,34 @@ test('the fastener summary keeps materials and heads apart, as they are bought',
     ['wood_screw', 'pan', 'steel', 2]
   ])
 })
+
+test('cost: a material without a price says so in print and CSV, and the total says it is too low', async () => {
+  const cost = await import('../../src/renderer/src/utils/costExport.ts')
+  const text = {
+    money: (v) => `${v.toFixed(2).replace('.', ',')} €`, area: (v) => `${v} m²`, roleLabel: () => 'Korpus',
+    type: { material: 'Material', hardware: 'Beschlag' }, missing: 'fehlt', guidePrice: 'Richtwert', noPrice: 'Kein Preis',
+    notes: { guide: 'Richtwert.', missing: 'Beschlag fehlt.', noPrice: 'Ein Material hat keinen Preis.' }, extrasHeading: 'Arbeit'
+  }
+  const unpriced = { kind: 'material', row: { materialId: 'eigen', name: 'Eigene Platte', areaSqm: 2, cost: 0 }, unitPrice: 0, guide: false, noPrice: true }
+  // before, this line printed "0,00" and the total left it out without a word
+  assert.deepEqual(cost.costLineCells(unpriced, text), { type: 'Material', name: 'Eigene Platte', qty: '2 m²', unit: 'Kein Preis', total: '–', guide: false })
+  const table = { byRole: false, groups: [{ role: undefined, items: [unpriced] }], extras: [], total: 0 }
+  assert.deepEqual(cost.costNotes(table, text), ['Ein Material hat keinen Preis.'])
+  assert.deepEqual(cost.costCsvRows(table, text, { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: 'Rolle' }).at(-1), ['Ein Material hat keinen Preis.'])
+  // an own price of 0 is a price: shown as 0,00, no note
+  const free = { ...unpriced, noPrice: false }
+  assert.equal(cost.costLineCells(free, text).total, '0,00 €')
+  assert.deepEqual(cost.costNotes({ ...table, groups: [{ role: undefined, items: [free] }] }, text), [])
+})
+
+test('cost: headings add up the rounded lines they stand above', async () => {
+  const cost = await import('../../src/renderer/src/utils/costExport.ts')
+  const line = (c) => ({ kind: 'material', row: { materialId: String(c), name: 'M', areaSqm: 1, cost: c }, unitPrice: c, guide: false })
+  // 49.996 and 14.996 are shown as 50.00 and 15.00: the heading reads 65.00, not 64.99
+  const g = { role: 'carcass', items: [line(49.996), line(14.996)] }
+  assert.equal(cost.groupTotal(g), 65)
+  const text = { money: (v) => v.toFixed(2), area: String, roleLabel: () => 'Korpus', type: { material: 'Material', hardware: 'Beschlag' }, missing: '', guidePrice: '', notes: { guide: '', missing: '' }, extrasHeading: 'Arbeit' }
+  const { body } = cost.costPrintParts({ byRole: true, groups: [g], extras: [], total: 65 }, text)
+  assert.match(body, /<tr class="g"><td colspan="3">Korpus<\/td><td>65\.00<\/td><\/tr>/)
+  assert.equal(cost.cents(0.1 + 0.2), 0.3)
+})

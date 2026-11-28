@@ -28,6 +28,8 @@
 - Bar cut plan: the remainder of a bar is one saw cut shorter, because the cut that frees the last piece takes a kerf too; a piece that ends at the trimmed end leaves nothing (`utils/barCutting.ts`).
 - Cutting list CSV: the edge banding total stands under the edge banding column; it was one column early, under grain.
 - Cutting list: the fastener summary keeps head and material apart. Stainless and plain steel screws of one size, or countersunk and pan heads, were added up into one row; now each is a row of its own, with "Head" and "Material" columns on screen and in the CSV (`fastenerSummary` in `utils/usage.ts`).
+- Cost: a material without any price (a project material without one, an unknown id) reads "No price" with "–" as its amount on screen, in print and in the CSV, and a note says the total is too low. Before, print and CSV showed 0.00 and the total left it out without a word. An own price of 0 is a price and is shown as 0.00.
+- Cost: every line is rounded to cents, and group headings and totals add up the rounded lines, so a heading no longer reads 64.99 above lines of 50.00 and 15.00 (`cents` in `utils/costExport.ts`).
 
 ### Fixed — editing
 - The cost list's CSV and print show a missing hardware item like the panel: "–" for unit price and total, and the note that the total is too low (the CSV had empty cells and no note). Print and CSV are now drawn from one table, so they cannot drift apart; the print also lists labour and overhead as lines (before, its total included them without showing them), and the CSV ends with the notes (guide prices, missing hardware).
