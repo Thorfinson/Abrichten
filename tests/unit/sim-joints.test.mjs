@@ -24,7 +24,9 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
-const joint = (a, b, type = 'screw', fasteners = []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const joint = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREWS : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 // a butt joint holds only with fasteners: nailed, it is a connection
 const nail = { id: 'n', type: 'nail', diameter: 2, length: 30, quantity: 6, headType: 'countersunk' }
 const nailed = (a, b) => joint(a, b, 'butt', [nail])
@@ -128,11 +130,33 @@ test('a shelf screwed to two side panels rests on them as on its ends, but the s
   assert.equal(run([...rails, plank], [], 0).results.get('plank').status, 'unsupported', 'resting: it tips')
   const fixed = run([...rails, plank], rails.map((r) => joint('plank', r.id)), 0).results.get('plank')
   assert.notEqual(fixed.status, 'unsupported')
-  // the screws hold it down (joint nodes held both ways); the pull stays in the joint, what
-  // reaches the rails is the plank's load
+  // the screws hold it down (joint nodes held both ways), as hinges: the lever law. The rail under the overhang
+  // gets more than the plank's load, the screws at the far rail pull, and that pull is shown and handed on
   assert.ok(fixed.field.held.some((v) => v === 2), 'held at its joints')
-  assert.ok(fixed.reactions.every((x) => x.F >= 0), 'no pull is handed on')
   near(fixed.reactions.reduce((s, x) => s + x.F, 0), fixed.totalLoadN, 1e-9, 'Σ reactions')
+  const plankN = weightN(plank), loadN = 30 * GRAVITY
+  // supports at the rails' middles (x 20 and 600): moments about the far one
+  const lever = (plankN * (500 - 20) + loadN * (930 - 20)) / (600 - 20)
+  near(handed(fixed, 'r1'), lever, 0.03, 'the rail under the overhang: the lever law')
+  near(handed(fixed, 'r0'), fixed.totalLoadN - lever, 0.08, 'the far rail is pulled up')
+  assert.ok(handed(fixed, 'r0') < 0)
+  assert.deepEqual(fixed.pulls.map((p) => p.to), ['r0'])
+  near(fixed.pulls[0].kg, -handed(fixed, 'r0') / GRAVITY, 0.02, 'the pull in the screws, in kg')
+  // the far rail is pulled up off the floor: it stands only if held down there, which the model does not check
+  const sim = run([...rails, plank], rails.map((r) => joint('plank', r.id)), 0)
+  assert.deepEqual(sim.results.get('r0').unsure.map((u) => u.reason), ['kippen'])
+  assert.ok(Math.abs(sim.balance.inN - sim.balance.floorN) < 0.05, 'the balance still closes')
+})
+
+test('a shelf screwed at one end only hangs as a cantilever: the moment in the fasteners and in the side is not checked', () => {
+  // a side panel standing alone, a shelf screwed to it at one end: neither reads a clean ok
+  const side = board('side', 18, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke' })
+  const shelf = board('shelf', 400, 19, 300, [18, 400, 0], { materialId: 'multiplex-birke' })
+  const sim = run([side, shelf], [joint('shelf', 'side')], 5)
+  const s = sim.results.get('shelf'), p = sim.results.get('side')
+  assert.notEqual(s.status, 'unsupported')
+  assert.deepEqual(s.unsure.map((u) => [u.reason, u.withId]), [['eingespannt', 'side']])
+  assert.deepEqual(p.unsure.map((u) => [u.reason, u.withId]), [['einspannung', 'shelf']])
 })
 
 test('a board hanging under another by a joint passes its load up to it', () => {
@@ -218,4 +242,28 @@ test('a drawer hangs on its runners: the joint bridges the 12.7 mm gap, a rail i
   const onRunners = handed(sim.get('sideL'), 'wallL') + handed(sim.get('sideR'), 'wallR')
   assert.ok(onRunners > 0.5 * bottom.totalLoadN, `runners carry ${onRunners} of ${bottom.totalLoadN}`)
   assert.ok(handed(bottom, 'sideL') > 0 && handed(bottom, 'sideR') > 0, 'the bottom hangs on the sides')
+})
+
+test('a glue line in a panel\'s own plane does not brace it: two panels glued edge to edge buckle together', () => {
+  // two thin MDF panels standing side by side under a load on their top edges
+  const a = board('a', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  const b = board('b', 600, 2000, 6, [600, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  const loose = run([a, b]).results.get('a')
+  const glued = run([a, b], [joint('a', 'b', 'glued')]).results.get('a')
+  assert.equal(loose.governing, 'buckling')
+  assert.equal(glued.governing, 'buckling')
+  near(glued.uMax, loose.uMax, 0.02, 'the joint in its plane holds nothing sideways')
+  // a batten across its face does brace it (the nailed panel case above), and so does a panel across its edge
+  const side = board('side', 6, 2000, 300, [600, 0, 106], { materialId: 'mdf' })
+  const corner = run([a, side], [joint('a', 'side', 'glued')]).results.get('a')
+  assert.ok(corner.uMax < loose.uMax, `across its edge: ${corner.uMax} vs ${loose.uMax}`)
+})
+
+test('every standing board is checked for buckling, also one a millimetre wider than it is high', () => {
+  // the same slender panel 999, 1000 and 1001 mm wide: buckling governs all three, no jump at the square
+  const at = (w) => run([board('p', w, 1000, 4, [0, 0, 0], { materialId: 'hdf', loadKg: 30 })]).results.get('p')
+  const [narrow, square, wide] = [999, 1000, 1001].map(at)
+  for (const r of [narrow, square, wide]) assert.equal(r.governing, 'buckling')
+  near(wide.uMax, narrow.uMax, 0.01, 'one millimetre changes nothing much')
+  assert.equal(wide.status, narrow.status)
 })

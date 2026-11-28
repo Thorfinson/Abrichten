@@ -1,10 +1,10 @@
-import type { Board, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
-import { getMaterialById, permanentMaterial, GAMMA_M } from '../data/materials'
-import { bridgingHardware, carriesHardware, hasShelfPins } from '../data/hardware'
+import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
+import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems, shelfPinCount } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
-import { GRAVITY, DEFLECTION_WARNING_RATIO, rateMember, minBeamThickness, minPanelThickness, type StaticStatus } from './static-calc'
+import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
@@ -65,6 +65,8 @@ export type { StaticBox, StaticField } from './static-fe'
  *    dynamic loads.
  */
 
+/** A pull in a joint from this much (kg) is shown (BoardStatic.pulls); below it is float noise of the split. */
+const PULL_SHOWN_KG = 0.1
 /** Up to this height a board stands on the floor. */
 const FLOOR_Y_MM = 0.5
 /** Gap (or overlap) up to which two faces are taken as a contact: they touch up to GAP_SHOWN_MM, beyond it only an explained gap (glue bed) carries */
@@ -105,16 +107,53 @@ const BODY_MIN_THICKNESS_MM = 30
 /** Typical appliance mass per bounding volume (oven ≈ 60 kg in 0.3 m³). */
 const BODY_DENSITY = 200
 
-const isBody = (b: Board, material: Material | undefined): boolean =>
+const isBody = (b: Pick<Board, 'width' | 'height' | 'depth'>, material: Material | undefined): boolean =>
   (material?.category === 'metal' || material?.category === 'glass') && Math.min(b.width, b.height, b.depth) > BODY_MIN_THICKNESS_MM
 const ownWeight = (b: Board): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
+/** Its own weight is known: entered, or from a material with a density (an appliance placeholder has one) */
+const weightKnown = (m: Pick<Member, 'raw' | 'material' | 'body'>): boolean =>
+  ownWeight(m.raw) !== undefined || m.body || (!!m.material && Number.isFinite(m.material.density) && m.material.density > 0)
+
+/**
+ * A board's volume in m³ as it is built: its face less the cutouts (through the thickness, a round hole as a
+ * circle; utils/geometry clampCutouts), times its thickness. Cutouts sit on the board's face (utils/boardFace),
+ * so this holds however the board is turned. The one rule for the weight shown and the weight computed.
+ */
+export function boardVolumeM3(b: Board): number {
+  const face = boardFace(b)
+  const cut = clampCutouts(b).reduce((s, c) => s + (c.shape === 'circle' ? Math.PI * (c.width / 2) ** 2 : c.width * c.depth), 0)
+  return (Math.max(0, face.u * face.v - cut) * face.thickness) / 1e9
+}
 
 /**
  * A board's weight in kg as the simulation takes it: its own weightKg (an appliance from
- * its datasheet), else volume × density, an appliance placeholder at BODY_DENSITY.
+ * its datasheet), else its volume (boardVolumeM3) × density, an appliance placeholder at BODY_DENSITY.
  */
 export function boardWeightKg(b: Board, material: Material | undefined): number {
-  return ownWeight(b) ?? (b.width * b.height * b.depth / 1e9) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+  return ownWeight(b) ?? boardVolumeM3(b) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+}
+
+/**
+ * Part roles that hold nothing of their own (Board.role): a rail, batten or frame, a plinth, a back, a front or
+ * filler, an appliance placeholder. They get no payload per shelf; their own Payload field (Board.loadKg) still
+ * applies. Parts without a role get it as before, as do shelves, bottoms, tops (carcass), drawer bottoms and worktops.
+ */
+const NO_PAYLOAD_ROLES: readonly BoardRole[] = ['substructure', 'plinth', 'back', 'visible', 'appliance']
+
+/**
+ * Whether the global payload per shelf goes on this part when it lies with a free top (and has no Payload of its
+ * own): by its part role, never by its name; never on an appliance placeholder (a hob carries no shelf load).
+ */
+export function takesPayload(b: Pick<Board, 'role' | 'width' | 'height' | 'depth'>, material: Material | undefined): boolean {
+  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && !isBody(b, material)
+}
+
+/** Turned by other than multiples of 90°: the simulation takes its world-aligned bounding box (utils/projection worldAligned). */
+export function turnedOffGrid(b: Board): boolean {
+  const { x, y, z } = b.rotation
+  if (!x && !y && !z) return false
+  const aligned = (d: { x: number; y: number; z: number }): boolean => [d.x, d.y, d.z].every((v) => v === 0 || Math.abs(v) === 1)
+  return !(['width', 'height', 'depth'] as const).every((dim) => aligned(dimDirection(b, dim)))
 }
 /**
  * Finite-element solutions kept across runs (one board changing re-solves only what it
@@ -136,7 +175,7 @@ interface Support extends ContactSupport {
 }
 
 /** What explains a gap between two boards, so a support or joint counts across it. */
-type GapReason = { because: 'glued' } | { because: 'hardware'; hardwareId: string }
+type GapReason = { because: 'glued' } | { because: 'bed' } | { because: 'hardware'; hardwareId: string }
 
 /** Air no support or joint counts across, kept per member (BoardStatic.air) */
 interface Air {
@@ -144,6 +183,8 @@ interface Air {
   kind: 'below' | 'end' | 'joint'
   mm: number
   jointType?: JointType
+  /** End play of a shelf on pins that no range explains: the pins carry it once their play is entered */
+  pins?: true
   at: { x: number; y: number; z: number }
 }
 
@@ -166,22 +207,29 @@ interface Member {
   body: boolean
   /** Shelf pins attached: rests on pins at its end contacts */
   pins: boolean
+  /** How many shelf pins it has in all, and what one carries (kg, the catalogue's; missing: not known) */
+  pinCount: number
+  pinCapacityKg?: number
   grain: WorldAxis | undefined
   supports: Support[]
   received: EnteringLoad[]
   /** Parts of this board's top that other boards rest on */
   covers: Rect[]
-  /** Contact regions of every joint of this board, either direction (they brace it) */
+  /** Contact regions of every joint of this board, either direction */
   joints: StaticBox[]
+  /** Regions of the joints that brace it against buckling: those to a board that is not in its own plane (bracesAcross) */
+  braces: StaticBox[]
   /** Lying boards resting on this one over most of their area: they bend together */
   layers: { index: number; rect: Rect }[]
   /** Contacts and joints across air nothing explains: not counted, reported */
   air: Air[]
+  /** Its cutouts as world boxes through the thickness (cutoutBoxes) */
+  cuts: StaticBox[]
   /**
    * End contacts nothing holds (no joint, pins, groove), and butt joints without fasteners elsewhere: no support,
    * reported (BoardStatic.unproven). axis: the end's axis; null for a butt joint that is no end contact.
    */
-  unproven: { by: number; butt: boolean; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
+  unproven: { by: number; kind: UnprovenKind; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
 }
 
 /** A force handed down to a supporting board (world point of its centre, N). */
@@ -199,7 +247,7 @@ export interface SupportGap {
   /** Width of the gap (mm) */
   mm: number
   /** What explains it */
-  because: 'glued' | 'hardware'
+  because: 'glued' | 'bed' | 'hardware'
   /** The hardware that bridges it (because: 'hardware') */
   hardwareId?: string
   /** Where (world mm), for the 3D label */
@@ -219,6 +267,8 @@ export interface SupportAir {
   mm: number
   /** The joint that claims to connect across it (kind 'joint') */
   jointType?: JointType
+  /** A shelf on pins whose end play no range explains: the pins carry it once their play is entered (Bridges gap) */
+  pins?: true
   /** Where (world mm), for the 3D label */
   at: { x: number; y: number; z: number }
 }
@@ -244,7 +294,7 @@ export type SupportRemedy = ConnectionRemedy | 'below' | 'runner' | 'hinge' | 'f
  *  harmless  unkritischer Kontakt: the boards are carried without it, their load path does not depend on it
  *  movable   bewusst lösbar oder beweglich: one side moves (runner, hinge, handle, drawer box, shelf pins); no fastener
  *  problem   tatsächliches statisches Problem: a board needs the contact, and even with a connection it stays critical or unsupported
- *  unknown   the model does not tell: a side hangs on the wall and is not checked; whether two moving parts are one unit;
+ *  unknown   the model does not tell: a part is not checked (its material is missing); whether two moving parts are one unit;
  *            a joint inside a moving part (a drawer box and its front) whose part is carried only by its fitting,
  *            which the statics do not count as a support
  * Carried means: rated ok or warning and its load reaches the floor (not through a board that is not carried).
@@ -258,27 +308,42 @@ export type MovesBy = 'slides' | 'hinges' | 'handles' | 'pins' | 'drawer'
  * one per side. a is the board that needs it, if one does.
  */
 export interface StaticContact {
+  /** Stable key of the report: both ids (sorted) and its kind; the same in the window, the AI context and a script */
+  key: string
   a: string
   b: string
-  /** end: an end face touches; butt: a butt or mitre joint without fasteners; screwless: a screw joint with no screw entered (it holds in the calculation) */
-  kind: 'end' | 'butt' | 'screwless'
+  /** What the contact is: an end face that only touches, or the joint drawn there that does not hold (UnprovenKind) */
+  kind: UnprovenKind
   class: ContactClass
   /** Why, from the model data */
   why:
     | { code: 'carried' }
     | { code: 'elsewhere'; board: string }
-    | { code: 'joinHelps' | 'stillFails'; board: string; without: StaticStatus; with: StaticStatus }
-    | { code: 'noScrew' }
+    | { code: 'joinHelps' | 'stillFails' | 'noScrew'; board: string; without: StaticStatus; with: StaticStatus }
     | { code: 'moves'; board: string; by: MovesBy }
+    | { code: 'loose' | 'bed'; board: string }
+    | { code: 'handleOnly'; board: string }
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
-    | { code: 'wallHung'; board: string }
+    | { code: 'notChecked'; board: string }
     | { code: 'onFitting'; board: string; by: MovesBy }
   /** What to do, best first; empty when nothing is needed (harmless) or the model does not tell (unknown) */
   remedies: { remedy: SupportRemedy; fits: boolean; inUse: boolean }[]
   /** Where (world mm), for the 3D label */
   at: { x: number; y: number; z: number }
 }
+
+/**
+ * What a contact that holds nothing is (UnprovenSupport.kind, StaticContact.kind):
+ *  end        an end face only touches, no joint is drawn
+ *  butt       a butt or mitre joint without fasteners: it only presses across its seam
+ *  screwless  a screw or pocket-screw joint with no screw entered: which screw, and whether there is one, is not known
+ *  dado       a dado or rabbet joint where the board does not reach into the other: no groove holds it
+ *  bed        laid on an elastic or removable bed (cork, silicone): it presses, it does not hold an end
+ *  loose      laid in loose on purpose (a shelf, a pane): it presses, it does not hold an end
+ * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, butt names it.
+ */
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'bed' | 'loose'
 
 /**
  * Support not proven: this board's end face touches another board, but
@@ -291,7 +356,7 @@ export interface StaticContact {
 export interface UnprovenSupport {
   /** The board the end face touches */
   by: string
-  kind: 'end' | 'butt'
+  kind: UnprovenKind
   /**
    * What would make it a support. The ones the dimensions allow (fits) come first, among
    * them first those already used on one of the two boards (inUse: the same fastener or
@@ -312,13 +377,18 @@ export interface BoardStatic {
   /** plate: lying board; plane: standing board; none: not bent (on the floor, a block) */
   model: 'plate' | 'plane' | 'none'
   status: StaticStatus
-  material: Material
+  /** Missing when the board's material is not in the project or the catalogue (status notChecked) */
+  material: Material | null
   gammaM: number
+  /** Why it is not checked (status notChecked): its material is missing, or values the check needs are not given */
+  notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
   /** Payload put directly on this board (kg): its own or the global one */
   payloadKg: number
+  /** Its own weight as computed (kg; 0 when not known) */
+  ownKg: number
   /** Loads placed on the board (kg) */
   placedKg: number
   /** Utilisation and deflection over the board (FE grid) */
@@ -333,15 +403,30 @@ export interface BoardStatic {
   /** Largest deflection against span/200 (1 = critical) and where it is */
   sagMax: number
   sagAt: { x: number; y: number; z: number }
+  /** Its deflection limit as a span divisor for a warning: 300, for stone and what carries stone 720 (critical 200 / 480) */
+  deflectionLimit: number
   /** Free span (between supports, or a cantilever's length) where the deflection is worst; 0 if none */
   spanMm: number
   cantilever: boolean
   deflectionMm: number
   allowableDeflectionMm: number
   thicknessMm: number
+  /** Advised thickness (mm) for a warning or critical board; null when it passes, Infinity when thicker does not help */
   minThicknessMm: number | null
-  /** Forces this board hands to its supports */
+  /** Forces this board hands to its supports: downward positive; a joint that pulls hands a negative one */
   reactions: StaticReaction[]
+  /**
+   * Pull its joints carry (kg): the tension in the screws of a screwed overhang, per board it pulls on (to; null:
+   * the floor). Its strength is not checked; missing when none.
+   */
+  pulls?: { to: string | null; kg: number }[]
+  /** A shelf on catalogue pins: the most loaded pin and what one carries (kg); over it the board is critical */
+  pinLoad?: { kg: number; capacityKg: number }
+  /**
+   * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
+   * which have no support or no way on down. Missing when the load path reaches the floor.
+   */
+  loadPath?: { endsIn: string[] }
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -357,8 +442,21 @@ export interface BoardStatic {
    * 'wahl': the result depends on which board of a loop is computed first; computed the other way
    * round it carries kg more or less and reaches uOther (a post can flip between ok and critical).
    */
-  unsure?: { reason: 'kreis' | 'wahl' | 'folge'; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }[]
+  unsure?: StaticUnsure[]
 }
+
+/**
+ * Why a board's numbers cannot be trusted (BoardStatic.unsure); words in services/contactText unsureText.
+ *  kreis, wahl, folge  see BoardStatic.unsure
+ *  schief  turned by other than 90°: computed as its world-aligned bounding box
+ *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
+ *  bett     rests on withId on an elastic or removable bed (JointType bed): computed as on rigid supports
+ *  kippen   on its contacts alone it would tip or lift: computed as held at its base by the carcass, which is not modelled
+ *  eingespannt  held only as a cantilever by its joints to withId (count boards): the moment in the fasteners is not checked
+ *  einspannung  withId is clamped to it as a cantilever: that moment is not in this board's calculation
+ */
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung'
+export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
  * Where every newton put into the structure ends up (self-check):
@@ -371,8 +469,10 @@ export interface StaticBalance {
   floorN: number
   /** Lost in loops: handed to a board that was already computed */
   droppedN: number
-  /** Stays in boards without a support to the floor (unsupported, hung on the wall) */
+  /** Stays in boards without a support to the floor (unsupported, not checked without supports) */
   stuckN: number
+  /** Boards whose own weight is not known (material or its density missing, no weight entered): not in inN */
+  unknownWeight: number
 }
 
 export interface StaticSimulation {
@@ -387,6 +487,10 @@ export interface StaticSimulation {
   balance: StaticBalance
   /** Boards with a reason to doubt their numbers (see BoardStatic.unsure) */
   unsureCount: number
+  /** Boards whose load does not reach the floor, whatever their own rating (BoardStatic.loadPath) */
+  pathBroken: number
+  /** Board ids that several boards share: the results are keyed by id, so only one of them is computed (sorted) */
+  duplicateIds: string[]
   /** Contacts that are no proven support, one per pair of boards (StaticContact) */
   contacts: StaticContact[]
   /** Reports (contacts) by what they mean */
@@ -480,15 +584,42 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     lying: face.thicknessAxis === 'height' && board.height < Math.max(board.width, board.depth),
     body: isBody(raw, material),
     pins: hasShelfPins(raw, options.customHardware),
+    ...shelfPinData(raw, options.customHardware),
     grain: board.grainDirection ? WORLD_AXIS[board.grainDirection] : undefined,
     supports: [],
     received: [],
     covers: [],
     layers: [],
     joints: [],
+    braces: [],
     air: [],
-    unproven: []
+    unproven: [],
+    cuts: cutoutBoxes(raw)
   }
+}
+
+/**
+ * Each cutout of a board as the world box of its hole through the thickness (utils/geometry clampCutouts; a round
+ * hole as its square). Cutouts sit on the board's face (utils/boardFace), so this holds however the board was
+ * modelled: lying, standing, or standing and laid flat. Exact for turns in 90° steps; none for other turns (the
+ * board is then computed as its bounding box anyway, unsure 'schief').
+ */
+export function cutoutBoxes(raw: Board): StaticBox[] {
+  if (turnedOffGrid(raw)) return []
+  const face = boardFace(raw)
+  const size = { width: raw.width, height: raw.height, depth: raw.depth }
+  const c = { x: raw.position.x + raw.width / 2, y: raw.position.y + raw.height / 2, z: raw.position.z + raw.depth / 2 }
+  const dir = { u: dimDirection(raw, face.uAxis), v: dimDirection(raw, face.vAxis), t: dimDirection(raw, face.thicknessAxis) }
+  return clampCutouts(raw).map((cut) => {
+    const xs: number[] = [], ys: number[] = [], zs: number[] = []
+    for (const su of [cut.x, cut.x + cut.width]) for (const sv of [cut.z, cut.z + cut.depth]) for (const st of [0, face.thickness]) {
+      const du = su - size[face.uAxis] / 2, dv = sv - size[face.vAxis] / 2, dt = st - size[face.thicknessAxis] / 2
+      xs.push(c.x + du * dir.u.x + dv * dir.v.x + dt * dir.t.x)
+      ys.push(c.y + du * dir.u.y + dv * dir.v.y + dt * dir.t.y)
+      zs.push(c.z + du * dir.u.z + dv * dir.v.z + dt * dir.t.z)
+    }
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs) }
+  })
 }
 
 /**
@@ -518,6 +649,22 @@ function endContact(b: StaticBox, s: StaticBox, sVertical: boolean, ends: readon
 }
 
 /**
+ * A notch at the top of standing board s (a cutout reaching its top edge) that board box b lies in: b's bottom within
+ * the touching limit of the notch's bottom and b's footprint over the notch. The support is that overlap, at b's
+ * bottom. Null when there is none.
+ */
+function notchUnder(b: StaticBox, s: Member): { rect: Rect } | null {
+  for (const n of s.cuts) {
+    if (n.y1 < s.box.y1 - GAP_SHOWN_MM) continue   // not open at the top: a hole, no notch
+    const gap = b.y0 - n.y0
+    if (Math.abs(gap) > GAP_SHOWN_MM + GAP_EPS_MM) continue
+    const rect = { x0: Math.max(b.x0, n.x0, s.box.x0), x1: Math.min(b.x1, n.x1, s.box.x1), z0: Math.max(b.z0, n.z0, s.box.z0), z1: Math.min(b.z1, n.z1, s.box.z1) }
+    if (rect.x1 - rect.x0 > MIN_OVERLAP_MM && rect.z1 - rect.z0 > MIN_OVERLAP_MM) return { rect }
+  }
+  return null
+}
+
+/**
  * Shelf pins along an end contact: two per end, 37 mm in from the front and back edges
  * of the shelf (the front row of the 32 mm system; the rear pin mirrors it), at a
  * quarter of the depth on boards too shallow for that; kept within the contact.
@@ -528,9 +675,22 @@ function pinPositions(m: Member, rect: Rect, axis: HAxis): { x: number; z: numbe
   const inset = e1 - e0 >= 2 * SHELF_PIN_INSET_MM + 20 ? SHELF_PIN_INSET_MM : 0.25 * (e1 - e0)
   const clampTo = (p: number): number => Math.min(hi(rect, o), Math.max(lo(rect, o), p))
   const at = lo(rect, axis)
-  const ps = [clampTo(e0 + inset), clampTo(e1 - inset)]
-  const unique = ps[1] - ps[0] < 1 ? [(ps[0] + ps[1]) / 2] : ps
+  // the pins entered, half at each end (two per end with four; one with two, so it tips; up to four), spread
+  // evenly between the front and back pin
+  const perEnd = Math.min(MAX_PINS_PER_END, Math.max(1, Math.floor(m.pinCount / 2)))
+  const ps = perEnd === 1 ? [clampTo((e0 + e1) / 2)]
+    : Array.from({ length: perEnd }, (_, k) => clampTo(e0 + inset + (k * (e1 - e0 - 2 * inset)) / (perEnd - 1)))
+  const unique = ps.filter((p, k) => k === 0 || p - ps[k - 1] >= 1)
   return unique.map((p) => (axis === 'x' ? { x: at, z: p } : { x: p, z: at }))
+}
+
+/** More shelf pins than this at one end are spread as this many (no shelf rests on more) */
+const MAX_PINS_PER_END = 4
+
+/** The shelf pins on a board (data/hardware shelfPinCount): how many in all, and what one carries */
+function shelfPinData(b: Board, customHardware?: CustomHardwareItem[]): { pinCount: number; pinCapacityKg?: number } {
+  const { count, capacityKg } = shelfPinCount(b, customHardware)
+  return { pinCount: count, ...(capacityKg !== undefined ? { pinCapacityKg: capacityKg } : {}) }
 }
 
 /**
@@ -538,16 +698,17 @@ function pinPositions(m: Member, rect: Rect, axis: HAxis): { x: number; z: numbe
  * (gapExplainer). `floor`: the same for air below a member standing on the floor.
  */
 interface Explain {
-  (a: Member, b: Member, gap: number): GapReason | null
+  /** `kind`: the contact the gap is in; `axis`: the direction across the gap (y for one below the board) */
+  (a: Member, b: Member, gap: number, kind: 'below' | 'end' | 'joint', axis: 'x' | 'y' | 'z'): GapReason | null
   floor: (m: Member, gap: number) => GapReason | null
 }
 
 /**
  * Support relations, built once for all members. A gap nothing explains is air (Member.air), no support.
- * An end contact counts only where something holds it (`joined`: pairs with a fastened joint, by id; see the
- * head of this file); otherwise it is reported (Member.unproven), `loose`: pairs with a butt joint without fasteners.
+ * An end contact counts only where something holds it (a pair whose joints hold, PairJoints.holds; see the head of
+ * this file); otherwise it is reported (Member.unproven) with what the pair's joints are (PairJoints.notHolding).
  */
-function findSupports(members: Member[], explain: Explain, joined: Set<string>, loose: Set<string>): void {
+function findSupports(members: Member[], explain: Explain, joints: Map<string, PairJoints>): void {
   for (const m of members) {
     const b = m.box
     // on the floor; or up to CONTACT_MM above it across a gap that hardware on the board bridges (levelling shims)
@@ -566,10 +727,17 @@ function findSupports(members: Member[], explain: Explain, joined: Set<string>, 
       // near enough to rest on it: within CONTACT_MM either way. A hardware range does not
       // reach further: it has no direction, and a runner's 12.7 mm beside a drawer side must
       // not make it rest on what is 12.7 mm below (that gap counts through the runner's joint)
+      // a notch at the top of a standing board (a rail laid into side panels): the rail rests on the notch's bottom
+      const notch = s.vertical || !s.lying ? notchUnder(b, s) : null
+      if (notch) {
+        s.covers.push(notch.rect)
+        m.supports.push({ kind: 'below', by: s.index, rect: notch.rect, area: rectArea(notch.rect), y0: b.y0, y1: b.y0 })
+        continue
+      }
       const gap = b.y0 - sb.y1
       if (Math.abs(gap) <= CONTACT_MM + GAP_EPS_MM && sb.y0 < b.y0 && ox > MIN_OVERLAP_MM && oz > MIN_OVERLAP_MM) {
         const rect = { x0: Math.max(b.x0, sb.x0), x1: Math.min(b.x1, sb.x1), z0: Math.max(b.z0, sb.z0), z1: Math.min(b.z1, sb.z1) }
-        const why = isAir(gap) ? explain(m, s, gap) : null
+        const why = isAir(gap) ? explain(m, s, gap, 'below', 'y') : null
         if (isAir(gap) && !why) {
           s.covers.push(rect)   // covered either way: nothing is put there
           m.air.push({ by: s.index, kind: 'below', mm: gap, at: { x: (rect.x0 + rect.x1) / 2, y: b.y0 - gap / 2, z: (rect.z0 + rect.z1) / 2 } })
@@ -584,17 +752,18 @@ function findSupports(members: Member[], explain: Explain, joined: Set<string>, 
       const end = endContact(b, sb, s.vertical, ends)
       if (!end) continue
       const y0 = Math.max(b.y0, sb.y0), y1 = Math.min(b.y1, sb.y1)
-      const why = isAir(end.gap) ? explain(m, s, end.gap) : null
+      const why = isAir(end.gap) ? explain(m, s, end.gap, 'end', end.axis) : null
       if (isAir(end.gap) && !why) {
-        if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
+        if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, ...(m.lying && m.pins && s.vertical ? { pins: true as const } : {}), at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
       const key = idPair(m.raw.id, s.raw.id)
       // held: a fastened joint (applyJoints replaces this contact by it), shelf pins, a groove, or what bridges the gap
       // shelf pins sit in a standing board (a side panel), not in the end of another shelf
       const onPins = m.lying && m.pins && s.vertical
-      if (!why && !joined.has(key) && !onPins && -end.gap <= GROOVE_MM) {
-        m.unproven.push({ by: s.index, butt: loose.has(key), axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
+      const pair = joints.get(key)
+      if (!why && !pair?.holds && !onPins && -end.gap <= GROOVE_MM) {
+        m.unproven.push({ by: s.index, kind: pair?.notHolding ?? 'end', axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
       const pins = onPins ? pinPositions(m, end.rect, end.axis) : undefined
@@ -652,29 +821,34 @@ function centreBetween(a: StaticBox, b: StaticBox): { x: number; y: number; z: n
   return { x: (a.x0 + a.x1 + b.x0 + b.x1) / 4, y: (a.y0 + a.y1 + b.y0 + b.y1) / 4, z: (a.z0 + a.z1 + b.z0 + b.z1) / 4 }
 }
 
+/** The axis along which two boxes are furthest apart (the direction across the air between them). */
+function separationAxis(a: StaticBox, b: StaticBox): 'x' | 'y' | 'z' {
+  const d = { x: Math.max(b.x0 - a.x1, a.x0 - b.x1), y: Math.max(b.y0 - a.y1, a.y0 - b.y1), z: Math.max(b.z0 - a.z1, a.z0 - b.z1) }
+  return d.y >= d.x && d.y >= d.z ? 'y' : d.x >= d.z ? 'x' : 'z'
+}
+
 /** Air between two boxes (mm): the largest separation along an axis; 0 when they touch or overlap. */
 function separation(a: StaticBox, b: StaticBox): number {
   return Math.max(0, b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, b.z0 - a.z1, a.z0 - b.z1)
 }
 
-function applyJoints(members: Member[], joints: NonNullable<SimulationOptions['joints']>, explain: Explain): void {
+function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain: Explain): void {
   const n = members.length
   const index = new Map(members.map((m) => [m.raw.id, m.index]))
   const pairs = new Map<string, { a: number; b: number; region: StaticBox; gap: number; why: GapReason | null }>()
-  const seen = new Set<string>()
-  for (const j of joints) {
-    const a = index.get(j.boardA), b = index.get(j.boardB)
+  // every pair with a joint that claims to connect, once, in the order of its ids (several joints of one pair are
+  // one connection); only those whose joints hold become one
+  for (const [key, j] of [...joints].sort((p, q) => byKey(p, q, (x) => x[0]))) {
+    if (!j.claims) continue
+    const a = index.get(j.a), b = index.get(j.b)
     if (a === undefined || b === undefined || a === b) continue
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`
-    if (seen.has(key)) continue
-    seen.add(key)
     // the joint replaces the contact of its pair: so does its verdict on the air between them
     members[a].air = members[a].air.filter((x) => x.by !== b)
     members[b].air = members[b].air.filter((x) => x.by !== a)
     // a joint holds across air only where something explains it (glue bed, hardware); a
     // screw or any other joint across air is reported and does not connect
     const gap = separation(members[a].box, members[b].box)
-    const why = isAir(gap) ? explain(members[a], members[b], gap) : null
+    const why = isAir(gap) ? explain(members[a], members[b], gap, 'joint', separationAxis(members[a].box, members[b].box)) : null
     const region = contactRegion(members[a].box, members[b].box, Math.max(gap, GAP_SHOWN_MM) + 0.01)
     if (isAir(gap) && !why) {
       const at = region
@@ -685,13 +859,15 @@ function applyJoints(members: Member[], joints: NonNullable<SimulationOptions['j
       members[b].air.push({ ...air, by: a })
       continue
     }
-    if (!region) continue
+    if (!region || !j.holds) continue
     // the pair is stored by id, not by the order the two boards were clicked (swapping A and B
     // of one joint must not change the results of other boards)
     const [lo, hi] = members[a].raw.id < members[b].raw.id ? [a, b] : [b, a]
     pairs.set(key, { a: lo, b: hi, region, gap, why })
     members[a].joints.push(region)
     members[b].joints.push(region)
+    if (bracesAcross(members[a], members[b])) members[a].braces.push(region)
+    if (bracesAcross(members[b], members[a])) members[b].braces.push(region)
   }
   if (pairs.size === 0) return
 
@@ -779,13 +955,26 @@ function steadyInPlane(m: Member, on: Support[]): boolean {
 }
 
 /**
+ * Whether a joint with `other` holds standing board m sideways, against buckling out of its plane. A board in m's own
+ * plane does not: two panels glued edge to edge buckle together (their thickness lies along the same world axis
+ * and their thicknesses overlap). A batten or rail on m's face, or a panel across its edge, does.
+ */
+function bracesAcross(m: Member, other: Member): boolean {
+  if (m.lying) return false
+  if (other.lying || other.face.thicknessAxis !== m.face.thicknessAxis) return true
+  const t = m.face.thicknessAxis === 'width' ? 'x' : 'z'
+  const shared = overlap(lo(m.box, t), hi(m.box, t), lo(other.box, t), hi(other.box, t))
+  return shared < 0.5 * Math.min(m.face.thickness, other.face.thickness)
+}
+
+/**
  * The longest unbraced stretch of a standing panel's height: between its ends (taken as
- * pinned, as before) and the joints along it, which hold it sideways (a cladding nailed
- * to posts or battens).
+ * pinned, as before) and the joints along it that hold it sideways (a cladding nailed
+ * to posts or battens; bracesAcross).
  */
 function bucklingGap(m: Member): [number, number] {
   const { y0, y1 } = m.box
-  const held = m.joints.map((r) => [Math.max(y0, r.y0), Math.min(y1, r.y1)] as [number, number]).filter(([p, q]) => q >= p)
+  const held = m.braces.map((r) => [Math.max(y0, r.y0), Math.min(y1, r.y1)] as [number, number]).filter(([p, q]) => q >= p)
   const spans: [number, number][] = [[y0, y0] as [number, number], ...held, [y1, y1] as [number, number]].sort((p, q) => p[0] - q[0])
   let best: [number, number] = [y0, y0]
   let reach = y0
@@ -831,9 +1020,8 @@ function processingOrder(members: Member[], desc = false): number[] {
 }
 
 interface OwnLoads {
-  /** Own weight, N, and per area of the face / plane, N/mm² */
+  /** Own weight, N (spread by the FE model over the area it has, so its total is this also for a box) */
   selfN: number
-  selfPressure: number
   payloadN: number
   payloadKg: number
   placed: { rect: Rect; F: number }[]
@@ -844,23 +1032,16 @@ interface OwnLoads {
 function ownLoads(m: Member, payloadKg: number): OwnLoads {
   const raw = m.raw
   const map = m.lying ? faceToWorld(raw) : null
-  // cutouts as on the face (utils/geometry clampCutouts); a round hole weighs as a circle
-  const cuts = map ? clampCutouts(raw) : []
-  const cut = cuts.reduce((s, c) => s + (c.shape === 'circle' ? Math.PI * (c.width / 2) ** 2 : c.width * c.depth), 0)
-  const volumeM3 = (Math.max(0, raw.width * raw.depth - cut) * raw.height) / 1e9
-  // a part with its own weight (Board.weightKg) spreads it over its volume
-  const weight = ownWeight(raw)
-  const density = weight !== undefined && volumeM3 > 0 ? weight / volumeM3 : m.body ? BODY_DENSITY : m.material?.density ?? 0
-  const selfN = density * volumeM3 * GRAVITY
+  // the weight shown in the properties card (cutouts taken off, a round hole as a circle), its own weight if set
+  const selfN = boardWeightKg(raw, m.material) * GRAVITY
   const coveredTop = m.covers.reduce((s, r) => s + rectArea(r), 0) >= COVERED_TOP * rectArea(footprint(m.box))
-  const own = typeof raw.loadKg === 'number' && raw.loadKg >= 0 ? raw.loadKg : m.lying && !coveredTop ? payloadKg : 0
+  const own = typeof raw.loadKg === 'number' && raw.loadKg >= 0 ? raw.loadKg : m.lying && !coveredTop && takesPayload(raw, m.material) ? payloadKg : 0
   const placed = map ? (raw.loads ?? []).flatMap((l: PlacedLoad) => {
     const r = clip(faceRect(map, l.x, l.z, l.w, l.d), m.box)
     return r && l.kg > 0 ? [{ rect: r, F: l.kg * GRAVITY }] : []
   }) : []
   return {
     selfN,
-    selfPressure: (density * m.face.thickness * GRAVITY) / 1e9,
     payloadN: own * GRAVITY,
     payloadKg: own,
     placed,
@@ -908,7 +1089,7 @@ function centreTop(box: StaticBox): { x: number; y: number; z: number } {
   return { x: (box.x0 + box.x1) / 2, y: box.y1, z: (box.z0 + box.z1) / 2 }
 }
 
-function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: OwnLoads): BoardStatic {
+function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: OwnLoads, members: Member[]): BoardStatic {
   const box = m.box
   const axes: StaticField['axes'] = m.lying ? ['x', 'z'] : m.face.thicknessAxis === 'depth' ? ['x', 'y'] : ['z', 'y']
   return {
@@ -916,11 +1097,13 @@ function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: Ow
     kind: m.vertical ? 'vertical' : 'horizontal',
     model: 'none',
     status,
-    material: m.material!,
-    gammaM: GAMMA_M[m.material!.category],
+    material: m.material ?? null,
+    gammaM: m.material ? GAMMA_M[m.material.category] : 1,
     box,
     totalLoadN,
     payloadKg: own.payloadKg,
+    ownKg: own.selfN / GRAVITY,
+    deflectionLimit: deflectionLimits(m, members).warning,
     placedKg: own.placedKg,
     field: restingField(box, axes),
     uMax: 0,
@@ -978,6 +1161,20 @@ function pushingOnly(reactions: FeOutcome['reactions'], totalN: number): FeOutco
   })
 }
 
+/** The limits for a warning divisor (BoardStatic.deflectionLimit) */
+const limitsOf = (warning: number): DeflectionLimits => (warning === STONE_DEFLECTION_LIMITS.warning ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS)
+
+/**
+ * The deflection limits of a board: stone's (STONE_DEFLECTION_LIMITS) for a stone part, a board a stone layer bends
+ * with, and a board a stone part rests on or hangs on; else span/300 and span/200.
+ */
+function deflectionLimits(m: Member, members: Member[]): DeflectionLimits {
+  const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
+  const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
+  const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
+  return carriesStone ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS
+}
+
 /** BoardStatic and the loads handed down from a finite-element solution. */
 function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]): Outcome {
   const gammaM = base.gammaM
@@ -987,22 +1184,36 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   const t = m.face.thickness
   const transfers: Transfer[] = []
   const reactions: StaticReaction[] = []
-  // a board its joints had to hold both ways (or a fastened base) hands down only what pushes
-  const pulled = fe.fastened || (fe.jointMode !== undefined && fe.jointMode !== 'contact')
-  for (const r of pulled ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
+  // what its joints hold, push and pull, goes to the boards they join it to: the lever law, with the pull in the
+  // screws on the other side (a screwed overhang). Only a base held by the carcass assumption (fe.fastened, a
+  // standing panel that would tip on its contacts alone) hands down what pushes: that pull goes into a carcass the
+  // model does not have, and the board says so ('kippen')
+  const pull = new Map<string | null, number>()
+  for (const r of fe.fastened ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
     const s = m.supports[r.support]
+    const to = s.by >= 0 ? members[s.by].raw.id : null
     const point = { x: (r.rect.x0 + r.rect.x1) / 2, y: r.y, z: (r.rect.z0 + r.rect.z1) / 2 }
-    reactions.push({ ...point, F: r.F, to: s.by >= 0 ? members[s.by].raw.id : null })
-    if (s.by >= 0) transfers.push({ toId: members[s.by].raw.id, load: { rect: r.rect, y: r.y, F: r.F } })
+    reactions.push({ ...point, F: r.F, to })
+    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F } })
+    pull.set(to, (pull.get(to) ?? 0) - r.F)
   }
+  // net per board: where the joint pulls more than it pushes (a row of screws also twists a little along itself)
+  // shelf pins: the most loaded one against what one carries (the catalogue's capacity); over it the shelf falls
+  const pinKg = Math.max(0, ...fe.reactions.filter((r) => m.supports[r.support].pins && r.rect.x0 === r.rect.x1 && r.rect.z0 === r.rect.z1).map((r) => r.F / GRAVITY))
+  const pinLoad = m.pins && pinKg > 0 && m.pinCapacityKg !== undefined ? { kg: Math.round(pinKg * 10) / 10, capacityKg: m.pinCapacityKg } : undefined
+  const pulls = [...pull].filter(([, N]) => N >= PULL_SHOWN_KG * GRAVITY)
+    .sort((p, q) => byKey(p, q, (x) => x[0] ?? ''))
+    .map(([to, N]) => ({ to, kg: Math.round((N / GRAVITY) * 10) / 10 }))
+  // its own weight grows with the thickness: the advice accounts for it (a stone slab, a thick panel)
+  const selfShare = base.totalLoadN > 0 ? (base.ownKg * GRAVITY) / base.totalLoadN : 0
   const minThicknessMm = m.lying
-    ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm)
-    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm)
+    ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
+    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
   return {
     result: {
       ...base,
       model: m.lying ? 'plate' : 'plane',
-      status: rateMember(fe.uMax, fe.ratio, gammaM),
+      status: pinLoad && pinLoad.kg > pinLoad.capacityKg ? 'critical' : rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base.deflectionLimit)),
       field: f,
       uMax: fe.uMax,
       governing: fe.uBuckling > fe.uStress ? 'buckling' : 'stress',
@@ -1015,7 +1226,9 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
       deflectionMm: fe.deflectionMm,
       allowableDeflectionMm: fe.allowableMm,
       minThicknessMm,
-      reactions
+      reactions,
+      ...(pulls.length ? { pulls } : {}),
+      ...(pinLoad ? { pinLoad } : {})
     },
     transfers,
     fe
@@ -1040,13 +1253,13 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
 /** Everything a member's solution depends on, as a cache key. */
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.grain, m.face.thicknessAxis,
+    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : '', s.rect, s.y0, s.y1, s.pins ?? null]),
-    m.joints,
+    m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
     m.covers,
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].face.thickness]),
-    m.lying ? clampCutouts(m.raw) : [], m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
+    m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
     own
   ])
@@ -1075,13 +1288,18 @@ function remember(key: string, outcome: Outcome): void {
 
 function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
-  if (!m.material || m.body) {
-    // an appliance meant to rest on something (it was found near it) but only across air
-    // carries nowhere: say so, else its weight would vanish without a word
-    if (m.body && m.material && m.supports.length === 0 && m.air.length > 0) return { result: baseResult(m, 'unsupported', totalN, own), transfers: [] }
-    return { result: null, transfers: rigidTransfers(m, totalN, members) }
+  // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
+  if (m.supports.length === 0) return { result: baseResult(m, 'unsupported', totalN, own, members), transfers: [] }
+  const missing = m.material ? missingValues(m.material) : []
+  if (!m.material || missing.length) {
+    // the model cannot rate it (its material, or a value of it, is not given): not checked, never a stand-in
+    // value; what it carries goes on to its supports by contact area, so nothing above it is lost
+    const transfers = rigidTransfers(m, totalN, members)
+    const notChecked: BoardStatic['notChecked'] = m.material ? { reason: 'materialValues', missing } : { reason: 'material', materialId: m.raw.materialId }
+    return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked, reactions: asReactions(transfers) }, transfers }
   }
-  const base = baseResult(m, 'ok', totalN, own)
+  if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
+  const base = baseResult(m, 'ok', totalN, own, members)
   const loads = [
     { rect: footprint(m.box), F: own.selfN + own.payloadN },
     ...own.placed,
@@ -1097,19 +1315,20 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     }
     const fastened = m.supports.some((s) => s.kind === 'joint')
     if (!fastened && !isStable(m, loads, ['x', 'z'])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
-    const map = faceToWorld(m.raw)
-    // the plate model has no round cells: a round hole takes out its square (on the safe side)
-    const cutouts = map ? clampCutouts(m.raw).flatMap((c) => {
-      const r = clip(faceRect(map, c.x, c.z, c.width, c.depth), m.box)
+    // the plate model has no round cells: a round hole takes out its square (on the safe side); however the board
+    // was modelled (lying, or standing and laid flat), its cutouts are where its face is now
+    const cutouts = m.cuts.flatMap((c) => {
+      const r = clip(footprint(c), m.box)
       return r ? [r] : []
-    }) : []
+    })
     const fe = solveLying({
+      limits: limitsOf(base.deflectionLimit),
       box: m.box,
       material: m.longTerm!,
       grain: m.grain,
       cutouts,
       supports: m.supports,
-      selfPressure: own.selfPressure,
+      selfN: own.selfN,
       payloadN: own.payloadN,
       covers: m.covers,
       placed: own.placed,
@@ -1122,7 +1341,6 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
   }
 
-  if (m.supports.length === 0) return { result: { ...base, status: m.vertical ? 'wallHung' : 'unsupported' }, transfers: [] }
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
   // A rail on edge must rest stably on what holds it. A standing panel is not checked
   // for tipping in its plane: the carcass holds it (as in the previous model), so where
@@ -1134,15 +1352,20 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
     : []
   const input = {
+    limits: limitsOf(base.deflectionLimit),
     box: m.box,
     along,
     material: m.longTerm!,
     grain: m.grain,
     supports: m.supports,
-    weight: own.selfPressure,
+    weightN: own.selfN,
     received: [...m.received, ...payload],
-    bucklingN: m.vertical ? totalN : null,
-    bucklingGap: bucklingGap(m)
+    // every standing board is checked for buckling, not only one whose height is its largest size (a panel 1 mm
+    // wider than high is no less slender)
+    bucklingN: totalN,
+    bucklingGap: bucklingGap(m),
+    // its cutouts in its own plane: holes and notches of a side panel or a back
+    cutouts: m.cuts.map((c) => ({ a0: lo(c, along), a1: hi(c, along), y0: c.y0, y1: c.y1 }))
   }
   // a panel, or a board joined into a frame (a plinth glued to the frame members hanging on
   // it), is held down at its base by the carcass where resting alone would let it lift
@@ -1159,7 +1382,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
   if (r.status === 'unsupported' || !k.material) return r
   const lf = layerField(r.field, { material: k.longTerm!, grain: k.grain, t: k.face.thickness }, host)
   if (!lf) return r
-  const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * DEFLECTION_WARNING_RATIO) : 0
+  const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * r.deflectionLimit) : 0
   if (lf.uMax <= r.uMax && host.ratio <= ownRatio) return r
   let sagMax = 0
   for (let n = 0; n < lf.field.sag.length; n++) sagMax = Math.max(sagMax, lf.field.sag[n])
@@ -1168,7 +1391,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
   return {
     ...r,
     model: 'plate',
-    status: rateMember(lf.uMax, host.ratio, r.gammaM),
+    status: rateMember(lf.uMax, host.ratio, r.gammaM, limitsOf(r.deflectionLimit)),
     field: lf.field,
     uMax: lf.uMax,
     maxAt: at(lf.uNode),
@@ -1178,7 +1401,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
     cantilever: host.cantilever,
     deflectionMm: host.deflectionMm,
     allowableDeflectionMm: host.allowableMm,
-    minThicknessMm: minBeamThickness(r.thicknessMm, lf.uMax, r.gammaM, host.deflectionMm, host.allowableMm)
+    minThicknessMm: minBeamThickness(r.thicknessMm, lf.uMax, r.gammaM, host.deflectionMm, host.allowableMm, r.totalLoadN > 0 ? (r.ownKg * GRAVITY) / r.totalLoadN : 0)
   }
 }
 
@@ -1208,30 +1431,47 @@ function canonicalLists(members: Member[]): void {
     m.layers.sort((p, q) => byKey(p, q, (l) => `${id(l.index)}|${r(l.rect)}`))
     m.covers.sort((p, q) => byKey(p, q, r))
     m.joints.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
+    m.braces.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
     m.air.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.kind}|${x.mm}`))
     m.unproven.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.at.x}|${x.at.y}|${x.at.z}`))
   }
 }
 
 /**
- * The load simulation. Loops (boards carrying each other) have to be broken somewhere; which board of a loop
- * is computed first is a choice. The run is made both ways (ties by id up and down): a board whose result
- * differs is marked unsure ('wahl') with the other value, instead of one of the two being shown as fact.
+ * The load simulation. Loops (boards carrying each other) are closed by repeated passes (loopPasses); where one
+ * does not settle it has to be broken somewhere, and which board of it is computed first is a choice. The run is
+ * made both ways (ties by id up and down): a board whose result differs shows the worse of the two, marked unsure
+ * ('wahl') with the other value, and the counts follow what is shown.
  */
 export function simulateStatics(boards: Board[], options: SimulationOptions): StaticSimulation {
   const a = simulateOnce(boards, options, false)
   const b = simulateOnce(boards, options, true)
   const results = new Map(a.results)
+  const worse = (p: BoardStatic, q: BoardStatic): boolean =>
+    (RANK[q.status] ?? NOT_RATED_RANK) > (RANK[p.status] ?? NOT_RATED_RANK) || (q.status === p.status && q.uMax > p.uMax)
   for (const [id, r] of a.results) {
     const o = b.results.get(id)
     if (!o) continue
     const dKg = (o.totalLoadN - r.totalLoadN) / GRAVITY
     // a different status, 1 % utilisation, or 0.5 kg and 2 % of the load: below that it is float noise of the split
     if (o.status === r.status && Math.abs(o.uMax - r.uMax) < 0.01 && Math.abs(dKg) < Math.max(0.5, 0.02 * r.totalLoadN / GRAVITY)) continue
-    results.set(id, { ...r, unsure: [...(r.unsure ?? []), { reason: 'wahl', withId: '', kg: Math.round(dKg * 10) / 10, uOther: Math.round(o.uMax * 1000) / 1000 }] })
+    const [shown, other] = worse(r, o) ? [o, r] : [r, o]
+    const kg = Math.round(((other.totalLoadN - shown.totalLoadN) / GRAVITY) * 10) / 10
+    results.set(id, { ...shown, unsure: [...(shown.unsure ?? []), { reason: 'wahl', withId: '', kg, uOther: Math.round(other.uMax * 1000) / 1000 }] })
   }
-  return withContacts({ ...a, results, durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length }, boards, options)
+  const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
+  return withContacts({
+    ...a, results, critical: count('critical'), warning: count('warning'), unsupported: count('unsupported'),
+    durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length,
+    pathBroken: [...results.values()].filter((r) => r.loadPath).length
+  }, boards, options)
 }
+
+/** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
+const NOT_RATED_RANK = 3
+
+/** Ids that occur more than once, sorted */
+const duplicates = (ids: string[]): string[] => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].sort()
 
 const noContacts = (): Record<ContactClass, number> => ({ problem: 0, unproven: 0, unknown: 0, movable: 0, harmless: 0 })
 /** Ratings in order: a contact helps a board when a connection there gives a lower one */
@@ -1241,6 +1481,8 @@ const CARRIED_RANK = 1
 /** Less than this share of the utilisation left with a connection: the contact is on the board's load path */
 const HELPS_RATIO = 0.9
 const SCREW_JOINTS: (JointType | undefined)[] = ['screw', 'pocket_screw']
+/** What carries a part that is to stay removable: it rests on it, nothing holds it down */
+const CARRIES_REMOVABLE: readonly SupportRemedy[] = ['pins', 'cleat', 'dado']
 const CONTACT_ORDER = Object.keys(noContacts()) as ContactClass[]
 
 /** What carries a part that moves: check its runner, hinge or shelf pins, or enter a fitting where the model has none */
@@ -1273,12 +1515,13 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
       const key = idPair(r.boardId, u.by)
       const p = pairs.get(key) ?? { ids: [r.boardId, u.by].sort() as [string, string], kind: 'end', sides: new Map() }
       p.sides.set(r.boardId, u)
-      if (u.kind === 'butt') p.kind = 'butt'
+      if (u.kind !== 'end') p.kind = u.kind
       pairs.set(key, p)
     }
   }
-  // a joint of a screw kind without a screw entered: it holds in the calculation, but which screw is not known
-  for (const j of options.joints ?? []) {
+  // a joint of a screw kind without a screw entered: it holds nothing, and which screw is meant is not known; reported
+  // also where the boards do not need it (then it is harmless), so the plan can be completed
+  for (const j of [...(options.joints ?? [])].sort((p, q) => byKey(p, q, (x) => idPair(x.boardA, x.boardB)))) {
     const key = idPair(j.boardA, j.boardB)
     if (!SCREW_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0 || !byId.has(j.boardA) || !byId.has(j.boardB) || pairs.has(key)) continue
     const at = j.position ?? byId.get(j.boardA)!.position
@@ -1291,61 +1534,68 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   const isBox = (m: MovesBy | null | undefined): boolean => m === 'slides' || m === 'drawer'
   // a fixed pair (neither moves, or a drawer box and its own front) or what it means already
   const fixedOrClass = (p: Pair): Pick<StaticContact, 'a' | 'class' | 'why' | 'remedies'> | null => {
+    // laid in loose or on a bed on purpose (JointType loose, bed): what carries it is a support that leaves it
+    // removable (shelf pins, a cleat, a groove), never a screw, bracket or dowel
+    if (p.kind === 'loose' || p.kind === 'bed') {
+      const a = [...p.sides.keys()].sort()[0] ?? p.ids[0]
+      const fit = (p.sides.get(a)?.remedies ?? []).filter((r) => r.fits && CARRIES_REMOVABLE.includes(r.remedy))
+      return { a, class: 'movable', why: { code: p.kind, board: a }, remedies: fit.length ? fit : [{ remedy: 'below', fits: false, inUse: false }] }
+    }
     const [x, y] = p.ids, mx = moving.get(x), my = moving.get(y)
     if (mx && my) {
-      // a loose shelf is never one part with another; a drawer box and a front are when they are stored together
-      const both = { a: x, class: 'movable' as const, why: { code: 'bothMove' as const }, remedies: fittingFor([mx, my]) }
-      if (mx === 'pins' || my === 'pins') return both
+      // a loose shelf on pins is never one part with another: nothing goes between them
+      if (mx === 'pins' || my === 'pins') return { a: x, class: 'movable', why: { code: 'bothMove' }, remedies: fittingFor([mx, my]) }
+      // a drawer box and its front stored together are one part: their contact is judged like a fixed one
       const ax = options.assemblyOf?.[x], ay = options.assemblyOf?.[y]
-      if (!ax || !ay) return { a: x, class: 'unknown', why: { code: 'unitUnknown' }, remedies: [] }
-      return ax !== ay || !(isBox(mx) || isBox(my)) ? both : null
+      if (ax && ay && ax === ay && (isBox(mx) || isBox(my))) return null
+      // otherwise the model does not tell whether they are one part (a front screwed to its box) or move apart:
+      // hardware and role are hints, they prove neither, so no "no fastener needed" either
+      return { a: x, class: 'unknown', why: { code: 'unitUnknown' }, remedies: [] }
     }
     if (mx || my) {
       const a = mx ? x : y, by = (mx ?? my)!
+      // a handle alone does not make a part move: a fixed front has handles too; whether this one moves is not known
+      if (by === 'handles') return { a, class: 'unknown', why: { code: 'handleOnly', board: a }, remedies: [{ remedy: 'fitting', fits: false, inUse: false }] }
       return { a, class: 'movable', why: { code: 'moves', board: a, by }, remedies: fittingFor([by]) }
     }
     return null
   }
-  // carried: rated ok or warning, and its load reaches the floor: every board it hands load to is supported and
-  // reaches it too (a loop counts as reaching it; loops are BoardStatic.unsure)
-  const carriedIn = (res: Map<string, BoardStatic>): ((id: string) => boolean) => {
-    const memo = new Map<string, boolean>()
-    const reaches = (id: string): boolean => {
-      const known = memo.get(id)
-      if (known !== undefined) return known
-      memo.set(id, true)
-      const r = res.get(id)
-      const ok = !!r && r.status !== 'unsupported' && r.status !== 'wallHung' && r.reactions.every((x) => !x.to || !res.has(x.to) || reaches(x.to))
-      memo.set(id, ok)
-      return ok
-    }
-    return (id) => (RANK[res.get(id)?.status ?? 'unsupported'] ?? 9) <= CARRIED_RANK && reaches(id)
-  }
+  // carried: rated ok or warning, and its load reaches the floor (no BoardStatic.loadPath: every board it goes into
+  // has a support and a way on down, also through appliance placeholders; a loop reaches it only through an exit)
+  const carriedIn = (res: Map<string, BoardStatic>): ((id: string) => boolean) =>
+    (id) => (RANK[res.get(id)?.status ?? 'unsupported'] ?? 9) <= CARRIED_RANK && !res.get(id)?.loadPath
   const carried0 = carriedIn(sim.results)
   const needing = (p: Pair): string[] => [...p.sides.keys()].filter((id) => status(id) !== 'ok' || !carried0(id)).sort()
 
   // once more with a connection at every fixed contact that a board not ok reports
   const pre = new Map([...pairs].map(([k, p]) => [k, fixedOrClass(p)]))
-  const extra = [...pairs].filter(([k, p]) => !pre.get(k) && p.kind !== 'screwless' && needing(p).some((id) => RANK[status(id)!] !== undefined))
-    .map(([, p]) => ({ boardA: p.ids[0], boardB: p.ids[1], type: 'screw' as JointType, fasteners: [{ type: 'wood_screw' as const }] }))
-  const joined = extra.length ? simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results : new Map<string, BoardStatic>()
-  const carried1 = carriedIn(joined)
+  // once more per board that needs a contact, with a connection at its own contacts only: what one board would
+  // need is never mixed with what fixes another (a candidate by size, not a proof that it holds)
+  const extraFor = new Map<string, JointIn[]>()
+  for (const [k, p] of [...pairs].sort((u, v) => byKey(u, v, (x) => x[0]))) {
+    if (pre.get(k)) continue
+    for (const id of needing(p)) {
+      if (RANK[status(id)!] === undefined) continue
+      extraFor.set(id, [...(extraFor.get(id) ?? []), { boardA: p.ids[0], boardB: p.ids[1], type: 'screw', fasteners: [{ type: 'wood_screw' }] }])
+    }
+  }
+  const runs = new Map([...extraFor].map(([id, extra]) => [id, simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results]))
+  const joinedFor = (id: string): Map<string, BoardStatic> => runs.get(id) ?? new Map<string, BoardStatic>()
   const unitBy = (p: Pair): MovesBy | null => (moving.get(p.ids[0]) && moving.get(p.ids[1]) ? (isBox(moving.get(p.ids[0])) ? moving.get(p.ids[0])! : moving.get(p.ids[1])!) : null)
 
   const contacts: StaticContact[] = []
   for (const [key, p] of pairs) {
     const first = [...p.sides.keys()].sort()[0] ?? p.ids[0]
     let c = pre.get(key)
-    if (!c && p.kind === 'screwless') c = { a: p.ids[0], class: 'unproven', why: { code: 'noScrew' }, remedies: [{ remedy: 'screw', fits: true, inUse: false }] }
     if (!c) {
       const need = needing(p)
       const hung = need.find((id) => RANK[status(id)!] === undefined)
-      if (hung) c = { a: hung, class: 'unknown', why: { code: 'wallHung', board: hung }, remedies: [] }
+      if (hung) c = { a: hung, class: 'unknown', why: { code: 'notChecked', board: hung }, remedies: [] }
       else if (!need.length) c = { a: first, class: 'harmless', why: { code: 'carried' }, remedies: [] }
       else {
         const side = need.map((id) => {
-          const s0 = status(id)!, r0 = sim.results.get(id)!, r1 = joined.get(id)
-          const s1 = r1?.status ?? s0, c0 = carried0(id), c1 = !!r1 && carried1(id)
+          const s0 = status(id)!, r0 = sim.results.get(id)!, r1 = joinedFor(id).get(id)
+          const s1 = r1?.status ?? s0, c0 = carried0(id), c1 = !!r1 && carriedIn(joinedFor(id))(id)
           const helps = (!c0 && c1) || (RANK[s1] ?? 9) < RANK[s0]! || (s0 !== 'unsupported' && !!r1 && r1.uMax < HELPS_RATIO * r0.uMax)
           const cls: ContactClass = !helps ? (s0 === 'unsupported' ? 'problem' : 'harmless') : c1 ? 'unproven' : 'problem'
           // inside a moving part that only its fitting carries, the calculation cannot tell
@@ -1361,8 +1611,12 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
             : { a: side.id, class: 'problem', why: { code: 'stillFails', board: side.id, without: side.s0, with: side.s1 }, remedies: [{ remedy: 'below', fits: false, inUse: false }] }
       }
     }
+    // a screw joint without its screw that a board needs: enter the screw (the joint type says it is meant to be one)
+    if (p.kind === 'screwless' && c.class === 'unproven' && c.why.code === 'joinHelps') {
+      c = { ...c, why: { ...c.why, code: 'noScrew' }, remedies: [{ remedy: 'screw', fits: true, inUse: true }] }
+    }
     const b = p.ids[0] === c.a ? p.ids[1] : p.ids[0]
-    contacts.push({ ...c, b, kind: p.kind, at: p.sides.get(c.a)?.at ?? p.sides.get(first)?.at ?? p.at! })
+    contacts.push({ ...c, b, kind: p.kind, key: `${p.ids[0]}|${p.ids[1]}|${p.kind}`, at: p.sides.get(c.a)?.at ?? p.sides.get(first)?.at ?? p.at! })
   }
   contacts.sort((u, v) => CONTACT_ORDER.indexOf(u.class) - CONTACT_ORDER.indexOf(v.class) || (u.a < v.a ? -1 : u.a > v.a ? 1 : u.b < v.b ? -1 : u.b > v.b ? 1 : 0))
   const classOf = new Map(contacts.map((c) => [idPair(c.a, c.b), c.class]))
@@ -1375,81 +1629,240 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   return { ...sim, results, contacts, contactCounts, unprovenCount: contacts.length }
 }
 
+/**
+ * Where the load of each board ends when it does not reach the floor (BoardStatic.loadPath): every board its load
+ * goes into, directly or through others, must have a support (not rated 'unsupported', an appliance placeholder
+ * with a support) and a way on to the floor; those that do not are where it ends. A loop that hands its load on
+ * to the floor somewhere reaches it.
+ */
+function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flows: Map<string, string[]>, down: Set<string>): Map<string, string[]> {
+  const dead = (id: string): boolean => {
+    const r = results.get(id)
+    if (r) return r.status === 'unsupported'
+    const m = members.find((x) => x.raw.id === id)
+    return !m || m.supports.length === 0
+  }
+  // boards from which some load goes on to the floor (backwards from what stands on it)
+  const back = new Map<string, string[]>()
+  for (const [from, tos] of flows) for (const to of tos) back.set(to, [...(back.get(to) ?? []), from])
+  const reaches = new Set<string>(), queue = [...down]
+  for (const id of queue) {
+    if (reaches.has(id) || dead(id)) continue
+    reaches.add(id)
+    queue.push(...(back.get(id) ?? []))
+  }
+  /** Every board the load of `id` goes into, directly or through others */
+  const closure = (id: string): string[] => {
+    const seen = new Set<string>([id]), walk = [...(flows.get(id) ?? [])]
+    for (const x of walk) {
+      if (seen.has(x)) continue
+      seen.add(x)
+      if (!dead(x)) walk.push(...(flows.get(x) ?? []))
+    }
+    return [...seen]
+  }
+  const out = new Map<string, string[]>()
+  for (const m of members) {
+    const id = m.raw.id
+    if (!flows.get(id)?.length && !down.has(id)) continue   // it hands nothing anywhere: its own status says why
+    if (reaches.has(id) && closure(id).every((x) => reaches.has(x))) continue
+    // where it ends: the parts without support it goes into; else those that hand it nowhere; else the loop itself
+    const all = closure(id).filter((x) => x !== id)
+    const deadEnds = all.filter(dead)
+    const stuckIn = all.filter((x) => !reaches.has(x) && !(flows.get(x)?.length) && !down.has(x))
+    const endsIn = deadEnds.length ? deadEnds : stuckIn.length ? stuckIn : all.filter((x) => !reaches.has(x))
+    out.set(id, (endsIn.length ? endsIn : [id]).sort())
+  }
+  return out
+}
+
+/** One pass of simulateOnce (see pass there) */
+interface Pass {
+  results: Map<string, BoardStatic>
+  balance: StaticBalance
+  /** What was handed to a board already computed, per giver → receiver, with where it bears */
+  drops: Map<string, { from: string; to: string; toIndex: number; N: number; loads: EnteringLoad[] }>
+  /** What this pass was fed from the previous one (N) */
+  fedN: number
+  solved: number
+  /** Assumptions found on the way: [board, why it is unsure] */
+  assumed: [string, StaticUnsure][]
+  clampedOn: { carrier: string; by: string }[]
+  unweighed: string[]
+  /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
+  flows: Map<string, string[]>
+  down: Set<string>
+}
+
+/** A loop is closed when what it hands round changes by less than this between two passes (N, about 5 g). */
+const LOOP_CLOSED_N = 0.05
+/** At most this many passes to close the loops; a loop that does not settle by then is reported as before. */
+const MAX_LOOP_PASSES = 30
+/** A loop settles when what it hands round shrinks at least to this share with each pass. */
+const LOOP_SETTLES = 0.5
+/** A follow-on note ('folge') only where the missing load is at least this much (kg) and this share of the board's load */
+const FOLGE_MIN_KG = 0.5
+const FOLGE_SHARE = 0.02
+
+/**
+ * Closes the loops of boards that carry each other: the first pass breaks each loop at one board and hands what
+ * reaches a board already computed to the next pass, which gives it to that board from the start; repeated until
+ * what goes round no longer changes. Then nothing is lost: the balance closes and the numbers are those of the
+ * whole loop, in either processing order. A loop that does not settle (two boards that only hold each other up)
+ * keeps the result of the first pass and its loss, reported as unsure ('kreis') as before.
+ */
+function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: Set<string>): { final: Pass; residual: { from: string; to: string; N: number }[] } {
+  const first = pass(new Map())
+  const residualOf = (p: Pass, fed: Map<string, number>): { from: string; to: string; N: number }[] => {
+    const keys = new Set([...p.drops.keys(), ...fed.keys()])
+    return [...keys].sort().map((k) => {
+      const d = p.drops.get(k)
+      const [from, to] = d ? [d.from, d.to] : k.split('|')
+      return { from, to, N: Math.abs((d?.N ?? 0) - (fed.get(k) ?? 0)) }
+    })
+  }
+  const total = (r: { N: number }[]): number => r.reduce((s, x) => s + x.N, 0)
+  // pairs whose loop does not settle: what goes round must at least halve with every pass; two boards resting on
+  // each other's ends a few millimetres apart hand nearly all of it back and would only pile up load that is not
+  // there. Such a pair is no longer fed: its loss stays, reported as unsure ('kreis'), the other loops still close
+  const stuck = new Set<string>(mutual)
+  let last = first, fed = new Map<string, number>(), residual = residualOf(first, fed)
+  let solved = first.solved
+  const open = (r: { from: string; to: string; N: number }[]): number => total(r.filter((x) => !stuck.has(`${x.from}|${x.to}`)))
+  for (let k = 1; k < MAX_LOOP_PASSES && open(residual) >= LOOP_CLOSED_N; k++) {
+    const feed = new Map<number, EnteringLoad[]>()
+    for (const [key, d] of last.drops) if (d.toIndex >= 0 && !stuck.has(key)) feed.set(d.toIndex, [...(feed.get(d.toIndex) ?? []), ...d.loads])
+    fed = new Map([...last.drops].filter(([key]) => !stuck.has(key)).map(([key, d]) => [key, d.N]))
+    const before = new Map(residual.map((x) => [`${x.from}|${x.to}`, x.N]))
+    const next = pass(feed)
+    solved += next.solved
+    last = next
+    residual = residualOf(next, fed)
+    for (const x of residual) {
+      const key = `${x.from}|${x.to}`
+      if (x.N >= LOOP_CLOSED_N && x.N > LOOP_SETTLES * (before.get(key) ?? 0)) stuck.add(key)
+    }
+  }
+  if (open(residual) >= LOOP_CLOSED_N) {
+    // it does not settle at all: keep the first pass and its loss, reported as unsure ('kreis')
+    const again = pass(new Map())
+    return { final: { ...again, solved: solved + again.solved }, residual: residualOf(again, new Map()) }
+  }
+  // the pairs that were not fed lose what they hand round, as in the first pass
+  return { final: { ...last, solved }, residual }
+}
+
 function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean): StaticSimulation {
   const t0 = performance.now()
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
-  const explain = gapExplainer(options)
   const all = options.joints ?? []
-  const fastened = all.filter(fastenedJoint)
-  const ids = (list: typeof all): Set<string> => new Set(list.map((j) => idPair(j.boardA, j.boardB)))
-  const joined = ids(fastened)
-  findSupports(members, explain, joined, new Set([...ids(all.filter((j) => !fastenedJoint(j)))].filter((k) => !joined.has(k))))
-  applyJoints(members, fastened, explain)
-  reportLooseJoints(members, all.filter((j) => !fastenedJoint(j)), joined)
+  const pairs = pairJoints(all, members)
+  const explain = gapExplainer(options, pairs)
+  findSupports(members, explain, pairs)
+  applyJoints(members, pairs, explain)
+  reportLooseJoints(members, pairs)
   canonicalLists(members)
-  const processed = new Array<boolean>(members.length).fill(false)
-  const results = new Map<string, BoardStatic>()
-  let solved = 0
-  const balance: StaticBalance = { inN: 0, floorN: 0, droppedN: 0, stuckN: 0 }
+  // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
+  const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
+    .sort().map((by) => ({ id: m.raw.id, by })))
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
     list.push(entry)
     unsure.set(id, list)
   }
-  /** Load lost in loops, per pair giver → receiver (N) */
-  const drops = new Map<string, { from: string; to: string; N: number }>()
+  const order = processingOrder(members, desc)
 
-  for (const i of processingOrder(members, desc)) {
-    const m = members[i]
-    const own = ownLoads(m, Math.max(0, options.payloadKg))
-    m.received.sort((p, q) => byKey(p, q, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
-    balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0)
-    const key = memberKey(m, own, members)
-    let outcome = cached(key)
-    if (!outcome) {
-      outcome = solveMember(m, own, members)
-      solved++
-      remember(key, outcome)
+  /**
+   * One pass down the processing order. `feed`: the loads the previous pass handed to boards it had already
+   * computed (a loop): this pass gives them to those boards from the start, so the loop is closed by repeating
+   * the pass until what is handed round no longer changes (loopPasses).
+   */
+  const pass = (feed: Map<number, EnteringLoad[]>): Pass => {
+    const p: Pass = {
+      results: new Map(), balance: { inN: 0, floorN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }, drops: new Map(),
+      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: [], flows: new Map(), down: new Set()
     }
-    processed[i] = true
-    if (outcome.result) results.set(m.raw.id, finite(outcome.result))
-    if (outcome.fe) {
-      for (const l of m.layers) {
-        const k = members[l.index]
-        const r = results.get(k.raw.id)
-        if (r) results.set(k.raw.id, layerResult(r, k, outcome.fe))
+    const processed = new Array<boolean>(members.length).fill(false)
+    for (const m of members) {
+      m.received = (feed.get(m.index) ?? []).map((l) => ({ ...l }))
+      p.fedN += m.received.reduce((s, l) => s + l.F, 0)
+    }
+    for (const i of order) {
+      const m = members[i]
+      const own = ownLoads(m, Math.max(0, options.payloadKg))
+      if (!weightKnown(m)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
+      m.received.sort((x, y) => byKey(x, y, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
+      p.balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0)
+      const key = memberKey(m, own, members)
+      let outcome = cached(key)
+      if (!outcome) {
+        outcome = solveMember(m, own, members)
+        p.solved++
+        remember(key, outcome)
       }
-    }
-    let handedN = 0
-    for (const t of outcome.transfers) {
-      const to = indexById.get(t.toId)
-      handedN += t.load.F
-      // a receiver already processed can only come from a broken cycle (see processingOrder): its load is
-      // not counted there. That is no longer silent: both boards are unsure, and the balance says how much.
-      if (to !== undefined && !processed[to]) members[to].received.push({ ...t.load, from: m.raw.id })
-      else {
-        balance.droppedN += t.load.F
-        const key = `${m.raw.id}|${t.toId}`
-        const d = drops.get(key) ?? { from: m.raw.id, to: t.toId, N: 0 }
-        d.N += t.load.F
-        drops.set(key, d)
+      processed[i] = true
+      if (outcome.result) p.results.set(m.raw.id, finite(outcome.result))
+      // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment
+      if (outcome.result && outcome.fe?.fastened) p.assumed.push([m.raw.id, { reason: 'kippen', withId: '', kg: 0 }])
+      if (outcome.result && outcome.fe?.jointMode === 'clamped') {
+        const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
+        p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
+        for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
       }
+      if (outcome.fe) {
+        for (const l of m.layers) {
+          const k = members[l.index]
+          const r = p.results.get(k.raw.id)
+          if (r) p.results.set(k.raw.id, layerResult(r, k, outcome.fe))
+        }
+      }
+      let handedN = 0
+      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
+      for (const t of outcome.transfers) {
+        const to = indexById.get(t.toId)
+        handedN += t.load.F
+        // a receiver already processed can only come from a loop (see processingOrder): the next pass hands it on
+        if (to !== undefined && !processed[to]) members[to].received.push({ ...t.load, from: m.raw.id })
+        else {
+          p.balance.droppedN += t.load.F
+          const dk = `${m.raw.id}|${t.toId}`
+          const d = p.drops.get(dk) ?? { from: m.raw.id, to: t.toId, toIndex: to ?? -1, N: 0, loads: [] }
+          d.N += t.load.F
+          d.loads.push({ ...t.load, from: m.raw.id })
+          p.drops.set(dk, d)
+        }
+      }
+      // what is not handed on goes to the floor, or stays in a board without a way down
+      const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
+      // signed: a board its joints pull up hands the floor less than nothing (the floor holds it down)
+      const rest = carried - handedN
+      // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
+      // dishwasher, say) and still hands its weight to the floor
+      const rated = outcome.result?.status
+      const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported'
+      if (down) p.balance.floorN += rest; else p.balance.stuckN += rest
+      if (down) p.down.add(m.raw.id)
     }
-    // what is not handed on goes to the floor, or stays in a board without a way down
-    const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
-    const rest = Math.max(0, carried - handedN)
-    // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
-    // dishwasher, say) and still hands its weight to the floor
-    const rated = outcome.result?.status
-    const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported' && rated !== 'wallHung'
-    if (down) balance.floorN += rest; else balance.stuckN += rest
+    // what reached the floor includes what was fed in; what is lost is what went round less what came back
+    p.balance.droppedN -= p.fedN
+    return p
   }
-  // a pair that lost at least 0.05 kg (below: float noise of the split): both are unsure, with the direction
+  // two boards each resting on the other (ends overlapping a few millimetres): who carries whom is not defined,
+  // feeding that loop would hand the same load back and forth; it stays broken and unsure
+  const mutual = new Set(members.flatMap((m) => m.supports.filter((s) => s.by >= 0 && members[s.by].supports.some((t) => t.by === m.index))
+    .map((s) => `${m.raw.id}|${members[s.by].raw.id}`)))
+  const { final, residual } = loopPasses(pass, mutual)
+  const { results, balance } = final
+  const solved = final.solved
+  for (const [id, entry] of final.assumed) doubt(id, entry)
+  const clampedOn = final.clampedOn
+  const unweighed = final.unweighed
+  // a pair whose loop did not close to 0.05 kg (below: float noise of the split): both are unsure, with the direction
   const missing = new Map<string, number>()
-  for (const d of drops.values()) {
+  for (const d of residual) {
     if (d.N < 0.05 * GRAVITY) continue
     doubt(d.from, { reason: 'kreis', role: 'gab', withId: d.to, kg: d.N / GRAVITY })
     doubt(d.to, { reason: 'kreis', role: 'fehlt', withId: d.from, kg: d.N / GRAVITY })
@@ -1472,11 +1885,41 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
   }
   for (const [id, srcs] of upstream) {
-    doubt(id, { reason: 'folge', withId: srcs[0], kg: srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY, count: srcs.length })
+    // only where the missing load matters for this board: 0.5 kg and 2 % of what it carries (else every board down
+    // to the floor would be unsure for a few grams)
+    const kg = srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY
+    const own = (results.get(id)?.totalLoadN ?? 0) / GRAVITY
+    if (kg < Math.max(FOLGE_MIN_KG, FOLGE_SHARE * Math.abs(own))) continue
+    doubt(id, { reason: 'folge', withId: srcs[0], kg, count: srcs.length })
   }
+  // a part whose weight is not known: what carries it carries an unknown load
+  for (const src of unweighed.sort()) {
+    const seen = new Set<string>([src]), queue = [...(below.get(src) ?? [])]
+    while (queue.length) {
+      const id = queue.shift() as string
+      if (seen.has(id)) continue
+      seen.add(id)
+      const known = (unsure.get(id) ?? []).find((u) => u.reason === 'gewicht')
+      if (known) known.count = (known.count ?? 1) + 1
+      else doubt(id, { reason: 'gewicht', withId: src, kg: 0, count: 1 })
+      queue.push(...(below.get(id) ?? []))
+    }
+  }
+  for (const { id, by } of onBed) doubt(id, { reason: 'bett', withId: by, kg: 0 })
+  // the board a cantilever is clamped to: the moment of that clamping is not in its own calculation
+  for (const { carrier, by } of clampedOn.sort((p, q) => byKey(p, q, (x) => `${x.carrier}|${x.by}`))) doubt(carrier, { reason: 'einspannung', withId: by, kg: 0 })
+  // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
+  for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
   for (const [id, list] of unsure) {
     const r = results.get(id)
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
+  }
+
+  // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
+  const ends = loadPathEnds(members, results, final.flows, final.down)
+  for (const [id, endsIn] of ends) {
+    const r = results.get(id)
+    if (r && r.status !== 'unsupported') results.set(id, { ...r, loadPath: { endsIn } })
   }
 
   // what the supports were counted across: explained gaps with their width, and the air
@@ -1485,9 +1928,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     const r = results.get(m.raw.id)
     if (!r) continue
     const gaps = supportGaps(m, members)
-    const air = m.air.map((x): SupportAir => ({ by: members[x.by].raw.id, kind: x.kind, mm: Math.round(x.mm * 10) / 10, ...(x.jointType ? { jointType: x.jointType } : {}), at: x.at }))
+    const air = m.air.map((x): SupportAir => ({ by: members[x.by].raw.id, kind: x.kind, mm: Math.round(x.mm * 10) / 10, ...(x.jointType ? { jointType: x.jointType } : {}), ...(x.pins ? { pins: true as const } : {}), at: x.at }))
     const unproven = m.unproven.map((x): UnprovenSupport => ({
-      by: members[x.by].raw.id, kind: x.butt ? 'butt' : 'end', remedies: remedies(m, members[x.by], x.axis, all, pinsInModel), at: x.at
+      by: members[x.by].raw.id, kind: x.kind, remedies: remedies(m, members[x.by], x.axis, all, pinsInModel), at: x.at
     }))
     if (gaps.length || air.length || unproven.length) {
       results.set(m.raw.id, { ...r, ...(gaps.length ? { gaps } : {}), ...(air.length ? { air } : {}), ...(unproven.length ? { unproven } : {}) })
@@ -1503,58 +1946,168 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   return {
     results, critical, warning, unsupported, durationMs: performance.now() - t0, solved, balance,
     unsureCount: [...results.values()].filter((r) => r.unsure).length,
+    pathBroken: [...results.values()].filter((r) => r.loadPath).length,
+    duplicateIds: duplicates(boards.map((b) => b.id)),
     contacts: [], contactCounts: noContacts(), unprovenCount: 0
   }
 }
 
 /**
  * The one rule what explains air between two boards:
- * a glued joint between them up to the glue bed, or hardware on either board whose
- * bridgesMm range holds the width (data/hardware bridgingHardware). Nothing else does.
+ * a glued joint or an elastic bed between them up to the glue bed, or hardware on either board whose
+ * bridgesMm range holds the width (data/hardware bridgesOf) and that bridges this kind of gap (BRIDGE_USE).
+ * Nothing else does.
  */
-function gapExplainer(options: SimulationOptions): Explain {
-  const glued = new Set((options.joints ?? []).filter((j) => j.type === 'glued').map((j) => idPair(j.boardA, j.boardB)))
+function gapExplainer(options: SimulationOptions, pairs: Map<string, PairJoints>): Explain {
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
-  const byHardware = (m: Member, gap: number): GapReason | null => {
-    const hardwareId = bridgingHardware(m.raw, gap, ranges)
-    return hardwareId ? { because: 'hardware', hardwareId } : null
+  const categoryOf = (id: string): string | undefined =>
+    options.customHardware?.find((h) => h.id === id)?.category ?? hardwareItems.find((h) => h.id === id)?.category
+  // hardware on board m whose range holds the gap, and whose kind fits the contact and its direction (BRIDGE_USE)
+  const byHardware = (m: Member, gap: number, kind: BridgeKind, axis: 'x' | 'y' | 'z'): GapReason | null => {
+    const EPS = 1e-6
+    const h = (m.raw.hardware ?? []).find((x) => {
+      const range = x.quantity > 0 ? bridgesOf(x.hardwareId, ranges) : undefined
+      if (!range || gap < range[0] - EPS || gap > range[1] + EPS) return false
+      const use = BRIDGE_USE[categoryOf(x.hardwareId) ?? ''] ?? BRIDGE_USE.other
+      return use.kinds.includes(kind) && (use.vertical ? axis === 'y' : axis !== 'y')
+    })
+    return h ? { because: 'hardware', hardwareId: h.hardwareId } : null
   }
-  const explain = ((a: Member, b: Member, gap: number): GapReason | null => {
-    if (gap <= GLUE_BED_MM + GAP_EPS_MM && glued.has(idPair(a.raw.id, b.raw.id))) return { because: 'glued' }
-    return byHardware(a, gap) ?? byHardware(b, gap)
+  const explain = ((a: Member, b: Member, gap: number, kind: 'below' | 'end' | 'joint', axis: 'x' | 'y' | 'z'): GapReason | null => {
+    const pair = pairs.get(idPair(a.raw.id, b.raw.id))
+    if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.glued) return { because: 'glued' }
+    if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.bed) return { because: 'bed' }
+    return byHardware(a, gap, kind, axis) ?? byHardware(b, gap, kind, axis)
   }) as Explain
-  explain.floor = byHardware
+  explain.floor = (m, gap) => byHardware(m, gap, 'floor', 'y')
   return explain
+}
+
+type BridgeKind = 'below' | 'end' | 'joint' | 'floor'
+/**
+ * What a hardware range bridges (HardwareItem.bridgesMm), by what the hardware is: a runner or a hinge only the
+ * gap across a joint beside its board (horizontal: a side runner bridges no vertical gap); shelf pins only the end
+ * play of a shelf (horizontal); anything else (levelling feet, shims, the project's own 'other') only a gap below a
+ * board, to a board or to the floor. A range never says how much load it carries: that is not checked.
+ */
+const BRIDGE_USE: Record<string, { kinds: readonly BridgeKind[]; vertical: boolean }> = {
+  slides: { kinds: ['joint'], vertical: false },
+  hinges: { kinds: ['joint'], vertical: false },
+  shelfPins: { kinds: ['end'], vertical: false },
+  other: { kinds: ['below', 'floor'], vertical: true }
 }
 
 const idPair = (p: string, q: string): string => (p < q ? `${p}|${q}` : `${q}|${p}`)
 
 /**
- * A joint that connects (as a structural engineer and a cabinetmaker see it): every type but a butt or mitre
- * joint holds by its form or its glue (dado, dowel, screw, glued …); a butt or mitre joint only with fasteners
- * (screws, nails, an angle bracket). Without, it only presses across the seam: no connection.
+ * A joint that connects (as a structural engineer and a cabinetmaker see it): a dowel, biscuit, dovetail, lap,
+ * dado, rabbet or glued joint holds by its form or its glue; a butt or mitre joint only with fasteners (screws,
+ * nails, an angle bracket), and a screw or pocket-screw joint only with its screw entered (which screw, and whether
+ * there is one, is otherwise not known). Without, it only presses across the seam: no connection. A joint without a
+ * type counts as a butt joint. A dado or rabbet holds without fasteners only where the board reaches into the
+ * other (jointHolds, which knows the geometry).
  */
 export function fastenedJoint(j: { type?: JointType; fasteners?: unknown[] }): boolean {
-  return (j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0
+  const fastened = (j.fasteners?.length ?? 0) > 0
+  if (PRESS_ONLY.includes(j.type)) return false
+  if (j.type === undefined || j.type === 'butt' || j.type === 'miter' || SCREW_JOINTS.includes(j.type)) return fastened
+  return true
+}
+
+const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
+/**
+ * Joints that only press (JointType bed, loose): they are no connection, never pull and brace nothing, so a frame
+ * under a top on cork is not braced by the top. A bed explains a gap up to the bed (GLUE_BED_MM); what rests on it
+ * is computed as on rigid supports and marked unsure ('bett'): how an elastic bed spreads the load is not known.
+ */
+const PRESS_ONLY: readonly (JointType | undefined)[] = ['bed', 'loose']
+
+/** A joint of these boxes holds (fastenedJoint), a dado or rabbet without fasteners only where one reaches into the other. */
+function jointHolds(j: JointIn, a: StaticBox, b: StaticBox): boolean {
+  if (!fastenedJoint(j)) return false
+  if (!GROOVE_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0) return true
+  return engagement(a, b) > GROOVE_MM
+}
+
+/** How far two boxes reach into each other: the smallest of their overlaps along x, y and z (0 when they only touch). */
+function engagement(a: StaticBox, b: StaticBox): number {
+  return Math.max(0, Math.min(overlap(a.x0, a.x1, b.x0, b.x1), overlap(a.y0, a.y1, b.y0, b.y1), overlap(a.z0, a.z1, b.z0, b.z1)))
+}
+
+type JointIn = NonNullable<SimulationOptions['joints']>[number]
+
+/**
+ * What all joints between one pair of boards say together: several joints of one pair are one connection, and
+ * the result does not depend on their order in the file.
+ */
+interface PairJoints {
+  /** The pair's ids, the smaller first */
+  a: string
+  b: string
+  /** At least one of its joints holds (jointHolds): a connection, pushing and pulling */
+  holds: boolean
+  /** One of its joints claims to connect (any type but a butt or mitre joint without fasteners): across air it is reported */
+  claims: boolean
+  /** One of its joints is glued: it explains a gap up to the glue bed */
+  glued: boolean
+  /** One of its joints is an elastic or removable bed (JointType 'bed'): it explains a gap up to the bed, and only presses */
+  bed: boolean
+  /** It has joints but none holds: what they are, named by the first that applies (UnprovenKind order) */
+  notHolding: Exclude<UnprovenKind, 'end'> | null
+  /** A screw or pocket-screw joint with no screw entered is among them */
+  screwless: boolean
+  /** The type to name it by: the first that holds, else the one notHolding names */
+  type: JointType | undefined
+}
+
+/** The order in which a pair's joints that do not hold name it (PairJoints.notHolding). */
+const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end'>[] = ['loose', 'bed', 'screwless', 'dado', 'butt']
+
+function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoints> {
+  const box = new Map(members.map((m) => [m.raw.id, m.box]))
+  const out = new Map<string, PairJoints>()
+  const sorted = [...joints].sort((p, q) => byKey(p, q, (j) => `${j.type ?? ''}|${j.fasteners?.length ?? 0}`))
+  for (const j of sorted) {
+    const ba = box.get(j.boardA), bb = box.get(j.boardB)
+    if (!ba || !bb || j.boardA === j.boardB) continue
+    const key = idPair(j.boardA, j.boardB)
+    const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
+    const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
+    const holds = jointHolds(j, ba, bb)
+    const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
+    const kind: Exclude<UnprovenKind, 'end'> = j.type === 'loose' || j.type === 'bed' ? j.type
+      : screwless ? 'screwless' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
+    if (holds && !p.holds) p.type = j.type
+    if (!holds && !p.holds && (p.notHolding === null || NOT_HOLDING_ORDER.indexOf(kind) < NOT_HOLDING_ORDER.indexOf(p.notHolding))) { p.notHolding = kind; p.type = j.type }
+    p.holds ||= holds
+    // a bed or a loose lay-in only presses: it claims no connection, also with something entered as fastener
+    p.claims ||= !PRESS_ONLY.includes(j.type) && ((j.type !== undefined && j.type !== 'butt' && j.type !== 'miter') || (j.fasteners?.length ?? 0) > 0)
+    p.glued ||= j.type === 'glued'
+    p.bed ||= j.type === 'bed'
+    p.screwless ||= screwless
+    out.set(key, p)
+  }
+  for (const p of out.values()) if (p.holds) p.notHolding = null
+  return out
 }
 
 /**
- * A butt joint without fasteners that is no end contact holds nothing either (a front that would hang on a side
- * panel by it). Reported on each board of the pair that does not stand on the floor, rests on
+ * A joint that does not hold and is no end contact holds nothing either (a front that would hang on a side
+ * panel by a butt joint). Reported on each board of the pair that does not stand on the floor, rests on
  * nothing of the other and carries nothing of it, once per pair; an end contact of the pair is reported already.
  */
-function reportLooseJoints(members: Member[], loose: NonNullable<SimulationOptions['joints']>, joined: Set<string>): void {
+function reportLooseJoints(members: Member[], joints: Map<string, PairJoints>): void {
   const index = new Map(members.map((m) => [m.raw.id, m.index]))
-  for (const j of loose) {
-    const a = index.get(j.boardA), b = index.get(j.boardB)
-    if (a === undefined || b === undefined || a === b || joined.has(idPair(j.boardA, j.boardB))) continue
+  for (const j of joints.values()) {
+    const a = index.get(j.a), b = index.get(j.b)
+    if (a === undefined || b === undefined || j.holds || j.notHolding === null) continue
     for (const [x, y] of [[a, b], [b, a]]) {
       const m = members[x], o = members[y]
       if (m.supports.some((s) => s.kind === 'floor' || s.by === y) || o.supports.some((s) => s.by === x) || m.unproven.some((u) => u.by === y)) continue
       if (separation(m.box, o.box) > CONTACT_MM + GAP_EPS_MM) continue   // apart: no contact to claim anything for
       const r = contactRegion(m.box, o.box, CONTACT_MM + GAP_EPS_MM)
       const at = r ? { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: (r.z0 + r.z1) / 2 } : centreBetween(m.box, o.box)
-      m.unproven.push({ by: y, butt: true, axis: null, at })
+      m.unproven.push({ by: y, kind: j.notHolding, axis: null, at })
     }
   }
 }
@@ -1604,11 +2157,14 @@ function remedies(m: Member, s: Member, axis: HAxis | null, joints: NonNullable<
       cleat: s.vertical && below >= REMEDY_LEG_MM
     }
   }
-  return remediesInOrder(fits, used, pinsInModel)
+  // a lying board's end against a standing board: first what carries it and leaves it removable (pins, a cleat, a
+  // groove), then what fastens it; whether it is meant to come out the model does not know
+  const carriesFirst = axis !== null && m.lying && s.vertical
+  return remediesInOrder(fits, used, pinsInModel, carriesFirst)
 }
 
-function remediesInOrder(fits: Record<ConnectionRemedy, boolean>, used: Set<string>, pinsInModel: boolean): UnprovenSupport['remedies'] {
-  const order: ConnectionRemedy[] = ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat']
+function remediesInOrder(fits: Record<ConnectionRemedy, boolean>, used: Set<string>, pinsInModel: boolean, carriesFirst = false): UnprovenSupport['remedies'] {
+  const order: ConnectionRemedy[] = carriesFirst ? ['pins', 'cleat', 'dado', 'bracket', 'screw', 'dowel'] : ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat']
   const list = order.map((remedy) => ({
     remedy, fits: fits[remedy],
     inUse: remedy === 'pins' ? pinsInModel : (REMEDY_USES[remedy] ?? []).some((x) => used.has(x))

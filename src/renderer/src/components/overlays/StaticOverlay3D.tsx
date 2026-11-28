@@ -8,7 +8,8 @@ import { useUIStore } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
-import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass } from '../../services/static-sim'
+import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type UnsureReason } from '../../services/static-sim'
+import { notCheckedText } from '../../services/contactText'
 import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR } from '../../services/static-calc'
 import { MAX_LOADS_PER_BOARD } from '../../utils/validateProject'
 import { HTML_Z_RANGE } from '../canvasTheme'
@@ -63,10 +64,12 @@ const noRaycast = (): void => {}
 
 const heatAlpha = (v: number): number => MIN_ALPHA + (1 - MIN_ALPHA) * Math.min(1, Math.max(0, v) / SOLID_FROM)
 const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits })
-const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'wallHung'
+const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
-/** Critical by its deflection, not its stress: the deflection is what to point at. */
-const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1
+/** A shelf pin over what it carries (services/static-sim BoardStatic.pinLoad) */
+const pinsOver = (r: BoardStatic): boolean => !!r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg
+/** Critical by its deflection, not its stress or its pins: the deflection is what to point at. */
+const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1 && !pinsOver(r)
 
 function heatRgba(v: number): Rgba {
   const [r, g, b] = utilisationRgb(v)
@@ -74,33 +77,46 @@ function heatRgba(v: number): Rgba {
   return { r: c.r, g: c.g, b: c.b, a: heatAlpha(v) }
 }
 
-/** The worst class of the board's contacts that need a look, or null */
-function worstContact(r: BoardStatic): ContactClass | null {
-  const order: ContactClass[] = ['problem', 'unproven', 'unknown', 'movable']
-  const own = new Set((r.unproven ?? []).map((u) => u.class))
-  return order.find((c) => own.has(c)) ?? null
+/** The board's contact classes that need a look (services/static-sim StaticContact, contactText needsLook) */
+function contactClasses(r: BoardStatic): Set<ContactClass> {
+  return new Set((r.unproven ?? []).map((u) => u.class ?? 'unknown').filter((c) => c !== 'harmless'))
 }
 
-/** Label text of a board, or null when it gets none (ok and not selected). */
+/** Which unsure reason a label names first: what most likely changes the result */
+const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'eingespannt', 'einspannung', 'kippen', 'bett', 'schief']
+
+/**
+ * Label text of a board, or null when it gets none (ok, not selected, nothing to point at). After the rating, the
+ * most serious note only, in plain words, and how many more there are (the summary lists them all): a joint across
+ * air (a mistake to fix), a load path that does not reach the floor, a contact that is a problem or not proven, a
+ * reason to doubt the numbers, a contact whose class is not known or that moves. Shown also on a board rated ok.
+ */
 export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, t: TFunction, lang: string): string | null {
-  let text = ratingLabel(r, selected, mode, t, lang)
-  // carried in a loop where load was not counted: its numbers do not hold, also on a board rated ok
-  if (r.unsure) text = text !== null ? `${text} · ${t('sim.unsureShort')}` : t('sim.unsureShort')
-  // a contact that is no proven support and needs a look (services/static-sim StaticContact, contactText needsLook):
-  // its worst class, whatever the rating; a harmless one only in the list and on the selected part's markers
-  const contact = worstContact(r)
-  if (contact) text = text !== null ? `${text} · ${t('sim.unprovenShort', { class: t(`sim.contact.class.${contact}`) })}` : t('sim.unprovenShort', { class: t(`sim.contact.class.${contact}`) })
-  // a joint across air connects nothing: a mistake to point at (services/static-sim jointAir)
+  const text = ratingLabel(r, selected, mode, t, lang)
+  const contacts = contactClasses(r)
+  const contactNote = (c: ContactClass): string => t('sim.unprovenShort', { class: t(`sim.contact.class.${c}`) })
   const air = jointAir(r)
-  if (air === null) return text
-  const note = t('sim.jointAirShort', { type: t(`joints.${air.jointType}`), mm: fmt(air.mm, lang) })
-  return text !== null ? `${text} · ${note}` : note   // shown also on a board rated ok: it is a mistake to fix
+  const unsure = UNSURE_ORDER.find((x) => (r.unsure ?? []).some((u) => u.reason === x))
+  const notes = [
+    air ? t('sim.jointAirShort', { type: t(`joints.${air.jointType}`), mm: fmt(air.mm, lang) }) : null,
+    r.loadPath ? t('sim.loadPathShort') : null,
+    contacts.has('problem') ? contactNote('problem') : null,
+    contacts.has('unproven') ? contactNote('unproven') : null,
+    unsure ? t('sim.unsureShort', { why: t(`sim.unsureWhy.${unsure}`) }) : null,
+    contacts.has('unknown') ? contactNote('unknown') : null,
+    contacts.has('movable') ? contactNote('movable') : null
+  ].filter((x): x is string => x !== null)
+  if (!notes.length) return text
+  const note = notes.length > 1 ? `${notes[0]} ${t('sim.moreNotes', { count: notes.length - 1 })}` : notes[0]
+  return text !== null ? `${text} · ${note}` : note
 }
 
 function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, t: TFunction, lang: string): string | null {
   if (r.status === 'unsupported') return selected ? t('sim.unsupported') : null   // purple + legend say it; labels would pile up
-  if (r.status === 'wallHung') return selected ? t('sim.wallHung') : null
+  if (r.status === 'notChecked') return selected ? notCheckedText(r, t) : null
   if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
+  // a shelf pin over what it carries: the shelf comes down, whatever the plate says
+  if (r.pinLoad && pinsOver(r)) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
   const u = Math.round(r.uMax * 100)
   const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
   if (mode === 'deflection') return r.allowableDeflectionMm > 0 ? t('sim.labelSag', sag) : t('sim.labelMax', { u: Math.round(r.sagMax * 100) })
@@ -112,10 +128,16 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, 
 /** Colour of a board's outline and label accent. */
 function accentColor(r: BoardStatic): string {
   if (r.status === 'unsupported') return UNSUPPORTED_COLOR
-  if (r.status === 'wallHung') return NEUTRAL_COLOR
+  if (r.status === 'notChecked') return NEUTRAL_COLOR
   if (r.status === 'critical') return BREAK_COLOR
   if (r.status === 'warning') return WARNING_COLOR
   return utilisationCss(r.uMax)
+}
+
+/** Selects a part by its id, in the assembly that stores it (a click on its label). */
+function selectPart(boardId: string): void {
+  const assembly = useProjectStore.getState().project.assemblies.find((a) => a.boards.some((b) => b.id === boardId))
+  if (assembly) useUIStore.getState().selectBoard(assembly.id, boardId)
 }
 
 /** Places a load (one undo step) where a lying board's top was clicked. */
@@ -308,7 +330,12 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
           <div
             data-testid="static-label"
             data-board-id={r.boardId}
+            title={t('sim.labelSelect')}
+            // a click on the label selects its part (the overlay itself never takes clicks)
+            onClick={() => selectPart(r.boardId)}
             style={{
+              pointerEvents: placing ? 'none' : 'auto',
+              cursor: 'pointer',
               transform: `translate(-50%, calc(-100% - ${showHot ? LABEL_CLEARANCE_PX : 0}px))`,
               background: 'rgba(24,24,27,0.92)',
               color: breaks ? '#fecaca' : '#f4f4f5',
@@ -340,7 +367,7 @@ function GapMarkers({ r }: { r: BoardStatic }) {
   const { t, i18n } = useTranslation()
   const mm = (v: number): string => fmt(v, i18n.language)
   const marks = [
-    ...(r.gaps ?? []).map((g) => ({ at: g.at, kind: 'gap', text: t(g.because === 'glued' ? 'sim.gapGlued' : 'sim.gapBridged', { mm: mm(g.mm) }) })),
+    ...(r.gaps ?? []).map((g) => ({ at: g.at, kind: 'gap', text: t(g.because === 'glued' ? 'sim.gapGlued' : g.because === 'bed' ? 'sim.gapBed' : 'sim.gapBridged', { mm: mm(g.mm) }) })),
     ...(r.air ?? []).map((a) => ({
       at: a.at,
       kind: a.kind === 'joint' ? 'jointAir' : 'air',

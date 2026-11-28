@@ -23,7 +23,8 @@ test('a screw across air is reported until the runner says it bridges the gap', 
           board('side', 'Seitenwand', 18, 720, 500, 0, 0),
           board('drawer', 'Schubkastenseite', 12, 150, 450, 30.7, 100, { hardware: [{ hardwareId: 'runner', quantity: 1 }] })
         ],
-        joints: [{ id: 'j', type: 'screw', boardA: 'side', boardB: 'drawer', position: { x: 0, y: 0, z: 0 }, fasteners: [] }]
+        // a screw joint holds only with its screw entered (services/static-sim fastenedJoint)
+        joints: [{ id: 'j', type: 'screw', boardA: 'side', boardB: 'drawer', position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'f', type: 'wood_screw', diameter: 4, length: 30, quantity: 4, headType: 'countersunk', material: 'steel' }] }]
       }]
     })
     window.__uiStore.getState().setShowStaticSummary(true)

@@ -209,6 +209,25 @@ export function hardwareById(id: string, customHardware?: CustomHardwareItem[]):
   return customHardware?.find((i) => i.id === id) ?? hardwareItems.find((i) => i.id === id)
 }
 
+/**
+ * The shelf pins on a board: how many in all, and the smallest load one carries (kg, the catalogue's
+ * loadCapacityKg; the project's own pins have none). Read by the statics (services/static-sim), next to hasShelfPins.
+ * Items are found as everywhere else (hardwareById: the project's own first).
+ */
+export function shelfPinCount(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): { count: number; capacityKg?: number } {
+  let count = 0, capacityKg: number | undefined
+  for (const h of board.hardware ?? []) {
+    if (!(h.quantity > 0)) continue
+    const item = hardwareById(h.hardwareId, customHardware)
+    if (item?.category !== 'shelfPins') continue
+    count += h.quantity
+    // only a catalogue item says what one pin carries
+    const capacity = hardwareItems.includes(item as HardwareItem) ? (item as HardwareItem).loadCapacityKg : undefined
+    if (capacity !== undefined) capacityKg = Math.min(capacityKg ?? Infinity, capacity)
+  }
+  return { count, ...(capacityKg !== undefined ? { capacityKg } : {}) }
+}
+
 /** True when the board carries hardware of this category (the project's own or the catalogue's, hardwareById). */
 export function carriesHardware(board: Pick<Board, 'hardware'>, category: HardwareCategory, customHardware?: CustomHardwareItem[]): boolean {
   return (board.hardware ?? []).some((h) => h.quantity > 0 && hardwareById(h.hardwareId, customHardware)?.category === category)

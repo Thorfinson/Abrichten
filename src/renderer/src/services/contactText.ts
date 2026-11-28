@@ -1,4 +1,4 @@
-import type { ContactClass, StaticContact, StaticSimulation } from './static-sim'
+import type { BoardStatic, ContactClass, StaticContact, StaticSimulation, StaticUnsure } from './static-sim'
 
 /** A translation: the app's i18n t, or one over the same files (translateFrom) */
 export type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -21,7 +21,7 @@ export function translateFrom(words: unknown): Translate {
 export function contactText(c: StaticContact, t: Translate, titleOf: (id: string) => string): { line: string; advice: string | null } {
   const w = c.why
   const params: Record<string, string> = { part: 'board' in w ? titleOf(w.board) : '' }
-  if (w.code === 'joinHelps' || w.code === 'stillFails') {
+  if (w.code === 'joinHelps' || w.code === 'stillFails' || w.code === 'noScrew') {
     params.without = t(`sim.contact.status.${w.without}`)
     params.with = t(`sim.contact.status.${w.with}`)
   }
@@ -42,6 +42,30 @@ export function contactText(c: StaticContact, t: Translate, titleOf: (id: string
     if (c.class === 'movable') advice += ` ${t('sim.contact.noFastener')}`
   }
   return { line, advice: advice || null }
+}
+
+/**
+ * Why a board's numbers cannot be trusted (services/static-sim StaticUnsure), in words: the same sentence in the
+ * statics window and the AI context. `kg` formats a mass for the reader (locale).
+ */
+export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  const params = { part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100) }
+  const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
+    : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
+  return t(`sim.${key}`, params)
+}
+
+/** The pull a board's joints carry (services/static-sim BoardStatic.pulls), in words: the window and the AI context. */
+export function pullText(p: NonNullable<BoardStatic['pulls']>[number], t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  return p.to === null ? t('sim.pullFloor', { kg: kg(p.kg) }) : t('sim.pullNote', { part: titleOf(p.to), kg: kg(p.kg) })
+}
+
+/** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
+export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
+  const n = r.notChecked
+  if (!n) return t('sim.notChecked')
+  if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
+  return t('sim.notCheckedWhy.materialValues', { list: n.missing.map((k) => t(`sim.materialValue.${k}`)).join(', ') })
 }
 
 /** The counts by class, worst first, the classes with none left out: "1 statisches Problem, 4 unkritischer Kontakt" */

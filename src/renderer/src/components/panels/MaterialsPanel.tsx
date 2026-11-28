@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, SECTION_LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
-import { materials as builtinMaterials } from '../../data/materials'
+import { materials as builtinMaterials, parseThicknessList } from '../../data/materials'
 import type { Material, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue, parseNumberList } from '../../utils/units'
+import { numberFieldValue } from '../../utils/units'
 import { confirmRemoval } from '../../services/confirmRemoval'
 
 const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
@@ -18,18 +18,6 @@ const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
 }
 
 const CATEGORIES: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
-
-const DEFAULT_NEW: Omit<Material, 'id'> = {
-  name: '',
-  nameEn: '',
-  category: 'panel',
-  density: 750,
-  eModul: 10000,
-  bendingStrength: 80,
-  defaultThickness: [18, 22, 25],
-  color: '#C8A882',
-  grain: false
-}
 
 interface FormState {
   name: string
@@ -43,25 +31,26 @@ interface FormState {
   grain: boolean
 }
 
-function formDefaults(mat?: Partial<Material>): FormState {
+/**
+ * The form for a material, or for a new one. A new material starts without density, E-modulus and bending strength:
+ * the structural check computes with what is entered and with no stand-in (a strength of 80 N/mm², compact laminate,
+ * was the old default). A value that is not given (0, from a file) shows as an empty field.
+ */
+function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
+  const given = (v: number | undefined): string => (typeof v === 'number' && v > 0 ? String(v) : '')
+  // thicknesses with ";" between them and the decimal comma of the language: "18,5; 22"
+  const thickness = (n: number): string => (lang === 'de' ? String(n).replace('.', ',') : String(n))
   return {
     name:            mat?.name ?? '',
     nameEn:          mat?.nameEn ?? '',
     category:        mat?.category ?? 'panel',
-    density:         String(mat?.density ?? 750),
-    eModul:          String(mat?.eModul ?? 10000),
-    bendingStrength: String(mat?.bendingStrength ?? 80),
-    thicknesses:     (mat?.defaultThickness ?? [18, 22, 25]).join(', '),
+    density:         given(mat?.density),
+    eModul:          given(mat?.eModul),
+    bendingStrength: given(mat?.bendingStrength),
+    thicknesses:     (mat?.defaultThickness ?? [18, 22, 25]).map(thickness).join('; '),
     color:           mat?.color ?? '#C8A882',
     grain:           mat?.grain ?? false
   }
-}
-
-/** The standard thicknesses as typed ("18; 22; 6,5", utils/units parseNumberList), or null when one is no
- *  usable thickness: then the form says so instead of keeping only the readable ones. */
-function parseThicknesses(raw: string): number[] | null {
-  const list = parseNumberList(raw)
-  return list && list.length > 0 && list.every((n) => n > 0 && n <= 100_000) ? list : null
 }
 
 export function MaterialsPanel() {
@@ -79,7 +68,7 @@ export function MaterialsPanel() {
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
-  const [form, setForm] = useState<FormState>(formDefaults())
+  const [form, setForm] = useState<FormState>(formDefaults(lang))
   const [error, setError] = useState('')
 
   // a tool of the design: not in the assembly workspace (store/designLock.ts)
@@ -94,14 +83,14 @@ export function MaterialsPanel() {
   }
 
   const startCreate = () => {
-    setForm(formDefaults())
+    setForm(formDefaults(lang))
     setIsCreating(true)
     setEditingId(null)
     setError('')
   }
 
   const startEdit = (mat: Material) => {
-    setForm(formDefaults(mat))
+    setForm(formDefaults(lang, mat))
     setEditingId(mat.id)
     setIsCreating(false)
     setError('')
@@ -113,9 +102,17 @@ export function MaterialsPanel() {
     setError('')
   }
 
+  const positive = (raw: string): number | null => {
+    const n = numberFieldValue(raw)
+    return n !== null && n > 0 ? n : null
+  }
   const validateForm = (): boolean => {
     if (!form.name.trim()) { setError(lang === 'de' ? 'Name erforderlich' : 'Name required'); return false }
-    if (!parseThicknesses(form.thicknesses)) { setError(t('materials.thicknessesInvalid')); return false }
+    const list = parseThicknessList(form.thicknesses)
+    if (list.bad !== null) { setError(t('materials.thicknessBad', { text: list.bad })); return false }
+    if (list.values.length === 0) { setError(lang === 'de' ? 'Mind. eine Dicke' : 'At least one thickness'); return false }
+    // no stand-in values: what the structural check computes with is what was entered
+    if ([form.density, form.eModul, form.bendingStrength].some((v) => positive(v) === null)) { setError(t('materials.staticValuesMissing')); return false }
     setError('')
     return true
   }
@@ -124,10 +121,10 @@ export function MaterialsPanel() {
     name:            form.name.trim(),
     nameEn:          form.nameEn.trim() || form.name.trim(),
     category:        form.category,
-    density:         numberFieldValue(form.density) || 750,
-    eModul:          numberFieldValue(form.eModul) || 10000,
-    bendingStrength: numberFieldValue(form.bendingStrength) || 80,
-    defaultThickness: parseThicknesses(form.thicknesses) ?? [18],   // validateForm refused anything else
+    density:         positive(form.density) ?? 0,
+    eModul:          positive(form.eModul) ?? 0,
+    bendingStrength: positive(form.bendingStrength) ?? 0,
+    defaultThickness: parseThicknessList(form.thicknesses).values,
     color:           form.color,
     grain:           form.grain
   })
@@ -222,25 +219,25 @@ export function MaterialsPanel() {
       <div className="grid grid-cols-3 gap-2">
         <label>
           <span className={LABEL_CLASS}>{lang === 'de' ? 'Dichte (kg/m³)' : 'Density (kg/m³)'}</span>
-          <input type="number" className={field} value={form.density} onChange={(e) => setF('density', e.target.value)} />
+          <input type="number" min={0} className={field} value={form.density} placeholder={t('materials.fromDatasheet')} data-testid="material-density" onChange={(e) => setF('density', e.target.value)} />
         </label>
         <label>
           <span className={LABEL_CLASS}>E-Modul (N/mm²)</span>
-          <input type="number" className={field} value={form.eModul} onChange={(e) => setF('eModul', e.target.value)} />
+          <input type="number" min={0} className={field} value={form.eModul} placeholder={t('materials.fromDatasheet')} data-testid="material-emodul" onChange={(e) => setF('eModul', e.target.value)} />
         </label>
         <label>
           <span className={LABEL_CLASS}>{lang === 'de' ? 'Biegefestigkeit' : 'Bending Str.'} (N/mm²)</span>
-          <input type="number" className={field} value={form.bendingStrength} onChange={(e) => setF('bendingStrength', e.target.value)} />
+          <input type="number" min={0} className={field} value={form.bendingStrength} placeholder={t('materials.fromDatasheet')} data-testid="material-strength" onChange={(e) => setF('bendingStrength', e.target.value)} />
         </label>
       </div>
+      <p className="text-[11px] text-chrome-muted">{t('materials.staticValuesHint')}</p>
 
       <label>
-        <span className={LABEL_CLASS}>
-          {t('materials.thicknesses')}
-        </span>
+        <span className={LABEL_CLASS}>{t('materials.thicknessesLabel')}</span>
         <input
           className={field}
           value={form.thicknesses}
+          data-testid="material-thicknesses"
           onChange={(e) => setF('thicknesses', e.target.value)}
           placeholder="18; 22; 25"
         />
@@ -302,7 +299,7 @@ export function MaterialsPanel() {
                       <div className="min-w-0 flex-1 text-xs">
                         <span className="font-medium text-chrome-text">{lang === 'de' ? mat.name : mat.nameEn}</span>
                         <span className="ml-2 text-chrome-muted">{CATEGORY_LABELS[mat.category][lang]}</span>
-                        <span className="ml-2 font-mono text-chrome-hint">{mat.defaultThickness.join(', ')} mm</span>
+                        <span className="ml-2 font-mono text-chrome-hint">{mat.defaultThickness.join('; ')} mm</span>
                       </div>
                       <Button
                         variant="ghost"

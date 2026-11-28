@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -25,10 +25,10 @@ const STATUS_BADGE: Record<StaticStatus, string> = {
   unsupported: 'bg-ai-dim text-ai-text',
   warning: 'bg-accent-dim text-accent-text',
   ok: 'bg-success-dim text-success-text',
-  wallHung: 'bg-chrome-surface text-chrome-muted'
+  notChecked: 'bg-chrome-surface text-chrome-muted'
 }
 
-const STATUS_ORDER: Record<StaticStatus, number> = { critical: 0, unsupported: 1, warning: 2, ok: 3, wallHung: 4 }
+const STATUS_ORDER: Record<StaticStatus, number> = { critical: 0, unsupported: 1, notChecked: 2, warning: 3, ok: 4 }
 
 interface SummaryRow {
   board: Board
@@ -74,11 +74,8 @@ function SummaryDialog() {
    */
   /** A loop where load was not counted (services/static-sim BoardStatic.unsure): the numbers are unsure. */
   const unsureNotes = (r: BoardStatic) => (r.unsure ?? []).map((u, i) => (
-    <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure">
-      {u.reason === 'wahl'
-        ? t('sim.unsureChoice', { u: Math.round((u.uOther ?? 0) * 100), kg: mmText(Math.abs(u.kg)) })
-        : t(u.reason === 'folge' ? 'sim.unsureDownstream' : u.role === 'fehlt' ? 'sim.unsureMissing' : 'sim.unsureLoop',
-          { part: titles.get(u.withId) ?? u.withId, kg: mmText(u.kg), count: u.count ?? 1 })}
+    <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure" data-reason={u.reason}>
+      {unsureText(u, tr, (x) => titles.get(x) ?? x, mmText)}
     </div>
   ))
   /**
@@ -102,12 +99,15 @@ function SummaryDialog() {
   })
   const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const lost = sim.balance.droppedN + sim.balance.stuckN
-  const notChecked = rows.filter((row) => row.r.status === 'wallHung').length
+  const notChecked = rows.filter((row) => row.r.status === 'notChecked').length
   const airNotes = (r: BoardStatic) => {
     const joints = (r.air ?? []).filter((a) => a.kind === 'joint')
     const contacts = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.kind !== 'joint') contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
-    if (!joints.length && !contacts.size) return null
+    for (const a of r.air ?? []) if (a.kind !== 'joint' && !a.pins) contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    // a shelf on pins whose end play no range explains: say what to enter
+    const pins = new Map<number, string[]>()
+    for (const a of r.air ?? []) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    if (!joints.length && !contacts.size && !pins.size && !r.pinLoad) return null
     return (
       <>
         {joints.map((a, i) => (
@@ -120,19 +120,31 @@ function SummaryDialog() {
             {t('sim.airNote', { mm: mmText(mm), parts: parts.join(', ') })}
           </div>
         ))}
+        {[...pins].map(([mm, parts]) => (
+          <div key={`p${mm}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-air">
+            {t('sim.airPins', { mm: mmText(mm), parts: parts.join(', ') })}
+          </div>
+        ))}
+        {r.pinLoad && (
+          <div className={`text-[10px] font-normal whitespace-normal ${r.pinLoad.kg > r.pinLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-pin-load">
+            {t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) })}
+          </div>
+        )}
       </>
     )
   }
 
   const close = (): void => setShowStaticSummary(false)
   const select = (row: SummaryRow): void => {
+    // the part is found on the model: selected, with the load simulation shown on it
     useUIStore.getState().selectBoard(row.assembly.id, row.board.id)
+    if (!useUIStore.getState().showStaticOverlay) useUIStore.getState().toggleStaticOverlay()
     close()
   }
   const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
-  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'wallHung'
+  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
   const statusText = (s: StaticStatus): string =>
-    s === 'unsupported' ? t('sim.unsupported') : s === 'wallHung' ? t('sim.notChecked') : t(`sim.${s}`)
+    s === 'unsupported' ? t('sim.unsupported') : s === 'notChecked' ? t('sim.notChecked') : t(`sim.${s}`)
   // Where it is used most, on the board's face from its min corner: x / z on a lying
   // board (left, back), along / height on a standing one
   const location = (r: BoardStatic): string => {
@@ -141,7 +153,8 @@ function SummaryDialog() {
   }
 
   // "only problems" shows every state that is not a clean ok: also not checked (hung on a wall) and unsure
-  const displayed = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || (contactsOf.get(row.board.id) ?? []).some(needsLook)) : rows
+  // and every board whose load does not reach the floor, apart from its own rating (BoardStatic.loadPath)
+  const displayed = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || !!row.r.loadPath || (contactsOf.get(row.board.id) ?? []).some(needsLook)) : rows
   const th = 'px-2 py-1.5 font-medium border-b border-chrome-border'
   const td = 'px-2 py-1 border-b border-chrome-border/60 whitespace-nowrap'
 
@@ -160,6 +173,7 @@ function SummaryDialog() {
             {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
             {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
             {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
+            {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
             {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, tr) })}`}
           </span>
           <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
@@ -172,6 +186,15 @@ function SummaryDialog() {
         <div className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0">
           {t('sim.payloadNote', { kg: payloadKg })}
         </div>
+        {/* what the check does not look at, in plain words next to the result */}
+        <div data-testid="static-limits" className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-muted shrink-0">
+          {t('sim.limits')}
+        </div>
+        {sim.duplicateIds.length > 0 && (
+          <div data-testid="static-duplicate-ids" className="px-4 py-2 border-b border-chrome-border text-xs text-amber-400 shrink-0">
+            {t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}
+          </div>
+        )}
         {/* self-check of the whole run: where the load ends up (services/static-sim StaticBalance) */}
         <div
           data-testid="static-balance"
@@ -180,6 +203,9 @@ function SummaryDialog() {
           {lost > 0.5 * GRAVITY
             ? t('sim.balanceUnsure', { lost: kgText(lost), total: kgText(sim.balance.inN), loop: kgText(sim.balance.droppedN), stuck: kgText(sim.balance.stuckN) })
             : t('sim.balanceOk', { total: kgText(sim.balance.inN) })}
+          {sim.balance.unknownWeight > 0 && (
+            <span className="text-amber-400" data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
+          )}
         </div>
 
         {/* Table */}
@@ -221,7 +247,18 @@ function SummaryDialog() {
                         <PartName label={labels.get(row.board.id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
                         {contactNotes(row.board.id)}
                         {airNotes(r)}
+                        {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
+                        {r.loadPath && (
+                          <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
+                            {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map((x) => titles.get(x) ?? x).join(', ') })}
+                          </div>
+                        )}
                         {unsureNotes(r)}
+                        {(r.pulls ?? []).map((p, i) => (
+                          <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">
+                            {pullText(p, tr, (x) => titles.get(x) ?? x, mmText)}
+                          </div>
+                        ))}
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
                       <td className={`${td} text-right font-mono`}>{num(r.totalLoadN / GRAVITY)}</td>
@@ -239,7 +276,7 @@ function SummaryDialog() {
                       </td>
                       <td className={`${td} text-right font-mono`}>
                         {rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
-                          ? <span className="text-danger font-semibold">{r.minThicknessMm}</span>
+                          ? <span className="text-danger font-semibold">{Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')}</span>
                           : '—'}
                         <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
                       </td>

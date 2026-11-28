@@ -20,14 +20,19 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0012](0012-deleting-used-items-asks.md) | Deleting something in use asks first; it is not a lock | fork |
 | [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
 | [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
-<<<<<<< HEAD
 | [0015](0015-size-and-formula-stay-together.md) | A size and its formula stay together | 2026-11-28 |
 | [0016](0016-ids-are-unique-and-kept.md) | Part, assembly and joint ids are unique, and a part keeps its id | 2026-11-28 |
 | [0017](0017-unknown-fields-are-kept-and-named.md) | A field the app does not know is kept and named | 2026-11-28 |
-=======
 | [0018](0018-guarded-project-writes.md) | A project file is written only over the version the writer read | this repository |
 | [0019](0019-the-open-file.md) | The open file is its path and its content, and the main process is asked first | this repository |
->>>>>>> w1/files
+| [0020](0020-a-joint-holds-only-when-it-can.md) | A joint holds only when it can, and the joints of a pair count together | statics |
+| [0021](0021-press-only-joints.md) | An elastic bed and a loose lay-in only press | statics |
+| [0022](0022-payload-by-part-role.md) | The payload per shelf follows the part role | statics |
+| [0023](0023-stone-deflection-limit.md) | Stone, and what carries stone, may sag much less | statics |
+| [0024](0024-unknown-is-not-checked.md) | What the model cannot rate is not checked, never computed with a stand-in | statics |
+| [0025](0025-loops-are-closed.md) | Loops are closed by repeated passes, and the worse order is shown | statics |
+| [0026](0026-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
+| [0027](0027-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
 
 ## When to write one
 

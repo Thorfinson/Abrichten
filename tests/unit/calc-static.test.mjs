@@ -43,6 +43,20 @@ test('minimum thickness: stress ∝ 1/h², deflection ∝ 1/h³, 20 % load margi
   assert.equal(minPanelThickness(18, 0.01, 0.01, 1.3), null)
 })
 
+test('minimum thickness: the own weight grows with the board, so the advice passes also where it dominates', () => {
+  // a 20 mm stone slab at u = 1 under its own weight alone: stress ∝ 1/h, not 1/h²
+  const h = minBeamThickness(20, 1.0, 1.3, 0, 1, 1)
+  assert.equal(h, 32)
+  assert.ok(1.2 * 1.3 * (20 / h) <= 1, 'it passes at the advised thickness')
+  assert.ok(1.2 * 1.3 * (20 / 25) > 1, 'the old advice (25 mm, self-weight held constant) does not')
+  assert.equal(minBeamThickness(20, 1.0, 1.3, 0, 1, 0), 25, 'no own weight: as before')
+  // half its own weight: in between
+  const mixed = minBeamThickness(20, 1.0, 1.3, 0, 1, 0.5)
+  assert.ok(mixed > 25 && mixed < 32, String(mixed))
+  // a standing panel in compression under its own weight: no thickness helps, and it says so
+  assert.equal(minPanelThickness(18, 0.9, 0, 1.3, 0, 0, 1), Infinity)
+})
+
 test('one colour scale: green 0 %, yellow 50 %, orange 80 %, red from 100 %', () => {
   assert.deepEqual(UTILISATION_STOPS.map((s) => s.at), [0, 0.5, 0.8, 1])
   const [r0, g0] = utilisationRgb(0)
@@ -66,6 +80,7 @@ test('strengths are characteristic values with γ_M per category', () => {
   assert.equal(getMaterialById('esg').bendingStrength, 120)         // EN 12150
   assert.equal(getMaterialById('stahl').bendingStrength, 235)       // S235
   assert.equal(getMaterialById('fichte').eModul, 11000)             // C24 E0,mean
+  assert.equal(getMaterialById('fichte').density, 420, 'C24 ρ_mean, the class of its E and f')
   assert.deepEqual(GAMMA_M, { solid_wood: 1.3, panel: 1.3, stone: 2.0, glass: 2.0, metal: 1.1 })
   for (const m of materials) assert.ok(m.bendingStrength > 0 && m.eModul > 0, m.id)
 })

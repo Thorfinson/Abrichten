@@ -1,4 +1,5 @@
 import type { Material, MaterialCategory } from '../types/furniture'
+import { parseNumber } from '../utils/units'
 
 // eModul = mean bending modulus in N/mm². Solid wood: along the grain, clear wood
 // (DIN 68364); panels: the EN minimum for the usual 13–20 mm board.
@@ -38,7 +39,7 @@ export const materials: Material[] = [
     name: 'Fichte',
     nameEn: 'Spruce',
     category: 'solid_wood',
-    density: 470,
+    density: 420,      // EN 338 C24 ρ_mean, the class the stiffness and strength below are taken from
     eModul: 11000,     // EN 338 C24 E0,mean (= DIN 68364 clear spruce)
     bendingStrength: 24,     // EN 338 C24
     compressiveStrength: 21, // EN 338 C24
@@ -319,7 +320,9 @@ const PERMANENT: Record<MaterialCategory, { kmod: number; kdef: number }> = {
 
 /** The material under permanent load: strengths × k_mod, stiffness ÷ (1 + k_def) (the final deflection). */
 export function permanentMaterial(m: Material): Material {
-  const kmod = m.kmod ?? PERMANENT[m.category].kmod, kdef = m.kdef ?? PERMANENT[m.category].kdef
+  // the same bounds as on loading (cleanMaterialValues), for materials handed in by a script: no NaN, no infinite stiffness
+  const own = cleanMaterialValues(m as unknown as Record<string, unknown>)
+  const kmod = own.kmod ?? PERMANENT[m.category].kmod, kdef = own.kdef ?? PERMANENT[m.category].kdef
   return {
     ...m,
     eModul: m.eModul / (1 + kdef),
@@ -339,6 +342,61 @@ export const GAMMA_M: Record<MaterialCategory, number> = {
   stone: 2.0,
   glass: 2.0,
   metal: 1.1
+}
+
+/** Largest k_mod under permanent load the check accepts (EN 1995-1-1 Table 3.1: at most 1, glass and metal 1). */
+const MAX_KMOD = 1
+/** Largest creep factor k_def the check accepts (EN 1995-1-1 Table 3.2 tops out at 2.25; room for odd materials). */
+const MAX_KDEF = 10
+
+const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+
+/**
+ * The structural values of a project material read from a file (utils/validateProject): what is usable stays as it
+ * is, nothing is filled in with a stand-in. A density, E-modulus or bending strength that is missing or no positive
+ * number becomes 0, which means "not given": a board of that material is not checked (missingValues), never
+ * computed with 750 / 10000 / 80 as before. A k_mod outside 0 < k_mod ≤ 1 or a k_def outside 0 ≤ k_def ≤ 10 (the text
+ * "0,6", −1) is dropped, so the category's value applies; the load report says it was removed.
+ */
+export function cleanMaterialValues(m: Record<string, unknown>): Pick<Material, 'density' | 'eModul' | 'bendingStrength' | 'compressiveStrength' | 'kmod' | 'kdef'> {
+  const kmod = positive(m.kmod) && m.kmod <= MAX_KMOD ? m.kmod : undefined
+  const kdef = typeof m.kdef === 'number' && Number.isFinite(m.kdef) && m.kdef >= 0 && m.kdef <= MAX_KDEF ? m.kdef : undefined
+  return {
+    density: positive(m.density) ? m.density : 0,
+    eModul: positive(m.eModul) ? m.eModul : 0,
+    bendingStrength: positive(m.bendingStrength) ? m.bendingStrength : 0,
+    compressiveStrength: positive(m.compressiveStrength) ? m.compressiveStrength : undefined,
+    kmod,
+    kdef
+  }
+}
+
+/**
+ * A list of thicknesses as typed in the materials panel: separated by ";" (or spaces, or a comma followed by a
+ * space, as older lists were written: "18, 22, 25"); a comma between digits is a decimal comma ("18,5" is 18.5).
+ * Each entry is read by the one number rule (utils/units parseNumber). `bad` is the first entry that is no
+ * thickness, so the form can name it instead of dropping it.
+ */
+export function parseThicknessList(raw: string): { values: number[]; bad: string | null } {
+  const values: number[] = []
+  for (const part of raw.split(/\s*;\s*|,\s+|\s+/).filter((p) => p !== '')) {
+    const n = parseNumber(part)
+    if (n === null || !(n > 0)) return { values, bad: part }
+    values.push(n)
+  }
+  return { values, bad: null }
+}
+
+/** The values the structural check needs from a material, in the order they are named. */
+export const STATIC_VALUES = ['density', 'eModul', 'bendingStrength'] as const
+export type StaticValue = (typeof STATIC_VALUES)[number]
+
+/**
+ * The values of a material the structural check needs but that are not given (missing, 0 or not a positive
+ * number). A board of such a material is not checked, never computed with a stand-in value.
+ */
+export function missingValues(m: Pick<Material, StaticValue>): StaticValue[] {
+  return STATIC_VALUES.filter((k) => !(typeof m[k] === 'number' && Number.isFinite(m[k]) && m[k] > 0))
 }
 
 export function getMaterialById(id: string, customMaterials?: Material[]): Material | undefined {

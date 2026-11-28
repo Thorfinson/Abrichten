@@ -220,7 +220,7 @@ export function CommandPalette() {
     // View
     { id: 'toggle-static', category: 'view',
       label: lang === 'de' ? 'Statik-Overlay umschalten' : 'Toggle static overlay',
-      description: lang === 'de' ? 'Durchbiegungs-Ampel ein/aus' : 'Deflection indicator on/off',
+      description: lang === 'de' ? 'Lastsimulation (Statik) ein/aus' : 'Load simulation (statics) on/off',
       keywords: ['statik', 'static', 'overlay', 'deflection', 'durchbiegung'],
       action: () => { setShow(false); ui().toggleStaticOverlay() } },
     { id: 'toggle-collision', category: 'view',

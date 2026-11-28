@@ -2,7 +2,7 @@ import type { Material, MaterialCategory } from '../types/furniture'
 import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type PlateRigidity, type PatchLoad } from '../utils/fe/plate'
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
 import { buildLines } from '../utils/fe/grid'
-import { DEFLECTION_CRITICAL_RATIO, DEFLECTION_WARNING_RATIO } from './static-calc'
+import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
 
 /*
  * The finite-element model of one board in the load simulation (services/static-sim.ts):
@@ -88,7 +88,7 @@ export interface StaticField {
   cells: Uint8Array
   /** Utilisation per node: stress / strength, for a standing panel at least its buckling share (1 = breaks) */
   u: Float32Array
-  /** Deflection per node against its free span / 200 (1 = critical) */
+  /** Deflection per node against its free span / its critical limit (200, stone 480; 1 = critical) */
   sag: Float32Array
   /** Deflection per node, mm downward (a standing board: its in-plane vertical displacement) */
   w: Float32Array
@@ -254,20 +254,20 @@ function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
 
 interface SagResult { sag: Float32Array; node: number; ratio: number; deflectionMm: number; allowableMm: number; spanMm: number; cantilever: boolean }
 
-function sagFrom(w: ArrayLike<number>, refs: LineRef[]): SagResult {
+function sagFrom(w: ArrayLike<number>, refs: LineRef[], limits: DeflectionLimits = DEFLECTION_LIMITS): SagResult {
   const sag = new Float32Array(w.length)
   let node = -1, ratio = 0
   for (let n = 0; n < w.length; n++) {
     const r = refs[n]
     if (!r || r.ref <= 0) continue
     const q = Math.max(0, w[n]) / r.ref
-    sag[n] = q * DEFLECTION_CRITICAL_RATIO
+    sag[n] = q * limits.critical
     if (q > ratio) ratio = q
   }
   node = peakNode(sag)
   if (ratio <= 0 || node < 0) return { sag, node: 0, ratio: 0, deflectionMm: 0, allowableMm: 0, spanMm: 0, cantilever: false }
   const r = refs[node]
-  return { sag, node, ratio, deflectionMm: w[node], allowableMm: r.ref / DEFLECTION_WARNING_RATIO, spanMm: r.span, cantilever: r.cantilever }
+  return { sag, node, ratio, deflectionMm: w[node], allowableMm: r.ref / limits.warning, spanMm: r.span, cantilever: r.cantilever }
 }
 
 /**
@@ -307,13 +307,16 @@ function plateRefs(xa: number[], xb: number[], held: Uint8Array, active: Uint8Ar
  *    board hanging on its joints is pushed up by them, so this is the usual case; it
  *    also avoids the push/pull pairs that rigid two-way supports would pass on through
  *    the frame (every supporter is taken as rigid, its own give is not modelled).
- *  - fastened: the region still pushes, and its middle line (the row of fasteners) also
- *    pulls, for a board that would otherwise lift or tip (a loaded overhang screwed down).
+ *  - fastened: only the middle line of each region (the row of fasteners) holds, pushing and
+ *    pulling: a hinge, for a board that would otherwise lift or tip (a loaded overhang screwed
+ *    down). The lever law then gives the pull in the screws at the far support.
+ *  - fastenedArea: the region pushes and its row of fasteners also pulls, for a board the rows
+ *    alone leave free to turn about them (a narrow timber screwed along its length).
  *  - clamped: the same line also holds the rotation, for a board that would otherwise
  *    swing about it (a bracket or a shelf screwed at one end only).
  */
-export type JointMode = 'contact' | 'fastened' | 'clamped'
-const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'clamped']
+export type JointMode = 'contact' | 'fastened' | 'fastenedArea' | 'clamped'
+const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'fastenedArea', 'clamped']
 
 /** An unbraced stretch shorter than this many thicknesses does not buckle as a column. */
 const BRACED_GAP = 2
@@ -366,8 +369,8 @@ export interface LyingInput {
   /** Cutouts through the board, world x/z */
   cutouts: Rect[]
   supports: ContactSupport[]
-  /** Own weight per area of face, N/mm² */
-  selfPressure: number
+  /** Own weight, N: spread evenly over the cells with material (its total stays this, also for a bounding box) */
+  selfN: number
   /** Payload, N, spread over the free top */
   payloadN: number
   /** Parts of the top that other boards rest on (no payload there) */
@@ -377,6 +380,8 @@ export interface LyingInput {
   received: EnteringLoad[]
   /** Lying boards resting on this one over most of their area: they bend with it */
   layers: { rect: Rect; D: PlateRigidity }[]
+  /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
+  limits?: DeflectionLimits
 }
 
 /**
@@ -419,19 +424,26 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   const D = plateRigidity(inp.material, inp.grain, t)
   const rigidities: PlateRigidity[] = new Array(nCells)
   const pressure = new Float64Array(nCells)
-  let freeArea = 0
+  let freeArea = 0, solidArea = 0
   const free = new Uint8Array(nCells)
+  const cellArea = (i: number, j: number): number => (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const c = j * (na - 1) + i
+    cells[c] = inp.cutouts.some((r) => centreIn(r, i, j)) ? 0 : 1
+    if (cells[c]) solidArea += cellArea(i, j)
+  }
+  // the own weight over the material there is: its total is the board's weight, however the grid cuts the holes
+  const selfPressure = solidArea > 0 ? inp.selfN / solidArea : 0
   for (let j = 0; j < nb - 1; j++) {
     for (let i = 0; i < na - 1; i++) {
       const c = j * (na - 1) + i
-      cells[c] = inp.cutouts.some((r) => centreIn(r, i, j)) ? 0 : 1
       let Dc = D
       for (const l of inp.layers) {
         if (centreIn(l.rect, i, j)) Dc = { Da: Dc.Da + l.D.Da, Db: Dc.Db + l.D.Db, D1: Dc.D1 + l.D.D1, Dab: Dc.Dab + l.D.Dab }
       }
       rigidities[c] = Dc
       if (!cells[c]) continue
-      pressure[c] = inp.selfPressure
+      pressure[c] = selfPressure
       if (!inp.covers.some((r) => centreIn(r, i, j))) {
         free[c] = 1
         freeArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
@@ -467,9 +479,9 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     }
     const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
     const fastened = s.kind === 'joint' && mode !== 'contact'
-    if (fastened && !lineA && !lineB) {
-      // fastened over an area: the area still pushes (covered below), and its middle line
-      // the long way (the row of fasteners) also pulls, a hinge there, not a clamp
+    if (fastened && !lineA && !lineB && mode !== 'fastened') {
+      // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its middle line
+      // the long way (the row of fasteners) also pulls
       if (r.a1 - r.a0 >= r.b1 - r.b0) {
         const j = nearest(xb, (r.b0 + r.b1) / 2)
         for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) fastener[nodeAt(i, j)] = 1
@@ -477,6 +489,20 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
         const i = nearest(xa, (r.a0 + r.a1) / 2)
         for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) fastener[nodeAt(i, j)] = 1
       }
+    } else if (fastened && !lineA && !lineB) {
+      // fastened over an area: its middle line the long way (the row of fasteners) holds, both ways, and only it: a
+      // hinge, not a clamp. Had the area pushed beside a pulling row, a 40 mm rail would clamp a screwed overhang
+      // inside its own width, with a pull several times the load, and the rail at the other end would get almost
+      // nothing instead of the lever law's pull (the fasteners' strength is not checked, so no such couple is assumed)
+      const hold = (n: number): void => { cover[n].push(si); fastener[n] = 1 }
+      if (r.a1 - r.a0 >= r.b1 - r.b0) {
+        const j = nearest(xb, (r.b0 + r.b1) / 2)
+        for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) hold(nodeAt(i, j))
+      } else {
+        const i = nearest(xa, (r.a0 + r.a1) / 2)
+        for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) hold(nodeAt(i, j))
+      }
+      return
     } else if (s.kind === 'end' || (s.kind === 'joint' && (lineA || lineB) && !(lineA && lineB))) {
       // the line on the end face, over the contact length
       const onEndA = r.a1 - r.a0 < r.b1 - r.b0   // the end face lies at a fixed a (an x end)
@@ -542,7 +568,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     uMax = Math.max(uMax, u[n])
   }
   uNode = Math.max(0, peakNode(u))
-  const s = sagFrom(res.w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t))
+  const s = sagFrom(res.w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t), inp.limits)
   const ax = xa.map((v) => v + box.x0), bz = xb.map((v) => v + box.z0)
   const reactions = collectReactions(res.R, res.held, cover, (n, si) => {
     const sup = inp.supports[si]
@@ -612,8 +638,8 @@ export interface StandingInput {
   material: Material
   grain?: WorldAxis
   supports: ContactSupport[]
-  /** Own weight per area of the plane, N/mm² */
-  weight: number
+  /** Own weight, N: spread evenly over the plane (its total stays this, also for a bounding box) */
+  weightN: number
   received: EnteringLoad[]
   /** Check Euler buckling (a standing panel or post), with this axial load, N */
   bucklingN: number | null
@@ -624,6 +650,10 @@ export interface StandingInput {
   bucklingGap?: [number, number]
   /** The base is fastened: its supports hold in both directions (a panel the carcass keeps from tipping) */
   fastened?: boolean
+  /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
+  limits?: DeflectionLimits
+  /** Cutouts through it, in its plane: from a0 to a1 along it, from y0 to y1 in world height */
+  cutouts?: { a0: number; a1: number; y0: number; y1: number }[]
 }
 
 /**
@@ -665,9 +695,24 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     fa.push(g.min - a0, g.max - a0)
     for (const y of g.ys) fb.push(y - box.y0)
   }
+  // cutouts: their edges are grid lines, their cells carry nothing
+  const holes = (inp.cutouts ?? []).map((c) => ({ a0: c.a0 - a0, a1: c.a1 - a0, b0: c.y0 - box.y0, b1: c.y1 - box.y0 }))
+  for (const c of holes) { fa.push(c.a0, c.a1); fb.push(c.b0, c.b1) }
   const { xa, xb } = buildLines(La, H, fa, fb)
   const na = xa.length, nb = xb.length
   const cells = new Uint8Array((na - 1) * (nb - 1)).fill(1)
+  let solidArea = 0
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const x = (xa[i] + xa[i + 1]) / 2, y = (xb[j] + xb[j + 1]) / 2
+    if (holes.some((c) => x > c.a0 && x < c.a1 && y > c.b0 && y < c.b1)) cells[j * (na - 1) + i] = 0
+    else solidArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
+  }
+  // a node holds only where there is material around it (a notch at the foot stands on nothing)
+  const solidNode = (n: number): boolean => {
+    const i = n % na, j = Math.floor(n / na)
+    for (const [ci, cj] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (ci >= 0 && cj >= 0 && ci < na - 1 && cj < nb - 1 && cells[cj * (na - 1) + ci]) return true
+    return false
+  }
 
   const cover: number[][] = Array.from({ length: na * nb }, () => [])
   // Nodes on a fastened joint's row of fasteners: they hold both ways
@@ -679,16 +724,21 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       const p0 = lo(s.rect, along) - a0, p1 = hi(s.rect, along) - a0
       const q0 = Math.max(s.y0, box.y0) - box.y0, q1 = Math.min(s.y1, box.y1) - box.y0
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
-      for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
-        if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
+      if (mode !== 'fastened') {
+        for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+          if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
+        }
+        if (mode === 'contact') return
       }
-      if (mode === 'contact') return
+      // fastened: the row of fasteners alone holds, both ways (a hinge, not a clamp inside the region: see
+      // solveLyingWith); fastenedArea and clamped: the region pushes and the row also pulls
+      const hold = (n: number): void => { if (mode === 'fastened') cover[n].push(si); fastener[n] = 1 }
       if (p1 - p0 >= q1 - q0) {
         const j = near(xb, (q0 + q1) / 2)
-        for (let i = 0; i < na; i++) if (inside(xa[i], p0, p1)) fastener[j * na + i] = 1
+        for (let i = 0; i < na; i++) if (inside(xa[i], p0, p1)) hold(j * na + i)
       } else {
         const i = near(xa, (p0 + p1) / 2)
-        for (let j = 0; j < nb; j++) if (inside(xb[j], q0, q1)) fastener[j * na + i] = 1
+        for (let j = 0; j < nb; j++) if (inside(xb[j], q0, q1)) hold(j * na + i)
       }
       return
     }
@@ -701,6 +751,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     const r0 = s.kind === 'floor' ? 0 : lo(s.rect, along) - a0, r1 = s.kind === 'floor' ? La : hi(s.rect, along) - a0
     for (let i = 0; i < na; i++) if (inside(xa[i], r0, r1)) cover[i].push(si)
   })
+  for (let n = 0; n < cover.length; n++) if (cover[n].length && !solidNode(n)) cover[n] = []
   const supportNodes = cover.flatMap((c, n) => (c.length ? [n] : []))
   if (supportNodes.length === 0) return null
   const contactNodes = supportNodes.filter((n) => !fastener[n])
@@ -715,7 +766,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const props = inPlane(inp.material, inp.grain, along, 'y', false)
   const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: l.y - box.y0, F: l.F }))
   const res = solvePlaneStress({
-    xa, xb, cells, t, C: planeMaterial(props), weight: inp.weight, loads,
+    xa, xb, cells, t, C: planeMaterial(props), weight: solidArea > 0 ? inp.weightN / solidArea : 0, loads,
     supports: [{ nodes: contactNodes, unilateral: !inp.fastened }, { nodes: jointNodes, unilateral: false, holdU: mode === 'clamped' }],
     fixU,
     // no warm start: the contact problem can have several solutions, and starting from an earlier one made
@@ -756,7 +807,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   // Deflection: a column of the grid that rests somewhere does not span; the others span between those that do
   const colHeld = (i: number): boolean => { for (let j = 0; j < nb; j++) if (res.held[j * na + i]) return true; return false }
   const colRefs = lineRefs(xa, colHeld)
-  const s = sagFrom(res.v, deepSpansOff(Array.from({ length: nodes }, (_, n) => colRefs[n % na]), H))
+  const s = sagFrom(res.v, deepSpansOff(Array.from({ length: nodes }, (_, n) => colRefs[n % na]), H), inp.limits)
 
   const aw = xa.map((v) => v + a0), bw = xb.map((v) => v + box.y0)
   const reactions = collectReactions(res.R, res.held, cover, (n, si) => {
