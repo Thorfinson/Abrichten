@@ -11,7 +11,7 @@ test('one colour per joint type, each its own, none of them collision red', asyn
   // the joint types as the type declares them
   const types = await readFile(srcPath('../../src/renderer/src/types/furniture.ts', import.meta.url), 'utf8')
   const declared = [...types.match(/export type JointType = ([^\n]+)/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
-  assert.equal(declared.length, 11)
+  assert.equal(declared.length, 13)   // with the statics' bed and loose lay-in
   assert.deepEqual(Object.keys(JOINT_COLORS).sort(), [...declared].sort())
   const colours = Object.values(JOINT_COLORS).map((c) => c.toLowerCase())
   assert.equal(new Set(colours).size, colours.length)
