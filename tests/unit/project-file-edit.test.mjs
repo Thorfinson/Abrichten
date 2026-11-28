@@ -1,0 +1,254 @@
+// Guards headless editing (docs/specs/01-headless-editing.md, scripts/edit-project.mjs): a script opens a
+// project file, applies the store's own actions by name and writes through the window's guarded write.
+// Known answers:
+//  - only actions on the fixed list run; anything else is refused;
+//  - the written file equals what the window's save writes for the same edit (same store, same serialisation);
+//  - a rule the window enforces is refused with the window's own message, and the file stays byte-identical;
+//  - a request that changes nothing, a file other than the expected one, parts without or with doubled ids,
+//    and a file the loader would repair are refused;
+//  - a dry run reports the same and writes nothing; exit codes 0, 1, 2;
+//  - a parameter change evaluates the formulas again; sizes that disagree with their formula are reported;
+//  - part numbers that only the load gives out are reported and written.
+import { mock, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { promisify } from 'node:util'
+
+const { editProject, ACTIONS } = await import('../../scripts/edit-project.mjs')
+const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
+const { projectFileContent } = await import('../../src/shared/projectFile.ts')
+
+const ROOT = new URL('../../', import.meta.url)
+const sha = (b) => createHash('sha256').update(b).digest('hex')
+const de = JSON.parse(await readFile(new URL('src/renderer/src/i18n/de.json', ROOT), 'utf8'))
+const en = JSON.parse(await readFile(new URL('src/renderer/src/i18n/en.json', ROOT), 'utf8'))
+
+const board = (id, name, extra = {}) => ({ id, name, width: 600, height: 720, depth: 18, position: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', ...extra })
+/** An invented shelf unit, as the app saves it (part numbers given, nothing to repair) */
+const musterregal = () => ({
+  id: 'mr7k2p', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  parameters: { H: 720 },
+  assemblies: [
+    { id: 'regal', name: 'Regal', visible: true, boards: [
+      board('seite-l', 'Seite links', { partNo: 1, heightFormula: 'H' }),
+      board('seite-r', 'Seite rechts', { partNo: 2, position: { x: 582, y: 0, z: 0 }, heightFormula: 'H' }),
+      board('boden', 'Boden', { partNo: 3, width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 } })
+    ], joints: [] }
+  ]
+})
+
+async function setup(t, project = musterregal(), text = projectFileContent(project)) {
+  const dir = await mkdtemp(join(tmpdir(), 'abrichten-edit-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'Musterregal.abrichten.json')
+  await writeFile(file, text)
+  return { dir, file, hash: sha(await readFile(file)) }
+}
+const request = (hash, actions, extra = {}) => ({ expectedSha256: hash, actions, ...extra })
+const widen = { action: 'updateBoard', args: ['regal', 'boden', { width: 580 }] }
+
+test('the fixed list holds the editing actions of the store, and nothing about the file', () => {
+  const names = Object.keys(ACTIONS)
+  assert.ok(names.length >= 40, `${names.length} actions`)
+  for (const name of names) assert.equal(typeof useProjectStore.getState()[name], 'function', `${name} is a store action`)
+  for (const name of ['loadProject', 'resetProject', 'markSaved']) assert.ok(!names.includes(name), `${name} is not an edit`)
+  assert.ok(Object.isFrozen(ACTIONS))
+})
+
+test('an action not on the list is refused, and the file is byte-identical', async (t) => {
+  const { file, hash } = await setup(t)
+  const before = await readFile(file)
+  for (const action of ['loadProject', 'resetProject', 'markSaved', 'constructor', '__proto__', 'eval']) {
+    const r = await editProject(file, request(hash, [{ action, args: [] }]))
+    assert.equal(r.ok, false)
+    assert.equal(r.error.code, 'unknown-action', action)
+  }
+  assert.deepEqual(await readFile(file), before)
+})
+
+test('the written file equals what the window saves for the same edit', async (t) => {
+  // the same clock for both, so the time of the last change is the same
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-03-02T10:00:00.000Z') })
+  t.after(() => mock.timers.reset())
+  const { file, hash } = await setup(t)
+  const r = await editProject(file, request(hash, [widen]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.equal(r.written, true)
+  // the window: open loads through the store, the field calls the same action, save serialises the project
+  const store = useProjectStore.getState
+  store().loadProject(musterregal())
+  store().updateBoard('regal', 'boden', { width: 580 })
+  const uiSave = projectFileContent(store().project)
+  assert.equal(await readFile(file, 'utf8'), uiSave)
+  assert.equal(r.sha256After, sha(Buffer.from(uiSave)))
+  assert.deepEqual(r.changes.map((c) => c.text), ['Boden: Breite 564 → 580'])
+  assert.deepEqual(await readdir(join(file, '..')), ['Musterregal.abrichten.json'], 'no temporary file, no claim left')
+})
+
+test('guard: the window saves through the same serialisation as scripts', async () => {
+  const src = await readFile(new URL('src/renderer/src/services/projectFile.ts', ROOT), 'utf8')
+  assert.match(src, /projectFileContent\(project\)/)
+  assert.doesNotMatch(src, /JSON\.stringify\(project/, 'one serialisation: src/shared/projectFile.ts projectFileContent')
+  const script = await readFile(new URL('scripts/edit-project.mjs', ROOT), 'utf8')
+  assert.match(script, /projectFileContent\(edited\)/)
+  assert.match(script, /writeProjectFile\(path, content, new Set\(\[request\.expectedSha256\]\)\)/, 'the window\'s guarded write, over the expected version only')
+})
+
+test('a rule the window enforces is refused with the window\'s message; the file is byte-identical', async (t) => {
+  const { file, hash } = await setup(t)
+  const before = await readFile(file)
+  const refuse = async (actions, extra, lang = 'de') => {
+    const r = await editProject(file, request(hash, actions, extra), { lang })
+    assert.equal(r.ok, false)
+    assert.equal(r.error.code, 'rule')
+    assert.deepEqual(await readFile(file), before)
+    return r.error.message
+  }
+  assert.equal(await refuse([{ action: 'setParameter', args: ['Höhe', 700] }]), de.store.paramInvalidName)
+  assert.equal(await refuse([{ action: 'setParameter', args: ['Höhe', 700] }], {}, 'en'), en.store.paramInvalidName)
+  await editProject(file, request(hash, [{ action: 'setParameter', args: ['B', 600] }]), { dryRun: true })
+  assert.equal(await refuse([{ action: 'setParameter', args: ['B', 600] }, { action: 'renameParameter', args: ['B', 'H'] }]),
+    de.store.paramExists.replace('{{name}}', 'H'))
+  // the assembly workspace: the design is locked, as in the window
+  const locked = await refuse([widen], { workspace: 'assembly' })
+  assert.equal(locked, de.designLock.change.replace('{{key}}', process.platform === 'darwin' ? '⌘1' : 'Ctrl+1'))
+  // a size the window does not take: the result would not open as written
+  assert.match(await refuse([{ action: 'updateBoard', args: ['regal', 'boden', { width: -5 }] }]), /Projektdatei ungültig|Breite|width/)
+})
+
+test('a later action refused: nothing of the earlier ones is written', async (t) => {
+  const { file, hash } = await setup(t)
+  const before = await readFile(file)
+  const r = await editProject(file, request(hash, [widen, { action: 'renameParameter', args: ['H', '1x'] }]))
+  assert.equal(r.error.code, 'rule')
+  assert.deepEqual(await readFile(file), before)
+})
+
+test('a request that changes nothing is refused', async (t) => {
+  const { file, hash } = await setup(t)
+  const r = await editProject(file, request(hash, [{ action: 'updateBoard', args: ['regal', 'boden', { width: 564 }] }]))
+  assert.equal(r.error.code, 'no-op')
+  assert.match(r.error.message, /ändert nichts/)
+})
+
+test('another file than the one the request was written against is refused, never edited', async (t) => {
+  const { file } = await setup(t)
+  const before = await readFile(file)
+  const r = await editProject(file, request('0'.repeat(64), [widen]))
+  assert.equal(r.error.code, 'changed')
+  assert.equal(r.error.message, de.fileChanged.conflict_changed.replace('{{name}}', 'Musterregal.abrichten.json'))
+  assert.deepEqual(await readFile(file), before)
+  assert.equal((await editProject(file, { actions: [widen] })).error.code, 'invalid-request', 'the hash is required')
+})
+
+test('unknown ids and wrong arguments are refused before the store is asked', async (t) => {
+  const { file, hash } = await setup(t)
+  assert.match((await editProject(file, request(hash, [{ action: 'updateBoard', args: ['regal', 'gibts-nicht', { width: 1 }] }]))).error.message, /argument 2: a board of the assembly/)
+  assert.match((await editProject(file, request(hash, [{ action: 'removeAssembly', args: ['keine'] }]))).error.message, /an assembly of the project/)
+  assert.match((await editProject(file, request(hash, [{ action: 'setParameter', args: ['H', 'hoch'] }]))).error.message, /a finite number/)
+  assert.equal((await editProject(file, request(hash, [{ action: 'renumberParts', args: [1] }]))).error.code, 'invalid-request')
+})
+
+test('ids first: parts without an id or with the same id twice are refused (E16, E17)', async (t) => {
+  const twice = musterregal()
+  twice.assemblies.push({ id: 'anbau', name: 'Anbau', boards: [board('boden', 'Boden Anbau', { partNo: 1 })], joints: [] })
+  const a = await setup(t, twice)
+  const r1 = await editProject(a.file, request(a.hash, [widen]))
+  assert.equal(r1.error.code, 'ids')
+  assert.match(r1.error.details[0], /haben dieselbe Kennung „boden“/)
+  const none = musterregal()
+  delete none.assemblies[0].boards[2].id
+  const b = await setup(t, none)
+  const r2 = await editProject(b.file, request(b.hash, [{ action: 'renumberParts' }]))
+  assert.equal(r2.error.code, 'ids')
+  assert.deepEqual(r2.error.details, ['Boden: Teil ohne Kennung'])
+})
+
+test('a file the loader would repair is not edited; the repairs are listed in the load report\'s words', async (t) => {
+  const broken = musterregal()
+  broken.assemblies[0].joints.push({ id: 'j1', type: 'butt', boardA: 'boden', boardB: 'fehlt', position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+  const { file, hash } = await setup(t, broken)
+  const r = await editProject(file, request(hash, [widen]))
+  assert.equal(r.error.code, 'needs-repair')
+  assert.ok(r.error.details.length >= 1)
+  assert.match(r.error.details.join('\n'), /entfernt/)
+})
+
+test('dry run: the same report and exit code as a real run, and the target untouched', async (t) => {
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-03-02T10:00:00.000Z') })
+  t.after(() => mock.timers.reset())
+  const { dir, file, hash } = await setup(t)
+  const before = await readFile(file)
+  const dry = await editProject(file, request(hash, [widen]), { dryRun: true })
+  assert.equal(dry.ok, true)
+  assert.equal(dry.written, false)
+  assert.deepEqual(await readFile(file), before)
+  assert.deepEqual(await readdir(dir), ['Musterregal.abrichten.json'])
+  const real = await editProject(file, request(hash, [widen]))
+  assert.equal(real.sha256After, dry.sha256After)
+  assert.deepEqual(real.changes, dry.changes)
+})
+
+test('the command line: exit 0 written or would be, 1 refused, 2 wrong use', async (t) => {
+  const { dir, file, hash } = await setup(t)
+  const req = join(dir, 'auftrag.json')
+  await writeFile(req, JSON.stringify(request(hash, [widen])))
+  const run = (args) => promisify(execFile)(process.execPath, ['scripts/edit-project.mjs', ...args], { cwd: ROOT })
+    .then(({ stdout }) => ({ code: 0, out: stdout }), (err) => ({ code: err.code, out: err.stdout, err: err.stderr }))
+  const dry = await run(['--dry-run', file, req])
+  assert.equal(dry.code, 0)
+  assert.equal(JSON.parse(dry.out).written, false)
+  assert.equal(sha(await readFile(file)), hash)
+  const real = await run([file, req])
+  assert.equal(real.code, 0, real.err)
+  assert.equal(JSON.parse(real.out).written, true)
+  // the same request again: the file is no longer the one it was written against
+  const again = await run(['--lang', 'en', file, req])
+  assert.equal(again.code, 1)
+  assert.equal(JSON.parse(again.out).error.message, en.fileChanged.conflict_changed.replace('{{name}}', 'Musterregal.abrichten.json'))
+  assert.equal((await run([file])).code, 2)
+  assert.equal((await run(['--gibts-nicht', file, req])).code, 2)
+})
+
+test('formulas: a parameter change sizes the boards again; sizes that disagree with their formula are said (E19)', async (t) => {
+  const { file, hash } = await setup(t)
+  const r = await editProject(file, request(hash, [{ action: 'setParameter', args: ['H', 800] }]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const written = JSON.parse(await readFile(file, 'utf8'))
+  assert.deepEqual(written.assemblies[0].boards.slice(0, 2).map((b) => b.height), [800, 800])
+  assert.deepEqual(r.formulaMismatch, [])
+  // a script that wrote the parameter into the file directly left the sizes as they were
+  const stale = musterregal()
+  stale.parameters.H = 750
+  const s = await setup(t, stale)
+  const r2 = await editProject(s.file, request(s.hash, [widen]), { dryRun: true })
+  assert.deepEqual(r2.formulaMismatch.map((m) => [m.boardId, m.field, m.value, m.evaluated]), [['seite-l', 'height', 720, 750], ['seite-r', 'height', 720, 750]])
+})
+
+test('part numbers that only the load gives out are reported, and written', async (t) => {
+  const bare = musterregal()
+  for (const b of bare.assemblies[0].boards) delete b.partNo
+  const { file, hash } = await setup(t, bare)
+  const r = await editProject(file, request(hash, [widen]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.deepEqual(r.partNumbersAssigned.map((p) => [p.boardId, p.partNo, p.label]), [['seite-l', 1, 'Regal 1'], ['seite-r', 2, 'Regal 2'], ['boden', 3, 'Regal 3']])
+  const written = JSON.parse(await readFile(file, 'utf8'))
+  assert.deepEqual(written.assemblies[0].boards.map((b) => b.partNo), [1, 2, 3])
+})
+
+test('ids an action gives out are returned, and later actions can use them', async (t) => {
+  const { file, hash } = await setup(t)
+  const r = await editProject(file, request(hash, [
+    { action: 'addAssembly', args: ['Aufsatz'] },
+    { action: 'setLaborDetails', args: [2, 45, 10] }
+  ]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.match(r.actions[0].returned, /^[a-z0-9]+$/)
+  const written = JSON.parse(await readFile(file, 'utf8'))
+  assert.ok(written.assemblies.some((a) => a.id === r.actions[0].returned && a.name === 'Aufsatz'))
+  assert.equal(r.version, JSON.parse(await readFile(new URL('package.json', ROOT), 'utf8')).version)
+})
