@@ -197,7 +197,7 @@ test('the command line: exit 0 written or would be, 1 refused, 2 wrong use', asy
   const { dir, file, hash } = await setup(t)
   const req = join(dir, 'auftrag.json')
   await writeFile(req, JSON.stringify(request(hash, [widen])))
-  const run = (args) => promisify(execFile)(process.execPath, ['scripts/edit-project.mjs', ...args], { cwd: ROOT })
+  const run = (args) => promisify(execFile)(process.execPath, ['scripts/edit-project.mjs', ...args], { cwd: ROOT, windowsHide: true })
     .then(({ stdout }) => ({ code: 0, out: stdout }), (err) => ({ code: err.code, out: err.stdout, err: err.stderr }))
   const dry = await run(['--dry-run', file, req])
   assert.equal(dry.code, 0)
