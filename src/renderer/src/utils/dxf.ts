@@ -1,5 +1,5 @@
 import type { Board } from '../types/furniture'
-import { clampCutouts, isNotch, notchedOutline } from './geometry'
+import { clampCutouts, cutoutWarnings, isNotch, notchedOutline, type CutoutProblem } from './geometry'
 import { boardFace } from './boardFace'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { bandedEdges, cutoutOnSheet, edgeSegment, faceDrawing } from './faceDrawing'
@@ -16,8 +16,14 @@ function dxfText(s: string): string {
 export interface DxfWords {
   edge: (name: EdgeName) => string
   grainThickness: string
+  /** A cutout that is cut back or not built (geometry cutoutWarnings), as one line */
+  cutoutWarning?: (w: { n: number; problem: CutoutProblem; other?: number }) => string
 }
-const ENGLISH: DxfWords = { edge: (name) => name, grainThickness: 'grain along the thickness?' }
+const ENGLISH: DxfWords = {
+  edge: (name) => name,
+  grainThickness: 'grain along the thickness?',
+  cutoutWarning: (w) => `cut-out ${w.n}: ${w.problem === 'beyond' ? 'cut back at the edge' : 'not built'}`
+}
 
 /**
  * Generates a DXF file (R12/AC1009) with proper machining layers.
@@ -148,6 +154,14 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     const edges = banded.map((e) => `${e.key.toUpperCase()} ${words.edge(e.room)}`).join(', ')
     const grainNote = dims.grain === 'thickness' ? `  ${words.grainThickness}` : ''
     lines.push('1', dxfText(`${label ? `${label}  ` : ''}${board.name}  ${dims.length}x${dims.width}x${dims.thickness}mm${edges ? `  ${edges}` : ''}${grainNote}`))
+    // a cutout a resize cut back or left out: said below the part, not only left out of the outline
+    const warnings = cutoutWarnings(board).map(words.cutoutWarning ?? ENGLISH.cutoutWarning!)
+    if (warnings.length) {
+      lines.push('0', 'TEXT', '8', 'TEXT')
+      lines.push('10', (x0 + 4).toFixed(3), '20', '-12.000', '30', '0.0')
+      lines.push('40', '8')
+      lines.push('1', dxfText(warnings.join('; ')))
+    }
 
     offsetX += W + GAP
   }

@@ -149,3 +149,18 @@ test('DXF: one closed outline per part, notches cut into it, laid as drawn, edge
   assert.match(lines.join('\n'), /Boden {2}600x400x18mm {2}E2 front/)
   assert.match(exportDxf([shelf], undefined, { edge: (n) => ({ front: 'vorn' })[n] ?? n, grainThickness: 'Faser: Dicke?' }), /E2 vorn/)
 })
+
+test('a cutout a resize cut back or pushed off the part is said in the outputs', async () => {
+  const { cutoutWarnings, clampCutouts } = await import('../../src/renderer/src/utils/geometry.ts')
+  const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
+  // a shelf made narrower: a hole measured from the right edge now reaches past the left edge, another lies off the part
+  const shelf = {
+    id: 's', name: 'Boden', width: 300, height: 18, depth: 400, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff',
+    cutouts: [{ id: 'a', x: 250, z: 0, width: 100, depth: 60, uFrom: 'max' }, { id: 'b', x: 400, z: 100, width: 50, depth: 50 }]
+  }
+  assert.deepEqual(cutoutWarnings(shelf), [{ n: 1, problem: 'beyond' }, { n: 2, problem: 'outside' }])
+  // what is built is cut back (before, outputs read only this, without a word)
+  assert.equal(clampCutouts(shelf).length, 1)
+  assert.match(exportDxf([shelf]), /cut-out 1: cut back at the edge; cut-out 2: not built/)
+  assert.deepEqual(cutoutWarnings({ ...shelf, cutouts: [] }), [])
+})

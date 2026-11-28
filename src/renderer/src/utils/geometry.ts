@@ -275,6 +275,18 @@ export function cutoutProblems(board: Board): { problem: CutoutProblem | null; o
   })
 }
 
+/** The board's cutouts that are not built as stored, with their number in the board's list: cut back
+ *  at an edge ('beyond'), or not built at all (outside, splits, overlaps; `other` the cutout it concerns).
+ *  Every output that builds from clampCutouts says these (cut list, shop drawing, DXF), so a cutout a
+ *  resize trimmed or pushed off the part is not changed without a word. */
+export function cutoutWarnings(board: Board): { n: number; problem: CutoutProblem; other?: number }[] {
+  return cutoutProblems(board).flatMap((p, i) => (p.problem ? [{ n: i + 1, problem: p.problem, ...(p.other ? { other: p.other } : {}) }] : []))
+}
+
+/** The i18n key of a cutout problem, as the cutout editor words it (cutout.problem.*). */
+export const cutoutProblemKey = (w: { problem: CutoutProblem; other?: number }): string =>
+  `cutout.problem.${w.problem === 'splits' && w.other ? 'splitsWith' : w.problem}`
+
 /** The cutouts that can be built, on the face from its min corner, with their number in the
  *  board's list (1, 2 …, kept when one in between cannot be built). Single source for mesh,
  *  DXF, collisions, statics, lists and drawings. */

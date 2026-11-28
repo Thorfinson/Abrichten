@@ -13,7 +13,7 @@ import { partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
-import { clampCutouts, numberedCutouts } from '../../utils/geometry'
+import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from '../../utils/geometry'
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
 import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
@@ -184,6 +184,8 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     const bored = hardwareBoring(board, project.customHardware)
     const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
     const cuts = describeCutouts(board, t)
+    // cutouts a resize cut back or left out: said under the drawing, not dropped silently
+    const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
     // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
     const hinge = hingeSideText(board, project, t)
     const matName = escapeHtml(materialName(board, lang, project.customMaterials))
@@ -200,6 +202,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
     ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
+    ${warnings.map((w) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
   </div>
 </div>`
   }).join('')
@@ -260,7 +263,10 @@ export function ShopDrawingsPanel() {
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)
     // the DXF names edges in the room in the UI language ("E1 hinten")
-    const content = exportDxf(boards, partLabels(project.assemblies), { edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}` })
+    const content = exportDxf(boards, partLabels(project.assemblies), {
+      edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
+      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
+    })
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
   }
