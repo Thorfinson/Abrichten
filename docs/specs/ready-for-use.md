@@ -50,6 +50,7 @@ This page lists the criteria in general terms, each with its state in the code i
 - **The statics window does not say what it leaves out** (S3).
 - **No competence groups** are named anywhere.
 - **Design is never blocked.** No check stops editing; they are overlays and reports.
+- **Grain direction (spec 03):** a part whose rating depends on a grain direction it does not have is "not checked" with both ratings, never "ok"; where the statics relies on a direction, the cut list, the shop drawings and the DXF mark it as required, and nesting keeps it ([decisions 0061, 0062](../decisions/0062-required-grain-is-derived.md)).
 
 **A08 — partly.**
 - **No test starts the real app** (T1), nothing runs the tests before a commit (T9), and the end-to-end tests may run against an old build (T8).
@@ -66,6 +67,7 @@ This page lists the criteria in general terms, each with its state in the code i
 - **Lists carry no version.** Cut list, cost and nesting are computed live, with no model version or checksum. The print header holds the project name and the title (`components/panels/CuttingList.tsx:324-334`).
 - **Nothing has a release state.** There is none anywhere in `src`, and no output says it is a draft.
 - **Wrong parts in the output:** the workshop-output defects W1–W28 include some. Examples: bores from the wrong edge (W1), cutouts trimmed without a word (W12), appliances as sheet material (W5).
+- **Marked since spec 03:** a grain direction the structural check relies on reads "Pflicht (Statik)" in the cut list and the shop drawings and has a layer of its own in the DXF, so a part is not cut the way the check never computed.
 
 **A12 — open.**
 - **Going upstream needs a cleaned, generic cut.** Generic app functions only, with synthetic tests, and no values or attributions from anyone's own project in code comments, tests or the changelog.

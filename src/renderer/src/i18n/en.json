@@ -158,6 +158,12 @@
     "fromDatasheet": "from the datasheet",
     "staticValuesHint": "The structural check computes with these values and with no stand-in: density, E-modulus and bending strength (characteristic, f_m,k) from the datasheet.",
     "staticValuesMissing": "Enter density, E-modulus and bending strength (numbers above 0, from the datasheet).",
+    "eModulAcross": "E-modulus across the grain (N/mm²)",
+    "bendingStrengthAcross": "Bending str. across the grain (N/mm²)",
+    "acrossEmpty": "one value",
+    "acrossHint": "The values above are along the grain (a plywood along its face grain, an OSB along its major axis). Across: from the datasheet, both or neither. Empty: solid wood takes E/30 and f/60 across, any other material is the same in every direction. With other values across, the structural check uses each part's grain direction, and a part without one is rated only where both directions agree.",
+    "acrossBoth": "Enter both values across the grain, or neither (numbers above 0, from the datasheet).",
+    "acrossNeedsGrain": "Values across the grain give the material a direction: tick “Grain”.",
     "thicknessBad": "\"{{text}}\" is no thickness (a number above 0, at most 100 m). Separate thicknesses with \";\" or \", \"; a comma between digits is a decimal comma (18,5; 22).",
     "stone": "Stone",
     "glass": "Glass",
@@ -395,6 +401,7 @@
     "sheetGrainWidth": "the sheet width (1st size)",
     "sheetGrainHeight": "the sheet height (2nd size)",
     "sheetGrainTitle": "Parts with a grain direction lay their grain along this direction of the sheet. A 1250 × 2500 sheet with the grain lengthwise: “the sheet height”.",
+    "allowRotationTitle": "Parts with a grain direction may be turned, except those whose grain the structural check relies on (“required” in the cut list): they always lay their grain along the sheet's grain.",
     "unplacedSvg_one": "Not placed ({{count}} part, fits no sheet): {{parts}}",
     "unplacedSvg_other": "Not placed ({{count}} parts, fit no sheet): {{parts}}",
     "leftOut": {
@@ -722,6 +729,9 @@
     "grainAcross": "across",
     "grainThickness": "thickness?",
     "grainThicknessTitle": "The grain direction is set along the thickness. For a sawn part that means nothing: check the direction in the properties card.",
+    "grainRequired": "{{grain}} – required (statics)",
+    "grainRequiredTitle": "The structural check computes this part with its grain this way: cut it so. The sheet layout never turns it.",
+    "grainRequiredNote": "grain direction required (statics)",
     "grainTitle": "Grain direction relative to the length",
     "cutHint": "Length × width × thickness as cut · grain relative to the length",
     "guidePrice": "guide",
@@ -822,7 +832,10 @@
     "unsupported": "No adequate support",
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
-      "materialValues": "not checked: the material has no {{list}}"
+      "materialValues": "not checked: the material has no {{list}}",
+      "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
+      "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
+      "grainWay": "grain along {{mm}} mm: {{status}}"
     },
     "materialValue": { "density": "density", "eModul": "E-modulus", "bendingStrength": "bending strength" },
     "notChecked": "not checked",
@@ -905,7 +918,8 @@
         "unitUnknown": "both parts move; the model does not tell whether they are one part (then joined) or move against each other",
         "handleOnly": "{{part}} has a handle; the model does not tell whether it moves (runner, hinge) or is fixed",
         "onFitting": "{{part}} belongs to a moving part ({{by}}) that hangs on its fitting only, which the statics do not count as a support",
-        "notChecked": "{{part}} is not checked (material or values missing)"
+        "notChecked": "{{part}} is not checked (material or values missing)",
+        "grainUnknown": "{{part}} is not checked (no usable grain direction, the rating depends on it)"
       },
       "by": { "slides": "runner", "hinges": "hinge", "handles": "handle", "pins": "loose shelf on pins", "drawer": "drawer" },
       "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "notChecked": "not checked" }

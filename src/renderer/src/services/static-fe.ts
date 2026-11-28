@@ -3,6 +3,7 @@ import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type 
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
 import { buildLines } from '../utils/fe/grid'
 import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
+import { grainDependent } from '../data/materials'
 
 /*
  * The finite-element model of one board in the load simulation (services/static-sim.ts):
@@ -22,7 +23,7 @@ import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
 /** Material axes and strengths: mean E, characteristic strengths (data/materials.ts). */
 /** Poisson's ratio per category: wood-based panels and metal ≈ 0.3, stone 0.25, glass 0.22. */
 const POISSON: Record<MaterialCategory, number> = { solid_wood: 0.3, panel: 0.3, stone: 0.25, glass: 0.22, metal: 0.3 }
-/** Stiffness across the grain: EN 338 gives E90,mean = E0,mean / 30. */
+/** Stiffness across the grain of solid wood that gives no value across: EN 338 gives E90,mean = E0,mean / 30. */
 const CROSS_GRAIN_E_DIVISOR = 30
 /** Bending across the grain is tension perpendicular to it: f_t,90,k = 0.4 vs f_m,k = 24 (C24, EN 338). */
 const CROSS_GRAIN_STRENGTH_DIVISOR = 60
@@ -127,6 +128,9 @@ export interface FeOutcome {
 
 interface InPlane {
   orthotropic: boolean
+  /** Solid wood: the quadratic interaction of the stresses (utilisationAt); another orthotropic material: its stresses
+   *  scaled to the strength along the grain, then the larger principal stress */
+  wood: boolean
   Ea: number
   Eb: number
   nuAB: number
@@ -138,37 +142,62 @@ interface InPlane {
 }
 
 /**
- * Stiffness and strength in the plane spanned by world axes a and b. Panels, metal,
- * stone and glass are isotropic. Solid wood with a grain direction in that plane is
- * orthotropic: E/30 and f/60 across the grain (as before for a beam bent across its
- * grain), G = E/16. A grain along the thickness, or none, is taken as isotropic along
- * the grain. `bending`: plate stresses, where tension and compression come together and
- * the bending strength governs both.
+ * Stiffness and strength in the plane spanned by world axes a and b (decision 0060). A material that is the same in
+ * every direction (data/materials grainDependent: one value, as metal, stone, glass and most panels) is isotropic.
+ * A direction-dependent one with its grain in that plane is orthotropic:
+ *  - solid wood: E/30 and f/60 across the grain (EN 338, as before for a beam bent across its grain), or its own
+ *    values across (Material.eModulAcross, bendingStrengthAcross); G = E/16, f_v = f/6, ν = 0.4 along the grain;
+ *    in its plane 0.12 of the compressive strength across;
+ *  - any other material: its values across (a plywood across the face grain, an OSB along its minor axis), its
+ *    Poisson's ratio along, G = √(E·E_across) / (2(1 + ν)), and a compressive strength across in the ratio of the
+ *    bending strengths. With the same values both ways this is the isotropic material exactly.
+ * A grain along the thickness, or none, is taken as isotropic along the grain: the favourable case. The structural
+ * check never relies on it: a part of a direction-dependent material without a direction in its face is computed
+ * with its grain one way and the other (services/static-sim solveMember). `bending`: plate stresses, where tension
+ * and compression come together and the bending strength governs both.
  */
 function inPlane(mat: Material, grain: WorldAxis | undefined, a: WorldAxis, b: WorldAxis, bending: boolean): InPlane {
   const E = mat.eModul, fm = mat.bendingStrength
   const fc = bending ? fm : (mat.compressiveStrength ?? fm)
   const along = { t: fm, c: fc }
-  const wood = mat.category === 'solid_wood' && (grain === a || grain === b)
-  if (!wood) {
-    const nu = POISSON[mat.category]
-    return { orthotropic: false, Ea: E, Eb: E, nuAB: nu, G: E / (2 * (1 + nu)), fa: along, fb: along, fv: fm }
+  const nu = POISSON[mat.category]
+  if (!grainDependent(mat) || (grain !== a && grain !== b)) {
+    return { orthotropic: false, wood: false, Ea: E, Eb: E, nuAB: nu, G: E / (2 * (1 + nu)), fa: along, fb: along, fv: fm }
   }
-  const across = {
-    t: fm / CROSS_GRAIN_STRENGTH_DIVISOR,
-    c: bending ? fm / CROSS_GRAIN_STRENGTH_DIVISOR : fc * CROSS_GRAIN_COMPRESSION_SHARE
+  if (mat.category === 'solid_wood') {
+    const fAcross = mat.bendingStrengthAcross ?? fm / CROSS_GRAIN_STRENGTH_DIVISOR
+    const across = { t: fAcross, c: bending ? fAcross : fc * CROSS_GRAIN_COMPRESSION_SHARE }
+    const Eacross = mat.eModulAcross ?? E / CROSS_GRAIN_E_DIVISOR
+    // the minor Poisson's ratio ν_TL = ν_LT · E_T / E_L (exactly as before with the EN 338 ratio)
+    const nuMinor = mat.eModulAcross === undefined ? NU_ALONG_GRAIN / CROSS_GRAIN_E_DIVISOR : (NU_ALONG_GRAIN * Eacross) / E
+    const G = E / SHEAR_MODULUS_DIVISOR, fv = fm / SHEAR_STRENGTH_DIVISOR
+    return grain === a
+      ? { orthotropic: true, wood: true, Ea: E, Eb: Eacross, nuAB: NU_ALONG_GRAIN, G, fa: along, fb: across, fv }
+      : { orthotropic: true, wood: true, Ea: Eacross, Eb: E, nuAB: nuMinor, G, fa: across, fb: along, fv }
   }
-  const Eacross = E / CROSS_GRAIN_E_DIVISOR
-  const G = E / SHEAR_MODULUS_DIVISOR, fv = fm / SHEAR_STRENGTH_DIVISOR
+  const Eacross = mat.eModulAcross ?? E
+  const fAcross = mat.bendingStrengthAcross ?? fm
+  const across = { t: fAcross, c: (fc * fAcross) / fm }
+  const G = Math.sqrt(E * Eacross) / (2 * (1 + nu))
   return grain === a
-    ? { orthotropic: true, Ea: E, Eb: Eacross, nuAB: NU_ALONG_GRAIN, G, fa: along, fb: across, fv }
-    : { orthotropic: true, Ea: Eacross, Eb: E, nuAB: NU_ALONG_GRAIN / CROSS_GRAIN_E_DIVISOR, G, fa: across, fb: along, fv }
+    ? { orthotropic: true, wood: false, Ea: E, Eb: Eacross, nuAB: nu, G, fa: along, fb: across, fv: fm }
+    : { orthotropic: true, wood: false, Ea: Eacross, Eb: E, nuAB: (nu * Eacross) / E, G, fa: across, fb: along, fv: fm }
 }
 
 /** Plate rigidity of a lying board of thickness t. */
 export function plateRigidity(mat: Material, grain: WorldAxis | undefined, t: number): PlateRigidity {
   const p = inPlane(mat, grain, 'x', 'z', true)
   return p.orthotropic ? orthotropicRigidity(p.Ea, p.Eb, p.nuAB, p.G, t) : isotropicRigidity(p.Ea, p.nuAB, t)
+}
+
+/**
+ * Plate rigidity of a lying board whose grain direction is not known: in every term the weaker of its grain along x
+ * and along z (a layer on a board, services/static-sim: what is not known is not counted as stiffening). For a
+ * material that is the same in every direction it is plateRigidity.
+ */
+export function plateRigidityEitherWay(mat: Material, t: number): PlateRigidity {
+  const p = plateRigidity(mat, 'x', t), q = plateRigidity(mat, 'z', t)
+  return { Da: Math.min(p.Da, q.Da), Db: Math.min(p.Db, q.Db), D1: Math.min(p.D1, q.D1), Dab: Math.min(p.Dab, q.Dab) }
 }
 
 function planeMaterial(p: InPlane): PlaneMaterial {
@@ -179,13 +208,18 @@ function planeMaterial(p: InPlane): PlaneMaterial {
  * Utilisation of a stress state (σa, σb, τ): isotropic materials by the larger principal
  * stress against the strength in its sense; solid wood by the quadratic interaction
  * (σ_L/f_L)² + (σ_T/f_T)² + (τ/f_v)² (Norris), the root taken so it scales with the load.
+ * Another orthotropic material (a plywood, an OSB) by the larger principal stress of its stresses scaled to the
+ * strength along a: σb by f_a/f_b (in its sense), τ by √(f_a/f_b). So each direction is held against its own strength,
+ * and with the same strength both ways it is the isotropic rule.
  */
 function utilisationAt(p: InPlane, sa: number, sb: number, tab: number): number {
-  if (!p.orthotropic) {
-    const c = (sa + sb) / 2, r = Math.hypot((sa - sb) / 2, tab)
+  const principal = (x: number, y: number, xy: number): number => {
+    const c = (x + y) / 2, r = Math.hypot((x - y) / 2, xy)
     const one = (s: number): number => (s >= 0 ? s / p.fa.t : -s / p.fa.c)
     return Math.max(one(c + r), one(c - r))
   }
+  if (!p.orthotropic) return principal(sa, sb, tab)
+  if (!p.wood) return principal(sa, sb * (sb >= 0 ? p.fa.t / p.fb.t : p.fa.c / p.fb.c), tab * Math.sqrt(p.fa.t / p.fb.t))
   const fa = sa >= 0 ? p.fa.t : p.fa.c, fb = sb >= 0 ? p.fb.t : p.fb.c
   return Math.sqrt((sa / fa) ** 2 + (sb / fb) ** 2 + (tab / p.fv) ** 2)
 }

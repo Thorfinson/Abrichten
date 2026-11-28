@@ -1,4 +1,5 @@
-import type { Board } from '../types/furniture'
+import type { Board, Material } from '../types/furniture'
+import { getMaterialById } from '../data/materials'
 import { clampCutouts, cutoutWarnings, isNotch, notchedOutline, type CutoutProblem } from './geometry'
 import { boardFace } from './boardFace'
 import { cutFace, cuttingDims, isSawn } from './cuttingDims'
@@ -16,12 +17,15 @@ function dxfText(s: string): string {
 export interface DxfWords {
   edge: (name: EdgeName) => string
   grainThickness: string
+  /** The note for a grain direction the structural check relies on (utils/cuttingDims grainRequired); English without */
+  grainRequired?: string
   /** A cutout that is cut back or not built (geometry cutoutWarnings), as one line */
   cutoutWarning?: (w: { n: number; problem: CutoutProblem; other?: number }) => string
 }
 const ENGLISH: DxfWords = {
   edge: (name) => name,
   grainThickness: 'grain along the thickness?',
+  grainRequired: 'grain direction required (statics)',
   cutoutWarning: (w) => `cut-out ${w.n}: ${w.problem === 'beyond' ? 'cut back at the edge' : w.problem === 'web' ? 'thin web to the edge' : 'not built'}`
 }
 
@@ -34,6 +38,7 @@ const ENGLISH: DxfWords = {
  *   CUTOUT    – through-thickness openings inside the outline, e.g. cooktop/sink (cut line)
  *   EDGEBAND  – edges with edge banding (cyan, informational)
  *   GRAIN     – grain direction indicator (not cut)
+ *   GRAIN_REQUIRED – the same, for a direction the structural check relies on: cut it so (not cut)
  *   TEXT      – part labels (not cut)
  *
  * Each part lies as the shop drawing shows it (utils/faceDrawing): a standing part upright, a
@@ -43,8 +48,10 @@ const ENGLISH: DxfWords = {
  * edges by their names in the room.
  * `labels`: the part labels ("Regal 2", utils/partLabel) by board id, put in front of the names.
  * `words`: the language of the edge names (English without).
+ * `customMaterials`: the project's own materials, to tell a required grain direction of their parts (built-in ones
+ * are known without).
  */
-export function exportDxf(boards: Board[], labels?: Map<string, string>, words: DxfWords = ENGLISH): string {
+export function exportDxf(boards: Board[], labels?: Map<string, string>, words: DxfWords = ENGLISH, customMaterials?: Material[]): string {
   const lines: string[] = []
 
   // ── HEADER ──────────────────────────────────────────────────────────────
@@ -58,7 +65,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
 
   // ── TABLES (layer definitions) ──────────────────────────────────────────
   lines.push('0', 'SECTION', '2', 'TABLES')
-  lines.push('0', 'TABLE', '2', 'LAYER', '70', '5')
+  lines.push('0', 'TABLE', '2', 'LAYER', '70', '6')
 
   const layerDef = (name: string, color: number) => [
     '0', 'LAYER',
@@ -72,6 +79,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
   lines.push(...layerDef('CUTOUT',   3))
   lines.push(...layerDef('EDGEBAND', 4))
   lines.push(...layerDef('GRAIN',    2))
+  lines.push(...layerDef('GRAIN_REQUIRED', 1))
   lines.push(...layerDef('TEXT',     1))
   lines.push('0', 'ENDTAB')
   lines.push('0', 'ENDSEC')
@@ -147,12 +155,14 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     }
 
     // ── Grain direction arrow (GRAIN layer) ───────────────────────────────
-    const dims = cuttingDims(board)
+    // a direction the structural check relies on goes on a layer of its own, and the text says it (utils/grainUse)
+    const dims = cuttingDims(board, getMaterialById(board.materialId, customMaterials))
+    const grainLayer = dims.grainRequired ? 'GRAIN_REQUIRED' : 'GRAIN'
     const grainSheet = board.grainDirection === face.uAxis ? drawing.sheetAxis.u : board.grainDirection === face.vAxis ? drawing.sheetAxis.v : null
     if (grainSheet) {
       const cx = x0 + W / 2, cy = H / 2, len = Math.min(W, H) * 0.3
-      if (grainSheet === 'x') line('GRAIN', [cx - len, cy], [cx + len, cy])
-      else line('GRAIN', [cx, cy - len], [cx, cy + len])
+      if (grainSheet === 'x') line(grainLayer, [cx - len, cy], [cx + len, cy])
+      else line(grainLayer, [cx, cy - len], [cx, cy + len])
     }
 
     // ── Part label (TEXT layer, no cut) ───────────────────────────────────
@@ -161,7 +171,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     lines.push('40', '8')
     const label = labels?.get(board.id) // part-name-ok: the label goes in front of the name below
     const edges = banded.map((e) => `${e.key.toUpperCase()} ${words.edge(e.room)}`).join(', ')
-    const grainNote = dims.grain === 'thickness' ? `  ${words.grainThickness}` : ''
+    const grainNote = dims.grain === 'thickness' ? `  ${words.grainThickness}` : dims.grainRequired ? `  ${words.grainRequired ?? ENGLISH.grainRequired}` : ''
     // part-name-ok: the label stands in front of the name
     lines.push('1', dxfText(`${label ? `${label}  ` : ''}${board.name}  ${dims.length}x${dims.width}x${dims.thickness}mm${edges ? `  ${edges}` : ''}${grainNote}`))
     // a cutout a resize cut back or left out: said below the part, not only left out of the outline

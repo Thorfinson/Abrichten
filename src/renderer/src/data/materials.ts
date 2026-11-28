@@ -5,6 +5,9 @@ import type { Material, MaterialCategory } from '../types/furniture'
 // bendingStrength = characteristic bending strength f_m,k in N/mm² (5 % fractile, what a
 // real board with knots and scatter reaches), not the clear-wood laboratory mean.
 // compressiveStrength = f_c,0,k along the grain / the material's compressive strength.
+// eModulAcross, bendingStrengthAcross = the same across the grain (the face grain of a plywood, the minor axis of an
+// OSB), given only where a public source gives them, and named next to them (decision 0060). Without them solid wood
+// takes the fixed EN 338 ratios across (services/static-fe) and every other material is the same in every direction.
 export const materials: Material[] = [
   // Massivholz
   {
@@ -120,6 +123,11 @@ export const materials: Material[] = [
     density: 700,
     eModul: 10000,
     bendingStrength: 40, // birch plywood 15–21 mm along the face grain (Handbook of Finnish Plywood)
+    // across the face grain: declaration of performance UPM007CPR (UPM Plywood, structural birch plywood, EN 13986,
+    // issue of 2026-01-01), 18 mm, 13 plies: E_m 7452 and f_m 34.1 N/mm² (along: 10048 and 40.2, as above). They change
+    // with the thickness: 12 mm 6781 / 33.2, 24 mm 7783 / 34.4, but 6.5 mm (5 plies) only 4270 / 18.5
+    eModulAcross: 7452,
+    bendingStrengthAcross: 34.1,
     kmod: 0.6, kdef: 0.8, // EN 1995-1-1 plywood
     defaultThickness: [4, 6, 9, 12, 15, 18, 21, 24, 27, 30],
     color: '#E8D5B7',
@@ -131,12 +139,18 @@ export const materials: Material[] = [
     nameEn: 'OSB',
     category: 'panel',
     density: 620,
-    eModul: 3500,      // EN 300 OSB/3, major axis
-    bendingStrength: 20, // EN 300 OSB/3, >10–18 mm, major axis (minor axis: 10)
+    // EN 12369-1 OSB/3, >10 to <18 mm, as declared in West Fraser's declaration of performance UKOSB3DoPv1
+    // (SterlingOSB zero, OSB/3): mean E_m 4930 along the major axis, 1980 along the minor one; characteristic f_m
+    // 16.4 and 8.2 N/mm² (18–25 mm: 14.8 and 7.4). The values of EN 300 used before (3500, 20) are minimum test
+    // values, which the declarations say are no characteristic values for design.
+    eModul: 4930,
+    bendingStrength: 16.4,
+    eModulAcross: 1980,
+    bendingStrengthAcross: 8.2,
     kmod: 0.4, kdef: 1.5, // EN 1995-1-1 OSB/3
     defaultThickness: [9, 12, 15, 18, 22, 25],
     color: '#C9B48C',
-    grain: false
+    grain: true          // its major axis is its grain: the structural check uses the part's direction
   },
   // Furniersperrholz
   {
@@ -317,7 +331,7 @@ const PERMANENT: Record<MaterialCategory, { kmod: number; kdef: number }> = {
   metal: { kmod: 1, kdef: 0 }
 }
 
-/** The material under permanent load: strengths × k_mod, stiffness ÷ (1 + k_def) (the final deflection). */
+/** The material under permanent load: strengths × k_mod, stiffness ÷ (1 + k_def) (the final deflection), across the grain too. */
 export function permanentMaterial(m: Material): Material {
   // the same bounds as on loading (cleanMaterialValues), for materials handed in by a script: no NaN, no infinite stiffness
   const own = cleanMaterialValues(m as unknown as Record<string, unknown>)
@@ -326,8 +340,24 @@ export function permanentMaterial(m: Material): Material {
     ...m,
     eModul: m.eModul / (1 + kdef),
     bendingStrength: m.bendingStrength * kmod,
-    compressiveStrength: m.compressiveStrength === undefined ? undefined : m.compressiveStrength * kmod
+    compressiveStrength: m.compressiveStrength === undefined ? undefined : m.compressiveStrength * kmod,
+    // a value across that is no positive number is not given (as on loading): the material is then the same both ways
+    eModulAcross: own.eModulAcross === undefined ? undefined : own.eModulAcross / (1 + kdef),
+    bendingStrengthAcross: own.bendingStrengthAcross === undefined ? undefined : own.bendingStrengthAcross * kmod
   }
+}
+
+/**
+ * Whether the structural check computes a material differently along and across its grain: solid wood always (the
+ * fixed EN 338 ratios, or its own values across), any other material when it gives a value across the grain that
+ * differs from the one along (a plywood, an OSB). The one rule: the statics (services/static-fe inPlane) and the
+ * grain requirement of the outputs (utils/grainUse) ask it. A material with one value is the same in every direction,
+ * as before.
+ */
+export function grainDependent(m: Pick<Material, 'category' | 'eModul' | 'bendingStrength' | 'eModulAcross' | 'bendingStrengthAcross'>): boolean {
+  if (m.category === 'solid_wood') return true
+  const differs = (across: number | undefined, along: number): boolean => positive(across) && across !== along
+  return differs(m.eModulAcross, m.eModul) || differs(m.bendingStrengthAcross, m.bendingStrength)
 }
 
 /**
@@ -355,9 +385,11 @@ const positive = (v: unknown): v is number => typeof v === 'number' && Number.is
  * is, nothing is filled in with a stand-in. A density, E-modulus or bending strength that is missing or no positive
  * number becomes 0, which means "not given": a board of that material is not checked (missingValues), never
  * computed with 750 / 10000 / 80 as before. A k_mod outside 0 < k_mod ≤ 1 or a k_def outside 0 ≤ k_def ≤ 10 (the text
- * "0,6", −1) is dropped, so the category's value applies; the load report says it was removed.
+ * "0,6", −1) is dropped, so the category's value applies; the load report says it was removed. A value across the grain
+ * (eModulAcross, bendingStrengthAcross) that is no positive number is dropped too (reported): the material then has one
+ * value that way, as an older file.
  */
-export function cleanMaterialValues(m: Record<string, unknown>): Pick<Material, 'density' | 'eModul' | 'bendingStrength' | 'compressiveStrength' | 'kmod' | 'kdef'> {
+export function cleanMaterialValues(m: Record<string, unknown>): Pick<Material, 'density' | 'eModul' | 'bendingStrength' | 'compressiveStrength' | 'eModulAcross' | 'bendingStrengthAcross' | 'kmod' | 'kdef'> {
   const kmod = positive(m.kmod) && m.kmod <= MAX_KMOD ? m.kmod : undefined
   const kdef = typeof m.kdef === 'number' && Number.isFinite(m.kdef) && m.kdef >= 0 && m.kdef <= MAX_KDEF ? m.kdef : undefined
   return {
@@ -365,6 +397,8 @@ export function cleanMaterialValues(m: Record<string, unknown>): Pick<Material, 
     eModul: positive(m.eModul) ? m.eModul : 0,
     bendingStrength: positive(m.bendingStrength) ? m.bendingStrength : 0,
     compressiveStrength: positive(m.compressiveStrength) ? m.compressiveStrength : undefined,
+    eModulAcross: positive(m.eModulAcross) ? m.eModulAcross : undefined,
+    bendingStrengthAcross: positive(m.bendingStrengthAcross) ? m.bendingStrengthAcross : undefined,
     kmod,
     kdef
   }

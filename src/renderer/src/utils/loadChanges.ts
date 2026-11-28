@@ -191,7 +191,8 @@ const WORDS_DE: Record<string, string> = {
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
   materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
   bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung',
-  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer'
+  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer',
+  eModulAcross: 'E-Modul quer zur Faser', bendingStrengthAcross: 'Biegefestigkeit quer zur Faser'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -200,7 +201,8 @@ const WORDS_EN: Record<string, string> = {
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
   customMaterials: 'custom material', customHardware: 'custom hardware',
   bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id',
-  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given'
+  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given',
+  eModulAcross: 'E-modulus across the grain', bendingStrengthAcross: 'bending strength across the grain'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

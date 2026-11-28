@@ -1,12 +1,13 @@
-import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
+import type { Board, BoardRole, CustomHardwareItem, Fastener, GrainDirection, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
+import { grainUse, type GrainUse } from '../utils/grainUse'
 import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
-  solveLying, solveStanding, layerField, plateRigidity, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
+  solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
 
@@ -211,6 +212,8 @@ interface Member {
   pinCount: number
   pinCapacityKg?: number
   grain: WorldAxis | undefined
+  /** How the check uses its grain direction (utils/grainUse): missing or thickness, it is computed both ways */
+  grainUse: GrainUse
   supports: Support[]
   received: EnteringLoad[]
   /** Parts of this board's top that other boards rest on */
@@ -326,6 +329,7 @@ export interface StaticContact {
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
     | { code: 'notChecked'; board: string }
+    | { code: 'grainUnknown'; board: string }
     | { code: 'onFitting'; board: string; by: MovesBy }
   /** What to do, best first; empty when nothing is needed (harmless) or the model does not tell (unknown) */
   remedies: { remedy: SupportRemedy; fits: boolean; inUse: boolean }[]
@@ -380,8 +384,14 @@ export interface BoardStatic {
   /** Missing when the board's material is not in the project or the catalogue (status notChecked) */
   material: Material | null
   gammaM: number
-  /** Why it is not checked (status notChecked): its material is missing, or values the check needs are not given */
+  /**
+   * Why it is not checked (status notChecked): its material is missing, or values the check needs are not given; or
+   * its material differs along and across the grain, it has no usable grain direction (none, or one along its
+   * thickness: utils/grainUse), and computed with its grain one way and the other it gets two ratings (`ways`: the
+   * part's own dimension the grain runs along, its length, and the rating then). Its numbers are those of the worse way.
+   */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
+    | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -443,6 +453,15 @@ export interface BoardStatic {
    * round it carries kg more or less and reaches uOther (a post can flip between ok and critical).
    */
   unsure?: StaticUnsure[]
+}
+
+/** One way a part without a usable grain direction was computed (BoardStatic.notChecked, reason grain) */
+export interface GrainWay {
+  /** The part's own dimension the grain was taken along */
+  along: GrainDirection
+  /** The part's size that way, mm */
+  mm: number
+  status: StaticStatus
 }
 
 /**
@@ -590,6 +609,8 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     pins: hasShelfPins(raw, options.customHardware),
     ...shelfPinData(raw, options.customHardware),
     grain: board.grainDirection ? WORLD_AXIS[board.grainDirection] : undefined,
+    // the world-aligned board: its smallest size is the thickness the plate or plane model bends about
+    grainUse: grainUse(board, material),
     supports: [],
     received: [],
     covers: [],
@@ -1257,12 +1278,12 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
 /** Everything a member's solution depends on, as a cache key. */
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.face.thicknessAxis,
+    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : '', s.rect, s.y0, s.y1, s.pins ?? null]),
     m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
     m.covers,
-    m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].face.thickness]),
+    m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
     own
@@ -1325,24 +1346,29 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       const r = clip(footprint(c), m.box)
       return r ? [r] : []
     })
-    const fe = solveLying({
-      limits: limitsOf(base.deflectionLimit),
-      box: m.box,
-      material: m.longTerm!,
-      grain: m.grain,
-      cutouts,
-      supports: m.supports,
-      selfN: own.selfN,
-      payloadN: own.payloadN,
-      covers: m.covers,
-      placed: own.placed,
-      received: m.received,
-      layers: m.layers.map((l) => {
-        const k = members[l.index]
-        return { rect: l.rect, D: plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
-      })
+    const layers = m.layers.map((l) => {
+      const k = members[l.index]
+      // a layer whose grain direction is not known stiffens the board only as much as its weaker way (no favourable case)
+      const unknown = k.grainUse === 'missing' || k.grainUse === 'thickness'
+      return { rect: l.rect, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
     })
-    return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+    return grainWays(m, ['x', 'z'], (grain) => {
+      const fe = solveLying({
+        limits: limitsOf(base.deflectionLimit),
+        box: m.box,
+        material: m.longTerm!,
+        grain,
+        cutouts,
+        supports: m.supports,
+        selfN: own.selfN,
+        payloadN: own.payloadN,
+        covers: m.covers,
+        placed: own.placed,
+        received: m.received,
+        layers
+      })
+      return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+    })
   }
 
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
@@ -1360,7 +1386,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     box: m.box,
     along,
     material: m.longTerm!,
-    grain: m.grain,
+    grain: m.grain as WorldAxis | undefined,
     supports: m.supports,
     weightN: own.selfN,
     received: [...m.received, ...payload],
@@ -1373,8 +1399,48 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   }
   // a panel, or a board joined into a frame (a plinth glued to the frame members hanging on
   // it), is held down at its base by the carcass where resting alone would let it lift
-  const fe = solveStanding(input) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, fastened: true }) : null)
-  return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+  return grainWays(m, [along, 'y'], (grain) => {
+    const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
+    return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+  })
+}
+
+/** The part's own dimension (width, height, depth) that lies along world axis w */
+function ownDimAlong(raw: Board, w: WorldAxis): GrainDirection {
+  const dims = ['width', 'height', 'depth'] as const
+  return dims.reduce((best, d) => (Math.abs(dimDirection(raw, d)[w]) > Math.abs(dimDirection(raw, best)[w]) ? d : best))
+}
+
+/**
+ * A board's solution with its grain direction (decision 0061). A part whose material differs along and across the grain
+ * but that has no usable direction (none, or one along its thickness: utils/grainUse) is never computed in the
+ * favourable case: it is solved with its grain along each axis of its plane. Where both give the same rating, that
+ * rating holds whatever the direction, and the numbers are those of the worse way. Where they differ, the rating
+ * depends on a direction the model does not have: not checked (reason grain, with both ratings), the numbers and the
+ * load handed on still those of the worse way.
+ */
+function grainWays(m: Member, plane: [WorldAxis, WorldAxis], solve: (grain: WorldAxis | undefined) => Outcome): Outcome {
+  if (m.grainUse !== 'missing' && m.grainUse !== 'thickness') return solve(m.grain)
+  const ways = plane.map((grain) => ({ grain, outcome: solve(grain) }))
+  const results = ways.map((w) => w.outcome.result!)
+  const at = worseWay(results)
+  const worse = ways[at].outcome
+  if (results[0].status === results[1].status) return worse
+  const notChecked: BoardStatic['notChecked'] = {
+    reason: 'grain', grain: m.grainUse,
+    ways: ways.map((w) => {
+      const along = ownDimAlong(m.raw, w.grain)
+      return { along, mm: m.raw[along], status: w.outcome.result!.status }
+    })
+  }
+  return { ...worse, result: { ...worse.result!, status: 'notChecked', notChecked } }
+}
+
+/** Which of two results of one board is the worse: the worse rating, then the higher utilisation or deflection share */
+function worseWay(r: BoardStatic[]): number {
+  const rank = (x: BoardStatic): number => RANK[x.status] ?? NOT_RATED_RANK
+  const score = (x: BoardStatic): number => Math.max(x.uMax, x.sagMax)
+  return rank(r[1]) > rank(r[0]) || (rank(r[1]) === rank(r[0]) && score(r[1]) > score(r[0])) ? 1 : 0
 }
 
 /**
@@ -1383,8 +1449,21 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
  * own result where they are worse.
  */
 function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
-  if (r.status === 'unsupported' || !k.material) return r
-  const lf = layerField(r.field, { material: k.longTerm!, grain: k.grain, t: k.face.thickness }, host)
+  // a layer that is not checked stays so: its material lacks a value (a strength of 0 gave "critical" at an infinite
+  // utilisation), or its own rating already depends on a grain direction it does not have
+  if (r.status === 'unsupported' || r.status === 'notChecked' || !k.material) return r
+  const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host))
+  if (k.grainUse !== 'missing' && k.grainUse !== 'thickness') return on(k.grain)
+  // no usable grain direction: its share of the moment one way and the other, as grainWays does for a board
+  const ways = (['x', 'z'] as const).map((grain) => ({ grain, r: on(grain) }))
+  const worse = ways[worseWay(ways.map((w) => w.r))].r
+  if (ways[0].r.status === ways[1].r.status) return worse
+  const along = (g: WorldAxis): GrainDirection => ownDimAlong(k.raw, g)
+  return { ...worse, status: 'notChecked', notChecked: { reason: 'grain', grain: k.grainUse, ways: ways.map((w) => ({ along: along(w.grain), mm: k.raw[along(w.grain)], status: w.r.status })) } }
+}
+
+/** A layer's result from its share of the common moment (layerField), where that is worse than its own. */
+function layerOn(r: BoardStatic, k: Member, host: FeOutcome, lf: ReturnType<typeof layerField>): BoardStatic {
   if (!lf) return r
   const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * r.deflectionLimit) : 0
   if (lf.uMax <= r.uMax && host.ratio <= ownRatio) return r
@@ -1594,7 +1673,8 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
     if (!c) {
       const need = needing(p)
       const hung = need.find((id) => RANK[status(id)!] === undefined)
-      if (hung) c = { a: hung, class: 'unknown', why: { code: 'notChecked', board: hung }, remedies: [] }
+      // not checked for its material, or for a grain direction the rating depends on (BoardStatic.notChecked)
+      if (hung) c = { a: hung, class: 'unknown', why: { code: sim.results.get(hung)?.notChecked?.reason === 'grain' ? 'grainUnknown' : 'notChecked', board: hung }, remedies: [] }
       else if (!need.length) c = { a: first, class: 'harmless', why: { code: 'carried' }, remedies: [] }
       else {
         const side = need.map((id) => {

@@ -241,11 +241,13 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `eModul` | number | N/mm² | Modulus of elasticity | filled | 0 ("not given") unless > 0; before: 10,000 |
 | `bendingStrength` | number | N/mm² | Bending strength | filled | 0 ("not given") unless > 0; before: 80 |
 | `compressiveStrength` | number | N/mm² | Compressive strength | no | Dropped unless > 0 |
+| `eModulAcross` | number | N/mm² | Modulus of elasticity across the grain (across the face grain of a plywood, along the minor axis of an OSB); `eModul` is the one along it. Missing: solid wood E/30, any other category the same in every direction, as before ([decision 0060](../decisions/0060-values-along-and-across-the-grain.md)). With a value that differs from `eModul` the check uses each part's grain direction. An older build keeps it and ignores it. | no | Dropped (reported) unless > 0 |
+| `bendingStrengthAcross` | number | N/mm² | Bending strength across the grain. Missing: solid wood f/60, any other category the same in every direction. As `eModulAcross`. | no | Dropped (reported) unless > 0 |
 | `kmod` | number | – | Strength factor under permanent load. Missing: by category (`data/materials.ts`). | no | Dropped (reported) unless 0 < k_mod ≤ 1 |
 | `kdef` | number | – | Creep factor. Missing: by category. | no | Dropped (reported) unless 0 ≤ k_def ≤ 10 |
 | `defaultThickness` | array of numbers | mm | Thicknesses offered | filled | Values outside 0 < v ≤ 100,000 dropped; none left gives `[18]` |
 | `color` | string | – | Hex colour | filled | `"#C8A882"` |
-| `grain` | boolean | – | Has a grain | filled | `false` unless exactly `true` |
+| `grain` | boolean | – | Has a grain (the 3D arrow, the properties card). The structural check does not read it: it uses a part's direction when the material is solid wood or gives values across that differ (`data/materials.ts` `grainDependent`). | filled | `false` unless exactly `true` |
 
 ## Custom hardware
 
@@ -381,6 +383,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
 | `Material.kmod`, `kdef` | By category |
+| `Material.eModulAcross`, `bendingStrengthAcross` | Solid wood: E/30 and f/60 across the grain; any other category: the same in every direction |
 | `CustomHardwareItem.bridgesMm`, `Project.hardwareBridges` | Bridges no gap (catalogue value for catalogue items) |
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
