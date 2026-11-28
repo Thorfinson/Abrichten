@@ -46,15 +46,21 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g
 export function validateProject(raw: unknown): Project {
   if (!isRecord(raw)) throw new Error('root is not an object')
   if (!Array.isArray(raw.assemblies)) throw new Error('"assemblies" missing')
-  const parsed = raw.assemblies.map((a, i) => validateAssembly(a, `assemblies[${i}]`))
-  const boardIds = new Set(parsed.flatMap(({ assembly }) => assembly.boards.map((b) => b.id)))
+  // assemblies, parts and joints are looked up by id across the whole project: a repeated id gets a new
+  // one (the first keeps it, so joints and steps that name it keep pointing at the first; reported)
+  const assemblyIds = new Set<string>(), partIds = new Set<string>(), jointIds = new Set<string>()
+  const parsed = raw.assemblies.map((a, i) => {
+    const { assembly, rawJoints } = validateAssembly(a, `assemblies[${i}]`)
+    return { assembly: { ...unique(assembly, assemblyIds), boards: assembly.boards.map((b) => unique(b, partIds)) }, rawJoints }
+  })
+  const boardIds = partIds
   const parameters = numberRecord(raw.parameters, isParamName)
   // every part gets its number (older files: 1, 2, 3 … per assembly in list order); a size with a
   // formula is what the formula gives with the file's parameters (utils/boardFormulas, reported)
   const assemblies = numberParts(sanitizeParents(parsed.map(({ assembly, rawJoints }) => ({
     ...assembly,
     boards: assembly.boards.map((b) => evaluateFormulas(b, parameters ?? {})),
-    joints: rawJoints.flatMap((j) => validateJoint(j, boardIds))
+    joints: rawJoints.flatMap((j) => validateJoint(j, boardIds)).map((j) => unique(j, jointIds))
   }))))
   return {
     ...raw,
@@ -251,6 +257,13 @@ function validateHardwareItem(h: unknown): CustomHardwareItem[] {
     manufacturer: cleanName(h.manufacturer, '') || undefined,
     ...(bridgesMm ? { bridgesMm } : {})
   }]
+}
+
+/** The entry with an id not in `seen` yet (its own, else a new one), which is then taken. */
+function unique<T extends { id: string }>(x: T, seen: Set<string>): T {
+  const id = seen.has(x.id) ? crypto.randomUUID() : x.id
+  seen.add(id)
+  return id === x.id ? x : { ...x, id }
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
