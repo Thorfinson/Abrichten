@@ -29,7 +29,7 @@ test.describe('Workshop output', () => {
     const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)
     // no cup depth for a project hinge: "?" instead of a made-up number, and a note
-    await expect(cups.first().locator('td').last()).toHaveText('?')
+    await expect(cups.first().locator('td[data-col="depth"]')).toHaveText('?')
     const notes = boring.getByTestId('boring-notes')
     await expect(notes).toContainText('Eigenes Band')
     await expect(notes).toContainText(/Topftiefe nicht angegeben/)
@@ -56,7 +56,7 @@ test.describe('Workshop output', () => {
     const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' })
     await expect(cups).toHaveCount(2)
     // 22 mm from the right edge of the 564 mm wide door
-    expect(new Set((await cups.locator('td:nth-child(5)').allInnerTexts()).map((s) => s.trim()))).toEqual(new Set(['542']))
+    expect(new Set((await cups.locator('td[data-col="x"]').allInnerTexts()).map((s) => s.trim()))).toEqual(new Set(['542']))
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowShopDrawingsPanel')
@@ -82,14 +82,15 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /32mm/ })
     await boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
-    await expect(boring.locator('tbody tr').first()).toBeVisible()
+    const rows = boring.locator('tbody tr[data-source="row"]')
+    await expect(rows.first()).toBeVisible()
     // an empty start offset used to drill the first hole at the very edge (0 mm)
     const startOffset = boring.locator('label', { hasText: /Startabstand|Start Offset/ }).locator('input')
     await startOffset.fill('')
     await expect(boring.getByTestId('boring-field-empty')).toBeVisible()
-    await expect(boring.locator('tbody tr')).toHaveCount(0)
+    await expect(rows).toHaveCount(0)
     await startOffset.fill('37')
-    await expect(boring.locator('tbody tr').first()).toBeVisible()
+    await expect(rows.first()).toBeVisible()
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowNestingPanel')
@@ -279,7 +280,8 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowShopDrawingsPanel')
     const frame = page.frameLocator('iframe[title]')
     // in cm, as the cut list: 72 where it used to say 720
-    const row = frame.locator('tr').filter({ hasText: 'Seitenwand Links' })
+    // the row of the side panel itself (the back's row names it too: its rabbet joint with it)
+    const row = frame.locator('tr').filter({ has: frame.locator('td:nth-child(2)', { hasText: /^Seitenwand Links$/ }) })
     await expect(row.locator('td').nth(3)).toHaveText('72')
     await expect(row).toContainText('E1 hinten')
     await expect(frame.locator('th', { hasText: 'Länge (cm)' })).toBeVisible()

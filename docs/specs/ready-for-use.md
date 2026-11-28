@@ -18,7 +18,7 @@ This page lists the criteria in general terms, each with its state in the code i
 | A07 | Knowledge continuity: whoever picks up the work finds the valid working agreement and the next task, and does not apply old rules. | way of working; nothing in the code | – |
 | A08 | Work is integrated and tested in the state actually used, and checked independently. Prose is no proof. | partly (see below) | T1, T8, T9; backlog "A test in the real app", "CI" |
 | A09 | The tools and helpers involved cooperate without a person as messenger, and their effort is visible. | way of working | backlog "Outside tools learn what the app holds" |
-| A10 | Assembly mode checks whether the build can really be done, including the states in between. A deliberately impossible step is detected. | not met (see below) | [05](05-drillings-from-joints.md) item 6; backlog "Checks per build state", "Insertion and removal paths", "Assembly in three levels" |
+| A10 | Assembly mode checks whether the build can really be done, including the states in between. A deliberately impossible step is detected. | partly (see below) | [05](05-drillings-from-joints.md) item 6; backlog "Checks per build state", "Insertion and removal paths", "Assembly in three levels" |
 | A11 | Reliable part lists from one model version; unchecked items are marked; a design output is never shown as released. | not met (see below) | backlog "Outputs carry their limits", "Order list with raw and finished sizes"; W1–W28 |
 | A12 | Private data is protected, and the public app is usable without anyone's private material. | open (see below) | – |
 | A13 | The person whose project it is decides product and acceptance, not whoever administers the work; whoever leads a repair does so for a limited time. | way of working | [09](09-design-module.md) part 7 |
@@ -56,13 +56,14 @@ This page lists the criteria in general terms, each with its state in the code i
 - **No test starts the real app** (T1), nothing runs the tests before a commit (T9), and the end-to-end tests may run against an old build (T8).
 - **The outside review of the contact reports** blocked their acceptance, and its points are still open ([known-defects](../known-defects.md#one-report-per-contact-open-review-points)).
 
-**A10 — not met.**
+**A10 — partly.**
+- **Built:** whether a fastener can still be reached at its step, a first version ([05](05-drillings-from-joints.md) item 6, [decision 0031](../decisions/0031-a-fastener-needs-a-free-tool-path.md)): a screw, nail or cam whose tool path a part of an earlier step crosses is reported, in the panel and the printed instruction.
 - **A step is a title, a note and a list of boards** (`types/furniture.ts:165-171`).
 - **The suggested order follows part roles**, one step per kind (`utils/assemblySteps.ts:219-232`).
-- **A joint goes into the later of its two parts' steps** (`assemblySteps.ts:126`), and nothing checks order, support, reach or an insertion path.
+- **A joint goes into the later of its two parts' steps** (`assemblySteps.ts:126`), and nothing checks order or support; reach is checked for screws, nails and cams only, an insertion path for a drawer only.
 - **The statics computes the finished model only** (review point R07 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)).
 - **An empty step hides the whole model** (E30).
-- **Built since ([04](04-drawer-runners.md)):** a drawer is checked when it is put in: only the parts installed up to its step stand in the way, and only its parts installed by then move (`utils/drawerTravel.ts` `insertionCheck`, [decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)). A step lists the hardware it fits. Nothing else is checked per step.
+- **Built since ([04](04-drawer-runners.md)):** a drawer is checked when it is put in: only the parts installed up to its step stand in the way, and only its parts installed by then move (`utils/drawerTravel.ts` `insertionCheck`, [decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)). A step lists the hardware it fits. Besides this and the reach of fasteners, nothing is checked per step.
 
 **A11 — not met.**
 - **Lists carry no version.** Cut list, cost and nesting are computed live, with no model version or checksum. The print header holds the project name and the title (`components/panels/CuttingList.tsx:324-334`).
@@ -70,6 +71,7 @@ This page lists the criteria in general terms, each with its state in the code i
 - **Wrong parts in the output:** the workshop-output defects W1–W28 include some. Examples: bores from the wrong edge (W1), cutouts trimmed without a word (W12), appliances as sheet material (W5).
 - **Marked since spec 03:** a grain direction the structural check relies on reads "Pflicht (Statik)" in the cut list and the shop drawings and has a layer of its own in the DXF, so a part is not cut the way the check never computed.
 - **Built since ([04](04-drawer-runners.md)):** an order list from one model state: hardware by article number with its accessories, the sheets and bars of the sheet layout and the bar plan, each with "no price" where the app has none and a note that the total is then too low (`utils/orderList.ts`, [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)). It carries no model version and no release state either.
+- **Built since:** every drilling from one list, also from the joints, in the drilling list, the shop drawings and the DXF ([05](05-drillings-from-joints.md)); grooves, rebates, chamfers, rounds and miters in 3D, cut list, shop drawings and DXF ([08](08-machining.md)). What is not drilled or does not fit is said in each output. Still unmarked: a release state and a model version.
 
 **A12 — open.**
 - **Going upstream needs a cleaned, generic cut.** Generic app functions only, with synthetic tests, and no values or attributions from anyone's own project in code comments, tests or the changelog.

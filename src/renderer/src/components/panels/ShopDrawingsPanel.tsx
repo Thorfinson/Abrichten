@@ -19,8 +19,14 @@ import { cutoutPurposeText } from '../../utils/roomText'
 import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 import { formatNumber } from '../../utils/units'
-import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
 import { hardwareById, hingeEdgeOf } from '../../data/hardware'
+import type { Drilling } from '../../utils/drillings'
+import { drillingColor, drillingMarks } from '../../utils/drillingDiagram'
+import { drillingLine } from '../../utils/drillingText'
+import { isBuilt, partMachining, type JointMachining, type MiterMark } from '../../utils/machining'
+import { workshopOutput } from '../../utils/machiningOutput'
+import { shownFace } from '../../utils/machiningFace'
+import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -38,8 +44,9 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
 }
 
 /** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
- *  `bores`: the bores of its hardware (services/boring-calc), drawn as circles */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, bores: InferredBore[] = []): string {
+ *  `drillings`: its drillings from the one list (utils/drillings), numbered as in the drilling list;
+ *  `joints`: the machining its joints ask for (a dado's groove, a miter), with its own steps */
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -102,10 +109,41 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
       : `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#fff" stroke="#c2410c" stroke-width="0.8"/>`
     return `${shape}<text x="${x + cw / 2}" y="${y + ch / 2 + 2.5}" font-size="7" text-anchor="middle" fill="#c2410c">${n}</text>`
   }).join('')
-  // Hardware bores (hinge cups, runner holes): x from the left, y from the bottom of the part as drawn
-  const boreShapes = bores.map((b) =>
-    `<circle cx="${30 + b.x * scale}" cy="${top + (rawH - b.y) * scale}" r="${Math.max(1, (b.diameter * scale) / 2)}" fill="none" stroke="#059669" stroke-width="0.8"/>`
-  ).join('')
+  // Drillings from every source (joints, hardware, rows), numbered as in the drilling list: dashed when drilled
+  // from the face the drawing does not show, a stroke from the outline when into an edge (utils/drillingDiagram)
+  const boreShapes = drillingMarks(board, drillings, scale, 1).map((m) => {
+    const x = 30 + m.cx, y = top + m.cy, c = drillingColor(m.d)
+    const stroke = m.stroke ? `<line x1="${x}" y1="${y}" x2="${30 + m.stroke.x2}" y2="${top + m.stroke.y2}" stroke="${c}" stroke-width="0.8"/>` : ''
+    return `${stroke}<circle cx="${x}" cy="${y}" r="${m.r}" fill="none" stroke="${c}" stroke-width="0.8"${m.dashed ? ' stroke-dasharray="1.5 1"' : ''}/>` +
+      `<text x="${x + m.r + 0.8}" y="${y - m.r - 0.4}" font-size="4" fill="${c}">${m.d.n}</text>`
+  }).join('')
+  // Machining (grooves and rebates as their outline, chamfers and rounds as the line where they start; dashed on
+  // the face not shown) and miters (their cut line), numbered as listed below the drawing
+  const shown = shownFace(board)
+  const sheetRect = (u0: number, u1: number, v0: number, v1: number) => drawing.rect(u0, v0, u1 - u0, v1 - v0)
+  const stepShapes = partMachining(board, joints).filter(isBuilt).map((st) => {
+    const dash = st.step.face === shown ? '' : ' stroke-dasharray="2 1.2"'
+    if (st.step.kind === 'groove' || st.step.kind === 'rebate') {
+      const r = sheetRect(st.u0, st.u1, st.v0, st.v1)
+      return `<rect x="${30 + r.x * scale}" y="${top + r.y * scale}" width="${Math.max(0.6, r.w * scale)}" height="${Math.max(0.6, r.h * scale)}" fill="#7c3aed" fill-opacity="0.15" stroke="#7c3aed" stroke-width="0.6"${dash}/>`
+    }
+    const atMax = st.step.edge === 'e2' || st.step.edge === 'e4'
+    const inner = st.along === 'u' ? (atMax ? st.v0 : st.v1) : (atMax ? st.u0 : st.u1)
+    const r = st.along === 'u' ? sheetRect(st.u0, st.u1, inner, inner) : sheetRect(inner, inner, st.v0, st.v1)
+    return `<line x1="${30 + r.x * scale}" y1="${top + r.y * scale}" x2="${30 + (r.x + r.w) * scale}" y2="${top + (r.y + r.h) * scale}" stroke="#7c3aed" stroke-width="0.6"${dash}/>`
+  }).join('')
+  const miterShapes = (joints?.miters.get(board.id) ?? []).map((m: MiterMark) => {
+    const L = m.lengthAxis === 'u' ? face.u : face.v, C = m.lengthAxis === 'u' ? face.v : face.u
+    const pos = (p: number): number => (m.atMax ? p : L - p)
+    const pt = (along: number, across: number) => {
+      const r = m.lengthAxis === 'u' ? drawing.rect(along, across, 0, 0) : drawing.rect(across, along, 0, 0)
+      return [30 + r.x * scale, top + r.y * scale]
+    }
+    const [a, b] = m.across === 'face'
+      ? [pt(pos(m.longPoint), m.outsideAtMax ? C : 0), pt(pos(m.shortPoint), m.outsideAtMax ? 0 : C)]
+      : [pt(pos(m.shortPoint), 0), pt(pos(m.shortPoint), C)]
+    return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ea580c" stroke-width="0.9"/>`
+  }).join('')
   // The sides named in the room (hinten, oben …), so drawing and part agree (utils/cutoutText)
   const sideNames = showSides && sides ? `<text x="${30 + w / 2}" y="${top - 14}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.top)}</text>
   <text x="${30 + w / 2}" y="${top + h + 10}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.bottom)}</text>
@@ -121,6 +159,8 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   <!-- Board rect -->
   <rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>
   ${cutShapes}
+  ${stepShapes}
+  ${miterShapes}
   ${boreShapes}
   ${edgeLines}
   ${sideNames}
@@ -168,7 +208,7 @@ function hingeSideText(board: Board, project: Project, t: TFunction): string {
  * (length × width × thickness, utils/cuttingDims). Every user string is escaped;
  * the page needs no scripts or external resources (printHtml, preview iframe).
  */
-function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): string {
+function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction, workshop: ReturnType<typeof workshopOutput>): string {
   // what a cutout is for, with the room element it frees (spec 07)
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   // "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
@@ -185,8 +225,11 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
   // two assemblies with the same short word: their labels are not unique, said on top
   const doubled = doubledWords(activeAssemblies(project))
   const rows = allBoards.map(({ board, assemblyName }) => {
-    const bored = hardwareBoring(board, project.customHardware)
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
+    const drillings = workshop.plan.byBoard.get(board.id) ?? []
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints)
+    // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
+    const machining = workshop.machiningText(board.id)
+    const drillLines = drillings.map((d) => drillingLine(board, d, t, lang, workshop.name))
     const cuts = describeCutouts(board, t, purposeOf)
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
@@ -207,6 +250,8 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
     ${warnings.map((w) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
+    ${machining.map((m) => `<div style="color:${m.warn ? '#b91c1c' : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
+    ${drillLines.map((l) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(l)}</div>`).join('')}
   </div>
 </div>`
   }).join('')
@@ -214,14 +259,15 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
   // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
   const unit = project.displayUnit
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
-  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column')]
+  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column')]
   const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(isSawn)).map((a) => {
     const boards = a.boards.filter(isSawn).map((b) => {
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
       const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
       const cutoutText = describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`).join('; ')
-      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td></tr>`
+      const machiningText = workshop.machiningText(b.id).map((m) => `M${m.n} ${m.text}`).join('; ')
+      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td><td>${escapeHtml(machiningText)}</td></tr>`
     }).join('')
     return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
   }).join('')
@@ -248,6 +294,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 <p style="color:#666;font-size:9px">${new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}</p>
 ${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 <h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
+<p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${rows}</div>
 <div style="page-break-before:always"></div>
 <h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
@@ -263,12 +310,15 @@ export function ShopDrawingsPanel() {
   const project = useProjectStore((s) => s.project)
   const showShopDrawingsPanel = useUIStore((s) => s.showShopDrawingsPanel)
   const setShowShopDrawingsPanel = useUIStore((s) => s.setShowShopDrawingsPanel)
+  // the 32 mm rows as the drilling panel has them (utils/drillingRows), so drawings and list agree
+  const rowFields = useRowFields()
 
   if (!showShopDrawingsPanel) return null
 
   // the part drawings: sawn parts only (utils/cuttingDims isSawn)
   const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
-  const html = shopDrawingsHtml(project, lang, t)
+  const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
+  const html = shopDrawingsHtml(project, lang, t, workshop)
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)
@@ -278,7 +328,7 @@ export function ShopDrawingsPanel() {
       cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }),
       cutoutPurpose: (c) => cutoutPurposeText(c, project.room, t),
       grainRequired: t('dlg.grainRequiredNote')
-    }, project.customMaterials)
+    }, { customMaterials: project.customMaterials, workshop: workshopOutput(project, t, lang, currentRowSettings()).dxf })
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
   }
