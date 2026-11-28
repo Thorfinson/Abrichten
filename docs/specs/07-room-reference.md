@@ -2,6 +2,8 @@
 
 Source: `esany/Abrichten#7` (with a later addition) · Depends on: 01 · Related: 02, 06, 08, 09
 
+**Status: built** (see [Built](#built) below). The "Today" section describes the code before it.
+
 ## User story
 
 As a person who designs fitted furniture for a real room (alone or with an AI assistant), I want to model the room itself as reference geometry:
@@ -64,6 +66,40 @@ Source: fork review, and the structure of the fork's room data. Not yet acceptan
 - **The purpose of a cutout is printed** in the cut list and the DXF, not only checked (from the comments on the fork's stories `esany/Abrichten#5`–`#7`).
 - **One reference plane for distances to a wall.** The fork measured the same wall distance from two different planes in two tools, and got different positions.
 - **A format to read.** The fork keeps its room data in its own JSON: measurements, decisions and questions with status, history and relations, plus geometric checks per part id with a target formula and a tolerance. Item 8 could read that format, or something close to it.
+
+## Built
+
+The room is `Project.room` (`types/furniture.ts` `Room`, `RoomElement`, `RoomValue`), read by `utils/roomModel.ts` (`validateRoom`), checked by `utils/roomChecks.ts` (`roomReport`, `wallGaps`), worded by `utils/roomText.ts`. It is drawn by `components/views3d/RoomLayer3D.tsx`, switched and counted by the "Raum" light in the HUD (`components/overlays/RoomHudPill.tsx`), listed in the room list (`components/panels/RoomPanel.tsx`), and shown for the selected part in the properties card (`components/overlays/RoomPartSection.tsx`). The file format is in [file-format.md](../dev/file-format.md#room); decisions [0040](../decisions/0040-room-axes-and-the-finished-surface.md)–[0043](../decisions/0043-a-cutout-names-what-it-frees.md).
+
+| Criterion | Built | Test |
+|---|---|---|
+| An optional room with walls, floor, skirting, boxes and openings, each with position, size, name and optional tolerance | yes: element kinds wall, floor, skirting, socket, switch, valve, pipe, box, opening; a box along the axes with a name, `facing`, `tolerance` (± mm) and a keep-free zone | `tests/unit/room-model.test.mjs` |
+| Shown in 2D and 3D, distinct from parts, with its own switch | yes: one scene for all four views; translucent cool fills with their own edges (dashed where a value is not measured), openings as outlines, keep-free zones amber; the "Raum" light shows or hides it; nothing of it takes a click | `tests/e2e/65-room-shown.spec.ts` |
+| In no cut list, fastener summary, cost, nesting, boring list, shop drawing, statics, weight or assembly step | yes: it is not a part; only the files that show, check or store it read it, and the statics reads the same boards with and without a room | `tests/unit/room-never-counts.test.mjs`, `tests/e2e/65-room-shown.spec.ts` |
+| A part intersecting a room element, or entering a keep-free zone, is reported with both names | yes: the part with its label and name, the element by its name; in the HUD light (red, counted, the list in its tooltip), as a red box with a label in the views, in the room list and in the part's card. A part's own cutout frees what lies in it; an opening frees the wall | `tests/unit/room-checks.test.mjs`, `tests/e2e/65-room-shown.spec.ts` |
+| For a selected part, the gap to the nearest wall surface on the relevant side | yes: every wall (and floor, ceiling) the part stands in front of, nearest first, from the finished surface, with the wall's tolerance; in the card and as a line in the views | `tests/unit/room-checks.test.mjs`, `tests/e2e/66-room-gap.spec.ts` |
+| Every value carries its status; an open value is open, never 0; checks that need it say "unknown" | yes: measured, from a photo, estimated, computed, assumed, open; a value without a known status or with an unusable number is read as open and reported; the known values decide what they can, the rest is unknown with the open values named, counted apart in the HUD ("?2") | `tests/unit/room-model.test.mjs`, `tests/unit/room-checks.test.mjs`, `tests/e2e/65-room-shown.spec.ts`, `tests/e2e/67-room-list.spec.ts` |
+| Written and updated without a window from a JSON description | yes: `setRoom`, `setRoomElement`, `removeRoomElement` on the fixed list of `scripts/edit-project.mjs`; a description reading would change is refused with each change | `tests/unit/room-headless.test.mjs` |
+| A project without a room loads, saves and behaves as before; unknown room fields are reported, not dropped | yes | `tests/unit/room-model.test.mjs`, `tests/unit/load-unknown-fields.test.mjs` |
+| Room elements are not supports in the statics | yes: `utils/activeParts.ts` `staticInputs` takes the assemblies only | `tests/unit/room-never-counts.test.mjs` |
+| Cutouts with a purpose (item 7) | yes: `BoardCutout.purpose` and `roomElementId`, set in the cutout editor; the check lists per cutout the element it frees and the parts directly behind it, and reports one that is blocked, lost, within the tolerance, missing or unknown | `tests/unit/room-checks.test.mjs`, `tests/e2e/68-room-cutout.spec.ts` |
+
+Further requirements:
+- **History, not just a status:** built. A value replaced through the store keeps the one before it in its `history`, with source and reason; each value names its `source`; a history the description brings is taken as it is.
+- **"Computed" and "assumed"; a life cycle apart from the status:** built (`status`, and `life`: valid, to check, superseded; a superseded value is kept and used as open).
+- **A height says which height it is:** built for every position (`at`: min, middle, max), each value with its own status.
+- **A correction travels:** not built. A cutout that names its element is checked again at once (a moved socket gives "lost"), but no part is bound to a room value, so nothing else can be marked "to check". A superseded value is never used by a check.
+- **A check view of the room as measured:** built: the room list shows every value as the file holds it, with status, side, life, source, reason and the values it replaced; nothing derived.
+- **Parts that follow a room value:** not built (open question below).
+- **The purpose of a cutout is printed:** built: after the cutout in the cut list (screen, CSV, print) and the shop drawings' list, and in the cutout on the DXF's TEXT layer.
+- **One reference plane for distances to a wall:** built: the finished surface, the side of the wall's box that faces the room ([decision 0040](../decisions/0040-room-axes-and-the-finished-surface.md)), in one function.
+- **A format to read:** the format is the app's own (file-format.md), close to the fork's: values with status, source, life, reason and history. The fork's own file is not read.
+
+Answers to the open questions, as built:
+- **Coordinates:** the parts' axes; two walls with an inside corner meet at the origin, the back wall's finished surface at z = 0, the left wall's at x = 0 ([decision 0040](../decisions/0040-room-axes-and-the-finished-surface.md)).
+- **Tolerance:** a third state, "within the tolerance" ([decision 0041](../decisions/0041-room-values-open-and-within-tolerance.md)); the worst case is not computed as a number.
+- **Item 7:** built with this spec, because the check needs the room ([decision 0043](../decisions/0043-a-cutout-names-what-it-frees.md)).
+- **Parts that follow room values:** left for a later spec; this one keeps room values out of the parts and checks the parts against them.
 
 ## Out of scope
 

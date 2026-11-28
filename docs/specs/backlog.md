@@ -25,8 +25,8 @@ Ideas for the app that came out of planning a real piece of fitted furniture wit
 | Printable drilling plan per part, all drillings from one place, drillings from joints; which part a screw goes through first | [05](05-drillings-from-joints.md) |
 | Fasteners as bodies in 3D; can a fastener still be reached at its step | [05](05-drillings-from-joints.md) |
 | Link a part to the decision behind it; the "why" on the model for people and machines | [06](06-design-decisions.md) |
-| The room as reference: walls, skirting, tiles, sockets, keep-free zones; room values with history; parts that follow a room value | [07](07-room-reference.md) |
-| A cutout knows what it is for and what lies behind it | [07](07-room-reference.md), [08](08-machining.md) |
+| The room as reference: walls, skirting, tiles, sockets, keep-free zones; room values with history; parts that follow a room value | [07](07-room-reference.md); built but for parts that follow a room value (`Project.room`, `utils/roomChecks.ts`) |
+| A cutout knows what it is for and what lies behind it | [07](07-room-reference.md), built (`BoardCutout.purpose`, `roomElementId`; [decision 0043](../decisions/0043-a-cutout-names-what-it-frees.md)); [08](08-machining.md) |
 | Grooves, chamfers, rebates, mitres on the part | [08](08-machining.md) |
 | Entries with provenance and life cycle, typed relations, checks per relation, "not OK yet" in every output, views for people and AI, change propagation | [09](09-design-module.md) |
 | The criteria for "ready for use" | [ready-for-use.md](ready-for-use.md) |
@@ -526,7 +526,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 8 | Adds glued joints for a set of touching parts | Joints from contacts | backlog "Split a part; notch around a part; joints from contacts" |
 | 9 | Moves runner hardware from a drawer bottom to each drawer side | Runners on the right parts, as a pair | [04](04-drawer-runners.md) |
 | 10 | Adds the joints an appliance's manual asks for (front screwed to the side panels) | Appliance fixing from installation data | backlog "Installation requirements of appliances" |
-| 11 | Per cutout: which parts pass through, with how much play per side, and what blocks the opening behind it | Insertability; what lies behind an opening | backlog "Can it be put in?"; [07](07-room-reference.md) item 7 |
+| 11 | Per cutout: which parts pass through, with how much play per side, and what blocks the opening behind it | Insertability; what lies behind an opening | backlog "Can it be put in?"; [07](07-room-reference.md) item 7 (built: what lies behind it, for a cutout that names its room element) |
 | 12 | Cuts notches around passing posts, open towards the wall, with clearance | Generate a notch around a part | backlog "Can it be put in?" (second stage) |
 | 13 | Sets an appliance's weight from its data sheet | Appliance data from the data sheet | already built (`Board.weightKg`); the rest in backlog "Installation requirements of appliances" |
 | 14 | Lists the parts in a region of the model | Spatial query | [09](09-design-module.md) part 6 (an id and its neighbours); backlog "Named scope and a stable interface" |
@@ -537,7 +537,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 19 | Total weight, centre of gravity, distance to the tipping edge, an open door inside the footprint | Stability | backlog "Stability at a glance" |
 | 20 | Counts parts, joints and parts per role after validation | Role summary | already built (roles) |
 | 21 | Imports requirements per part from a table; checks that part ids exist once and that decisions exist | Requirements attached to parts, with a check criterion | [06](06-design-decisions.md) item 5; [09](09-design-module.md) |
-| 22 | A library that loads room knowledge (status, life cycle, relations) and part boxes through the app's geometry | Room and decisions as data beside the model | [07](07-room-reference.md); [06](06-design-decisions.md); [09](09-design-module.md) |
+| 22 | A library that loads room knowledge (status, life cycle, relations) and part boxes through the app's geometry | Room and decisions as data beside the model | [07](07-room-reference.md) (built for the room: status, life cycle, history); [06](06-design-decisions.md); [09](09-design-module.md) |
 | 23 | Context on demand: one entry with its parts, boxes, joints and neighbours, or every entry for a part or topic | Query the "why" of a part; the view for an AI | [06](06-design-decisions.md) items 3–4; [09](09-design-module.md) part 6 |
 | 24 | Self-check of the knowledge (details below the table) | Consistency between decisions, room and model | [06](06-design-decisions.md); [07](07-room-reference.md) items 5–6; [09](09-design-module.md) part 3 |
 | 25 | Writes a generated page per topic with a checksum, and detects edits by hand | Generated views for people | [06](06-design-decisions.md) item 4; [09](09-design-module.md) part 6 |
@@ -547,7 +547,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 29 | Applies a change list (set, create or remove a part, joint, hardware item or material; a "before" guard; a base hash) to a temporary copy, runs the checks, backs up, logs, replaces atomically; aborts if the file changed | Headless editing with the app's rules; outside-change guard | [01](01-headless-editing.md); [02](02-outside-changes.md) item 4 |
 | 30 | Shows what the validator would change on load (by id), and joints stored in an assembly that holds neither board | Load report; joint ownership | already built (`utils/loadChanges.ts`, `utils/activeParts.ts`); [01](01-headless-editing.md) item 4 |
 | 31 | Splits a shelf lengthwise into two boards, with a joint gap and air to the posts | Split a part | backlog "Split a part; notch around a part; joints from contacts" |
-| 32 | Lists every value that is not measured (photo, estimate, computed, open), with tolerance, source, parts and the entries that depend on it | How a value is known, and what depends on it | [07](07-room-reference.md) items 2 and 6; [09](09-design-module.md) parts 1 and 8 |
+| 32 | Lists every value that is not measured (photo, estimate, computed, open), with tolerance, source, parts and the entries that depend on it | How a value is known, and what depends on it | [07](07-room-reference.md) items 2 and 6 (built: the room list shows every value with status, source and tolerance; what depends on it, not yet); [09](09-design-module.md) parts 1 and 8 |
 | 33 | Runs the statics without a window and lists what "problems only" would show; "unknown" is never 0 | Headless statics with a named scope | backlog "Named scope and a stable interface" (the scope is built) |
 | 34 | Searches a path (position and angle) to slide and turn a loose shelf out past posts and walls | Removal and insertion paths | backlog "Insertion and removal paths" |
 | 35 | Starts back panels above the skirting, and staples them only where enough wood lies behind | Fastener spacing; a fastener must hit material | [05](05-drillings-from-joints.md) item 1 and "a fastener must hit material" |
