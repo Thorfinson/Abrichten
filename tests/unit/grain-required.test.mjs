@@ -84,7 +84,7 @@ test('the DXF puts a required grain on a layer of its own and says so in the tex
   const chip = exportDxf([board(18, 720, 300, { grainDirection: 'height', materialId: 'spanplatte', name: 'Seite' })]).split('\n')
   assert.ok(chip.includes('GRAIN') && !chip.some((l) => /Pflicht|required/.test(l)))
   // a project material is known through the project's materials; English without words
-  assert.match(exportDxf([board(18, 720, 300, { grainDirection: 'height', materialId: 'ply', name: 'Seite' })], undefined, undefined, [own]), /grain direction required \(statics\)/)
+  assert.match(exportDxf([board(18, 720, 300, { grainDirection: 'height', materialId: 'ply', name: 'Seite' })], undefined, undefined, { customMaterials: [own] }), /grain direction required \(statics\)/)
 })
 
 test('"required" is derived, not stored: the part has no field for it', () => {

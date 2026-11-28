@@ -120,6 +120,10 @@
     "noParts": "Keine Teile in diesem Schritt.",
     "fasteners": "Befestigung",
     "fastenersAll": "Alle Befestigungsmittel",
+    "reachTitle": "Nicht erreichbar",
+    "reachBlocked": "{{fastener}} durch {{part}}: {{blocker}} (Schritt {{step}}) ist im Weg ({{count}} Stück)",
+    "reachSameStep": "{{fastener}} durch {{part}}: {{blocker}} aus demselben Schritt ist im Weg, wenn es zuerst eingebaut wird ({{count}} Stück)",
+    "reachLimits": "Geprüft: ein freier Werkzeugweg von {{reach}} mm Länge und {{diameter}} mm Breite entlang jeder Schraube, jedes Nagels und Exzenters. Nicht geprüft: Dübel, Lamellen, Winkel, schräg angesetztes Werkzeug.",
     "noFasteners": "Keine Verbindungen in diesem Schritt.",
     "hardware": "Beschläge",
     "hardwareAll": "Alle Beschläge",
@@ -248,6 +252,11 @@
     "f_angle_bracket": "Winkel",
     "f_joist_hanger": "Balkenschuh",
     "f_nail": "Klammer/Nagel",
+    "f_flat_connector": "Flachverbinder",
+    "f_cam_lock": "Exzenterverbinder",
+    "fastenFrom": "Eingedreht von",
+    "fastenFromAuto": "aus der Lage: durch das Teil, das mit der Fläche anliegt",
+    "fastenFromHint": "Durch welches Teil Schrauben und Nägel zuerst gehen. Bei Fläche an Fläche muss es angegeben sein, sonst wird nicht gebohrt.",
     "list": "Verbindungen",
     "delete": "Verbindung entfernen"
   },
@@ -392,9 +401,10 @@
       "off": "aus"
     },
     "rowsNoPins": "Im Projekt sind keine Bodenträger geplant: Lochreihen kommen nur neben Böden auf Bodenträgern. „In jeder Seitenwand“ wählen, wenn sie trotzdem gebohrt werden sollen.",
-    "noneWithoutRows": "Keine Bohrungen. Lochreihen kommen nur in die Wände neben Böden auf Bodenträgern, und im Projekt sind keine Bodenträger geplant.",
-    "noneRowsOff": "Keine Bohrungen. Die Lochreihen sind aus.",
-    "nonePinPanels": "Keine Bohrungen. Kein Boden auf Bodenträgern steht an einer Wand (siehe Hinweise).",
+    "noneWithoutRows": "Keine Lochreihen: sie kommen nur in die Wände neben Böden auf Bodenträgern, und im Projekt sind keine Bodenträger geplant.",
+    "noneRowsOff": "Keine Lochreihen: sie sind aus.",
+    "nonePinPanels": "Keine Lochreihen: kein Boden auf Bodenträgern steht an einer Wand (siehe Hinweise).",
+    "none": "Keine Bohrungen.",
     "fieldEmpty": "Ein Feld der Lochreihen ist leer: keine Lochreihen, bis es ausgefüllt ist (ein leeres Feld zählt nicht als 0).",
     "notesTitle": "Beschläge ohne oder mit unvollständigen Bohrungen",
     "holeSpacing": "Lochabstand {{mm}} mm",
@@ -408,8 +418,64 @@
       "runnerLengthMissing": "Schienenlänge nicht angegeben – nur das vordere Loch",
       "runnerHeightGuessed": "Höhe der Lochreihen geschätzt (gleichmäßig verteilt), weil die Schubkastenhöhen nicht gespeichert sind – vor dem Bohren prüfen",
       "handleNotPlaced": "Lage des Griffs ist nicht modelliert – keine Bohrungen",
-      "camLockNotPlaced": "gehört zu einer Verbindung, und Verbindungen haben keine Bohrdaten – keine Bohrungen",
+      "camLockNotPlaced": "ein Exzenterverbinder wird mit seiner Verbindung gebohrt: dort als Verbindungsmittel „Exzenterverbinder“ eintragen – hier keine Bohrungen",
       "pinsWithoutPanel": "keine zwei Wände an den Enden dieses Bodens gefunden, oder Wände in beiden Richtungen – keine Lochreihen"
+    }
+  },
+  "drilling": {
+    "title": "Bohrplan",
+    "sourceGuide": "Bohrmaße der Verbindungsmittel: Richtwerte für Spanplatte, MDF, Sperrholz und Nadelholz; das Herstellerblatt geht vor.",
+    "col": {
+      "nr": "Nr.",
+      "kind": "Bohrung",
+      "into": "Wo",
+      "source": "Herkunft"
+    },
+    "kind": {
+      "cup": "Topf",
+      "runner": "Schienenloch",
+      "row": "Lochreihe",
+      "clearance": "Durchgangsloch",
+      "pilot": "Vorbohrung",
+      "dowel": "Dübelloch",
+      "camHousing": "Exzentergehäuse",
+      "camBolt": "Bolzenloch",
+      "camEdge": "Kantenbohrung",
+      "slot": "Lamellennut"
+    },
+    "into": {
+      "face": "Fläche {{face}}",
+      "faceUnknown": "Fläche nicht bekannt",
+      "edge": "Kante {{edge}}"
+    },
+    "through": "durch",
+    "countersink": "Senkung Ø {{mm}}",
+    "slot": "{{mm}} lang",
+    "source": {
+      "row": "32er-Reihe {{side}}",
+      "joint": "{{fastener}} · {{type}} mit {{part}}"
+    },
+    "hidden": "gestrichelt: von der anderen Fläche gebohrt; Strich am Rand: in die Kante",
+    "diagram": "Bohrbild",
+    "notesTitle": "Verbindungen ohne oder mit unvollständigen Bohrungen",
+    "jointWith": "{{type}} mit {{part}}",
+    "note": {
+      "jointNoFastener": "kein Verbindungsmittel eingetragen – keine Bohrungen",
+      "noDrillingData": "keine Bohrdaten für diese Art Verbindungsmittel – keine Bohrungen",
+      "noSize": "Durchmesser oder Länge fehlt – keine Bohrungen",
+      "noContact": "die Teile berühren sich nicht – keine Bohrungen",
+      "turned": "ein Teil ist schräg gedreht – keine Bohrungen",
+      "directionMissing": "Fläche an Fläche: durch welches Teil zuerst geschraubt wird, ist nicht angegeben – in der Verbindung festlegen; keine Bohrungen",
+      "driveThroughEdge": "die Verbindung schraubt durch das Teil, das mit der Kante anliegt – keine Bohrungen",
+      "endDistance": "die Berührung ist zu kurz für {{mm}} mm Randabstand – über die Länge verteilt",
+      "pitchLarge": "{{mm}} mm Abstand zwischen zwei Verbindungsmitteln, mehr als der Richtwert {{count}} mm",
+      "overCutout": "ein Verbindungsmittel bei {{mm}} mm träfe einen Ausschnitt – nicht gesetzt",
+      "jig": "{{count}} Taschenbohrungen mit der Bohrlehre, bei {{positions}} mm",
+      "noDrilling": "{{count}} Stück, ohne Bohrung befestigt",
+      "tooShort": "zu kurz: reicht nicht durch das erste Teil ins zweite – nicht gesetzt",
+      "comesThrough": "zu lang: käme auf der anderen Seite des zweiten Teils heraus – nicht gesetzt",
+      "tooLong": "länger als die beiden Bohrungen, die die Teile aufnehmen – nicht gesetzt",
+      "camNeedsEdge": "ein Exzenterverbinder verbindet eine Fläche mit einer Kante – keine Bohrungen"
     }
   },
   "nesting": {
@@ -1226,5 +1292,55 @@
       "web": "weniger als 3 mm vom Rand des Teils – der Steg bricht leicht aus"
     },
     "warning": "⚠ Ausschnitt {{n}}: {{text}}"
+  },
+  "machining": {
+    "title": "Bearbeitung",
+    "column": "Bearbeitung",
+    "add": "Bearbeitung",
+    "kind": {
+      "groove": "Nut",
+      "rebate": "Falz",
+      "chamfer": "Fase",
+      "round": "Rundung"
+    },
+    "fromEdge": "{{mm}} von {{edge}}",
+    "atEdge": "an {{edge}}",
+    "onFace": "Fläche {{face}}",
+    "through": "durchgehend",
+    "stopped": "{{length}} lang ab {{start}}",
+    "fromJoint": "aus {{type}} mit {{part}}",
+    "miter": "Gehrung {{angle}}° an {{edge}}",
+    "longPoint": "Spitzmaß {{long}}, kurze Seite {{short}}",
+    "miterThickness": "über die Dicke",
+    "miterFace": "über die Fläche",
+    "withPart": "mit {{part}}",
+    "shortOfCorner": "das Modell endet {{mm}} vor der Ecke: auf Spitzmaß sägen",
+    "warning": "⚠ Bearbeitung {{n}}: {{text}}",
+    "problem": {
+      "deeper": "so tief wie das Teil dick ist oder tiefer – nicht ausgeführt",
+      "outside": "reicht über die Fläche hinaus – nicht ausgeführt",
+      "longer": "länger als die Kante – bis zum Kantenende",
+      "tooBig": "größer als das Teil – nicht ausgeführt",
+      "noDepth": "Tiefe unbekannt: das Teil reicht nicht hinein – nicht ausgeführt"
+    },
+    "miterProblem": {
+      "turned": "Gehrung mit {{part}}: ein Teil ist schräg gedreht – nicht bestimmt",
+      "notCorner": "Gehrung mit {{part}}: die Teile bilden keine rechtwinklige Ecke – nicht bestimmt"
+    },
+    "field": {
+      "kind": "Art",
+      "edge": "Kante",
+      "face": "Fläche",
+      "offset": "Abstand",
+      "width": "Breite",
+      "depth": "Tiefe",
+      "size": "Maß",
+      "length": "Länge",
+      "start": "Beginn",
+      "through": "durchgehend",
+      "fromStart": "vom Anfang",
+      "fromEnd": "vom Ende",
+      "remove": "Bearbeitung entfernen"
+    }
   }
 }

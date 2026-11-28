@@ -2,9 +2,10 @@ import type { Board, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
-import { joinLabels, partLabels } from './partLabel'
+import { joinLabels, partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { formatNumber } from './units'
+import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
@@ -40,13 +41,15 @@ export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en'):
   return `${name}${l.articleNo ? ` (${t('montage.articleNo', { no: l.articleNo })})` : ''}${l.missing ? ` (${t('montage.hardwareMissing')})` : ''}`
 }
 
-/** Builds the whole HTML document for printHtml. */
+/** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
+ *  (utils/drillingReach), said on the page of their step. */
 export function assemblyInstructionHtml(
   project: Project,
   plan: AssemblyPlan,
   images: InstructionImages,
   t: Translate,
-  lang: 'de' | 'en'
+  lang: 'de' | 'en',
+  reach: ReachProblem[] = []
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
@@ -80,6 +83,17 @@ export function assemblyInstructionHtml(
       `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(a.name)}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
 
   const total = plan.steps.length
+  const partWord = (id: string): string => {
+    const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id)
+    return b ? partTitle(labels.get(id), b.name) : id
+  }
+  const reachList = (i: number): string => {
+    const list = reach.filter((r) => r.step === i)
+    if (!list.length) return ''
+    return `<h3 class="warn">${e(t('montage.reachTitle'))}</h3><ul class="fx">${list.map((r) => `<li class="warn">${e(t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
+      fastener: t(`joints.f_${r.fastenerType}`), part: partWord(r.throughId), blocker: partWord(r.blockerId), step: r.blockerStep + 1, count: r.count
+    }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
+  }
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
 <h2>${e(t('montage.instruction'))}</h2>
@@ -99,7 +113,7 @@ ${s.step.note ? `<p class="note">${e(s.step.note)}</p>` : ''}
 ${picture(images.steps[i], s.step.title)}
 <div class="cols">
 <div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(boardsOf(s.boards)), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
-<div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}
+<div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}${reachList(i)}
 <h3>${e(t('montage.hardware'))}</h3>${hardwareList(hardwareLines(boardsOf(s.boards), project.customHardware), t('montage.noHardware'))}</div>
 </div>
 </section>`)

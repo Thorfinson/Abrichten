@@ -24,37 +24,8 @@ export function computeJointPosition(boardA: Board, boardB: Board): Vec3 {
   return { x: mid('x'), y: mid('y'), z: mid('z') }
 }
 
-// Board dimension along world x, y, z (unrotated boards, like the groove overlay)
-const WORLD_AXES: BoardAxis[] = ['width', 'height', 'depth']
-const lowAt = (b: Board, i: number): number => [b.position.x, b.position.y, b.position.z][i]
-const highAt = (b: Board, i: number): number => lowAt(b, i) + b[WORLD_AXES[i]]
-
-/**
- * Groove of a dado/rabbet joint: cut into the host (boardA) from the face towards
- * the let-in board (boardB). Depth runs along A's thickness (35 % of it, max 14 mm),
- * width along B's thickness centred on the joint, length over the boards' overlap.
- * Returns centre and size as [x, y, z] in world mm.
- */
-export function grooveBox(jointPos: Vec3, boardA: Board, boardB: Board): { centre: number[]; size: number[] } {
-  const iA = WORLD_AXES.indexOf(boardFace(boardA).thicknessAxis)
-  const iB = WORLD_AXES.indexOf(boardFace(boardB).thicknessAxis)
-  const iW = iB !== iA ? iB : (iA + 1) % 3
-  const iL = 3 - iA - iW
-  const depth = Math.min(boardA[WORLD_AXES[iA]] * 0.35, 14)
-  const towardsB = lowAt(boardB, iA) + highAt(boardB, iA) >= lowAt(boardA, iA) + highAt(boardA, iA)
-  const lenLow = Math.max(lowAt(boardA, iL), lowAt(boardB, iL))
-  const lenHigh = Math.min(highAt(boardA, iL), highAt(boardB, iL))
-
-  const centre = [0, 0, 0]
-  const size = [0, 0, 0]
-  centre[iA] = towardsB ? highAt(boardA, iA) - depth / 2 : lowAt(boardA, iA) + depth / 2
-  size[iA] = depth + 0.5
-  centre[iW] = [jointPos.x, jointPos.y, jointPos.z][iW]
-  size[iW] = boardB[WORLD_AXES[iW]]
-  centre[iL] = (lenLow + lenHigh) / 2
-  size[iL] = Math.max(lenHigh - lenLow, 1) + 1
-  return { centre, size }
-}
+// The groove of a dado or rabbet joint is a machining step derived from the joint: utils/machining jointGroove,
+// as deep as the let-in part reaches in (it used to be drawn here at 35 % of the host's thickness, at most 14 mm).
 
 /** Euclidean distance between two 2D points (in mm on the canvas) */
 export function distance(a: MeasurementPoint, b: MeasurementPoint): number {

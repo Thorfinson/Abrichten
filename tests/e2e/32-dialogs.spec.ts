@@ -126,10 +126,10 @@ test.describe('Dialogs', () => {
     // asked for explicitly: rows in every side panel
     await rows.selectOption('all')
     await expect(rows.locator('xpath=..')).not.toHaveAttribute('title', /.+/)
-    // columns: No., assembly, name, side, …
-    const sides = await boring.locator('tbody tr td:nth-child(4)').allInnerTexts()
-    expect(new Set(sides.map((s) => s.trim()))).toEqual(new Set(['links', 'rechts']))
-    const labels = await boring.locator('tbody tr td:nth-child(1)').allInnerTexts()
+    // the rows' holes name their source (the sample's Confirmat joints give holes of their own)
+    const sides = await boring.locator('tbody tr[data-source="row"] td[data-col="source"]').allInnerTexts()
+    expect(new Set(sides.map((s) => s.trim()))).toEqual(new Set(['32er-Reihe links', '32er-Reihe rechts']))
+    const labels = await boring.locator('tbody tr[data-source="row"] td:nth-child(1)').allInnerTexts()
     expect(new Set(labels.map((s) => s.trim()))).toEqual(new Set(['Wandschrank 1', 'Wandschrank 2']))
   })
 
@@ -144,8 +144,8 @@ test.describe('Dialogs', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /32mm/ })
     await expect(boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toHaveValue('pins')
-    await expect(boring.locator('tbody tr').first()).toBeVisible()
-    const names = new Set((await boring.locator('tbody tr td:nth-child(3)').allInnerTexts()).map((s) => s.trim()))
+    await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
+    const names = new Set((await boring.locator('tbody tr[data-source="row"] td:nth-child(3)').allInnerTexts()).map((s) => s.trim()))
     expect(names).toEqual(new Set(['Seitenwand Links', 'Seitenwand Rechts']))
   })
 

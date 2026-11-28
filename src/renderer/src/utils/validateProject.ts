@@ -1,8 +1,10 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
-  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules
+  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
+  MachiningStep, MachiningKind
 } from '../types/furniture'
+import { MACHINING_KINDS } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
@@ -26,7 +28,7 @@ export const MAX_LOADS_PER_BOARD = 50
 const LOAD_EDGE_TOLERANCE_MM = 0.5
 
 const JOINT_TYPES: readonly JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'dovetail', 'lap', 'glued', 'bed', 'loose']
-const FASTENER_TYPES: readonly FastenerType[] = ['wood_screw', 'confirmat', 'dowel_pin', 'biscuit', 'pocket_screw', 'angle_bracket', 'joist_hanger', 'nail']
+const FASTENER_TYPES: readonly FastenerType[] = ['wood_screw', 'confirmat', 'dowel_pin', 'biscuit', 'pocket_screw', 'angle_bracket', 'joist_hanger', 'nail', 'flat_connector', 'cam_lock']
 const HEAD_TYPES: readonly HeadType[] = ['countersunk', 'pan', 'hex']
 const FASTENER_MATERIALS: readonly FastenerMaterial[] = ['steel', 'stainless', 'brass']
 const GRAIN_DIRECTIONS: readonly GrainDirection[] = ['width', 'height', 'depth']
@@ -53,13 +55,14 @@ export const KNOWN_FIELDS = {
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'partNo', 'edgeBanding', 'cutouts', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
   cutout: fieldsOf<BoardCutout>()(['id', 'shape', 'x', 'z', 'width', 'depth', 'uFrom', 'vFrom', 'purpose', 'roomElementId']),
+  machining: fieldsOf<MachiningStep>()(['id', 'kind', 'edge', 'face', 'offset', 'width', 'depth', 'size', 'length', 'start', 'startFrom']),
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
-  joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note']),
+  joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
   fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
@@ -83,10 +86,10 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', loads: 'load', hardware: 'hardware' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
-  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {},
+  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {},
   room: { elements: 'roomElement' },
   roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
@@ -205,6 +208,7 @@ export function validateBoard(b: unknown, path: string): Board {
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
+    machining: Array.isArray(b.machining) ? b.machining.flatMap(validateMachining) : undefined,
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
@@ -251,7 +255,8 @@ function validateJoint(j: unknown, boardIds: Set<string>): Joint[] {
     boardB: j.boardB,
     position: j.position,
     fasteners: Array.isArray(j.fasteners) ? j.fasteners.flatMap(validateFastener) : [],
-    note: optStr(j.note)
+    note: optStr(j.note),
+    fastenFrom: j.fastenFrom === 'a' || j.fastenFrom === 'b' ? j.fastenFrom : undefined
   }]
 }
 
@@ -282,6 +287,33 @@ function validateCutout(c: unknown): BoardCutout[] {
   const { shape: _shape, uFrom: _u, vFrom: _v, purpose: _p, roomElementId: _r, ...rest } = c
   if (c.shape === 'circle') return [{ ...rest, id: str(c.id, crypto.randomUUID()), shape: 'circle', x: c.x, z: c.z, width: c.width, depth: c.width, ...refs }]
   return [{ ...rest, id: str(c.id, crypto.randomUUID()), x: c.x, z: c.z, width: c.width, depth: c.depth, ...refs }]
+}
+
+/**
+ * A machining step (types MachiningStep): a known kind, an edge E1–E4 and a face; its sizes positive numbers up to
+ * MAX_MM, `offset` and `start` 0 or more. What the kind needs and lacks (a groove without a width, a chamfer without
+ * a size) drops the entry, reported; a size that does not fit the part is kept and said by every output
+ * (utils/machining machiningProblems). Unknown fields stay.
+ */
+function validateMachining(m: unknown): MachiningStep[] {
+  if (!isRecord(m) || !MACHINING_KINDS.includes(m.kind as MachiningKind)) return []
+  if (!FACE_EDGES.includes(m.edge as string) || (m.face !== 'min' && m.face !== 'max')) return []
+  const kind = m.kind as MachiningKind
+  const need = kind === 'groove' ? ['width', 'depth', 'offset'] : kind === 'rebate' ? ['width', 'depth'] : ['size']
+  const size = (v: unknown): boolean => isDimension(v)
+  const place = (v: unknown): boolean => isFiniteNum(v) && v >= 0 && v <= MAX_MM
+  for (const k of need) if (!(k === 'offset' ? place(m[k]) : size(m[k]))) return []
+  if (m.length !== undefined && !size(m.length)) return []
+  if (m.start !== undefined && !place(m.start)) return []
+  const { startFrom: rawFrom, ...rest } = m
+  return [{
+    ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
+    id: str(m.id, crypto.randomUUID()),
+    kind,
+    edge: m.edge as MachiningStep['edge'],
+    face: m.face,
+    ...(rawFrom === 'min' || rawFrom === 'max' ? { startFrom: rawFrom } : {})
+  } as MachiningStep]
 }
 
 /**

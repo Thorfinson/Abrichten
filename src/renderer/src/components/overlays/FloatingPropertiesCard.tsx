@@ -21,6 +21,9 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { CommitInput } from '../ui/CommitInput'
 import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
+import { MachiningEditor } from './MachiningEditor'
+import { jointMachiningOf } from '../../utils/machining'
+import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
 
 /** Dark <option>/<optgroup> styling so native dropdowns are readable on the
@@ -31,11 +34,11 @@ const OPTGROUP_DARK = 'bg-gray-800 text-white/50'
 
 // ── Collapsible sections (open state remembered per viewer) ─────────────────
 
-type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'joints'
+type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints'
 
 const SECTIONS_KEY = 'abrichten-card-sections'
 const DEFAULT_OPEN: Record<SectionId, boolean> = {
-  geometry: true, transform: false, material: true, edges: true, cutouts: false, joints: true
+  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true
 }
 
 function loadOpenSections(): Record<SectionId, boolean> {
@@ -429,6 +432,9 @@ export function FloatingPropertiesCard() {
   const allBoards = assemblies.flatMap((a) => a.boards)
   const fastenerLabel = (f: Fastener) => `${f.quantity}× ${t(`joints.f_${f.type}`)} ${f.diameter}×${f.length}`
   const edgeCount = Object.values(board.edgeBanding ?? {}).filter(Boolean).length
+  // its own machining steps and what its joints ask for (a dado's groove, a miter), utils/machining
+  const jointSteps = jointMachiningOf(assemblies)
+  const machCount = (board.machining?.length ?? 0) + (jointSteps.grooves.get(board.id)?.length ?? 0) + (jointSteps.miters.get(board.id)?.length ?? 0)
 
   const sectionProps = (id: SectionId) => ({ id, open: openSections[id], onToggle: toggleSection })
   const fmt = (v: number) => String(Math.round(v * 10) / 10)
@@ -621,6 +627,20 @@ export function FloatingPropertiesCard() {
           summary={cutouts.length > 0 ? String(cutouts.length) : undefined}
         >
           <CutoutEditor board={board} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
+        </Section>
+
+        {/* Machining: grooves, rebates, chamfers, rounds (and what the joints ask for, read-only) */}
+        <Section
+          {...sectionProps('machining')}
+          title={t('machining.title')}
+          summary={machCount > 0 ? String(machCount) : undefined}
+        >
+          <MachiningEditor
+            board={board}
+            joints={jointSteps}
+            label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
+            onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
+          />
         </Section>
 
         {/* Joints touching this board — click one to edit it, ✕ removes it */}

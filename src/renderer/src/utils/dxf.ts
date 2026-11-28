@@ -5,6 +5,9 @@ import { boardFace } from './boardFace'
 import { cutFace, cuttingDims, isSawn } from './cuttingDims'
 import { bandedEdges, cutoutOnSheet, edgeSegment, faceDrawing } from './faceDrawing'
 import type { EdgeName } from './cutoutPlace'
+import type { Drilling } from './drillings'
+import { isBuilt, partMachining, type JointMachining } from './machining'
+import { shownFace } from './machiningFace'
 
 /** DXF is line based (group code, value): CR, LF or other control characters in a
  *  value would start new groups, e.g. extra entities or an early `0 EOF`. */
@@ -32,6 +35,31 @@ const ENGLISH: DxfWords = {
   cutoutWarning: (w) => `cut-out ${w.n}: ${w.problem === 'beyond' ? 'cut back at the edge' : w.problem === 'web' ? 'thin web to the edge' : 'not built'}`
 }
 
+/** What the workshop needs on each part besides its outline (spec 05, 08): its drillings from the one list
+ *  (utils/drillings collectDrillings), the steps its joints ask for (utils/machining jointMachining; its own steps
+ *  are on the part), and lines of text under it: its machining and drillings in words, in the UI language. */
+export interface DxfWorkshop {
+  drillings?: Map<string, Drilling[]>
+  fromJoints?: JointMachining
+  lines?: Map<string, string[]>
+}
+
+/** What exportDxf reads besides the parts, their labels and the words. */
+export interface DxfOptions {
+  /** The project's own materials, to tell a required grain direction of their parts (built-in ones are known without) */
+  customMaterials?: Material[]
+  /** Drillings, the machining the joints ask for, and the lines of text below each part (spec 05, 08) */
+  workshop?: DxfWorkshop
+}
+
+/** The layers of the DXF with their ACI colours (7 white/black, 4 cyan, 2 yellow, 1 red, 3 green, 5 blue, 6 magenta, 30 orange).
+ *  The table lists exactly these, and its count is their number. */
+export const DXF_LAYERS: readonly (readonly [string, number])[] = [
+  ['OUTLINE', 7], ['CUTOUT', 3], ['EDGEBAND', 4], ['GRAIN', 2], ['GRAIN_REQUIRED', 1], ['TEXT', 1],
+  ['DRILL_FACE', 5], ['DRILL_REVERSE', 5], ['DRILL_EDGE', 5], ['DRILL', 5],
+  ['MACHINING_FACE', 6], ['MACHINING_REVERSE', 6], ['MITER', 30]
+]
+
 /**
  * Generates a DXF file (R12/AC1009) with proper machining layers.
  *
@@ -42,7 +70,16 @@ const ENGLISH: DxfWords = {
  *   EDGEBAND  – edges with edge banding (cyan, informational)
  *   GRAIN     – grain direction indicator (not cut)
  *   GRAIN_REQUIRED – the same, for a direction the structural check relies on: cut it so (not cut)
- *   TEXT      – part labels, and in a cutout what it is for (not cut)
+ *   TEXT      – part labels, in a cutout what it is for, the numbers of drillings and machining steps,
+ *               and below each part its machining and drillings in words (not cut)
+ *   DRILL_FACE    – drillings into the face the DXF shows (circles, their diameter)
+ *   DRILL_REVERSE – drillings from the other face, seen through it
+ *   DRILL_EDGE    – drillings into an edge: the bore seen through the face, from the edge inward as deep as it goes
+ *   DRILL         – drillings whose face is not known (the drilling list says so)
+ *   MACHINING_FACE / MACHINING_REVERSE – grooves and rebates (their outline), chamfers and rounds (the line where
+ *               they start on the face), on the face shown / on the other face
+ *   MITER     – the cut line of a miter: across the face from the long to the short point, or where a miter
+ *               through the thickness meets the face
  *
  * Each part lies as the shop drawing shows it (utils/faceDrawing): a standing part upright, a
  * lying one from above with the wall side on top. Parts are laid out in a row separated by a
@@ -51,10 +88,11 @@ const ENGLISH: DxfWords = {
  * edges by their names in the room.
  * `labels`: the part labels ("Regal 2", utils/partLabel) by board id, put in front of the names.
  * `words`: the language of the edge names (English without).
- * `customMaterials`: the project's own materials, to tell a required grain direction of their parts (built-in ones
- * are known without).
+ * `options`: the project's own materials, to tell a required grain direction of their parts (built-in ones are
+ * known without), and the workshop's drillings and machining (DxfOptions).
  */
-export function exportDxf(boards: Board[], labels?: Map<string, string>, words: DxfWords = ENGLISH, customMaterials?: Material[]): string {
+export function exportDxf(boards: Board[], labels?: Map<string, string>, words: DxfWords = ENGLISH, options: DxfOptions = {}): string {
+  const { customMaterials, workshop = {} } = options
   const lines: string[] = []
 
   // ── HEADER ──────────────────────────────────────────────────────────────
@@ -68,7 +106,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
 
   // ── TABLES (layer definitions) ──────────────────────────────────────────
   lines.push('0', 'SECTION', '2', 'TABLES')
-  lines.push('0', 'TABLE', '2', 'LAYER', '70', '6')
+  lines.push('0', 'TABLE', '2', 'LAYER', '70', String(DXF_LAYERS.length))
 
   const layerDef = (name: string, color: number) => [
     '0', 'LAYER',
@@ -77,13 +115,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     '62', String(color),
     '6', 'CONTINUOUS'
   ]
-  // ACI colors: 7=white/black, 4=cyan, 2=yellow, 1=red, 3=green
-  lines.push(...layerDef('OUTLINE',  7))
-  lines.push(...layerDef('CUTOUT',   3))
-  lines.push(...layerDef('EDGEBAND', 4))
-  lines.push(...layerDef('GRAIN',    2))
-  lines.push(...layerDef('GRAIN_REQUIRED', 1))
-  lines.push(...layerDef('TEXT',     1))
+  for (const [name, color] of DXF_LAYERS) lines.push(...layerDef(name, color))
   lines.push('0', 'ENDTAB')
   lines.push('0', 'ENDSEC')
 
@@ -179,6 +211,60 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       else line(grainLayer, [cx, cy - len], [cx, cy + len])
     }
 
+    // ── Drillings (DRILL_* layers), from the one list ────────────────────
+    const text = (x: number, y: number, h: number, s: string): void => {
+      lines.push('0', 'TEXT', '8', 'TEXT', '10', x.toFixed(3), '20', y.toFixed(3), '30', '0.0', '40', String(h), '1', dxfText(s))
+    }
+    for (const d of workshop.drillings?.get(board.id) ?? []) {
+      const r = d.diameter / 2
+      const cx = x0 + d.x, cy = d.y
+      if ('edge' in d.into) {
+        // the bore seen through the face: as wide as its diameter, from the edge inward as deep as it goes
+        const len = d.depth ?? 0
+        const side = d.into.side
+        const [ix, iy] = side === 'left' ? [1, 0] : side === 'right' ? [-1, 0] : side === 'top' ? [0, -1] : [0, 1]
+        const [px, py] = [-iy, ix]
+        polyline('DRILL_EDGE', [
+          [cx + px * r, cy + py * r], [cx + px * r + ix * len, cy + py * r + iy * len],
+          [cx - px * r + ix * len, cy - py * r + iy * len], [cx - px * r, cy - py * r]
+        ])
+      } else {
+        const layer = d.into.face === null ? 'DRILL' : d.shown ? 'DRILL_FACE' : 'DRILL_REVERSE'
+        lines.push('0', 'CIRCLE', '8', layer, '10', cx.toFixed(3), '20', cy.toFixed(3), '30', '0.0', '40', r.toFixed(3))
+      }
+      text(cx + r + 1, cy + r + 1, 3, String(d.n))
+    }
+
+    // ── Machining steps and miters (MACHINING_*, MITER layers) ────────────
+    const shown = shownFace(board)
+    for (const st of partMachining(board, workshop.fromJoints)) {
+      if (!isBuilt(st)) continue
+      const layer = st.step.face === shown ? 'MACHINING_FACE' : 'MACHINING_REVERSE'
+      if (st.step.kind === 'groove' || st.step.kind === 'rebate') {
+        polyline(layer, [at(st.u0, st.v0), at(st.u1, st.v0), at(st.u1, st.v1), at(st.u0, st.v1)])
+      } else {
+        // a chamfer or round: the line on the face where it starts, its size in from the edge
+        const atMax = st.step.edge === 'e2' || st.step.edge === 'e4'
+        const inner = st.along === 'u' ? (atMax ? st.v0 : st.v1) : (atMax ? st.u0 : st.u1)
+        line(layer, st.along === 'u' ? at(st.u0, inner) : at(inner, st.v0), st.along === 'u' ? at(st.u1, inner) : at(inner, st.v1))
+      }
+      const [tx, ty] = at((st.u0 + st.u1) / 2, (st.v0 + st.v1) / 2)
+      text(tx + 1, ty + 1, 3, `M${st.n}`)
+    }
+    for (const m of workshop.fromJoints?.miters.get(board.id) ?? []) {
+      const L = m.lengthAxis === 'u' ? face.u : face.v
+      const C = m.lengthAxis === 'u' ? face.v : face.u
+      // a length from the far end, on the face
+      const pos = (p: number): number => (m.atMax ? p : L - p)
+      const point = (along: number, across: number): [number, number] => (m.lengthAxis === 'u' ? at(along, across) : at(across, along))
+      if (m.across === 'face') {
+        const out = m.outsideAtMax ? C : 0, inn = m.outsideAtMax ? 0 : C
+        line('MITER', point(pos(m.longPoint), out), point(pos(m.shortPoint), inn))
+      } else {
+        line('MITER', point(pos(m.shortPoint), 0), point(pos(m.shortPoint), C))
+      }
+    }
+
     // ── Part label (TEXT layer, no cut) ───────────────────────────────────
     lines.push('0', 'TEXT', '8', 'TEXT')
     lines.push('10', (x0 + 4).toFixed(3), '20', '4.000', '30', '0.0')
@@ -196,6 +282,9 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       lines.push('40', '8')
       lines.push('1', dxfText(warnings.join('; ')))
     }
+    // its machining and drillings in words, one line each, below the part
+    const extra = workshop.lines?.get(board.id) ?? []
+    extra.forEach((l, i) => text(x0 + 4, -24 - i * 8, 5, l))
 
     offsetX += W + GAP
   }

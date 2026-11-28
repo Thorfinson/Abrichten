@@ -222,7 +222,10 @@ const WORDS_DE: Record<string, string> = {
   tolerance: 'Toleranz', keepFree: 'Freiraum', margin: 'Rand', purpose: 'Zweck', roomElementId: 'Raumelement des Ausschnitts',
   articleNo: 'Artikelnummer', nominalLengthMm: 'Nennlänge', loadCapacityKg: 'Tragkraft', accessories: 'Zubehör', unitPrice: 'Stückpreis',
   drawerBox: 'Kastenregeln', sideDeductionMm: 'Abzug je Seite', lengthDeductionMm: 'Abzug an der Länge', heightDeductionMm: 'Abzug an der Höhe',
-  bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open'
+  bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open',
+  // kind: 'Art' above, for a room element and a machining step alike
+  machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
+  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -237,7 +240,10 @@ const WORDS_EN: Record<string, string> = {
   tolerance: 'tolerance', keepFree: 'keep-free zone', margin: 'margin', purpose: 'purpose', roomElementId: 'room element of the cutout',
   articleNo: 'article number', nominalLengthMm: 'nominal length', loadCapacityKg: 'load capacity', accessories: 'accessory', unitPrice: 'unit price',
   drawerBox: 'box rules', sideDeductionMm: 'deduction per side', lengthDeductionMm: 'length deduction', heightDeductionMm: 'height deduction',
-  bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap'
+  bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap',
+  // kind: 'kind' above, for a room element and a machining step alike
+  machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
+  startFrom: 'start measured from', fastenFrom: 'fasteners driven from'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
@@ -258,6 +264,7 @@ function valueWords(x: unknown): string {
     if (typeof x.kg === 'number') return `${x.kg} kg`
     if (typeof x.name === 'string') return `„${x.name}“`
     if (typeof x.type === 'string') return String(x.type)
+    if (typeof x.kind === 'string' && typeof x.edge === 'string') return `${x.kind} ${x.edge.toUpperCase()}`
     if (typeof x.hardwareId === 'string') return `${x.hardwareId}${typeof x.quantity === 'number' ? ` × ${x.quantity}` : ''}`
     // a room value: its number and how it is known, an open one by its status alone (spec 07)
     if (typeof x.status === 'string') return typeof x.value === 'number' ? `${x.value} (${x.status})` : String(x.status)
