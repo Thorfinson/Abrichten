@@ -17,7 +17,7 @@ The app shows this geometry and checks the furniture against it, but never count
 - **The project has no room.** `Project` holds assemblies, own hardware and own materials (`src/renderer/src/types/furniture.ts`). No type for a wall, an opening or a socket exists.
 - **Only parts can be shown, and every part in a ticked assembly counts.** It goes into the cutting list, fastener summary, cost, nesting, boring list, shop drawings, structural check and assembly steps (`src/renderer/src/utils/activeParts.ts:3-13`). An unticked assembly also leaves the 3D view. A wall modelled as a board is therefore either material on the lists, or not visible at all.
 - **Collisions are checked only between parts** (`src/renderer/src/utils/collision.ts:336`). Space that must stay free, such as room for a plug, cannot be expressed.
-- **The collision overlay skips parts hidden by the eye** (`components/overlays/CollisionOverlay3D.tsx:56`; [E25](../known-defects.md)). A room check must not inherit that.
+- **Collisions are found among every part that counts, also one the eye hides** (`src/renderer/src/utils/collision.ts` `projectCollisions`; [E25](../known-defects.md), fixed). A room check should ask the same way.
 - **A cutout is a rectangle or a circle through the part** (`furniture.ts:44-64`). It does not know what it is for or what lies behind it.
 
 ## What to build

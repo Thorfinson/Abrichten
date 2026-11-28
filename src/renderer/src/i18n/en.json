@@ -659,7 +659,11 @@
     },
     "hud": {
       "collapse": "Hide shortcuts",
-      "expand": "Show shortcuts"
+      "expand": "Show shortcuts",
+      "collisionPair": "{{a}} × {{b}}: {{depth}}",
+      "collisions_one": "{{count}} collision (click: show in the model)",
+      "collisions_other": "{{count}} collisions (click: show in the model)",
+      "noCollision": "No collision"
     },
     "status": {
       "label": "Status bar",
