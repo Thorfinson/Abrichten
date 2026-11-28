@@ -114,6 +114,7 @@ const ALLOWED = {
   'components/overlays/RoomPartSection.tsx': 'the room for the selected part, in the properties card',
   'components/overlays/CutoutPurposeFields.tsx': 'the room element a cutout frees',
   'components/panels/RoomPanel.tsx': 'the room list',
+  'components/panels/WallFixingForm.tsx': 'offers the walls a wall fixing can name and takes the side from the wall it names (decision 0091); counts nothing of the room',
   'components/panels/CuttingList.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
   'components/panels/ShopDrawingsPanel.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room'
 }

@@ -225,7 +225,9 @@ const WORDS_DE: Record<string, string> = {
   bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open',
   // kind: 'Art' above, for a room element and a machining step alike
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
-  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von'
+  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
+  wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
+  heightMm: 'Höhe über der Unterkante', note: 'Notiz'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -243,7 +245,9 @@ const WORDS_EN: Record<string, string> = {
   bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap',
   // kind: 'kind' above, for a room element and a machining step alike
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
-  startFrom: 'start measured from', fastenFrom: 'fasteners driven from'
+  startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
+  wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
+  heightMm: 'height above the bottom edge', note: 'note'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

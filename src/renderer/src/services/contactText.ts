@@ -57,7 +57,20 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
 
 /** The pull a board's joints carry (services/static-sim BoardStatic.pulls), in words: the window and the AI context. */
 export function pullText(p: NonNullable<BoardStatic['pulls']>[number], t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  if (p.wall) return t('sim.pullWall', { kg: kg(p.kg) })
   return p.to === null ? t('sim.pullFloor', { kg: kg(p.kg) }) : t('sim.pullNote', { part: titleOf(p.to), kg: kg(p.kg) })
+}
+
+/**
+ * What a part's wall fixings carry (services/static-sim BoardStatic.wallLoad, decision 0091), in words: the window and
+ * the AI context. Null for a part not held by a wall fixing.
+ */
+export function wallLoadText(r: Pick<BoardStatic, 'wallLoad'>, t: Translate, kg: (v: number) => string = String): string | null {
+  const w = r.wallLoad
+  if (!w) return null
+  return w.capacityKg === undefined
+    ? t('sim.wallLoadUnknown', { count: w.quantity, kg: kg(w.kg) })
+    : t('sim.wallLoadNote', { count: w.quantity, kg: kg(w.kg), cap: kg(w.capacityKg) })
 }
 
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */

@@ -4,7 +4,7 @@ import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, notCheckedText, pullText, translateFrom, unsureText, type Translate } from './contactText'
+import { contactCountList, contactText, notCheckedText, pullText, translateFrom, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -51,6 +51,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   const kg = (v: number): string => String(Math.round(v * 10) / 10)
   const unsure = [
     ...(r.pinLoad ? [t('sim.pinLoadNote', { kg: kg(r.pinLoad.kg), cap: kg(r.pinLoad.capacityKg) })] : []),
+    ...(r.wallLoad ? [wallLoadText(r, t, kg)!] : []),
     ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
     ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
   ]

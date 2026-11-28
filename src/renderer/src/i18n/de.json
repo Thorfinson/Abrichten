@@ -202,6 +202,41 @@
     "totalLoad": "Gesamtlast",
     "supportRequired": "Unterkonstruktion erforderlich!"
   },
+  "wallFixing": {
+    "partner": "— die Wand (Wandbefestigung) —",
+    "hint": "Wie „{{part}}“ an einer Wand befestigt ist. Nur eine Wandbefestigung lässt in der Statik eine Wand etwas tragen; der Raum selbst zählt nicht.",
+    "none": "Noch keine Wandbefestigung.",
+    "kind": "Befestigung",
+    "kinds": {
+      "hanger": "Schrankaufhänger (an Schiene oder Haken)",
+      "anchor": "Schrauben mit Dübeln",
+      "antiTip": "Kippsicherung (Winkel oder Band)"
+    },
+    "statics": {
+      "hanger": "Trägt das Gewicht des Teils und hält es an der Wand: die Statik hält das Teil an seiner Seite zur Wand (nicht auf dem Boden; ein Teil auf dem Boden steht auf dem Boden). Verglichen mit der Tragkraft, wenn sie eingetragen ist.",
+      "anchor": "Trägt und hält wie ein Aufhänger. Verglichen mit der Tragkraft, wenn sie eingetragen ist; die Wand selbst, Dübel und Mauerwerk, wird nicht geprüft.",
+      "antiTip": "Trägt kein Gewicht: hält das Möbel in der Standsicherheit gegen Kippen von der Wand weg, mit ihrer Tragkraft (dem Zug, den sie hält) und ihrer Höhe."
+    },
+    "wall": "Wand",
+    "wallBehind": "die Wand dahinter (nicht benannt)",
+    "side": "Seite zur Wand",
+    "sides": {
+      "back": "hinten",
+      "front": "vorn",
+      "left": "links",
+      "right": "rechts"
+    },
+    "quantity": "Stück",
+    "capacity": "Hält kg (je Stück)",
+    "notKnown": "nicht bekannt",
+    "height": "Höhe mm",
+    "atTop": "oben",
+    "note": "Notiz",
+    "notePlaceholder": "z. B. Dübel 8 × 50, Schraube 5 × 70",
+    "remove": "Wandbefestigung entfernen",
+    "add": "Wandbefestigung",
+    "save": "Wandbefestigungen speichern"
+  },
   "joints": {
     "title": "Verbindungsempfehlung",
     "type": "Verbindungsart",
@@ -978,6 +1013,10 @@
     "gapBed": "Spalt {{mm}} mm, elastisches Bett",
     "pullNote": "Zug in der Verbindung zu {{part}}: {{kg}} kg (die Verbindung selbst wird nicht geprüft)",
     "pullFloor": "Zug am Fuß: {{kg}} kg (die Verankerung wird nicht geprüft)",
+    "pullWall": "Zug in die Wandbefestigung: {{kg}} kg (die Wand selbst wird nicht geprüft)",
+    "wallLoadNote": "Wandbefestigung: {{count}} Stück tragen {{kg}} kg, zusammen halten sie {{cap}} kg (wie eingetragen; die Wand selbst, Dübel und Mauerwerk, wird nicht geprüft)",
+    "wallLoadUnknown": "Wandbefestigung: {{count}} Stück tragen {{kg}} kg; was sie halten, ist nicht eingetragen, also nicht geprüft",
+    "wallLoadShort": "Wandbefestigung überlastet · {{kg}} kg (max. {{cap}})",
     "airShort": "Luft {{mm}} mm",
     "airNote": "Luft {{mm}} mm zu {{parts}} – kein Auflager",
     "airPins": "Luft {{mm}} mm an der Stirnseite zu {{parts}}: die Bodenträger tragen erst, wenn ihr Spiel eingetragen ist (Beschläge-Katalog › Überbrückt Spalt)",
@@ -1010,7 +1049,9 @@
       "kippen": "unsicher: allein auf seinen Auflagern würde es kippen oder abheben; gerechnet, als hielte der Korpus es am Fuß fest. Kippen und Verankerung werden nicht geprüft",
       "eingespannt": "unsicher: hängt als Kragarm an seiner Verbindung zu {{part}}; das Moment in den Verbindungsmitteln und im tragenden Teil wird nicht geprüft",
       "einspannung": "unsicher: {{part}} hängt als Kragarm daran; dieses Moment ist in seiner Rechnung nicht enthalten, ob es kippt, wird nicht geprüft",
-      "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)"
+      "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)",
+      "wand": "unsicher: hängt an seiner Wandbefestigung ({{count}} Stück, {{kg}} kg), deren Tragkraft nicht eingetragen ist: Befestigung und Wand werden nicht geprüft"
+
     },
     "countNotChecked": "{{count}} nicht geprüft",
     "countUnsure": "{{count}} unsicher",
