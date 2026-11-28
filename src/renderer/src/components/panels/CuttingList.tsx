@@ -356,9 +356,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
     void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
 
+  // the DXF names edges in the room in the UI language ("E1 hinten")
+  const dxfWords = { edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}` }
   const handleExportDxf = () => {
     const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
-    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies))
+    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords)
     const filename = `${project.name}.dxf`
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })

@@ -259,7 +259,8 @@ export function ShopDrawingsPanel() {
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)
-    const content = exportDxf(boards, partLabels(project.assemblies))
+    // the DXF names edges in the room in the UI language ("E1 hinten")
+    const content = exportDxf(boards, partLabels(project.assemblies), { edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}` })
     const filename = `${project.name}_shop_drawings.dxf`
     void exportFile(content, filename, 'application/dxf')
   }
