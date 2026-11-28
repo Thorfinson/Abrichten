@@ -96,12 +96,18 @@ function toBoard(raw: unknown, path: string): Omit<Board, 'id'> {
   const materialId = findMaterialId(typeof sb.material === 'string' ? sb.material : 'spanplatte')
   const mat = getMaterialById(materialId) || materials[0]
 
+  // a size outside what the import takes is a reason to leave the board out, said in `skipped`; it is
+  // not cut to the nearest allowed size (a 12 m part became 10 m, a 2 mm part 3 mm, without a word)
+  for (const [field, [min, max]] of Object.entries(SIZE_RANGE) as [keyof typeof SIZE_RANGE, [number, number]][]) {
+    if (num[field] < min || num[field] > max) throw new Error(`${field} ${num[field]} mm is outside ${min}–${max} mm`)
+  }
+
   // validateBoard enforces the size limits and cleans the name; it adds an id we do not want here
   const { id: _id, ...board } = validateBoard({
     name: sb.name,
-    width: clamp(num.width, 10, 10000),
-    height: clamp(num.height, 10, 10000),
-    depth: clamp(num.depth, 3, 10000),
+    width: num.width,
+    height: num.height,
+    depth: num.depth,
     position: { x: num.positionX, y: num.positionY, z: num.positionZ },
     rotation: { x: num.rotationX, y: num.rotationY, z: num.rotationZ },
     materialId: mat.id,
@@ -110,35 +116,57 @@ function toBoard(raw: unknown, path: string): Omit<Board, 'id'> {
   return board
 }
 
+/** Sizes the import takes, in mm; a board outside is left out with a reason. */
+const SIZE_RANGE = { width: [10, 10000], height: [10, 10000], depth: [3, 10000] } as const
+
+/**
+ * The catalogue material a model's word names. The longest matching word wins, so "Multiplex Birke" and
+ * "birch plywood" are plywood, not solid birch, and "Eiche furniert" is the veneered panel (before, the
+ * first word in the list won). Words are the synonyms below and every catalogue material's id and names.
+ * Nothing matching: chipboard, as before.
+ */
 function findMaterialId(input: string): string {
   const lower = input.toLowerCase()
-  const mappings: Record<string, string> = {
-    spanplatte: 'spanplatte',
-    chipboard: 'spanplatte',
-    mdf: 'mdf',
-    buche: 'buche',
-    beech: 'buche',
-    eiche: 'eiche',
-    oak: 'eiche',
-    fichte: 'fichte',
-    spruce: 'fichte',
-    birke: 'birke',
-    birch: 'birke',
-    kiefer: 'kiefer',
-    pine: 'kiefer',
-    multiplex: 'multiplex-birke',
-    plywood: 'multiplex-birke',
-    schiefer: 'schiefer',
-    slate: 'schiefer',
-    granit: 'granit',
-    granite: 'granit'
+  const words = new Map<string, string>(Object.entries(MATERIAL_WORDS))
+  for (const m of materials) for (const w of [m.id, m.name, m.nameEn]) if (w) words.set(w.toLowerCase(), m.id)
+  let best = 'spanplatte', length = 0
+  for (const [word, id] of words) {
+    if (word.length > length && lower.includes(word)) { best = id; length = word.length }
   }
-  for (const [key, id] of Object.entries(mappings)) {
-    if (lower.includes(key)) return id
-  }
-  return 'spanplatte'
+  return best
 }
 
-function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v))
+const MATERIAL_WORDS: Record<string, string> = {
+  spanplatte: 'spanplatte',
+  chipboard: 'spanplatte',
+  mdf: 'mdf',
+  buche: 'buche',
+  beech: 'buche',
+  eiche: 'eiche',
+  oak: 'eiche',
+  fichte: 'fichte',
+  spruce: 'fichte',
+  birke: 'birke',
+  birch: 'birke',
+  kiefer: 'kiefer',
+  pine: 'kiefer',
+  multiplex: 'multiplex-birke',
+  plywood: 'multiplex-birke',
+  schiefer: 'schiefer',
+  slate: 'schiefer',
+  granit: 'granit',
+  granite: 'granit',
+  osb: 'osb',
+  hdf: 'hdf',
+  hpl: 'hpl-kompakt',
+  glas: 'floatglas',
+  glass: 'floatglas',
+  stahl: 'stahl',
+  steel: 'stahl',
+  aluminium: 'aluminium',
+  aluminum: 'aluminium',
+  marmor: 'marmor',
+  marble: 'marmor',
+  keramik: 'keramik',
+  ceramic: 'keramik'
 }
