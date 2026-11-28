@@ -23,4 +23,4 @@ The cut list printed "along" or "across" for every part with a grain direction, 
 - Every plywood, OSB and solid-wood part with a direction is "required" in the cut list; a cabinet in birch plywood reads "längs – Pflicht (Statik)" on most rows.
 - A required part that fits on the sheet only turned is not placed, and is named as not placed, rather than turned.
 - The cut list does not say "required" for a part without a direction whose rating needs one: the statics reports it as not checked ([decision 0061](0061-no-direction-is-computed-both-ways.md)).
-- `exportDxf` takes the project's materials as a fourth argument, to know the direction of parts of project materials; without them, only built-in materials are recognised.
+- `exportDxf` takes the project's materials in its options (`customMaterials`, beside the workshop's drillings and machining), to know the direction of parts of project materials; without them, only built-in materials are recognised.
