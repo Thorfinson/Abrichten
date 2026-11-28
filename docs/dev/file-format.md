@@ -341,7 +341,6 @@ The report is shown in a window that stays until it is closed (`components/onboa
 
 Known wrong reports, reproduced with the script below (for other defects see [known-defects.md](../known-defects.md)):
 
-- A reversed range such as `bridgesMm: [13, 12.5]` is sorted to `[12.5, 13]`. The report says `bridgesMm 1 removed (13)`.
 - A board with `"id": ""` keeps its place and gets a new id. The report says the part was removed.
 - The same board id in two different assemblies is not reported; only duplicates within one list are.
 

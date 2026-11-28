@@ -78,3 +78,14 @@ test('ein gespeichertes Kurzwort mit 17 Buchstaben lädt ohne Meldung (früher �
   raw.assemblies[0].shortName = 'Regalkonstruktion'
   assert.deepEqual(changes(raw), [])
 })
+
+test('a range given in reverse is reported as put in order, not as a removed entry (E18)', () => {
+  const raw = { ...project([board('b1', 'Seite', { hardware: [{ hardwareId: 'schiene', quantity: 2 }] })]),
+    customHardware: [{ id: 'schiene', name: 'Schiene', category: 'slides', unitPrice: 5, bridgesMm: [13, 12.5] }] }
+  const ch = changes(raw)
+  assert.deepEqual(ch.map((c) => c.kind), ['changed'])
+  assert.equal(formatLoadChange(ch[0], 'de'), 'Schiene: überbrückter Spalt [13,12.5] → [12.5,13]')
+  assert.equal(formatLoadChange(ch[0], 'en'), 'Schiene: bridged gap [13,12.5] → [12.5,13]')
+  const map = changes({ ...project([board('b1', 'Seite')]), hardwareBridges: { 'catalogue-runner': [13, 12.5] } })
+  assert.deepEqual(map.map((c) => [c.kind, c.field]), [['changed', 'hardwareBridges.catalogue-runner']])
+})

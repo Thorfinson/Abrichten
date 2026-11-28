@@ -24,12 +24,18 @@ const RETIRED = new Set(['highlight'])
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' ? v.id : null)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const isPlain = (v: unknown): boolean => v === null || typeof v !== 'object'
+/** Two lists of plain values that hold the same values in another order (a range [13, 12.5] put as [12.5, 13]). */
+const reordered = (r: unknown[], c: unknown[]): boolean =>
+  r.length === c.length && r.every(isPlain) && c.every(isPlain) && !same(r, c) && same([...r].sort(), [...c].sort())
 
 export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[] {
   const out: LoadChange[] = []
   const walk = (r: unknown, c: unknown, where: string, path: string): void => {
     if (Array.isArray(r)) {
       if (!Array.isArray(c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
+      // only put in order: one changed value, not a removed entry and a changed one
+      if (reordered(r, c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
       const at = (i: number) => `${path}[${i}]`
       const inner = (x: unknown, i: number): [string, string] => (named(x) ? [label(x, where), ''] : [where, at(i)])
       // two entries with the same id: said, and then compared in order (an id lookup would mix them up)
@@ -115,14 +121,16 @@ const WORDS_DE: Record<string, string> = {
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
-  materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag'
+  materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
+  bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
-  customMaterials: 'custom material', customHardware: 'custom hardware'
+  customMaterials: 'custom material', customHardware: 'custom hardware',
+  bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
