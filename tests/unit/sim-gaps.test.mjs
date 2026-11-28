@@ -26,7 +26,9 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
   materialId: 'multiplex-birke', color: '#fff', ...extra
 })
-const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: type === 'screw' ? SCREWS : [] })
 /** A beam on two posts; the posts end `gap` mm below it. */
 const frame = (gap) => [
   board('postL', 56, 700 - gap, 36, [0, 0, 0], { materialId: 'fichte' }),
@@ -286,7 +288,7 @@ test('an appliance above everything has no support, with the air below it when i
   const sides = [board('l', 18, 900, 560, [-18, 0, 0]), board('r', 18, 900, 560, [600, 0, 0])]
   const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', weightKg: 35 })
   // the shelf is screwed to the sides (an end face that only touches holds nothing)
-  const joints = ['l', 'r'].map((id) => ({ id: `shelf-${id}`, type: 'screw', boardA: 'shelf', boardB: id, position: { x: 0, y: 0, z: 0 }, fasteners: [] }))
+  const joints = ['l', 'r'].map((id) => ({ id: `shelf-${id}`, type: 'screw', boardA: 'shelf', boardB: id, position: { x: 0, y: 0, z: 0 }, fasteners: SCREWS }))
   clearStaticCache()
   const far = simulateStatics([...sides, board('shelf', 600, 18, 560, [0, 390, 0]), oven], { payloadKg: 0, joints })   // 12 mm below
   // floating far above everything it is no silent weight in the balance: it has no support

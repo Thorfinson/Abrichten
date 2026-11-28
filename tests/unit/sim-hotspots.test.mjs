@@ -29,7 +29,8 @@ const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.
  * carcass; a shelf on shelf pins is not (the pins hold it). Without either, an end face that only touches holds
  * nothing (tests/unit/sim-supports).
  */
-const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }] })
 const HELD_BY = { shelf: ['left', 'right'], carrier: ['left', 'right'], rail: ['p1', 'p2'] }
 const carcassJoints = (boards) => boards.flatMap((b) => (b.hardware?.length ? [] : (HELD_BY[b.id] ?? [])
   .filter((id) => boards.some((o) => o.id === id)).map((id) => joint(b.id, id))))

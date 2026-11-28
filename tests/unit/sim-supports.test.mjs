@@ -23,7 +23,9 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const fastener = (type) => ({ id: type, type, diameter: 4, length: 40, quantity: 2, headType: 'countersunk' })
-const joint = (a, b, type = 'screw', fasteners = []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const joint = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREWS : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 const run = (boards, joints = []) => simulateStatics(boards, { payloadKg: 20, joints })
 const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
 const MX = { materialId: 'multiplex-birke' }
@@ -68,7 +70,39 @@ test('a butt joint without fasteners is no connection: it is reported as such', 
   assert.deepEqual(kinds(r), [['left', 'butt'], ['right', 'butt']])
   assert.equal(fastenedJoint({ type: 'butt', fasteners: [] }), false)
   assert.equal(fastenedJoint({ type: 'butt', fasteners: [fastener('nail')] }), true)
-  for (const type of ['screw', 'dado', 'dowel', 'glued', 'rabbet', 'dovetail']) assert.equal(fastenedJoint({ type, fasteners: [] }), true, type)
+  for (const type of ['dado', 'dowel', 'glued', 'rabbet', 'dovetail', 'biscuit', 'lap']) assert.equal(fastenedJoint({ type, fasteners: [] }), true, type)
+  // a screw joint holds only with its screw entered; a joint without a type counts as a butt joint
+  for (const type of ['screw', 'pocket_screw', undefined]) {
+    assert.equal(fastenedJoint({ type, fasteners: [] }), false, String(type))
+    assert.equal(fastenedJoint({ type, fasteners: [fastener('wood_screw')] }), true, String(type))
+  }
+})
+
+test('all joints of a pair count together, whatever their order in the file', () => {
+  // a butt joint without fasteners and a screwed one between the same boards: the screwed one holds, in either order
+  const loose = joint('shelf', 'left', 'butt'), held = joint('left', 'shelf', 'screw')
+  for (const order of [[loose, held], [held, loose]]) {
+    const sim = run([...sides, shelf()], [...order, joint('shelf', 'right')])
+    assert.equal(sim.results.get('shelf').status, 'ok')
+    assert.equal(sim.results.get('shelf').unproven, undefined)
+    assert.equal(sim.contacts.length, 0, 'nothing to report: the pair is held')
+  }
+  // two joints of a pair that hold neither: one report, named the same in either order
+  const a = run([...sides, shelf()], [joint('shelf', 'left', 'butt'), joint('shelf', 'left', 'screw', []), joint('shelf', 'right')])
+  const b = run([...sides, shelf()], [joint('shelf', 'left', 'screw', []), joint('shelf', 'left', 'butt'), joint('shelf', 'right')])
+  assert.deepEqual(a.contacts.map((c) => [c.a, c.b, c.kind]), [['shelf', 'left', 'screwless']])
+  assert.deepEqual(b.contacts, a.contacts)
+})
+
+test('a dado or rabbet joint holds only where the board reaches into the other', () => {
+  // drawn as a dado but the shelf only touches the side panels: no groove holds it
+  const touching = run([...sides, shelf()], [joint('shelf', 'left', 'dado'), joint('shelf', 'right', 'dado')])
+  assert.equal(touching.results.get('shelf').status, 'unsupported')
+  assert.deepEqual(kinds(touching.results.get('shelf')), [['left', 'dado'], ['right', 'dado']])
+  // 6 mm into each side it holds, with or without the joint drawn; with a screw it holds also when it only touches
+  assert.equal(run([...sides, shelf({}, 12, 576)], [joint('shelf', 'left', 'dado'), joint('shelf', 'right', 'dado')]).results.get('shelf').status, 'ok')
+  const screwed = [joint('shelf', 'left', 'dado', [fastener('wood_screw')]), joint('shelf', 'right', 'dado', [fastener('wood_screw')])]
+  assert.equal(run([...sides, shelf()], screwed).results.get('shelf').status, 'ok')
 })
 
 test('a board lying on something rests on it, joint or not: a shelf on two cleats', () => {
@@ -208,10 +242,17 @@ test('a drawer box and its own front are one part: their joint is judged like a 
   assert.deepEqual(run([side, dfront]).contacts.map((c) => [c.class, c.why.code]), [['unknown', 'unitUnknown']])
 })
 
-test('a joint of type screw with no screw entered holds, but is reported: which screw is not known', () => {
-  const sim = run([...sides, shelf()], [joint('shelf', 'left'), joint('shelf', 'right', 'screw', [fastener('wood_screw')])])
-  assert.equal(sim.results.get('shelf').status, 'ok')
+test('a joint of type screw with no screw entered holds nothing, and is reported: which screw is not known', () => {
+  const sim = run([...sides, shelf()], [joint('shelf', 'left', 'screw', []), joint('shelf', 'right', 'screw', [fastener('wood_screw')])])
+  // not held at the left end it would swing about the right one: it is not carried as if the screw were there
+  assert.notEqual(sim.results.get('shelf').status, 'ok')
+  assert.deepEqual(kinds(sim.results.get('shelf')), [['left', 'screwless']])
   assert.deepEqual(sim.contacts.map((c) => [c.a, c.b, c.kind, c.class, c.why.code, c.remedies.map((x) => x.remedy)]), [['shelf', 'left', 'screwless', 'unproven', 'noScrew', ['screw']]])
+  assert.deepEqual([sim.contacts[0].why.with], ['ok'], 'with its screw it would be carried')
+  // a screw joint without its screw between boards that do not need it is still named, as harmless
+  const cleat = board('cleat', 564, 20, 20, [18, 380, 0], MX)
+  const resting = run([...sides, cleat, shelf()], [joint('cleat', 'left'), joint('cleat', 'right'), joint('shelf', 'left'), joint('shelf', 'right'), joint('shelf', 'cleat', 'screw', [])])
+  assert.deepEqual(resting.contacts.map((c) => [c.kind, c.class]), [['screwless', 'harmless']])
 })
 
 test('window, AI context and outside scripts read the same boards and joints (utils/activeParts staticInputs)', async () => {
