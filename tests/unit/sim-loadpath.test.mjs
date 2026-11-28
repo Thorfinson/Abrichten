@@ -28,7 +28,18 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   materialId: 'spanplatte', color: '#fff', ...extra
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
-const run = (boards, payloadKg = 20) => simulateStatics(boards, { payloadKg })
+/**
+ * The cabinets here are screwed together, as a real carcass is (Konfirmat): every shelf, top or carrier between
+ * `left<x>` and `right<x>` is joined to both. Without, its end faces only touch the sides and hold nothing
+ * (tests/unit/sim-supports).
+ */
+const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+const carcassJoints = (boards) => boards.flatMap((b) => {
+  const x = /^(?:shelf|top)(\d+)$/.exec(b.id)?.[1] ?? (b.id === 'carrier' ? '0' : null)
+  const sides = x === null ? [] : [`left${x}`, `right${x}`].filter((id) => boards.some((o) => o.id === id))
+  return sides.map((id) => joint(b.id, id))
+})
+const run = (boards, payloadKg = 20) => simulateStatics(boards, { payloadKg, joints: carcassJoints(boards) })
 const near = (a, b, rel = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-9), `${msg} ${a} ≠ ${b}`)
 /** Field value nearest to (a, b) mm from the board's min corner along field.axes. */
 const at = (r, key, a, b) => {
@@ -38,7 +49,7 @@ const at = (r, key, a, b) => {
   return f[key][j * f.a.length + i]
 }
 
-/** Two side panels on the floor, 564 mm apart, and a 19 mm shelf between them at 400. */
+/** Two side panels on the floor, 564 mm apart, and a 19 mm shelf screwed between them at 400 (carcassJoints). */
 const cabinet = (x = 0, shelfExtra = {}) => [
   board(`left${x}`, 18, 720, 300, [x, 0, 0], { materialId: 'multiplex-birke' }),
   board(`right${x}`, 18, 720, 300, [x + 582, 0, 0], { materialId: 'multiplex-birke' }),
@@ -215,7 +226,7 @@ test('a stiff layer on a thin carrier board bends with it: the carrier is not ra
 test('the AI context describes critical and unsupported boards with utilisation and location', () => {
   const project = (boards) => ({
     id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
-    assemblies: [{ id: 'a', name: 'a', visible: true, joints: [], boards }]
+    assemblies: [{ id: 'a', name: 'a', visible: true, joints: carcassJoints(boards), boards }]
   })
   const weak = cabinet(0, { width: 564, height: 8, materialId: 'mdf' })
   const ctx = serializeProjectContext(project([...weak, board('floating', 400, 19, 300, [1000, 900, 0])]), 'de')

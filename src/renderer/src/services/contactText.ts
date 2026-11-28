@@ -1,0 +1,59 @@
+import type { ContactClass, StaticContact, StaticSimulation } from './static-sim'
+
+/** A translation: the app's i18n t, or one over the same files (translateFrom) */
+export type Translate = (key: string, params?: Record<string, string | number>) => string
+
+/**
+ * A translation over the app's words (i18n/de.json or en.json) without the i18n runtime: for the AI context in
+ * tests and for an outside script, so the sentences stay in the i18n files only.
+ */
+export function translateFrom(words: unknown): Translate {
+  return (key, params = {}) => {
+    const v = key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), words)
+    return String(v ?? key).replace(/\{\{(\w+)\}\}/g, (_, n: string) => String(params[n] ?? ''))
+  }
+}
+
+/**
+ * One report per contact (services/static-sim StaticContact) in words: what it means, why, and what to do.
+ * The same sentences for the statics window and the AI context; the words stay in the i18n files only.
+ */
+export function contactText(c: StaticContact, t: Translate, titleOf: (id: string) => string): { line: string; advice: string | null } {
+  const w = c.why
+  const params: Record<string, string> = { part: 'board' in w ? titleOf(w.board) : '' }
+  if (w.code === 'joinHelps' || w.code === 'stillFails') {
+    params.without = t(`sim.contact.status.${w.without}`)
+    params.with = t(`sim.contact.status.${w.with}`)
+  }
+  if (w.code === 'moves' || w.code === 'onFitting') params.by = t(`sim.contact.by.${w.by}`)
+  const line = t('sim.contact.line', {
+    a: titleOf(c.a), b: titleOf(c.b), class: t(`sim.contact.class.${c.class}`), kind: t(`sim.contact.kind.${c.kind}`), why: t(`sim.contact.why.${w.code}`, params)
+  })
+  const name = (x: StaticContact['remedies'][number], used: boolean): string =>
+    used && x.inUse ? t('sim.remedyInUse', { name: t(`sim.remedy.${x.remedy}`) }) : t(`sim.remedy.${x.remedy}`)
+  let advice: string | null = null
+  if (w.code === 'joinHelps' || w.code === 'onFitting') {
+    // connections: only what the dimensions allow, among them first what the boards already use; the others only when none fits
+    const fits = c.remedies.filter((x) => x.fits)
+    advice = fits.length ? t('sim.unprovenFits', { list: fits.map((x) => name(x, true)).join(', ') })
+      : c.remedies.length ? t('sim.unprovenCheck', { list: c.remedies.map((x) => name(x, true)).join(', ') }) : ''
+  } else if (c.remedies.length) {
+    advice = t('sim.contact.recommend', { list: c.remedies.map((x) => name(x, false)).join(', ') })
+    if (c.class === 'movable') advice += ` ${t('sim.contact.noFastener')}`
+  }
+  return { line, advice: advice || null }
+}
+
+/** The counts by class, worst first, the classes with none left out: "1 statisches Problem, 4 unkritischer Kontakt" */
+export function contactCountList(sim: Pick<StaticSimulation, 'contactCounts'>, t: Translate): string {
+  return (Object.entries(sim.contactCounts) as [ContactClass, number][]).filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${t(`sim.contact.class.${k}`)}`).join(', ')
+}
+
+/**
+ * Whether a contact is shown under "Nur Probleme" (statics window, an outside script): all but a harmless one.
+ * The harmless ones stay in the full list and in the counts.
+ */
+export function needsLook(c: Pick<StaticContact, 'class'>): boolean {
+  return c.class !== 'harmless'
+}

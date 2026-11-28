@@ -3,11 +3,12 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button } from '../ui/Dialog'
 import { formatValue } from '../../utils/units'
+import { exportFile } from '../../services/exportFile'
 import type { Measurement } from '../../types/measurement'
 
 function measurementLabel(m: Measurement, displayUnit: string, lang: 'de' | 'en'): string {
   if (m.type === 'distance') {
-    return `${lang === 'de' ? 'Abstand' : 'Distance'}: ${formatValue(m.distance, displayUnit as any)}`
+    return `${lang === 'de' ? 'Abstand' : 'Distance'}: ${formatValue(m.distance, displayUnit as any, lang)}`
   }
   if (m.type === 'angle') {
     return `${lang === 'de' ? 'Winkel' : 'Angle'}: ${m.angle.toFixed(1)}°`
@@ -42,12 +43,7 @@ export function MeasurementPanel() {
   const handleExportCsv = () => {
     const rows = measurements.map((m, i) => `${i + 1};${m.type};${measurementLabel(m, displayUnit, lang)}`)
     const csv = ['#;Type;Value', ...rows].join('\n')
-    const filename = 'measurements.csv'
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = filename; a.click()
-    URL.revokeObjectURL(url)
+    void exportFile(csv, 'measurements.csv', 'text/csv')
   }
 
   return (
