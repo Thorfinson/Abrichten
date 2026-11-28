@@ -103,8 +103,11 @@ function SummaryDialog() {
   const airNotes = (r: BoardStatic) => {
     const joints = (r.air ?? []).filter((a) => a.kind === 'joint')
     const contacts = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.kind !== 'joint') contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
-    if (!joints.length && !contacts.size) return null
+    for (const a of r.air ?? []) if (a.kind !== 'joint' && !a.pins) contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    // a shelf on pins whose end play no range explains: say what to enter
+    const pins = new Map<number, string[]>()
+    for (const a of r.air ?? []) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    if (!joints.length && !contacts.size && !pins.size && !r.pinLoad) return null
     return (
       <>
         {joints.map((a, i) => (
@@ -117,6 +120,16 @@ function SummaryDialog() {
             {t('sim.airNote', { mm: mmText(mm), parts: parts.join(', ') })}
           </div>
         ))}
+        {[...pins].map(([mm, parts]) => (
+          <div key={`p${mm}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-air">
+            {t('sim.airPins', { mm: mmText(mm), parts: parts.join(', ') })}
+          </div>
+        ))}
+        {r.pinLoad && (
+          <div className={`text-[10px] font-normal whitespace-normal ${r.pinLoad.kg > r.pinLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-pin-load">
+            {t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) })}
+          </div>
+        )}
       </>
     )
   }

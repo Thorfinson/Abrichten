@@ -50,6 +50,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
   const kg = (v: number): string => String(Math.round(v * 10) / 10)
   const unsure = [
+    ...(r.pinLoad ? [t('sim.pinLoadNote', { kg: kg(r.pinLoad.kg), cap: kg(r.pinLoad.capacityKg) })] : []),
     ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
     ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
   ]

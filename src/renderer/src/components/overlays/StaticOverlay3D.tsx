@@ -104,6 +104,8 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, 
   if (r.status === 'unsupported') return selected ? t('sim.unsupported') : null   // purple + legend say it; labels would pile up
   if (r.status === 'notChecked') return selected ? notCheckedText(r, t) : null
   if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
+  // a shelf pin over what it carries: the shelf comes down, whatever the plate says
+  if (r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
   const u = Math.round(r.uMax * 100)
   const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
   if (mode === 'deflection') return r.allowableDeflectionMm > 0 ? t('sim.labelSag', sag) : t('sim.labelMax', { u: Math.round(r.sagMax * 100) })

@@ -183,6 +183,8 @@ interface Air {
   kind: 'below' | 'end' | 'joint'
   mm: number
   jointType?: JointType
+  /** End play of a shelf on pins that no range explains: the pins carry it once their play is entered */
+  pins?: true
   at: { x: number; y: number; z: number }
 }
 
@@ -205,6 +207,9 @@ interface Member {
   body: boolean
   /** Shelf pins attached: rests on pins at its end contacts */
   pins: boolean
+  /** How many shelf pins it has in all, and what one carries (kg, the catalogue's; missing: not known) */
+  pinCount: number
+  pinCapacityKg?: number
   grain: WorldAxis | undefined
   supports: Support[]
   received: EnteringLoad[]
@@ -260,6 +265,8 @@ export interface SupportAir {
   mm: number
   /** The joint that claims to connect across it (kind 'joint') */
   jointType?: JointType
+  /** A shelf on pins whose end play no range explains: the pins carry it once their play is entered (Bridges gap) */
+  pins?: true
   /** Where (world mm), for the 3D label */
   at: { x: number; y: number; z: number }
 }
@@ -409,6 +416,8 @@ export interface BoardStatic {
    * the floor). Its strength is not checked; missing when none.
    */
   pulls?: { to: string | null; kg: number }[]
+  /** A shelf on catalogue pins: the most loaded pin and what one carries (kg); over it the board is critical */
+  pinLoad?: { kg: number; capacityKg: number }
   /**
    * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
    * which have no support or no way on down. Missing when the load path reaches the floor.
@@ -569,6 +578,7 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     lying: face.thicknessAxis === 'height' && board.height < Math.max(board.width, board.depth),
     body: isBody(raw, material),
     pins: hasShelfPins(raw, options.customHardware),
+    ...shelfPinData(raw, options.customHardware),
     grain: board.grainDirection ? WORLD_AXIS[board.grainDirection] : undefined,
     supports: [],
     received: [],
@@ -618,9 +628,30 @@ function pinPositions(m: Member, rect: Rect, axis: HAxis): { x: number; z: numbe
   const inset = e1 - e0 >= 2 * SHELF_PIN_INSET_MM + 20 ? SHELF_PIN_INSET_MM : 0.25 * (e1 - e0)
   const clampTo = (p: number): number => Math.min(hi(rect, o), Math.max(lo(rect, o), p))
   const at = lo(rect, axis)
-  const ps = [clampTo(e0 + inset), clampTo(e1 - inset)]
-  const unique = ps[1] - ps[0] < 1 ? [(ps[0] + ps[1]) / 2] : ps
+  // the pins entered, half at each end (two per end with four; one with two, so it tips; up to four), spread
+  // evenly between the front and back pin
+  const perEnd = Math.min(MAX_PINS_PER_END, Math.max(1, Math.floor(m.pinCount / 2)))
+  const ps = perEnd === 1 ? [clampTo((e0 + e1) / 2)]
+    : Array.from({ length: perEnd }, (_, k) => clampTo(e0 + inset + (k * (e1 - e0 - 2 * inset)) / (perEnd - 1)))
+  const unique = ps.filter((p, k) => k === 0 || p - ps[k - 1] >= 1)
   return unique.map((p) => (axis === 'x' ? { x: at, z: p } : { x: p, z: at }))
+}
+
+/** More shelf pins than this at one end are spread as this many (no shelf rests on more) */
+const MAX_PINS_PER_END = 4
+
+/** The shelf pins on a board: how many in all, and the smallest load one carries (catalogue pins; the project's own have none) */
+function shelfPinData(b: Board, customHardware?: CustomHardwareItem[]): { pinCount: number; pinCapacityKg?: number } {
+  let pinCount = 0, capacity: number | undefined
+  for (const h of b.hardware ?? []) {
+    if (!(h.quantity > 0)) continue
+    const own = customHardware?.find((i) => i.id === h.hardwareId)
+    const item = own ? undefined : hardwareItems.find((i) => i.id === h.hardwareId)
+    if ((own?.category ?? item?.category) !== 'shelfPins') continue
+    pinCount += h.quantity
+    if (item?.loadCapacityKg !== undefined) capacity = Math.min(capacity ?? Infinity, item.loadCapacityKg)
+  }
+  return { pinCount, ...(capacity !== undefined ? { pinCapacityKg: capacity } : {}) }
 }
 
 /**
@@ -677,7 +708,7 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       const y0 = Math.max(b.y0, sb.y0), y1 = Math.min(b.y1, sb.y1)
       const why = isAir(end.gap) ? explain(m, s, end.gap, 'end', end.axis) : null
       if (isAir(end.gap) && !why) {
-        if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
+        if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, ...(m.lying && m.pins && s.vertical ? { pins: true as const } : {}), at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
       const key = idPair(m.raw.id, s.raw.id)
@@ -1121,6 +1152,9 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     pull.set(to, (pull.get(to) ?? 0) - r.F)
   }
   // net per board: where the joint pulls more than it pushes (a row of screws also twists a little along itself)
+  // shelf pins: the most loaded one against what one carries (the catalogue's capacity); over it the shelf falls
+  const pinKg = Math.max(0, ...fe.reactions.filter((r) => m.supports[r.support].pins && r.rect.x0 === r.rect.x1 && r.rect.z0 === r.rect.z1).map((r) => r.F / GRAVITY))
+  const pinLoad = m.pins && pinKg > 0 && m.pinCapacityKg !== undefined ? { kg: Math.round(pinKg * 10) / 10, capacityKg: m.pinCapacityKg } : undefined
   const pulls = [...pull].filter(([, N]) => N >= PULL_SHOWN_KG * GRAVITY)
     .sort((p, q) => byKey(p, q, (x) => x[0] ?? ''))
     .map(([to, N]) => ({ to, kg: Math.round((N / GRAVITY) * 10) / 10 }))
@@ -1133,7 +1167,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     result: {
       ...base,
       model: m.lying ? 'plate' : 'plane',
-      status: rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base.deflectionLimit)),
+      status: pinLoad && pinLoad.kg > pinLoad.capacityKg ? 'critical' : rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base.deflectionLimit)),
       field: f,
       uMax: fe.uMax,
       governing: fe.uBuckling > fe.uStress ? 'buckling' : 'stress',
@@ -1147,7 +1181,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
       allowableDeflectionMm: fe.allowableMm,
       minThicknessMm,
       reactions,
-      ...(pulls.length ? { pulls } : {})
+      ...(pulls.length ? { pulls } : {}),
+      ...(pinLoad ? { pinLoad } : {})
     },
     transfers,
     fe
@@ -1172,7 +1207,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
 /** Everything a member's solution depends on, as a cache key. */
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.grain, m.face.thicknessAxis,
+    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : '', s.rect, s.y0, s.y1, s.pins ?? null]),
     m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
@@ -1842,7 +1877,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     const r = results.get(m.raw.id)
     if (!r) continue
     const gaps = supportGaps(m, members)
-    const air = m.air.map((x): SupportAir => ({ by: members[x.by].raw.id, kind: x.kind, mm: Math.round(x.mm * 10) / 10, ...(x.jointType ? { jointType: x.jointType } : {}), at: x.at }))
+    const air = m.air.map((x): SupportAir => ({ by: members[x.by].raw.id, kind: x.kind, mm: Math.round(x.mm * 10) / 10, ...(x.jointType ? { jointType: x.jointType } : {}), ...(x.pins ? { pins: true as const } : {}), at: x.at }))
     const unproven = m.unproven.map((x): UnprovenSupport => ({
       by: members[x.by].raw.id, kind: x.kind, remedies: remedies(m, members[x.by], x.axis, all, pinsInModel), at: x.at
     }))
