@@ -1,0 +1,52 @@
+# Specs
+
+What the app should learn next, written so that one spec can be picked up and built on its own.
+
+Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md). Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story.
+- **"Today" sections** were checked against the code in this repository. File and line references are for that code.
+- **Where the check contradicted the original story,** the spec says so.
+- **Extra requirement points.** Each spec ends with a section of requirement points that the fork's reviews add. They are not acceptance criteria yet.
+
+| Spec | What it adds | Depends on | Unblocks |
+|---|---|---|---|
+| [Ready for use](ready-for-use.md) | The fork's 13 criteria for "ready for use" (A01–A13), each with its state in the code | – | a shared yardstick for what the specs are for |
+| [01 Headless editing](01-headless-editing.md) | Run the app's own edit commands from a script and save through the app's write path. An implementation candidate exists in the fork but is not published. | – | 06, 07, 09; every script that writes project files |
+| [02 Outside changes](02-outside-changes.md) | Notice a change to the open file while the app runs (same candidate) | – | safe use of 01 next to a running app |
+| [03 Grain in the structural check](03-grain-in-statics.md) | Stiffness along and across per material; grain requirement in cut list and DXF | – | trustworthy results for plywood and other layered panels |
+| [04 Drawer runners](04-drawer-runners.md) | Runners as hardware with real data, box rules, pulled-out collision, order list | – | drawer sizes that match what is bought |
+| [05 Drillings from joints](05-drillings-from-joints.md) | Every drilling the plan needs, per part, in list and DXF | – | drilling from the app's output |
+| [06 Design decisions](06-design-decisions.md) | Decisions as optional entries linked to parts by ID; where they live is open | 01 | reasons that stay attached to parts |
+| [07 Room as reference](07-room-reference.md) | Walls, sockets, pipes and keep-free zones that are shown and checked but never counted | 01 | fitted furniture checked against the real room |
+| [08 Machining on parts](08-machining.md) | Grooves, chamfers, rebates and miters in model, cut list and DXF | – | workshop output without side notes |
+| [09 Design module](09-design-module.md) | Overview of the optional design module: entries with provenance, typed relations, checks per relation and build state, "not OK yet" in every output, views for people and AI | 01, 06, 07 | A02, A04, A06 of "ready for use" |
+
+## Suggested order
+
+1. **Read [ready for use](ready-for-use.md) first.** It says which of the fork's criteria each spec serves, and what is missing in the code today.
+2. **01, then 02.**
+   - **Why.** Today scripts write the JSON directly and skip the store's rules, so a script-written file and the app's own save differ. For example, part numbers appear only once the app has opened the file. 01 closes that gap; 02 keeps a running app from overwriting what a script just wrote.
+   - **The fork's candidate.** An implementation candidate exists in the fork but is not published. It covers parts of both, and its open failure case in the window's file switch must be closed first.
+   - **Fix the ids alongside.** Duplicate and empty part ids ([E16, E17](../known-defects.md)) undermine everything that points at parts by id.
+3. **05 and 08.** They decide whether someone can build from the output alone. Both extend the same outputs (cut list, drilling list, DXF, shop drawings). Fix or mark the workshop-output defects W1–W28 on the way.
+4. **07, then 06.** Both add an optional kind of data and need the write path from 01. 06 has an open decision: entries in the project file, or beside it.
+5. **09.** Mostly drafts. It needs 06 and 07 as its first parts, and several open decisions to be taken before it can be split into buildable specs.
+6. **03 and 04.** Self-contained; pick by need. The load-simulation defects (S1–S33) and the open review points on the contact reports (R01–R08 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)) matter more for trust than either.
+
+## Rules that apply to every spec
+
+- **Old files stay valid.** A project without the new data loads, saves and behaves exactly as today.
+- **Nothing is dropped silently.**
+  - Invalid data is reported on load (`utils/loadChanges.ts`, [decision 0008](../decisions/0008-loading-reports-every-change.md)).
+  - Unknown fields are a special case today. On most objects they are kept and written back but not reported. On fasteners, cutouts and placed loads they are dropped, and reported as removed ([E15](../known-defects.md), [file format](../dev/file-format.md)).
+  - New data must be typed and validated, and must say what an older build does with it.
+- **One rule, one place.** The code keeps each rule in a single function and guards it with a test that scans the sources (see the "guard" tests in `tests/unit/`). New rules follow that pattern.
+- **Counting versus showing.** An unticked assembly is out of every list and total (`utils/activeParts.ts`, [decision 0004](../decisions/0004-tick-counts-eye-hides.md)); the eye only hides from view. New kinds of data must say which of the two they follow.
+- **Unknown is not OK.** A check whose input is missing or open says "unknown", never "ok". A result that is not checked is shown as such, not as a clean result.
+- **Design is locked in assembly mode.** Anything that changes the design reads the lock (`store/designLock.ts`).
+- **Tests.** Unit tests run with `npm run test:unit`, end-to-end tests with `npm test` after `npm run build`. A spec is done when its acceptance tests exist and both suites pass on macOS and Windows.
+
+## Related
+
+- [`backlog.md`](backlog.md): further ideas from the fork that no spec covers, and a table of the fork's check scripts mapped to specs and backlog items.
+- [`known-defects.md`](../known-defects.md), one folder up because it describes the app as it is rather than plans: reported defects and the limits of what the app's results can be trusted for, each checked against the code. It also has a section on what the one-report-per-contact change built and which of its review points are still open.
+- [`../decisions/`](../decisions/README.md): why the app's rules are as they are.

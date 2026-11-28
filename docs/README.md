@@ -1,0 +1,42 @@
+# Documentation
+
+Start with the part for what you want to do.
+
+## Using the app
+
+- [Features](user/features.md): what the app does, area by area.
+- [Structural check](user/statics.md): what the colours, ratings and contact reports mean, and what to do about them.
+- [Keyboard shortcuts](user/shortcuts.md)
+- [Settings](user/settings.md): language, input device, AI assistant, `.env` for development.
+
+## Changing the code
+
+- [Architecture](dev/architecture.md): how the code is laid out, and the one place where each rule is kept.
+- [File format](dev/file-format.md): the `*.abrichten.json` project file, its fields and IDs, and what loading checks.
+- [Testing](dev/testing.md): how to run the tests, what they cover, guard tests, Windows paths.
+- [Model sheets](dev/model/README.md): one sheet per rule whose correctness is not obvious from the code.
+- [Decisions](decisions/README.md): why the app behaves as it does, one record per decision.
+
+## Planning work
+
+- [Specs](specs/README.md): what the app should learn next, one spec per feature, with a suggested order.
+- [Backlog](specs/backlog.md): ideas that are not specs yet.
+- [Known defects](known-defects.md): what is wrong or not to be trusted in the app's output today.
+
+## Elsewhere in the repo
+
+- [CHANGELOG.md](../CHANGELOG.md): what changed, with links to the decisions and pages behind it.
+
+## Where new documents go
+
+| You are writing | Put it in |
+|---|---|
+| How to use a feature | `user/` |
+| How the code works | `dev/` |
+| A rule the code keeps whose correctness is not obvious | a new sheet in `dev/model/` |
+| Why the app does something one way and not another | a new record in `decisions/` |
+| Something the app should do but does not | `specs/` (a numbered spec with acceptance criteria) or `specs/backlog.md` |
+| Something the app does wrong | `known-defects.md` |
+| An image used by a page | `images/` |
+
+`images/screenshot.png` is generated: `npm run build && npm run screenshot [project.abrichten.json] [quad|3d] [board name]`.

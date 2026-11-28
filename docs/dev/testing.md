@@ -1,0 +1,37 @@
+# Testing
+
+## Commands
+
+```bash
+npm run build            # the E2E tests run against the build output in out/renderer
+npm test                 # all E2E specs (Playwright)
+npm run test:e2e:headed  # the same, with the browser visible
+npm run test:unit        # node:test unit tests, no extra dependencies
+npm run typecheck        # tsc for renderer and main
+```
+
+`npm run test:unit` imports TypeScript directly and needs Node.js 22.18 or later.
+
+## End-to-end tests (`tests/e2e/`)
+
+Playwright drives the built renderer in headless Chromium, served by `tests/e2e/static-server.mjs`; Electron is not needed. Shared drag and camera helpers are in `tests/e2e/helpers.ts`.
+
+They cover boot, selection, keyboard shortcuts, undo/redo, gizmo drags (translate, resize, rotate) and interrupting them, camera pan and zoom, view switching, the quad layout, marquee versus drag selection, cutouts, project-file validation with joint pruning and hostile files, every panel opening without a page error, hidden assemblies dropping out of the cutting list, the assembly tree, the carcass generator, printing, parameters and formulas, dialogs and the context menu from the keyboard, the static heat map, snapping to other boards, joint editing, the calculators acting on the model, and the layout (drawer, tool strip, labels never over dialogs).
+
+## Unit tests (`tests/unit/`)
+
+They check the board rotation and resize maths against Three.js, the thickness rule, the solvers against closed-form plate, beam and plane-stress results (`sim-plate.test.mjs`, `sim-plane.test.mjs`) and the load paths of the simulation, nesting, export escaping, collision with grooves, joint and groove positions, file validation, formulas, store actions, snapping, the sample project and cutting dimensions.
+
+### Guard tests
+
+Some unit tests do not run code but read the sources, and fail when a file bypasses the one place a rule is kept ([architecture.md](architecture.md#where-the-rules-live)). Examples: `input-numbers.test.mjs` (every number field reads through the two parsers in `utils/units.ts`), `part-name-guard.test.mjs` (a part's name always comes with its label), `montage-read-only.test.mjs` (the assembly workspace does not change the design). An intended exception is written down with its reason, either in the test's own list (`AUSNAHMEN` in `input-numbers.test.mjs`) or as a note on the line in the source (`part-name-ok: <reason>`, `design-lock-ok: <reason>`).
+
+When a guard test builds a path to a source file, it uses `srcPath` and `relative` from `tests/unit/src-paths.mjs`, never `URL.pathname` or `path.relative` directly. Those two give `/C:/…` and back-slashes on Windows, and the allow-lists in the tests are written with forward slashes.
+
+## What the tests do not cover
+
+Electron-only behaviour (main process, preload, printing in the real window) is outside Playwright's reach. Smoke-test the built app with `electron.exe .` and a separate `--user-data-dir`, so your own auto-save is not touched.
+
+## Platforms
+
+Both suites are meant to pass on macOS and Windows; for a spec this is part of being done ([specs/README.md](../specs/README.md#rules-that-apply-to-every-spec)).

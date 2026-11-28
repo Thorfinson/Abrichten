@@ -1,0 +1,83 @@
+# Architecture
+
+How the code is laid out, and where each rule that the rest of the app relies on is kept.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Desktop | Electron 45 |
+| Build | electron-vite 5 + Vite 7 |
+| Frontend | React 19 + TypeScript |
+| Styling | TailwindCSS v4 |
+| State | Zustand 5 + zundo (undo/redo) |
+| 3D | React Three Fiber 9 + @react-three/drei 10 |
+| Persistence | Dexie (IndexedDB) |
+| I18N | i18next + react-i18next |
+| AI | OpenRouter API (VLM / chat) |
+
+## Layout
+
+```
+src/
+├── main/                 # Electron main process
+│   ├── index.ts          #   window, file dialogs, IPC
+│   ├── appMenu.ts        #   macOS application menu (Windows and Linux get none)
+│   ├── lastFile.ts       #   last opened/saved file and its fingerprint, remembered across restarts
+│   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; a failed save leaves the old file
+├── preload/              # Electron preload: exposes only the file dialogs (electronAPI)
+└── renderer/
+    └── src/
+        ├── components/
+        │   ├── UnifiedCanvas.tsx     # Single R3F canvas hosting all views
+        │   ├── CameraController.tsx  # Ortho + perspective cameras, zoom/pan
+        │   ├── OrthoGrid.tsx         # Grid that follows the active view
+        │   ├── ErrorBoundary.tsx     # Root error boundary (message instead of a blank window)
+        │   ├── layout/     # Toolbar, StatusBar, AssemblyDrawer, CommandPalette, ViewTabs, QuadLayout, PanelHub, SettingsDialog
+        │   ├── overlays/   # FloatingPropertiesCard, ContextHUD, gizmo handles, dimension/static/collision overlays
+        │   ├── panels/     # CuttingList, NestingPanel, CostPanel, HardwarePanel, KorpusPanel, …
+        │   ├── views3d/    # Board3D mesh with drag & transform logic
+        │   ├── tools/      # MarqueeSelect, MeasureTools3D
+        │   ├── ai/         # ChatPanel
+        │   ├── onboarding/ # WelcomeDialog with sample project
+        │   └── ui/         # Dialog, ContextMenu, shared controls
+        ├── config/         # Env-based configuration (.env, dev only)
+        ├── data/           # Materials, hardware catalogue, board presets, guide prices
+        ├── hooks/          # useKeyboard, useAutoSave, useUnsavedChanges, measurement hooks
+        ├── i18n/           # de.json, en.json
+        ├── services/       # Statics, boring, OpenRouter client, IndexedDB storage, project file, undo history
+        ├── store/          # useProjectStore, useUIStore, useStaticStore (Zustand); designLock
+        ├── types/          # TypeScript interfaces (Board, Assembly, Joint, …)
+        └── utils/          # Units, board face/thickness, collision, snap, DXF, nesting, projection,
+                            # printing, project validation, text escaping; fe/ = finite-element solver
+tests/
+├── e2e/                  # Playwright specs, static server, drag/camera helpers
+└── unit/                 # node:test specs (import .ts directly)
+```
+
+## Where the rules live
+
+Each rule the rest of the app depends on is kept in one function, and other code calls it instead of repeating it. Several unit tests scan the sources to enforce that (see [testing.md](testing.md#guard-tests)). All paths are under `src/renderer/src/`.
+
+| Rule | Home |
+|---|---|
+| The smallest dimension of a board is its thickness; cost, edge banding, nesting, DXF and boring work on the other two | `utils/boardFace.ts` ([decision 0001](../decisions/0001-smallest-dimension-is-thickness.md)) |
+| An unticked assembly is out of the view and out of every list and total (cutting list, cost, nesting, boring, shop drawings, statics, assembly steps) | `utils/activeParts.ts` `assemblyCounts` ([decision 0004](../decisions/0004-tick-counts-eye-hides.md)) |
+| Nesting of assemblies: what moves, hides and deletes with a group | `utils/assemblyTree.ts` |
+| How typed numbers are read and shown; what drag handles write on release | `utils/units.ts`, `utils/handleRelease.ts` ([model sheet](model/inputs.md), [decision 0007](../decisions/0007-numbers-stay-as-typed.md)) |
+| What loading may change in a file, and that every change is reported | `utils/validateProject.ts`, `utils/loadChanges.ts` ([model sheet](model/load-reports.md), [decision 0008](../decisions/0008-loading-reports-every-change.md)) |
+| The assembly workspace (Montage) writes only the assembly plan; everything else belongs to the design workspace (Entwurf) | `store/designLock.ts`, applied in the project store and in `services/history.ts` ([decision 0005](../decisions/0005-assembly-workspace-reads-the-design.md)) |
+| Wherever a part is named, its part label comes with it | `utils/partLabel.ts` ([decision 0003](../decisions/0003-part-labels.md)) |
+| Load path, supports, joints and gaps in the structural check | `services/static-sim.ts`, with the solver in `services/static-fe.ts` and `utils/fe/` ([statics guide](../user/statics.md); decisions [0006](../decisions/0006-air-counts-only-when-explained.md), [0013](../decisions/0013-a-support-must-be-held.md), [0014](../decisions/0014-one-report-per-contact.md)) |
+| The self-check: same result in any order, load balance, "unsicher" | `services/static-sim.ts` `simulateStatics` ([model sheet](model/statics-self-check.md), [decision 0009](../decisions/0009-same-input-same-statics.md)) |
+| Rating of a result (ok, warning, critical) and the colour scale | `services/static-calc.ts` |
+| Material strengths, stiffnesses and safety factors | `data/materials.ts` ([decision 0002](../decisions/0002-long-term-characteristic-strength.md)) |
+| Wording of contact reports, shared by the window and the AI | `services/contactText.ts` ([decision 0014](../decisions/0014-one-report-per-contact.md)) |
+| A joint counts while both its boards count, wherever it is stored | [decision 0010](../decisions/0010-joint-belongs-to-its-boards.md) |
+| Saving writes a temporary file and renames it; it refuses files it may not write | `src/main/safeWrite.ts` ([decision 0011](../decisions/0011-safe-saving.md)) |
+
+## Model sheets and decisions
+
+- [`model/`](model/README.md) holds one sheet per rule whose correctness is not obvious from the code: what it assumes, where it lives, what it does, which test guards it, and what it does not check.
+- [`../decisions/`](../decisions/README.md) records why a rule is what it is, one decision per file.
+- The project file the store reads and writes is described in [file-format.md](file-format.md).

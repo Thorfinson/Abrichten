@@ -1,0 +1,47 @@
+# Settings
+
+Open them with the gear button ("Settings") at the right end of the toolbar, or with "Settings" in the command palette. The dialog has four sections (`components/layout/SettingsDialog.tsx`).
+
+## General
+
+- **Language**: "Deutsch" or "English". Applies at once and is remembered on this computer.
+- **Input device**: how the wheel, two fingers and Alt + drag move the view. Applies at once and is remembered on this computer.
+  - "Automatic" (the default) tells for every gesture whether a mouse wheel or a trackpad sent it.
+  - "Mouse": the wheel zooms, the middle button orbits in 3D (2D: pans), the right button pans. Alt + drag on empty canvas draws a marquee.
+  - "Trackpad": two fingers pan, a pinch zooms to the pointer, Alt + two fingers or Alt + drag orbits in 3D, Shift+Alt + drag pans.
+
+## Export
+
+- **CSV Delimiter**: "Semicolon ;" (the default, recommended for European Excel), "Comma ," or "Tab ⇥". It applies to the CSV exports of the cutting list, the cost calculator and the boring list. The measurements CSV always uses a semicolon.
+
+## AI / API
+
+- **OpenRouter API Key**: required for the AI assistant. The dialog links to openrouter.ai/keys.
+- **Test connection & load models**: checks the key and loads up to 50 models.
+- **VLM Model**: the model used for image and chat analysis. The list appears once the models are loaded. The AI assistant needs both a key and a model.
+
+## Keyboard Shortcuts
+
+A table of the main shortcuts. The full list is in [shortcuts](shortcuts.md) and on `?` in the app.
+
+## Apply and Cancel
+
+"Apply" saves the API key, the model and the CSV delimiter; "Cancel" discards changes to them. Language and input device do not wait for "Apply". All of these are kept on this computer, not in the project file.
+
+## Set elsewhere
+
+- **Display unit**: "Unit" in the status bar, mm, cm or m. It is saved in the project file and sets how lengths are shown, e.g. in the cutting list and the measurements. It can also be changed in the assembly workspace.
+- **Snapping and grid**: "Snap" with the grid size (1, 5, 10, 25, 50 or 100 mm) and "Grid" in the status bar, or `S` and `Alt+G`. Not saved; snapping is off at each start.
+- **Remembered layout**: the open sections of the properties card, the folded shortcut card (ContextHUD), the folded load-simulation legend and your own sheet size in the sheet layout are remembered on this computer.
+
+## AI assistant from a `.env` file
+
+Vite reads a `.env` file in the project root when it starts, for `npm run dev` and for `npm run build` (see [.env.example](../../.env.example)):
+
+| Variable | Meaning |
+|---|---|
+| `VITE_OPENROUTER_API_KEY` | API key; used by `npm run dev` only |
+| `VITE_OPENROUTER_MODEL` | Model id; also goes into a build |
+| `VITE_OPENROUTER_BASE_URL` | Optional: any OpenAI-compatible endpoint (default `https://openrouter.ai/api/v1`); also goes into a build |
+
+The key and the model from the Settings dialog take precedence; the `.env` values fill in when the dialog has none. The base URL has no field in the dialog. The key from `.env` is never put into a build (`src/renderer/src/config/env.ts`), so a built app always takes the key from the Settings dialog. The Content Security Policy allows `https` endpoints and local servers on `localhost` or `127.0.0.1` (`src/renderer/index.html`).

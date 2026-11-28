@@ -1,0 +1,497 @@
+# Project file format
+
+The reference for the project file, `*.abrichten.json`. What it holds, which values it may have, and what the app does with it on loading.
+
+Paths are under `src/renderer/src/` unless they start with `src/`. Everything here was checked against the code. Where something was not checked, the page says so.
+
+## The file
+
+- A JSON text in UTF-8, one `Project` object (`types/furniture.ts`).
+- The app writes it on save with `JSON.stringify(project, null, 2)` (`services/projectFile.ts` `saveProjectFile`). Fields that are `undefined` are left out.
+- The save dialog suggests `<project name>.abrichten.json` (`utils/changedFile.ts` `safeFileName`). The open dialog accepts `.abrichten.json` and `.json` (`src/main/index.ts`).
+- Without Electron (a plain browser, the E2E harness) the same text is handed to the browser as a download.
+
+### How it is written
+
+`src/main/safeWrite.ts` `safeWriteFile`:
+
+1. A hidden temporary file `.<name>.<pid>-<8 hex>.tmp` is made in the same folder.
+2. The text is written and flushed to disk.
+3. The temporary file is renamed over the target. If any step fails, the target keeps its old content and the temporary file is removed.
+
+Also: a symbolic link stays a link, and its target gets the new content. A file, folder or disk that may not be written is refused, and the target is left as it was. The new file keeps the old file's permission bits (on macOS also its extended attributes, ACL and flags, via `/bin/cp -p`).
+
+### How it is read
+
+- The main process reads the file as UTF-8 (`src/main/index.ts`, `file:open`).
+- The renderer refuses more than 50,000,000 characters (`utils/changedFile.ts` `MAX_FILE_CHARS`), then calls `JSON.parse`.
+- A UTF-8 byte order mark is not stripped. `JSON.parse` then fails and the file is rejected (checked with Node 24). Write files without a BOM.
+
+### Where else project state lives
+
+| What | Where | Content |
+|---|---|---|
+| Auto-save | IndexedDB database `abrichten-db`, table `projects`, key `current` (`services/storage.ts`) | The project object itself (not JSON text), plus `unsaved` (differs from the last file save) and `saved` (that last saved version, or `null`). Written 3 s after the last change (`hooks/useAutoSave.ts`). An entry without `unsaved` (older versions) counts as saved. |
+| Unreadable auto-save | Same table, key `unreadable-<ISO time>` | An auto-save that fails the check at startup is moved here, so the next auto-save cannot overwrite it (`backupAutoSave`). |
+| Last file | `last-project-file.json` in Electron's `userData` folder (`src/main/lastFile.ts`) | `{ path, hash }`: the file last opened or saved, and the SHA-256 of its content as read or written. At startup, when the file's content no longer matches the hash, the app offers to load it. This happens only if the file holds the same project `id` as the restored auto-save (`utils/changedFile.ts` `checkChangedFile`). |
+
+Not in the file: the eye (`hiddenParts`) and the X-ray (`highlightedParts`) in `store/useUIStore.ts`, the undo history, and the global payload per shelf of the statics (`staticLoadKg`, 20 kg at start, not saved anywhere). App settings are in `localStorage` (`abrichten-settings`, `components/layout/SettingsDialog.tsx`).
+
+## Units, axes and conventions
+
+- **Lengths and positions:** mm, always. `displayUnit` only changes how lengths are shown (`utils/units.ts`).
+- **Angles:** degrees. **Mass:** kg. **Density:** kg/m³. **Strength and modulus:** N/mm².
+- **Prices:** `materialPrices` per m², hardware `unitPrice` per piece. The file stores no currency. The cost panel shows `€` (`cost.currency` in both language files).
+- **Axes:** x from left to right, y up from the floor, z from the wall (z = 0, backs) towards the front (+z, where the front view and the 3D camera look from). See `utils/cutoutPlace.ts` and `components/panels/KorpusPanel.tsx`. `tests/unit/func-sample.test.mjs` checks that the sample's back panel is at z = 0.
+- **Placing a board:** `width` runs along x, `height` along y and `depth` along z, before rotation. `position` is the corner with the smallest x, y and z of the unrotated board. `rotation` holds Euler angles in degrees, order XYZ (as in three.js), about the board's centre (`components/views3d/Board3D.tsx`, `utils/projection.ts`).
+- **Thickness:** the smallest of the three dimensions is the thickness (`utils/boardFace.ts`). When two are equal and smallest, height is taken first, then depth, then width. The other two form the face, with u as the first and v as the second in the order width, height, depth:
+
+| Board | Thickness | u | v |
+|---|---|---|---|
+| Lying (shelf, bottom) | height | width | depth |
+| Side panel | width | height | depth |
+| Back, front | depth | width | height |
+
+Cutouts and edge banding are given on this face. Cost, nesting, DXF and boring work on it too.
+
+## Top-level structure
+
+```
+Project
+├── assemblies[]           Assembly
+│   ├── boards[]           Board
+│   │   ├── edgeBanding    EdgeBanding
+│   │   ├── cutouts[]      BoardCutout
+│   │   ├── loads[]        PlacedLoad
+│   │   └── hardware[]     AttachedHardware
+│   └── joints[]           Joint
+│       └── fasteners[]    Fastener
+├── parameters             { name: number }
+├── materialPrices         { materialId: number }
+├── customMaterials[]      Material
+├── customHardware[]       CustomHardwareItem
+├── hardwareBridges        { hardwareId: [from, to] }
+└── assemblySteps[]        AssemblyStep
+```
+
+Assemblies are one flat list. Nesting is given by `parentId`, not by containment.
+
+### How to read the tables
+
+- **Required: yes** means that without a valid value the file is rejected (for the project, an assembly or a board), or the entry is dropped (for everything inside a board or a joint, and for list entries).
+- **Required: filled** means the loader fills in a default when the value is missing or invalid.
+- **Required: no** means the field may be left out.
+
+The last column says what loading does with a missing or invalid value. All rules are in `utils/validateProject.ts`.
+
+## Project
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Identifies the project. The startup question and the file ⌘S suggests depend on it. | filled | New UUID, unless a non-empty string |
+| `name` | string | – | Project name, one line | filled | Control characters become a space, trimmed; empty becomes `Projekt` |
+| `assemblies` | array | – | All assemblies, flat | **yes** | Not an array: file rejected |
+| `displayUnit` | `"mm"`, `"cm"`, `"m"` | – | Unit lengths are shown in | filled | `"mm"` |
+| `language` | `"de"`, `"en"` | – | Language stored with the project. Set from the settings dialog, passed to the AI context. | filled | `"de"` for anything but `"en"` |
+| `createdAt` | string | – | When the project was made. The app writes ISO 8601; the format is not checked. | filled | Now, unless a non-empty string |
+| `updatedAt` | string | – | The store sets it on every change | filled | Now, unless a non-empty string |
+| `parameters` | object name → number | mm | Named sizes used in formulas | no | Entries dropped unless the name matches `^[A-Za-z_]\w*$` (ASCII letters, digits, `_`) and the value is a finite number |
+| `materialPrices` | object material id → number | per m² | Price per material. Missing: guide prices in `data/defaultPrices.ts` | no | Entries with a non-finite value dropped; no range check |
+| `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
+| `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
+| `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
+| `assemblySteps` | array of AssemblyStep | – | Assembly instruction steps, in order | no | Not an array: dropped. See [Assembly step](#assembly-step) |
+| `laborHours` | number | h | Labour for the cost panel | no | Dropped unless finite; no range check |
+| `laborRate` | number | per h | Hourly rate | no | Dropped unless finite |
+| `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
+
+## Assembly
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Assembly id | filled | New UUID |
+| `name` | string | – | Name, one line | filled | Cleaned like the project name; empty becomes `Baugruppe` |
+| `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
+| `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
+| `shortName` | string | – | Word for the part labels (`Herd` in `Herd 2`). Missing: the first word of the name. | no | Control characters and runs of spaces become one space, trimmed, cut to 64 characters (`utils/partLabel.ts`); empty dropped |
+| `boards` | array of Board | – | The boards of this assembly | **yes** | Not an array: file rejected |
+| `joints` | array of Joint | – | Joints stored in this assembly | filled | `[]` |
+
+## Board
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string |
+| `name` | string | – | Part name, one line | filled | Cleaned; empty becomes `Brett` |
+| `width` | number | mm | Size along x before rotation | **yes** | File rejected unless 0 < value ≤ 100,000 |
+| `height` | number | mm | Size along y before rotation | **yes** | As `width` |
+| `depth` | number | mm | Size along z before rotation | **yes** | As `width` |
+| `position` | `{x, y, z}` | mm | Corner with the smallest x, y, z of the unrotated board | **yes** | File rejected unless all three are finite and within ±100,000 |
+| `rotation` | `{x, y, z}` | degrees | Euler angles, order XYZ, about the board's centre | filled | `{0, 0, 0}` unless all three are finite; no range check |
+| `materialId` | string | – | A catalogue material (`data/materials.ts`) or a `customMaterials` id | filled | `"spanplatte"` unless a non-empty string. Unknown ids are not checked. |
+| `color` | string | – | Display colour, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` | filled | `"#D2B48C"` |
+| `grainDirection` | `"width"`, `"height"`, `"depth"` | – | The dimension the grain runs along | no | Dropped |
+| `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. | no | Dropped |
+| `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
+| `edgeBanding` | EdgeBanding | – | Which edges are banded | no | Kept as it is if it is an object; not checked further |
+| `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
+| `hardware` | array of AttachedHardware | – | Hardware on this board | no | Not an array: dropped. Bad entries dropped. |
+| `loadKg` | number | kg | Payload on this board in the statics. Missing: the global payload per shelf. | no | Dropped unless 0 to 1,000 |
+| `loads` | array of PlacedLoad | – | Loads placed on the board | no | Bad entries dropped; at most 50 kept |
+| `weightKg` | number | kg | The part's own weight (an appliance's datasheet). Missing: volume × density. | no | Dropped unless 0 to 1,000 |
+| `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
+
+Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). Loading does not evaluate them. The stored `width`, `height` and `depth` are the sizes. A formula is applied when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A formula that gives no usable size leaves the size as it is.
+
+### Edge banding
+
+| Field | Type | Meaning | Required |
+|---|---|---|---|
+| `e1` | boolean | Edge along u, at v = 0 | no |
+| `e2` | boolean | Edge along u, at v = end | no |
+| `e3` | boolean | Edge along v, at u = 0 | no |
+| `e4` | boolean | Edge along v, at u = end | no |
+
+Placement from `utils/faceDrawing.ts` `edgeSegment`. On an unrotated board that is:
+
+| Board | E1 | E2 | E3 | E4 |
+|---|---|---|---|---|
+| Lying | back (wall side) | front | left | right |
+| Side panel | back | front | bottom | top |
+| Back, front | bottom | top | left | right |
+
+`tests/unit/boardGeometry.test.mjs` checks the lying and the side panel case. The comments in `types/furniture.ts` (and the unused `edgeE1`… keys in the language files) call E1 the front edge and E2 the back edge. The code does not match them; this page follows the code.
+
+### Cutout
+
+A rectangle (a hole inside, or a notch at the edge) or a round hole, always through the full thickness. It sits on the face: x along u, z along v.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Cutout id | filled | New UUID |
+| `shape` | `"circle"` | – | Missing: a rectangle | no | Any other value dropped (a rectangle) |
+| `x` | number | mm | Distance along u from the reference edge | **yes** | Entry dropped unless finite and within ±100,000 |
+| `z` | number | mm | Distance along v from the reference edge | **yes** | As `x` |
+| `width` | number | mm | Size along u; a circle's diameter | **yes** | As `x` |
+| `depth` | number | mm | Size along v | **yes** | As `x`. For a circle it is set to `width`. |
+| `uFrom`, `vFrom` | `"min"`, `"max"` | – | The edge x (or z) is measured from. `"max"`: x is the gap between the far edge and the cutout, so the cutout keeps its place from that edge when the board changes size. Missing: from 0. | no | Dropped |
+
+Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it.
+
+### Placed load
+
+A load on the board's width × depth plane, from its min corner.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Load id | filled | New UUID |
+| `x` | number | mm | Along the width | **yes** | Entry dropped unless finite and within ±100,000 |
+| `z` | number | mm | Along the depth | **yes** | As `x` |
+| `kg` | number | kg | The load | **yes** | Entry dropped unless 0 to 1,000 |
+| `w` | number | mm | Size along the width | **yes** | Entry dropped unless 0 < value ≤ 100,000 |
+| `d` | number | mm | Size along the depth | **yes** | As `w` |
+
+The patch must lie within the board's width × depth, with 0.5 mm tolerance. Otherwise the entry is dropped.
+
+### Attached hardware
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `hardwareId` | string | A catalogue item (`data/hardware.ts`) or a `customHardware` id | **yes** | Entry dropped. Unknown ids are not checked. |
+| `quantity` | number | Pieces, 0 to 1,000 | **yes** | Entry dropped |
+
+## Joint
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Joint id | filled | New UUID |
+| `type` | `"butt"`, `"miter"`, `"dado"`, `"rabbet"`, `"dowel"`, `"biscuit"`, `"screw"`, `"pocket_screw"`, `"dovetail"`, `"lap"`, `"glued"` | – | Kind of joint | filled | `"butt"` |
+| `boardA`, `boardB` | string | – | The two boards, by id, in any assembly | **yes** | Joint dropped when either names no board in the project |
+| `position` | `{x, y, z}` | mm | Where the joint is. The app puts it at the middle of the region where the boards touch (`utils/geometry.ts` `computeJointPosition`). | **yes** | Joint dropped unless all three are finite. No range check. |
+| `fasteners` | array of Fastener | – | Screws, dowels and so on | filled | `[]`; bad entries dropped |
+| `note` | string | – | Workshop note | no | Dropped unless a string |
+
+A joint is stored in one assembly's `joints`, but it belongs to its two boards. It counts when both boards count, wherever it is stored (`utils/activeParts.ts` `activeJoints`).
+
+### Fastener
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Fastener id | filled | New UUID |
+| `type` | `"wood_screw"`, `"confirmat"`, `"dowel_pin"`, `"biscuit"`, `"pocket_screw"`, `"angle_bracket"`, `"joist_hanger"`, `"nail"` | – | Kind | **yes** | Entry dropped |
+| `diameter` | number | mm | Diameter | **yes** | Entry dropped unless finite and within ±100,000. Zero and negative values pass. |
+| `length` | number | mm | Length | **yes** | As `diameter` |
+| `quantity` | number | – | Pieces, 0 to 1,000. Need not be whole. | **yes** | Entry dropped |
+| `headType` | `"countersunk"`, `"pan"`, `"hex"` | – | Head | filled | `"countersunk"` |
+| `material` | `"steel"`, `"stainless"`, `"brass"` | – | Material | filled | `"steel"` |
+
+## Custom material
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Material id, used in `Board.materialId` | **yes** | Entry dropped unless a string |
+| `name` | string | – | German name | filled | The id |
+| `nameEn` | string | – | English name | filled | `name` |
+| `category` | `"solid_wood"`, `"panel"`, `"stone"`, `"glass"`, `"metal"` | – | Category | filled | `"panel"` |
+| `density` | number | kg/m³ | Density | filled | 750, unless > 0 |
+| `eModul` | number | N/mm² | Modulus of elasticity | filled | 10,000, unless > 0 |
+| `bendingStrength` | number | N/mm² | Bending strength | filled | 80, unless > 0 |
+| `compressiveStrength` | number | N/mm² | Compressive strength | no | Dropped unless > 0 |
+| `kmod` | number | – | Strength factor under permanent load. Missing: by category (`data/materials.ts`). | no | **Not checked**: kept as written |
+| `kdef` | number | – | Creep factor. Missing: by category. | no | **Not checked**: kept as written |
+| `defaultThickness` | array of numbers | mm | Thicknesses offered | filled | Values outside 0 < v ≤ 100,000 dropped; none left gives `[18]` |
+| `color` | string | – | Hex colour | filled | `"#C8A882"` |
+| `grain` | boolean | – | Has a grain | filled | `false` unless exactly `true` |
+
+## Custom hardware
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Hardware id, used in `AttachedHardware.hardwareId` | **yes** | Entry dropped unless a string |
+| `name` | string | – | German name | filled | The id |
+| `nameEn` | string | – | English name | filled | `name` |
+| `category` | string | – | The app knows `hinges`, `slides`, `shelfPins`, `handles`, `camLocks` (`data/hardware.ts`), but any non-empty string loads | filled | `"hinges"` |
+| `drillingDiameter` | number | mm | Bore diameter | no | Dropped unless 0 < value ≤ 100,000 |
+| `unitPrice` | number | per piece | Price | filled | 0, unless finite and ≥ 0 |
+| `manufacturer` | string | – | Maker, one line | no | Cleaned to one line; dropped when empty or not a string |
+| `bridgesMm` | `[from, to]` | mm | The gap this hardware bridges between its board and the next (a drawer runner: 12.5 to 13). Only such a range lets the statics count a support or joint across air. | no | Two finite numbers, sorted, 0 ≤ from ≤ to ≤ 100 (`data/hardware.ts` `cleanBridgesMm`); otherwise dropped |
+
+For a catalogue item, the range comes from `Project.hardwareBridges[id]`, else from the catalogue itself (`data/hardware.ts` `bridgesOf`).
+
+## Assembly step
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `id` | string | Step id | filled | New UUID; a repeated id also gets a new one |
+| `title` | string | Title, one line | filled | `Schritt <n>`, where n is the step's place in the file's list |
+| `note` | string | Note | no | Dropped unless a non-empty string |
+| `boardIds` | array of strings | The boards installed in this step, in order | filled | `[]`. Non-strings and unknown board ids are dropped. A board listed in two steps stays only in the first. |
+
+Steps are in order. Fasteners are not stored with a step. A joint belongs to the step in which the second of its two boards is installed (`utils/assemblySteps.ts`). A board in no step is not planned yet.
+
+## IDs and references
+
+These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
+
+Any non-empty string is a valid id. The app does not parse them. It makes them in two forms: 8 base-36 characters in the store (`store/useProjectStore.ts` `uid`), and UUIDs for cutouts, loads and fasteners, and for ids the loader fills in.
+
+| From | Field | Refers to | If the target is missing on load |
+|---|---|---|---|
+| Board | (none) | Belongs to the assembly whose `boards` holds it | – |
+| Assembly | `parentId` | `Assembly.id` | Link dropped (top level), reported |
+| Joint | `boardA`, `boardB` | `Board.id` in any assembly | Joint dropped, reported |
+| Assembly step | `boardIds[]` | `Board.id` | Id dropped, reported |
+| Board | `materialId` | Catalogue material or `customMaterials[].id` | Not checked. The cost panel still counts the board, under its raw id. |
+| Attached hardware | `hardwareId` | Catalogue item or `customHardware[].id` | Not checked |
+| Project | keys of `materialPrices` | Material ids | Not checked |
+| Project | keys of `hardwareBridges` | Catalogue hardware ids | Not checked |
+| Board | `*Formula` | Names in `parameters` | Not checked on load |
+
+Board ids must be unique in the whole project, because joints and steps look them up across all assemblies. The loader does not enforce this. Two entries with the same id in one list are reported and kept. The same board id in two different assemblies is not reported at all. Assembly and joint ids are not made unique either. Which board a joint or step resolves to when two boards share an id was not checked.
+
+The project `id` matters for scripts: the startup question about a changed file only comes when the file holds the same project id as the app's auto-save.
+
+## Part numbers
+
+`partNo` numbers the parts within an assembly. With the assembly's short word it forms the part label, `Herd 2` (`utils/partLabel.ts`).
+
+- **On load:** `numberParts` gives every board without a valid number (missing, not a whole number from 1 to 99,999, or a repeat of an earlier one in the same assembly) the next free number of its assembly: the highest valid number plus 1, in list order. A file without any numbers gets 1, 2, 3 … per assembly.
+- Numbers filled in for missing ones are not reported, and they do not make the project count as unsaved. A replaced number (a repeat, or 0) is reported.
+- **On every change:** the store numbers new parts the same way, in the same undo step. New and duplicated boards, and boards moved to another assembly, get a new number.
+- **On save:** the numbers in the store are written to the file.
+- So a file written by a script has no numbers until the app saves it. If the user opens it and changes nothing, it still counts as saved, and the file keeps no numbers.
+- "Teilenummern neu vergeben" (`services/partNumbers.ts`, cutting list and command palette) renumbers 1, 2, 3 … without gaps, after asking.
+
+## What loading checks and changes
+
+Every way in goes through `validateProject` in `store/useProjectStore.ts` `loadProject`: opening a file, restoring the auto-save at startup, and the startup question "Datei laden". The sample project goes through it too (`components/onboarding/WelcomeDialog.tsx`). `validateBoard` also checks boards from the AI.
+
+### Rejected outright
+
+Only these stop the load. The project in the app stays as it was, and the status bar names the reason, for example `assemblies[0].boards[2].width must be a positive number up to 100000 mm`.
+
+1. The text is not valid JSON (a BOM counts), or is longer than 50,000,000 characters.
+2. The root is not an object, or `assemblies` is not an array.
+3. An assembly is not an object, or its `boards` is not an array.
+4. A board is not an object.
+5. A board's `width`, `height` or `depth` is not a number greater than 0 and at most 100,000 mm.
+6. A board's `position` is not `{x, y, z}` with finite numbers within ±100,000 mm.
+
+An auto-save that is rejected is moved to its backup key, and the app starts with an empty project. A changed last file that is rejected is reported, and the app keeps its state.
+
+### Repaired
+
+Everything else is repaired. Bad list entries are dropped, bad values get their default, names lose control characters and outer spaces. The tables above give each rule. Nothing is moved or resized to fit, except that a circle's `depth` is set to its `width`.
+
+### Reported
+
+`utils/loadChanges.ts` `describeLoadChanges` compares the file as read with the checked project. It reports three kinds of change, each with the name of the part or assembly from the file:
+
+- **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
+- **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`.
+- **duplicate:** two entries in one list have the same id.
+
+Not reported:
+
+- Fields the loader only adds: defaults, ids for entries without one, part numbers for parts without one.
+- Values that are `null` in the file. They count as absent.
+- Fields abolished on purpose (`highlight`).
+
+The report is shown in a window that stays until it is closed (`components/onboarding/LoadChangesDialog.tsx`). When anything was reported, the project counts as unsaved. See the [model sheet](model/load-reports.md).
+
+Known wrong reports, reproduced with the script below (for other defects see [known-defects.md](../known-defects.md)):
+
+- A reversed range such as `bridgesMm: [13, 12.5]` is sorted to `[12.5, 13]`. The report says `bridgesMm 1 removed (13)`.
+- A board with `"id": ""` keeps its place and gets a new id. The report says the part was removed.
+- The same board id in two different assemblies is not reported; only duplicates within one list are.
+
+### Not checked
+
+- That `materialId` and `hardwareId` name something that exists.
+- The values inside `edgeBanding`.
+- `kmod` and `kdef` of a custom material.
+- Where a cutout lies on its board (decided when it is used, see [Cutout](#cutout)).
+- The sign of a fastener's diameter and length, and whether its quantity is whole.
+- Ranges of `materialPrices`, the labour fields and `rotation`.
+- The format of `createdAt` and `updatedAt`.
+- Unique assembly, board and joint ids.
+- Whether `visible` agrees within a subtree.
+- Whether formulas agree with the sizes.
+
+## Compatibility
+
+### Fields that may be missing
+
+Only the fields marked **yes** in the tables are needed. A file without the others loads, and their absence is not reported. Where the code names the meaning of a missing field:
+
+| Field | Missing means |
+|---|---|
+| `Assembly.visible` | Counts (older files, `utils/activeParts.ts`) |
+| `Assembly.parentId` | Top level |
+| `Assembly.shortName` | First word of the name |
+| `Board.partNo` | Numbered on load (older files: 1, 2, 3 … per assembly) |
+| `Board.role` | No role |
+| `Board.rotation` | Not rotated |
+| `Board.loadKg` | The global payload per shelf |
+| `Board.weightKg` | Volume × density |
+| `Board.loads`, `cutouts`, `hardware`, `edgeBanding` | None |
+| `BoardCutout.shape` | Rectangle |
+| `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
+| `Material.kmod`, `kdef` | By category |
+| `CustomHardwareItem.bridgesMm`, `Project.hardwareBridges` | Bridges no gap (catalogue value for catalogue items) |
+| `Project.assemblySteps` | Nothing planned |
+| `Project.materialPrices` | Guide prices |
+| `Project.laborHours`, `laborRate`, `overheadPct` | 0 in the cost panel |
+| Auto-save entry `unsaved` | Saved (older versions, `services/storage.ts`) |
+
+When each field came in is not recorded here; the list is what the code itself says about missing fields.
+
+`types/furniture.ts` says a cutout on a lying board means "x along the width and z along the depth, as before". How older files stored cutouts on standing boards was not checked.
+
+### Abolished
+
+- `Assembly.highlight`: the X-ray used to be saved with the assembly. It is view state now (`highlightedParts` in `store/useUIStore.ts`). Loading drops it without a report, and it is not written again. It is the only entry in `RETIRED` in `utils/loadChanges.ts`.
+
+### Unknown fields
+
+Fields the app does not know are kept, and written back on the next save, on: the project, an assembly, a board, a joint, an assembly step, a custom material, a custom hardware item, an attached hardware entry, and the edge banding object.
+
+On a fastener, a cutout and a placed load they are dropped, and the report lists them as removed. These three are rebuilt field by field.
+
+## Minimal example
+
+The smallest file that loads is `{ "assemblies": [] }`. The loader fills in a new id, the name `Projekt`, `mm`, `de` and the dates.
+
+A short complete file, a side panel and a bottom joined with three screws:
+
+```json
+{
+  "id": "shelf-1",
+  "name": "Small shelf",
+  "displayUnit": "mm",
+  "language": "en",
+  "createdAt": "2026-01-15T10:00:00.000Z",
+  "updatedAt": "2026-01-15T10:00:00.000Z",
+  "assemblies": [
+    {
+      "id": "a1",
+      "name": "Shelf",
+      "visible": true,
+      "boards": [
+        {
+          "id": "b-left",
+          "name": "Side left",
+          "width": 18, "height": 600, "depth": 300,
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0 },
+          "materialId": "multiplex-birke",
+          "color": "#E8D5B0"
+        },
+        {
+          "id": "b-bottom",
+          "name": "Bottom",
+          "width": 400, "height": 18, "depth": 300,
+          "position": { "x": 18, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0 },
+          "materialId": "multiplex-birke",
+          "color": "#E8D5B0"
+        }
+      ],
+      "joints": [
+        {
+          "id": "j1",
+          "type": "screw",
+          "boardA": "b-bottom",
+          "boardB": "b-left",
+          "position": { "x": 18, "y": 9, "z": 150 },
+          "fasteners": [
+            { "id": "f1", "type": "wood_screw", "diameter": 4, "length": 40, "quantity": 3, "headType": "countersunk", "material": "steel" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Run through `validateProject` and `describeLoadChanges`, it loads with no reported change. The app adds `"partNo": 1` and `"partNo": 2` to the boards and writes them on the next save. The bundled sample, `assets/sample-project.json`, also loads with no reported change.
+
+### Checking a file from Node
+
+The validator runs in Node ≥ 22.18, which imports TypeScript directly. Keep the script outside the repository and run it from the repository root:
+
+```js
+// node <path>/check-file.mjs my.abrichten.json
+import { registerHooks } from 'node:module'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+// the app imports siblings without an extension (Vite style); let Node try "<spec>.ts"
+registerHooks({
+  resolve(spec, ctx, next) {
+    try { return next(spec, ctx) } catch (e) {
+      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
+      throw e
+    }
+  }
+})
+const src = pathToFileURL(resolve('src/renderer/src')).href
+const { validateProject } = await import(`${src}/utils/validateProject.ts`)
+const { describeLoadChanges, formatLoadChange } = await import(`${src}/utils/loadChanges.ts`)
+
+const raw = JSON.parse(readFileSync(process.argv[2], 'utf-8'))
+const project = validateProject(structuredClone(raw))   // throws where the app rejects the file
+for (const c of describeLoadChanges(raw, project)) console.log(formatLoadChange(c, 'en'))
+```
+
+No output means the app would load the file unchanged. Node prints a `MODULE_TYPELESS_PACKAGE_JSON` warning first; it is harmless.
+
+## Tests
+
+- `tests/unit/store-validate.test.mjs`: the limits and defaults of the loader.
+- `tests/unit/load-changes.test.mjs`, `tests/e2e/45-load-changes.spec.ts`: the report, and that the project then counts as unsaved.
+- `tests/unit/part-label.test.mjs`: part numbers and labels.
+- `tests/unit/save-file.test.mjs`: safe writing, file names, read-only refusals.
+- `tests/unit/file-changed.test.mjs`, `tests/e2e/36-changed-file.spec.ts`: the startup question about a changed file.
+- `tests/unit/func-sample.test.mjs`: the bundled sample project.

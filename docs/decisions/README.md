@@ -1,0 +1,47 @@
+# Decisions
+
+Each file records one decision that shapes how the app behaves: what the problem was, what was decided, and what follows from it. A record is not edited after it is accepted. When a decision changes, a new record replaces it, and the old one gets the line "Superseded by NNNN".
+
+The CHANGELOG says *what* changed and links here for *why*. The code keeps each rule in one place; the record names that place and the test that guards it. Code paths are relative to `src/renderer/src/` unless they start with `src/` or `tests/`.
+
+| # | Decision | Origin |
+|---|---|---|
+| [0001](0001-smallest-dimension-is-thickness.md) | The smallest dimension of a board is its thickness | upstream, 2026-11-01 |
+| [0002](0002-long-term-characteristic-strength.md) | Boards are rated against long-term characteristic strength | upstream, 2026-11-02 |
+| [0003](0003-part-labels.md) | Every part has a fixed label: short word + number | fork |
+| [0004](0004-tick-counts-eye-hides.md) | The tick decides what counts; the eye only hides | fork |
+| [0005](0005-assembly-workspace-reads-the-design.md) | The assembly workspace reads the design, it does not change it | fork |
+| [0006](0006-air-counts-only-when-explained.md) | A gap between boards counts only when something explains it | fork |
+| [0007](0007-numbers-stay-as-typed.md) | A number stays as it was typed | fork |
+| [0008](0008-loading-reports-every-change.md) | Loading never changes a file silently | fork |
+| [0009](0009-same-input-same-statics.md) | The same project gives the same statics, and the check says where they cannot hold | fork |
+| [0010](0010-joint-belongs-to-its-boards.md) | A joint belongs to its two boards | fork |
+| [0011](0011-safe-saving.md) | Saving is atomic and never replaces what it may not write | fork |
+| [0012](0012-deleting-used-items-asks.md) | Deleting something in use asks first; it is not a lock | fork |
+| [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
+| [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
+
+## When to write one
+
+Write a record when a change fixes a rule that other code or the user will rely on, especially when the old behaviour was plausible and someone could bring it back by accident. A bug fix that only makes the code do what it always claimed to do needs no record.
+
+## Template
+
+```markdown
+# NNNN. <The decision, as a sentence>
+
+- **Status:** Accepted, YYYY-MM-DD
+- **Code:** `<file>` (`<function>`)
+- **Guard:** `tests/unit/<file>`
+
+## Context
+What was wrong or unclear, with a concrete case.
+
+## Decision
+The rule, stated so that someone can check the code against it.
+
+## Consequences
+What follows for users and for code, including what is still open.
+```
+
+The accepted date is the day the change was recorded, taken from git history. Records 0003–0014 came in from the fork and carry no date; their order is their number.
