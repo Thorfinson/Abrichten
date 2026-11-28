@@ -246,15 +246,15 @@ async function saveFile(): Promise<boolean> {
     return true
   } catch (err) {
     console.error('Failed to save project:', err)
-    // a file, folder or disk that may not be written is refused by main before anything is written,
-    // each said in its own sentence
-    const refused = refusalOf(err)
     const conflict = conflictOf(err)
     // the file changed outside: ask, also about a version the question was closed on undecided
     if (conflict) {
       askNext = true
       deferred = null
     }
+    // a file, folder or disk that may not be written is refused by main before anything is written,
+    // each said in its own sentence
+    const refused = refusalOf(err)
     say(refused
       ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
           refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
