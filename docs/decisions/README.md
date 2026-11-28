@@ -49,6 +49,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0060](0060-values-along-and-across-the-grain.md) | A material may give its stiffness and strength across the grain, and the check uses them for every category | statics |
 | [0061](0061-no-direction-is-computed-both-ways.md) | A part without a usable grain direction is computed both ways, and rated only where both agree | statics |
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
+| [0090](0090-one-groove-depth-in-the-statics.md) | The statics reads a groove from the joint's machining; an end in a part without a groove joint holds nothing | stability and assembly |
 
 ## When to write one
 
