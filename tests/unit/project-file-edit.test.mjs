@@ -57,6 +57,18 @@ test('the fixed list holds the editing actions of the store, and nothing about t
   for (const name of names) assert.equal(typeof useProjectStore.getState()[name], 'function', `${name} is a store action`)
   for (const name of ['loadProject', 'resetProject', 'markSaved']) assert.ok(!names.includes(name), `${name} is not an edit`)
   assert.ok(Object.isFrozen(ACTIONS))
+  // and every other one: an editing action added to the store is on the list too (or said here why not)
+  const store = Object.entries(useProjectStore.getState()).filter(([, v]) => typeof v === 'function').map(([k]) => k)
+  assert.deepEqual(store.filter((n) => !names.includes(n) && !['loadProject', 'resetProject', 'markSaved'].includes(n)), [])
+})
+
+test('a new assembly with its parts in one action, as the AI import makes it', async (t) => {
+  const { file, hash } = await setup(t)
+  const r = await editProject(file, request(hash, [{ action: 'addAssemblyWithBoards', args: ['Aufsatz', [{ name: 'Deckel', width: 600, height: 18, depth: 300, position: { x: 0, y: 720, z: 0 }, materialId: 'spanplatte' }]] }]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const written = JSON.parse(await readFile(file, 'utf8'))
+  const added = written.assemblies.find((a) => a.id === r.actions[0].returned)
+  assert.deepEqual([added.name, added.boards.map((b) => [b.name, b.partNo])], ['Aufsatz', [['Deckel', 1]]])
 })
 
 test('an action not on the list is refused, and the file is byte-identical', async (t) => {

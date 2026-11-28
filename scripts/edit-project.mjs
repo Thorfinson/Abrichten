@@ -88,6 +88,7 @@ export const ACTIONS = Object.freeze({
   updateJoint: ['asm', 'id', 'obj'],
   removeJoint: ['asm', 'id'],
   addBoardsBatch: ['asm', 'objs'],
+  addAssemblyWithBoards: ['str', 'objs'],
   setParameter: ['str', 'num'],
   removeParameter: ['str'],
   renameParameter: ['str', 'str'],

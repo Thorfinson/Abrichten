@@ -90,7 +90,7 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
 | Dry run | `--dry-run`: the same report and exit code, nothing written | same |
 
 Further requirements:
-- **Fixed list:** built (`ACTIONS`, 43 store actions; loading, resetting and marking as saved are not on it).
+- **Fixed list:** built (`ACTIONS`, 44 store actions: every one but loading, resetting and marking as saved; a test fails when the store gains an action the list does not name).
 - **A no-op is an error:** built, per action.
 - **Expected input:** built (`expectedSha256` is required; checked on reading and again under the claim and before the rename).
 - **One write claim:** built; a claim left by a crash is taken over when its process is gone or after 60 s ([decision 0018](../decisions/0018-guarded-project-writes.md)).
