@@ -327,10 +327,10 @@ Everything else is repaired. Bad list entries are dropped, bad values get their 
 
 ### Reported
 
-`utils/loadChanges.ts` `describeLoadChanges` compares the file as read with the checked project. It reports three kinds of change, each with the name of the part or assembly from the file:
+`utils/loadChanges.ts` `describeLoadChanges` compares the file as read with the checked project. It reports five kinds, each with the name of the part or assembly from the file:
 
 - **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
-- **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`.
+- **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`. A size that follows its formula says so: `Seite: Höhe 500 → 700 (Formel „H - 20“)`. A list of plain values that was only put in order is one change: `bridgesMm [13,12.5] → [12.5,13]`.
 - **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
 - **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)).
 - **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)).
@@ -341,11 +341,9 @@ Not reported:
 - Values that are `null` in the file. They count as absent.
 - Fields abolished on purpose (`highlight`).
 
-The report is shown in a window that stays until it is closed (`components/onboarding/LoadChangesDialog.tsx`). When anything was reported, the project counts as unsaved. See the [model sheet](model/load-reports.md).
+The report is shown in a window that stays until it is closed (`components/onboarding/LoadChangesDialog.tsx`). When anything but an unknown field was reported, the project counts as unsaved. See the [model sheet](model/load-reports.md).
 
-Known wrong reports, reproduced with the script below (for other defects see [known-defects.md](../known-defects.md)):
-
-- None known at present.
+Known wrong reports: none at present (for other defects see [known-defects.md](../known-defects.md)). The script below reproduces any report.
 
 ### Not checked
 
