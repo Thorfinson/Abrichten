@@ -1,8 +1,9 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
-  EdgeBanding
+  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree
 } from '../types/furniture'
+import { validateRoom } from './roomModel'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
@@ -49,13 +50,13 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
  */
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
-    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct']),
+    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'partNo', 'edgeBanding', 'cutouts', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
-  cutout: fieldsOf<BoardCutout>()(['id', 'shape', 'x', 'z', 'width', 'depth', 'uFrom', 'vFrom']),
+  cutout: fieldsOf<BoardCutout>()(['id', 'shape', 'x', 'z', 'width', 'depth', 'uFrom', 'vFrom', 'purpose', 'roomElementId']),
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note']),
@@ -63,18 +64,31 @@ export const KNOWN_FIELDS = {
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm']),
-  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds'])
+  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds']),
+  // the room (spec 07, utils/roomModel validateRoom)
+  room: fieldsOf<Room>()(['elements']),
+  roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'keepFree', 'note']),
+  roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
+  roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
+  roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
+  keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
 /** What kind of object a field holds, per kind of object: a list of them (`[]`) or one. Fields not
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
-  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step' },
+  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
-  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, customHardware: {}, step: {}
+  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, customHardware: {}, step: {},
+  room: { elements: 'roomElement' },
+  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
+  roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
+  roomValue: { history: 'roomValueRecord' },
+  roomValueRecord: {},
+  keepFree: { depth: 'roomValue', margin: 'roomValue' }
 }
 
 /**
@@ -124,7 +138,9 @@ export function validateProject(raw: unknown): Project {
     hardwareBridges: cleanBridgeMap(raw.hardwareBridges),
     laborHours: optNum(raw.laborHours),
     laborRate: optNum(raw.laborRate),
-    overheadPct: optNum(raw.overheadPct)
+    overheadPct: optNum(raw.overheadPct),
+    // reference geometry, never counted (spec 07); missing: no room, as before
+    room: validateRoom(raw.room)
   }
 }
 
@@ -253,9 +269,13 @@ function validateFastener(f: unknown): Fastener[] {
 function validateCutout(c: unknown): BoardCutout[] {
   if (!isRecord(c) || !isBounded(c.x) || !isBounded(c.z) || !isBounded(c.width) || !isBounded(c.depth)) return []
   const from = (v: unknown): 'min' | 'max' | undefined => (v === 'min' || v === 'max' ? v : undefined)
-  const refs = { ...(from(c.uFrom) && { uFrom: from(c.uFrom) }), ...(from(c.vFrom) && { vFrom: from(c.vFrom) }) }
+  // what it is for (spec 07): one line of words, and the room element it frees by its id; else dropped (reported)
+  const purpose = cleanName(c.purpose, '')
+  const serves = typeof c.roomElementId === 'string' && c.roomElementId ? c.roomElementId : ''
+  const refs = { ...(from(c.uFrom) && { uFrom: from(c.uFrom) }), ...(from(c.vFrom) && { vFrom: from(c.vFrom) }),
+    ...(purpose && { purpose }), ...(serves && { roomElementId: serves }) }
   // unknown fields stay (a newer version's data), see KNOWN_FIELDS; the known ones are rebuilt
-  const { shape: _shape, uFrom: _u, vFrom: _v, ...rest } = c
+  const { shape: _shape, uFrom: _u, vFrom: _v, purpose: _p, roomElementId: _r, ...rest } = c
   if (c.shape === 'circle') return [{ ...rest, id: str(c.id, crypto.randomUUID()), shape: 'circle', x: c.x, z: c.z, width: c.width, depth: c.width, ...refs }]
   return [{ ...rest, id: str(c.id, crypto.randomUUID()), x: c.x, z: c.z, width: c.width, depth: c.depth, ...refs }]
 }

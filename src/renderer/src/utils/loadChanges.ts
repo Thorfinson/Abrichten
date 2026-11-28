@@ -113,7 +113,22 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   }
   walk(raw, cleaned, 'Projekt', '', 'project')
   if (load) partIds(raw, cleaned, out)
+  if (load) roomIds(raw, cleaned, out)
   return out
+}
+
+/**
+ * A room element without an id gets one on loading (a cutout names the element it frees by it, spec 07):
+ * said, as for a part, so the file keeps it. The check drops only entries that are not objects and never
+ * reorders them, so the file's elements and the checked ones pair up by place.
+ */
+function roomIds(raw: unknown, cleaned: unknown, out: LoadChange[]): void {
+  if (!isRecord(raw) || !isRecord(cleaned) || !isRecord(raw.room) || !Array.isArray(raw.room.elements)) return
+  const after = isRecord(cleaned.room) && Array.isArray(cleaned.room.elements) ? cleaned.room.elements : []
+  raw.room.elements.filter(isRecord).forEach((e, i) => {
+    if (e.id !== undefined && e.id !== null) return
+    out.push({ kind: 'added', where: label(e, 'Raum'), field: 'id', before: undefined, after: (after[i] as { id?: unknown } | undefined)?.id })
+  })
 }
 
 /**
@@ -191,7 +206,9 @@ const WORDS_DE: Record<string, string> = {
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
   materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
   bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung',
-  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer'
+  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer',
+  room: 'Raum', elements: 'Raumelement', value: 'Wert', status: 'Stand', source: 'Quelle', kind: 'Art', facing: 'Seite zum Raum',
+  tolerance: 'Toleranz', keepFree: 'Freiraum', margin: 'Rand', purpose: 'Zweck', roomElementId: 'Raumelement des Ausschnitts'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -200,7 +217,9 @@ const WORDS_EN: Record<string, string> = {
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
   customMaterials: 'custom material', customHardware: 'custom hardware',
   bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id',
-  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given'
+  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given',
+  room: 'room', elements: 'room element', value: 'value', status: 'status', source: 'source', kind: 'kind', facing: 'side facing the room',
+  tolerance: 'tolerance', keepFree: 'keep-free zone', margin: 'margin', purpose: 'purpose', roomElementId: 'room element of the cutout'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
@@ -222,6 +241,8 @@ function valueWords(x: unknown): string {
     if (typeof x.name === 'string') return `„${x.name}“`
     if (typeof x.type === 'string') return String(x.type)
     if (typeof x.hardwareId === 'string') return `${x.hardwareId}${typeof x.quantity === 'number' ? ` × ${x.quantity}` : ''}`
+    // a room value: its number and how it is known, an open one by its status alone (spec 07)
+    if (typeof x.status === 'string') return typeof x.value === 'number' ? `${x.value} (${x.status})` : String(x.status)
   }
   const s = JSON.stringify(x) ?? String(x)
   return s.length > 40 ? s.slice(0, 39) + '…' : s
