@@ -75,6 +75,7 @@
     "worktop": "Arbeitsplatte",
     "plinth": "Sockel",
     "appliance": "Einbaugerät",
+    "bought": "Kaufteil",
     "hint_visible": "Front, Wange, Blende",
     "hint_carcass": "Böden, Seiten, Mittelseiten, Einlegeböden",
     "hint_back": "Rückwand des Korpus",
@@ -82,7 +83,8 @@
     "hint_drawer": "Schubkasten-Kasten (ohne Front)",
     "hint_worktop": "Arbeitsplatte und Unterbau",
     "hint_plinth": "Sockelblende und Sockelfüße",
-    "hint_appliance": "Platzhalter für ein Einbaugerät"
+    "hint_appliance": "Platzhalter für ein Einbaugerät",
+    "hint_bought": "fertig gekauft, nicht gesägt (Glasboden, Stahlrahmen …)"
   },
   "montage": {
     "title": "Montage",
@@ -254,7 +256,10 @@
     "fmat_stainless": "Edelstahl",
     "fmat_brass": "Messing",
     "qty": "Anzahl",
-    "edgeBandingM": "m Kantenband"
+    "edgeBandingM": "m Kantenband",
+    "items": "Nicht gesägt: Einbaugeräte und Kaufteile",
+    "itemsHint": "Bauteilart Einbaugerät oder Kaufteil: nicht in Zuschnitt, Plattenbelegung und Plattenkosten.",
+    "itemSize": "B × H × T ({{unit}})"
   },
   "measurements": {
     "delete": "Messung l\u00f6schen"
@@ -349,6 +354,12 @@
     "sheet": "Platte",
     "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
     "fieldEmpty": "Plattengröße oder Sägeblattbreite fehlt: keine Belegung, bis sie ausgefüllt sind.",
+    "leftOut": {
+      "notSawn_one": "{{count}} Teil nicht gesägt (Einbaugerät, Kaufteil), nicht auf Platten",
+      "notSawn_other": "{{count}} Teile nicht gesägt (Einbaugeräte, Kaufteile), nicht auf Platten",
+      "barStock_one": "{{count}} Teil aus Stangenware, im Stangenplan der Zuschnittliste",
+      "barStock_other": "{{count}} Teile aus Stangenware, im Stangenplan der Zuschnittliste"
+    },
     "result": "Ergebnis",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -370,6 +381,8 @@
     "currency": "\u20ac",
     "editPrices": "Preise bearbeiten",
     "noPrice": "Kein Preis",
+    "itemsNote_one": "{{count}} Teil ist ein Einbaugerät oder Kaufteil: kein Plattenmaterial, ohne Preis und nicht in der Summe ({{parts}}).",
+    "itemsNote_other": "{{count}} Teile sind Einbaugeräte oder Kaufteile: kein Plattenmaterial, ohne Preis und nicht in der Summe ({{parts}}).",
     "materialNoPriceNote": "Ein Material hat keinen Preis und fehlt in der Summe. Die Summe ist darum zu niedrig. Preis unter „Preise bearbeiten“ eintragen.",
     "total": "Gesamt"
   },

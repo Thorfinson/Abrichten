@@ -1,6 +1,7 @@
 import type { Board } from '../types/furniture'
 import { clampCutouts } from './geometry'
 import { boardFace } from './boardFace'
+import { isSawn } from './cuttingDims'
 
 /** DXF is line based (group code, value): CR, LF or other control characters in a
  *  value would start new groups, e.g. extra entities or an early `0 EOF`. */
@@ -19,7 +20,8 @@ function dxfText(s: string): string {
  *   TEXT      – part labels (not cut)
  *
  * Each board is drawn as its face (boardFace: the two dimensions besides the
- * thickness). Boards are laid out in a row separated by a 50 mm gap.
+ * thickness). Boards are laid out in a row separated by a 50 mm gap. Parts that are not sawn
+ * (appliances, bought parts: utils/cuttingDims isSawn) are left out.
  * `labels`: the part labels ("Regal 2", utils/partLabel) by board id, put in front of the names.
  */
 export function exportDxf(boards: Board[], labels?: Map<string, string>): string {
@@ -60,7 +62,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>): string
   const GAP = 50
   let offsetX = 0
 
-  for (const board of boards) {
+  for (const board of boards.filter(isSawn)) {
     const face = boardFace(board)
     const w = face.u
     const d = face.v

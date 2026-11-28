@@ -1,6 +1,14 @@
 import { boardFace, type BoardAxis } from './boardFace'
 import type { Board } from '../types/furniture'
 
+/**
+ * Whether a part is sawn from the cut list: not an appliance placeholder and not a bought part (part
+ * roles `appliance`, `bought`). The one rule: what is not sawn leaves the cut list, the sheet layout,
+ * the sheet cost, the DXF and the shop drawings, and is listed there as an item instead. A steel
+ * placeholder for an oven is no steel sheet.
+ */
+export const isSawn = (b: Pick<Board, 'role'>): boolean => b.role !== 'appliance' && b.role !== 'bought'
+
 /** Grain relative to the cut length: along it ("längs") or across it ("quer"). */
 export type GrainRelation = 'along' | 'across'
 

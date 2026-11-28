@@ -48,6 +48,8 @@ export interface CostTable {
   /** labour, overhead: a label, a detail ("12h × 50 €", "10%") and the amount */
   extras: { label: string; detail: string; amount: number }[]
   total: number
+  /** Further notes under the table, already worded (the parts listed as items without a price) */
+  extraNotes?: string[]
 }
 
 /** qty: a hardware item's count stays a number, so a spreadsheet reads it as one */
@@ -80,7 +82,8 @@ export function costNotes(t: CostTable, x: CostTableText): string[] {
   return [
     ...(all.some((l) => l.kind === 'material' && l.guide) ? [x.notes.guide] : []),
     ...(all.some((l) => l.kind === 'hardware' && l.row.missing) ? [x.notes.missing] : []),
-    ...(all.some((l) => l.kind === 'material' && l.noPrice) && x.notes.noPrice ? [x.notes.noPrice] : [])
+    ...(all.some((l) => l.kind === 'material' && l.noPrice) && x.notes.noPrice ? [x.notes.noPrice] : []),
+    ...(t.extraNotes ?? [])
   ]
 }
 

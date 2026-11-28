@@ -2,6 +2,8 @@ import { escapeHtml } from './textSafety'
 import type { Board, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
+import { isSawn } from './cuttingDims'
+import { isBarPart } from './barCutting'
 
 export interface NestingRect {
   boardId: string
@@ -39,10 +41,20 @@ export interface NestingGroup {
   wastePercent: number
 }
 
+/** A part the sheet layout does not place, and why: not sawn (an appliance or bought part), or cut
+ *  from bar stock (the cut list's bar plan) */
+export interface LeftOutPart {
+  boardId: string
+  name: string
+  reason: 'notSawn' | 'barStock'
+}
+
 export interface NestingResult {
   groups: NestingGroup[]
   totalSheets: number
   overallEfficiency: number
+  /** Parts not laid out on sheets (utils/cuttingDims isSawn, utils/barCutting isBarPart) */
+  leftOut: LeftOutPart[]
 }
 
 interface FreeRect {
@@ -160,8 +172,12 @@ export function nestBoards(
   const safeKerf = Number.isFinite(kerf) ? Math.max(0, kerf) : 0
   // Group boards: key = "materialId::thickness"
   const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[] }>()
+  const leftOut: LeftOutPart[] = []
 
   for (const b of boards) {
+    // not from a sheet: appliances and bought parts, and battens cut from bar stock (planned in the cut list)
+    if (!isSawn(b)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'notSawn' }); continue } // part-name-ok: the panel adds the label
+    if (isBarPart(b, customMaterials)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'barStock' }); continue } // part-name-ok: the panel adds the label
     const { thickness } = boardFace(b)
     // A material without grain (MDF, chipboard, …) may always turn; unknown materials stay locked
     const grainless = getMaterialById(b.materialId, customMaterials)?.grain === false
@@ -193,7 +209,7 @@ export function nestBoards(
 
   const overallEfficiency = totalSheetArea > 0 ? Math.min(1, totalBoardArea / totalSheetArea) : 0
 
-  return { groups, totalSheets, overallEfficiency }
+  return { groups, totalSheets, overallEfficiency, leftOut }
 }
 
 /** Average glyph width as a share of the font size (sans-serif), to fit text into a part */

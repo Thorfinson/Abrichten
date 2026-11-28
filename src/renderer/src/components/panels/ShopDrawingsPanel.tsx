@@ -8,8 +8,8 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { boardFace } from '../../utils/boardFace'
 import { printHtml } from '../../utils/printHtml'
-import { cuttingDims } from '../../utils/cuttingDims'
-import { partLabels } from '../../utils/partLabel'
+import { cuttingDims, isSawn } from '../../utils/cuttingDims'
+import { partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
@@ -173,9 +173,11 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     return g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : ''
   }
 
+  // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below
   const allBoards: { board: Board; assemblyName: string }[] = activeAssemblies(project).flatMap((a) =>
-    a.boards.map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
+    a.boards.filter(isSawn).map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
   )
+  const items = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)))
 
   const labels = partLabels(project.assemblies)
   const rows = allBoards.map(({ board, assemblyName }) => {
@@ -203,8 +205,8 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
   }).join('')
 
   const head = [t('partLabel.nr'), t('board.name'), t('board.material'), t('dlg.length'), t('dlg.width'), t('dlg.thickness'), t('cutting.grain')]
-  const assemblyGroups = activeAssemblies(project).map((a) => {
-    const boards = a.boards.map((b) => {
+  const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(isSawn)).map((a) => {
+    const boards = a.boards.filter(isSawn).map((b) => {
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
       return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${d.length}</td><td class="n">${d.width}</td><td class="n">${d.thickness}</td><td>${escapeHtml(grainText(b))}</td></tr>`
@@ -237,6 +239,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 <div style="page-break-before:always"></div>
 <h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
 ${assemblyGroups}
+${items.length ? `<h3>${escapeHtml(t('cutting.items'))}</h3><p>${escapeHtml(items.map((b) => partTitle(labels.get(b.id), b.name)).join(', '))}</p>` : ''}
 </body>
 </html>`
 }
@@ -250,7 +253,8 @@ export function ShopDrawingsPanel() {
 
   if (!showShopDrawingsPanel) return null
 
-  const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.length, 0)
+  // the part drawings: sawn parts only (utils/cuttingDims isSawn)
+  const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
   const html = shopDrawingsHtml(project, lang, t)
 
   const handleDxf = () => {

@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { edgeBandingLengthMm } from '../../utils/boardFace'
-import { cuttingDims, type GrainRelation } from '../../utils/cuttingDims'
+import { cuttingDims, isSawn, type GrainRelation } from '../../utils/cuttingDims'
 import { printHtml } from '../../utils/printHtml'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
@@ -125,6 +125,7 @@ export function CuttingList() {
     const order = partOrder(project.assemblies)
     for (const assembly of activeAssemblies(project)) {
       for (const board of assembly.boards) {
+        if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
         const mat = getMaterialById(board.materialId, project.customMaterials)
         const dims = cuttingDims(board)
         result.push({
@@ -147,6 +148,15 @@ export function CuttingList() {
     }
     return result
   }, [project.assemblies, project.customMaterials, lang, t])
+
+  // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
+  const itemRows = useMemo(() => {
+    const labels = partLabels(project.assemblies)
+    return activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => ({
+      label: labels.get(b.id) ?? '', name: b.name, assemblyName: assemblyPath(project.assemblies, a.id), role: b.role, // part-name-ok: the label has its own column
+      width: b.width, height: b.height, depth: b.depth
+    })))
+  }, [project.assemblies])
 
   // The role column and controls appear once a part has a role; until then the list is as before
   // (and a filter or grouping left over from then does nothing)
@@ -261,6 +271,8 @@ export function CuttingList() {
   const dimHeaders = [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   const pieceCount = (rows: Row[]): number => rows.reduce((s, r) => s + (r.qty ?? 1), 0)
+  /** An item as modelled, width × height × depth in the display unit */
+  const itemSize = (r: { width: number; height: number; depth: number }): string => `${dim(r.width)} × ${dim(r.height)} × ${dim(r.depth)}`
   /** Columns of the table and the print: the role column only once roles are used */
   const columnCount = 9 + (cutsUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
 
@@ -301,6 +313,11 @@ export function CuttingList() {
       csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
       for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material), f.qty].map(csvCell).join(sep))
     }
+    if (itemRows.length > 0) {
+      csvRows.push('')
+      csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
+      for (const r of itemRows) csvRows.push([r.label, r.assemblyName, r.name, itemSize(r), roleLabel(r.role)].map(csvCell).join(sep))
+    }
     csvRows.push(...barPlanCsvRows(barGroups, barSettings, lengthFormat, t, sep))
     return csvRows.join('\n')
   }
@@ -331,6 +348,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-spa
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
 <table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('')}</tbody></table>
+${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSize(r), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
 ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
 </body></html>`
     printHtml(html)
@@ -351,7 +369,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
 
-  const empty = sorted.length === 0
+  const empty = sorted.length === 0 && itemRows.length === 0
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
 
   return (
@@ -508,6 +526,35 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
               </tbody>
             ))}
           </table>
+        )}
+        {itemRows.length > 0 && (
+          <section className="mt-5" data-testid="cut-items">
+            <h3 className={`${SECTION_LABEL_CLASS} mb-0.5`}>{t('cutting.items')}</h3>
+            <p className="mb-1.5 text-[11px] text-chrome-hint">{t('cutting.itemsHint')}</p>
+            <table className="border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th className={TH_CLASS}>{t('partLabel.nr')}</th>
+                  <th className={TH_CLASS}>{t('cutting.assembly')}</th>
+                  <th className={TH_CLASS}>{t('board.name')}</th>
+                  <th className={TH_CLASS}>{t('cutting.itemSize', { unit })}</th>
+                  <th className={TH_CLASS}>{t('role.label')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itemRows.map((r, i) => (
+                  <tr key={i}>
+                    <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
+                    <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
+                    {/* part-name-ok: the label has the first column */}
+                    <td className={TD_CLASS}>{r.name}</td>
+                    <td className={`${TD_CLASS} font-mono`}>{itemSize(r)}</td>
+                    <td className={`${TD_CLASS} text-chrome-secondary`}>{roleLabel(r.role)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
         )}
         {fastenerRows.length > 0 && (
           <section className="mt-5">

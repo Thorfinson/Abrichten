@@ -93,3 +93,20 @@ test('cost: headings add up the rounded lines they stand above', async () => {
   assert.match(body, /<tr class="g"><td colspan="3">Korpus<\/td><td>65\.00<\/td><\/tr>/)
   assert.equal(cost.cents(0.1 + 0.2), 0.3)
 })
+
+test('one rule decides what is sawn, and every sheet output asks it', async () => {
+  const { isSawn } = await import('../../src/renderer/src/utils/cuttingDims.ts')
+  assert.equal(isSawn({ role: 'appliance' }), false)
+  assert.equal(isSawn({ role: 'bought' }), false)
+  assert.equal(isSawn({ role: 'carcass' }), true)
+  assert.equal(isSawn({}), true, 'a part without a role is sawn, as before')
+  const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
+  const oven = { id: 'o', name: 'Backofen', width: 595, height: 595, depth: 560, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'stahl', color: '#888', role: 'appliance' }
+  assert.doesNotMatch(exportDxf([oven]), /Backofen/)
+  for (const f of ['components/panels/CuttingList.tsx', 'components/panels/CostPanel.tsx', 'components/panels/ShopDrawingsPanel.tsx', 'utils/nesting.ts', 'utils/dxf.ts']) {
+    assert.match(await readFile(join(ROOT, f), 'utf8'), /\bisSawn\b/, `${f} asks isSawn`)
+  }
+  // the role list names the role, so a script or the AI can set it
+  const { BOARD_ROLES } = await import('../../src/renderer/src/types/furniture.ts')
+  assert.ok(BOARD_ROLES.includes('bought'))
+})

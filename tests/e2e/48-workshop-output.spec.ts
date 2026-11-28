@@ -146,6 +146,30 @@ test.describe('Workshop output', () => {
     expect(csv).toContain('Ein Material hat keinen Preis')
   })
 
+  test('an appliance is an item, not a sawn part: out of the cut list, the sheets and the sheet cost', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    await addPart(page, assemblyId, { name: 'Backofen', width: 595, height: 595, depth: 560, position: { x: 700, y: 0, z: 0 }, materialId: 'stahl', role: 'appliance' })
+    await addPart(page, assemblyId, { name: 'Latte', width: 1200, height: 40, depth: 60, position: { x: 0, y: 800, z: 0 }, materialId: 'fichte' })
+    await open(page, 'setShowCuttingList')
+    const list = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    await expect(list.getByTestId('cut-label').filter({ hasText: /^Wandschrank 7$/ })).toHaveCount(0)
+    await expect(list.getByTestId('cut-items')).toContainText('Backofen')
+    await page.keyboard.press('Escape')
+
+    await open(page, 'setShowNestingPanel')
+    const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
+    // the steel placeholder used to be nested as a steel sheet, the batten laid on a sheet and planned on bars
+    await expect(nesting.getByTestId('nesting-left-out-notSawn')).toContainText('Wandschrank 7 Backofen')
+    await expect(nesting.getByTestId('nesting-left-out-barStock')).toContainText('Wandschrank 8 Latte')
+    await expect(nesting.getByRole('navigation').getByRole('button', { name: /Stahl|Steel/ })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await open(page, 'setShowCostPanel')
+    const cost = page.getByRole('dialog', { name: /Kalkulation|Cost/ })
+    await expect(cost.locator('tbody tr').filter({ hasText: /^Stahl|^Steel/ })).toHaveCount(0)
+    await expect(cost.getByTestId('cost-items-note')).toContainText('Wandschrank 7 Backofen')
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
