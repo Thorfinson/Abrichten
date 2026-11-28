@@ -86,6 +86,7 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
       name: cleanName(a.name, 'Baugruppe'),
       visible: assemblyCounts(a),
       shortName: cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || undefined,
+      lastPartNo: isPartNo(a.lastPartNo) ? a.lastPartNo : undefined,
       boards,
       joints: []
     },

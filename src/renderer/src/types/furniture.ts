@@ -139,6 +139,10 @@ export interface Assembly {
   visible: boolean
   /** Short word for the part labels ("Regal" → "Regal 2"); missing = the first word of the name */
   shortName?: string
+  /** The highest part number this assembly has given since it was last renumbered: a new part takes the
+   *  next one, so the number of a deleted part is not given again (utils/partLabel numberParts).
+   *  Missing: the highest number in use (older files). */
+  lastPartNo?: number
   boards: Board[]
   joints: Joint[]
 }
