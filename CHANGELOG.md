@@ -19,6 +19,7 @@
 
 ### Fixed — workshop output
 - Boring list: drawer runner holes are measured from the front edge. Before, the first hole sat 37 mm from the wall side of an unrotated side panel. The front is the room's front, or on a cabinet turned sideways the far end of the panel's own depth; a runner on a lying part gets no guessed holes (`frontSideAsDrawn` in `services/boring-calc.ts`).
+- Boring list: every part that carries hardware gets its bores, not only side panels standing with their thickness across x. Hinge cups on a door, holes on a post turned 90° and the hardware the project defines itself are listed now; before, these parts and items were skipped without a word. What the list cannot place is named under the table and in the CSV: handles (their position is not modelled), cam locks (joints carry no drilling data), a runner on a lying part, a hinge without cup diameter or depth, a runner without length, and the guessed height of the runner rows (`hardwareBoring` in `services/boring-calc.ts`).
 
 ### Fixed — editing
 - The cost list's CSV and print show a missing hardware item like the panel: "–" for unit price and total, and the note that the total is too low (the CSV had empty cells and no note). Print and CSV are now drawn from one table, so they cannot drift apart; the print also lists labour and overhead as lines (before, its total included them without showing them), and the CSV ends with the notes (guide prices, missing hardware).
