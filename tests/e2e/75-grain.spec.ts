@@ -5,6 +5,7 @@ import { bootWithSample, findBoardIdByName } from './helpers'
  * The grain direction in the structural check and the workshop output (spec 03):
  *  - the cut list marks a direction the structural check relies on as required; a decor direction stays plain
  *  - nesting keeps the sheet's grain to be chosen with rotation allowed, since required parts still follow it
+ *  - the materials form takes the stiffness and strength across the grain: both or neither, with a direction
  *  - a solid-wood part without a direction is "not checked" in the summary, with both ratings
  */
 
@@ -45,6 +46,37 @@ test('nesting: with rotation allowed the sheet still names its grain, which requ
     for (const b of a.boards) st.updateBoard(a.id, b.id, { materialId: 'spanplatte' })
   })
   await expect(sheetGrain).toBeDisabled()
+})
+
+test('the materials form takes values across the grain: both or neither, and the material then has a grain', async ({ page }) => {
+  await bootWithSample(page)
+  await open(page, 'setShowMaterialsPanel')
+  const dialog = page.getByRole('dialog', { name: /Materialien|Materials/ })
+  await dialog.getByRole('button', { name: /Neues Material|New Material/ }).click()
+  await dialog.getByPlaceholder(/Spanplatte Spezial|Special Particleboard/).first().fill('Musterplatte quer')
+  await dialog.getByTestId('material-density').fill('600')
+  await dialog.getByTestId('material-emodul').fill('8000')
+  await dialog.getByTestId('material-strength').fill('30')
+  const add = dialog.getByRole('button', { name: /^(Hinzufügen|Add)$/ })
+  await dialog.getByTestId('material-emodul-across').fill('4000')
+  await add.click()
+  await expect(dialog.getByRole('alert')).toContainText(/Beide Werte quer zur Faser|both values across the grain/)
+  await dialog.getByTestId('material-strength-across').fill('20')
+  await add.click()
+  await expect(dialog.getByRole('alert')).toContainText(/Maserung|Grain/)
+  expect(await page.evaluate(() => window.__projectStore.getState().project.customMaterials ?? [])).toEqual([])
+  await dialog.getByRole('checkbox', { name: /^(Maserung|Grain)$/ }).check()
+  await add.click()
+  const saved = await page.evaluate(() => window.__projectStore.getState().project.customMaterials?.[0])
+  expect(saved).toMatchObject({ name: 'Musterplatte quer', eModul: 8000, bendingStrength: 30, eModulAcross: 4000, bendingStrengthAcross: 20, grain: true })
+  // editing it and clearing both takes them away again: one value, as before
+  await dialog.getByRole('button', { name: /^(Bearbeiten|Edit)$/ }).click()
+  await expect(dialog.getByTestId('material-emodul-across')).toHaveValue('4000')
+  await dialog.getByTestId('material-emodul-across').fill('')
+  await dialog.getByTestId('material-strength-across').fill('')
+  await dialog.getByRole('button', { name: /^(Speichern|Save)$/ }).click()
+  const edited = await page.evaluate(() => window.__projectStore.getState().project.customMaterials?.[0])
+  expect([edited?.eModulAcross, edited?.bendingStrengthAcross]).toEqual([undefined, undefined])
 })
 
 test('a solid-wood part without a grain direction is not checked, with its rating each way', async ({ page }) => {
