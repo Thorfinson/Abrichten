@@ -64,6 +64,37 @@ test('every list reads the parts of the ticked assemblies, and a room element is
   assert.equal(serializeProjectContext(withRoom, 'de', 20), serializeProjectContext(without, 'de', 20))
 })
 
+test('the order list, the drillings, the machining, the reach check and the DXF are the same with and without a room', async () => {
+  const { orderList, DEFAULT_ORDER_SETTINGS } = await import('../../src/renderer/src/utils/orderList.ts')
+  const { collectDrillings } = await import('../../src/renderer/src/utils/drillings.ts')
+  const { jointMachining } = await import('../../src/renderer/src/utils/machining.ts')
+  const { reachProblems } = await import('../../src/renderer/src/utils/drillingReach.ts')
+  const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
+  // a side and a bottom screwed to it, a groove in the side, standing on the skirting and against the wall
+  const withParts = (withRoom) => validateProject({
+    id: 'p', name: 'Musterregal', ...(withRoom ? { room: { elements: [...room.elements,
+      { id: 'wall', kind: 'wall', name: 'Wand', position: { x: m(-100), y: m(0), z: m(-100) }, width: m(3000), height: m(2500), depth: m(100), facing: '+z' }] } } : {}),
+    assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: [
+      ...parts().map((b) => ({ ...b, machining: [{ id: 'g', kind: 'groove', edge: 'e1', face: 'max', offset: 10, width: 8, depth: 6 }] })),
+      board('bottom', 'Boden', [18, 80, 20], [564, 18, 300], { role: 'carcass', hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] })
+    ], joints: [{ id: 'j', type: 'screw', boardA: 'bottom', boardB: 'side', position: { x: 0, y: 0, z: 0 },
+      fasteners: [{ id: 'f', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'countersunk', material: 'steel' }] }] }],
+    assemblySteps: [{ id: 's1', title: 'Seite', boardIds: ['side'] }, { id: 's2', title: 'Boden', boardIds: ['bottom'] }]
+  })
+  const a = withParts(true), b = withParts(false)
+  assert.equal(a.room.elements.length, 3)
+  const plain = (x) => JSON.parse(JSON.stringify(x, (_, v) => (v instanceof Map ? [...v] : v)))
+  assert.deepEqual(plain(orderList(a, DEFAULT_ORDER_SETTINGS, 'de')), plain(orderList(b, DEFAULT_ORDER_SETTINGS, 'de')))
+  const drilled = collectDrillings(a)
+  assert.ok([...drilled.byBoard.values()].flat().length > 0, 'the joint drills')
+  assert.deepEqual(plain(drilled), plain(collectDrillings(b)))
+  assert.deepEqual(plain(jointMachining(a)), plain(jointMachining(b)))
+  assert.deepEqual(reachProblems(a), reachProblems(b))
+  const boards = (p) => p.assemblies.flatMap((x) => x.boards)
+  assert.equal(exportDxf(boards(a), undefined, undefined, { workshop: { drillings: drilled.byBoard } }),
+    exportDxf(boards(b), undefined, undefined, { workshop: { drillings: collectDrillings(b).byBoard } }))
+})
+
 // ── the source scan ─────────────────────────────────────────────────────────────────
 
 const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
@@ -114,7 +145,10 @@ test('only the files that show, check or store the room read it (nothing that co
   assert.deepEqual(offenders, [], 'these read the room; the room never counts (spec 07): say why here, or leave it out')
   // the statics and the counting code in particular
   for (const rel of ['services/static-sim.ts', 'services/static-fe.ts', 'store/useStaticStore.ts', 'utils/activeParts.ts', 'utils/nesting.ts',
-    'utils/costExport.ts', 'services/boring-calc.ts', 'utils/assemblySteps.ts', 'utils/usage.ts', 'utils/barCutting.ts', 'services/chat.ts']) {
+    'utils/costExport.ts', 'services/boring-calc.ts', 'utils/assemblySteps.ts', 'utils/usage.ts', 'utils/barCutting.ts', 'services/chat.ts',
+    // the outputs of specs 04, 05 and 08
+    'utils/orderList.ts', 'utils/drawerBox.ts', 'utils/drawerTravel.ts', 'utils/drillings.ts', 'utils/drillingReach.ts', 'utils/machining.ts',
+    'utils/machiningOutput.ts', 'utils/dxf.ts']) {
     assert.ok(!readers.includes(rel), `${rel} reads the room`)
   }
 })
