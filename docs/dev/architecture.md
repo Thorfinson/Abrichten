@@ -24,6 +24,7 @@ src/
 │   ├── index.ts          #   window, file dialogs, IPC
 │   ├── appMenu.ts        #   macOS application menu (Windows and Linux get none)
 │   ├── lastFile.ts       #   the open file (path, target, hash): watched, checked, remembered across restarts
+│   ├── designFile.ts     #   the design module's entries file beside the held project file (read, guarded write)
 │   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; guarded project writes
 ├── preload/              # Electron preload: exposes only the file calls (electronAPI)
 ├── shared/               # types and the file serialisation shared by main, preload and renderer
@@ -42,6 +43,8 @@ src/
         │   ├── ai/         # ChatPanel
         │   ├── onboarding/ # WelcomeDialog with sample project
         │   └── ui/         # Dialog, ContextMenu, shared controls
+        ├── design/         # the optional design module (specs 06, 09): entries beside the project file, their
+        │                   # checks against the model, card section, entries panel, HUD light, AI view
         ├── config/         # Env-based configuration (.env, dev only)
         ├── data/           # Materials, hardware catalogue, board presets, guide prices
         ├── hooks/          # useKeyboard, useAutoSave, useUnsavedChanges, measurement hooks
@@ -52,7 +55,8 @@ src/
         └── utils/          # Units, board face/thickness, collision, snap, DXF, nesting, projection,
                             # printing, project validation, text escaping; fe/ = finite-element solver
 scripts/
-└── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
+├── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
+└── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
 tests/
 ├── e2e/                  # Playwright specs, static server, drag/camera helpers
 ├── integration/          # the built Electron app, driven by Playwright
@@ -90,6 +94,11 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The drawer box from a runner's rules, and what does not fit | `utils/drawerBox.ts` `planDrawerBox`, `drawerBoxParts` ([decision 0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)) |
 | A drawer moved along its travel, in use and when put in | `utils/drawerTravel.ts`, on the collision rule of `utils/collision.ts` ([decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)) |
 | What to order: hardware by article number with accessories, sheets, bars; a missing price stays missing | `utils/orderList.ts` ([decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)) |
+| Design entries live beside the project file, never in it; the entries file's name, its serialisation, its read and its guarded write; only four places mount the module | `src/shared/designFile.ts`, `src/main/designFile.ts`, `design/designSync.ts` ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md), `tests/unit/design-module-guard.test.mjs`); format: [design-module-format.md](design-module-format.md) |
+| What an entries file may hold, and the actions on entries, for the window and the script | `design/designModel.ts` `readDesign`, `DESIGN_ACTIONS`, `applyDesignAction` |
+| An entry points by id and keeps fingerprints, never values; what changed since it was written or checked | `design/designRefs.ts` ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)) |
+| The four kinds of "not OK yet", the criteria (met, not met, unknown), open, to check, missing; superseded is never used | `design/designChecks.ts` `designReport` ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)) |
+| What an AI assistant gets of the entries: an id and its neighbours, why each is shown, what is left out | `design/designView.ts` ([decision 0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md)) |
 
 ## Model sheets and decisions
 
