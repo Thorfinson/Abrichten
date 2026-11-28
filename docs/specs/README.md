@@ -15,7 +15,7 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 | [03 Grain in the structural check](03-grain-in-statics.md) | Stiffness along and across per material; grain requirement in cut list and DXF | – | trustworthy results for plywood and other layered panels |
 | [04 Drawer runners](04-drawer-runners.md) | Runners as hardware with real data, box rules, pulled-out collision, order list | – | drawer sizes that match what is bought |
 | [05 Drillings from joints](05-drillings-from-joints.md) | Every drilling the plan needs, per part, in list and DXF | – | drilling from the app's output |
-| [06 Design decisions](06-design-decisions.md) | Decisions as optional entries linked to parts by ID; where they live is open | 01 | reasons that stay attached to parts |
+| [06 Design decisions](06-design-decisions.md) | Decisions as optional entries linked to parts by ID, beside the project file (built) | 01 | reasons that stay attached to parts |
 | [07 Room as reference](07-room-reference.md) | Walls, sockets, pipes and keep-free zones that are shown and checked but never counted | 01 | fitted furniture checked against the real room |
 | [08 Machining on parts](08-machining.md) | Grooves, chamfers, rebates and miters in model, cut list and DXF | – | workshop output without side notes |
 | [09 Design module](09-design-module.md) | Overview of the optional design module: entries with provenance, typed relations, checks per relation and build state, "not OK yet" in every output, views for people and AI | 01, 06, 07 | A02, A04, A06 of "ready for use" |

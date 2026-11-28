@@ -1,0 +1,134 @@
+# Design module: the entries file
+
+The reference for the design module's entries file (specs [06](../specs/06-design-decisions.md) and [09](../specs/09-design-module.md)): where it lies, what it holds, what the app checks, and how it is written. The project file ([file-format.md](file-format.md)) does not change because of it: nothing of the module goes into the project file ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)).
+
+Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
+
+## The file
+
+- **Where:** in the folder of the project file, named after it: the project file's final `.json` (any case) replaced by `.entwurf.json`, or `.entwurf.json` appended when it has none (`src/shared/designFile.ts` `designFileName`). `Musterregal.abrichten.json` → `Musterregal.abrichten.entwurf.json`.
+- **Text:** JSON in UTF-8, written with `JSON.stringify(design, null, 2)` (`designFileContent`). A byte order mark makes it unreadable, as for the project file. At most 10,000,000 bytes (`src/main/designFile.ts`).
+- **Optional:** without it the module is off and shows nothing. A project file opened without one behaves as without the module.
+- **Written:** by the window (a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
+- **Read:** by the main process next to the project file the window holds (`src/main/designFile.ts` `readDesignFile`, IPC `design:read`), when the window takes another project file, on window focus and every 2.5 s (`design/designSync.ts`); an unchanged file (same SHA-256) is not read again.
+- **Checked** as it is (`design/designModel.ts` `readDesign`); nothing is repaired or dropped. A file with a problem is shown with its problems and is never written, by the window or the script, until it is corrected by hand. Unknown fields are kept, written back and named.
+- **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out.
+
+## Top level
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `format` | `"abrichten-entwurf"` | required | Tells an entries file from a project file |
+| `version` | integer ≥ 1 | required | Format version; this build writes 1. A higher one is shown, never written |
+| `project` | `{ id }` | optional | The project id the entries were written for. Another id is said in the panel (copies share an id: a hint) |
+| `lastEntryNo` | integer ≥ 0 | optional | The highest entry number given ("E7" → 7): a new entry takes the next, so an id is never given twice |
+| `entries` | Entry[] | required | The entries, in the order written |
+| `bundles` | Bundle[] | optional | Sets of entries released together |
+
+## Entry
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>`, or by the writer |
+| `kind` | `decision` · `requirement` · `question` · `finding` · `measurement` · `source` | required | What it is |
+| `statement` | text, not empty | required | What it says |
+| `wording` | text | | The decision's own wording, or where it is kept |
+| `date` | `YYYY-MM-DD` or ISO time | | Date of the wording or decision |
+| `status` | `proposed` · `decided` · `inModel` · `superseded` | required | The decision status. `superseded` only through the action `supersede` |
+| `known` | `measured` · `readOff` · `computed` · `assumed` · `decided` · `open` | | How it is known; `assumed` and `open` read as uncertain |
+| `variants` | `{ text, rejected?, reason? }[]` | | Variants considered; `rejected: true` with its reason |
+| `provenance` | `{ source?, sourceKind?, version?, by?, agent?, at? }` | | Where it comes from. `sourceKind`: `model` · `decisionLog` · `review` · `expert` · `manufacturer` · `site` · `other`; `agent`: `person` · `ai` · `tool`; `version`: the state it was read from (a hash, a document version) |
+| `links` | Link[] | | What it points at in the model |
+| `relations` | `{ kind, to }[]` | | Relations to other entries by id; `kind`: `concerns` · `reads` · `dependsOn` · `raises` · `supersedes` |
+| `check` | Criterion | | A criterion the app evaluates on every part the entry points at |
+| `checked` | `{ at?, by?, agent? }` | set by the app | Last checked against the model (`confirm`) |
+| `toCheck` | text | | Marked to be looked at again, with the reason (`markToCheck`) |
+| `groups` | (`geometry` · `carpentry` · `statics` · `installation` · `manufacturer` · `design` · `use` · `ordering`)[] | | The competence groups whose view it asks for |
+| `history` | `{ status, at?, by?, agent?, reason? }[]` | set by the app | Every status it had, oldest first |
+
+## Link
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `kind` | `part` · `joint` · `cutout` · `roomElement` | required | What it points at |
+| `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`) |
+| `field` | `width` · `height` · `depth` · `thickness` · `material` · `role` · `grain` · `x` · `y` · `z` | parts only | The one field it reads (live, from the model) |
+| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`. No value |
+
+A link is written only to an object that is there. One whose object is gone later stays and is reported.
+
+## Criterion
+
+| `kind` | Further fields | Met when |
+|---|---|---|
+| `dimension` | `field`: `width` · `height` · `depth` · `thickness`; `min` and/or `max` (mm, ≥ 0, `min` ≤ `max`) | the part's value lies in the range |
+| `jointType` | `type`: a joint type of the model | a joint that counts, of that type, touches the part (unknown for a part of an unticked assembly) |
+| `machining` | `machining`: `groove` · `rebate` · `chamfer` · `round`; `face`?: `min` · `max`; `edge`?: `e1`–`e4` | the part has such a step (its own or one a joint asks for) that can be made as given |
+| `role` | `role`: a part role | the part has that role |
+
+Each part is met, not met or unknown; unknown is never met ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)).
+
+## Bundle
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `id` | text | required, unique | Given as `B<n>` or by the writer |
+| `title` | text | required | What the bundle is |
+| `entries` | entry ids | required | The entries released together |
+| `released` | `{ at?, by?, agent }` | set by the app | Released by a person (`releaseBundle`) |
+
+## Actions
+
+The window and the script apply the same actions (`design/designModel.ts` `DESIGN_ACTIONS`, `applyDesignAction`); each is refused with a reason and changes nothing when it breaks a rule or changes nothing.
+
+| Action | Arguments | Does |
+|---|---|---|
+| `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id |
+| `updateEntry` | id, `{ kind?, statement?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
+| `setStatus` | id, `proposed` · `decided` · `inModel`, reason? | sets the status, with a history record |
+| `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
+| `link` / `unlink` | id, link / id, kind, object id | points at an object that is there / stops pointing (also at one that is gone) |
+| `relate` / `unrelate` | id, kind, other id | a relation to another entry (not `supersedes`) |
+| `confirm` | id | checked against the model now: fingerprints taken again, `checked` set, `toCheck` cleared |
+| `markToCheck` | id, reason | marks it to be looked at again |
+| `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
+
+The window offers `confirm` and `setStatus`; the rest goes through the script.
+
+## Writing without a window
+
+```
+node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.json|-
+node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE
+```
+
+The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md)).
+
+## Minimal example
+
+```json
+{
+  "format": "abrichten-entwurf",
+  "version": 1,
+  "project": { "id": "musterregal" },
+  "lastEntryNo": 2,
+  "entries": [
+    {
+      "id": "E1", "kind": "decision", "statement": "Seiten aus 18 mm Multiplex", "status": "proposed",
+      "links": [{ "kind": "part", "id": "sl" }, { "kind": "part", "id": "sr", "field": "thickness" }],
+      "relations": [{ "kind": "raises", "to": "E2" }]
+    },
+    {
+      "id": "E2", "kind": "requirement", "statement": "Seiten mindestens 18 mm", "status": "decided",
+      "check": { "kind": "dimension", "field": "thickness", "min": 18 },
+      "links": [{ "kind": "part", "id": "sl" }, { "kind": "part", "id": "sr" }]
+    }
+  ]
+}
+```
+
+A file written by hand like this has no fingerprints yet: its entries read as never checked until someone checks them.
+
+## Tests
+
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts` and `81-design-writes.spec.ts` (the window).
