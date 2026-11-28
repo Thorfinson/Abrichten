@@ -358,38 +358,5 @@ export function notchedOutline(width: number, depth: number, notches: BoardCutou
 
 // ── Drawer box ────────────────────────────────────────────────────────────────
 
-/** Drawer sides, front and back */
-export const DRAWER_WALL_MM = 16
-/** Drawer bottom: 16 mm, set in between the four walls (glued and screwed, no groove) */
-export const DRAWER_BOTTOM_MM = 16
-
-export interface DrawerPart {
-  key: 'sideLeft' | 'sideRight' | 'front' | 'back' | 'bottom'
-  width: number
-  height: number
-  depth: number
-  position: Vec3
-  grainDirection: GrainDirection
-}
-
-/**
- * Parts of a drawer box with the outer size width × height × depth (mm) and its
- * min corner at `origin`: the sides run the full depth, back (low z, wall side) and
- * front (high z, towards the front view like every project) sit between them, the
- * bottom between all four walls, flush with their lower edges.
- * The parts touch but never overlap. Null when the box is too small for its walls.
- */
-export function drawerBoxParts(width: number, height: number, depth: number, origin: Vec3): DrawerPart[] | null {
-  const t = DRAWER_WALL_MM
-  const innerWidth = width - 2 * t
-  const innerDepth = depth - 2 * t
-  if (!(innerWidth >= 1 && innerDepth >= 1 && height >= DRAWER_BOTTOM_MM + 1)) return null
-  const at = (x: number, y: number, z: number): Vec3 => ({ x: origin.x + x, y: origin.y + y, z: origin.z + z })
-  return [
-    { key: 'sideLeft', width: t, height, depth, position: at(0, 0, 0), grainDirection: 'depth' },
-    { key: 'sideRight', width: t, height, depth, position: at(width - t, 0, 0), grainDirection: 'depth' },
-    { key: 'front', width: innerWidth, height, depth: t, position: at(t, 0, depth - t), grainDirection: 'width' },
-    { key: 'back', width: innerWidth, height, depth: t, position: at(t, 0, 0), grainDirection: 'width' },
-    { key: 'bottom', width: innerWidth, height: DRAWER_BOTTOM_MM, depth: innerDepth, position: at(t, 0, t), grainDirection: 'width' }
-  ]
-}
+// The drawer box and the runner's rules for it live in utils/drawerBox (one place); kept here for older callers
+export { DRAWER_WALL_MM, DRAWER_BOTTOM_MM, drawerBoxParts, type DrawerPart } from './drawerBox'
