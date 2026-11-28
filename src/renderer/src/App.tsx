@@ -24,6 +24,7 @@ import { PanelHub } from './components/layout/PanelHub'
 import { StaticSummaryPanel } from './components/panels/StaticSummaryPanel'
 import { MeasurementPanel } from './components/panels/MeasurementPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
+import { RoomPanel } from './components/panels/RoomPanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
@@ -133,6 +134,7 @@ export default function App() {
       <StaticSummaryPanel />
       <MeasurementPanel />
       <MaterialsPanel />
+      <RoomPanel />
       <WelcomeDialog />
       <ChangedFileDialog />
       <LoadChangesDialog />

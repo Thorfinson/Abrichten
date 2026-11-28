@@ -74,6 +74,12 @@ export interface UIState {
   showJointDialog: boolean
   // Assembly bounding dimensions overlay
   showAssemblyDims: boolean
+  /** The room (spec 07) is drawn: its own switch, a view only — it is checked whether shown or not, never counted */
+  showRoom: boolean
+  toggleRoom: () => void
+  /** The room list: the room as measured, and what the check finds against it */
+  showRoomPanel: boolean
+  setShowRoomPanel: (show: boolean) => void
   // Snap indicator position (world coords, set during snap-active drags)
   snapIndicatorPos: { x: number; y: number; z: number } | null
 
@@ -178,7 +184,7 @@ const MODAL_FLAGS = [
   'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
   'showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showStaticSummary',
-  'showMeasurementPanel', 'showMaterialsPanel', 'showPanelHub'
+  'showMeasurementPanel', 'showMaterialsPanel', 'showRoomPanel', 'showPanelHub'
 ] as const satisfies readonly (keyof UIState)[]
 
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
@@ -306,6 +312,10 @@ export const useUIStore = create<UIState>((set, get) => ({
   projectFile: null,
   showJointDialog: false,
   showAssemblyDims: false,
+  showRoom: true,
+  toggleRoom: () => set((s) => ({ showRoom: !s.showRoom })),
+  showRoomPanel: false,
+  setShowRoomPanel: (show) => set({ showRoomPanel: show }),
   snapIndicatorPos: null,
   showAssemblyDrawer: false,
   showShortcutsOverlay: false,

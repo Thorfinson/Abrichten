@@ -993,6 +993,118 @@
     "off": "Hervorhebung aufheben",
     "mixed": "Teils hervorgehoben – Klick hebt alles auf"
   },
+  "room": {
+    "label": "Raum",
+    "switchTitle": "Raum zeigen oder ausblenden (Bezugsgeometrie: wird geprüft, nie gezählt)",
+    "list": "Raumliste",
+    "listTitle": "Raum, wie gemessen, und was die Prüfung gegen ihn findet",
+    "none": "Kein Befund gegen den Raum",
+    "problems_one": "{{count}} Befund gegen den Raum",
+    "problems_other": "{{count}} Befunde gegen den Raum",
+    "unknown_one": "{{count}} Prüfung unbekannt (offener Wert)",
+    "unknown_other": "{{count}} Prüfungen unbekannt (offene Werte)",
+    "neverCounts": "Der Raum ist Bezugsgeometrie: gezeigt und geprüft, aber in keiner Liste, Summe, Plattenbelegung, Bohrliste, Zeichnung, Statik, keinem Gewicht und keinem Montageschritt.",
+    "kind": {
+      "wall": "Wand",
+      "floor": "Boden",
+      "skirting": "Sockelleiste",
+      "socket": "Steckdose",
+      "switch": "Schalter",
+      "valve": "Ventil",
+      "pipe": "Rohr",
+      "box": "Kasten",
+      "opening": "Öffnung"
+    },
+    "status": {
+      "measured": "gemessen",
+      "photo": "aus Foto",
+      "estimated": "geschätzt",
+      "computed": "berechnet",
+      "assumed": "angenommen",
+      "open": "offen"
+    },
+    "life": {
+      "toCheck": "zu prüfen",
+      "superseded": "ersetzt, nicht verwendet"
+    },
+    "at": {
+      "middle": "Mitte"
+    },
+    "field": {
+      "x": "Lage x",
+      "y": "Lage y",
+      "z": "Lage z",
+      "width": "Breite",
+      "height": "Höhe",
+      "depth": "Tiefe",
+      "keepDepth": "Freiraum Tiefe",
+      "keepMargin": "Freiraum Rand",
+      "facing": "Seite zum Raum"
+    },
+    "facing": {
+      "+x": "nach rechts",
+      "-x": "nach links",
+      "+y": "nach oben",
+      "-y": "nach unten",
+      "+z": "nach vorn",
+      "-z": "nach hinten"
+    },
+    "finding": {
+      "intersects": "{{part}} reicht {{depth}} in {{element}}",
+      "intersectsTolerance": "{{part}} kommt {{element}} näher als dessen Toleranz ± {{tol}} (Abstand {{gap}})",
+      "intersectsUnknown": "{{part}} gegen {{element}}: unbekannt – offen: {{open}}",
+      "keepFree": "{{part}} ragt {{depth}} in den Freiraum vor {{element}}",
+      "keepFreeTolerance": "{{part}}: der Freiraum vor {{element}} ist nur innerhalb der Toleranz ± {{tol}} frei (Abstand {{gap}})",
+      "keepFreeUnknown": "{{part}} gegen den Freiraum vor {{element}}: unbekannt – offen: {{open}}"
+    },
+    "cutout": {
+      "clear": "{{cutout}} gibt {{element}} frei; dazwischen liegt nichts",
+      "blocked": "{{cutout}}: der Weg zu {{element}} ist versperrt von {{parts}}",
+      "lost": "{{cutout}}: {{element}} liegt nicht mehr dahinter",
+      "tolerance": "{{cutout}}: {{element}} liegt nur innerhalb seiner Toleranz ± {{tol}} dahinter",
+      "missing": "{{cutout}}: das Raumelement „{{id}}“ gibt es im Raum nicht",
+      "unknown": "{{cutout}} für {{element}}: unbekannt – offen: {{open}}",
+      "rotated": "{{cutout}}: nicht geprüft – das Teil ist nicht in 90°-Schritten gedreht",
+      "noElement": "{{cutout}}: kein Raumelement genannt – nicht geprüft; direkt dahinter: {{parts}}",
+      "name": "Ausschnitt {{n}}",
+      "nameFor": "Ausschnitt {{n}} ({{purpose}})",
+      "behind": "{{part}} ({{distance}})",
+      "nothing": "nichts"
+    },
+    "gap": {
+      "title": "Abstand zur Wand",
+      "value": "{{side}}: {{gap}} zu {{element}}",
+      "withTolerance": "{{side}}: {{gap}} ± {{tol}} zu {{element}}",
+      "conflict": "{{side}}: reicht {{depth}} in {{element}}",
+      "unknown": "{{side}}: unbekannt zu {{element}} – offen: {{open}}",
+      "noSide": "Seite unbekannt",
+      "near": "näher als die Toleranz",
+      "none": "steht vor keiner Wand"
+    },
+    "panel": {
+      "title": "Raum",
+      "elements": "Raumelemente",
+      "findings": "Befunde",
+      "purposes": "Ausschnitte mit Zweck",
+      "noFindings": "keine",
+      "tolerance": "Toleranz ± {{tol}}",
+      "keepFree": "Freiraum davor",
+      "source": "Quelle: {{source}}",
+      "reason": "Grund: {{reason}}",
+      "before": "vorher: {{value}}",
+      "notDrawn": "nicht gezeichnet – offen: {{open}}",
+      "count_one": "{{count}} Raumelement",
+      "count_other": "{{count}} Raumelemente"
+    },
+    "purpose": {
+      "label": "Zweck",
+      "placeholder": "z. B. Steckdose",
+      "element": "gibt frei",
+      "noElement": "kein Raumelement",
+      "gone": "fehlt: {{id}}",
+      "print": "für {{what}}"
+    }
+  },
   "cutout": {
     "column": "Ausschnitte",
     "add": "Ausschnitt",

@@ -20,6 +20,7 @@ import { MarqueeSelect } from './tools/MarqueeSelect'
 import { JointMarkers3D } from './overlays/JointMarkers3D'
 import { JointGrooves3D } from './overlays/JointGrooves3D'
 import { SelectionToolbar3D } from './overlays/SelectionToolbar3D'
+import { RoomLayer3D } from './views3d/RoomLayer3D'
 import { isTransforming } from '../utils/transformLock'
 import { isHoveringGizmo } from '../utils/gizmoHover'
 import * as THREE from 'three'
@@ -124,6 +125,9 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
               ))
             )
         })()}
+
+        {/* The room as reference geometry (spec 07): shown and checked, never a part */}
+        <RoomLayer3D />
 
         {/* Overlays */}
         <StaticOverlay3D />

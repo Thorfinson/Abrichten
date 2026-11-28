@@ -20,6 +20,7 @@ import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type EdgeBan
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { CommitInput } from '../ui/CommitInput'
 import { CutoutEditor } from './CutoutEditor'
+import { RoomPartSection } from './RoomPartSection'
 import { cleanName } from '../../utils/validateProject'
 
 /** Dark <option>/<optgroup> styling so native dropdowns are readable on the
@@ -651,6 +652,9 @@ export function FloatingPropertiesCard() {
             })}
           </Section>
         )}
+
+        {/* The room (spec 07): gaps to the walls, what it hits, its cutouts' purposes */}
+        <RoomPartSection board={board} />
 
         {/* Building group */}
         {assemblyPicker}
