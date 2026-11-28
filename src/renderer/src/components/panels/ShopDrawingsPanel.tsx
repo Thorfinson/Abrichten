@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { boardFace } from '../../utils/boardFace'
 import { printHtml } from '../../utils/printHtml'
-import { cuttingDims, isSawn } from '../../utils/cuttingDims'
+import { cuttingDims, grainTextKey, isSawn } from '../../utils/cuttingDims'
 import { partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
@@ -170,7 +170,7 @@ function hingeSideText(board: Board, project: Project, t: TFunction): string {
 function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): string {
   const grainText = (b: Board): string => {
     const g = cuttingDims(b).grain
-    return g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : ''
+    return g ? t(grainTextKey(g)) : ''
   }
 
   // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below

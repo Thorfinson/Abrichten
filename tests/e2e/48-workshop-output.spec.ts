@@ -170,6 +170,22 @@ test.describe('Workshop output', () => {
     await expect(cost.getByTestId('cost-items-note')).toContainText('Wandschrank 7 Backofen')
   })
 
+  test('sheet layout: the sheet names its grain direction, and a part that fits nowhere is named', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    // a small HDF part that fits, so the HDF group has a sheet to export next to the back that does not
+    await addPart(page, assemblyId, { name: 'Füllstück', width: 300, height: 300, depth: 8, position: { x: 700, y: 0, z: 0 }, materialId: 'hdf' })
+    await open(page, 'setShowNestingPanel')
+    const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
+    await expect(nesting.getByLabel(/Faser der Platte entlang|Sheet grain along/)).toHaveValue('width')
+    // too low for the 684 mm back panel: it used to be counted only
+    await nesting.getByLabel(/Plattenhöhe|Sheet Height/i).fill('500')
+    await expect(nesting.getByTestId('nesting-unplaced').first()).toContainText('Wandschrank 6 Rückwand')
+    // and the exported sheet says so too
+    const hdf = nesting.getByRole('navigation').getByRole('button', { name: /HDF/ })
+    await hdf.click()
+    await expect(nesting.getByTestId('nesting-preview').locator('text[data-note="unplaced"]')).toContainText('Wandschrank 6 Rückwand')
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

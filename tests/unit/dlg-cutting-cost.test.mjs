@@ -40,9 +40,10 @@ test('grain is told relative to the length', () => {
   // a door whose grain runs along its shorter side
   assert.equal(cuttingDims(dims(600, 400, 19, 'height')).grain, 'across')
   assert.equal(cuttingDims(dims(600, 400, 19, 'width')).grain, 'along')
-  // no grain, or grain along the thickness: nothing to show
+  // no grain: nothing to show; grain along the thickness: said, not hidden behind "—"
+  // (this test used to pin null for it, so the cut list showed nothing)
   assert.equal(cuttingDims(dims(18, 720, 300)).grain, null)
-  assert.equal(cuttingDims(dims(18, 720, 300, 'width')).grain, null)
+  assert.equal(cuttingDims(dims(18, 720, 300, 'width')).grain, 'thickness')
 })
 
 test('the same part modelled standing or lying gets the same cut size (grouping key)', () => {

@@ -7,7 +7,7 @@ import { nestBoards, nestingToSvg } from '../../utils/nesting'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
-import type { NestingResult, NestingGroup } from '../../utils/nesting'
+import type { NestingResult, NestingGroup, SheetGrain } from '../../utils/nesting'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
 import { useNumberField, type NumberField } from '../../hooks/useNumberField'
 import { numberFieldValue } from '../../utils/units'
@@ -48,6 +48,8 @@ export function NestingPanel() {
   const fieldsOk = sheetW > 0 && sheetH > 0 && kerfField.value !== null && kerf >= 0
   const setSheetW = sheetWField.set, setSheetH = sheetHField.set
   const [allowRotation, setAllowRotation] = useState(false)
+  // which sheet dimension carries the sheet's grain: the parts with a grain direction follow it
+  const [sheetGrain, setSheetGrain] = useState<SheetGrain>('width')
   const [result, setResult] = useState<NestingResult | null>(null)
   const [pending, setPending] = useState(false)
   const [activeGroup, setActiveGroup] = useState(0)
@@ -65,11 +67,11 @@ export function NestingPanel() {
     wasOpen.current = true
     setPending(true)
     const timer = setTimeout(() => {
-      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials) : null)
+      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials, { sheetGrain }) : null)
       setPending(false)
     }, delay)
     return () => clearTimeout(timer)
-  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, project.customMaterials])
+  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project.customMaterials])
 
   const isPreset = SHEET_PRESETS.some((p) => p.w === sheetW && p.h === sheetH)
 
@@ -97,7 +99,10 @@ export function NestingPanel() {
   const group: NestingGroup | undefined = result?.groups[groupIdx]
   const sheetIdx = group ? Math.min(activeSheet, Math.max(0, group.sheets.length - 1)) : 0
   const currentSheet = group?.sheets[sheetIdx]
-  const svgContent = currentSheet ? nestingToSvg(currentSheet, 0.12, labels) : null
+  // the parts of this group that fit on no sheet, by label: in the panel and written into the exported sheet
+  const unplacedNames = (g: NestingGroup): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
+  const svgNotes = group && group.unplaced.length ? [t('nesting.unplacedSvg', { count: group.unplaced.length, parts: unplacedNames(group) })] : []
+  const svgContent = currentSheet ? nestingToSvg(currentSheet, 0.12, labels, svgNotes) : null
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
@@ -173,6 +178,14 @@ export function NestingPanel() {
           />
           {i18n.language === 'de' ? '90° Drehung erlauben' : 'Allow 90° rotation'}
         </label>
+        <div title={t('nesting.sheetGrainTitle')}>
+          {/* label and select side by side, so the options' words do not become part of the label */}
+          <label htmlFor="nesting-sheet-grain" className={LABEL_CLASS}>{t('nesting.sheetGrain')}</label>
+          <select id="nesting-sheet-grain" value={sheetGrain} onChange={(e) => setSheetGrain(e.target.value as SheetGrain)} className={FIELD_CLASS} disabled={allowRotation}>
+            <option value="width">{t('nesting.sheetGrainWidth')}</option>
+            <option value="height">{t('nesting.sheetGrainHeight')}</option>
+          </select>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -202,7 +215,7 @@ export function NestingPanel() {
                   <div className={`h-full rounded-full ${efficiencyBar(g.efficiency)}`} style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
                 </div>
                 {g.unplacedCount > 0 && (
-                  <div className="mt-0.5 text-danger">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}</div>
+                  <div className="mt-0.5 text-danger" data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
                 )}
               </button>
               {groupIdx === gi && g.sheets.map((sh, si) => (
