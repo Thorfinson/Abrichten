@@ -52,8 +52,6 @@ export interface UIState {
   showCommandPalette: boolean
   saveStatus: 'idle' | 'saved' | 'error'
   setSaveStatus: (s: 'idle' | 'saved' | 'error') => void
-  collisionPairs: { boardIdA: string; boardIdB: string }[]
-  setCollisionPairs: (pairs: { boardIdA: string; boardIdB: string }[]) => void
   hoveredWorldPos: { x: number; y: number; z: number } | null
   setHoveredWorldPos: (pos: { x: number; y: number; z: number } | null) => void
   // New panel flags
@@ -64,8 +62,6 @@ export interface UIState {
   showMaterialsPanel: boolean
   // View layout
   viewLayout: 'single' | 'quad'
-  // Collision grace
-  collisionGraceMm: number
   // Static warnings
   // Onboarding
   hasSeenWelcome: boolean
@@ -120,7 +116,6 @@ export interface UIState {
   toggleBoringOverlay: () => void
   setShowMaterialsPanel: (show: boolean) => void
   setViewLayout: (layout: 'single' | 'quad') => void
-  setCollisionGraceMm: (mm: number) => void
   setHasSeenWelcome: () => void
   setExportStatus: (msg: string | null) => void
   setChangedFile: (file: ChangedProjectFile | null) => void
@@ -296,8 +291,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   showCommandPalette: false,
   saveStatus: 'idle',
   setSaveStatus: (s) => set({ saveStatus: s }),
-  collisionPairs: [],
-  setCollisionPairs: (pairs) => set({ collisionPairs: pairs }),
   hoveredWorldPos: null,
   setHoveredWorldPos: (pos) => set({ hoveredWorldPos: pos }),
   showPanelHub: false,
@@ -306,7 +299,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   showBoringOverlay: false,
   showMaterialsPanel: false,
   viewLayout: 'single',
-  collisionGraceMm: 0.5,
   hasSeenWelcome: typeof localStorage !== 'undefined' && !!localStorage.getItem('abrichten-welcomed'),
   exportStatus: null,
   changedFile: null,
@@ -434,7 +426,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleBoringOverlay: () => set((s) => ({ showBoringOverlay: !s.showBoringOverlay })),
   setShowMaterialsPanel: (show) => set({ showMaterialsPanel: show }),
   setViewLayout: (layout) => set({ viewLayout: layout }),
-  setCollisionGraceMm: (mm) => set({ collisionGraceMm: Math.max(0, mm) }),
   setHasSeenWelcome: () => {
     localStorage.setItem('abrichten-welcomed', '1')
     set({ hasSeenWelcome: true })

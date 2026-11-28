@@ -659,7 +659,11 @@
     },
     "hud": {
       "collapse": "Kürzel ausblenden",
-      "expand": "Kürzel einblenden"
+      "expand": "Kürzel einblenden",
+      "collisionPair": "{{a}} × {{b}}: {{depth}}",
+      "collisions_one": "{{count}} Kollision (Klick: im Modell zeigen)",
+      "collisions_other": "{{count}} Kollisionen (Klick: im Modell zeigen)",
+      "noCollision": "Keine Kollision"
     },
     "status": {
       "label": "Statusleiste",
