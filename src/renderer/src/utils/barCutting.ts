@@ -36,7 +36,9 @@ export interface BarPart {
 
 export interface Bar {
   pieces: BarPart[]
-  /** Left over after the last piece, from the trimmed end (mm) */
+  /** Left over after the last piece, from the trimmed end (mm): after the cut that frees the last
+   *  piece, so one kerf less than the gap; 0 when the last piece ends at the trimmed end or the gap
+   *  is no wider than a cut */
   restMm: number
 }
 
@@ -82,7 +84,7 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
       thickness: list[0].thickness,
       count: list.length,
       totalMm: list.reduce((s, p) => s + p.length, 0),
-      bars: bars.map((b) => ({ pieces: b.pieces, restMm: round1(usable - b.used) })),
+      bars: bars.map((b) => ({ pieces: b.pieces, restMm: round1(Math.max(0, usable - b.used - settings.kerfMm)) })),
       tooLong
     }
   }).sort((a, b) => a.materialId.localeCompare(b.materialId) || b.width - a.width || b.thickness - a.thickness)
