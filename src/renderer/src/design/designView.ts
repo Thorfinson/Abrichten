@@ -1,0 +1,140 @@
+import type { Project, Unit } from '../types/furniture'
+import type { Translate } from '../services/contactText'
+import { modelIndex, partTitleOf } from './designRefs'
+import { designReport, type EntryReport } from './designChecks'
+import { checkText, linkTitle, linkValueText, reasonText, resultText, type DesignWords } from './designText'
+import type { DesignFile, RelationKind } from './designModel'
+
+/*
+ * The entries as an AI assistant gets them (spec 09 part 6, decision 0073): an id and its neighbours, at the
+ * smallest size that still answers the question — the entries around one or more parts, or about a topic, or,
+ * without a question, those that are open or not OK yet. Every entry shown says why it is shown (its path from
+ * the question); the view says what it leaves out. Values come from the model, live. Superseded entries are
+ * named, never offered as valid.
+ */
+
+export interface DesignViewQuery {
+  /** the parts asked about (the selection) */
+  partIds?: string[]
+  /** a word looked for in statements, wordings and groups */
+  topic?: string
+}
+
+export interface DesignViewEntry {
+  id: string
+  kind: string
+  status: string
+  statement: string
+  /** why it is in the view: "betrifft Regal 2 Boden", "hängt ab von E3" */
+  path: string
+  /** what it points at in the model, with the values it reads */
+  points: string[]
+  relations: string[]
+  criterion?: string
+  results: string[]
+  notOk: string[]
+}
+
+export interface DesignView {
+  question: string
+  entries: DesignViewEntry[]
+  /** superseded entries in reach: named so they are not used */
+  superseded: string[]
+  leftOut: { superseded: number; others: number }
+}
+
+function wordsFor(project: Project, t: Translate, lang: 'de' | 'en', unit: Unit): DesignWords {
+  return { t, lang, unit, index: modelIndex(project) }
+}
+
+/** The view for a question; without one, the entries that are open or not OK yet */
+export function designView(design: DesignFile, project: Project, query: DesignViewQuery, t: Translate, lang: 'de' | 'en'): DesignView {
+  const report = designReport(design, project)
+  const w = wordsFor(project, t, lang, project.displayUnit)
+  const parts = (query.partIds ?? []).filter((id) => report.byPart.has(id) || w.index.boards.has(id))
+  const topic = query.topic?.trim().toLowerCase() ?? ''
+  const paths = new Map<string, string>()
+
+  // the entries the question hits directly
+  if (parts.length) {
+    for (const id of parts) for (const r of report.byPart.get(id) ?? []) {
+      if (!paths.has(r.entry.id)) paths.set(r.entry.id, t('design.ai.pathDirect', { object: partTitleOf(w.index, id) }))
+    }
+  } else if (topic) {
+    for (const r of report.entries) {
+      const text = [r.entry.statement, r.entry.wording ?? '', ...(r.entry.groups ?? []), r.entry.id].join(' ').toLowerCase()
+      if (text.includes(topic)) paths.set(r.entry.id, t('design.ai.pathTopic', { topic: query.topic!.trim() }))
+    }
+  } else {
+    for (const r of report.entries) if (!r.superseded && (r.open || r.notOk.length)) paths.set(r.entry.id, t('design.ai.pathOpen'))
+  }
+  // their neighbours, one step along the relations, both ways
+  if (parts.length || topic) {
+    const direct = [...paths.keys()]
+    for (const id of direct) {
+      const r = report.byId.get(id)
+      for (const rel of r?.entry.relations ?? []) {
+        if (!paths.has(rel.to) && report.byId.has(rel.to)) paths.set(rel.to, t('design.ai.pathVia', { relation: t(`design.relation.${rel.kind}`), entry: id }))
+      }
+      for (const other of report.entries) {
+        for (const rel of other.entry.relations ?? []) {
+          if (rel.to === id && !paths.has(other.entry.id)) paths.set(other.entry.id, t('design.ai.pathVia', { relation: t(`design.relationIn.${rel.kind}`), entry: id }))
+        }
+      }
+    }
+  }
+
+  const shown: DesignViewEntry[] = []
+  const superseded: string[] = []
+  for (const [id, path] of paths) {
+    const r = report.byId.get(id)!
+    if (r.superseded) {
+      superseded.push(r.supersededBy.length ? t('design.ai.supersededBy', { id, by: r.supersededBy.join(', ') }) : id)
+      continue
+    }
+    shown.push(viewEntry(r, path, w))
+  }
+  const question = parts.length ? t('design.ai.questionParts', { parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') })
+    : topic ? t('design.ai.questionTopic', { topic: query.topic!.trim() }) : t('design.ai.questionOverview')
+  const supersededAll = report.entries.filter((r) => r.superseded).length
+  return {
+    question,
+    entries: shown,
+    superseded,
+    leftOut: { superseded: supersededAll - superseded.length, others: report.entries.length - supersededAll - shown.length }
+  }
+}
+
+function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntry {
+  const t = w.t
+  const e = r.entry
+  return {
+    id: e.id,
+    kind: t(`design.kind.${e.kind}`),
+    status: t(`design.status.${e.status}`),
+    statement: e.statement,
+    path,
+    points: r.links.map((l) => [linkTitle(l.link, w), linkValueText(l.link, w)].filter(Boolean).join(': ')),
+    relations: (e.relations ?? []).map((rel) => `${t(`design.relation.${rel.kind as RelationKind}`)} ${rel.to}`),
+    ...(e.check ? { criterion: checkText(e.check, w) } : {}),
+    results: r.results.map((p) => resultText(p, w)),
+    notOk: r.reasons.map((x) => `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}`)
+  }
+}
+
+/** The view as text for the AI's system prompt: one block per entry, then what was left out and the limits */
+export function designViewText(view: DesignView, t: Translate, fileName: string): string {
+  const lines = [t('design.ai.head', { name: fileName }), t('design.ai.question', { question: view.question })]
+  if (!view.entries.length) lines.push(t('design.ai.noEntries'))
+  for (const e of view.entries) {
+    lines.push(`- ${e.id} [${e.kind}, ${e.status}] ${e.statement} (${t('design.ai.path', { path: e.path })})`)
+    if (e.points.length) lines.push(`  ${t('design.ai.points')}: ${e.points.join('; ')}`)
+    if (e.relations.length) lines.push(`  ${t('design.ai.relations')}: ${e.relations.join('; ')}`)
+    if (e.criterion) lines.push(`  ${t('design.check.label')}: ${e.criterion}${e.results.length ? ` → ${e.results.join('; ')}` : ''}`)
+    for (const n of e.notOk) lines.push(`  ${n}`)
+  }
+  if (view.superseded.length) lines.push(t('design.ai.superseded', { ids: view.superseded.join('; ') }))
+  lines.push(t('design.ai.leftOut', { superseded: view.leftOut.superseded, others: view.leftOut.others }))
+  lines.push(t('design.panel.limits'))
+  return lines.join('\n')
+}

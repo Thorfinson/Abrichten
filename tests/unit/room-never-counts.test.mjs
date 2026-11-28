@@ -115,7 +115,8 @@ const ALLOWED = {
   'components/overlays/CutoutPurposeFields.tsx': 'the room element a cutout frees',
   'components/panels/RoomPanel.tsx': 'the room list',
   'components/panels/CuttingList.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
-  'components/panels/ShopDrawingsPanel.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room'
+  'components/panels/ShopDrawingsPanel.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
+  'design/designRefs.ts': 'a design entry may point at a room element by its id: whether it is there, and a fingerprint of it (spec 06)'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/

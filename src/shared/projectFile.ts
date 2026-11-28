@@ -3,6 +3,7 @@
  * function that turns a project into file content. Both tsconfigs include this folder, so nothing here
  * may use Node or the DOM. The rules: docs/decisions/0018 (guarded writes) and 0019 (the open file).
  */
+import type { DesignAPI } from './designFile'
 
 /** One version of one file. Identity is the path and the content, never the project id (copies share it). */
 export interface FileRevision {
@@ -45,9 +46,10 @@ export interface RestoreResult {
 /**
  * The bridge src/preload/index.ts exposes as window.electronAPI. The renderer never names a path to read
  * or to bind: paths come from the native dialogs or from the main process's memory, and the renderer
- * refers to them by token.
+ * refers to them by token. The design module's entries file beside the project file: DesignAPI
+ * (src/shared/designFile.ts).
  */
-export interface ElectronAPI {
+export interface ElectronAPI extends DesignAPI {
   /** Save dialog, then the guarded write; the main process then holds the written revision. null: cancelled */
   fileSave: (data: string, defaultName: string) => Promise<SaveResult | null>
   /** Open dialog and the chosen file as read. Nothing is held until acceptFile */

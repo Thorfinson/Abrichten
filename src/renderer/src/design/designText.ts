@@ -1,0 +1,125 @@
+import type { Translate } from '../services/contactText'
+import type { Unit } from '../types/furniture'
+import { formatValue } from '../utils/units'
+import { roleKey } from '../utils/boardRole'
+import { getMaterialById } from '../data/materials'
+import { partFieldValue, partTitleOf, resolveLink, type ModelIndex } from './designRefs'
+import { PART_FIELDS, type DesignCheck, type DesignLink, type DesignProblem, type PartField } from './designModel'
+import type { DesignReason, PartResult, UnknownWhy } from './designChecks'
+
+/*
+ * The design module in words, the same for the window, the AI context and scripts/edit-design.mjs: the words
+ * stay in the i18n files (design.*). Every value an entry shows is read here from the model, never from the
+ * entry. No plural keys: the AI context and the script translate without the i18n runtime (translateFrom).
+ */
+
+export interface DesignWords {
+  t: Translate
+  lang: 'de' | 'en'
+  unit: Unit
+  index: ModelIndex
+}
+
+export const fieldWord = (field: string, t: Translate): string => t(`design.field.${field}`)
+
+/** An aspect of a fingerprint in words: a part's field, or one of the aspects (designRefs PART_ASPECTS, 'self') */
+export const aspectWord = (aspect: string, t: Translate): string =>
+  (PART_FIELDS as readonly string[]).includes(aspect) ? fieldWord(aspect, t) : t(`design.aspect.${aspect}`)
+
+/** A value of a part's field, as the model has it now */
+export function valueText(field: PartField, value: number | string | null, w: DesignWords): string {
+  if (typeof value === 'number') return formatValue(value, w.unit, w.lang)
+  switch (field) {
+    case 'material': {
+      if (value === null) return '—'
+      const m = getMaterialById(value, w.index.project.customMaterials)
+      return m ? (w.lang === 'de' ? m.name : m.nameEn) : value
+    }
+    case 'role': return w.t(roleKey((value ?? undefined) as Parameters<typeof roleKey>[0]))
+    case 'grain': return value ? w.t(`board.${value}`) : w.t('board.grainNone')
+    default: return value ?? '—'
+  }
+}
+
+/** What a link points at, in words: the part with its label, a joint with both parts, a cutout with its part,
+ *  a room element by its name; one that is gone with its kind and id */
+export function linkTitle(link: Pick<DesignLink, 'kind' | 'id'>, w: DesignWords): string {
+  const r = resolveLink(w.index, link)
+  const kind = w.t(`design.linkKind.${link.kind}`)
+  if (r.ambiguous) return w.t('design.link.ambiguous', { kind, id: link.id })
+  if (!r.exists) return w.t('design.link.missing', { kind, id: link.id })
+  if (r.board) return partTitleOf(w.index, r.board.id)
+  if (r.joint) return w.t('design.link.joint', { type: w.t(`joints.${r.joint.type}`), a: partTitleOf(w.index, r.joint.boardA), b: partTitleOf(w.index, r.joint.boardB) })
+  if (r.cutout) return w.t('design.link.cutout', { what: r.cutout.purpose ?? link.id, part: r.host ? partTitleOf(w.index, r.host.id) : '?' })
+  return w.t('design.link.roomElement', { name: r.element?.name ?? link.id })
+}
+
+/** The value a link reads (a field of a part), live from the model: "Tiefe 300 mm"; null for a whole object */
+export function linkValueText(link: DesignLink, w: DesignWords): string | null {
+  if (!link.field) return null
+  const board = w.index.boards.get(link.id)?.board
+  if (!board) return null
+  return `${fieldWord(link.field, w.t)} ${valueText(link.field, partFieldValue(board, link.field), w)}`
+}
+
+const mm = (v: number, w: DesignWords): string => formatValue(v, w.unit, w.lang)
+
+/** A criterion in words: "Dicke 18 mm bis 22 mm", "Verbindung „Nut“ vorhanden" */
+export function checkText(check: DesignCheck, w: DesignWords): string {
+  const t = w.t
+  switch (check.kind) {
+    case 'dimension': {
+      const range = check.min !== undefined && check.max !== undefined ? t('design.check.between', { min: mm(check.min, w), max: mm(check.max, w) })
+        : check.min !== undefined ? t('design.check.atLeast', { v: mm(check.min, w) }) : t('design.check.atMost', { v: mm(check.max ?? 0, w) })
+      return t('design.check.dimension', { field: fieldWord(check.field, t), range })
+    }
+    case 'jointType': return t('design.check.jointType', { type: t(`joints.${check.type}`) })
+    case 'machining': {
+      const where = [check.face ? t('design.check.onFace', { face: t(`design.face.${check.face}`) }) : '', check.edge ? t('design.check.atEdge', { edge: check.edge.toUpperCase() }) : ''].join('')
+      return t('design.check.machining', { kind: t(`machining.kind.${check.machining}`), where })
+    }
+    case 'role': return t('design.check.role', { role: t(roleKey(check.role)) })
+  }
+}
+
+export const whyText = (why: UnknownWhy, t: Translate): string => t(`design.why.${why}`)
+
+/** A criterion's result on one part, with the value it read: "Regal 2 Boden: nicht erfüllt (16 mm)" */
+export function resultText(r: PartResult, w: DesignWords): string {
+  const part = r.partId ? partTitleOf(w.index, r.partId) : w.t('design.why.noPart')
+  const result = w.t(`design.result.${r.result}`)
+  const detail = [r.value !== undefined ? mm(r.value, w) : '', r.why && r.partId ? whyText(r.why, w.t) : ''].filter(Boolean).join(', ')
+  return detail ? w.t('design.resultDetail', { part, result, detail }) : w.t('design.resultLine', { part, result })
+}
+
+/** Why an entry is not OK yet, in words */
+export function reasonText(r: DesignReason, w: DesignWords): string {
+  const t = w.t
+  switch (r.code) {
+    case 'neverChecked': case 'noCriterion': case 'isolated': case 'openQuestion': case 'cycle':
+      return t(`design.reason.${r.code}`)
+    case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: r.part ? partTitleOf(w.index, r.part) : '—', why: whyText(r.why, t) })
+    case 'known': return t(`design.reason.${r.known}`)
+    case 'decidedBy': return t(r.agent === 'ai' ? 'design.reason.decidedByAi' : 'design.reason.decidedByTool')
+    case 'restsOnProposal': case 'restsOnQuestion': case 'supersededSource': case 'supersedesLive':
+      return t(`design.reason.${r.code}`, { entry: r.entry })
+    case 'changed': return t('design.reason.changed', { object: linkTitle(r.link, w), aspects: r.aspects.map((a) => aspectWord(a, t)).join(', ') })
+    case 'missing': return t('design.reason.missing', { object: linkTitle(r.link, w) })
+    case 'missingEntry': return t('design.reason.missingEntry', { relation: t(`design.relation.${r.relation}`), entry: r.entry })
+    case 'marked': return t('design.reason.marked', { reason: r.reason })
+    case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) })
+  }
+}
+
+/** A problem of an entries file, in words */
+export function problemText(p: DesignProblem, t: Translate): string {
+  const where = p.where === 'file' ? t('design.problem.file') : p.where
+  return t(`design.problem.${p.code}`, { where, field: p.field ?? '', value: p.value ?? '' })
+}
+
+/** A refused action, in words (designModel DesignRefusal, or a refusal of the window or the script) */
+export function refusalText(r: { code: string; params?: Record<string, string> }, t: Translate): string {
+  const params = { ...(r.params ?? {}) }
+  if (params.kind) params.kind = t(`design.linkKind.${params.kind}`)
+  return t(`design.refused.${r.code}`, params)
+}

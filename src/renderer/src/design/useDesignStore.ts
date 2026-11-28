@@ -1,0 +1,60 @@
+import { create } from 'zustand'
+import type { DesignFile, DesignProblem } from './designModel'
+import type { DesignFilter } from './designChecks'
+
+/**
+ * What the window holds of the design module (decision 0070): the entries file beside the project file the
+ * window holds, as last read or written, and the entries panel. Apart from the project store: entries are not
+ * part of the project, its undo history or its unsaved marker, and the app's core reads nothing here.
+ *  - off: no project file held (a new project, the sample, the browser without the main process);
+ *  - none: no entries file next to it — the module is off and nothing of it is shown;
+ *  - loaded: read and usable;
+ *  - invalid: read, but with problems: shown with them, never written;
+ *  - unavailable: there, but cannot be read (said once in the panel and the light).
+ */
+export type DesignStatus = 'off' | 'none' | 'loaded' | 'invalid' | 'unavailable'
+
+export interface DesignState {
+  status: DesignStatus
+  /** the entries file's name, for display (the main process keeps its path) */
+  name: string | null
+  /** sha256 of the file as last read or written; null when there is none */
+  hash: string | null
+  /** the project file it lies beside (FileRevision.target) */
+  projectTarget: string | null
+  design: DesignFile | null
+  problems: DesignProblem[]
+  unknown: string[]
+  /** written by a newer build: shown, never written */
+  newer: boolean
+  /** why it cannot be read (status unavailable) */
+  reason: string | null
+  showPanel: boolean
+  filter: DesignFilter
+  /** the entry the panel opened at */
+  focus: string | null
+  setShowPanel: (show: boolean, focus?: string | null) => void
+  setFilter: (filter: DesignFilter) => void
+}
+
+export const OFF: Pick<DesignState, 'status' | 'name' | 'hash' | 'projectTarget' | 'design' | 'problems' | 'unknown' | 'newer' | 'reason'> = {
+  status: 'off', name: null, hash: null, projectTarget: null, design: null, problems: [], unknown: [], newer: false, reason: null
+}
+
+export const useDesignStore = create<DesignState>()((set) => ({
+  ...OFF,
+  showPanel: false,
+  filter: 'all',
+  focus: null,
+  setShowPanel: (show, focus = null) => set({ showPanel: show, focus: show ? focus : null }),
+  setFilter: (filter) => set({ filter })
+}))
+
+/** The module shows itself: an entries file lies beside the project file (read, or with its problems) */
+export const designShown = (s: Pick<DesignState, 'status'>): boolean => s.status === 'loaded' || s.status === 'invalid' || s.status === 'unavailable'
+
+// Test/debug access, like __projectStore and __uiStore
+declare global { interface Window { __designStore?: unknown } }
+if (typeof window !== 'undefined') {
+  window.__designStore = useDesignStore
+}

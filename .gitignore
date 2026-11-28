@@ -24,7 +24,9 @@ bilder/
 scripts/*
 !scripts/screenshot.mjs
 !scripts/edit-project.mjs
+!scripts/edit-design.mjs
 *.abrichten.json
+*.entwurf.json
 
 # OS
 Thumbs.db
