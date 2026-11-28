@@ -70,30 +70,35 @@ export function partOrder(assemblies: Assembly[]): Map<string, number> {
 
 /**
  * Several labels in short: "Regal 1–3, 5 · Anbau 2". Numbers of one short word are
- * sorted and runs joined; the short words keep their first-seen order.
+ * sorted and runs joined; the short words keep their first-seen order. A label that
+ * comes more than once (two assemblies with the same short word) is not swallowed:
+ * it shows how often, "Regal 1 ×2", so the count next to it adds up.
  */
 export function joinLabels(labels: string[]): string {
-  const byWord = new Map<string, number[]>()
-  const loose: string[] = []
+  const byWord = new Map<string, Map<number, number>>()
+  const loose = new Map<string, number>()
   for (const l of labels) {
     const m = /^(.*) (\d+)$/.exec(l)
-    if (!m) { if (!loose.includes(l)) loose.push(l); continue }
-    const nums = byWord.get(m[1]) ?? []
-    if (!nums.includes(Number(m[2]))) nums.push(Number(m[2]))
+    if (!m) { loose.set(l, (loose.get(l) ?? 0) + 1); continue }
+    const nums = byWord.get(m[1]) ?? new Map<number, number>()
+    nums.set(Number(m[2]), (nums.get(Number(m[2])) ?? 0) + 1)
     byWord.set(m[1], nums)
   }
-  const parts = [...byWord].map(([word, nums]) => {
-    nums.sort((x, y) => x - y)
+  const times = (n: number): string => (n > 1 ? ` ×${n}` : '')
+  const parts = [...byWord].map(([word, counts]) => {
+    const nums = [...counts.keys()].sort((x, y) => x - y)
     const runs: string[] = []
     for (let i = 0; i < nums.length; i++) {
+      // a doubled number stands on its own, with its count
+      if (counts.get(nums[i])! > 1) { runs.push(`${nums[i]}${times(counts.get(nums[i])!)}`); continue }
       let j = i
-      while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++
+      while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1 && counts.get(nums[j + 1]) === 1) j++
       runs.push(j > i + 1 ? `${nums[i]}–${nums[j]}` : j === i + 1 ? `${nums[i]}, ${nums[j]}` : `${nums[i]}`)
       i = j
     }
     return `${word} ${runs.join(', ')}`
   })
-  return [...parts, ...loose].join(' · ')
+  return [...parts, ...[...loose].map(([l, n]) => `${l}${times(n)}`)].join(' · ')
 }
 
 /**
@@ -147,6 +152,19 @@ export function renumberParts(assemblies: Assembly[]): Assembly[] {
     return { ...a, boards: a.boards.map((b, i) => (b.partNo === i + 1 ? b : { ...b, partNo: i + 1 })), lastPartNo: last }
   })
   return changed ? next : assemblies
+}
+
+/** The short words, as shown, that more than one of these assemblies with parts uses (doubledShortNames):
+ *  the lists and prints name them, since their labels are not unique. */
+export function doubledWords(assemblies: Assembly[]): string[] {
+  const doubled = doubledShortNames(assemblies)
+  const out: string[] = []
+  for (const a of assemblies) {
+    const w = shortNameOf(a)
+    const key = w.toLocaleLowerCase('de')
+    if (a.boards.length && doubled.has(key) && !out.some((o) => o.toLocaleLowerCase('de') === key)) out.push(w)
+  }
+  return out
 }
 
 /** Short words (lower case) that more than one assembly with parts uses: their labels would be ambiguous. */

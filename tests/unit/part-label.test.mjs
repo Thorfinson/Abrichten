@@ -227,3 +227,14 @@ test('a deleted part\'s number is not given again until renumbering', () => {
   const p = validateProject({ id: 'p', name: 'P', assemblies: [asm('a', 'Regal', [board('x', { partNo: 2 })], { lastPartNo: 9 }), asm('b', 'Anbau', [board('y')], { lastPartNo: 'viel' })] })
   assert.deepEqual(p.assemblies.map((a) => a.lastPartNo), [9, 1])
 })
+
+test('two assemblies with one short word: grouping shows the doubled label, and the lists can name the word', async () => {
+  const { doubledWords } = await import('../../src/renderer/src/utils/partLabel.ts')
+  // two different parts are both "Regal 1": the group of two used to show a single "Regal 1"
+  assert.equal(joinLabels(['Regal 1', 'Regal 1']), 'Regal 1 ×2')
+  assert.equal(joinLabels(['Regal 1', 'Regal 2', 'Regal 1', 'Regal 3']), 'Regal 1 ×2, 2, 3')
+  assert.equal(joinLabels(['Regal 1', 'Regal 2', 'Regal 3']), 'Regal 1–3', 'unchanged without doubles')
+  const two = [asm('a', 'Regal links', [board('x')]), asm('b', 'Regal rechts', [board('y')]), asm('c', 'Anbau', [board('z')])]
+  assert.deepEqual(doubledWords(two), ['Regal'])
+  assert.deepEqual(doubledWords([two[0], two[2]]), [])
+})
