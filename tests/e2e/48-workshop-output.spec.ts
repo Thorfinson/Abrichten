@@ -62,6 +62,20 @@ test.describe('Workshop output', () => {
     await expect(page.frameLocator('iframe[title]').getByText('Anschlag rechts (E4)')).toBeVisible()
   })
 
+  test('hinge calculator: the door thickness is used, the count is a rule of thumb without a tick', async ({ page }) => {
+    await bootWithSample(page)
+    await open(page, 'setShowHingeCalcPanel')
+    const calc = page.getByRole('dialog', { name: /Scharnier|Hinge/ })
+    await expect(calc.getByTestId('hinge-rule')).toContainText(/Faustregel ohne Herstellerquelle|Rule of thumb/)
+    await expect(calc.getByTestId('hinge-rule')).not.toContainText('✓')
+    // the side thickness was read and never used: the field is gone
+    await expect(calc.locator('label', { hasText: /^(Seitendicke|Cabinet Side Thickness)$/ })).toHaveCount(0)
+    await expect(calc.getByTestId('hinge-cup-through')).toHaveCount(0)
+    const thickness = calc.locator('label', { hasText: /Türdicke|Door thickness/ }).locator('xpath=following-sibling::input')
+    await thickness.fill('12')
+    await expect(calc.getByTestId('hinge-cup-through')).toBeVisible()
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

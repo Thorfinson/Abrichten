@@ -519,7 +519,13 @@
     "doorWidth": "Door width",
     "positionsFromLeft": "Hinge position (from the left edge)",
     "sideShown": "Hinged {{side}} ({{edge}})",
-    "sideMissing": "Hinge side missing – cups drawn on the left; set it in the hinge calculator"
+    "sideMissing": "Hinge side missing – cups drawn on the left; set it in the hinge calculator",
+    "ruleOfThumb": "Rule of thumb, no maker's source: {{count}} hinges for a {{height}} mm door ({{kg}} kg) – one per 600 mm, one more per 20 kg above 15 kg. The maker's load chart decides.",
+    "cupThrough": "The cup is {{depth}} mm deep and the door only {{door}} mm thick: it goes through.",
+    "overlayNominal": "Nominal, with the standard mounting plate; depends on plate height and side thickness – check the maker's table",
+    "plateRow": "32 mm system, 37 mm from the front edge",
+    "plateNotListed": "The mounting plate's holes in the side are not in the boring list; hole pattern per the data sheet",
+    "cupEdgeNote": "Cup centre from the door edge: {{mm}} mm (Ø35 cup: radius 17.5 mm + 3–6 mm boring distance = 20.5–23.5 mm). All dimensions in mm."
   },
   "calc": {
     "close": "Close",
