@@ -151,13 +151,11 @@
     "fromDatasheet": "aus dem Datenblatt",
     "staticValuesHint": "Die Statik rechnet mit diesen Werten und mit keinem Ersatzwert: Dichte, E-Modul und Biegefestigkeit (charakteristisch, f_m,k) aus dem Datenblatt.",
     "staticValuesMissing": "Dichte, E-Modul und Biegefestigkeit eintragen (Zahlen größer als 0, aus dem Datenblatt).",
-    "thicknessesLabel": "Standard-Dicken (mm, mit ; getrennt)",
-    "thicknessBad": "„{{text}}“ ist keine Dicke. Dicken mit ; trennen, Dezimalkomma ist erlaubt (18,5; 22).",
+    "thicknessBad": "„{{text}}“ ist keine Dicke (eine Zahl über 0, höchstens 100 m). Dicken mit „;“ oder „, “ trennen; ein Komma zwischen Ziffern ist ein Dezimalkomma (18,5; 22).",
     "stone": "Stein",
     "glass": "Glas",
     "metal": "Metall",
-    "thicknesses": "Standard-Dicken (mm, getrennt mit „;“ oder „, “)",
-    "thicknessesInvalid": "Dicken: Zahlen über 0, getrennt mit „;“ oder „, “ (Komma mit Leerzeichen), z. B. „18; 22; 6,5“. Ein Komma zwischen Ziffern ist ein Dezimalkomma."
+    "thicknesses": "Standard-Dicken (mm, getrennt mit „;“ oder „, “)"
   },
   "statusBar": {
     "collisionCount": "{{count}} Kollision(en)",

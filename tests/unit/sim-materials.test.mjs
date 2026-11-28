@@ -14,7 +14,7 @@ registerHooks({
     }
   }
 })
-const { cleanMaterialValues, missingValues, parseThicknessList, permanentMaterial } = await import('../../src/renderer/src/data/materials.ts')
+const { cleanMaterialValues, missingValues, permanentMaterial } = await import('../../src/renderer/src/data/materials.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
 const { simulateStatics } = await import('../../src/renderer/src/services/static-sim.ts')
@@ -62,13 +62,5 @@ test('a board of a material without a strength is not checked; with all values i
   assert.notEqual(run(own()).status, 'notChecked')
 })
 
-test('the thickness list: ";" separates, a comma between digits is a decimal comma', () => {
-  assert.deepEqual(parseThicknessList('18,5; 22'), { values: [18.5, 22], bad: null })
-  assert.deepEqual(parseThicknessList('6,5'), { values: [6.5], bad: null }, 'not 6 and 5')
-  assert.deepEqual(parseThicknessList('18, 22, 25'), { values: [18, 22, 25], bad: null }, 'lists as older versions wrote them')
-  assert.deepEqual(parseThicknessList('18.5;22 ; 25'), { values: [18.5, 22, 25], bad: null })
-  assert.deepEqual(parseThicknessList('18; x; 25').bad, 'x', 'named, not dropped')
-  assert.deepEqual(parseThicknessList('1,000').bad, '1,000', 'ambiguous: refused, never guessed')
-  assert.deepEqual(parseThicknessList('18;0').bad, '0')
-  assert.deepEqual(parseThicknessList(''), { values: [], bad: null })
-})
+// the thickness list (";" separates, a comma between digits is a decimal comma, a bad entry is named) is
+// read by the one list rule, utils/units parseNumberList, and tested with it in input-numbers.test.mjs

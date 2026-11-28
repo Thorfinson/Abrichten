@@ -151,13 +151,11 @@
     "fromDatasheet": "from the datasheet",
     "staticValuesHint": "The structural check computes with these values and with no stand-in: density, E-modulus and bending strength (characteristic, f_m,k) from the datasheet.",
     "staticValuesMissing": "Enter density, E-modulus and bending strength (numbers above 0, from the datasheet).",
-    "thicknessesLabel": "Default thicknesses (mm, separated by ;)",
-    "thicknessBad": "\"{{text}}\" is no thickness. Separate thicknesses with ; a decimal comma is allowed (18,5; 22).",
+    "thicknessBad": "\"{{text}}\" is no thickness (a number above 0, at most 100 m). Separate thicknesses with \";\" or \", \"; a comma between digits is a decimal comma (18,5; 22).",
     "stone": "Stone",
     "glass": "Glass",
     "metal": "Metal",
-    "thicknesses": "Default thicknesses (mm, separated by \";\" or \", \")",
-    "thicknessesInvalid": "Thicknesses: numbers above 0, separated by \";\" or \", \" (comma and space), e.g. \"18; 22; 6.5\". A comma between digits is a decimal comma."
+    "thicknesses": "Default thicknesses (mm, separated by \";\" or \", \")"
   },
   "statusBar": {
     "collisionCount": "{{count}} collision(s)",

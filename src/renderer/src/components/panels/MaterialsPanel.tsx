@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, SECTION_LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
-import { materials as builtinMaterials, parseThicknessList } from '../../data/materials'
+import { materials as builtinMaterials } from '../../data/materials'
 import type { Material, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, parseNumberList } from '../../utils/units'
+import { isDimension } from '../../utils/validateProject'
 import { confirmRemoval } from '../../services/confirmRemoval'
 
 const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
@@ -52,6 +53,10 @@ function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
     grain:           mat?.grain ?? false
   }
 }
+
+/** The standard thicknesses as typed ("18,5; 22"): the one list rule (utils/units parseNumberList), each entry a
+ *  size the file check takes (isDimension, as on loading); `bad` is the first entry that is none, as typed. */
+const parseThicknesses = (raw: string): { values: number[]; bad: string | null } => parseNumberList(raw, isDimension)
 
 export function MaterialsPanel() {
   const { t, i18n } = useTranslation()
@@ -108,7 +113,7 @@ export function MaterialsPanel() {
   }
   const validateForm = (): boolean => {
     if (!form.name.trim()) { setError(lang === 'de' ? 'Name erforderlich' : 'Name required'); return false }
-    const list = parseThicknessList(form.thicknesses)
+    const list = parseThicknesses(form.thicknesses)
     if (list.bad !== null) { setError(t('materials.thicknessBad', { text: list.bad })); return false }
     if (list.values.length === 0) { setError(lang === 'de' ? 'Mind. eine Dicke' : 'At least one thickness'); return false }
     // no stand-in values: what the structural check computes with is what was entered
@@ -124,7 +129,7 @@ export function MaterialsPanel() {
     density:         positive(form.density) ?? 0,
     eModul:          positive(form.eModul) ?? 0,
     bendingStrength: positive(form.bendingStrength) ?? 0,
-    defaultThickness: parseThicknessList(form.thicknesses).values,
+    defaultThickness: parseThicknesses(form.thicknesses).values,
     color:           form.color,
     grain:           form.grain
   })
@@ -233,7 +238,7 @@ export function MaterialsPanel() {
       <p className="text-[11px] text-chrome-muted">{t('materials.staticValuesHint')}</p>
 
       <label>
-        <span className={LABEL_CLASS}>{t('materials.thicknessesLabel')}</span>
+        <span className={LABEL_CLASS}>{t('materials.thicknesses')}</span>
         <input
           className={field}
           value={form.thicknesses}

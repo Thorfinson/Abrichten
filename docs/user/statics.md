@@ -445,7 +445,7 @@ Paths are relative to `src/renderer/src/`.
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
 | Sentences of the contact reports, the unsure notes, not checked, the pull | `services/contactText.ts`, with the words in `i18n/en.json` and `i18n/de.json` (keys `sim.*`, `joints.statics.*`, `hardware.bridges*`) |
-| Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`), the thickness list (`parseThicknessList`) | `data/materials.ts` |
+| Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |
 | Gap ranges (`bridgesOf`), shelf pins and moving parts (`hasShelfPins`, `shelfPinCount`, `carriesHardware`) | `data/hardware.ts` |
 | Which parts and joints are checked (`staticInputs`) | `utils/activeParts.ts` |
 | One shared run, legend settings | `store/useStaticStore.ts` |

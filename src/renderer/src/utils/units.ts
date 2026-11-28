@@ -87,11 +87,20 @@ export function parseNumber(input: string): number | null {
  * A list of numbers a person typed, such as a material's standard thicknesses: ";" separates, and so does a
  * comma followed by a space ("18, 22, 25", as the app shows such a list); a comma between digits is a
  * decimal comma ("6,5" is 6.5, not 6 and 5). Each entry is read by parseNumber, so "1.200" is refused here
- * too. Null when an entry is no number, so the field can say so; empty entries are skipped.
+ * too. A space between digits is refused: in "18 22" it could separate two entries, in "1 200" group the
+ * thousands of one, and parseNumber alone would read both as one number. `accept` adds what an
+ * entry must be beyond a number (a thickness: utils/validateProject isDimension). `bad` is the first entry
+ * that is no number or not accepted, as typed, so the field can name it instead of dropping it; `values`
+ * are the entries before it. Empty entries are skipped. The one reader of such lists (E36, S25).
  */
-export function parseNumberList(input: string): number[] | null {
-  const nums = input.split(/;|,(?=\s)|,\s*$/).map((s) => s.trim()).filter(Boolean).map(parseNumber)
-  return nums.every((n): n is number => n !== null) ? nums : null
+export function parseNumberList(input: string, accept: (n: number) => boolean = () => true): { values: number[]; bad: string | null } {
+  const values: number[] = []
+  for (const entry of input.split(/;|,(?=\s)|,\s*$/).map((s) => s.trim()).filter(Boolean)) {
+    const n = /\d\s+\d/.test(entry) ? null : parseNumber(entry)
+    if (n === null || !accept(n)) return { values, bad: entry }
+    values.push(n)
+  }
+  return { values, bad: null }
 }
 
 /**
