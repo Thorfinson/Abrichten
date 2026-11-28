@@ -1315,24 +1315,36 @@ function canonicalLists(members: Member[]): void {
 }
 
 /**
- * The load simulation. Loops (boards carrying each other) have to be broken somewhere; which board of a loop
- * is computed first is a choice. The run is made both ways (ties by id up and down): a board whose result
- * differs is marked unsure ('wahl') with the other value, instead of one of the two being shown as fact.
+ * The load simulation. Loops (boards carrying each other) are closed by repeated passes (loopPasses); where one
+ * does not settle it has to be broken somewhere, and which board of it is computed first is a choice. The run is
+ * made both ways (ties by id up and down): a board whose result differs shows the worse of the two, marked unsure
+ * ('wahl') with the other value, and the counts follow what is shown.
  */
 export function simulateStatics(boards: Board[], options: SimulationOptions): StaticSimulation {
   const a = simulateOnce(boards, options, false)
   const b = simulateOnce(boards, options, true)
   const results = new Map(a.results)
+  const worse = (p: BoardStatic, q: BoardStatic): boolean =>
+    (RANK[q.status] ?? NOT_RATED_RANK) > (RANK[p.status] ?? NOT_RATED_RANK) || (q.status === p.status && q.uMax > p.uMax)
   for (const [id, r] of a.results) {
     const o = b.results.get(id)
     if (!o) continue
     const dKg = (o.totalLoadN - r.totalLoadN) / GRAVITY
     // a different status, 1 % utilisation, or 0.5 kg and 2 % of the load: below that it is float noise of the split
     if (o.status === r.status && Math.abs(o.uMax - r.uMax) < 0.01 && Math.abs(dKg) < Math.max(0.5, 0.02 * r.totalLoadN / GRAVITY)) continue
-    results.set(id, { ...r, unsure: [...(r.unsure ?? []), { reason: 'wahl', withId: '', kg: Math.round(dKg * 10) / 10, uOther: Math.round(o.uMax * 1000) / 1000 }] })
+    const [shown, other] = worse(r, o) ? [o, r] : [r, o]
+    const kg = Math.round(((other.totalLoadN - shown.totalLoadN) / GRAVITY) * 10) / 10
+    results.set(id, { ...shown, unsure: [...(shown.unsure ?? []), { reason: 'wahl', withId: '', kg, uOther: Math.round(other.uMax * 1000) / 1000 }] })
   }
-  return withContacts({ ...a, results, durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length }, boards, options)
+  const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
+  return withContacts({
+    ...a, results, critical: count('critical'), warning: count('warning'), unsupported: count('unsupported'),
+    durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length
+  }, boards, options)
 }
+
+/** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
+const NOT_RATED_RANK = 3
 
 const noContacts = (): Record<ContactClass, number> => ({ problem: 0, unproven: 0, unknown: 0, movable: 0, harmless: 0 })
 /** Ratings in order: a contact helps a board when a connection there gives a lower one */
@@ -1489,6 +1501,79 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   return { ...sim, results, contacts, contactCounts, unprovenCount: contacts.length }
 }
 
+/** One pass of simulateOnce (see pass there) */
+interface Pass {
+  results: Map<string, BoardStatic>
+  balance: StaticBalance
+  /** What was handed to a board already computed, per giver → receiver, with where it bears */
+  drops: Map<string, { from: string; to: string; toIndex: number; N: number; loads: EnteringLoad[] }>
+  /** What this pass was fed from the previous one (N) */
+  fedN: number
+  solved: number
+  /** Assumptions found on the way: [board, why it is unsure] */
+  assumed: [string, StaticUnsure][]
+  clampedOn: { carrier: string; by: string }[]
+  unweighed: string[]
+}
+
+/** A loop is closed when what it hands round changes by less than this between two passes (N, about 5 g). */
+const LOOP_CLOSED_N = 0.05
+/** At most this many passes to close the loops; a loop that does not settle by then is reported as before. */
+const MAX_LOOP_PASSES = 30
+/** A loop settles when what it hands round shrinks at least to this share with each pass. */
+const LOOP_SETTLES = 0.5
+/** A follow-on note ('folge') only where the missing load is at least this much (kg) and this share of the board's load */
+const FOLGE_MIN_KG = 0.5
+const FOLGE_SHARE = 0.02
+
+/**
+ * Closes the loops of boards that carry each other: the first pass breaks each loop at one board and hands what
+ * reaches a board already computed to the next pass, which gives it to that board from the start; repeated until
+ * what goes round no longer changes. Then nothing is lost: the balance closes and the numbers are those of the
+ * whole loop, in either processing order. A loop that does not settle (two boards that only hold each other up)
+ * keeps the result of the first pass and its loss, reported as unsure ('kreis') as before.
+ */
+function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: Set<string>): { final: Pass; residual: { from: string; to: string; N: number }[] } {
+  const first = pass(new Map())
+  const residualOf = (p: Pass, fed: Map<string, number>): { from: string; to: string; N: number }[] => {
+    const keys = new Set([...p.drops.keys(), ...fed.keys()])
+    return [...keys].sort().map((k) => {
+      const d = p.drops.get(k)
+      const [from, to] = d ? [d.from, d.to] : k.split('|')
+      return { from, to, N: Math.abs((d?.N ?? 0) - (fed.get(k) ?? 0)) }
+    })
+  }
+  const total = (r: { N: number }[]): number => r.reduce((s, x) => s + x.N, 0)
+  // pairs whose loop does not settle: what goes round must at least halve with every pass; two boards resting on
+  // each other's ends a few millimetres apart hand nearly all of it back and would only pile up load that is not
+  // there. Such a pair is no longer fed: its loss stays, reported as unsure ('kreis'), the other loops still close
+  const stuck = new Set<string>(mutual)
+  let last = first, fed = new Map<string, number>(), residual = residualOf(first, fed)
+  let solved = first.solved
+  const open = (r: { from: string; to: string; N: number }[]): number => total(r.filter((x) => !stuck.has(`${x.from}|${x.to}`)))
+  for (let k = 1; k < MAX_LOOP_PASSES && open(residual) >= LOOP_CLOSED_N; k++) {
+    const feed = new Map<number, EnteringLoad[]>()
+    for (const [key, d] of last.drops) if (d.toIndex >= 0 && !stuck.has(key)) feed.set(d.toIndex, [...(feed.get(d.toIndex) ?? []), ...d.loads])
+    fed = new Map([...last.drops].filter(([key]) => !stuck.has(key)).map(([key, d]) => [key, d.N]))
+    const before = new Map(residual.map((x) => [`${x.from}|${x.to}`, x.N]))
+    const next = pass(feed)
+    solved += next.solved
+    last = next
+    residual = residualOf(next, fed)
+    for (const x of residual) {
+      const key = `${x.from}|${x.to}`
+      if (x.N >= LOOP_CLOSED_N && x.N > LOOP_SETTLES * (before.get(key) ?? 0)) stuck.add(key)
+    }
+  }
+  if (open(residual) >= LOOP_CLOSED_N) {
+    // it does not settle at all: keep the first pass and its loss, reported as unsure ('kreis')
+    const again = pass(new Map())
+    return { final: { ...again, solved: solved + again.solved }, residual: residualOf(again, new Map()) }
+  }
+  // the pairs that were not fed lose what they hand round, as in the first pass
+  return { final: { ...last, solved }, residual }
+}
+
 function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean): StaticSimulation {
   const t0 = performance.now()
   const members = boards.map((b, i) => buildMember(b, i, options))
@@ -1504,80 +1589,100 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
     .sort().map((by) => ({ id: m.raw.id, by })))
-  const processed = new Array<boolean>(members.length).fill(false)
-  const results = new Map<string, BoardStatic>()
-  let solved = 0
-  const balance: StaticBalance = { inN: 0, floorN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
     list.push(entry)
     unsure.set(id, list)
   }
-  /** Boards a cantilever is clamped to (JointMode clamped): they carry a moment the model does not hand them */
-  const clampedOn: { carrier: string; by: string }[] = []
-  /** Boards whose own weight is not known: everything their load goes into is unsure ('gewicht') */
-  const unweighed: string[] = []
-  /** Load lost in loops, per pair giver → receiver (N) */
-  const drops = new Map<string, { from: string; to: string; N: number }>()
+  const order = processingOrder(members, desc)
 
-  for (const i of processingOrder(members, desc)) {
-    const m = members[i]
-    const own = ownLoads(m, Math.max(0, options.payloadKg))
-    if (!weightKnown(m)) { balance.unknownWeight++; unweighed.push(m.raw.id) }
-    m.received.sort((p, q) => byKey(p, q, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
-    balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0)
-    const key = memberKey(m, own, members)
-    let outcome = cached(key)
-    if (!outcome) {
-      outcome = solveMember(m, own, members)
-      solved++
-      remember(key, outcome)
+  /**
+   * One pass down the processing order. `feed`: the loads the previous pass handed to boards it had already
+   * computed (a loop): this pass gives them to those boards from the start, so the loop is closed by repeating
+   * the pass until what is handed round no longer changes (loopPasses).
+   */
+  const pass = (feed: Map<number, EnteringLoad[]>): Pass => {
+    const p: Pass = {
+      results: new Map(), balance: { inN: 0, floorN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }, drops: new Map(),
+      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: []
     }
-    processed[i] = true
-    if (outcome.result) results.set(m.raw.id, finite(outcome.result))
-    // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment
-    if (outcome.result && outcome.fe?.fastened) doubt(m.raw.id, { reason: 'kippen', withId: '', kg: 0 })
-    if (outcome.result && outcome.fe?.jointMode === 'clamped') {
-      const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
-      doubt(m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length })
-      for (const c of carriers) clampedOn.push({ carrier: c, by: m.raw.id })
+    const processed = new Array<boolean>(members.length).fill(false)
+    for (const m of members) {
+      m.received = (feed.get(m.index) ?? []).map((l) => ({ ...l }))
+      p.fedN += m.received.reduce((s, l) => s + l.F, 0)
     }
-    if (outcome.fe) {
-      for (const l of m.layers) {
-        const k = members[l.index]
-        const r = results.get(k.raw.id)
-        if (r) results.set(k.raw.id, layerResult(r, k, outcome.fe))
+    for (const i of order) {
+      const m = members[i]
+      const own = ownLoads(m, Math.max(0, options.payloadKg))
+      if (!weightKnown(m)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
+      m.received.sort((x, y) => byKey(x, y, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
+      p.balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0)
+      const key = memberKey(m, own, members)
+      let outcome = cached(key)
+      if (!outcome) {
+        outcome = solveMember(m, own, members)
+        p.solved++
+        remember(key, outcome)
       }
-    }
-    let handedN = 0
-    for (const t of outcome.transfers) {
-      const to = indexById.get(t.toId)
-      handedN += t.load.F
-      // a receiver already processed can only come from a broken cycle (see processingOrder): its load is
-      // not counted there. That is no longer silent: both boards are unsure, and the balance says how much.
-      if (to !== undefined && !processed[to]) members[to].received.push({ ...t.load, from: m.raw.id })
-      else {
-        balance.droppedN += t.load.F
-        const key = `${m.raw.id}|${t.toId}`
-        const d = drops.get(key) ?? { from: m.raw.id, to: t.toId, N: 0 }
-        d.N += t.load.F
-        drops.set(key, d)
+      processed[i] = true
+      if (outcome.result) p.results.set(m.raw.id, finite(outcome.result))
+      // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment
+      if (outcome.result && outcome.fe?.fastened) p.assumed.push([m.raw.id, { reason: 'kippen', withId: '', kg: 0 }])
+      if (outcome.result && outcome.fe?.jointMode === 'clamped') {
+        const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
+        p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
+        for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
       }
+      if (outcome.fe) {
+        for (const l of m.layers) {
+          const k = members[l.index]
+          const r = p.results.get(k.raw.id)
+          if (r) p.results.set(k.raw.id, layerResult(r, k, outcome.fe))
+        }
+      }
+      let handedN = 0
+      for (const t of outcome.transfers) {
+        const to = indexById.get(t.toId)
+        handedN += t.load.F
+        // a receiver already processed can only come from a loop (see processingOrder): the next pass hands it on
+        if (to !== undefined && !processed[to]) members[to].received.push({ ...t.load, from: m.raw.id })
+        else {
+          p.balance.droppedN += t.load.F
+          const dk = `${m.raw.id}|${t.toId}`
+          const d = p.drops.get(dk) ?? { from: m.raw.id, to: t.toId, toIndex: to ?? -1, N: 0, loads: [] }
+          d.N += t.load.F
+          d.loads.push({ ...t.load, from: m.raw.id })
+          p.drops.set(dk, d)
+        }
+      }
+      // what is not handed on goes to the floor, or stays in a board without a way down
+      const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
+      // signed: a board its joints pull up hands the floor less than nothing (the floor holds it down)
+      const rest = carried - handedN
+      // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
+      // dishwasher, say) and still hands its weight to the floor
+      const rated = outcome.result?.status
+      const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported'
+      if (down) p.balance.floorN += rest; else p.balance.stuckN += rest
     }
-    // what is not handed on goes to the floor, or stays in a board without a way down
-    const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
-    // signed: a board its joints pull up hands the floor less than nothing (the floor holds it down)
-    const rest = carried - handedN
-    // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
-    // dishwasher, say) and still hands its weight to the floor
-    const rated = outcome.result?.status
-    const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported'
-    if (down) balance.floorN += rest; else balance.stuckN += rest
+    // what reached the floor includes what was fed in; what is lost is what went round less what came back
+    p.balance.droppedN -= p.fedN
+    return p
   }
-  // a pair that lost at least 0.05 kg (below: float noise of the split): both are unsure, with the direction
+  // two boards each resting on the other (ends overlapping a few millimetres): who carries whom is not defined,
+  // feeding that loop would hand the same load back and forth; it stays broken and unsure
+  const mutual = new Set(members.flatMap((m) => m.supports.filter((s) => s.by >= 0 && members[s.by].supports.some((t) => t.by === m.index))
+    .map((s) => `${m.raw.id}|${members[s.by].raw.id}`)))
+  const { final, residual } = loopPasses(pass, mutual)
+  const { results, balance } = final
+  const solved = final.solved
+  for (const [id, entry] of final.assumed) doubt(id, entry)
+  const clampedOn = final.clampedOn
+  const unweighed = final.unweighed
+  // a pair whose loop did not close to 0.05 kg (below: float noise of the split): both are unsure, with the direction
   const missing = new Map<string, number>()
-  for (const d of drops.values()) {
+  for (const d of residual) {
     if (d.N < 0.05 * GRAVITY) continue
     doubt(d.from, { reason: 'kreis', role: 'gab', withId: d.to, kg: d.N / GRAVITY })
     doubt(d.to, { reason: 'kreis', role: 'fehlt', withId: d.from, kg: d.N / GRAVITY })
@@ -1600,7 +1705,12 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
   }
   for (const [id, srcs] of upstream) {
-    doubt(id, { reason: 'folge', withId: srcs[0], kg: srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY, count: srcs.length })
+    // only where the missing load matters for this board: 0.5 kg and 2 % of what it carries (else every board down
+    // to the floor would be unsure for a few grams)
+    const kg = srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY
+    const own = (results.get(id)?.totalLoadN ?? 0) / GRAVITY
+    if (kg < Math.max(FOLGE_MIN_KG, FOLGE_SHARE * Math.abs(own))) continue
+    doubt(id, { reason: 'folge', withId: srcs[0], kg, count: srcs.length })
   }
   // a part whose weight is not known: what carries it carries an unknown load
   for (const src of unweighed.sort()) {
