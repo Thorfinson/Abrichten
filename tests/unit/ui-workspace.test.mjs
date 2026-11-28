@@ -81,3 +81,20 @@ test('groups by material and thickness, by name then thickness', () => {
   ])
   assert.equal(groups[1].key, 'spanplatte|19')
 })
+
+// E31: switching to the assembly workspace in the middle of a drag would let Esc put the design back
+// while the assembly workspace is shown, past its lock. The switch waits for the drag to end.
+test('the workspace does not change during a drag', async () => {
+  const lock = await import('../../src/renderer/src/utils/transformLock.ts')
+  ui().setWorkspace('design')
+  lock.beginTransform()
+  try {
+    ui().setWorkspace('assembly')
+    assert.equal(ui().workspace, 'design')
+  } finally {
+    lock.endTransform()
+  }
+  ui().setWorkspace('assembly')
+  assert.equal(ui().workspace, 'assembly')
+  ui().setWorkspace('design')
+})

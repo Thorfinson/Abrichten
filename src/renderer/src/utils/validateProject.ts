@@ -1,6 +1,7 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
-  AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep
+  AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
+  EdgeBanding
 } from '../types/furniture'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
@@ -9,6 +10,7 @@ import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
+import { evaluateFormulas } from './boardFormulas'
 
 /** Largest accepted size or |position| in mm (100 m). Beyond it the boring and nesting loops blow up. */
 export const MAX_MM = 100_000
@@ -32,12 +34,55 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 /** C0/C1 control characters and Unicode line separators: a newline in a name would inject DXF entities. */
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g
 
+type Missing<T, K extends readonly PropertyKey[]> = Exclude<keyof T, K[number]>
+/** Every field of `T`, listed: a field added to the type and left out here is a type error that names it. */
+const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
+  keys: K & ([Missing<T, K>] extends [never] ? unknown : { missing: Missing<T, K> })
+): ReadonlySet<string> => new Set<string>(keys)
+
+/**
+ * The fields this version knows, per kind of object in the file. Any other field is kept as it is and
+ * written back on save (a newer version may have written it), and the load report lists it, so a
+ * misspelt field does not pass unseen (utils/loadChanges 'unknown'). A new field in types/furniture.ts
+ * must be added here too; the typecheck says so.
+ */
+export const KNOWN_FIELDS = {
+  project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
+    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct']),
+  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'boards', 'joints']),
+  board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection',
+    'role', 'partNo', 'edgeBanding', 'cutouts', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
+  edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4']),
+  vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
+  cutout: fieldsOf<BoardCutout>()(['id', 'shape', 'x', 'z', 'width', 'depth', 'uFrom', 'vFrom']),
+  load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
+  hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity']),
+  joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
+  material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
+    'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
+  customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm']),
+  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds'])
+} as const
+export type FileObjectKind = keyof typeof KNOWN_FIELDS
+
+/** What kind of object a field holds, per kind of object: a list of them (`[]`) or one. Fields not
+ *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
+export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
+  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step' },
+  assembly: { boards: 'board', joints: 'joint' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', loads: 'load', hardware: 'hardware' },
+  joint: { position: 'vec3', fasteners: 'fastener' },
+  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, customHardware: {}, step: {}
+}
+
 /**
  * Trust-boundary check for project data coming from disk or IndexedDB.
  * Required geometry must be sane or we throw (with a reason); optional
  * collections are sanitised so nothing non-array / non-finite / oversized
  * reaches the render path. Names are single-line strings. Unknown fields are
- * passed through on purpose (forward compatibility). Joints may reference
+ * passed through on purpose (forward compatibility), on every object, and the
+ * load report lists them (KNOWN_FIELDS). Joints may reference
  * boards in any assembly, so they are validated in a second pass against the
  * project-wide board ids.
  * ponytail: hand-rolled shape check; swap for zod if it grows.
@@ -45,12 +90,21 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g
 export function validateProject(raw: unknown): Project {
   if (!isRecord(raw)) throw new Error('root is not an object')
   if (!Array.isArray(raw.assemblies)) throw new Error('"assemblies" missing')
-  const parsed = raw.assemblies.map((a, i) => validateAssembly(a, `assemblies[${i}]`))
-  const boardIds = new Set(parsed.flatMap(({ assembly }) => assembly.boards.map((b) => b.id)))
-  // every part gets its number (older files: 1, 2, 3 … per assembly in list order)
+  // assemblies, parts and joints are looked up by id across the whole project: a repeated id gets a new
+  // one (the first keeps it, so joints and steps that name it keep pointing at the first; reported)
+  const assemblyIds = new Set<string>(), partIds = new Set<string>(), jointIds = new Set<string>()
+  const parsed = raw.assemblies.map((a, i) => {
+    const { assembly, rawJoints } = validateAssembly(a, `assemblies[${i}]`)
+    return { assembly: { ...unique(assembly, assemblyIds), boards: assembly.boards.map((b) => unique(b, partIds)) }, rawJoints }
+  })
+  const boardIds = partIds
+  const parameters = numberRecord(raw.parameters, isParamName)
+  // every part gets its number (older files: 1, 2, 3 … per assembly in list order); a size with a
+  // formula is what the formula gives with the file's parameters (utils/boardFormulas, reported)
   const assemblies = numberParts(sanitizeParents(parsed.map(({ assembly, rawJoints }) => ({
     ...assembly,
-    joints: rawJoints.flatMap((j) => validateJoint(j, boardIds))
+    boards: assembly.boards.map((b) => evaluateFormulas(b, parameters ?? {})),
+    joints: rawJoints.flatMap((j) => validateJoint(j, boardIds)).map((j) => unique(j, jointIds))
   }))))
   return {
     ...raw,
@@ -62,7 +116,7 @@ export function validateProject(raw: unknown): Project {
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
     assemblies,
     assemblySteps: Array.isArray(raw.assemblySteps) ? validateSteps(raw.assemblySteps, boardIds) : undefined,
-    parameters: numberRecord(raw.parameters, isParamName),
+    parameters,
     materialPrices: numberRecord(raw.materialPrices),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
@@ -93,13 +147,25 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
   }
 }
 
+/**
+ * Why a board cannot be loaded, or null when it can: a size that is not a number above 0 and up to
+ * MAX_MM, or a position that is not finite and within ±MAX_MM. The one rule for refusing a file
+ * (validateBoard) and for refusing a change in the store that would give such a board, which would
+ * make the file and the auto-save unloadable (store/useProjectStore `set`).
+ */
+export function boardProblem(b: unknown, path: string): string | null {
+  if (!isRecord(b)) return `${path} is not an object`
+  for (const dim of ['width', 'height', 'depth'] as const) {
+    if (!isDimension(b[dim])) return `${path}.${dim} must be a positive number up to ${MAX_MM} mm`
+  }
+  if (!isVec3(b.position) || !isBoundedVec3(b.position)) return `${path}.position must be finite and within ±${MAX_MM} mm`
+  return null
+}
+
 /** Validates one board; throws with `path` in the message. Also used for AI-imported boards. */
 export function validateBoard(b: unknown, path: string): Board {
-  if (!isRecord(b)) throw new Error(`${path} is not an object`)
-  for (const dim of ['width', 'height', 'depth'] as const) {
-    if (!isDimension(b[dim])) throw new Error(`${path}.${dim} must be a positive number up to ${MAX_MM} mm`)
-  }
-  if (!isVec3(b.position) || !isBoundedVec3(b.position)) throw new Error(`${path}.position must be finite and within ±${MAX_MM} mm`)
+  const problem = boardProblem(b, path)
+  if (problem !== null || !isRecord(b) || !isVec3(b.position)) throw new Error(problem ?? `${path} is not an object`)
   return {
     ...b,
     id: str(b.id, crypto.randomUUID()),
@@ -170,6 +236,7 @@ function validateFastener(f: unknown): Fastener[] {
   if (!isRecord(f) || !FASTENER_TYPES.includes(f.type as FastenerType)) return []
   if (!isBounded(f.diameter) || !isBounded(f.length) || !isQuantity(f.quantity)) return []
   return [{
+    ...f,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
     id: str(f.id, crypto.randomUUID()),
     type: f.type as FastenerType,
     diameter: f.diameter,
@@ -184,8 +251,10 @@ function validateCutout(c: unknown): BoardCutout[] {
   if (!isRecord(c) || !isBounded(c.x) || !isBounded(c.z) || !isBounded(c.width) || !isBounded(c.depth)) return []
   const from = (v: unknown): 'min' | 'max' | undefined => (v === 'min' || v === 'max' ? v : undefined)
   const refs = { ...(from(c.uFrom) && { uFrom: from(c.uFrom) }), ...(from(c.vFrom) && { vFrom: from(c.vFrom) }) }
-  if (c.shape === 'circle') return [{ id: str(c.id, crypto.randomUUID()), shape: 'circle', x: c.x, z: c.z, width: c.width, depth: c.width, ...refs }]
-  return [{ id: str(c.id, crypto.randomUUID()), x: c.x, z: c.z, width: c.width, depth: c.depth, ...refs }]
+  // unknown fields stay (a newer version's data), see KNOWN_FIELDS; the known ones are rebuilt
+  const { shape: _shape, uFrom: _u, vFrom: _v, ...rest } = c
+  if (c.shape === 'circle') return [{ ...rest, id: str(c.id, crypto.randomUUID()), shape: 'circle', x: c.x, z: c.z, width: c.width, depth: c.width, ...refs }]
+  return [{ ...rest, id: str(c.id, crypto.randomUUID()), x: c.x, z: c.z, width: c.width, depth: c.depth, ...refs }]
 }
 
 /**
@@ -196,7 +265,7 @@ function validatePlacedLoad(l: unknown, width: number, depth: number): PlacedLoa
   if (!isRecord(l) || !isBounded(l.x) || !isBounded(l.z) || !isLoadKg(l.kg) || !isDimension(l.w) || !isDimension(l.d)) return []
   const tol = LOAD_EDGE_TOLERANCE_MM
   if (l.x < -tol || l.z < -tol || l.x + l.w > width + tol || l.z + l.d > depth + tol) return []
-  return [{ id: str(l.id, crypto.randomUUID()), x: l.x, z: l.z, kg: l.kg, w: l.w, d: l.d }]
+  return [{ ...l, id: str(l.id, crypto.randomUUID()), x: l.x, z: l.z, kg: l.kg, w: l.w, d: l.d }]   // unknown fields stay
 }
 
 /** Custom materials need an id; every other field is typed (defaults as in the Materials panel). */
@@ -247,6 +316,13 @@ function validateHardwareItem(h: unknown): CustomHardwareItem[] {
     manufacturer: cleanName(h.manufacturer, '') || undefined,
     ...(bridgesMm ? { bridgesMm } : {})
   }]
+}
+
+/** The entry with an id not in `seen` yet (its own, else a new one), which is then taken. */
+function unique<T extends { id: string }>(x: T, seen: Set<string>): T {
+  const id = seen.has(x.id) ? crypto.randomUUID() : x.id
+  seen.add(id)
+  return id === x.id ? x : { ...x, id }
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null

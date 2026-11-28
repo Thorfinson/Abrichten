@@ -150,7 +150,9 @@
     "panel": "Plattenwerkstoffe",
     "stone": "Stein",
     "glass": "Glas",
-    "metal": "Metall"
+    "metal": "Metall",
+    "thicknesses": "Standard-Dicken (mm, getrennt mit „;“ oder „, “)",
+    "thicknessesInvalid": "Dicken: Zahlen über 0, getrennt mit „;“ oder „, “ (Komma mit Leerzeichen), z. B. „18; 22; 6,5“. Ein Komma zwischen Ziffern ist ein Dezimalkomma."
   },
   "statusBar": {
     "collisionCount": "{{count}} Kollision(en)",
@@ -252,7 +254,14 @@
     "edgeBandingM": "m Kantenband"
   },
   "measurements": {
-    "delete": "Messung l\u00f6schen"
+    "delete": "Messung l\u00f6schen",
+    "distance": "Abstand",
+    "angle": "Winkel",
+    "area": "Fl\u00e4che",
+    "csvIndex": "Nr.",
+    "csvType": "Art",
+    "csvValue": "Wert",
+    "csvFile": "Messungen.csv"
   },
   "parameters": {
     "title": "Parameter",
@@ -413,9 +422,9 @@
     "saved": "Gespeichert",
     "confirmNew": "Ungespeicherte \u00c4nderungen gehen verloren. Neues Projekt erstellen?",
     "invalidProjectFile": "Projektdatei ungültig: {{reason}}",
-    "loadChangesTitle_one": "Beim Öffnen hat die App {{count}} Angabe angepasst",
-    "loadChangesTitle_other": "Beim Öffnen hat die App {{count}} Angaben angepasst",
-    "loadChangesIntro": "Diese Angaben konnte die App so nicht verwenden. Die Datei selbst ist unverändert; erst Speichern übernimmt die Anpassung. Bis dahin gilt das Projekt als ungespeichert.",
+    "loadChangesTitle_one": "Beim Öffnen hat die App {{count}} Angabe angepasst oder nicht gekannt",
+    "loadChangesTitle_other": "Beim Öffnen hat die App {{count}} Angaben angepasst oder nicht gekannt",
+    "loadChangesIntro": "Diese Angaben konnte die App so nicht verwenden. Die Datei selbst ist unverändert; erst Speichern übernimmt die Anpassung. Bis dahin gilt das Projekt als ungespeichert. Felder, die diese Version nicht kennt (aus einer neueren Version oder vertippt), bleiben unverändert erhalten und werden mitgespeichert; sie werden nur beim ersten Mal genannt.",
     "loadChangesCopy": "Liste kopieren",
     "loadChangesOk": "Verstanden",
     "confirmOpen": "Ungespeicherte \u00c4nderungen gehen verloren. Datei \u00f6ffnen?"
@@ -659,7 +668,13 @@
     },
     "hud": {
       "collapse": "Kürzel ausblenden",
-      "expand": "Kürzel einblenden"
+      "expand": "Kürzel einblenden",
+      "collisionPair": "{{a}} × {{b}}: {{depth}}",
+      "collisions_one": "{{count}} Kollision (Klick: im Modell zeigen)",
+      "collisions_other": "{{count}} Kollisionen (Klick: im Modell zeigen)",
+      "noCollision": "Keine Kollision",
+      "assemblyDims": "Baugruppen-Maße",
+      "assemblyDimsDesc": "Gesamtmaß der gewählten Baugruppe (orange) ein/aus"
     },
     "status": {
       "label": "Statusleiste",
@@ -807,6 +822,7 @@
     "change": "Gehört zum Entwurf – dort ändern ({{key}})",
     "undo": "Die letzte Änderung gehört zum Entwurf – dort rückgängig machen ({{key}}, dann {{undo}})",
     "redo": "Die nächste Änderung gehört zum Entwurf – dort wiederholen ({{key}}, dann {{redo}})",
+    "outOfRange": "Nicht übernommen: Ein Teil darf höchstens 100 m groß sein und höchstens 100 m vom Nullpunkt liegen, sonst ließe sich die Datei nicht mehr öffnen.",
     "hint": "Teile ändern im Entwurf ({{key}})",
     "inDesign": "im Entwurf ({{key}})",
     "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})"

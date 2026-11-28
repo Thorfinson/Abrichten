@@ -58,8 +58,7 @@ export function ChatPanel() {
   const { t } = useTranslation()
   const project = useProjectStore((s) => s.project)
   // design-lock-ok: App.tsx shows the AI chat only in the design workspace; the store refuses its parts anyway
-  const addAssembly = useProjectStore((s) => s.addAssembly)
-  const addBoardsBatch = useProjectStore((s) => s.addBoardsBatch)
+  const addAssemblyWithBoards = useProjectStore((s) => s.addAssemblyWithBoards)
   const setShowChatPanel = useUIStore((s) => s.setShowChatPanel)
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen)
 
@@ -237,9 +236,8 @@ export function ChatPanel() {
   }, [])
 
   const handleApplyBoards = useCallback((action: BoardAction, msgIdx: number) => {
-    // Use addBoardsBatch for atomic undo (all boards in one history step)
-    const assemblyId = addAssembly(action.name)
-    addBoardsBatch(assemblyId, action.boards)
+    // the assembly and its boards in one undo step
+    addAssemblyWithBoards(action.name, action.boards)
     // Mark the action as applied so the button changes
     setMessages((prev) => {
       const updated = [...prev]
@@ -254,7 +252,7 @@ export function ChatPanel() {
         }
       ]
     })
-  }, [addAssembly, addBoardsBatch, t])
+  }, [addAssemblyWithBoards, t])
 
   const handleNewChat = useCallback(() => {
     setMessages([])

@@ -20,4 +20,5 @@ The position field read "450,3" as 450 and "1250.5" as 1251. "1.200" silently be
 ## Consequences
 
 - The guard test fails when a field reads numbers on its own. Exceptions are listed in the test with their reason.
-- Still open: the default-thickness list ("18, 22, 25") splits at every comma; empty browser number fields count as 0 in some calculators; formulas have their own reader, in which the dot is always the decimal mark.
+- Still open: empty browser number fields count as 0 in some calculators; formulas have their own reader, in which the dot is always the decimal mark.
+- The default-thickness list is read by `parseNumberList` (`utils/units.ts`): ";" separates, and so does a comma followed by a space; a comma between digits is a decimal comma, so "6,5" stays 6.5.

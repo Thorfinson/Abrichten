@@ -84,6 +84,17 @@ export function parseNumber(input: string): number | null {
 }
 
 /**
+ * A list of numbers a person typed, such as a material's standard thicknesses: ";" separates, and so does a
+ * comma followed by a space ("18, 22, 25", as the app shows such a list); a comma between digits is a
+ * decimal comma ("6,5" is 6.5, not 6 and 5). Each entry is read by parseNumber, so "1.200" is refused here
+ * too. Null when an entry is no number, so the field can say so; empty entries are skipped.
+ */
+export function parseNumberList(input: string): number[] | null {
+  const nums = input.split(/;|,(?=\s)|,\s*$/).map((s) => s.trim()).filter(Boolean).map(parseNumber)
+  return nums.every((n): n is number => n !== null) ? nums : null
+}
+
+/**
  * The value of a browser number field (<input type="number">): the browser has already read the
  * person's input in their locale and hands over a plain "1.2". Empty or invalid gives null, not 0.
  * Text fields use parseNumber instead.

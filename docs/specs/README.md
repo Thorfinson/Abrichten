@@ -37,7 +37,7 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 - **Old files stay valid.** A project without the new data loads, saves and behaves exactly as today.
 - **Nothing is dropped silently.**
   - Invalid data is reported on load (`utils/loadChanges.ts`, [decision 0008](../decisions/0008-loading-reports-every-change.md)).
-  - Unknown fields are a special case today. On most objects they are kept and written back but not reported. On fasteners, cutouts and placed loads they are dropped, and reported as removed ([E15](../known-defects.md), [file format](../dev/file-format.md)).
+  - Unknown fields are kept on every object, written back, and named once on loading ([decision 0017](../decisions/0017-unknown-fields-are-kept-and-named.md), [file format](../dev/file-format.md)). A new field must be added to `KNOWN_FIELDS` in `utils/validateProject.ts`, or loading names it as unknown.
   - New data must be typed and validated, and must say what an older build does with it.
 - **One rule, one place.** The code keeps each rule in a single function and guards it with a test that scans the sources (see the "guard" tests in `tests/unit/`). New rules follow that pattern.
 - **Counting versus showing.** An unticked assembly is out of every list and total (`utils/activeParts.ts`, [decision 0004](../decisions/0004-tick-counts-eye-hides.md)); the eye only hides from view. New kinds of data must say which of the two they follow.

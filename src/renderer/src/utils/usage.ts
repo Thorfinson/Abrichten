@@ -1,6 +1,6 @@
 import type { Assembly, BoardRole, CustomHardwareItem, Project } from '../types/furniture'
 import { materials } from '../data/materials'
-import { hardwareItems } from '../data/hardware'
+import { hardwareById, hardwareItems } from '../data/hardware'
 
 // What deleting a project material or hardware item
 // would leave behind. Counted in every assembly, ticked or not: an unticked design variant still
@@ -44,8 +44,8 @@ export function hardwareCostRows(
   for (const assembly of assemblies) {
     for (const board of assembly.boards) {
       for (const attached of board.hardware ?? []) {
-        const hw = hardwareItems.find((h) => h.id === attached.hardwareId)
-          ?? customHardware?.find((h) => h.id === attached.hardwareId)   // project-defined hardware counts too
+        // the project's own item first, then the catalogue: the same item as the gap rule reads
+        const hw = hardwareById(attached.hardwareId, customHardware)
         const role = byRole ? board.role : undefined
         const key = byRole ? `${role ?? ''}|${attached.hardwareId}` : attached.hardwareId
         const unitPrice = hw?.unitPrice ?? 0

@@ -4,6 +4,7 @@
 - **Code:** `utils/validateProject.ts`, `utils/loadChanges.ts` (`describeLoadChanges`), `services/projectFile.ts` (`reportLoadChanges`)
 - **Guard:** `tests/unit/load-changes.test.mjs`, `tests/e2e/45-load-changes.spec.ts`
 - **Model sheet:** [load-reports.md](../dev/model/load-reports.md)
+- **Partly superseded by:** [0016](0016-ids-are-unique-and-kept.md) (ids of assemblies, parts and joints)
 
 ## Context
 

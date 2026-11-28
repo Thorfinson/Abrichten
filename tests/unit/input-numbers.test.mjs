@@ -80,7 +80,6 @@ const AUSNAHMEN = {
   'components/panels/NestingPanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); leer ergibt 0, offen'],
   'components/panels/BarCutPlan.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); offen'],
   'components/layout/StatusBar.tsx': [/setSnapSize\(Number\(e\.target\.value\)\)/, 'Auswahl der Rasterweite (select)'],
-  'components/panels/MaterialsPanel.tsx': [/parseFloat\(s\.trim\(\)\)/, 'Liste „18, 22, 25“ ist kommagetrennt; Dezimalkomma dort mehrdeutig. Trennzeichen noch offen'],
 }
 // Die Textregel an einem Browser-Zahlenfeld liest „12.125“ als 12125: nur geprüfte Dateien haben beides
 const BEIDES_GEPRUEFT = { 'components/panels/HardwarePanel.tsx': 'Spaltbereich ist ein Textfeld (parseNumber), Bohrung und Preis sind Zahlenfelder (numberFieldValue)' }
@@ -101,4 +100,24 @@ test('Wächter: kein Eingabefeld liest Zahlen an parseNumber vorbei', async () =
     if (/\bparseNumber\(/.test(text) && /type="number"/.test(text) && !BEIDES_GEPRUEFT[rel]) funde.push(`${rel}: parseNumber in einer Datei mit Browser-Zahlenfeldern – numberFieldValue?`)
   }
   assert.deepEqual(funde, [], 'Zahlen aus Eingaben bitte mit parseNumber lesen:\n' + funde.join('\n'))
+})
+
+// Listen von Zahlen, etwa die Standard-Dicken eines Werkstoffs (E36): „;“ trennt, ebenso ein Komma mit
+// Leerzeichen danach; ein Komma zwischen Ziffern ist ein Dezimalkomma. Früher wurde an jedem Komma getrennt:
+// „6,5“ wurde 6 und 5.
+test('eine Liste trennt an „;“ und an „, “, das Komma zwischen Ziffern ist dezimal', () => {
+  assert.deepEqual(units.parseNumberList('18; 22; 6,5'), [18, 22, 6.5])
+  assert.deepEqual(units.parseNumberList('18, 22, 25'), [18, 22, 25])          // wie die App sie zeigt
+  assert.deepEqual(units.parseNumberList('6,5'), [6.5])
+  assert.deepEqual(units.parseNumberList('6.5; 19,5;'), [6.5, 19.5])
+  assert.equal(units.parseNumberList('18,22,25'), null)                         // mehrdeutig: abgelehnt
+  assert.equal(units.parseNumberList('18; 1.200'), null)                        // wie parseNumber
+  assert.equal(units.parseNumberList('18; abc'), null)
+  assert.deepEqual(units.parseNumberList(''), [])
+})
+
+test('der Werkstoff-Dialog liest die Dicken mit parseNumberList, nicht mit parseFloat', async () => {
+  const text = await readFile(srcPath('../../src/renderer/src/components/panels/MaterialsPanel.tsx', import.meta.url), 'utf8')
+  assert.match(text, /parseNumberList\(/)
+  assert.doesNotMatch(text, /split\(','\)/)
 })

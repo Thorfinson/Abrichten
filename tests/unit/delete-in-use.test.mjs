@@ -116,6 +116,25 @@ test('confirmRemoval asks only when boards use the item, names them, and returns
   } finally { delete globalThis.window }
 })
 
+test('in the assembly workspace nothing is asked and nothing is deleted, materials as hardware (E8)', async () => {
+  const lock = await import('../../src/renderer/src/store/designLock.ts')
+  const asked = [], told = []
+  globalThis.window = { confirm: (m) => { asked.push(m); return true } }
+  lock.setDesignLockSource(() => true)
+  lock.setDesignLockedNotice((kind) => told.push(kind))
+  try {
+    assert.equal(confirmRemoval('material', 'eigen', 'Eigen'), false)
+    assert.equal(confirmRemoval('hardware', 'griff', 'Griff'), false)
+    assert.equal(confirmRemoval('material', 'buche', 'Buche'), false, 'also when nothing uses it')
+    assert.deepEqual(asked, [])
+    assert.deepEqual(told, ['change', 'change', 'change'])
+  } finally {
+    lock.setDesignLockSource(() => false)
+    lock.setDesignLockedNotice(() => {})
+    delete globalThis.window
+  }
+})
+
 /** The table of the panel, after the hardware item was deleted: material, then the missing item, with labour */
 function tableAfterDelete() {
   store().removeCustomHardware('griff')

@@ -71,6 +71,58 @@ test.describe('Interrupting a drag', () => {
     expect((await undoState(page)).tracking).toBe(true)
   })
 
+  test('save, undo and redo from the macOS menu wait for the drag to end too', async ({ page }) => {
+    // A stand-in for the preload bridge, and for what Electron does on macOS: a ⌘ key the page leaves
+    // alone (no preventDefault) goes to the menu, which sends its command (src/main/appMenu.ts). During a
+    // drag the page leaves every shortcut alone (hooks/useKeyboard.ts), so ⌘S arrives as File › Save.
+    // The stand-in runs on every platform: the guard is in the renderer, not in the menu.
+    await page.addInitScript(() => {
+      const w = window as any
+      w.__saveCalls = []
+      w.electronAPI = {
+        fileOpen: async () => null,
+        fileExport: async () => null,
+        lastFileChanged: async () => null,
+        lastFileSeen: async () => {},
+        fileSave: async (_data: string, name: string) => { w.__saveCalls.push(name); return `/test/${name}` },
+        onMenuCommand: (handler: (c: string) => void) => { w.__menu = handler; return () => { w.__menu = null } }
+      }
+      window.addEventListener('keydown', (e) => {
+        setTimeout(() => {
+          if (e.defaultPrevented || !(e.metaKey || e.ctrlKey)) return
+          const k = e.key.toLowerCase()
+          const command = k === 's' ? 'save' : k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : null
+          if (command) w.__menu?.(command)
+        })
+      })
+    })
+    const start = await pressOnXArrow(page)
+    const saves = () => page.evaluate(() => (window as any).__saveCalls.length)
+    const midX = (await getBoard(page, 'b-links')).position.x
+    expect(midX).toBeGreaterThan(5)
+
+    // mid-drag: neither the key nor a menu command saves, undoes or redoes the half-moved state
+    await page.keyboard.press('Control+s')
+    for (const c of ['save', 'undo', 'redo']) await page.evaluate((cmd) => (window as any).__menu(cmd), c)
+    await page.waitForTimeout(100)
+    expect(await saves()).toBe(0)
+    expect((await getBoard(page, 'b-links')).position.x).toBe(midX)
+    expect((await undoState(page)).tracking).toBe(false) // still dragging
+
+    await page.mouse.move(start.x + 150, start.y, { steps: 3 })
+    await page.mouse.up()
+    await page.waitForTimeout(100)
+    expect((await undoState(page)).tracking).toBe(true)
+    await expect(page).toHaveTitle(/•/) // the move is not saved
+
+    // after the drag the key saves, exactly once
+    await page.keyboard.press('Control+s')
+    await expect.poll(saves).toBe(1)
+    await page.waitForTimeout(100)
+    expect(await saves()).toBe(1)
+    await expect(page).not.toHaveTitle(/•/)
+  })
+
   test('a handle unmounted mid-drag ends the drag: undo resumes and the move is one step', async ({ page }) => {
     const start = await pressOnXArrow(page)
     const undoBefore = (await undoState(page)).past

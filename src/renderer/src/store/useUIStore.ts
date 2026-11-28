@@ -8,6 +8,7 @@ import { stepHiddenIds } from '../utils/assemblySteps'
 import type { Board, Project } from '../types/furniture'
 import { setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
+import { isDragActive } from '../utils/transformLock'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -52,8 +53,6 @@ export interface UIState {
   showCommandPalette: boolean
   saveStatus: 'idle' | 'saved' | 'error'
   setSaveStatus: (s: 'idle' | 'saved' | 'error') => void
-  collisionPairs: { boardIdA: string; boardIdB: string }[]
-  setCollisionPairs: (pairs: { boardIdA: string; boardIdB: string }[]) => void
   hoveredWorldPos: { x: number; y: number; z: number } | null
   setHoveredWorldPos: (pos: { x: number; y: number; z: number } | null) => void
   // New panel flags
@@ -64,8 +63,6 @@ export interface UIState {
   showMaterialsPanel: boolean
   // View layout
   viewLayout: 'single' | 'quad'
-  // Collision grace
-  collisionGraceMm: number
   // Static warnings
   // Onboarding
   hasSeenWelcome: boolean
@@ -120,7 +117,6 @@ export interface UIState {
   toggleBoringOverlay: () => void
   setShowMaterialsPanel: (show: boolean) => void
   setViewLayout: (layout: 'single' | 'quad') => void
-  setCollisionGraceMm: (mm: number) => void
   setHasSeenWelcome: () => void
   setExportStatus: (msg: string | null) => void
   setChangedFile: (file: ChangedProjectFile | null) => void
@@ -296,8 +292,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   showCommandPalette: false,
   saveStatus: 'idle',
   setSaveStatus: (s) => set({ saveStatus: s }),
-  collisionPairs: [],
-  setCollisionPairs: (pairs) => set({ collisionPairs: pairs }),
   hoveredWorldPos: null,
   setHoveredWorldPos: (pos) => set({ hoveredWorldPos: pos }),
   showPanelHub: false,
@@ -306,7 +300,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   showBoringOverlay: false,
   showMaterialsPanel: false,
   viewLayout: 'single',
-  collisionGraceMm: 0.5,
   hasSeenWelcome: typeof localStorage !== 'undefined' && !!localStorage.getItem('abrichten-welcomed'),
   exportStatus: null,
   changedFile: null,
@@ -325,6 +318,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   workspace: 'design',
   setWorkspace: (workspace) => {
     if (!WORKSPACES.includes(workspace) || workspace === get().workspace) return
+    // not in the middle of a drag: the drag belongs to the design, and Esc would put the design back
+    // while the assembly workspace is shown (its lock would not hold)
+    if (isDragActive()) return
     // entering assembly clears the selection (it may sit on parts the step view hides)
     // and closes the design tools and the context menu (they would change the design)
     // back in design, parts the eye hides leave the selection (Del never hits a hidden part)
@@ -434,7 +430,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleBoringOverlay: () => set((s) => ({ showBoringOverlay: !s.showBoringOverlay })),
   setShowMaterialsPanel: (show) => set({ showMaterialsPanel: show }),
   setViewLayout: (layout) => set({ viewLayout: layout }),
-  setCollisionGraceMm: (mm) => set({ collisionGraceMm: Math.max(0, mm) }),
   setHasSeenWelcome: () => {
     localStorage.setItem('abrichten-welcomed', '1')
     set({ hasSeenWelcome: true })

@@ -1,0 +1,113 @@
+// Fields this version does not know (E15): kept on every object and written back, and listed in the load
+// report, so a misspelt field or a newer version's data does not pass unseen. Kept as they are, they change
+// nothing, so on their own they do not make the project unsaved, and each is listed once per project.
+// Invented shelf unit "Regal".
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    try { return next(spec, ctx) } catch (e) {
+      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
+      throw e
+    }
+  }
+})
+const { validateProject, KNOWN_FIELDS, FIELD_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
+const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
+
+const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless' })
+const full = () => ({
+  id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
+  laborHours: 2, laborRate: 40, overheadPct: 0.1,
+  customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
+    compressiveStrength: 10, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
+  customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13] }],
+  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
+  assemblies: [
+    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', boards: [
+      { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
+        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', role: 'carcass', partNo: 1,
+        edgeBanding: { e1: true, e2: false, e3: false, e4: false },
+        cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min' }],
+        hardware: [{ hardwareId: 'h1', quantity: 2 }], loadKg: 10, weightKg: 5,
+        loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
+      { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
+        materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
+    ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren' }] },
+    { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
+  ]
+})
+
+/** Every key in the checked project, by the kind of object it sits in. */
+function keysByKind(value, kind, out = []) {
+  if (Array.isArray(value)) { for (const x of value) keysByKind(x, kind, out); return out }
+  if (!value || typeof value !== 'object') return out
+  for (const [k, v] of Object.entries(value)) {
+    out.push([kind, k])
+    const child = FIELD_KINDS[kind][k]
+    if (child) keysByKind(v, child, out)
+  }
+  return out
+}
+
+test('every field the check writes is a known field (a new field must be listed in KNOWN_FIELDS)', () => {
+  for (const raw of [full(), { assemblies: [{ boards: [{ width: 1, height: 1, depth: 1, position: { x: 0, y: 0, z: 0 } }] }] }]) {
+    const checked = validateProject(structuredClone(raw))
+    const unknown = keysByKind(checked, 'project').filter(([kind, k]) => !KNOWN_FIELDS[kind].has(k))
+    assert.deepEqual(unknown, [])
+  }
+  assert.deepEqual(describeLoadChanges(full(), validateProject(full())), [])
+})
+
+test('an unknown field is kept on every object and listed, also on a fastener, a cutout and a load', () => {
+  const raw = full()
+  const side = raw.assemblies[0].boards[0]
+  side.widhtFormula = 'B - 36'                              // misspelt
+  side.cutouts[0].chamfer = 2
+  side.loads[0].label = 'Bücher'
+  raw.assemblies[0].joints[0].fasteners[0].pilotHole = 3
+  raw.grainRule = 'strict'
+  const checked = validateProject(structuredClone(raw))
+  const cSide = checked.assemblies[0].boards[0]
+  assert.equal(cSide.widhtFormula, 'B - 36')
+  assert.equal(cSide.cutouts[0].chamfer, 2)
+  assert.equal(cSide.loads[0].label, 'Bücher')
+  assert.equal(checked.assemblies[0].joints[0].fasteners[0].pilotHole, 3)
+  assert.equal(checked.grainRule, 'strict')
+  assert.equal(JSON.parse(JSON.stringify(checked)).assemblies[0].boards[0].cutouts[0].chamfer, 2)   // written back on save
+
+  const ch = describeLoadChanges(raw, checked)
+  assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field]).sort(), [
+    ['unknown', 'Projekt', 'grainRule'],
+    ['unknown', 'Regal', 'joints[0].fasteners[0].pilotHole'],
+    ['unknown', 'Seite', 'cutouts[0].chamfer'],
+    ['unknown', 'Seite', 'loads[0].label'],
+    ['unknown', 'Seite', 'widhtFormula']
+  ])
+  assert.ok(ch.every((c) => !isLoadChange(c)), 'kept as they are: nothing changed')
+  const line = formatLoadChange(ch.find((c) => c.field === 'cutouts[0].chamfer'), 'de')
+  assert.equal(line, 'Seite: Ausschnitt 1, chamfer – unbekanntes Feld, bleibt unverändert erhalten (2)')
+  assert.equal(formatLoadChange(ch.find((c) => c.field === 'widhtFormula'), 'en'), 'Seite: widhtFormula – unknown field, kept as it is („B - 36“)')
+})
+
+test('the store: unknown fields alone leave the project saved, and each is listed once per project', async () => {
+  const mem = new Map()
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) }
+  try {
+    const { useProjectStore, isProjectDirty } = await import('../../src/renderer/src/store/useProjectStore.ts')
+    const raw = full()
+    raw.assemblies[0].boards[0].finish = 'oil'
+    const first = useProjectStore.getState().loadProject(structuredClone(raw))
+    assert.deepEqual(first.map((c) => [c.kind, c.field]), [['unknown', 'finish']])
+    assert.equal(isProjectDirty(useProjectStore.getState()), false)
+    // the auto-save at the next start, or the same file again: not listed again
+    assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)), [])
+    raw.assemblies[0].boards[1].finish = 'wax'
+    assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)).map((c) => [c.where, c.field]), [['Boden', 'finish']])
+  } finally {
+    delete globalThis.localStorage
+  }
+})
