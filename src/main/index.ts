@@ -3,6 +3,7 @@ import { dirname, extname, isAbsolute, join } from 'path'
 import { safeWriteFile, writeProjectFile, writeTarget } from './safeWrite'
 import { appMenuTemplate } from './appMenu'
 import { LastFile } from './lastFile'
+import { readDesignFile, writeDesignFile } from './designFile'
 
 /** URL schemes that links may hand to the operating system (system browser). */
 const EXTERNAL_PROTOCOLS = new Set(['https:'])
@@ -223,6 +224,19 @@ app.whenReady().then(() => {
   ipcMain.handle('file:keep', (event, token: string) => filesFor(event).keep(token))
   ipcMain.handle('file:detach', (event) => filesFor(event).detach())
   ipcMain.handle('file:check', (event) => filesFor(event).check())
+
+  // IPC: the design module's entries file beside the held project file (src/main/designFile.ts, decision 0070).
+  // Only for the file the window holds, which the page names by its resolved target; never another path.
+  ipcMain.handle('design:read', (event, projectTarget: string, knownHash?: string | null) => {
+    const held = filesFor(event).binding
+    if (!held || held.target !== projectTarget) return { kind: 'noProject' }
+    return readDesignFile(held.path, knownHash)
+  })
+  ipcMain.handle('design:write', (event, projectTarget: string, content: string, expectedHash: string | null) => {
+    const held = filesFor(event).binding
+    if (!held || held.target !== projectTarget) throw new Error('abrichten:design-no-project')
+    return writeDesignFile(held.path, content, expectedHash)
+  })
 
   // IPC: Export (CSV, DXF)
   ipcMain.handle('file:export', async (event, content: string, defaultName: string) => {
