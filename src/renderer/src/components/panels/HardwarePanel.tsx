@@ -66,7 +66,8 @@ function HardwareRow({
           title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : (lang === 'de' ? 'Brett auswählen' : 'Select a board first'))}
         >+</Button>
       </td>
-      <td className={`${TD_CLASS} text-center`}><CopyAsOwn item={item} name={name} /></td>
+      {/* a runner copied as the project's own gets its box rules (the catalogue gives none) */}
+      <td className={`${TD_CLASS} text-center`}>{item.category === 'slides' && <CopyAsOwn item={item} name={name} />}</td>
     </tr>
   )
 }
