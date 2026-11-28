@@ -310,6 +310,12 @@ test.describe('While the app runs: the open file changed outside', () => {
     await expect(question(page)).toBeVisible()
     expect(await page.evaluate(() => (window as any).__fake.disk)).toBe(text(fromScript))
     expect(await dirty(page)).toBe(true)
+    // decided later, then saved again: refused again, and asked again about the same version
+    await page.keyboard.press('Escape')
+    await expect(question(page)).toHaveCount(0)
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(question(page)).toBeVisible()
+    expect(await page.evaluate(() => (window as any).__fake.disk)).toBe(text(fromScript))
   })
 
   test('the app\'s own save is no outside change', async ({ page }) => {
