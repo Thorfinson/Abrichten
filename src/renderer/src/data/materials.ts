@@ -38,7 +38,7 @@ export const materials: Material[] = [
     name: 'Fichte',
     nameEn: 'Spruce',
     category: 'solid_wood',
-    density: 470,
+    density: 420,      // EN 338 C24 ρ_mean, the class the stiffness and strength below are taken from
     eModul: 11000,     // EN 338 C24 E0,mean (= DIN 68364 clear spruce)
     bendingStrength: 24,     // EN 338 C24
     compressiveStrength: 21, // EN 338 C24
