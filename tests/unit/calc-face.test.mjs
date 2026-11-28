@@ -105,13 +105,14 @@ test('one margin rule for hinge positions; huge quantities are capped', () => {
 
 test('whether shelf pins are planned is decided in one place (hasShelfPins) — statics and boring list alike', async () => {
   const { readdir, readFile } = await import('node:fs/promises')
-  const { join, relative } = await import('node:path')
+  const { join } = await import('node:path')
+  const { srcPath, relative } = await import('./src-paths.mjs')
   const { hasShelfPins } = await import('../../src/renderer/src/data/hardware.ts')
   assert.equal(hasShelfPins({ hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }), true)
   assert.equal(hasShelfPins({ hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 0 }] }), false)
   assert.equal(hasShelfPins({ hardware: [{ hardwareId: 'vollauszug-450', quantity: 1 }] }), false)
   assert.equal(hasShelfPins({ hardware: [{ hardwareId: 'eigen', quantity: 2 }] }, [{ id: 'eigen', category: 'shelfPins' }]), true)
-  const SRC = new URL('../../src/renderer/src/', import.meta.url).pathname
+  const SRC = srcPath('../../src/renderer/src/', import.meta.url)
   const files = async (d) => (await Promise.all((await readdir(d, { withFileTypes: true })).map((e) => e.isDirectory() ? files(join(d, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [join(d, e.name)] : []))).flat()
   const offenders = []
   // any mention of the category outside the hardware module (and the panel's list of categories)

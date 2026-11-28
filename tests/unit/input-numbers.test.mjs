@@ -6,7 +6,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
+import { srcPath, relative } from './src-paths.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -84,7 +85,7 @@ const AUSNAHMEN = {
 // Die Textregel an einem Browser-Zahlenfeld liest „12.125“ als 12125: nur geprüfte Dateien haben beides
 const BEIDES_GEPRUEFT = { 'components/panels/HardwarePanel.tsx': 'Spaltbereich ist ein Textfeld (parseNumber), Bohrung und Preis sind Zahlenfelder (numberFieldValue)' }
 test('Wächter: kein Eingabefeld liest Zahlen an parseNumber vorbei', async () => {
-  const root = new URL('../../src/renderer/src/components/', import.meta.url).pathname
+  const root = srcPath('../../src/renderer/src/components/', import.meta.url)
   const files = []
   const walk = async (d) => { for (const e of await readdir(d, { withFileTypes: true })) e.isDirectory() ? await walk(join(d, e.name)) : /\.tsx?$/.test(e.name) && files.push(join(d, e.name)) }
   await walk(root)

@@ -3,9 +3,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
+import { srcPath, relative } from './src-paths.mjs'
 
-const ROOT = new URL('../../src/renderer/src/', import.meta.url).pathname
+const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
 const KEY = /\bt\(\s*['"]([a-zA-Z][\w]*(?:\.[\w]+)+)['"]/g
 
 async function sources(dir) {

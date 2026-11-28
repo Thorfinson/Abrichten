@@ -27,7 +27,13 @@ import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import fsp, { chmod, lstat, mkdtemp, mkdir, open, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
+
+// What Windows does not have, or only with Developer Mode: these cases run on macOS and Linux (as the
+// chflags and xattr cases below run on macOS only). The save itself is the same code on every system.
+const WIN = process.platform === 'win32'
+const NO_LINKS = WIN && 'not on Windows (symbolic links need Developer Mode, and read back with back-slashes)'
+const NO_BITS = WIN && 'not on Windows (no POSIX permission bits)'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -92,7 +98,7 @@ const refused = (f, where = '') => (err) => {
   return true
 }
 
-test('a symlink stays a link, and the file it points to gets the new content', async () => {
+test('a symlink stays a link, and the file it points to gets the new content', { skip: NO_LINKS }, async () => {
   const d = await folder()
   try {
     await mkdir(join(d, 'echt'))
@@ -109,7 +115,7 @@ test('a symlink stays a link, and the file it points to gets the new content', a
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('a link whose target does not exist yet creates that target', async () => {
+test('a link whose target does not exist yet creates that target', { skip: NO_LINKS }, async () => {
   const d = await folder()
   try {
     const link = join(d, 'neu.abrichten.json')
@@ -120,7 +126,7 @@ test('a link whose target does not exist yet creates that target', async () => {
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('the old file keeps its permission bits', async () => {
+test('the old file keeps its permission bits', { skip: NO_BITS }, async () => {
   const d = await folder()
   try {
     const f = join(d, 'privat.abrichten.json')
@@ -145,7 +151,7 @@ test('a file without write permission is refused with the read-only mark, and no
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('a folder that may not be written is refused, and nothing is left in it', async () => {
+test('a folder that may not be written is refused, and nothing is left in it', { skip: NO_BITS }, async () => {
   const d = await folder()
   const box = join(d, 'gesperrt')
   try {
@@ -178,7 +184,7 @@ test('a file name of 248 bytes saves, and its temporary file stays within 255 by
     assert.ok(Buffer.byteLength(name) >= 240 && Buffer.byteLength(name) <= 255, `${Buffer.byteLength(name)} bytes`)
     await safeWriteFile(join(d, name), 'neu')
     assert.equal(await readFile(join(d, name), 'utf8'), 'neu')
-    assert.ok(Buffer.byteLength(main.tempNameFor(join(d, name)).split('/').pop()) <= 255)
+    assert.ok(Buffer.byteLength(basename(main.tempNameFor(join(d, name)))) <= 255)
     assert.deepEqual(await readdir(d), [name])
   } finally { await rm(d, { recursive: true, force: true }) }
 })
@@ -217,7 +223,7 @@ test('guard: exports go through exportFile, and save and export say a refusal in
   // the app only through exportFile, or as the project through projectFile; nothing else downloads or calls the IPC
   const own = new Set(['services/exportFile.ts', 'services/projectFile.ts'])
   const root = new URL('../../src/renderer/src/', import.meta.url)
-  const files = (await readdir(root, { recursive: true })).filter((f) => /\.tsx?$/.test(f) && !own.has(f))
+  const files = (await readdir(root, { recursive: true })).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.tsx?$/.test(f) && !own.has(f))
   assert.ok(files.length > 50, 'the scan sees the renderer')
   const bypass = []
   for (const f of files) {
@@ -259,7 +265,7 @@ test('a save keeps the old file\'s extended attributes, Finder tags among them',
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('a link without a target points relative to the real folder of the link', async () => {
+test('a link without a target points relative to the real folder of the link', { skip: NO_LINKS }, async () => {
   const d = await folder()
   try {
     await mkdir(join(d, 'echt', 'tief'), { recursive: true })
@@ -273,7 +279,7 @@ test('a link without a target points relative to the real folder of the link', a
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('an old file that may not be read still saves, and a failing chmod is not a refusal', async () => {
+test('an old file that may not be read still saves, and a failing chmod is not a refusal', { skip: NO_BITS }, async () => {
   const d = await folder()
   const f = join(d, 'nur-schreiben.abrichten.json')
   try {
