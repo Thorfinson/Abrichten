@@ -1,6 +1,6 @@
 # 0006. A gap between boards counts only when something explains it
 
-- **Status:** Accepted. It replaced a first fix, which kept the old tolerances and only reported the gap.
+- **Status:** Accepted. It replaced a first fix, which kept the old tolerances and only reported the gap. Superseded in part by [0021](0021-load-path-and-contacts-per-board.md): a hardware range bridges only what that kind of hardware bridges.
 - **Code:** `services/static-sim.ts` (`gapExplainer`), `data/hardware.ts` (`bridgingHardware`, `bridgesOf`)
 
 ## Context

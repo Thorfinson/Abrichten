@@ -205,7 +205,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Joint id | filled | New UUID |
-| `type` | `"butt"`, `"miter"`, `"dado"`, `"rabbet"`, `"dowel"`, `"biscuit"`, `"screw"`, `"pocket_screw"`, `"dovetail"`, `"lap"`, `"glued"` | – | Kind of joint | filled | `"butt"` |
+| `type` | `"butt"`, `"miter"`, `"dado"`, `"rabbet"`, `"dowel"`, `"biscuit"`, `"screw"`, `"pocket_screw"`, `"dovetail"`, `"lap"`, `"glued"`, `"bed"` (elastic bed), `"loose"` (laid in loose) | – | Kind of joint. `"bed"` and `"loose"` only press ([decision 0016](../decisions/0016-press-only-joints.md)); a build before them reads them as `"butt"` and reports the change. | filled | `"butt"` |
 | `boardA`, `boardB` | string | – | The two boards, by id, in any assembly | **yes** | Joint dropped when either names no board in the project |
 | `position` | `{x, y, z}` | mm | Where the joint is. The app puts it at the middle of the region where the boards touch (`utils/geometry.ts` `computeJointPosition`). | **yes** | Joint dropped unless all three are finite. No range check. |
 | `fasteners` | array of Fastener | – | Screws, dowels and so on | filled | `[]`; bad entries dropped |
@@ -233,12 +233,12 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `name` | string | – | German name | filled | The id |
 | `nameEn` | string | – | English name | filled | `name` |
 | `category` | `"solid_wood"`, `"panel"`, `"stone"`, `"glass"`, `"metal"` | – | Category | filled | `"panel"` |
-| `density` | number | kg/m³ | Density | filled | 750, unless > 0 |
-| `eModul` | number | N/mm² | Modulus of elasticity | filled | 10,000, unless > 0 |
-| `bendingStrength` | number | N/mm² | Bending strength | filled | 80, unless > 0 |
+| `density` | number | kg/m³ | Density | filled | 0 ("not given") unless > 0: parts of the material are not checked ([decision 0019](../decisions/0019-unknown-is-not-checked.md)). Builds before it filled in 750. |
+| `eModul` | number | N/mm² | Modulus of elasticity | filled | 0 ("not given") unless > 0; before: 10,000 |
+| `bendingStrength` | number | N/mm² | Bending strength | filled | 0 ("not given") unless > 0; before: 80 |
 | `compressiveStrength` | number | N/mm² | Compressive strength | no | Dropped unless > 0 |
-| `kmod` | number | – | Strength factor under permanent load. Missing: by category (`data/materials.ts`). | no | **Not checked**: kept as written |
-| `kdef` | number | – | Creep factor. Missing: by category. | no | **Not checked**: kept as written |
+| `kmod` | number | – | Strength factor under permanent load. Missing: by category (`data/materials.ts`). | no | Dropped (reported) unless 0 < k_mod ≤ 1 |
+| `kdef` | number | – | Creep factor. Missing: by category. | no | Dropped (reported) unless 0 ≤ k_def ≤ 10 |
 | `defaultThickness` | array of numbers | mm | Thicknesses offered | filled | Values outside 0 < v ≤ 100,000 dropped; none left gives `[18]` |
 | `color` | string | – | Hex colour | filled | `"#C8A882"` |
 | `grain` | boolean | – | Has a grain | filled | `false` unless exactly `true` |

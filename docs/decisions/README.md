@@ -20,6 +20,14 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0012](0012-deleting-used-items-asks.md) | Deleting something in use asks first; it is not a lock | fork |
 | [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
 | [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
+| [0015](0015-a-joint-holds-only-when-it-can.md) | A joint holds only when it can, and the joints of a pair count together | statics |
+| [0016](0016-press-only-joints.md) | An elastic bed and a loose lay-in only press | statics |
+| [0017](0017-payload-by-part-role.md) | The payload per shelf follows the part role | statics |
+| [0018](0018-stone-deflection-limit.md) | Stone, and what carries stone, may sag much less | statics |
+| [0019](0019-unknown-is-not-checked.md) | What the model cannot rate is not checked, never computed with a stand-in | statics |
+| [0020](0020-loops-are-closed.md) | Loops are closed by repeated passes, and the worse order is shown | statics |
+| [0021](0021-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
+| [0022](0022-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
 
 ## When to write one
 
