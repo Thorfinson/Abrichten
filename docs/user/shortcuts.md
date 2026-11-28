@@ -4,7 +4,7 @@ Press `?` in the app for the same list; Settings → "Keyboard Shortcuts" has a 
 
 On macOS, use ⌘ where this page says Ctrl (Ctrl works there too) and ⌥ for Alt. Alt shortcuts go by the physical key, so ⌥1 and ⌥G work although Option types a special character. Elsewhere the Windows / Super key is no shortcut key (`utils/shortcutKeys.ts`).
 
-Shortcuts do nothing while you type in a text field. While a dialog or menu is open, only `Ctrl+S`, `Esc` and `?` (to close the overview) work. During a drag only `Esc` works; everything else waits until the drag ends.
+Shortcuts do nothing while you type in a text field, except `Ctrl+S`: it hands over what you typed and saves, and the field keeps the focus. At a checkbox, slider or list, `Ctrl` shortcuts such as undo work, and plain keys belong to the control. While a dialog or menu is open, only `Ctrl+S`, `Esc` and `?` (to close the overview) work. During a drag only `Esc` works; everything else waits until the drag ends.
 
 ## Always
 
@@ -16,7 +16,7 @@ Shortcuts do nothing while you type in a text field. While a dialog or menu is o
 | `B` | Show/hide the parts column (in the assembly workspace the column shows the steps) |
 | `?` | Shortcut overview (press again to close) |
 | `Ctrl+K` | Command palette |
-| `Esc` | Cancel a running drag. Otherwise close the topmost dialog or menu, or end "Place load". Otherwise deselect, switch back to the Select tool and clear all measurements |
+| `Esc` | Cancel a running drag. Otherwise close the topmost dialog or menu, or end "Place load". With the focus in the AI chat, close the chat. Otherwise deselect, switch back to the Select tool and clear all measurements |
 | `+` / `−` | Larger / smaller dimension labels (`=` works as `+`) |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |
