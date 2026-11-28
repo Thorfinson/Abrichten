@@ -100,8 +100,9 @@ function obbSupportRadius(obb: OBB, axis: Vec3): number {
  *   – 9 cross-products of edge pairs (A.xi × B.xj)
  * Returns true when the boxes overlap, false when a separating axis exists.
  */
-/** Overlap below this is touching, not a collision: float dust (1169.7 + 504.6 ≠ 1674.3), sin/cos of rotations. */
-const TOUCH_MM = 0.01
+/** Overlap below this is touching, not a collision: float dust (1169.7 + 504.6 ≠ 1674.3), sin/cos of rotations.
+ *  The room check (utils/roomChecks) touches by the same measure. */
+export const TOUCH_MM = 0.01
 
 function satOBBOverlap(a: OBB, b: OBB): boolean {
   const d: Vec3 = {
@@ -377,6 +378,21 @@ export function detectCollisions3D(
   }
 
   return results
+}
+
+/**
+ * Does the part reach into a box along the axes by more than touching? The same test as between two parts
+ * (SAT on the part's oriented box, so a rotated part counts by its real shape), for the room's elements
+ * (utils/roomChecks), which are boxes along the axes. Cutouts are not looked at here.
+ */
+export function boardHitsBox(board: Board, box: AABB3D): boolean {
+  const half = { x: (box.maxX - box.minX) / 2, y: (box.maxY - box.minY) / 2, z: (box.maxZ - box.minZ) / 2 }
+  const obb: OBB = {
+    center: { x: box.minX + half.x, y: box.minY + half.y, z: box.minZ + half.z },
+    halfExtents: half,
+    axes: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
+  }
+  return satOBBOverlap(boardToOBB(board), obb)
 }
 
 /** How far two parts reach into each other: the smallest side of their overlap box (exact for parts turned in 90° steps). */
