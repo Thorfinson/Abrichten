@@ -12,6 +12,9 @@
  *     "workspace": "design",                      // optional; "assembly" applies the design lock as in the app
  *     "actions": [ { "action": "updateBoard", "args": ["<assembly id>", "<board id>", { "width": 580 }] } ]
  *   }
+ * The room (spec 07) is written the same way, as the file holds it (docs/dev/file-format.md#room):
+ *   { "action": "setRoom", "args": [{ "elements": [...] }] }, "setRoomElement" for one element by its id,
+ *   "removeRoomElement" with an id; a description the app would read differently is refused.
  * The result is one JSON object on stdout. Exit code 0: written (or, with --dry-run, would be written);
  * 1: refused, the file is byte-identical; 2: wrong use of the command.
  *
@@ -42,6 +45,7 @@ const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('re
 const { isParamName } = await import(src('renderer/src/utils/formulaEval.ts'))
 const { FORMULA_FIELDS } = await import(src('renderer/src/utils/boardFormulas.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
+const { validateRoom } = await import(src('renderer/src/utils/roomModel.ts'))
 const { projectFileContent } = await import(src('shared/projectFile.ts'))
 const { contentHash, writeProjectFile, writeTarget } = await import(src('main/safeWrite.ts'))
 const { default: i18next } = await import('i18next')
@@ -107,7 +111,11 @@ export const ACTIONS = Object.freeze({
   updateAssemblyStep: ['id', 'obj'],
   removeAssemblyStep: ['id'],
   moveAssemblyStep: ['id', 'num'],
-  assignBoardsToStep: ['ids', 'id|null']
+  assignBoardsToStep: ['ids', 'id|null'],
+  // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
+  setRoom: ['obj|null'],
+  setRoomElement: ['obj'],
+  removeRoomElement: ['id']
 })
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -188,6 +196,20 @@ function uiCheck(name, args, t) {
     if (Object.hasOwn(params, args[1])) return t('store.paramExists', { name: args[1] })
   }
   return null
+}
+
+/**
+ * A room description (setRoom, setRoomElement) that reading would change is refused, with each change in the
+ * load report's words: a value without a known status or with an unusable number would become open, an
+ * unknown kind a box. The store reads it as a file is read (utils/roomModel), so nothing would be said there.
+ * An element without an id gets one (and the result lists it among `added`); unknown fields are kept.
+ */
+function roomRepairs(name, args, lang) {
+  if (name !== 'setRoom' && name !== 'setRoomElement') return []
+  if (name === 'setRoom' && args[0] === null) return []
+  const raw = name === 'setRoom' ? { room: args[0] } : { room: { elements: [args[0]] } }
+  const cleaned = { room: validateRoom(structuredClone(raw.room)) }
+  return describeLoadChanges(raw, cleaned).filter(isRepair).map((c) => formatLoadChange(c, lang))
 }
 
 /** After the action: a refusal the store signals by its return value, in the window's words */
@@ -300,6 +322,10 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
       const before = store().project
       const ui = uiCheck(action, args, t)
       if (ui) throw new Refusal('rule', ui, [`${i + 1}: ${action}`])
+      const roomLines = roomRepairs(action, args, lang)
+      if (roomLines.length) {
+        throw new Refusal('rule', lang === 'de' ? `Aktion ${i + 1} (${action}): der Raum würde beim Lesen geändert:` : `Action ${i + 1} (${action}): reading the room would change it:`, roomLines)
+      }
       notices.length = 0
       const returned = store()[action](...args)
       const refused = notices[0] ?? uiResult(action, args, returned, t)
