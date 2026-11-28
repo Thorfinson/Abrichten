@@ -148,6 +148,11 @@
   "materials": {
     "solid_wood": "Solid Wood",
     "panel": "Panel Products",
+    "fromDatasheet": "from the datasheet",
+    "staticValuesHint": "The structural check computes with these values and with no stand-in: density, E-modulus and bending strength (characteristic, f_m,k) from the datasheet.",
+    "staticValuesMissing": "Enter density, E-modulus and bending strength (numbers above 0, from the datasheet).",
+    "thicknessesLabel": "Default thicknesses (mm, separated by ;)",
+    "thicknessBad": "\"{{text}}\" is no thickness. Separate thicknesses with ; a decimal comma is allowed (18,5; 22).",
     "stone": "Stone",
     "glass": "Glass",
     "metal": "Metal"

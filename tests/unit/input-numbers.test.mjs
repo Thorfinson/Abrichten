@@ -80,7 +80,6 @@ const AUSNAHMEN = {
   'components/panels/NestingPanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); leer ergibt 0, offen'],
   'components/panels/BarCutPlan.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); offen'],
   'components/layout/StatusBar.tsx': [/setSnapSize\(Number\(e\.target\.value\)\)/, 'Auswahl der Rasterweite (select)'],
-  'components/panels/MaterialsPanel.tsx': [/parseFloat\(s\.trim\(\)\)/, 'Liste „18, 22, 25“ ist kommagetrennt; Dezimalkomma dort mehrdeutig. Trennzeichen noch offen'],
 }
 // Die Textregel an einem Browser-Zahlenfeld liest „12.125“ als 12125: nur geprüfte Dateien haben beides
 const BEIDES_GEPRUEFT = { 'components/panels/HardwarePanel.tsx': 'Spaltbereich ist ein Textfeld (parseNumber), Bohrung und Preis sind Zahlenfelder (numberFieldValue)' }
