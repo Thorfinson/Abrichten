@@ -19,6 +19,7 @@ registerHooks({
 })
 const units = await import('../../src/renderer/src/utils/units.ts')
 const release = await import('../../src/renderer/src/utils/handleRelease.ts')
+const validate = await import('../../src/renderer/src/utils/validateProject.ts')
 
 test('parseNumber liest, was ein deutscher oder englischer Mensch meint', () => {
   const cases = {
@@ -102,22 +103,36 @@ test('Wächter: kein Eingabefeld liest Zahlen an parseNumber vorbei', async () =
   assert.deepEqual(funde, [], 'Zahlen aus Eingaben bitte mit parseNumber lesen:\n' + funde.join('\n'))
 })
 
-// Listen von Zahlen, etwa die Standard-Dicken eines Werkstoffs (E36): „;“ trennt, ebenso ein Komma mit
+// Listen von Zahlen, etwa die Standard-Dicken eines Werkstoffs (E36, S25): „;“ trennt, ebenso ein Komma mit
 // Leerzeichen danach; ein Komma zwischen Ziffern ist ein Dezimalkomma. Früher wurde an jedem Komma getrennt:
-// „6,5“ wurde 6 und 5.
+// „6,5“ wurde 6 und 5. Eine Regel an einem Ort (utils/units parseNumberList); was nicht passt, wird genannt.
 test('eine Liste trennt an „;“ und an „, “, das Komma zwischen Ziffern ist dezimal', () => {
-  assert.deepEqual(units.parseNumberList('18; 22; 6,5'), [18, 22, 6.5])
-  assert.deepEqual(units.parseNumberList('18, 22, 25'), [18, 22, 25])          // wie die App sie zeigt
-  assert.deepEqual(units.parseNumberList('6,5'), [6.5])
-  assert.deepEqual(units.parseNumberList('6.5; 19,5;'), [6.5, 19.5])
-  assert.equal(units.parseNumberList('18,22,25'), null)                         // mehrdeutig: abgelehnt
-  assert.equal(units.parseNumberList('18; 1.200'), null)                        // wie parseNumber
-  assert.equal(units.parseNumberList('18; abc'), null)
-  assert.deepEqual(units.parseNumberList(''), [])
+  const list = (s, accept) => units.parseNumberList(s, accept)
+  assert.deepEqual(list('18; 22; 6,5'), { values: [18, 22, 6.5], bad: null })
+  assert.deepEqual(list('18,5; 22'), { values: [18.5, 22], bad: null })
+  assert.deepEqual(list('18, 22, 25'), { values: [18, 22, 25], bad: null })     // wie die App sie zeigt, wie ältere Fassungen sie schrieben
+  assert.deepEqual(list('6,5'), { values: [6.5], bad: null })                   // nicht 6 und 5
+  assert.deepEqual(list('6.5; 19,5;'), { values: [6.5, 19.5], bad: null })
+  assert.deepEqual(list('18.5;22 ; 25'), { values: [18.5, 22, 25], bad: null })
+  assert.equal(list('18,22,25').bad, '18,22,25')                                // mehrdeutig: abgelehnt
+  assert.equal(list('1,000').bad, '1,000')                                      // nie geraten
+  assert.equal(list('18; 1.200').bad, '1.200')                                  // wie parseNumber
+  assert.deepEqual(list('18; abc; 25'), { values: [18], bad: 'abc' })           // genannt, nicht weggelassen
+  assert.equal(list('18 22').bad, '18 22', 'zwei Dicken oder 1822? weder getrennt noch zusammengelesen')
+  assert.equal(list('18; 1 200').bad, '1 200', 'Tausender oder zwei Einträge: abgelehnt')
+  assert.deepEqual(list(''), { values: [], bad: null })
+  // eine Dicke ist ein Maß, das die Datei nimmt (über 0, höchstens 100 m), wie beim Laden
+  assert.equal(list('18;0', validate.isDimension).bad, '0')
+  assert.equal(list('18; -3', validate.isDimension).bad, '-3')
+  assert.equal(list('18; 100001', validate.isDimension).bad, '100001')
+  assert.deepEqual(list('18; 0', () => true), { values: [18, 0], bad: null }, 'ohne Bedingung zählt jede Zahl')
 })
 
 test('der Werkstoff-Dialog liest die Dicken mit parseNumberList, nicht mit parseFloat', async () => {
   const text = await readFile(srcPath('../../src/renderer/src/components/panels/MaterialsPanel.tsx', import.meta.url), 'utf8')
   assert.match(text, /parseNumberList\(/)
   assert.doesNotMatch(text, /split\(','\)/)
+  // eine Regel an einem Ort: kein zweiter Leser für Dicken neben ihr
+  const materials = await readFile(srcPath('../../src/renderer/src/data/materials.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(materials + text, /parseThicknessList|\.split\([^)]*;/)
 })

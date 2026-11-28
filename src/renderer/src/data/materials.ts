@@ -1,5 +1,4 @@
 import type { Material, MaterialCategory } from '../types/furniture'
-import { parseNumber } from '../utils/units'
 
 // eModul = mean bending modulus in N/mm². Solid wood: along the grain, clear wood
 // (DIN 68364); panels: the EN minimum for the usual 13–20 mm board.
@@ -369,22 +368,6 @@ export function cleanMaterialValues(m: Record<string, unknown>): Pick<Material, 
     kmod,
     kdef
   }
-}
-
-/**
- * A list of thicknesses as typed in the materials panel: separated by ";" (or spaces, or a comma followed by a
- * space, as older lists were written: "18, 22, 25"); a comma between digits is a decimal comma ("18,5" is 18.5).
- * Each entry is read by the one number rule (utils/units parseNumber). `bad` is the first entry that is no
- * thickness, so the form can name it instead of dropping it.
- */
-export function parseThicknessList(raw: string): { values: number[]; bad: string | null } {
-  const values: number[] = []
-  for (const part of raw.split(/\s*;\s*|,\s+|\s+/).filter((p) => p !== '')) {
-    const n = parseNumber(part)
-    if (n === null || !(n > 0)) return { values, bad: part }
-    values.push(n)
-  }
-  return { values, bad: null }
 }
 
 /** The values the structural check needs from a material, in the order they are named. */
