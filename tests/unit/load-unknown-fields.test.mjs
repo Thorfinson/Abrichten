@@ -1,7 +1,8 @@
 // Fields this version does not know (E15): kept on every object and written back, and listed in the load
 // report, so a misspelt field or a newer version's data does not pass unseen. Kept as they are, they change
 // nothing, so on their own they do not make the project unsaved, and each is listed once per project.
-// Invented shelf unit "Regal".
+// Invented shelf unit "Regal". The fixture holds every field of the file format, also those of the workshop output
+// (thicknessAxis, a band thickness, a hinge side, lastPartNo): a known field is never reported.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -27,12 +28,12 @@ const full = () => ({
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13] }],
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
   assemblies: [
-    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', boards: [
+    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', role: 'carcass', partNo: 1,
-        edgeBanding: { e1: true, e2: false, e3: false, e4: false },
+        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', partNo: 1,
+        edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
         cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min' }],
-        hardware: [{ hardwareId: 'h1', quantity: 2 }], loadKg: 10, weightKg: 5,
+        hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5,
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
