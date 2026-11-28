@@ -199,6 +199,22 @@ test.describe('Workshop output', () => {
     await expect(page.frameLocator('iframe[title]').locator('[data-cutout-warning]')).toContainText('Ausschnitt 1')
   })
 
+  test('a part names its sheet thickness in the properties card, and the cut list follows', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    // an apron 600 wide and 15 high, cut from 18 mm sheet
+    const id = await addPart(page, assemblyId, { name: 'Zarge', width: 600, height: 15, depth: 18, position: { x: 0, y: 800, z: 0 } })
+    await page.evaluate(({ a, b }) => window.__uiStore.getState().selectBoard(a, b), { a: assemblyId, b: id })
+    const picker = page.getByRole('combobox', { name: /^(Plattendicke|Sheet thickness)$/ })
+    if (!(await picker.isVisible())) await page.getByRole('button', { name: /^Material/ }).first().click()
+    await expect(picker).toHaveValue('')
+    await picker.selectOption('depth')
+    expect(await page.evaluate((b) => window.__projectStore.getState().project.assemblies[0].boards.find((x: any) => x.id === b).thicknessAxis, id)).toBe('depth')
+    await open(page, 'setShowCuttingList')
+    // length × width × thickness: 600 × 15 × 18 (it used to read 600 × 18 × 15)
+    const cells = await page.getByRole('dialog').locator('tbody tr').filter({ hasText: 'Zarge' }).first().locator('td').allInnerTexts()
+    expect(cells.slice(4, 7)).toEqual(['600', '15', '18'])
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

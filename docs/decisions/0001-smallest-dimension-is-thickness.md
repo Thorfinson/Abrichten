@@ -1,6 +1,6 @@
 # 0001. The smallest dimension of a board is its thickness
 
-- **Status:** Accepted, 2026-11-01
+- **Status:** Accepted, 2026-11-01. Superseded by [0015](0015-a-part-may-name-its-thickness.md).
 - **Code:** `utils/boardFace.ts` (`boardFace`, `faceAreaSqm`, `edgeBandingLengthMm`)
 - **Guard:** `tests/unit/calc-face.test.mjs`
 
