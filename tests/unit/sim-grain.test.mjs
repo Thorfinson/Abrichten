@@ -32,11 +32,12 @@ const board = (id, w, h, d, pos, extra = {}) => ({
 const screw = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }] })
 const near = (a, b, rel = 1e-9, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-12), `${msg} ${a} ≠ ${b}`)
 
-/** A shelf of `shelf` screwed between two beech sides standing upright with their grain, 20 kg on it */
-const cabinet = (shelf = {}, options = {}) => simulateStatics([
+/** A shelf of `shelf` screwed between two beech sides standing upright with their grain, 20 kg on it, and `more` */
+const cabinet = (shelf = {}, options = {}, more = []) => simulateStatics([
   board('left', 18, 720, 300, [0, 0, 0], { grainDirection: 'height' }),
   board('right', 18, 720, 300, [582, 0, 0], { grainDirection: 'height' }),
-  board('shelf', 564, 19, 300, [18, 400, 0], shelf)
+  board('shelf', 564, 19, 300, [18, 400, 0], shelf),
+  ...more
 ], { payloadKg: 20, joints: [screw('shelf', 'left'), screw('shelf', 'right')], ...options })
 
 test('regression: solid wood with one value gives the numbers it gave before the values across the grain', () => {
@@ -165,6 +166,21 @@ test('a part without a direction whose rating is the same either way keeps it, w
   assert.deepEqual(either, { Da: Math.min(x.Da, z.Da), Db: Math.min(x.Db, z.Db), D1: Math.min(x.D1, z.D1), Dab: Math.min(x.Dab, z.Dab) })
   const chip = permanentMaterial(getMaterialById('spanplatte'))
   assert.deepEqual(plateRigidityEitherWay(chip, 19), plateRigidity(chip, undefined, 19), 'one value: no change')
+  // a beech liner without a direction on a plywood shelf: the shelf sags as with the liner's weaker way, more than with
+  // the liner's grain along the span; the liner itself is rated where both ways agree
+  const lined = (liner) => cabinet({ materialId: 'multiplex-birke', grainDirection: 'width' }, {}, [board('liner', 564, 10, 300, [18, 419, 0], liner)])
+  const unknown = lined({}), along = lined({ grainDirection: 'width' })
+  assert.ok(unknown.results.get('shelf').deflectionMm > along.results.get('shelf').deflectionMm)
+  assert.equal(unknown.results.get('liner').status, 'ok')
+})
+
+test('a layer whose material lacks a value stays not checked; it is not rated by the board it lies on', () => {
+  const bad = { id: 'bad', name: 'Ohne', nameEn: 'Without', category: 'panel', density: 600, eModul: 3000, bendingStrength: 0, defaultThickness: [10], color: '#cccccc', grain: false }
+  const r = cabinet({ materialId: 'multiplex-birke', grainDirection: 'width' }, { customMaterials: [bad] }, [board('liner', 564, 10, 300, [18, 419, 0], { materialId: 'bad' })]).results.get('liner')
+  // before, the liner was "critical" at an infinite utilisation: rated from the shelf's bending with a strength of 0
+  assert.equal(r.status, 'notChecked')
+  assert.deepEqual(r.notChecked, { reason: 'materialValues', missing: ['bendingStrength'] })
+  assert.ok(Number.isFinite(r.uMax))
 })
 
 test('the rule how the check uses a direction: none, required, missing, along the thickness', () => {

@@ -1449,7 +1449,9 @@ function worseWay(r: BoardStatic[]): number {
  * own result where they are worse.
  */
 function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
-  if (r.status === 'unsupported' || !k.material) return r
+  // a layer that is not checked stays so: its material lacks a value (a strength of 0 gave "critical" at an infinite
+  // utilisation), or its own rating already depends on a grain direction it does not have
+  if (r.status === 'unsupported' || r.status === 'notChecked' || !k.material) return r
   const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host))
   if (k.grainUse !== 'missing' && k.grainUse !== 'thickness') return on(k.grain)
   // no usable grain direction: its share of the moment one way and the other, as grainWays does for a board
