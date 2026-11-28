@@ -22,6 +22,7 @@ import { joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { describeCutouts } from '../../utils/cutoutText'
+import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from '../../utils/geometry'
 import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 
@@ -110,6 +111,8 @@ export function CuttingList() {
   }
 
   const grainLabel = (g: GrainRelation | null): string => (g ? t(grainTextKey(g)) : '')
+  const warningText = (w: { n: number; problem: CutoutProblem; other?: number }): string =>
+    t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
@@ -136,7 +139,8 @@ export function CuttingList() {
           thickness: dims.thickness,
           grain: dims.grain,
           ebLabel: edgeBandingLabel(board, t),
-          cutLabel: describeCutouts(board, t).map((c) => c.text).join('; '),
+          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
+          cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
           ebMm: edgeBandingLengthMm(board)
         })
       }
@@ -357,7 +361,10 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
   }
 
   // the DXF names edges in the room in the UI language ("E1 hinten")
-  const dxfWords = { edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}` }
+  const dxfWords = {
+    edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
+    cutoutWarning: warningText
+  }
   const handleExportDxf = () => {
     const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
     const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords)

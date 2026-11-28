@@ -932,6 +932,7 @@
       "splitsWith": "would cut the part in two together with cut-out {{n}} – not built",
       "beyond": "reaches past the edge of the part – cut back there",
       "overlaps": "overlaps or touches cut-out {{n}} – not built"
-    }
+    },
+    "warning": "⚠ cut-out {{n}}: {{text}}"
   }
 }

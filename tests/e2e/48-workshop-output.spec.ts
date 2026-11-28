@@ -186,6 +186,19 @@ test.describe('Workshop output', () => {
     await expect(nesting.getByTestId('nesting-preview').locator('text[data-note="unplaced"]')).toContainText('Wandschrank 6 Rückwand')
   })
 
+  test('a cutout a resize cut back is named in the cut list and the shop drawing', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    // a hole measured from the right edge of a part that has become narrower: it now reaches past the left edge
+    await addPart(page, assemblyId, { name: 'Zwischenboden', width: 300, height: 18, depth: 280, position: { x: 700, y: 300, z: 0 },
+      cutouts: [{ id: 'c1', x: 250, z: 0, width: 100, depth: 60, uFrom: 'max' }] })
+    await open(page, 'setShowCuttingList')
+    const row = page.getByRole('dialog').locator('tbody tr').filter({ hasText: 'Zwischenboden' })
+    await expect(row.getByTestId('cut-cutouts')).toContainText('⚠ Ausschnitt 1: reicht über den Rand des Teils – wird dort gekürzt')
+    await page.keyboard.press('Escape')
+    await open(page, 'setShowShopDrawingsPanel')
+    await expect(page.frameLocator('iframe[title]').locator('[data-cutout-warning]')).toContainText('Ausschnitt 1')
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
