@@ -149,6 +149,42 @@ test('project hardware gives bores like catalogue hardware; what cannot be place
   assert.deepEqual(hardwareBoring({ ...door, hardware: [{ hardwareId: 'gone', quantity: 0 }] }, custom), { bores: [], notes: [] })
 })
 
+test('32 mm rows go only into the panels a shelf on pins rests in', async () => {
+  const { shelfPinPanels } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const at = (b, x, y, z) => ({ ...b, position: { x, y, z } })
+  const pins = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
+  const left = { ...at(board(18, 720, 300), 0, 0, 0), id: 'left' }
+  const right = { ...at(board(18, 720, 300), 582, 0, 0), id: 'right' }
+  // a second carcass next to it, whose shelf is screwed: before, it got rows as soon as any pin was planned
+  const otherLeft = { ...at(board(18, 720, 300), 700, 0, 0), id: 'other-left' }
+  const otherRight = { ...at(board(18, 720, 300), 1282, 0, 0), id: 'other-right' }
+  const shelf = { ...at(board(562, 18, 288, pins), 19, 340, 10), id: 'shelf' }   // 1 mm play each side
+  const screwed = { ...at(board(564, 18, 288), 718, 340, 10), id: 'screwed' }
+  const floating = { ...at(board(400, 18, 300, pins), 2000, 300, 0), id: 'floating' }
+  // the back behind the shelf and the door in front of it take no pins
+  const back = { ...at(board(564, 684, 8), 18, 18, 0), id: 'back' }
+  const door = { ...at(board(600, 720, 19, { hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] }), 0, 0, 300), id: 'door' }
+  const r = shelfPinPanels([left, right, otherLeft, otherRight, shelf, screwed, floating, back, door])
+  assert.deepEqual([...r.panels].sort(), ['left', 'right'])
+  assert.deepEqual(r.lonely, ['floating'])
+  // one panel at one end only: no pair, not guessed
+  assert.deepEqual(shelfPinPanels([left, shelf]).lonely, ['shelf'])
+  // panels at the ends both ways (a thick back and a fixed front without hinges): which pair holds the pins is not known
+  const thickBack = { ...at(board(564, 684, 18), 18, 18, -8), id: 'thick-back' }
+  const fixedFront = { ...at(board(564, 684, 18), 18, 18, 300), id: 'fixed-front' }
+  const both = shelfPinPanels([left, right, shelf, thickBack, fixedFront])
+  assert.deepEqual([both.panels.size, both.lonely], [0, ['shelf']])
+  // a panel that carries the pins itself gets its rows
+  assert.deepEqual([...shelfPinPanels([{ ...otherLeft, ...pins }]).panels], ['other-left'])
+  // a cabinet turned 90°: the panels' thickness runs front to back, the shelf rests between them along z
+  const turned = [
+    { ...at(board(300, 720, 18), 0, 0, 0), id: 'back-panel' },
+    { ...at(board(300, 720, 18), 0, 0, 582), id: 'front-panel' },
+    { ...at(board(288, 18, 562, pins), 5, 340, 19), id: 'turned-shelf' }
+  ]
+  assert.deepEqual([...shelfPinPanels(turned).panels].sort(), ['back-panel', 'front-panel'])
+})
+
 test('one margin rule for hinge positions; huge quantities are capped', () => {
   assert.deepEqual(hingePositionsMm(700, 2), [100, 600])
   assert.deepEqual(hingePositionsMm(700, 1), [350])

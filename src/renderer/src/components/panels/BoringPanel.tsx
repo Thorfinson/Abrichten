@@ -4,7 +4,7 @@ import { assemblyPath } from '../../utils/assemblyTree'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { hardwareBoring, systemBoringRows, type BoringNote } from '../../services/boring-calc'
+import { hardwareBoring, shelfPinPanels, systemBoringRows, type BoringNote } from '../../services/boring-calc'
 import { hasShelfPins } from '../../data/hardware'
 import { boardFace } from '../../utils/boardFace'
 import { faceDrawing } from '../../utils/faceDrawing'
@@ -20,6 +20,9 @@ import { exportFile } from '../../services/exportFile'
 
 /** Which hole row: the system rows at the left / right edge of the face, or a hardware bore */
 type HoleRow = 'left' | 'right' | 'hardware'
+/** Where the 32 mm rows go: beside shelves on pins, in every side panel, or nowhere */
+type RowsMode = 'pins' | 'all' | 'off'
+const ROWS_MODES: RowsMode[] = ['pins', 'all', 'off']
 
 interface BoringHole {
   boardId: string
@@ -96,18 +99,17 @@ export function BoringPanel() {
   // null = automatic: on as soon as any board carries hardware (e.g. hinges from the calculator)
   const [autoChoice, setAutoFromHardware] = useState<boolean | null>(null)
   const autoFromHardware = autoChoice ?? activeAssemblies(project).some((a) => a.boards.some((b) => b.hardware?.length))
-  // the 32 mm rows for shelf pins: automatic, on only where shelf pins (Bodenträger) are planned
-  // in the project — no rows of holes in posts, end panels or appliances
-  const pinsPlanned = activeAssemblies(project).some((a) => a.boards.some((b) => hasShelfPins(b, project.customHardware)))
-  const [rowsChoice, setRowsChoice] = useState<boolean | null>(null)
-  const showRows = rowsChoice ?? pinsPlanned
+  // the 32 mm rows for shelf pins: 'pins' (at start) only in the panels a shelf on shelf pins
+  // (Bodenträger) rests in (services/boring-calc shelfPinPanels), 'all' in every side panel of at
+  // least minHeight, or off — no rows of holes in posts, end panels or panels that hold no shelf
+  const [rowsMode, setRowsMode] = useState<RowsMode>('pins')
 
   if (!showBoringPanel) return null
 
   const rowLabel = (row: HoleRow): string =>
     t(row === 'left' ? 'dlg.rowLeft' : row === 'right' ? 'dlg.rowRight' : 'dlg.rowHardware')
 
-  // 32 mm rows: side panels only, standing at least minHeight tall with their thickness across x
+  // 'all': side panels standing at least minHeight tall with their thickness across x
   // (a back panel stands too, but its thickness runs front to back — no shelf pins there)
   const isSidePanel = (b: Board): boolean => {
     const w = worldAligned(b)
@@ -119,12 +121,21 @@ export function BoringPanel() {
   const allBoards = activeAssemblies(project).flatMap((a) =>
     a.boards.map((b) => ({ ...b, assemblyName: assemblyPath(project.assemblies, a.id), label: labels.get(b.id) ?? '' }))
   )
+  const pinRows = shelfPinPanels(allBoards, project.customHardware)
+  const pinsPlanned = allBoards.some((b) => hasShelfPins(b, project.customHardware))
+  const getsRows = (b: Board): boolean => (rowsMode === 'all' ? isSidePanel(b) : rowsMode === 'pins' && pinRows.panels.has(b.id))
 
   // part-name-ok: the label travels with the name
   const notes: (BoringNote & { boardId: string; label: string; boardName: string })[] = []
+  if (rowsMode === 'pins') {
+    for (const b of allBoards.filter((x) => pinRows.lonely.includes(x.id))) {
+      const pins = t('hardware.shelfPins')
+      notes.push({ hardwareId: '', name: pins, nameEn: pins, reason: 'pinsWithoutPanel', boardId: b.id, label: b.label, boardName: b.name }) // part-name-ok: label alongside
+    }
+  }
   const allHoles: BoringHole[] = allBoards.flatMap((b) => {
     // spacing is clamped and the row count capped in systemBoringRows (an empty field is 0)
-    const grid: BoringHole[] = !showRows || !isSidePanel(b) ? [] : systemBoringRows(b, { spacing, startOffset, sideInset, diameter, depth })
+    const grid: BoringHole[] = !getsRows(b) ? [] : systemBoringRows(b, { spacing, startOffset, sideInset, diameter, depth })
       .map(({ side, ...h }) => ({ ...h, row: side, boardId: b.id, boardName: b.name, label: b.label, assemblyName: b.assemblyName })) // part-name-ok: label alongside
     if (!autoFromHardware) return grid
 
@@ -199,14 +210,11 @@ export function BoringPanel() {
           {field(t('boring.diameter'), diameter, setDiameter)}
           {field(t('boring.depth'), depth, setDepth)}
           {field(t('dlg.minHeight'), minHeight, setMinHeight)}
-          <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary" title={pinsPlanned || showRows ? undefined : t('boring.rowsNoPins')}>
-            <input
-              type="checkbox"
-              checked={showRows}
-              onChange={(e) => setRowsChoice(e.target.checked)}
-              className={CHECK_CLASS}
-            />
-            {t('boring.rows')}
+          <label title={rowsMode === 'pins' && !pinsPlanned ? t('boring.rowsNoPins') : undefined}>
+            <span className={LABEL_CLASS}>{t('boring.rows')}</span>
+            <select value={rowsMode} onChange={(e) => setRowsMode(e.target.value as RowsMode)} className={FIELD_CLASS}>
+              {ROWS_MODES.map((m) => <option key={m} value={m}>{t(`boring.rowsMode.${m}`)}</option>)}
+            </select>
           </label>
           <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary">
             <input
@@ -227,7 +235,7 @@ export function BoringPanel() {
               ))}
             </div>
             <div className="mt-2 flex gap-4 text-[11px] text-chrome-muted">
-              {([...(showRows ? ['left', 'right'] as const : []), ...(autoFromHardware ? ['hardware' as const] : [])] as HoleRow[]).map((row) => (
+              {([...(rowsMode !== 'off' ? ['left', 'right'] as const : []), ...(autoFromHardware ? ['hardware' as const] : [])] as HoleRow[]).map((row) => (
                 <span key={row} className="flex items-center gap-1.5">
                   <span className="inline-block h-2 w-2 rounded-full" style={{ background: ROW_COLOR[row] }} />
                   {rowLabel(row)}
@@ -240,7 +248,9 @@ export function BoringPanel() {
 
         {allHoles.length === 0 ? (
           <p className="text-xs italic text-chrome-hint" data-testid="boring-empty">
-            {showRows || !allBoards.some(isSidePanel) ? t('dlg.boringNoBoards', { min: minHeight }) : t('boring.noneWithoutRows')}
+            {rowsMode === 'off' ? t('boring.noneRowsOff')
+              : rowsMode === 'pins' ? (pinsPlanned ? t('boring.nonePinPanels') : t('boring.noneWithoutRows'))
+              : t('dlg.boringNoBoards', { min: minHeight })}
           </p>
         ) : (
           <table className="w-full border-collapse text-xs">

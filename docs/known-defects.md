@@ -54,7 +54,7 @@ What is wrong, missing or not to be relied on when you build from the app's outp
 | W25 | **A material without a price prints and exports as 0,00, unmarked, and the total leaves it out without a note.** The screen says "Kein Preis". Print and CSV show 0,00, so the total looks complete. A missing hardware item gets a note that the total is too low; an unpriced material gets none. | `utils/costExport.ts:48-55, 65-72`, `components/panels/CostPanel.tsx:311-315` | medium | confirmed |
 | W26 | **Cost group headings add up unrounded amounts.** A heading can show 64.99 above lines of 50.00 and 15.00. | `utils/costExport.ts:74, 97, 105` | low | confirmed |
 | W27 | **In the cut-list CSV the edge-band total lands in the grain column.** | `components/panels/CuttingList.tsx:293-296` | low | confirmed |
-| W28 | **Once any shelf pin is planned, every side panel gets 32 mm rows.** The switch is project-wide, so rows go on side panels that hold no shelf. | `components/panels/BoringPanel.tsx:99-101, 110-123` | medium | confirmed |
+| W28 | **Once any shelf pin is planned, every side panel gets 32 mm rows.** The switch is project-wide, so rows go on side panels that hold no shelf. | `components/panels/BoringPanel.tsx:99-101, 110-123` | medium | fixed: at start the rows go only into the two panels a shelf on shelf pins rests between; "in every side panel" is a choice of its own (`shelfPinPanels` in `services/boring-calc.ts`) |
 
 Story [05](specs/05-drillings-from-joints.md) replaces the sources of the boring list. W1 to W4, W24 and W28 should be fixed, or marked in the output, before anyone drills from it.
 
