@@ -17,6 +17,7 @@ import type { ViewMode } from '../../types/measurement'
 import * as THREE from 'three'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { moveAxis, releaseMove, releaseRotate, releaseScale } from '../../utils/handleRelease'
+import { Machining3D } from './Machining3D'
 
 /** Below this pointer travel a press in a 2D view is a click, not a move. */
 const CLICK_PX = 3
@@ -584,6 +585,8 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
           lineWidth={2}
         />
       )}
+      {/* grooves, rebates, chamfers, rounds and miters, in the part's own frame (spec 08) */}
+      <Machining3D board={board} />
       {/* Joint count badge: selected boards only, while the joints layer is on */}
       {isSelected && showJointMarkers && jointCount > 0 && (
         <Html
