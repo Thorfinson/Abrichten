@@ -151,6 +151,23 @@ test('project hardware gives bores like catalogue hardware; what cannot be place
   assert.deepEqual(hardwareBoring({ ...door, hardware: [{ hardwareId: 'gone', quantity: 0 }] }, custom), { bores: [], notes: [] })
 })
 
+test('a project runner is drilled to its nominal length, as a catalogue runner to its length (spec 04)', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const { hardwareItems, ownCopyOf } = await import('../../src/renderer/src/data/hardware.ts')
+  // a project runner gives its length as nominalLengthMm (the field "length" is the catalogue's)
+  const custom = [{ id: 'muster-500', name: 'Musterschiene 500', nameEn: 'Sample runner 500', category: 'slides', unitPrice: 9, nominalLengthMm: 500 }]
+  const side = (hardwareId) => ({ ...board(18, 720, 560), hardware: [{ hardwareId, quantity: 1 }] })
+  const own = hardwareBoring(side('muster-500'), custom)
+  // 500 runner: front hole 37 from the front, rear hole 37 + 14·32 = 485 from the front, as for the catalogue's
+  assert.deepEqual(own.bores.map((b) => b.x), [523, 75])
+  assert.deepEqual(own.notes.map((n) => n.reason), ['runnerHeightGuessed'], 'no "length missing"')
+  assert.deepEqual(own.bores.map((b) => b.x), hardwareBoring(side('blum-tandem-500')).bores.map((b) => b.x))
+  // a catalogue runner copied as the project's own keeps its holes
+  const tandem = hardwareItems.find((h) => h.id === 'blum-tandem-500')
+  const copy = [{ ...ownCopyOf(tandem), id: 'copy' }]
+  assert.deepEqual(hardwareBoring(side('copy'), copy).bores.map((b) => b.x), [523, 75])
+})
+
 test('32 mm rows go only into the panels a shelf on pins rests in', async () => {
   const { shelfPinPanels } = await import('../../src/renderer/src/services/boring-calc.ts')
   const at = (b, x, y, z) => ({ ...b, position: { x, y, z } })

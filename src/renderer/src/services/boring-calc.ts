@@ -75,10 +75,13 @@ export interface BoringNote {
   spacingMm?: number
 }
 
-/** The attached item: catalogue first, then the project's own (the order the cost list uses). */
-function itemOf(id: string, customHardware?: CustomHardwareItem[]): { name: string; nameEn: string; category: string; drillingDiameter?: number; cupDepth?: number; length?: number; holeSpacingMm?: number } | undefined {
-  return hardwareItems.find((h) => h.id === id) ?? customHardware?.find((h) => h.id === id)
+/** The attached item: catalogue first, then the project's own (the order the cost list uses). A runner's
+ *  length is the catalogue's `length`, else its nominal length (a project runner has only that, spec 04). */
+function itemOf(id: string, customHardware?: CustomHardwareItem[]): BoringItem | undefined {
+  const item: (BoringItem & { nominalLengthMm?: number }) | undefined = hardwareItems.find((h) => h.id === id) ?? customHardware?.find((h) => h.id === id)
+  return item && { ...item, length: item.length ?? item.nominalLengthMm }
 }
+type BoringItem = { name: string; nameEn: string; category: string; drillingDiameter?: number; cupDepth?: number; length?: number; holeSpacingMm?: number }
 
 /**
  * The bores a board's attached hardware needs, on the part as drawn (sheetOf), origin at its
