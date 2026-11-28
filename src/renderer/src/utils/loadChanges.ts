@@ -190,7 +190,8 @@ const WORDS_DE: Record<string, string> = {
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
   kg: 'Gewicht', quantity: 'Anzahl', steps: 'Montageschritt', boardIds: 'Teil im Schritt', headType: 'Kopfform',
   materialId: 'Werkstoff', customMaterials: 'eigener Werkstoff', customHardware: 'eigener Beschlag',
-  bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung'
+  bridgesMm: 'überbrückter Spalt', hardwareBridges: 'überbrückter Spalt eines Katalogbeschlags', id: 'Kennung',
+  thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -198,7 +199,8 @@ const WORDS_EN: Record<string, string> = {
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',
   quantity: 'quantity', steps: 'assembly step', boardIds: 'part in step', headType: 'head type', materialId: 'material',
   customMaterials: 'custom material', customHardware: 'custom hardware',
-  bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id'
+  bridgesMm: 'bridged gap', hardwareBridges: 'bridged gap of a catalogue item', id: 'id',
+  thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
