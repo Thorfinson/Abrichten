@@ -73,6 +73,19 @@ export function edgeSides(board: Board): Record<EdgeKey, SheetSide> {
   return { e1: side('e1'), e2: side('e2'), e3: side('e3'), e4: side('e4') }
 }
 
+/** Each edge E1–E4 by its name in the room ("back", "left" …): what the outputs write next to "E1". */
+export function edgeRoomNames(board: Board): Record<EdgeKey, EdgeName> {
+  const { sides } = faceDrawing(board)
+  const at = edgeSides(board)
+  return { e1: sides[at.e1], e2: sides[at.e2], e3: sides[at.e3], e4: sides[at.e4] }
+}
+
+/** The banded edges in E1–E4 order, each with its name in the room: the outputs write "E1 hinten". */
+export function bandedEdges(board: Board): { key: EdgeKey; room: EdgeName }[] {
+  const names = edgeRoomNames(board)
+  return EDGE_KEYS.filter((k) => board.edgeBanding?.[k]).map((key) => ({ key, room: names[key] }))
+}
+
 /** The edge E1–E4 that is drawn on this side of the sheet (edgeSides the other way round). */
 export function edgeAtSide(board: Board, side: SheetSide): EdgeKey {
   const sides = edgeSides(board)

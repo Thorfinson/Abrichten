@@ -22,17 +22,12 @@ import { joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { describeCutouts } from '../../utils/cutoutText'
+import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 
-function edgeBandingLabel(board: Board): string {
-  const eb = board.edgeBanding
-  if (!eb) return ''
-  const parts: string[] = []
-  if (eb.e1) parts.push('E1')
-  if (eb.e2) parts.push('E2')
-  if (eb.e3) parts.push('E3')
-  if (eb.e4) parts.push('E4')
-  return parts.join('+')
+/** "E1 hinten + E3 links": each banded edge with its name in the room (utils/faceDrawing bandedEdges) */
+function edgeBandingLabel(board: Board, t: (key: string) => string): string {
+  return bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
 }
 
 type SortCol = 'nr' | 'assemblyName' | 'name' | 'material' | 'length' | 'width' | 'thickness'
@@ -140,7 +135,7 @@ export function CuttingList() {
           width: dims.width,
           thickness: dims.thickness,
           grain: dims.grain,
-          ebLabel: edgeBandingLabel(board),
+          ebLabel: edgeBandingLabel(board, t),
           cutLabel: describeCutouts(board, t).map((c) => c.text).join('; '),
           ebMm: edgeBandingLengthMm(board)
         })

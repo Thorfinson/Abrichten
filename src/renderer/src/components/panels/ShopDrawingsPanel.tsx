@@ -15,7 +15,7 @@ import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
 import { clampCutouts, numberedCutouts } from '../../utils/geometry'
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
-import { EDGE_KEYS, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
+import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
 import { hardwareItems, hingeEdgeOf } from '../../data/hardware'
@@ -188,8 +188,8 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     const hinge = hingeSideText(board, project, t)
     const matName = escapeHtml(materialName(board, lang, project.customMaterials))
     const face = boardFace(board)
-    const eb = board.edgeBanding ?? {}
-    const edges = [eb.e1 && 'E1', eb.e2 && 'E2', eb.e3 && 'E3', eb.e4 && 'E4'].filter(Boolean).join(' ')
+    // each banded edge with its name in the room, as on the drawing's sides: "E1 hinten · E3 links"
+    const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
     const grain = grainText(board)
     return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
   ${svg}

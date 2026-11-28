@@ -110,3 +110,17 @@ test('one rule decides what is sawn, and every sheet output asks it', async () =
   const { BOARD_ROLES } = await import('../../src/renderer/src/types/furniture.ts')
   assert.ok(BOARD_ROLES.includes('bought'))
 })
+
+test('edges E1–E4 are named in the room as the drawings put them', async () => {
+  const { edgeRoomNames, bandedEdges } = await import('../../src/renderer/src/utils/faceDrawing.ts')
+  const at = (w, h, d, extra = {}) => ({ id: 'b', name: 'b', width: w, height: h, depth: d, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', ...extra })
+  // a lying shelf: E1 at the wall side, E2 at the front (the type comment used to call E1 the front edge)
+  assert.deepEqual(edgeRoomNames(at(564, 18, 300)), { e1: 'back', e2: 'front', e3: 'left', e4: 'right' })
+  // a side panel: E1 back, E2 front, E3 bottom, E4 top
+  assert.deepEqual(edgeRoomNames(at(18, 720, 300)), { e1: 'back', e2: 'front', e3: 'bottom', e4: 'top' })
+  // a door seen from the front
+  assert.deepEqual(edgeRoomNames(at(500, 700, 19)), { e1: 'bottom', e2: 'top', e3: 'left', e4: 'right' })
+  assert.deepEqual(bandedEdges(at(564, 18, 300, { edgeBanding: { e2: true, e3: true } })), [{ key: 'e2', room: 'front' }, { key: 'e3', room: 'left' }])
+  const type = await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')
+  assert.doesNotMatch(type, /e1\?: boolean\s*\/\/ front/, 'the type no longer calls E1 the front edge')
+})

@@ -26,11 +26,20 @@ export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
 export const BOARD_ROLES = ['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'] as const
 export type BoardRole = (typeof BOARD_ROLES)[number]
 
+/**
+ * Banded edges of the face (utils/boardFace: u and v, utils/faceDrawing edgeSegment). Where an edge is
+ * in the room depends on how the part lies; the outputs name it in words ("E1 hinten"):
+ *  e1  along u, at v = 0: on a lying part the back edge (wall side), on a side panel the back edge too
+ *  e2  along u, at v = V: on a lying part and a side panel the front edge
+ *  e3  along v, at u = 0: on a lying part the left edge, on a side panel the bottom edge
+ *  e4  along v, at u = U: on a lying part the right edge, on a side panel the top edge
+ * (An older comment called e1 the front edge; the drawings and the edge picker always put it at v = 0.)
+ */
 export interface EdgeBanding {
-  e1?: boolean  // front face edge (along width)
-  e2?: boolean  // back face edge (along width)
-  e3?: boolean  // left face edge (along depth)
-  e4?: boolean  // right face edge (along depth)
+  e1?: boolean
+  e2?: boolean
+  e3?: boolean
+  e4?: boolean
 }
 
 export interface Vec3 {
