@@ -14,6 +14,14 @@ test.describe('Small UI parts', () => {
     await expect.poll(() => page.evaluate(() => window.__uiStore.getState().showAssemblyDims)).toBe(true)
   })
 
+  test('the joint markers have a legend of the joint types in the model (E29)', async ({ page }) => {
+    await bootWithSample(page)
+    await expect(page.getByTestId('joint-legend')).toHaveCount(0)
+    await page.getByRole('switch', { name: /^(Verbindungen|Joints)$/ }).click()
+    // the sample has screwed joints and rabbets
+    await expect(page.getByTestId('joint-legend')).toHaveText(/Falz.*Schraubenverbindung|Schraubenverbindung.*Falz/)
+  })
+
   test('Esc in the AI chat closes it, wherever the focus is in it', async ({ page }) => {
     await bootWithSample(page)
     await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))

@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { overlapDepth, projectCollisions } from '../../utils/collision'
+import { countingJoints } from '../../utils/activeParts'
+import { JOINT_COLORS } from './jointColors'
+import type { JointType } from '../../types/furniture'
 import { formatValue } from '../../utils/units'
 import { Icon } from '../layout/Icon'
 import { isHudAutoCompact } from '../layout/layoutRules'
@@ -79,6 +82,12 @@ export function ContextHUD() {
   const collisions             = useProjectStore((s) => projectCollisions(s.project))
   const displayUnit            = useProjectStore((s) => s.project.displayUnit)
   const labels                 = usePartLabels()
+  const assemblies             = useProjectStore((s) => s.project.assemblies)
+  // the joint types the markers show, for their legend (one colour each, ./jointColors)
+  const jointTypes = useMemo(() => {
+    const used = new Set(countingJoints(assemblies).map((j) => j.type))
+    return (Object.keys(JOINT_COLORS) as JointType[]).filter((type) => used.has(type))
+  }, [assemblies])
   const selectedBoardIds       = useUIStore((s) => s.selectedBoardIds)
   const viewLayout             = useUIStore((s) => s.viewLayout)
   const hudCollapsed           = useUIStore((s) => s.hudCollapsed)
@@ -180,6 +189,18 @@ export function ContextHUD() {
           <Icon name={expanded ? 'chevronDown' : 'chevronUp'} className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* What the joint markers' colours mean, while they are shown */}
+      {showJointMarkers && jointTypes.length > 0 && (
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5 px-2.5 py-1 border-t border-chrome-border max-w-[280px]" data-testid="joint-legend">
+          {jointTypes.map((type) => (
+            <span key={type} className="flex items-center gap-1 text-[10px] text-chrome-muted">
+              <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: JOINT_COLORS[type] }} />
+              {t(`joints.${type}`)}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Contextual shortcuts */}
       {expanded && (
