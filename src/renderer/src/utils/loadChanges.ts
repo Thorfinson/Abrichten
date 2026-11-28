@@ -14,6 +14,8 @@ export interface LoadChange {
   field: string
   before: unknown
   after?: unknown
+  /** A size that follows its formula: the formula, so the line can say why the size changed */
+  formula?: string
 }
 
 /** Fields the app itself retired on purpose: dropping them is no change to report. */
@@ -58,7 +60,9 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       for (const [k, v] of Object.entries(r)) {
         const p = path ? `${path}.${k}` : k
         if (v === undefined || v === null || RETIRED.has(k)) continue
+        const formula = c[`${k}Formula`]
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
+        else if (typeof formula === 'string' && typeof v === 'number' && v !== c[k]) out.push({ kind: 'changed', where, field: p, before: v, after: c[k], formula })
         else walk(v, c[k], where, p)
       }
       return
@@ -151,5 +155,6 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   const field = c.field ? fieldWords(c.field, lang) : (de ? 'Eintrag' : 'entry')
   if (c.kind === 'duplicate') return de ? `${c.where}: zwei Einträge in „${field}“ haben dieselbe Kennung ${valueWords(c.before)}` : `${c.where}: two entries in "${field}" share the id ${valueWords(c.before)}`
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
-  return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}`
+  const why = c.formula === undefined ? '' : de ? ` (Formel „${c.formula}“)` : ` (formula "${c.formula}")`
+  return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}${why}`
 }
