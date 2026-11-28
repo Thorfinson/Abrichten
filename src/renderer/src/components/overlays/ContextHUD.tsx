@@ -12,6 +12,7 @@ import { Icon } from '../layout/Icon'
 import { isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
+import { DesignHudPill } from '../../design/DesignHudPill'
 
 function LedPill({
   label, active, warn, count, title, testId, onClick
@@ -182,6 +183,8 @@ export function ContextHUD() {
         />
         {/* the room (spec 07): its own switch, its findings; only with a room */}
         <RoomHudPill />
+        {/* the design module's entries: only with an entries file beside the project */}
+        <DesignHudPill />
         <button
           onClick={toggleExpanded}
           aria-expanded={expanded}
