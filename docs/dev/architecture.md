@@ -23,9 +23,10 @@ src/
 ├── main/                 # Electron main process
 │   ├── index.ts          #   window, file dialogs, IPC
 │   ├── appMenu.ts        #   macOS application menu (Windows and Linux get none)
-│   ├── lastFile.ts       #   last opened/saved file and its fingerprint, remembered across restarts
-│   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; a failed save leaves the old file
-├── preload/              # Electron preload: exposes only the file dialogs (electronAPI)
+│   ├── lastFile.ts       #   the open file (path, target, hash): watched, checked, remembered across restarts
+│   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; guarded project writes
+├── preload/              # Electron preload: exposes only the file calls (electronAPI)
+├── shared/               # types and the file serialisation shared by main, preload and renderer
 └── renderer/
     └── src/
         ├── components/
@@ -50,8 +51,11 @@ src/
         ├── types/          # TypeScript interfaces (Board, Assembly, Joint, …)
         └── utils/          # Units, board face/thickness, collision, snap, DXF, nesting, projection,
                             # printing, project validation, text escaping; fe/ = finite-element solver
+scripts/
+└── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
 tests/
 ├── e2e/                  # Playwright specs, static server, drag/camera helpers
+├── integration/          # the built Electron app, driven by Playwright
 └── unit/                 # node:test specs (import .ts directly)
 ```
 
@@ -75,6 +79,8 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | Wording of contact reports, shared by the window and the AI | `services/contactText.ts` ([decision 0014](../decisions/0014-one-report-per-contact.md)) |
 | A joint counts while both its boards count, wherever it is stored | [decision 0010](../decisions/0010-joint-belongs-to-its-boards.md) |
 | Saving writes a temporary file and renames it; it refuses files it may not write | `src/main/safeWrite.ts` ([decision 0011](../decisions/0011-safe-saving.md)) |
+| A project file is written only over the version the writer read, under one claim, and read back; one serialisation | `src/main/safeWrite.ts` `writeProjectFile`, `src/shared/projectFile.ts` `projectFileContent` ([decision 0018](../decisions/0018-guarded-project-writes.md)) |
+| The open file is its path and content; main accepts a file before the window loads it; answers are bound to the version shown | `src/main/lastFile.ts`, `services/projectFile.ts` ([decision 0019](../decisions/0019-the-open-file.md)) |
 
 ## Model sheets and decisions
 

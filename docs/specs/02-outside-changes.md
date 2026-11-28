@@ -2,6 +2,8 @@
 
 Source: `esany/Abrichten#2` · Depends on: nothing · Makes 01 safe next to a running app
 
+**Status: built** (see [Built](#built) below). The "Today" section describes the code before it.
+
 ## User story
 
 As a user whose project file is also changed by a script, another program or a sync service, I want the app to notice a change to the open file while it runs, so that I never keep working on, or overwrite, an outdated state.
@@ -66,6 +68,34 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
   - a sync placeholder that is not yet downloaded
 - **Say "changed", not "newer"**, unless the app really knows which version is newer.
 - **Tell the files apart.** The window shows enough to tell a working file from a copy, at least its folder ([E24](../known-defects.md)).
+
+## Built
+
+`src/main/lastFile.ts` holds the open file in the main process, `src/renderer/src/services/projectFile.ts` acts on it, `components/onboarding/ChangedFileDialog.tsx` asks ([decision 0019](../decisions/0019-the-open-file.md)). The failure case above is closed: the main process accepts first; when it refuses, the window keeps its model, file, unsaved marker and undo history, and a reply that arrives after a newer edit is taken back.
+
+| Criterion | Built | Test |
+|---|---|---|
+| Detected within a few seconds, at the latest on focus | folder watch (debounced 0.2 s), a timer on the file's state every 2 s, and window focus | `tests/unit/file-changed.test.mjs` (watch and timer, on Windows); `tests/integration/app.spec.ts` |
+| Nothing unsaved: reload and say so | yes, unless a text field has focus, a drag runs or the file would need repairs: then it asks | `tests/e2e/36-changed-file.spec.ts`, `tests/integration/app.spec.ts` |
+| Unsaved changes: ask (load, keep, compare) | yes, and "decide later"; compare lists the differences in the load report's words | same |
+| Saving never silently overwrites a newer outside version | the save is refused (`writeProjectFile`), then the app asks | same; `tests/unit/save-file.test.mjs` |
+| The app's own save does not trigger the notice | the write and the new revision are one step in the main process | `tests/unit/file-changed.test.mjs`, `tests/integration/app.spec.ts` |
+| A test changes the file from outside, clean and unsaved | yes, in the browser with a stand-in for the main process and in the real app with `scripts/edit-project.mjs` | same |
+
+Further requirements:
+- **Answers bound to what was shown:** built (a token per revision; refused when the file changed again, then asked again).
+- **Switching files is one transaction:** built.
+- **Identity is path and content:** built; the resolved path is checked on every look.
+- **Watch the folder:** built, with the timer as fallback.
+- **Cases tested:** two replacements in quick succession, the echo of the app's own save, a switch to another project, a missing and a half-written file, a sync placeholder (the file replaced by a placeholder name; a real cloud placeholder was not available), a symbolic link (skipped on Windows without Developer Mode).
+- **"Changed", not "newer":** built.
+- **Tell the files apart:** the title names the folder; the question shows it, and says when the file now holds another project.
+
+Answers to the open questions, as built:
+- Compare shows what loading the file would change in the app, and what keeping the app's state would remove from the file.
+- Undo history does not survive a reload, as it does not survive opening a file.
+- A file that disappears or is half written is said once; the app keeps its state and checks again.
+- Telling outside tools what the app holds: not built.
 
 ## Out of scope
 

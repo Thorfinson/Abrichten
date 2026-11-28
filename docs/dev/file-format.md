@@ -7,7 +7,7 @@ Paths are under `src/renderer/src/` unless they start with `src/`. Everything he
 ## The file
 
 - A JSON text in UTF-8, one `Project` object (`types/furniture.ts`).
-- The app writes it on save with `JSON.stringify(project, null, 2)` (`services/projectFile.ts` `saveProjectFile`). Fields that are `undefined` are left out.
+- The app writes it on save with `JSON.stringify(project, null, 2)` (`src/shared/projectFile.ts` `projectFileContent`, used by `services/projectFile.ts` `saveProjectFile` and by `scripts/edit-project.mjs`). Fields that are `undefined` are left out.
 - The save dialog suggests `<project name>.abrichten.json` (`utils/changedFile.ts` `safeFileName`). The open dialog accepts `.abrichten.json` and `.json` (`src/main/index.ts`).
 - Without Electron (a plain browser, the E2E harness) the same text is handed to the browser as a download.
 
@@ -21,9 +21,11 @@ Paths are under `src/renderer/src/` unless they start with `src/`. Everything he
 
 Also: a symbolic link stays a link, and its target gets the new content. A file, folder or disk that may not be written is refused, and the target is left as it was. The new file keeps the old file's permission bits (on macOS also its extended attributes, ACL and flags, via `/bin/cp -p`).
 
+A project file is written by `writeProjectFile` ([decision 0018](../decisions/0018-guarded-project-writes.md)): under a claim file `.abrichten-<key>.lock` next to it, only while the file still holds the version the window (or the script) knows, checked again just before the rename, and read back afterwards.
+
 ### How it is read
 
-- The main process reads the file as UTF-8 (`src/main/index.ts`, `file:open`).
+- The main process reads the file as UTF-8 (`src/main/lastFile.ts` `observe`, for `file:open` and every check). A file that is not valid UTF-8 is refused, not read with replacement characters.
 - The renderer refuses more than 50,000,000 characters (`utils/changedFile.ts` `MAX_FILE_CHARS`), then calls `JSON.parse`.
 - A UTF-8 byte order mark is not stripped. `JSON.parse` then fails and the file is rejected (checked with Node 24). Write files without a BOM.
 
@@ -31,9 +33,9 @@ Also: a symbolic link stays a link, and its target gets the new content. A file,
 
 | What | Where | Content |
 |---|---|---|
-| Auto-save | IndexedDB database `abrichten-db`, table `projects`, key `current` (`services/storage.ts`) | The project object itself (not JSON text), plus `unsaved` (differs from the last file save) and `saved` (that last saved version, or `null`). Written 3 s after the last change (`hooks/useAutoSave.ts`). An entry without `unsaved` (older versions) counts as saved. |
+| Auto-save | IndexedDB database `abrichten-db`, table `projects`, key `current` (`services/storage.ts`) | The project object itself (not JSON text), plus `unsaved` (differs from the last file save), `saved` (that last saved version, or `null`) and `binding` (the file that saved version is: path, resolved target, content hash; `null` for none). Written 3 s after the last change (`hooks/useAutoSave.ts`) and right after every open and save. An entry without `unsaved` (older versions) counts as saved; one without `binding` is matched to the last file once by project id. |
 | Unreadable auto-save | Same table, key `unreadable-<ISO time>` | An auto-save that fails the check at startup is moved here, so the next auto-save cannot overwrite it (`backupAutoSave`). |
-| Last file | `last-project-file.json` in Electron's `userData` folder (`src/main/lastFile.ts`) | `{ path, hash }`: the file last opened or saved, and the SHA-256 of its content as read or written. At startup, when the file's content no longer matches the hash, the app offers to load it. This happens only if the file holds the same project `id` as the restored auto-save (`utils/changedFile.ts` `checkChangedFile`). |
+| Last file | `last-project-file.json` in Electron's `userData` folder (`src/main/lastFile.ts`) | `{ path, hash, target, acknowledged? }`: the file last held, the SHA-256 of its content as read or written, the file the path resolves to, and a newer version the user chose to keep the app's state over. At startup the app holds that file again when the auto-save records the same path, and asks when its content changed since ([decision 0019](../decisions/0019-the-open-file.md)). |
 
 Not in the file: the eye (`hiddenParts`) and the X-ray (`highlightedParts`) in `store/useUIStore.ts`, the undo history, and the global payload per shelf of the statics (`staticLoadKg`, 20 kg at start, not saved anywhere). App settings are in `localStorage` (`abrichten-settings`, `components/layout/SettingsDialog.tsx`).
 

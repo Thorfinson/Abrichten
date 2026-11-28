@@ -16,7 +16,8 @@
     "test": "playwright test",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "test:unit": "node --test tests/unit/**/*.test.mjs"
+    "test:unit": "node --test tests/unit/**/*.test.mjs",
+    "test:electron": "playwright test -c tests/integration/playwright.config.ts"
   },
   "keywords": [
     "woodworking",

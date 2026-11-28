@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useProjectStore, isProjectDirty } from '../store/useProjectStore'
 import { discardAutoSave } from '../services/storage'
 import { useUIStore } from '../store/useUIStore'
-import { currentFileOf, fileNameOf, windowTitle } from '../utils/changedFile'
+import { currentFileOf, fileNameOf, folderOf, windowTitle } from '../utils/changedFile'
 
 /** Cancelling beforeunload makes Electron's main process ask (see 'will-prevent-unload'). */
 function blockUnload(e: BeforeUnloadEvent): void {
@@ -22,13 +22,13 @@ function blockUnload(e: BeforeUnloadEvent): void {
 export function useUnsavedChanges(): void {
   const dirty = useProjectStore(isProjectDirty)
   const name = useProjectStore((s) => s.project.name)
-  const id = useProjectStore((s) => s.project.id)
   const ref = useUIStore((s) => s.projectFile)
-  // the file name once the project was opened from or saved to a file
-  const file = currentFileOf(ref, { id })
+  // the file name once the project was opened from or saved to a file, with its folder: copies of a
+  // project share its name and id, the folder tells the working file from a backup
+  const file = currentFileOf(ref)
 
   useEffect(() => {
-    document.title = windowTitle(file ? fileNameOf(file) : name, dirty)
+    document.title = windowTitle(file ? fileNameOf(file) : name, dirty, file ? folderOf(file) : '')
   }, [dirty, name, file])
 
   useEffect(() => {
