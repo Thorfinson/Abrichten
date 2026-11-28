@@ -370,6 +370,7 @@
     "currency": "\u20ac",
     "editPrices": "Edit Prices",
     "noPrice": "No price set",
+    "materialNoPriceNote": "A material has no price and is left out of the total. The total is therefore too low. Enter a price under “Edit Prices”.",
     "total": "Total"
   },
   "ai": {

@@ -370,6 +370,7 @@
     "currency": "\u20ac",
     "editPrices": "Preise bearbeiten",
     "noPrice": "Kein Preis",
+    "materialNoPriceNote": "Ein Material hat keinen Preis und fehlt in der Summe. Die Summe ist darum zu niedrig. Preis unter „Preise bearbeiten“ eintragen.",
     "total": "Gesamt"
   },
   "ai": {

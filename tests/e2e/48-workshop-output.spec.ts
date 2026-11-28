@@ -124,6 +124,28 @@ test.describe('Workshop output', () => {
     expect(total[at]).toMatch(/^"\d+\.\d\d m"$/)
   })
 
+  test('cost: a material without a price reads "no price" on screen and in the CSV, with a note', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    const mat = await page.evaluate(() => window.__projectStore.getState().addCustomMaterial({
+      name: 'Eigene Platte', nameEn: 'Own board', category: 'panel', density: 600, eModul: 3000, bendingStrength: 15,
+      defaultThickness: [18], color: '#cccccc', grain: false
+    }))
+    await addPart(page, assemblyId, { name: 'Zwischenboden', width: 564, height: 18, depth: 280, position: { x: 18, y: 500, z: 10 }, materialId: mat })
+    await open(page, 'setShowCostPanel')
+    const row = page.getByTestId('cost-no-price')
+    await expect(row).toContainText('Eigene Platte')
+    await expect(row.locator('td').nth(2)).toHaveText('Kein Preis')
+    // it used to show "—" as if it cost nothing, and the total said nothing
+    await expect(row.locator('td').nth(3)).toHaveText('–')
+    await expect(page.getByTestId('cost-no-price-note')).toContainText(/Summe ist darum zu niedrig/)
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: /Als CSV exportieren|Export as CSV/ }).click()
+    const csv = await readFile((await (await download).path())!, 'utf8')
+    const line = csv.split('\n').find((l) => l.includes('Eigene Platte'))!
+    expect(line.split(';').slice(3)).toEqual(['"Kein Preis"', '"–"'])
+    expect(csv).toContain('Ein Material hat keinen Preis')
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
