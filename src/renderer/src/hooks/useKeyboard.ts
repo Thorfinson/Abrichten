@@ -345,10 +345,14 @@ const typingIn = (el: Element | null): boolean =>
 /**
  * A command from the macOS menu (src/main/appMenu.ts): a click on Ablage › Sichern or Bearbeiten ›
  * Widerrufen / Wiederholen, or its key when the page left the key alone (⌘Z, ⌘S in a text field). The
- * same rules as for the key: save also under a dialog; undo and redo are the field's typing while a text
- * field has focus, else the app's, and nothing while a dialog is open.
+ * same rules as for the key: nothing during a drag; save also under a dialog; undo and redo are the
+ * field's typing while a text field has focus, else the app's, and nothing while a dialog is open.
  */
 export function runMenuCommand(command: 'save' | 'undo' | 'redo'): void {
+  // Every shortcut waits for the drag to end (the key handler above). The page leaves ⌘S alone during a
+  // drag, so macOS hands it to the menu and it arrives here: saving now would write the half-moved part
+  // and mark that state as saved
+  if (isDragActive()) return
   if (command === 'save') {
     // ⌘S in a text field reaches the page as a menu command (the page leaves keys in fields alone): the
     // field hands over what was typed first, as a Mac document ends editing before it saves (most fields
