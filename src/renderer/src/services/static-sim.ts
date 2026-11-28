@@ -208,8 +208,10 @@ interface Member {
   received: EnteringLoad[]
   /** Parts of this board's top that other boards rest on */
   covers: Rect[]
-  /** Contact regions of every joint of this board, either direction (they brace it) */
+  /** Contact regions of every joint of this board, either direction */
   joints: StaticBox[]
+  /** Regions of the joints that brace it against buckling: those to a board that is not in its own plane (bracesAcross) */
+  braces: StaticBox[]
   /** Lying boards resting on this one over most of their area: they bend together */
   layers: { index: number; rect: Rect }[]
   /** Contacts and joints across air nothing explains: not counted, reported */
@@ -550,6 +552,7 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     covers: [],
     layers: [],
     joints: [],
+    braces: [],
     air: [],
     unproven: []
   }
@@ -756,6 +759,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     pairs.set(key, { a: lo, b: hi, region, gap, why })
     members[a].joints.push(region)
     members[b].joints.push(region)
+    if (bracesAcross(members[a], members[b])) members[a].braces.push(region)
+    if (bracesAcross(members[b], members[a])) members[b].braces.push(region)
   }
   if (pairs.size === 0) return
 
@@ -843,13 +848,26 @@ function steadyInPlane(m: Member, on: Support[]): boolean {
 }
 
 /**
+ * Whether a joint with `other` holds standing board m sideways, against buckling out of its plane. A board in m's own
+ * plane does not: two panels glued edge to edge buckle together (their thickness lies along the same world axis
+ * and their thicknesses overlap). A batten or rail on m's face, or a panel across its edge, does.
+ */
+function bracesAcross(m: Member, other: Member): boolean {
+  if (m.lying) return false
+  if (other.lying || other.face.thicknessAxis !== m.face.thicknessAxis) return true
+  const t = m.face.thicknessAxis === 'width' ? 'x' : 'z'
+  const shared = overlap(lo(m.box, t), hi(m.box, t), lo(other.box, t), hi(other.box, t))
+  return shared < 0.5 * Math.min(m.face.thickness, other.face.thickness)
+}
+
+/**
  * The longest unbraced stretch of a standing panel's height: between its ends (taken as
- * pinned, as before) and the joints along it, which hold it sideways (a cladding nailed
- * to posts or battens).
+ * pinned, as before) and the joints along it that hold it sideways (a cladding nailed
+ * to posts or battens; bracesAcross).
  */
 function bucklingGap(m: Member): [number, number] {
   const { y0, y1 } = m.box
-  const held = m.joints.map((r) => [Math.max(y0, r.y0), Math.min(y1, r.y1)] as [number, number]).filter(([p, q]) => q >= p)
+  const held = m.braces.map((r) => [Math.max(y0, r.y0), Math.min(y1, r.y1)] as [number, number]).filter(([p, q]) => q >= p)
   const spans: [number, number][] = [[y0, y0] as [number, number], ...held, [y1, y1] as [number, number]].sort((p, q) => p[0] - q[0])
   let best: [number, number] = [y0, y0]
   let reach = y0
@@ -1098,7 +1116,7 @@ function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
     m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.grain, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : '', s.rect, s.y0, s.y1, s.pins ?? null]),
-    m.joints,
+    m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
     m.covers,
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].face.thickness]),
@@ -1201,7 +1219,9 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     supports: m.supports,
     weightN: own.selfN,
     received: [...m.received, ...payload],
-    bucklingN: m.vertical ? totalN : null,
+    // every standing board is checked for buckling, not only one whose height is its largest size (a panel 1 mm
+    // wider than high is no less slender)
+    bucklingN: totalN,
     bucklingGap: bucklingGap(m)
   }
   // a panel, or a board joined into a frame (a plinth glued to the frame members hanging on
@@ -1268,6 +1288,7 @@ function canonicalLists(members: Member[]): void {
     m.layers.sort((p, q) => byKey(p, q, (l) => `${id(l.index)}|${r(l.rect)}`))
     m.covers.sort((p, q) => byKey(p, q, r))
     m.joints.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
+    m.braces.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
     m.air.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.kind}|${x.mm}`))
     m.unproven.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.at.x}|${x.at.y}|${x.at.z}`))
   }
