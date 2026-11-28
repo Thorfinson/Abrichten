@@ -200,11 +200,18 @@ export function hasShelfPins(board: Pick<Board, 'hardware'>, customHardware?: Cu
   return carriesHardware(board, 'shelfPins', customHardware)
 }
 
-/** True when the board carries hardware of this category (catalogue or the project's own). */
+/**
+ * The hardware item an id names: the project's own item first, then the catalogue, the same order as
+ * for materials (data/materials getMaterialById). The one lookup for the cost list, the gap rule and
+ * the category tests, so an id that is in both gives one item everywhere.
+ */
+export function hardwareById(id: string, customHardware?: CustomHardwareItem[]): HardwareItem | CustomHardwareItem | undefined {
+  return customHardware?.find((i) => i.id === id) ?? hardwareItems.find((i) => i.id === id)
+}
+
+/** True when the board carries hardware of this category (the project's own or the catalogue's, hardwareById). */
 export function carriesHardware(board: Pick<Board, 'hardware'>, category: HardwareCategory, customHardware?: CustomHardwareItem[]): boolean {
-  return (board.hardware ?? []).some((h) => h.quantity > 0 && (
-    hardwareItems.find((i) => i.id === h.hardwareId)?.category === category ||
-    customHardware?.find((i) => i.id === h.hardwareId)?.category === category))
+  return (board.hardware ?? []).some((h) => h.quantity > 0 && hardwareById(h.hardwareId, customHardware)?.category === category)
 }
 
 /** Largest gap a hardware item may claim to bridge (mm). */
@@ -226,7 +233,8 @@ export interface BridgeRanges {
   hardwareBridges?: Record<string, [number, number]>
 }
 
-/** The gap a hardware item bridges, from–to mm: its own field (project hardware), else the project's range for a catalogue item. */
+/** The gap a hardware item bridges, from–to mm: its own field (project hardware, which comes first as in
+ *  hardwareById), else the project's range for a catalogue item, else the catalogue's. */
 export function bridgesOf(hardwareId: string, ranges: BridgeRanges): [number, number] | undefined {
   const own = ranges.customHardware?.find((i) => i.id === hardwareId)
   if (own) return own.bridgesMm
