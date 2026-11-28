@@ -403,6 +403,11 @@ export interface BoardStatic {
    * the floor). Its strength is not checked; missing when none.
    */
   pulls?: { to: string | null; kg: number }[]
+  /**
+   * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
+   * which have no support or no way on down. Missing when the load path reaches the floor.
+   */
+  loadPath?: { endsIn: string[] }
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -463,6 +468,8 @@ export interface StaticSimulation {
   balance: StaticBalance
   /** Boards with a reason to doubt their numbers (see BoardStatic.unsure) */
   unsureCount: number
+  /** Boards whose load does not reach the floor, whatever their own rating (BoardStatic.loadPath) */
+  pathBroken: number
   /** Contacts that are no proven support, one per pair of boards (StaticContact) */
   contacts: StaticContact[]
   /** Reports (contacts) by what they mean */
@@ -1339,7 +1346,8 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
   const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
   return withContacts({
     ...a, results, critical: count('critical'), warning: count('warning'), unsupported: count('unsupported'),
-    durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length
+    durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length,
+    pathBroken: [...results.values()].filter((r) => r.loadPath).length
   }, boards, options)
 }
 
@@ -1429,21 +1437,10 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
     }
     return null
   }
-  // carried: rated ok or warning, and its load reaches the floor: every board it hands load to is supported and
-  // reaches it too (a loop counts as reaching it; loops are BoardStatic.unsure)
-  const carriedIn = (res: Map<string, BoardStatic>): ((id: string) => boolean) => {
-    const memo = new Map<string, boolean>()
-    const reaches = (id: string): boolean => {
-      const known = memo.get(id)
-      if (known !== undefined) return known
-      memo.set(id, true)
-      const r = res.get(id)
-      const ok = !!r && r.status !== 'unsupported' && r.status !== 'notChecked' && r.reactions.every((x) => !x.to || !res.has(x.to) || reaches(x.to))
-      memo.set(id, ok)
-      return ok
-    }
-    return (id) => (RANK[res.get(id)?.status ?? 'unsupported'] ?? 9) <= CARRIED_RANK && reaches(id)
-  }
+  // carried: rated ok or warning, and its load reaches the floor (no BoardStatic.loadPath: every board it goes into
+  // has a support and a way on down, also through appliance placeholders; a loop reaches it only through an exit)
+  const carriedIn = (res: Map<string, BoardStatic>): ((id: string) => boolean) =>
+    (id) => (RANK[res.get(id)?.status ?? 'unsupported'] ?? 9) <= CARRIED_RANK && !res.get(id)?.loadPath
   const carried0 = carriedIn(sim.results)
   const needing = (p: Pair): string[] => [...p.sides.keys()].filter((id) => status(id) !== 'ok' || !carried0(id)).sort()
 
@@ -1501,6 +1498,53 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   return { ...sim, results, contacts, contactCounts, unprovenCount: contacts.length }
 }
 
+/**
+ * Where the load of each board ends when it does not reach the floor (BoardStatic.loadPath): every board its load
+ * goes into, directly or through others, must have a support (not rated 'unsupported', an appliance placeholder
+ * with a support) and a way on to the floor; those that do not are where it ends. A loop that hands its load on
+ * to the floor somewhere reaches it.
+ */
+function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flows: Map<string, string[]>, down: Set<string>): Map<string, string[]> {
+  const dead = (id: string): boolean => {
+    const r = results.get(id)
+    if (r) return r.status === 'unsupported'
+    const m = members.find((x) => x.raw.id === id)
+    return !m || m.supports.length === 0
+  }
+  // boards from which some load goes on to the floor (backwards from what stands on it)
+  const back = new Map<string, string[]>()
+  for (const [from, tos] of flows) for (const to of tos) back.set(to, [...(back.get(to) ?? []), from])
+  const reaches = new Set<string>(), queue = [...down]
+  for (const id of queue) {
+    if (reaches.has(id) || dead(id)) continue
+    reaches.add(id)
+    queue.push(...(back.get(id) ?? []))
+  }
+  /** Every board the load of `id` goes into, directly or through others */
+  const closure = (id: string): string[] => {
+    const seen = new Set<string>([id]), walk = [...(flows.get(id) ?? [])]
+    for (const x of walk) {
+      if (seen.has(x)) continue
+      seen.add(x)
+      if (!dead(x)) walk.push(...(flows.get(x) ?? []))
+    }
+    return [...seen]
+  }
+  const out = new Map<string, string[]>()
+  for (const m of members) {
+    const id = m.raw.id
+    if (!flows.get(id)?.length && !down.has(id)) continue   // it hands nothing anywhere: its own status says why
+    if (reaches.has(id) && closure(id).every((x) => reaches.has(x))) continue
+    // where it ends: the parts without support it goes into; else those that hand it nowhere; else the loop itself
+    const all = closure(id).filter((x) => x !== id)
+    const deadEnds = all.filter(dead)
+    const stuckIn = all.filter((x) => !reaches.has(x) && !(flows.get(x)?.length) && !down.has(x))
+    const endsIn = deadEnds.length ? deadEnds : stuckIn.length ? stuckIn : all.filter((x) => !reaches.has(x))
+    out.set(id, (endsIn.length ? endsIn : [id]).sort())
+  }
+  return out
+}
+
 /** One pass of simulateOnce (see pass there) */
 interface Pass {
   results: Map<string, BoardStatic>
@@ -1514,6 +1558,9 @@ interface Pass {
   assumed: [string, StaticUnsure][]
   clampedOn: { carrier: string; by: string }[]
   unweighed: string[]
+  /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
+  flows: Map<string, string[]>
+  down: Set<string>
 }
 
 /** A loop is closed when what it hands round changes by less than this between two passes (N, about 5 g). */
@@ -1605,7 +1652,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const pass = (feed: Map<number, EnteringLoad[]>): Pass => {
     const p: Pass = {
       results: new Map(), balance: { inN: 0, floorN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }, drops: new Map(),
-      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: []
+      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: [], flows: new Map(), down: new Set()
     }
     const processed = new Array<boolean>(members.length).fill(false)
     for (const m of members) {
@@ -1642,6 +1689,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         }
       }
       let handedN = 0
+      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
       for (const t of outcome.transfers) {
         const to = indexById.get(t.toId)
         handedN += t.load.F
@@ -1665,6 +1713,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       const rated = outcome.result?.status
       const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported'
       if (down) p.balance.floorN += rest; else p.balance.stuckN += rest
+      if (down) p.down.add(m.raw.id)
     }
     // what reached the floor includes what was fed in; what is lost is what went round less what came back
     p.balance.droppedN -= p.fedN
@@ -1735,6 +1784,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
   }
 
+  // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
+  const ends = loadPathEnds(members, results, final.flows, final.down)
+  for (const [id, endsIn] of ends) {
+    const r = results.get(id)
+    if (r && r.status !== 'unsupported') results.set(id, { ...r, loadPath: { endsIn } })
+  }
+
   // what the supports were counted across: explained gaps with their width, and the air
   // that was not counted (the rating already follows from solving without it)
   for (const m of members) {
@@ -1759,6 +1815,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   return {
     results, critical, warning, unsupported, durationMs: performance.now() - t0, solved, balance,
     unsureCount: [...results.values()].filter((r) => r.unsure).length,
+    pathBroken: [...results.values()].filter((r) => r.loadPath).length,
     contacts: [], contactCounts: noContacts(), unprovenCount: 0
   }
 }

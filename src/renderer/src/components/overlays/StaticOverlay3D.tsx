@@ -87,6 +87,8 @@ export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResul
   let text = ratingLabel(r, selected, mode, t, lang)
   // carried in a loop where load was not counted: its numbers do not hold, also on a board rated ok
   if (r.unsure) text = text !== null ? `${text} · ${t('sim.unsureShort')}` : t('sim.unsureShort')
+  // its load does not reach the floor, whatever its own rating
+  if (r.loadPath) text = text !== null ? `${text} · ${t('sim.loadPathShort')}` : t('sim.loadPathShort')
   // a contact that is no proven support and needs a look (services/static-sim StaticContact, contactText needsLook):
   // its worst class, whatever the rating; a harmless one only in the list and on the selected part's markers
   const contact = worstContact(r)

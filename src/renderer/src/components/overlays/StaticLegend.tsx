@@ -109,6 +109,7 @@ function LegendCard() {
           {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
           {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
           {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
+          {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
           {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, (k, p) => t(k, p ?? {})) })}`}
         </span>
         {/* Fold to this row (remembered), or switch the static overlay off */}
