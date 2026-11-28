@@ -248,6 +248,11 @@
     "hiddenExcluded_other": "{{count}} ausgeblendete Baugruppen nicht enthalten",
     "fasteners": "Verbindungsmittel",
     "fastenerSize": "Größe (mm)",
+    "fastenerHead": "Kopf",
+    "fastenerMaterial": "Werkstoff",
+    "fmat_steel": "Stahl",
+    "fmat_stainless": "Edelstahl",
+    "fmat_brass": "Messing",
     "qty": "Anzahl",
     "edgeBandingM": "m Kantenband"
   },

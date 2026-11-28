@@ -16,7 +16,8 @@ import { formatNumber } from '../../utils/units'
 import { planBars, DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
 import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './BarCutPlan'
 import { groupByRole, roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type Board, type BoardRole } from '../../types/furniture'
+import { BOARD_ROLES, type Board, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { fastenerSummary } from '../../utils/usage'
 import { joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
@@ -114,6 +115,8 @@ export function CuttingList() {
   }
 
   const grainLabel = (g: GrainRelation | null): string => (g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : '')
+  const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
+  const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows = useMemo<Row[]>(() => {
@@ -230,16 +233,11 @@ export function CuttingList() {
     return result
   }, [rawRows])
 
-  // Fastener summary over the joints of visible assemblies (joints may span assemblies)
-  const fastenerRows = useMemo(() => {
-    const map = new Map<string, { type: string; size: string; qty: number }>()
-    for (const { joint: j } of activeJoints(project)) for (const f of j.fasteners) {
-      const key = `${f.type}|${f.diameter}|${f.length}`
-      const prev = map.get(key)
-      map.set(key, { type: f.type, size: `${f.diameter} × ${f.length}`, qty: (prev?.qty ?? 0) + f.quantity })
-    }
-    return [...map.values()].sort((p, q) => p.type.localeCompare(q.type) || p.size.localeCompare(q.size))
-  }, [project.assemblies])
+  // Fastener summary over the joints of visible assemblies (joints may span assemblies), as bought:
+  // per type, size, head and material (utils/usage.ts fastenerSummary)
+  const fastenerRows = useMemo(() => fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({
+    ...f, size: `${f.diameter} × ${f.length}`
+  })), [project.assemblies])
 
   // Battens, rails, square timber (solid wood bar stock) packed onto stock bars
   const barGroups = useMemo(() => planBars(filtered, barSettings, project.customMaterials), [filtered, barSettings, project.customMaterials])
@@ -300,8 +298,8 @@ export function CuttingList() {
     }
     if (fastenerRows.length > 0) {
       csvRows.push('')
-      csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.qty')].map(csvCell).join(sep))
-      for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, f.qty].map(csvCell).join(sep))
+      csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
+      for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material), f.qty].map(csvCell).join(sep))
     }
     csvRows.push(...barPlanCsvRows(barGroups, barSettings, lengthFormat, t, sep))
     return csvRows.join('\n')
@@ -519,14 +517,18 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                 <tr>
                   <th className={TH_CLASS}>{t('joints.fastener')}</th>
                   <th className={TH_CLASS}>{t('cutting.fastenerSize')}</th>
+                  <th className={TH_CLASS}>{t('cutting.fastenerHead')}</th>
+                  <th className={TH_CLASS}>{t('cutting.fastenerMaterial')}</th>
                   <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>
                 </tr>
               </thead>
               <tbody>
                 {fastenerRows.map((f) => (
-                  <tr key={`${f.type}-${f.size}`}>
+                  <tr key={`${f.type}-${f.size}-${f.headType ?? ''}-${f.material ?? ''}`} data-testid="fastener-row">
                     <td className={TD_CLASS}>{t(`joints.f_${f.type}`)}</td>
                     <td className={`${TD_CLASS} font-mono`}>{f.size}</td>
+                    <td className={TD_CLASS}>{headText(f.headType) || <span className="text-chrome-hint">—</span>}</td>
+                    <td className={TD_CLASS}>{materialText(f.material) || <span className="text-chrome-hint">—</span>}</td>
                     <td className={`${num} font-bold`}>{f.qty}</td>
                   </tr>
                 ))}

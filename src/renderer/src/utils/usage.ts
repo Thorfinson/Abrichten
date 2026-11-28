@@ -1,4 +1,4 @@
-import type { Assembly, BoardRole, CustomHardwareItem, Project } from '../types/furniture'
+import type { Assembly, BoardRole, CustomHardwareItem, FastenerMaterial, FastenerType, HeadType, Joint, Project } from '../types/furniture'
 import { materials } from '../data/materials'
 import { hardwareItems } from '../data/hardware'
 
@@ -17,6 +17,40 @@ export function boardsLeftWithoutMaterial(project: Pick<Project, 'assemblies'>, 
 export function boardsLeftWithoutHardware(project: Pick<Project, 'assemblies'>, id: string): number {
   if (hardwareItems.some((h) => h.id === id)) return 0
   return project.assemblies.reduce((n, a) => n + a.boards.filter((b) => b.hardware?.some((x) => x.hardwareId === id)).length, 0)
+}
+
+/** Fasteners whose head matters when they are bought; the others' head type is left out. */
+const HEADED: ReadonlySet<FastenerType> = new Set(['wood_screw', 'confirmat', 'pocket_screw'])
+/** Fasteners made of metal; a wooden dowel or biscuit has no fastener material to buy. */
+const METAL: ReadonlySet<FastenerType> = new Set(['wood_screw', 'confirmat', 'pocket_screw', 'angle_bracket', 'joist_hanger', 'nail'])
+
+export interface FastenerRow {
+  type: FastenerType
+  diameter: number
+  length: number
+  /** Only for screws (HEADED) */
+  headType?: HeadType
+  /** Only for metal fasteners (METAL) */
+  material?: FastenerMaterial
+  qty: number
+}
+
+/**
+ * The fasteners of these joints summed the way they are bought: per type, size, head (screws) and
+ * material (metal ones). Stainless and plain steel screws of one size, or countersunk and pan heads,
+ * are two rows, not one. Sorted by type, diameter, length, head and material.
+ */
+export function fastenerSummary(joints: Pick<Joint, 'fasteners'>[]): FastenerRow[] {
+  const rows = new Map<string, FastenerRow>()
+  for (const j of joints) for (const f of j.fasteners) {
+    const headType = HEADED.has(f.type) ? f.headType : undefined
+    const material = METAL.has(f.type) ? f.material : undefined
+    const key = `${f.type}|${f.diameter}|${f.length}|${headType ?? ''}|${material ?? ''}`
+    const prev = rows.get(key)
+    rows.set(key, { type: f.type, diameter: f.diameter, length: f.length, headType, material, qty: (prev?.qty ?? 0) + f.quantity })
+  }
+  return [...rows.values()].sort((p, q) => p.type.localeCompare(q.type) || p.diameter - q.diameter || p.length - q.length ||
+    (p.headType ?? '').localeCompare(q.headType ?? '') || (p.material ?? '').localeCompare(q.material ?? ''))
 }
 
 export interface HardwareCostRow {

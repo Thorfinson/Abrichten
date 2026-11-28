@@ -248,6 +248,11 @@
     "hiddenExcluded_other": "{{count}} hidden assemblies not included",
     "fasteners": "Fasteners",
     "fastenerSize": "Size (mm)",
+    "fastenerHead": "Head",
+    "fastenerMaterial": "Material",
+    "fmat_steel": "steel",
+    "fmat_stainless": "stainless steel",
+    "fmat_brass": "brass",
     "qty": "Qty",
     "edgeBandingM": "m edge banding"
   },
