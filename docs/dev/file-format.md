@@ -138,6 +138,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
+| `machining` | array of MachiningStep | – | Grooves, rebates, chamfers and rounds that do not go through (spec 08). See [Machining step](#machining-step). An older build keeps the field unread and does not show the steps. | no | Not an array: dropped. Bad entries dropped (reported). |
 | `hardware` | array of AttachedHardware | – | Hardware on this board | no | Not an array: dropped. Bad entries dropped. |
 | `loadKg` | number | kg | Payload on this board in the statics. Missing: the global payload per shelf. | no | Dropped unless 0 to 1,000 |
 | `loads` | array of PlacedLoad | – | Loads placed on the board | no | Bad entries dropped; at most 50 kept |
@@ -181,6 +182,25 @@ A rectangle (a hole inside, or a notch at the edge) or a round hole, always thro
 
 Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it.
 
+### Machining step
+
+A groove, rebate, chamfer or round that does not go through ([decision 0032](../decisions/0032-machining-from-a-named-edge.md)). It runs along one face edge, named as for edge banding, and sits on one face of the part; it is measured from that edge, so it keeps its place from it when the board changes size.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Step id | filled | New UUID |
+| `kind` | `"groove"`, `"rebate"`, `"chamfer"`, `"round"` | – | What it is | **yes** | Entry dropped |
+| `edge` | `"e1"`, `"e2"`, `"e3"`, `"e4"` | – | The face edge it runs along and is measured from | **yes** | Entry dropped |
+| `face` | `"min"`, `"max"` | – | The face it is on: at the start of the thickness axis, or the far one (on a lying board `"min"` is the underside) | **yes** | Entry dropped |
+| `offset` | number | mm | Groove: from the edge to its near flank | groove | Entry dropped unless 0 to 100,000 |
+| `width` | number | mm | Groove, rebate: across the edge | groove, rebate | Entry dropped unless 0 < value ≤ 100,000 |
+| `depth` | number | mm | Groove, rebate: into the face | groove, rebate | As `width` |
+| `size` | number | mm | Chamfer: its leg (45°); round: its radius | chamfer, round | As `width` |
+| `length` | number | mm | Groove: its length along the edge. Missing: through. | no | Entry dropped unless 0 < value ≤ 100,000 |
+| `start`, `startFrom` | number, `"min"` / `"max"` | mm | A stopped groove's start, from the edge's start (`"max"`: from its end) | no | `start`: entry dropped unless 0 to 100,000; `startFrom`: dropped |
+
+Loading does not check whether the step fits the board. Where it is used (`utils/machining.ts` `placeStep`), a step as deep as the board is thick or deeper, one past the face, or a chamfer or round larger than the board is not built, and one longer than its edge is built to the end of the edge; every output says so.
+
 ### Placed load
 
 A load on the board's width × depth plane, from its min corner.
@@ -214,6 +234,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 | `position` | `{x, y, z}` | mm | Where the joint is. The app puts it at the middle of the region where the boards touch (`utils/geometry.ts` `computeJointPosition`). | **yes** | Joint dropped unless all three are finite. No range check. |
 | `fasteners` | array of Fastener | – | Screws, dowels and so on | filled | `[]`; bad entries dropped |
 | `note` | string | – | Workshop note | no | Dropped unless a string |
+| `fastenFrom` | `"a"`, `"b"` | – | The board its fasteners are driven in from, `boardA` or `boardB` (spec 05). Missing: told from the boards, the one that touches with its face; face to face a driven fastener is then not drilled ([decision 0030](../decisions/0030-every-drilling-from-one-list.md)). An older build keeps the field unread. | no | Dropped (reported) |
 
 A joint is stored in one assembly's `joints`, but it belongs to its two boards. It counts when both boards count, wherever it is stored (`utils/activeParts.ts` `activeJoints`).
 
@@ -222,7 +243,7 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Fastener id | filled | New UUID |
-| `type` | `"wood_screw"`, `"confirmat"`, `"dowel_pin"`, `"biscuit"`, `"pocket_screw"`, `"angle_bracket"`, `"joist_hanger"`, `"nail"` | – | Kind | **yes** | Entry dropped |
+| `type` | `"wood_screw"`, `"confirmat"`, `"dowel_pin"`, `"biscuit"`, `"pocket_screw"`, `"angle_bracket"`, `"joist_hanger"`, `"nail"`, `"flat_connector"`, `"cam_lock"` | – | Kind. What each needs drilled: `data/fasteners.ts`. For a `"cam_lock"`, `diameter` is the housing's and `length` its distance from the edge; for brackets and plates, width and leg length. A build before `"flat_connector"` and `"cam_lock"` drops such a fastener and its load report says so. | **yes** | Entry dropped |
 | `diameter` | number | mm | Diameter | **yes** | Entry dropped unless finite and within ±100,000. Zero and negative values pass. |
 | `length` | number | mm | Length | **yes** | As `diameter` |
 | `quantity` | number | – | Pieces, 0 to 1,000. Need not be whole. | **yes** | Entry dropped |
@@ -377,7 +398,9 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.rotation` | Not rotated |
 | `Board.loadKg` | The global payload per shelf |
 | `Board.weightKg` | Volume × density |
-| `Board.loads`, `cutouts`, `hardware`, `edgeBanding` | None |
+| `Board.loads`, `cutouts`, `machining`, `hardware`, `edgeBanding` | None |
+| `Joint.fastenFrom` | From the boards: through the one that touches with its face |
+| `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
 | `Material.kmod`, `kdef` | By category |
