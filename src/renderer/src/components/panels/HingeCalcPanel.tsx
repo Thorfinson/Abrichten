@@ -12,7 +12,11 @@ import { faceSideNames } from '../../utils/cutoutText'
 import type { Board } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 
-/** Epic 18a: recommend hinge count based on door height and weight */
+/**
+ * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
+ * 600 mm of height (at least two), one more per 20 kg above 15 kg. It names no manufacturer's
+ * table, and the calculator says so; the maker's load chart decides.
+ */
 function recommendHingeCount(doorHeightMm: number, doorWeightKg: number = 10): number {
   let count = Math.max(2, Math.ceil(doorHeightMm / 600))
   if (doorWeightKg > 15) count += Math.floor((doorWeightKg - 15) / 20)
@@ -25,53 +29,19 @@ interface HingeSystem {
   id: string
   name: string
   manufacturer: string
-  /** Catalogue item (data/hardware.ts) attached to the door by "apply" */
+  /** Catalogue item (data/hardware.ts) attached to the door by "apply"; cup diameter and depth come from it */
   hardwareId: string
-  cupDiameter: number   // mm
-  cupDepth: number      // mm
-  mountingHoleSpacing: number  // mm centre-to-centre of plate screws
+  /** Nominal overlay with the system's standard plate. The real value depends on the plate height
+   *  and the side thickness: the maker's table, not this number, decides (the calculator says so). */
   fullOverlayMm: number
   halfOverlayMm: number
   insetOffsetMm: number
 }
 
 const HINGE_SYSTEMS: HingeSystem[] = [
-  {
-    id: 'blum-clip-top',
-    name: 'Blum CLIP top',
-    manufacturer: 'Blum',
-    hardwareId: 'blum-clip-top-110',
-    cupDiameter: 35,
-    cupDepth: 12.5,
-    mountingHoleSpacing: 48,
-    fullOverlayMm: 17,
-    halfOverlayMm: 9,
-    insetOffsetMm: -4
-  },
-  {
-    id: 'hettich-sensys',
-    name: 'Hettich Sensys',
-    manufacturer: 'Hettich',
-    hardwareId: 'hettich-sensys-110',
-    cupDiameter: 35,
-    cupDepth: 11,
-    mountingHoleSpacing: 48,
-    fullOverlayMm: 16,
-    halfOverlayMm: 8,
-    insetOffsetMm: -3
-  },
-  {
-    id: 'grass-tiomos',
-    name: 'Grass Tiomos',
-    manufacturer: 'Grass',
-    hardwareId: 'grass-tiomos-110',
-    cupDiameter: 35,
-    cupDepth: 11.5,
-    mountingHoleSpacing: 48,
-    fullOverlayMm: 16,
-    halfOverlayMm: 8,
-    insetOffsetMm: -3
-  }
+  { id: 'blum-clip-top', name: 'Blum CLIP top', manufacturer: 'Blum', hardwareId: 'blum-clip-top-110', fullOverlayMm: 17, halfOverlayMm: 9, insetOffsetMm: -4 },
+  { id: 'hettich-sensys', name: 'Hettich Sensys', manufacturer: 'Hettich', hardwareId: 'hettich-sensys-110', fullOverlayMm: 16, halfOverlayMm: 8, insetOffsetMm: -3 },
+  { id: 'grass-tiomos', name: 'Grass Tiomos', manufacturer: 'Grass', hardwareId: 'grass-tiomos-110', fullOverlayMm: 16, halfOverlayMm: 8, insetOffsetMm: -3 }
 ]
 
 const INPUT = 'w-20 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
@@ -191,7 +161,6 @@ export function HingeCalcPanel() {
   const [doorThickness, setDoorThickness] = useState(18)
   const [doorHeight, setDoorHeight] = useState(700)
   const [doorWeightKg, setDoorWeightKg] = useState(10)
-  const [cabinetThickness, setCabinetThickness] = useState(18)
   const [overlay, setOverlay] = useState<OverlayType>('full')
   const [hingeId, setHingeId] = useState('blum-clip-top')
   const [hingeCount, setHingeCount] = useState(2)
@@ -235,6 +204,10 @@ export function HingeCalcPanel() {
 
   const close = () => setShowHingeCalcPanel(false)
   const sys = HINGE_SYSTEMS.find((h) => h.id === hingeId) ?? HINGE_SYSTEMS[0]
+  // cup diameter and depth from the catalogue item the calculator attaches (one source with the boring list)
+  const sysItem = hardwareItems.find((h) => h.id === sys.hardwareId)
+  const cupDiameter = sysItem?.drillingDiameter
+  const cupDepth = sysItem?.cupDepth
 
   // Cup bore centre from door edge (shared with the boring list)
   const cupEdge = HINGE_CUP_EDGE_MM
@@ -317,11 +290,6 @@ export function HingeCalcPanel() {
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{lang === 'de' ? 'Seitendicke' : 'Cabinet Side Thickness'}</label>
-              <input type="number" value={cabinetThickness} min={12} onChange={(e) => setCabinetThickness(Number(e.target.value))} className={INPUT} />
-              <span className="text-xs text-chrome-muted">mm</span>
-            </div>
-            <div className="flex items-center gap-2">
               <label className={LABEL}>{lang === 'de' ? 'Türgewicht' : 'Door Weight'}</label>
               <input type="number" value={doorWeightKg} min={1} max={100} onChange={(e) => setDoorWeightKg(Number(e.target.value))} className={INPUT} />
               <span className="text-xs text-chrome-muted">kg</span>
@@ -332,15 +300,13 @@ export function HingeCalcPanel() {
             </div>
           </div>
 
-          {/* Epic 18a — recommendation callout */}
+          {/* Epic 18a — a rule of thumb, not a checked result: no "✓", and it says it has no source */}
           <div className={`flex items-center gap-2 rounded px-3 py-2 text-xs border ${
-            hingeCount >= rec ? 'bg-success-dim/60 border-success/40 text-success-text' : 'bg-accent-dim/60 border-accent/40 text-accent-text'
-          }`}>
-            <span className="text-base">{hingeCount >= rec ? '✓' : '⚠'}</span>
+            hingeCount >= rec ? 'bg-chrome-deep/60 border-chrome-border text-chrome-secondary' : 'bg-accent-dim/60 border-accent/40 text-accent-text'
+          }`} data-testid="hinge-rule">
+            {hingeCount < rec && <span className="text-base">⚠</span>}
             <span className="flex-1">
-              {lang === 'de'
-                ? `Empfohlen: ${rec} Scharniere für ${doorHeight}mm Tür (${doorWeightKg}kg)`
-                : `Recommended: ${rec} hinges for a ${doorHeight}mm door (${doorWeightKg}kg)`}
+              {t('hinge.ruleOfThumb', { count: rec, height: doorHeight, kg: doorWeightKg })}
             </span>
             {hingeCount !== rec && (
               <button
@@ -359,7 +325,11 @@ export function HingeCalcPanel() {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.cupDiameter')}</div>
-                <div className="font-bold text-info-text">Ø{sys.cupDiameter}mm × {sys.cupDepth}mm {lang === 'de' ? 'tief' : 'deep'}</div>
+                <div className="font-bold text-info-text">Ø{cupDiameter}mm × {cupDepth}mm {lang === 'de' ? 'tief' : 'deep'}</div>
+                {/* the cup goes through a door that is not thicker than it is deep */}
+                {cupDepth !== undefined && doorThickness > 0 && cupDepth >= doorThickness && (
+                  <div className="mt-0.5 text-danger-text" data-testid="hinge-cup-through">{t('hinge.cupThrough', { depth: cupDepth, door: doorThickness })}</div>
+                )}
               </div>
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.cupCenter')}</div>
@@ -373,10 +343,12 @@ export function HingeCalcPanel() {
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.platePos')}</div>
                 <div className="font-bold text-info-text">{overlayMm}mm {lang === 'de' ? 'Überschlag' : 'overlay'}</div>
+                <div className="mt-0.5 text-[10px] text-chrome-hint">{t('hinge.overlayNominal')}</div>
               </div>
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.mountingHoles')}</div>
-                <div className="font-bold text-info-text">32mm Raster · Ø3mm × 12mm</div>
+                <div className="font-bold text-info-text">{t('hinge.plateRow')}</div>
+                <div className="mt-0.5 text-[10px] text-chrome-hint">{t('hinge.plateNotListed')}</div>
               </div>
             </div>
           </div>
@@ -400,9 +372,7 @@ export function HingeCalcPanel() {
               ))}
             </div>
             <p className="text-[10px] text-chrome-hint mt-1 italic">
-              {lang === 'de'
-                ? `Topfmitte von Türkante: ${HINGE_CUP_EDGE_MM}mm (Ø35-Topf, 3–6 mm Bohrabstand). Alle Maße in mm.`
-                : `Cup centre from door edge: ${HINGE_CUP_EDGE_MM}mm (Ø35 cup, 3–6 mm boring distance). All dimensions in mm.`}
+              {t('hinge.cupEdgeNote', { mm: HINGE_CUP_EDGE_MM })}
             </p>
           </div>
 

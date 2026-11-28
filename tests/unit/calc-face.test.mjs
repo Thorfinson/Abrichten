@@ -79,7 +79,8 @@ test('a spacing of 0 or a huge board cannot hang the row loop', () => {
 })
 
 test('hinge cups sit at the shared edge distance on the door face', () => {
-  assert.ok(HINGE_CUP_EDGE_MM >= 21.5 && HINGE_CUP_EDGE_MM <= 23.5)
+  // the Ø35 cup's radius 17.5 plus a boring distance of 3–6 mm: 20.5–23.5 (this test used to pin 21.5–23.5)
+  assert.ok(HINGE_CUP_EDGE_MM >= 17.5 + 3 && HINGE_CUP_EDGE_MM <= 17.5 + 6)
   const door = board(400, 700, 18, { hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] })
   const bores = inferBoringFromHardware(door)
   assert.deepEqual(bores.map((b) => b.x), [HINGE_CUP_EDGE_MM, HINGE_CUP_EDGE_MM])
@@ -219,6 +220,22 @@ test('a hinge side in a file is one of E1–E4, or it is dropped and reported', 
   assert.deepEqual(p.assemblies[0].boards[0].hardware, [{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }, { hardwareId: 'blum-clip-top-107', quantity: 2 }])
   const changes = describeLoadChanges(raw, p)
   assert.deepEqual(changes.map((c) => [c.kind, c.field, c.before]), [['removed', 'hardware[1].edge', 'links']])
+})
+
+test('hardware data: makers as sold, no unused or unexplained hinge figures', async () => {
+  const { hardwareItems } = await import('../../src/renderer/src/data/hardware.ts')
+  const { readFile } = await import('node:fs/promises')
+  const maker = (id) => hardwareItems.find((h) => h.id === id).manufacturer
+  // Minifix and Rafix are Häfele products, not Blum and Hettich ones
+  assert.equal(maker('minifix-15'), 'Häfele')
+  assert.equal(maker('rafix-20'), 'Häfele')
+  const src = await readFile(new URL('../../src/renderer/src/data/hardware.ts', import.meta.url), 'utf8')
+  assert.match(src, /20\.5–23\.5 mm/, 'the cup-centre range follows from 17.5 + 3 to 6 mm')
+  const calc = await readFile(new URL('../../src/renderer/src/components/panels/HingeCalcPanel.tsx', import.meta.url), 'utf8')
+  // a figure that is read but never used looks like it mattered: the plate spacing and the side thickness are gone
+  assert.doesNotMatch(calc, /mountingHoleSpacing|cabinetThickness/)
+  // the cup size comes from the catalogue item the calculator attaches, not from a second copy
+  assert.doesNotMatch(calc, /cupDepth:\s*\d/)
 })
 
 test('one margin rule for hinge positions; huge quantities are capped', () => {

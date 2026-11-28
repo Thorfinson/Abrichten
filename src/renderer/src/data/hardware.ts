@@ -183,7 +183,7 @@ export const hardwareItems: HardwareItem[] = [
     category: 'camLocks',
     name: 'Rafix 20 Exzenterverbinder',
     nameEn: 'Rafix 20 Cam Lock',
-    manufacturer: 'Hettich',
+    manufacturer: 'Häfele',
     drillingDiameter: 20,
     unitPrice: 1.20
   },
@@ -192,7 +192,7 @@ export const hardwareItems: HardwareItem[] = [
     category: 'camLocks',
     name: 'Minifix 15 Exzenterverbinder',
     nameEn: 'Minifix 15 Cam Lock',
-    manufacturer: 'Blum',
+    manufacturer: 'Häfele',
     drillingDiameter: 15,
     unitPrice: 0.95
   }
@@ -260,8 +260,9 @@ export function getHardwareByCategory(cat: HardwareCategory): HardwareItem[] {
 
 // ── Hinge layout (shared by the hinge calculator and the boring list) ──────
 
-/** Cup centre from the door edge: Ø35 cup + 3–6 mm boring distance gives
- *  21.5–23.5 mm; 22 mm is the usual default (Blum, Hettich, Grass). */
+/** Cup centre from the door edge: the Ø35 cup's radius 17.5 mm plus the boring distance
+ *  (cup rim to door edge, 3–6 mm) gives 20.5–23.5 mm; 22 mm is the usual default
+ *  (Blum, Hettich, Grass), a boring distance of 4.5 mm. */
 export const HINGE_CUP_EDGE_MM = 22
 /** More hinges than this on one door is a data error, not a layout. */
 export const MAX_HINGES_PER_DOOR = 10
