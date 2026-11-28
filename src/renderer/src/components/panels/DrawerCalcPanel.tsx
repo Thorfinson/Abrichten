@@ -11,6 +11,7 @@ import type { CustomHardwareItem, Vec3 } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 import { BoxRulesFields } from './HardwareFields'
+import { DrawerTravelCheck } from './DrawerTravelCheck'
 
 /** Generated drawers are birch plywood; the gap to the selection they are placed next to */
 const DRAWER_MATERIAL_ID = 'multiplex-birke'
@@ -50,7 +51,7 @@ const fieldValue = (text: string): number | null => numberFieldValue(text)
  * (utils/drawerBox planDrawerBox), with what does not fit and what the runner does not say. The project's own
  * runner's rules are edited here too; a catalogue runner gives none and can be copied as the project's own.
  * "Create drawer box" builds the planned box as a new assembly, its parts with the role drawer box and the
- * runner once (one set) on the bottom.
+ * runner once (one set) on the bottom. Below: the pulled-out check of the selected drawer (DrawerTravelCheck).
  */
 export function DrawerCalcPanel() {
   const { t, i18n } = useTranslation()
@@ -229,6 +230,9 @@ export function DrawerCalcPanel() {
           <p className="text-[11px] text-chrome-muted">
             {t('func.drawerBuildNote', { wall: plan?.wallMm ?? '—', bottom: DRAWER_BOTTOM_MM, raise: plan?.bottomRaiseMm ?? 0 })}
           </p>
+
+          {/* the selected drawer moved along its travel: what it hits (utils/drawerTravel) */}
+          <DrawerTravelCheck />
 
         </div>
 
