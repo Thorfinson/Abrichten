@@ -22,7 +22,7 @@ export interface DxfWords {
 const ENGLISH: DxfWords = {
   edge: (name) => name,
   grainThickness: 'grain along the thickness?',
-  cutoutWarning: (w) => `cut-out ${w.n}: ${w.problem === 'beyond' ? 'cut back at the edge' : 'not built'}`
+  cutoutWarning: (w) => `cut-out ${w.n}: ${w.problem === 'beyond' ? 'cut back at the edge' : w.problem === 'web' ? 'thin web to the edge' : 'not built'}`
 }
 
 /**
@@ -153,6 +153,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     const label = labels?.get(board.id) // part-name-ok: the label goes in front of the name below
     const edges = banded.map((e) => `${e.key.toUpperCase()} ${words.edge(e.room)}`).join(', ')
     const grainNote = dims.grain === 'thickness' ? `  ${words.grainThickness}` : ''
+    // part-name-ok: the label stands in front of the name
     lines.push('1', dxfText(`${label ? `${label}  ` : ''}${board.name}  ${dims.length}x${dims.width}x${dims.thickness}mm${edges ? `  ${edges}` : ''}${grainNote}`))
     // a cutout a resize cut back or left out: said below the part, not only left out of the outline
     const warnings = cutoutWarnings(board).map(words.cutoutWarning ?? ENGLISH.cutoutWarning!)
