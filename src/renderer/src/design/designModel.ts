@@ -332,7 +332,7 @@ export function readDesign(raw: unknown): DesignReading {
   const out = (newer = false): DesignReading => ({ design: c.problems.length ? null : (raw as DesignFile), problems: c.problems, unknown: c.unknown, newer })
   if (!isObj(raw)) { c.problem('notObject', 'file'); return out() }
   if (raw.format !== DESIGN_FORMAT) { c.problem('format', 'file', 'format', raw.format); return out() }
-  if (!isNum(raw.version) || !Number.isInteger(raw.version) || raw.version < 1) { c.problem('value', 'file', 'version', raw.version); return out() }
+  if (!isNum(raw.version) || !Number.isInteger(raw.version) || raw.version < 1) { c.problem('version', 'file', 'version', raw.version); return out() }
   const newer = raw.version > DESIGN_VERSION
   c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'entries', 'bundles'], 'file')
   if (raw.project !== undefined) {
@@ -518,6 +518,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
         if (isObj(r) && !d.entries.some((e) => e.id === r.to)) throw new DesignRefusal('noEntry', { id: String(r.to) })
       }
     }
+    if (raw.provenance !== undefined && !isObj(raw.provenance)) throw new DesignRefusal('invalid', { where: id, field: 'provenance', value: show(raw.provenance) })
+    // who writes and when, unless the entry says where it comes from itself
     const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
     const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
     return { design: { ...d, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), entries: [...d.entries, entry] }, returned: id }
