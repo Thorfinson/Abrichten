@@ -51,6 +51,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
 | [0100](0100-a-groove-excuses-only-the-overlap-it-cuts.md) | A dado's groove excuses only the overlap the outputs cut; where it is not known, the pair is neither a collision nor clear | collision, workshop documents |
 | [0101](0101-fastener-places-stated-per-joint.md) | A fastener row may state its places along the joint from a named end; the count follows them, and without them the spread stays even | workshop documents |
+| [0102](0102-a-key-dimension-is-an-annotation-checked-against-the-model.md) | A key dimension is an annotation between two faces, checked against the model; it is never ok when it cannot be checked or is to be marked | workshop documents |
 
 ## When to write one
 

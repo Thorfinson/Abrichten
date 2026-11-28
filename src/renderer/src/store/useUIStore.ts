@@ -49,6 +49,10 @@ export interface UIState {
   showBoringPanel: boolean
   showTolerancePanel: boolean
   showShopDrawingsPanel: boolean
+  /** The workshop documents: the binder, the plan set, the key dimensions (components/panels/BinderPanel, PlanSetPanel, KeyDimensionsPanel) */
+  showBinderPanel: boolean
+  showPlanSetPanel: boolean
+  showKeyDimensionsPanel: boolean
   showKorpusPanel: boolean
   showDrawerCalcPanel: boolean
   showHingeCalcPanel: boolean
@@ -116,6 +120,9 @@ export interface UIState {
   setShowBoringPanel: (show: boolean) => void
   setShowTolerancePanel: (show: boolean) => void
   setShowShopDrawingsPanel: (show: boolean) => void
+  setShowBinderPanel: (show: boolean) => void
+  setShowPlanSetPanel: (show: boolean) => void
+  setShowKeyDimensionsPanel: (show: boolean) => void
   setShowKorpusPanel: (show: boolean) => void
   setShowDrawerCalcPanel: (show: boolean) => void
   setShowHingeCalcPanel: (show: boolean) => void
@@ -186,6 +193,7 @@ const MODAL_FLAGS = [
   'showShortcutsOverlay', 'showCommandPalette', 'showJointDialog', 'settingsOpen',
   'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
+  'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel',
   'showOrderListPanel',
   'showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showStaticSummary',
   'showMeasurementPanel', 'showMaterialsPanel', 'showRoomPanel', 'showPanelHub'
@@ -297,6 +305,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   showBoringPanel: false,
   showTolerancePanel: false,
   showShopDrawingsPanel: false,
+  showBinderPanel: false,
+  showPlanSetPanel: false,
+  showKeyDimensionsPanel: false,
   showKorpusPanel: false,
   showDrawerCalcPanel: false,
   showHingeCalcPanel: false,
@@ -436,6 +447,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowBoringPanel: (show) => set({ showBoringPanel: show }),
   setShowTolerancePanel: (show) => set({ showTolerancePanel: show }),
   setShowShopDrawingsPanel: (show) => set({ showShopDrawingsPanel: show }),
+  setShowBinderPanel: (show) => set({ showBinderPanel: show }),
+  setShowPlanSetPanel: (show) => set({ showPlanSetPanel: show }),
+  setShowKeyDimensionsPanel: (show) => set({ showKeyDimensionsPanel: show }),
   setShowKorpusPanel: (show) => set({ showKorpusPanel: show }),
   setShowDrawerCalcPanel: (show) => set({ showDrawerCalcPanel: show }),
   setShowHingeCalcPanel: (show) => set({ showHingeCalcPanel: show }),

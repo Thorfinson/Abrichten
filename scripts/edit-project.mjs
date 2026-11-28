@@ -115,7 +115,10 @@ export const ACTIONS = Object.freeze({
   // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
   setRoom: ['obj|null'],
   setRoomElement: ['obj'],
-  removeRoomElement: ['id']
+  removeRoomElement: ['id'],
+  // key dimensions between faces of parts (utils/keyDims): { name, a: { boardId, face }, b, target, minus, plus, … }
+  setKeyDimension: ['obj'],
+  removeKeyDimension: ['id']
 })
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)

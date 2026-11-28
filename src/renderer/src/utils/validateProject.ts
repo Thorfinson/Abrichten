@@ -4,8 +4,10 @@ import type {
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind
 } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd } from '../types/furniture'
 import { MACHINING_KINDS } from '../types/furniture'
 import { validateRoom } from './roomModel'
+import { validateKeyDimensions } from './keyDims'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
@@ -52,7 +54,8 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
  */
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
-    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room']),
+    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
+    'keyDimensions']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
@@ -77,14 +80,18 @@ export const KNOWN_FIELDS = {
   roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
   roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
-  keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin'])
+  keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
+  // key dimensions (utils/keyDims validateKeyDimension)
+  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
+  keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
 /** What kind of object a field holds, per kind of object: a list of them (`[]`) or one. Fields not
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
-  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room' },
+  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
+    keyDimensions: 'keyDimension' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
@@ -95,7 +102,9 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
-  keepFree: { depth: 'roomValue', margin: 'roomValue' }
+  keepFree: { depth: 'roomValue', margin: 'roomValue' },
+  keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
+  keyDimensionEnd: {}
 }
 
 /**
@@ -147,7 +156,9 @@ export function validateProject(raw: unknown): Project {
     laborRate: optNum(raw.laborRate),
     overheadPct: optNum(raw.overheadPct),
     // reference geometry, never counted (spec 07); missing: no room, as before
-    room: validateRoom(raw.room)
+    room: validateRoom(raw.room),
+    // annotations between faces of parts (utils/keyDims); missing: none, as before
+    keyDimensions: validateKeyDimensions(raw.keyDimensions)
   }
 }
 

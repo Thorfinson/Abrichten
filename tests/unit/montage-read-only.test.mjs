@@ -48,6 +48,9 @@ const v = (value) => ({ value, status: 'measured' })
 /** A room element (spec 07): reference geometry, part of the design */
 const wallElement = (id) => ({ id, kind: 'wall', name: id, position: { x: v(0), y: v(0), z: v(-100) }, width: v(3000), height: v(2500), depth: v(100), facing: '+z' })
 
+/** A key dimension (utils/keyDims): an annotation of the design */
+const keyDim = (id) => ({ id, name: id, a: { boardId: 'a1', face: '+y' }, b: { boardId: 'b1', face: '-y' }, target: 100, minus: 0, plus: 1 })
+
 function fixture() {
   ui().setWorkspace('design')
   store().loadProject({
@@ -60,7 +63,8 @@ function fixture() {
       { id: 'B', name: 'Sockel', boards: [board('b1')], joints: [] }
     ],
     assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
-    room: { elements: [wallElement('r0')] }
+    room: { elements: [wallElement('r0')] },
+    keyDimensions: [keyDim('k0')]
   })
   told.length = 0
 }
@@ -105,7 +109,9 @@ const DESIGN_ACTIONS = {
   addHardwareToBoard: ['A', 'a1', hardwareItems[0].id, 1],
   setRoom: [{ elements: [wallElement('r1')] }],
   setRoomElement: [wallElement('r2')],
-  removeRoomElement: ['r0']
+  removeRoomElement: ['r0'],
+  setKeyDimension: [keyDim('k1')],
+  removeKeyDimension: ['k0']
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {

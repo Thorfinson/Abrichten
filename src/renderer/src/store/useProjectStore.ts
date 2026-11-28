@@ -13,6 +13,7 @@ import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
+import { validateKeyDimension } from '../utils/keyDims'
 
 /** The same content (a room as the check gives it, in the check's key order) */
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -250,6 +251,12 @@ interface ProjectState {
   setRoomElement: (element: unknown) => string
   /** Removes a room element. A cutout that names it keeps the id, and the room check says it is missing. */
   removeRoomElement: (id: string) => void
+
+  // ── Key dimensions (utils/keyDims) ──
+  /** Adds a key dimension, or replaces the one with its id; returns the id ('' when refused or none). */
+  setKeyDimension: (dim: unknown) => string
+  /** Removes a key dimension. */
+  removeKeyDimension: (id: string) => void
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -868,6 +875,27 @@ export const useProjectStore = create<ProjectState>()(
           const room = s.project.room
           if (!room?.elements.some((e) => e.id === id)) return s
           return { project: { ...s.project, updatedAt: now(), room: { ...room, elements: room.elements.filter((e) => e.id !== id) } } }
+        }),
+
+      // a key dimension is an annotation of the design: read as a file reads it (utils/keyDims validateKeyDimension)
+      setKeyDimension: (raw) => {
+        const read = validateKeyDimension(raw)
+        if (!read) return ''
+        set((s) => {
+          const list = s.project.keyDimensions ?? []
+          const i = list.findIndex((d) => d.id === read.id)
+          if (i >= 0 && sameJson(list[i], read)) return s
+          const keyDimensions = i >= 0 ? list.map((d, k) => (k === i ? read : d)) : [...list, read]
+          return { project: { ...s.project, updatedAt: now(), keyDimensions } }
+        })
+        return refused ? '' : read.id
+      },
+
+      removeKeyDimension: (id) =>
+        set((s) => {
+          const list = s.project.keyDimensions
+          if (!list?.some((d) => d.id === id)) return s
+          return { project: { ...s.project, updatedAt: now(), keyDimensions: list.filter((d) => d.id !== id) } }
         }),
 
     })},

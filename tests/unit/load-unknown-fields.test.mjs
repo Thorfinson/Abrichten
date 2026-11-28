@@ -52,7 +52,10 @@ const full = () => ({
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
-  ]
+  ],
+  // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
+  keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1,
+    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }]
 })
 
 /** Every key in the checked project, by the kind of object it sits in. */
