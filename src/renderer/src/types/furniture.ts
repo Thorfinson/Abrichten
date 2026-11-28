@@ -223,6 +223,14 @@ export interface Fastener {
   quantity: number
   headType: HeadType
   material: FastenerMaterial
+  /** Where each piece sits along the joint, in mm from the end of the contact named by `positionsFrom`
+   *  (utils/drillings fastenerPlaces): stated per joint instead of spread evenly. Given, the pieces are
+   *  these, and `quantity` is their number. Missing: `quantity` pieces spread evenly between the end
+   *  distances, as before. An older build keeps the field unread and spreads the pieces evenly. */
+  positions?: number[]
+  /** The end of the contact the positions are measured from: 'min' its start in the room (left, bottom,
+   *  back), 'max' its far end (right, top, front). Missing: 'min'. */
+  positionsFrom?: 'min' | 'max'
 }
 
 export interface Material {

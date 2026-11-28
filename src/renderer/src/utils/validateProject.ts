@@ -63,7 +63,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -263,16 +263,32 @@ function validateJoint(j: unknown, boardIds: Set<string>): Joint[] {
 function validateFastener(f: unknown): Fastener[] {
   if (!isRecord(f) || !FASTENER_TYPES.includes(f.type as FastenerType)) return []
   if (!isBounded(f.diameter) || !isBounded(f.length) || !isQuantity(f.quantity)) return []
+  // positions stated along the joint (spec 05): each a distance of 0 up to MAX_MM from the named end, at most
+  // MAX_POSITIONS; an entry that is none is dropped, and the pieces are as many as the positions (reported)
+  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  const positions = cleanPositions(f.positions)
   return [{
-    ...f,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
+    ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
     id: str(f.id, crypto.randomUUID()),
     type: f.type as FastenerType,
     diameter: f.diameter,
     length: f.length,
-    quantity: f.quantity,
+    quantity: positions ? positions.length : f.quantity,
     headType: HEAD_TYPES.includes(f.headType as HeadType) ? (f.headType as HeadType) : 'countersunk',
-    material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel'
+    material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel',
+    ...(positions && { positions }),
+    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom })
   }]
+}
+
+/** The most positions one fastener row may state (as many as the even spread places, utils/drillings spreadAlong). */
+export const MAX_POSITIONS = 100
+
+/** Stated fastener positions: the entries that are distances of 0 up to MAX_MM, at most MAX_POSITIONS; none: undefined. */
+export function cleanPositions(v: unknown): number[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const kept = v.filter((p): p is number => isFiniteNum(p) && p >= 0 && p <= MAX_MM).slice(0, MAX_POSITIONS)
+  return kept.length ? kept : undefined
 }
 
 function validateCutout(c: unknown): BoardCutout[] {
