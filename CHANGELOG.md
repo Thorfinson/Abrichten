@@ -48,6 +48,7 @@
 - A part can no longer be dragged, nudged or resized beyond 100 m in size or from the origin. The file check refuses a whole file for one such part, so the file and the auto-save could not be opened again; the store now refuses that change by the same rule and says why.
 - Hardware is looked up in one order everywhere: the project's own item first, then the catalogue, as for materials. The cost list took the catalogue item first and the gap rule the project's own, so with the same id in both they disagreed.
 - Deleting a project material or hardware item in the assembly workspace asks nothing and says where it belongs, in one place for both. Before, only hardware was locked there; a material's question would have been asked and then refused by the store.
+- Dimension lines on a rotated part carry the length they span. A 500 mm wide part turned 90° got an 18 mm line labelled "500 mm"; it now reads 18 mm (for other angles, the size of the part's box on that axis).
 
 ### Fixed — files and safety
 - Saving keeps what the old file had on macOS: Finder tags and other extended attributes, its access list, permission bits and flags (since the safe write the file lost its tags). The measurement CSV and the nesting SVG now go through the save dialog like every other export, and a failure is said. A locked folder and a disk mounted read-only are each said as such, not as a locked file; a link without a target is followed from the folder it really is in.

@@ -4,7 +4,8 @@ import { Line, Html } from '@react-three/drei'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, useCanvasView } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
-import { boardCorners3D } from '../../utils/projection'
+import { board3DAABB } from '../../utils/collision'
+import { viewLengths } from '../../utils/dimensionLines'
 import { formatValue } from '../../utils/units'
 import type { Board } from '../../types/furniture'
 import type { ViewMode } from '../../types/measurement'
@@ -25,14 +26,6 @@ const OUTER_OFF = 80
 const ON_TOP = 10
 
 type Vec3Tuple = [number, number, number]
-
-/** Which board dimensions to show per view */
-const VIEW_DIMS: Record<ViewMode, { h: 'width' | 'depth'; v: 'height' | 'depth' | 'width' }> = {
-  front: { h: 'width', v: 'height' },
-  side:  { h: 'depth', v: 'height' },
-  top:   { h: 'width', v: 'depth' },
-  '3d':  { h: 'width', v: 'height' }
-}
 
 interface DimLineProps {
   from: [number, number, number]
@@ -76,27 +69,7 @@ function DimLine3D({ from, to, label, offset, color = CANVAS.dimLine }: DimLineP
   )
 }
 
-interface BoardAABB {
-  minX: number; maxX: number
-  minY: number; maxY: number
-  minZ: number; maxZ: number
-}
-
-function computeAABB(board: Board): BoardAABB {
-  const corners = boardCorners3D(board)
-  let minX = Infinity, maxX = -Infinity
-  let minY = Infinity, maxY = -Infinity
-  let minZ = Infinity, maxZ = -Infinity
-  for (const c of corners) {
-    if (c.x < minX) minX = c.x
-    if (c.x > maxX) maxX = c.x
-    if (c.y < minY) minY = c.y
-    if (c.y > maxY) maxY = c.y
-    if (c.z < minZ) minZ = c.z
-    if (c.z > maxZ) maxZ = c.z
-  }
-  return { minX, maxX, minY, maxY, minZ, maxZ }
-}
+const computeAABB = board3DAABB
 
 interface BoardDimsProps {
   board: Board
@@ -110,8 +83,8 @@ const BoardDimensions = memo(function BoardDimensions({ board, activeView, stagg
   const lang = useTranslation().i18n.language   // German shows 1.200 mm and 6,5 mm
 
   const aabb = useMemo(() => computeAABB(board), [board])
-
-  const dims = VIEW_DIMS[activeView]
+  // the length each line spans, also on a rotated part (utils/dimensionLines)
+  const lengths = viewLengths(aabb, activeView)
   // Each subsequent board gets an extra OFF distance to stagger dimension lines
   const off = BASE_OFF + staggerIdx * EXTRA_OFF
 
@@ -160,8 +133,8 @@ const BoardDimensions = memo(function BoardDimensions({ board, activeView, stagg
 
   return (
     <group>
-      <DimLine3D from={hFrom} to={hTo} label={formatValue(board[dims.h], displayUnit, lang)} offset={hOffset} />
-      <DimLine3D from={vFrom} to={vTo} label={formatValue(board[dims.v], displayUnit, lang)} offset={vOffset} />
+      <DimLine3D from={hFrom} to={hTo} label={formatValue(lengths.h, displayUnit, lang)} offset={hOffset} />
+      <DimLine3D from={vFrom} to={vTo} label={formatValue(lengths.v, displayUnit, lang)} offset={vOffset} />
     </group>
   )
 })
