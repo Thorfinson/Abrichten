@@ -24,7 +24,7 @@ const full = () => ({
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
-    compressiveStrength: 10, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
+    compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13] }],
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
   assemblies: [
@@ -53,6 +53,12 @@ function keysByKind(value, kind, out = []) {
   }
   return out
 }
+
+test('the fixture holds every known field of the file format (a new field must be added to it)', () => {
+  const present = new Set(keysByKind(full(), 'project').map(([kind, k]) => `${kind}.${k}`))
+  const missing = Object.entries(KNOWN_FIELDS).flatMap(([kind, fields]) => [...fields].map((k) => `${kind}.${k}`)).filter((k) => !present.has(k))
+  assert.deepEqual(missing, [])
+})
 
 test('every field the check writes is a known field (a new field must be listed in KNOWN_FIELDS)', () => {
   for (const raw of [full(), { assemblies: [{ boards: [{ width: 1, height: 1, depth: 1, position: { x: 0, y: 0, z: 0 } }] }] }]) {
