@@ -282,16 +282,20 @@ test('a range has no direction: a runner beside a drawer side does not make it r
   assert.ok(!(r2.gaps ?? []).some((g) => g.by === 'side'))
 })
 
-test('the cached solution knows whether a part rested on air (appliance first far above, then 2 mm above)', () => {
+test('an appliance above everything has no support, with the air below it when it is near (the cache keeps them apart)', () => {
   const sides = [board('l', 18, 900, 560, [-18, 0, 0]), board('r', 18, 900, 560, [600, 0, 0])]
   const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', weightKg: 35 })
   // the shelf is screwed to the sides (an end face that only touches holds nothing)
   const joints = ['l', 'r'].map((id) => ({ id: `shelf-${id}`, type: 'screw', boardA: 'shelf', boardB: id, position: { x: 0, y: 0, z: 0 }, fasteners: [] }))
   clearStaticCache()
   const far = simulateStatics([...sides, board('shelf', 600, 18, 560, [0, 390, 0]), oven], { payloadKg: 0, joints })   // 12 mm below
-  assert.equal(far.results.get('oven'), undefined)
+  // floating far above everything it is no silent weight in the balance: it has no support
+  assert.equal(far.results.get('oven')?.status, 'unsupported')
+  assert.equal(far.results.get('oven').air, undefined)
+  assert.equal(far.unsupported, 1)
   const near = simulateStatics([...sides, board('shelf', 600, 18, 560, [0, 400, 0]), oven], { payloadKg: 0, joints })   // 2 mm below, cache kept
   assert.equal(near.results.get('oven')?.status, 'unsupported')
+  assert.deepEqual(near.results.get('oven').air.map((a) => a.mm), [2])
   assert.equal(near.unsupported, 1)
 })
 

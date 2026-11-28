@@ -1,4 +1,4 @@
-import type { ContactClass, StaticContact, StaticSimulation, StaticUnsure } from './static-sim'
+import type { BoardStatic, ContactClass, StaticContact, StaticSimulation, StaticUnsure } from './static-sim'
 
 /** A translation: the app's i18n t, or one over the same files (translateFrom) */
 export type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -53,6 +53,14 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
   const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
     : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
   return t(`sim.${key}`, params)
+}
+
+/** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
+export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
+  const n = r.notChecked
+  if (!n) return t('sim.notChecked')
+  if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
+  return t('sim.notCheckedWhy.materialValues', { list: n.missing.map((k) => t(`sim.materialValue.${k}`)).join(', ') })
 }
 
 /** The counts by class, worst first, the classes with none left out: "1 statisches Problem, 4 unkritischer Kontakt" */

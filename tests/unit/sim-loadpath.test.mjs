@@ -128,7 +128,7 @@ test('a box standing on a shelf hands its weight and payload to the shelf', () =
   assert.equal(sim.results.get('boxL').status, 'ok')
 })
 
-test('a board without support is flagged, not solved; a lone side panel is wall-hung', () => {
+test('a board without support is flagged, not solved; a side panel standing on air too', () => {
   const floating = board('floating', 600, 19, 300, [0, 500, 0])
   const sim = run([floating])
   assert.equal(sim.results.get('floating').status, 'unsupported')
@@ -141,9 +141,40 @@ test('a board without support is flagged, not solved; a lone side panel is wall-
   const post = board('post', 40, 500, 40, [500, 0, 130], { materialId: 'fichte' })
   const plank = board('plank', 1000, 19, 300, [0, 500, 0])
   assert.equal(run([post, plank]).results.get('plank').status, 'unsupported')
-  // a side panel hanging in the air: not checked, not red
-  const hung = run([board('hung', 18, 720, 300, [0, 500, 0])]).results.get('hung')
-  assert.equal(hung.status, 'wallHung')
+  // a side panel standing on air has no support: nothing in the model holds it (a wall fixing is not in the
+  // model), so it is no "not checked" either
+  const hung = run([board('hung', 18, 720, 300, [0, 500, 0])])
+  assert.equal(hung.results.get('hung').status, 'unsupported')
+  assert.equal(hung.unsupported, 1)
+  assert.equal(hung.results.get('hung').notChecked, undefined)
+})
+
+test('a part whose material is missing is not checked, with the reason, and never drops out', () => {
+  // the shelf names a material that is not in the project: it gets a result, it is counted, its weight is unknown
+  const boards = cabinet(0, { materialId: 'gone' })
+  const sim = run(boards)
+  const shelf = sim.results.get('shelf0')
+  assert.equal(shelf.status, 'notChecked')
+  assert.deepEqual(shelf.notChecked, { reason: 'material', materialId: 'gone' })
+  assert.equal(sim.balance.unknownWeight, 1)
+  // what it carries still goes down: its payload reaches the side panels, which say they carry a part of unknown weight
+  near(sim.results.get('left0').totalLoadN + sim.results.get('right0').totalLoadN, weightN(boards[0]) + weightN(boards[1]) + 20 * GRAVITY, 1e-6)
+  for (const id of ['left0', 'right0']) assert.deepEqual(sim.results.get(id).unsure.map((u) => [u.reason, u.withId]), [['gewicht', 'shelf0']], id)
+  // with its weight entered the weight is known; it is still not rated
+  const weighed = run(cabinet(0, { materialId: 'gone', weightKg: 4 }))
+  assert.equal(weighed.results.get('shelf0').status, 'notChecked')
+  assert.equal(weighed.balance.unknownWeight, 0)
+  assert.equal(weighed.results.get('left0').unsure, undefined)
+  // a project material without a strength is not computed with a stand-in value
+  const custom = [{ id: 'own', name: 'Eigen', nameEn: 'Own', category: 'panel', density: 650, eModul: 3000, bendingStrength: 0, defaultThickness: [19], color: '#ccc', grain: false }]
+  const r = simulateStatics(cabinet(0, { materialId: 'own' }), { payloadKg: 20, joints: carcassJoints(cabinet()), customMaterials: custom }).results.get('shelf0')
+  assert.equal(r.status, 'notChecked')
+  assert.deepEqual(r.notChecked, { reason: 'materialValues', missing: ['bendingStrength'] })
+  // the AI is told, in the summary's words
+  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+    assemblies: [{ id: 'a', name: 'a', visible: true, joints: carcassJoints(boards), boards }] }, 'de')
+  assert.match(ctx, /"shelf0": nicht geprüft: Werkstoff „gone“ fehlt im Projekt/)
+  assert.match(ctx, /das Gewicht von 1 Teil\(en\) ist unbekannt/)
 })
 
 test('a rotated board is simulated as it lies after the rotation', () => {

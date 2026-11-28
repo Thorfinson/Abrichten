@@ -92,7 +92,7 @@ function LegendCard() {
   const setCollapsed = useUIStore((s) => s.setStaticLegendCollapsed)
   const toggleStaticOverlay = useUIStore((s) => s.toggleStaticOverlay)
   const sim = useStaticSimulation()
-  const notChecked = [...sim.results.values()].filter((r) => r.status === 'wallHung').length
+  const notChecked = [...sim.results.values()].filter((r) => r.status === 'notChecked').length
   const modelMax = modelFieldMax(sim, resultType)
   const types: { id: StaticResultType; label: string }[] = [
     { id: 'stress', label: t('sim.resultStress') },
@@ -137,6 +137,9 @@ function LegendCard() {
         <div data-testid="static-legend-balance" className="mt-1 text-amber-400">
           {t('sim.balanceShort', { lost: ((sim.balance.droppedN + sim.balance.stuckN) / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 1 }), total: (sim.balance.inN / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 0 }) })}
         </div>
+      )}
+      {sim.balance.unknownWeight > 0 && (
+        <div data-testid="static-legend-unknown-weight" className="mt-1 text-amber-400">{t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</div>
       )}
       {!collapsed && (<>
         {/* Result type: what the colours show */}

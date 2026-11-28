@@ -688,7 +688,11 @@
     "payload": "Nutzlast je Fachboden",
     "deformation": "Verformung ×{{factor}}",
     "unsupported": "Kein ausreichendes Auflager",
-    "wallHung": "Auflager nicht gefunden (Wandmontage nicht geprüft)",
+    "notCheckedWhy": {
+      "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
+      "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}"
+    },
+    "materialValue": { "density": "die Dichte", "eModul": "der E-Modul", "bendingStrength": "die Biegefestigkeit" },
     "notChecked": "nicht geprüft",
     "labelBreak": "Bruch · {{u}} %",
     "labelMax": "max. {{u}} %",
@@ -715,12 +719,14 @@
     "unsureMissing": "unsicher: {{kg}} kg von {{part}} fehlen hier (Kreis)",
     "unsureChoice": "unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird – andersherum {{u}} %, Last {{kg}} kg anders",
     "unsure": {
-      "schief": "Näherung: um einen anderen Winkel als 90° gedreht, gerechnet als sein umschließender Quader"
+      "schief": "Näherung: um einen anderen Winkel als 90° gedreht, gerechnet als sein umschließender Quader",
+      "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)"
     },
     "countNotChecked": "{{count}} nicht geprüft",
     "countUnsure": "{{count}} unsicher",
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an.",
+    "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher (Kreis)",
     "unprovenShort": "Kontakt: {{class}}",
     "countUnproven": "{{count}} Kontakte ohne Nachweis ({{list}})",
@@ -744,10 +750,10 @@
         "bothMove": "beide Teile sind beweglich und gehören nicht zu einem Teil",
         "unitUnknown": "beide Teile sind beweglich; ob sie zu einem Teil gehören, sagt das Modell nicht",
         "onFitting": "{{part}} gehört zu einem beweglichen Teil ({{by}}), das nur an seinem Beschlag hängt; den rechnet die Statik nicht als Auflager",
-        "wallHung": "{{part}} hängt an der Wand und wird nicht geprüft"
+        "notChecked": "{{part}} wird nicht geprüft (Werkstoff oder Werte fehlen)"
       },
       "by": { "slides": "Auszug", "hinges": "Band", "handles": "Griff", "pins": "Einlegeboden auf Bodenträgern", "drawer": "Schubkasten" },
-      "status": { "ok": "ok", "warning": "Warnung", "critical": "kritisch", "unsupported": "ohne Auflager", "wallHung": "an der Wand" }
+      "status": { "ok": "ok", "warning": "Warnung", "critical": "kritisch", "unsupported": "ohne Auflager", "notChecked": "nicht geprüft" }
     },
     "balanceShort": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an",
     "noBoards": "Keine Bauteile vorhanden.",

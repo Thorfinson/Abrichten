@@ -688,7 +688,11 @@
     "payload": "Payload per shelf",
     "deformation": "Deformation ×{{factor}}",
     "unsupported": "No adequate support",
-    "wallHung": "No support found (wall mounting not checked)",
+    "notCheckedWhy": {
+      "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
+      "materialValues": "not checked: the material has no {{list}}"
+    },
+    "materialValue": { "density": "density", "eModul": "E-modulus", "bendingStrength": "bending strength" },
     "notChecked": "not checked",
     "labelBreak": "Breaks · {{u}} %",
     "labelMax": "max. {{u}} %",
@@ -715,12 +719,14 @@
     "unsureMissing": "unsure: {{kg}} kg from {{part}} are missing here (loop)",
     "unsureChoice": "unsure: depends on how a loop is broken – the other way {{u}} %, load {{kg}} kg different",
     "unsure": {
-      "schief": "approximation: turned by other than 90°, computed as its bounding box"
+      "schief": "approximation: turned by other than 90°, computed as its bounding box",
+      "gewicht": "unsure: carries load from {{part}}, whose weight is unknown ({{count}} part(s) of unknown weight above)"
     },
     "countNotChecked": "{{count}} not checked",
     "countUnsure": "{{count}} unsure",
     "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",
     "balanceOk": "Load balance: all {{total}} kg reach the floor.",
+    "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure (loop)",
     "unprovenShort": "contact: {{class}}",
     "countUnproven": "{{count}} contacts without proof ({{list}})",
@@ -744,10 +750,10 @@
         "bothMove": "both parts move and are not one part",
         "unitUnknown": "both parts move; the model does not tell whether they are one part",
         "onFitting": "{{part}} belongs to a moving part ({{by}}) that hangs on its fitting only, which the statics do not count as a support",
-        "wallHung": "{{part}} hangs on the wall and is not checked"
+        "notChecked": "{{part}} is not checked (material or values missing)"
       },
       "by": { "slides": "runner", "hinges": "hinge", "handles": "handle", "pins": "loose shelf on pins", "drawer": "drawer" },
-      "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "wallHung": "on the wall" }
+      "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "notChecked": "not checked" }
     },
     "balanceShort": "Unsure: {{lost}} of {{total}} kg do not reach the floor",
     "noBoards": "No boards to analyse.",

@@ -1,5 +1,5 @@
 import type { Board, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
-import { getMaterialById, permanentMaterial, GAMMA_M } from '../data/materials'
+import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
 import { bridgingHardware, carriesHardware, hasShelfPins } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
@@ -108,6 +108,9 @@ const BODY_DENSITY = 200
 const isBody = (b: Board, material: Material | undefined): boolean =>
   (material?.category === 'metal' || material?.category === 'glass') && Math.min(b.width, b.height, b.depth) > BODY_MIN_THICKNESS_MM
 const ownWeight = (b: Board): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
+/** Its own weight is known: entered, or from a material with a density (an appliance placeholder has one) */
+const weightKnown = (m: Pick<Member, 'raw' | 'material' | 'body'>): boolean =>
+  ownWeight(m.raw) !== undefined || m.body || (!!m.material && Number.isFinite(m.material.density) && m.material.density > 0)
 
 /**
  * A board's volume in m³ as it is built: its face less the cutouts (through the thickness, a round hole as a
@@ -263,7 +266,7 @@ export type SupportRemedy = ConnectionRemedy | 'below' | 'runner' | 'hinge' | 'f
  *  harmless  unkritischer Kontakt: the boards are carried without it, their load path does not depend on it
  *  movable   bewusst lösbar oder beweglich: one side moves (runner, hinge, handle, drawer box, shelf pins); no fastener
  *  problem   tatsächliches statisches Problem: a board needs the contact, and even with a connection it stays critical or unsupported
- *  unknown   the model does not tell: a side hangs on the wall and is not checked; whether two moving parts are one unit;
+ *  unknown   the model does not tell: a part is not checked (its material is missing); whether two moving parts are one unit;
  *            a joint inside a moving part (a drawer box and its front) whose part is carried only by its fitting,
  *            which the statics do not count as a support
  * Carried means: rated ok or warning and its load reaches the floor (not through a board that is not carried).
@@ -291,7 +294,7 @@ export interface StaticContact {
     | { code: 'moves'; board: string; by: MovesBy }
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
-    | { code: 'wallHung'; board: string }
+    | { code: 'notChecked'; board: string }
     | { code: 'onFitting'; board: string; by: MovesBy }
   /** What to do, best first; empty when nothing is needed (harmless) or the model does not tell (unknown) */
   remedies: { remedy: SupportRemedy; fits: boolean; inUse: boolean }[]
@@ -331,8 +334,11 @@ export interface BoardStatic {
   /** plate: lying board; plane: standing board; none: not bent (on the floor, a block) */
   model: 'plate' | 'plane' | 'none'
   status: StaticStatus
-  material: Material
+  /** Missing when the board's material is not in the project or the catalogue (status notChecked) */
+  material: Material | null
   gammaM: number
+  /** Why it is not checked (status notChecked): its material is missing, or values the check needs are not given */
+  notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -383,8 +389,9 @@ export interface BoardStatic {
  * Why a board's numbers cannot be trusted (BoardStatic.unsure); words in services/contactText unsureText.
  *  kreis, wahl, folge  see BoardStatic.unsure
  *  schief  turned by other than 90°: computed as its world-aligned bounding box
+ *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
@@ -398,8 +405,10 @@ export interface StaticBalance {
   floorN: number
   /** Lost in loops: handed to a board that was already computed */
   droppedN: number
-  /** Stays in boards without a support to the floor (unsupported, hung on the wall) */
+  /** Stays in boards without a support to the floor (unsupported, not checked without supports) */
   stuckN: number
+  /** Boards whose own weight is not known (material or its density missing, no weight entered): not in inN */
+  unknownWeight: number
 }
 
 export interface StaticSimulation {
@@ -935,8 +944,8 @@ function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: Ow
     kind: m.vertical ? 'vertical' : 'horizontal',
     model: 'none',
     status,
-    material: m.material!,
-    gammaM: GAMMA_M[m.material!.category],
+    material: m.material ?? null,
+    gammaM: m.material ? GAMMA_M[m.material.category] : 1,
     box,
     totalLoadN,
     payloadKg: own.payloadKg,
@@ -1094,12 +1103,17 @@ function remember(key: string, outcome: Outcome): void {
 
 function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
-  if (!m.material || m.body) {
-    // an appliance meant to rest on something (it was found near it) but only across air
-    // carries nowhere: say so, else its weight would vanish without a word
-    if (m.body && m.material && m.supports.length === 0 && m.air.length > 0) return { result: baseResult(m, 'unsupported', totalN, own), transfers: [] }
-    return { result: null, transfers: rigidTransfers(m, totalN, members) }
+  // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
+  if (m.supports.length === 0) return { result: baseResult(m, 'unsupported', totalN, own), transfers: [] }
+  const missing = m.material ? missingValues(m.material) : []
+  if (!m.material || missing.length) {
+    // the model cannot rate it (its material, or a value of it, is not given): not checked, never a stand-in
+    // value; what it carries goes on to its supports by contact area, so nothing above it is lost
+    const transfers = rigidTransfers(m, totalN, members)
+    const notChecked: BoardStatic['notChecked'] = m.material ? { reason: 'materialValues', missing } : { reason: 'material', materialId: m.raw.materialId }
+    return { result: { ...baseResult(m, 'notChecked', totalN, own), notChecked, reactions: asReactions(transfers) }, transfers }
   }
+  if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
   const base = baseResult(m, 'ok', totalN, own)
   const loads = [
     { rect: footprint(m.box), F: own.selfN + own.payloadN },
@@ -1141,7 +1155,6 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
   }
 
-  if (m.supports.length === 0) return { result: { ...base, status: m.vertical ? 'wallHung' : 'unsupported' }, transfers: [] }
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
   // A rail on edge must rest stably on what holds it. A standing panel is not checked
   // for tipping in its plane: the carcass holds it (as in the previous model), so where
@@ -1334,7 +1347,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
       if (known !== undefined) return known
       memo.set(id, true)
       const r = res.get(id)
-      const ok = !!r && r.status !== 'unsupported' && r.status !== 'wallHung' && r.reactions.every((x) => !x.to || !res.has(x.to) || reaches(x.to))
+      const ok = !!r && r.status !== 'unsupported' && r.status !== 'notChecked' && r.reactions.every((x) => !x.to || !res.has(x.to) || reaches(x.to))
       memo.set(id, ok)
       return ok
     }
@@ -1359,7 +1372,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
     if (!c) {
       const need = needing(p)
       const hung = need.find((id) => RANK[status(id)!] === undefined)
-      if (hung) c = { a: hung, class: 'unknown', why: { code: 'wallHung', board: hung }, remedies: [] }
+      if (hung) c = { a: hung, class: 'unknown', why: { code: 'notChecked', board: hung }, remedies: [] }
       else if (!need.length) c = { a: first, class: 'harmless', why: { code: 'carried' }, remedies: [] }
       else {
         const side = need.map((id) => {
@@ -1411,19 +1424,22 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const processed = new Array<boolean>(members.length).fill(false)
   const results = new Map<string, BoardStatic>()
   let solved = 0
-  const balance: StaticBalance = { inN: 0, floorN: 0, droppedN: 0, stuckN: 0 }
+  const balance: StaticBalance = { inN: 0, floorN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
     list.push(entry)
     unsure.set(id, list)
   }
+  /** Boards whose own weight is not known: everything their load goes into is unsure ('gewicht') */
+  const unweighed: string[] = []
   /** Load lost in loops, per pair giver → receiver (N) */
   const drops = new Map<string, { from: string; to: string; N: number }>()
 
   for (const i of processingOrder(members, desc)) {
     const m = members[i]
     const own = ownLoads(m, Math.max(0, options.payloadKg))
+    if (!weightKnown(m)) { balance.unknownWeight++; unweighed.push(m.raw.id) }
     m.received.sort((p, q) => byKey(p, q, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
     balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0)
     const key = memberKey(m, own, members)
@@ -1463,7 +1479,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
     // dishwasher, say) and still hands its weight to the floor
     const rated = outcome.result?.status
-    const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported' && rated !== 'wallHung'
+    const down = m.supports.some((s) => s.kind === 'floor') && rated !== 'unsupported'
     if (down) balance.floorN += rest; else balance.stuckN += rest
   }
   // a pair that lost at least 0.05 kg (below: float noise of the split): both are unsure, with the direction
@@ -1492,6 +1508,19 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   }
   for (const [id, srcs] of upstream) {
     doubt(id, { reason: 'folge', withId: srcs[0], kg: srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY, count: srcs.length })
+  }
+  // a part whose weight is not known: what carries it carries an unknown load
+  for (const src of unweighed.sort()) {
+    const seen = new Set<string>([src]), queue = [...(below.get(src) ?? [])]
+    while (queue.length) {
+      const id = queue.shift() as string
+      if (seen.has(id)) continue
+      seen.add(id)
+      const known = (unsure.get(id) ?? []).find((u) => u.reason === 'gewicht')
+      if (known) known.count = (known.count ?? 1) + 1
+      else doubt(id, { reason: 'gewicht', withId: src, kg: 0, count: 1 })
+      queue.push(...(below.get(id) ?? []))
+    }
   }
   // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
   for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })

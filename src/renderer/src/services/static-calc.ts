@@ -2,8 +2,11 @@
 // The 3D heat map, its legend, the static summary and the AI context all use these.
 
 export type StaticRating = 'ok' | 'warning' | 'critical'
-/** A rating, or one of the two states that are not rated: no adequate support, wall-hung. */
-export type StaticStatus = StaticRating | 'unsupported' | 'wallHung'
+/**
+ * A rating, or one of the two states that are not rated: no adequate support, and not checked (the model
+ * cannot rate the board, with the reason in BoardStatic.notChecked: its material or a value of it is missing).
+ */
+export type StaticStatus = StaticRating | 'unsupported' | 'notChecked'
 
 export const GRAVITY = 9.81
 /** Load factor k for the minimum thickness: a 20 % load margin. */
@@ -66,7 +69,7 @@ export const UNSUPPORTED_COLOR = '#a855f7'
 export const SUPPORT_COLOR = '#38bdf8'
 export const JOINT_COLOR = '#f472b6'
 
-/** Wall-hung boards (no support found, not checked): neutral. */
+/** Boards the model cannot check (BoardStatic.notChecked): neutral. */
 export const NEUTRAL_COLOR = '#71717a'
 
 const hexRgb = (hex: string): [number, number, number] => {

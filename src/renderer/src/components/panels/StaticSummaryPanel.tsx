@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, unsureText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, unsureText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -25,10 +25,10 @@ const STATUS_BADGE: Record<StaticStatus, string> = {
   unsupported: 'bg-ai-dim text-ai-text',
   warning: 'bg-accent-dim text-accent-text',
   ok: 'bg-success-dim text-success-text',
-  wallHung: 'bg-chrome-surface text-chrome-muted'
+  notChecked: 'bg-chrome-surface text-chrome-muted'
 }
 
-const STATUS_ORDER: Record<StaticStatus, number> = { critical: 0, unsupported: 1, warning: 2, ok: 3, wallHung: 4 }
+const STATUS_ORDER: Record<StaticStatus, number> = { critical: 0, unsupported: 1, notChecked: 2, warning: 3, ok: 4 }
 
 interface SummaryRow {
   board: Board
@@ -99,7 +99,7 @@ function SummaryDialog() {
   })
   const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const lost = sim.balance.droppedN + sim.balance.stuckN
-  const notChecked = rows.filter((row) => row.r.status === 'wallHung').length
+  const notChecked = rows.filter((row) => row.r.status === 'notChecked').length
   const airNotes = (r: BoardStatic) => {
     const joints = (r.air ?? []).filter((a) => a.kind === 'joint')
     const contacts = new Map<number, string[]>()
@@ -127,9 +127,9 @@ function SummaryDialog() {
     close()
   }
   const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
-  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'wallHung'
+  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
   const statusText = (s: StaticStatus): string =>
-    s === 'unsupported' ? t('sim.unsupported') : s === 'wallHung' ? t('sim.notChecked') : t(`sim.${s}`)
+    s === 'unsupported' ? t('sim.unsupported') : s === 'notChecked' ? t('sim.notChecked') : t(`sim.${s}`)
   // Where it is used most, on the board's face from its min corner: x / z on a lying
   // board (left, back), along / height on a standing one
   const location = (r: BoardStatic): string => {
@@ -177,6 +177,9 @@ function SummaryDialog() {
           {lost > 0.5 * GRAVITY
             ? t('sim.balanceUnsure', { lost: kgText(lost), total: kgText(sim.balance.inN), loop: kgText(sim.balance.droppedN), stuck: kgText(sim.balance.stuckN) })
             : t('sim.balanceOk', { total: kgText(sim.balance.inN) })}
+          {sim.balance.unknownWeight > 0 && (
+            <span className="text-amber-400" data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
+          )}
         </div>
 
         {/* Table */}
@@ -218,6 +221,7 @@ function SummaryDialog() {
                         <PartName label={labels.get(row.board.id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
                         {contactNotes(row.board.id)}
                         {airNotes(r)}
+                        {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
                         {unsureNotes(r)}
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
