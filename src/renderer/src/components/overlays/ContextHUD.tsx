@@ -11,6 +11,7 @@ import { formatValue } from '../../utils/units'
 import { Icon } from '../layout/Icon'
 import { isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
+import { RoomHudPill } from './RoomHudPill'
 
 function LedPill({
   label, active, warn, count, title, testId, onClick
@@ -179,6 +180,8 @@ export function ContextHUD() {
           active={showJointMarkers}
           onClick={toggleJointMarkers}
         />
+        {/* the room (spec 07): its own switch, its findings; only with a room */}
+        <RoomHudPill />
         <button
           onClick={toggleExpanded}
           aria-expanded={expanded}
