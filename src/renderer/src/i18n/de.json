@@ -252,7 +252,14 @@
     "edgeBandingM": "m Kantenband"
   },
   "measurements": {
-    "delete": "Messung l\u00f6schen"
+    "delete": "Messung l\u00f6schen",
+    "distance": "Abstand",
+    "angle": "Winkel",
+    "area": "Fl\u00e4che",
+    "csvIndex": "Nr.",
+    "csvType": "Art",
+    "csvValue": "Wert",
+    "csvFile": "Messungen.csv"
   },
   "parameters": {
     "title": "Parameter",

@@ -252,7 +252,14 @@
     "edgeBandingM": "m edge banding"
   },
   "measurements": {
-    "delete": "Delete measurement"
+    "delete": "Delete measurement",
+    "distance": "Distance",
+    "angle": "Angle",
+    "area": "Area",
+    "csvIndex": "No.",
+    "csvType": "Type",
+    "csvValue": "Value",
+    "csvFile": "measurements.csv"
   },
   "parameters": {
     "title": "Parameters",
