@@ -411,10 +411,10 @@ test('Windows: a folder whose access list denies creating files refuses the save
     await mkdir(box)
     const f = join(box, 'Musterregal.abrichten.json')
     await writeFile(f, 'alt')
-    execFileSync('icacls', [box, '/deny', `${user}:(WD)`])   // "create files / write data"
+    execFileSync('icacls', [box, '/deny', `${user}:(WD)`], { windowsHide: true })   // "create files / write data"
     try {
       await assert.rejects(safeWriteFile(f, 'neu'), (err) => err.message === `abrichten:no-new-files ${f}`)
-    } finally { execFileSync('icacls', [box, '/remove:d', user]) }
+    } finally { execFileSync('icacls', [box, '/remove:d', user], { windowsHide: true }) }
     assert.equal(await readFile(f, 'utf8'), 'alt')
     assert.deepEqual(await readdir(box), ['Musterregal.abrichten.json'])
   } finally { await rm(d, { recursive: true, force: true }) }

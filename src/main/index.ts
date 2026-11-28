@@ -58,6 +58,13 @@ class ExportOverProjectError extends Error {
   }
 }
 
+/**
+ * Tests only (tests/integration): ABRICHTEN_HIDDEN_WINDOW=1 keeps the window hidden. It is never shown
+ * or focused, takes no focus from whoever works on the machine, and on macOS gets no Dock icon. A
+ * hidden page is not throttled, so its timers (the auto-save) run as in a visible one.
+ */
+const hiddenWindow = process.env['ABRICHTEN_HIDDEN_WINDOW'] === '1'
+
 function createWindow(): void {
   nativeTheme.themeSource = 'dark'
 
@@ -68,12 +75,15 @@ function createWindow(): void {
     minHeight: 700,
     title: 'Abrichten',
     backgroundColor: '#27272a',
+    show: !hiddenWindow,
+    ...(hiddenWindow ? { focusable: false, skipTaskbar: true } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       // Electron's defaults, spelled out so they cannot silently change
       sandbox: true,
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      ...(hiddenWindow ? { backgroundThrottling: false } : {})
     }
   })
 
@@ -86,7 +96,7 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    if (!hiddenWindow) mainWindow.show()
   })
 
   // The app never opens windows of its own; https links go to the system browser.
@@ -139,6 +149,8 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // a hidden test run neither shows a Dock icon nor becomes the active app (macOS)
+  if (hiddenWindow) app.dock?.hide()
   // No menu bar on Windows / Linux: every shortcut is the renderer's. macOS
   // always has a menu bar, see appMenu.ts.
   Menu.setApplicationMenu(
