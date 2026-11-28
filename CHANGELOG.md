@@ -53,6 +53,7 @@
 - A material's standard thicknesses are read by the decimal-comma rule: ";" separates, and so does a comma followed by a space; "6,5" stays 6.5 instead of becoming 6 and 5. An entry that is no number is refused with a message instead of being dropped.
 - A rotated part is found where it lies: the marquee frames its rotated box (it used to test the unrotated one, so Del could remove a part you did not frame), the resize keys change the size that lies along the arrow on screen and move the face on the arrow's side, and the selection toolbar sits on top of the turned part.
 - The workspace does not change in the middle of a drag, so `Esc` can no longer put the design back while the assembly workspace is shown.
+- The tools overview has a switch for the assembly dimensions (it existed in the store, but nothing turned it on), and `Esc` closes the AI chat when the focus is in it.
 
 ### Fixed — files and safety
 - Saving keeps what the old file had on macOS: Finder tags and other extended attributes, its access list, permission bits and flags (since the safe write the file lost its tags). The measurement CSV and the nesting SVG now go through the save dialog like every other export, and a failure is said. A locked folder and a disk mounted read-only are each said as such, not as a locked file; a link without a target is followed from the folder it really is in.

@@ -672,7 +672,9 @@
       "collisionPair": "{{a}} × {{b}}: {{depth}}",
       "collisions_one": "{{count}} Kollision (Klick: im Modell zeigen)",
       "collisions_other": "{{count}} Kollisionen (Klick: im Modell zeigen)",
-      "noCollision": "Keine Kollision"
+      "noCollision": "Keine Kollision",
+      "assemblyDims": "Baugruppen-Maße",
+      "assemblyDimsDesc": "Gesamtmaß der gewählten Baugruppe (orange) ein/aus"
     },
     "status": {
       "label": "Statusleiste",
