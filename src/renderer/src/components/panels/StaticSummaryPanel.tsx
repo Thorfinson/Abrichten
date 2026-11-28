@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, notCheckedText, unsureText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -223,6 +223,11 @@ function SummaryDialog() {
                         {airNotes(r)}
                         {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
                         {unsureNotes(r)}
+                        {(r.pulls ?? []).map((p, i) => (
+                          <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">
+                            {pullText(p, tr, (x) => titles.get(x) ?? x, mmText)}
+                          </div>
+                        ))}
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
                       <td className={`${td} text-right font-mono`}>{num(r.totalLoadN / GRAVITY)}</td>

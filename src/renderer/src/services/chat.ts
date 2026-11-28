@@ -4,7 +4,7 @@ import { staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, notCheckedText, translateFrom, unsureText, type Translate } from './contactText'
+import { contactCountList, contactText, notCheckedText, pullText, translateFrom, unsureText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -48,7 +48,8 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   if (!r) return null
   const air = airNote(r, nameOf, isDe)
   // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
-  const unsure = (r.unsure ?? []).map((u) => unsureText(u, t, nameOf, (v) => String(Math.round(v * 10) / 10)))
+  const kg = (v: number): string => String(Math.round(v * 10) / 10)
+  const unsure = [...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))]
   if (r.status === 'unsupported') {
     return (isDe
       ? `"${name}": kein ausreichendes Auflager (fällt, kippt oder liegt nur auf einem schmalen Punkt)`

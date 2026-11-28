@@ -55,6 +55,11 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
   return t(`sim.${key}`, params)
 }
 
+/** The pull a board's joints carry (services/static-sim BoardStatic.pulls), in words: the window and the AI context. */
+export function pullText(p: NonNullable<BoardStatic['pulls']>[number], t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  return p.to === null ? t('sim.pullFloor', { kg: kg(p.kg) }) : t('sim.pullNote', { part: titleOf(p.to), kg: kg(p.kg) })
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked

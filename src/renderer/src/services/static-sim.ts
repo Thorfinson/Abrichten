@@ -65,6 +65,8 @@ export type { StaticBox, StaticField } from './static-fe'
  *    dynamic loads.
  */
 
+/** A pull in a joint from this much (kg) is shown (BoardStatic.pulls); below it is float noise of the split. */
+const PULL_SHOWN_KG = 0.1
 /** Up to this height a board stands on the floor. */
 const FLOOR_Y_MM = 0.5
 /** Gap (or overlap) up to which two faces are taken as a contact: they touch up to GAP_SHOWN_MM, beyond it only an explained gap (glue bed) carries */
@@ -394,8 +396,13 @@ export interface BoardStatic {
   allowableDeflectionMm: number
   thicknessMm: number
   minThicknessMm: number | null
-  /** Forces this board hands to its supports */
+  /** Forces this board hands to its supports: downward positive; a joint that pulls hands a negative one */
   reactions: StaticReaction[]
+  /**
+   * Pull its joints carry (kg): the tension in the screws of a screwed overhang, per board it pulls on (to; null:
+   * the floor). Its strength is not checked; missing when none.
+   */
+  pulls?: { to: string | null; kg: number }[]
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -420,8 +427,11 @@ export interface BoardStatic {
  *  schief  turned by other than 90°: computed as its world-aligned bounding box
  *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
  *  bett     rests on withId on an elastic or removable bed (JointType bed): computed as on rigid supports
+ *  kippen   on its contacts alone it would tip or lift: computed as held at its base by the carcass, which is not modelled
+ *  eingespannt  held only as a cantilever by its joints to withId (count boards): the moment in the fasteners is not checked
+ *  einspannung  withId is clamped to it as a cantilever: that moment is not in this board's calculation
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
@@ -1061,14 +1071,23 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   const t = m.face.thickness
   const transfers: Transfer[] = []
   const reactions: StaticReaction[] = []
-  // a board its joints had to hold both ways (or a fastened base) hands down only what pushes
-  const pulled = fe.fastened || (fe.jointMode !== undefined && fe.jointMode !== 'contact')
-  for (const r of pulled ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
+  // what its joints hold, push and pull, goes to the boards they join it to: the lever law, with the pull in the
+  // screws on the other side (a screwed overhang). Only a base held by the carcass assumption (fe.fastened, a
+  // standing panel that would tip on its contacts alone) hands down what pushes: that pull goes into a carcass the
+  // model does not have, and the board says so ('kippen')
+  const pull = new Map<string | null, number>()
+  for (const r of fe.fastened ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
     const s = m.supports[r.support]
+    const to = s.by >= 0 ? members[s.by].raw.id : null
     const point = { x: (r.rect.x0 + r.rect.x1) / 2, y: r.y, z: (r.rect.z0 + r.rect.z1) / 2 }
-    reactions.push({ ...point, F: r.F, to: s.by >= 0 ? members[s.by].raw.id : null })
-    if (s.by >= 0) transfers.push({ toId: members[s.by].raw.id, load: { rect: r.rect, y: r.y, F: r.F } })
+    reactions.push({ ...point, F: r.F, to })
+    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F } })
+    pull.set(to, (pull.get(to) ?? 0) - r.F)
   }
+  // net per board: where the joint pulls more than it pushes (a row of screws also twists a little along itself)
+  const pulls = [...pull].filter(([, N]) => N >= PULL_SHOWN_KG * GRAVITY)
+    .sort((p, q) => byKey(p, q, (x) => x[0] ?? ''))
+    .map(([to, N]) => ({ to, kg: Math.round((N / GRAVITY) * 10) / 10 }))
   const minThicknessMm = m.lying
     ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm)
     : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm)
@@ -1089,7 +1108,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
       deflectionMm: fe.deflectionMm,
       allowableDeflectionMm: fe.allowableMm,
       minThicknessMm,
-      reactions
+      reactions,
+      ...(pulls.length ? { pulls } : {})
     },
     transfers,
     fe
@@ -1494,6 +1514,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     list.push(entry)
     unsure.set(id, list)
   }
+  /** Boards a cantilever is clamped to (JointMode clamped): they carry a moment the model does not hand them */
+  const clampedOn: { carrier: string; by: string }[] = []
   /** Boards whose own weight is not known: everything their load goes into is unsure ('gewicht') */
   const unweighed: string[] = []
   /** Load lost in loops, per pair giver → receiver (N) */
@@ -1514,6 +1536,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
     processed[i] = true
     if (outcome.result) results.set(m.raw.id, finite(outcome.result))
+    // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment
+    if (outcome.result && outcome.fe?.fastened) doubt(m.raw.id, { reason: 'kippen', withId: '', kg: 0 })
+    if (outcome.result && outcome.fe?.jointMode === 'clamped') {
+      const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
+      doubt(m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length })
+      for (const c of carriers) clampedOn.push({ carrier: c, by: m.raw.id })
+    }
     if (outcome.fe) {
       for (const l of m.layers) {
         const k = members[l.index]
@@ -1538,7 +1567,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
     // what is not handed on goes to the floor, or stays in a board without a way down
     const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, p) => sum + p.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
-    const rest = Math.max(0, carried - handedN)
+    // signed: a board its joints pull up hands the floor less than nothing (the floor holds it down)
+    const rest = carried - handedN
     // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
     // dishwasher, say) and still hands its weight to the floor
     const rated = outcome.result?.status
@@ -1586,6 +1616,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
   }
   for (const { id, by } of onBed) doubt(id, { reason: 'bett', withId: by, kg: 0 })
+  // the board a cantilever is clamped to: the moment of that clamping is not in its own calculation
+  for (const { carrier, by } of clampedOn.sort((p, q) => byKey(p, q, (x) => `${x.carrier}|${x.by}`))) doubt(carrier, { reason: 'einspannung', withId: by, kg: 0 })
   // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
   for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
   for (const [id, list] of unsure) {

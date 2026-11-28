@@ -130,11 +130,33 @@ test('a shelf screwed to two side panels rests on them as on its ends, but the s
   assert.equal(run([...rails, plank], [], 0).results.get('plank').status, 'unsupported', 'resting: it tips')
   const fixed = run([...rails, plank], rails.map((r) => joint('plank', r.id)), 0).results.get('plank')
   assert.notEqual(fixed.status, 'unsupported')
-  // the screws hold it down (joint nodes held both ways); the pull stays in the joint, what
-  // reaches the rails is the plank's load
+  // the screws hold it down (joint nodes held both ways), as hinges: the lever law. The rail under the overhang
+  // gets more than the plank's load, the screws at the far rail pull, and that pull is shown and handed on
   assert.ok(fixed.field.held.some((v) => v === 2), 'held at its joints')
-  assert.ok(fixed.reactions.every((x) => x.F >= 0), 'no pull is handed on')
   near(fixed.reactions.reduce((s, x) => s + x.F, 0), fixed.totalLoadN, 1e-9, 'Σ reactions')
+  const plankN = weightN(plank), loadN = 30 * GRAVITY
+  // supports at the rails' middles (x 20 and 600): moments about the far one
+  const lever = (plankN * (500 - 20) + loadN * (930 - 20)) / (600 - 20)
+  near(handed(fixed, 'r1'), lever, 0.03, 'the rail under the overhang: the lever law')
+  near(handed(fixed, 'r0'), fixed.totalLoadN - lever, 0.08, 'the far rail is pulled up')
+  assert.ok(handed(fixed, 'r0') < 0)
+  assert.deepEqual(fixed.pulls.map((p) => p.to), ['r0'])
+  near(fixed.pulls[0].kg, -handed(fixed, 'r0') / GRAVITY, 0.02, 'the pull in the screws, in kg')
+  // the far rail is pulled up off the floor: it stands only if held down there, which the model does not check
+  const sim = run([...rails, plank], rails.map((r) => joint('plank', r.id)), 0)
+  assert.deepEqual(sim.results.get('r0').unsure.map((u) => u.reason), ['kippen'])
+  assert.ok(Math.abs(sim.balance.inN - sim.balance.floorN) < 0.05, 'the balance still closes')
+})
+
+test('a shelf screwed at one end only hangs as a cantilever: the moment in the fasteners and in the side is not checked', () => {
+  // a side panel standing alone, a shelf screwed to it at one end: neither reads a clean ok
+  const side = board('side', 18, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke' })
+  const shelf = board('shelf', 400, 19, 300, [18, 400, 0], { materialId: 'multiplex-birke' })
+  const sim = run([side, shelf], [joint('shelf', 'side')], 5)
+  const s = sim.results.get('shelf'), p = sim.results.get('side')
+  assert.notEqual(s.status, 'unsupported')
+  assert.deepEqual(s.unsure.map((u) => [u.reason, u.withId]), [['eingespannt', 'side']])
+  assert.deepEqual(p.unsure.map((u) => [u.reason, u.withId]), [['einspannung', 'shelf']])
 })
 
 test('a board hanging under another by a joint passes its load up to it', () => {

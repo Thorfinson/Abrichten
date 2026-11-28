@@ -722,6 +722,8 @@
     "gapBridged": "gap {{mm}} mm, bridged by hardware",
     "gapGlued": "gap {{mm}} mm, glue bed",
     "gapBed": "gap {{mm}} mm, elastic bed",
+    "pullNote": "pull in the joint to {{part}}: {{kg}} kg (the joint itself is not checked)",
+    "pullFloor": "pull at the base: {{kg}} kg (the anchoring is not checked)",
     "airShort": "air {{mm}} mm",
     "airNote": "Air {{mm}} mm to {{parts}} – no support",
     "jointAirShort": "{{type}} across {{mm}} mm of air",
@@ -745,6 +747,9 @@
     "unsure": {
       "schief": "approximation: turned by other than 90°, computed as its bounding box",
       "bett": "unsure: rests on an elastic bed on {{part}} and is computed as on rigid supports; how the bed spreads the load is not known",
+      "kippen": "unsure: on its supports alone it would tip or lift; computed as if the carcass held it at its base. Tipping and anchoring are not checked",
+      "eingespannt": "unsure: hangs as a cantilever on its joint to {{part}}; the moment in the fasteners and in the part carrying it is not checked",
+      "einspannung": "unsure: {{part}} hangs on it as a cantilever; that moment is not in its calculation, whether it tips is not checked",
       "gewicht": "unsure: carries load from {{part}}, whose weight is unknown ({{count}} part(s) of unknown weight above)"
     },
     "countNotChecked": "{{count}} not checked",
