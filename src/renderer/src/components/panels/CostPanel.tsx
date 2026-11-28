@@ -17,6 +17,8 @@ import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 import { hardwareCostRows } from '../../utils/usage'
 import { exportFile } from '../../services/exportFile'
+import { isSawn } from '../../utils/cuttingDims'
+import { partLabels, partTitle } from '../../utils/partLabel'
 
 /** Format a number as currency, locale-aware */
 function formatCurrency(value: number, lang: 'de' | 'en'): string {
@@ -100,6 +102,7 @@ export function CostPanel() {
   const usageMap = new Map<string, MatRow>()
   for (const assembly of active) {
     for (const board of assembly.boards) {
+      if (!isSawn(board)) continue   // an appliance or bought part is no sheet material (listed below as an item)
       const mat = getMaterialById(board.materialId, customMaterials)
       const areaSqm = faceAreaSqm(board)
       const role = byRole ? board.role : undefined
@@ -114,6 +117,10 @@ export function CostPanel() {
       usageMap.set(key, { ...prev, areaSqm: prev.areaSqm + areaSqm, cost: prev.cost + areaSqm * priceOf(board.materialId).price })
     }
   }
+  // appliances and bought parts: items without a price, not in the total, and said so
+  const labels = partLabels(project.assemblies)
+  const items = active.flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => partTitle(labels.get(b.id), b.name)))
+  const itemsNote = items.length ? t('cost.itemsNote', { count: items.length, parts: items.join(', ') }) : ''
   // every line in whole cents, so the headings and totals add up what is shown
   const matRows = [...usageMap.values()].map((r) => ({ ...r, cost: cents(r.cost) }))
   const usedMaterials = new Map(matRows.map((r) => [r.materialId, r.name]))
@@ -170,7 +177,8 @@ export function CostPanel() {
       ...(laborSubtotal > 0 ? [{ label: lang === 'de' ? 'Arbeit' : 'Labor', detail: `${laborHours}h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
       ...(overheadAmount > 0 ? [{ label: 'Overhead', detail: `${(overheadPct * 100).toFixed(0)}%`, amount: overheadAmount }] : [])
     ],
-    total: grandTotal
+    total: grandTotal,
+    extraNotes: itemsNote ? [itemsNote] : []
   }
   const text: CostTableText = {
     money,
@@ -339,6 +347,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
             {unpriced && (
               <p className="mt-1.5 text-[11px] text-danger-text" data-testid="cost-no-price-note">{t('cost.materialNoPriceNote')}</p>
             )}
+            {itemsNote && <p className="mt-1.5 text-[11px] text-accent-text" data-testid="cost-items-note">{itemsNote}</p>}
           </section>
         )}
 

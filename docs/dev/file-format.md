@@ -131,7 +131,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `materialId` | string | – | A catalogue material (`data/materials.ts`) or a `customMaterials` id | filled | `"spanplatte"` unless a non-empty string. Unknown ids are not checked. |
 | `color` | string | – | Display colour, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` | filled | `"#D2B48C"` |
 | `grainDirection` | `"width"`, `"height"`, `"depth"` | – | The dimension the grain runs along | no | Dropped |
-| `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. | no | Dropped |
+| `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded | no | Kept as it is if it is an object; not checked further |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |

@@ -5,6 +5,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { nestBoards, nestingToSvg } from '../../utils/nesting'
 import { usePartLabels } from '../../hooks/usePartLabels'
+import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
 import type { NestingResult, NestingGroup } from '../../utils/nesting'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
@@ -217,6 +218,16 @@ export function NestingPanel() {
               ))}
             </div>
           ))}
+          {/* what is not laid out on sheets, and why (utils/nesting leftOut): never left out silently */}
+          {result && (['notSawn', 'barStock'] as const).map((reason) => {
+            const parts = result.leftOut.filter((p) => p.reason === reason)
+            if (parts.length === 0) return null
+            return (
+              <p key={reason} className="mb-2 text-[11px] text-chrome-muted" data-testid={`nesting-left-out-${reason}`}>
+                {t(`nesting.leftOut.${reason}`, { count: parts.length })}: {parts.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')}
+              </p>
+            )
+          })}
         </nav>
 
         {/* Sheet preview: the SVG scales to the free space (labels with it) */}
@@ -236,7 +247,7 @@ export function NestingPanel() {
             />
           ) : (
             <p className="m-auto text-xs italic text-chrome-hint">
-              {allBoards.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
+              {allBoards.length === 0 || result?.groups.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
             </p>
           )}
         </div>

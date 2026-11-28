@@ -107,6 +107,6 @@ test('every part role has a German and an English label and hint', async () => {
     assert.ok(role.none && role.label, `${lang}: role.none / role.label`)
   }
   const de = JSON.parse(await readFile(new URL('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')).role
-  assert.deepEqual(BOARD_ROLES.map((r) => de[r]), ['Sichtteil', 'Korpus', 'Rückwand', 'Unterkonstruktion', 'Schubkasten', 'Arbeitsplatte', 'Sockel', 'Einbaugerät'])
+  assert.deepEqual(BOARD_ROLES.map((r) => de[r]), ['Sichtteil', 'Korpus', 'Rückwand', 'Unterkonstruktion', 'Schubkasten', 'Arbeitsplatte', 'Sockel', 'Einbaugerät', 'Kaufteil'])
   assert.equal(de.none, 'ohne Bauteilart')
 })

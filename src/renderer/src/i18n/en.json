@@ -75,6 +75,7 @@
     "worktop": "Worktop",
     "plinth": "Plinth",
     "appliance": "Appliance",
+    "bought": "Bought part",
     "hint_visible": "Front, end panel, filler",
     "hint_carcass": "Bottoms, sides, middle sides, shelves",
     "hint_back": "Back of the carcass",
@@ -82,7 +83,8 @@
     "hint_drawer": "Drawer box (without its front)",
     "hint_worktop": "Worktop and what carries it",
     "hint_plinth": "Plinth panel and feet",
-    "hint_appliance": "Placeholder for a built-in appliance"
+    "hint_appliance": "Placeholder for a built-in appliance",
+    "hint_bought": "bought ready-made, not sawn (glass shelf, steel frame …)"
   },
   "montage": {
     "title": "Assembly",
@@ -254,7 +256,10 @@
     "fmat_stainless": "stainless steel",
     "fmat_brass": "brass",
     "qty": "Qty",
-    "edgeBandingM": "m edge banding"
+    "edgeBandingM": "m edge banding",
+    "items": "Not sawn: appliances and bought parts",
+    "itemsHint": "Part role appliance or bought part: not in the cut list, the sheet layout or the sheet cost.",
+    "itemSize": "W × H × D ({{unit}})"
   },
   "measurements": {
     "delete": "Delete measurement"
@@ -349,6 +354,12 @@
     "sheet": "Sheet",
     "noBoards": "No boards available for nesting.",
     "fieldEmpty": "Sheet size or saw kerf missing: no layout until they are filled in.",
+    "leftOut": {
+      "notSawn_one": "{{count}} part not sawn (appliance, bought part), not on sheets",
+      "notSawn_other": "{{count}} parts not sawn (appliances, bought parts), not on sheets",
+      "barStock_one": "{{count}} part from bar stock, in the cut list's bar plan",
+      "barStock_other": "{{count}} parts from bar stock, in the cut list's bar plan"
+    },
     "result": "Result",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -370,6 +381,8 @@
     "currency": "\u20ac",
     "editPrices": "Edit Prices",
     "noPrice": "No price set",
+    "itemsNote_one": "{{count}} part is an appliance or bought part: no sheet material, no price, not in the total ({{parts}}).",
+    "itemsNote_other": "{{count}} parts are appliances or bought parts: no sheet material, no price, not in the total ({{parts}}).",
     "materialNoPriceNote": "A material has no price and is left out of the total. The total is therefore too low. Enter a price under “Edit Prices”.",
     "total": "Total"
   },

@@ -69,3 +69,15 @@ test('custom materials get their name, unknown ids are flagged', () => {
   assert.equal(byId['gone'].materialKnown, false)
   assert.equal(byId['gone'].materialName, 'gone')
 })
+
+test('appliances, bought parts and bar stock stay off the sheets, and are named', () => {
+  // an oven placeholder of steel used to become a steel sheet; battens were laid on sheets and planned on bars
+  const oven = board(595, 595, 560, { role: 'appliance', materialId: 'stahl' })
+  const glass = board(560, 6, 300, { role: 'bought', materialId: 'floatglas' })
+  const batten = board(1200, 40, 60, { materialId: 'fichte' })
+  const shelf = board(564, 18, 300)
+  const r = nestBoards([oven, glass, batten, shelf], 2800, 2070, 3)
+  assert.deepEqual(placed(r).map((p) => p.boardId), [shelf.id])
+  assert.deepEqual(r.leftOut.map((p) => [p.boardId, p.reason]), [[oven.id, 'notSawn'], [glass.id, 'notSawn'], [batten.id, 'barStock']])
+  assert.deepEqual(r.groups.map((g) => g.materialId), ['spanplatte'])
+})

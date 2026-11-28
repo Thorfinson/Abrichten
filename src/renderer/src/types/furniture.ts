@@ -19,8 +19,11 @@ export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
  *  worktop      Arbeitsplatte and what carries it
  *  plinth       Sockel
  *  appliance    Einbaugerät (oven, fridge … as a placeholder part)
+ *  bought       Kaufteil: bought ready-made, not sawn from the list (a glass shelf, a steel frame)
+ * Appliances and bought parts are not sawn: they leave the cut list, the sheet layout and the
+ * sheet cost and are listed as items (utils/cuttingDims.ts isSawn).
  */
-export const BOARD_ROLES = ['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance'] as const
+export const BOARD_ROLES = ['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'] as const
 export type BoardRole = (typeof BOARD_ROLES)[number]
 
 export interface EdgeBanding {
