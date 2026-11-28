@@ -136,7 +136,9 @@ function SummaryDialog() {
 
   const close = (): void => setShowStaticSummary(false)
   const select = (row: SummaryRow): void => {
+    // the part is found on the model: selected, with the load simulation shown on it
     useUIStore.getState().selectBoard(row.assembly.id, row.board.id)
+    if (!useUIStore.getState().showStaticOverlay) useUIStore.getState().toggleStaticOverlay()
     close()
   }
   const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
@@ -184,6 +186,15 @@ function SummaryDialog() {
         <div className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0">
           {t('sim.payloadNote', { kg: payloadKg })}
         </div>
+        {/* what the check does not look at, in plain words next to the result */}
+        <div data-testid="static-limits" className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-muted shrink-0">
+          {t('sim.limits')}
+        </div>
+        {sim.duplicateIds.length > 0 && (
+          <div data-testid="static-duplicate-ids" className="px-4 py-2 border-b border-chrome-border text-xs text-amber-400 shrink-0">
+            {t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}
+          </div>
+        )}
         {/* self-check of the whole run: where the load ends up (services/static-sim StaticBalance) */}
         <div
           data-testid="static-balance"

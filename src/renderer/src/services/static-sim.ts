@@ -308,6 +308,8 @@ export type MovesBy = 'slides' | 'hinges' | 'handles' | 'pins' | 'drawer'
  * one per side. a is the board that needs it, if one does.
  */
 export interface StaticContact {
+  /** Stable key of the report: both ids (sorted) and its kind; the same in the window, the AI context and a script */
+  key: string
   a: string
   b: string
   /** What the contact is: an end face that only touches, or the joint drawn there that does not hold (UnprovenKind) */
@@ -487,6 +489,8 @@ export interface StaticSimulation {
   unsureCount: number
   /** Boards whose load does not reach the floor, whatever their own rating (BoardStatic.loadPath) */
   pathBroken: number
+  /** Board ids that several boards share: the results are keyed by id, so only one of them is computed (sorted) */
+  duplicateIds: string[]
   /** Contacts that are no proven support, one per pair of boards (StaticContact) */
   contacts: StaticContact[]
   /** Reports (contacts) by what they mean */
@@ -1466,6 +1470,9 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
 /** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
 const NOT_RATED_RANK = 3
 
+/** Ids that occur more than once, sorted */
+const duplicates = (ids: string[]): string[] => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].sort()
+
 const noContacts = (): Record<ContactClass, number> => ({ problem: 0, unproven: 0, unknown: 0, movable: 0, harmless: 0 })
 /** Ratings in order: a contact helps a board when a connection there gives a lower one */
 const RANK: Partial<Record<StaticStatus, number>> = { ok: 0, warning: 1, critical: 2, unsupported: 3 }
@@ -1609,7 +1616,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
       c = { ...c, why: { ...c.why, code: 'noScrew' }, remedies: [{ remedy: 'screw', fits: true, inUse: true }] }
     }
     const b = p.ids[0] === c.a ? p.ids[1] : p.ids[0]
-    contacts.push({ ...c, b, kind: p.kind, at: p.sides.get(c.a)?.at ?? p.sides.get(first)?.at ?? p.at! })
+    contacts.push({ ...c, b, kind: p.kind, key: `${p.ids[0]}|${p.ids[1]}|${p.kind}`, at: p.sides.get(c.a)?.at ?? p.sides.get(first)?.at ?? p.at! })
   }
   contacts.sort((u, v) => CONTACT_ORDER.indexOf(u.class) - CONTACT_ORDER.indexOf(v.class) || (u.a < v.a ? -1 : u.a > v.a ? 1 : u.b < v.b ? -1 : u.b > v.b ? 1 : 0))
   const classOf = new Map(contacts.map((c) => [idPair(c.a, c.b), c.class]))
@@ -1940,6 +1947,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     results, critical, warning, unsupported, durationMs: performance.now() - t0, solved, balance,
     unsureCount: [...results.values()].filter((r) => r.unsure).length,
     pathBroken: [...results.values()].filter((r) => r.loadPath).length,
+    duplicateIds: duplicates(boards.map((b) => b.id)),
     contacts: [], contactCounts: noContacts(), unprovenCount: 0
   }
 }

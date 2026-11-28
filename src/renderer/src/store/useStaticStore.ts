@@ -36,9 +36,9 @@ interface StaticState {
   /** Contour lines at 25 / 50 / 75 / 100 % (of the colour scale) */
   showContours: boolean
   toggleContours: () => void
-  /** Colour range: 'model' = 0 … the highest value in the whole model (FEA style, the default:
-   *  hot spots show at any load level while lightly used boards stay green), 'board' = 0 … each
-   *  board's own maximum, 'absolute' = 0 … 100 % (100 % = breaks) */
+  /** Colour range: 'absolute' = 0 … 100 % (100 % = breaks), the default, so red always means what the legend
+   *  says; 'model' = 0 … the highest value in the whole model (FEA style: hot spots show at any load level,
+   *  but the most used board is red even at 3 %), 'board' = 0 … each board's own maximum */
   scaleMode: StaticScaleMode
   setScaleMode: (mode: StaticScaleMode) => void
   /** "Last setzen": a click on the top of a lying board places a load there */
@@ -55,7 +55,7 @@ export const useStaticStore = create<StaticState>((set) => ({
   setResultType: (resultType) => set({ resultType }),
   showContours: true,
   toggleContours: () => set((s) => ({ showContours: !s.showContours })),
-  scaleMode: 'model',
+  scaleMode: 'absolute',
   setScaleMode: (scaleMode) => set({ scaleMode }),
   placingLoad: false,
   setPlacingLoad: (placingLoad) => set({ placingLoad }),
