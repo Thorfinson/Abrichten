@@ -165,6 +165,13 @@ export function board3DAABB(board: Board): AABB3D {
   return { minX, maxX, minY, maxY, minZ, maxZ }
 }
 
+/** Where a board lies along one world axis, rotation included: [min, max] of its rotated box. Every
+ *  rule that asks "where is this part on screen" (the marquee) reads this, not position + size. */
+export function boardSpan(board: Board, axis: 'x' | 'y' | 'z'): [number, number] {
+  const box = board3DAABB(board)
+  return axis === 'x' ? [box.minX, box.maxX] : axis === 'y' ? [box.minY, box.maxY] : [box.minZ, box.maxZ]
+}
+
 /**
  * Test if two axis-aligned 2D rectangles overlap.
  * Returns the intersection rectangle or null.
