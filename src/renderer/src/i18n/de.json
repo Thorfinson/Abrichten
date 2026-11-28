@@ -457,6 +457,23 @@
     "materialNoPriceNote": "Ein Material hat keinen Preis und fehlt in der Summe. Die Summe ist darum zu niedrig. Preis unter „Preise bearbeiten“ eintragen.",
     "total": "Gesamt"
   },
+  "order": {
+    "title": "Bestellliste",
+    "group": {"hardware": "Beschläge und Zubehör", "sheet": "Plattenware", "bar": "Stabware", "fastener": "Verbindungsmittel", "item": "Kaufteile und Geräte"},
+    "unit": {"piece": "Stück", "sheet": "Platte {{w}} × {{h}} × {{t}} mm", "bar": "Stab {{l}} × {{w}} × {{t}} mm"},
+    "col": {"group": "Gruppe", "qty": "Menge", "unit": "Einheit", "unitPrice": "Einzelpreis"},
+    "forItems": "Zubehör zu {{names}}",
+    "alsoNames": "auch: {{names}}",
+    "notCounted_one": "{{count}} Teil nicht gezählt",
+    "notCounted_other": "{{count}} Teile nicht gezählt",
+    "rounded": "aufgerundet von {{exact}}",
+    "totalKnown": "Summe der Zeilen mit Preis",
+    "barLength": "Stablänge",
+    "settingsHint": "Plattenformat, Schnittfuge und Stablänge wie im Plattenzuschnitt und in der Zuschnittliste; die Mengen sind deren Platten und Stäbe.",
+    "settingsLine": "Platten {{w}} × {{h}} mm, Schnittfuge {{kerf}} mm; Stäbe {{bar}} mm",
+    "empty": "Nichts zu bestellen: keine Teile, Beschläge oder Verbindungen in den gezählten Baugruppen.",
+    "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stabware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenzuschnitt).", "tooLong": "Teile länger als ein Stab sind nicht gezählt (siehe Stabplan der Zuschnittliste).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder."}
+  },
   "ai": {
     "title": "KI-Assistent",
     "uploadSketch": "Skizze hochladen",

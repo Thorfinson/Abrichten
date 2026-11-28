@@ -311,5 +311,5 @@ export function hardwareLines(boards: Board[], customHardware?: CustomHardwareIt
     const item = hardwareById(line.hardwareId, customHardware)
     line.accessories = (item?.accessories ?? []).map((a) => ({ name: a.name, ...(a.articleNo ? { articleNo: a.articleNo } : {}), qty: Math.round(a.quantity * line.qty * 1000) / 1000 }))
   }
-  return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name) || a.hardwareId.localeCompare(b.hardwareId))
+  return [...lines.values()].sort((x, y) => x.name.localeCompare(y.name) || x.hardwareId.localeCompare(y.hardwareId))
 }

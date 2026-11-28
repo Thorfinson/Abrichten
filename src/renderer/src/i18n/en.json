@@ -457,6 +457,23 @@
     "materialNoPriceNote": "A material has no price and is left out of the total. The total is therefore too low. Enter a price under “Edit Prices”.",
     "total": "Total"
   },
+  "order": {
+    "title": "Order List",
+    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "item": "Bought parts and appliances"},
+    "unit": {"piece": "piece", "sheet": "sheet {{w}} × {{h}} × {{t}} mm", "bar": "bar {{l}} × {{w}} × {{t}} mm"},
+    "col": {"group": "Group", "qty": "Quantity", "unit": "Unit", "unitPrice": "Unit price"},
+    "forItems": "accessory of {{names}}",
+    "alsoNames": "also: {{names}}",
+    "notCounted_one": "{{count}} part not counted",
+    "notCounted_other": "{{count}} parts not counted",
+    "rounded": "rounded up from {{exact}}",
+    "totalKnown": "Total of the lines with a price",
+    "barLength": "Bar length",
+    "settingsHint": "Sheet size, kerf and bar length as in the sheet layout and the cut list; the quantities are their sheets and bars.",
+    "settingsLine": "Sheets {{w}} × {{h}} mm, kerf {{kerf}} mm; bars {{bar}} mm",
+    "empty": "Nothing to order: no parts, hardware or joints in the assemblies that count.",
+    "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling."}
+  },
   "ai": {
     "title": "AI Assistant",
     "uploadSketch": "Upload Sketch",

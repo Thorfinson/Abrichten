@@ -14,6 +14,7 @@ import { HardwarePanel } from './components/panels/HardwarePanel'
 import { BoringPanel } from './components/panels/BoringPanel'
 import { NestingPanel } from './components/panels/NestingPanel'
 import { CostPanel } from './components/panels/CostPanel'
+import { OrderListPanel } from './components/panels/OrderListPanel'
 import { TolerancePanel } from './components/panels/TolerancePanel'
 import { ShopDrawingsPanel } from './components/panels/ShopDrawingsPanel'
 import { KorpusPanel } from './components/panels/KorpusPanel'
@@ -123,6 +124,7 @@ export default function App() {
       <BoringPanel />
       <NestingPanel />
       <CostPanel />
+      <OrderListPanel />
       <TolerancePanel />
       <ShopDrawingsPanel />
       <KorpusPanel />
