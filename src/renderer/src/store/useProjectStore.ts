@@ -11,7 +11,7 @@ import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormu
 import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
-import { describeLoadChanges, type LoadChange } from '../utils/loadChanges'
+import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10)
@@ -86,6 +86,28 @@ function mapStep(list: AssemblyStep[], id: string, fn: (st: AssemblyStep) => Ass
   if (i < 0) return list
   const next = fn(list[i])
   return next === list[i] ? list : list.map((st, k) => (k === i ? next : st))
+}
+
+/** Where the app remembers which unknown fields it has listed, per project id (localStorage). */
+const UNKNOWN_SEEN_KEY = 'abrichten-unknown-fields-seen'
+
+/**
+ * An unknown field kept as it is (utils/loadChanges 'unknown') is listed the first time a project shows
+ * it, not again: the auto-save keeps the field too, and every start of the app would list it once more.
+ * Remembered per project id; without storage (a test, a locked-down browser) it is listed every time.
+ */
+function unknownOnce(projectId: string, changes: LoadChange[]): LoadChange[] {
+  if (!changes.some((c) => c.kind === 'unknown')) return changes
+  let seen: Record<string, string[]> = {}
+  try { seen = JSON.parse(localStorage.getItem(UNKNOWN_SEEN_KEY) ?? '{}') ?? {} } catch { /* none remembered */ }
+  const said = new Set(Array.isArray(seen[projectId]) ? seen[projectId] : [])
+  const key = (c: LoadChange): string => `${c.where}|${c.field}`
+  const fresh = changes.filter((c) => c.kind !== 'unknown' || !said.has(key(c)))
+  try {
+    seen[projectId] = [...new Set([...said, ...changes.filter((c) => c.kind === 'unknown').map(key)])]
+    localStorage.setItem(UNKNOWN_SEEN_KEY, JSON.stringify(seen))
+  } catch { /* listed again next time */ }
+  return fresh
 }
 
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
@@ -271,12 +293,12 @@ export const useProjectStore = create<ProjectState>()(
       loadProject: (project) => {
         const loaded = validateProject(project)
         const changes = describeLoadChanges(project, loaded)
-        // what loading changed is not what the file says: then it is not "saved"
-        // a separate copy, not null: the project shows as unsaved, and "discard" on closing still has a
-        // version to keep instead of deleting the auto-save
-        set({ project: loaded, savedProject: changes.length ? structuredClone(loaded) : loaded }, true)
+        // what loading changed is not what the file says: then it is not "saved" (an unknown field kept
+        // as it is changes nothing). A separate copy, not null: the project shows as unsaved, and
+        // "discard" on closing still has a version to keep instead of deleting the auto-save
+        set({ project: loaded, savedProject: changes.some(isLoadChange) ? structuredClone(loaded) : loaded }, true)
         useProjectStore.temporal.getState().clear()
-        return changes
+        return unknownOnce(loaded.id, changes)
       },
 
       resetProject: () => {
