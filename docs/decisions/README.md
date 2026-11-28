@@ -20,6 +20,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0012](0012-deleting-used-items-asks.md) | Deleting something in use asks first; it is not a lock | fork |
 | [0013](0013-a-support-must-be-held.md) | An end contact is a support only when it is held | fork |
 | [0014](0014-one-report-per-contact.md) | One report per contact, in one of five kinds | fork |
+| [0015](0015-guarded-project-writes.md) | A project file is written only over the version the writer read | this repository |
+| [0016](0016-the-open-file.md) | The open file is its path and its content, and the main process is asked first | this repository |
 
 ## When to write one
 

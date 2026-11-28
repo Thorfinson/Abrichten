@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Code:** `src/main/safeWrite.ts` (`safeWriteFile`, `writeTarget`)
 - **Guard:** `tests/unit/save-file.test.mjs`
+- **Partly superseded by [0015](0015-guarded-project-writes.md):** a refusal that may pass is tried again before it counts, a file still refused then is "in use", a folder that refuses new files by a protection is said as such, and a project file is written only over the version the writer read.
 
 ## Context
 
