@@ -1,4 +1,4 @@
-import type { Board } from '../types/furniture'
+import type { Board, BoardCutout } from '../types/furniture'
 import { clampCutouts, cutoutWarnings, isNotch, notchedOutline, type CutoutProblem } from './geometry'
 import { boardFace } from './boardFace'
 import { cutFace, cuttingDims, isSawn } from './cuttingDims'
@@ -18,6 +18,9 @@ export interface DxfWords {
   grainThickness: string
   /** A cutout that is cut back or not built (geometry cutoutWarnings), as one line */
   cutoutWarning?: (w: { n: number; problem: CutoutProblem; other?: number }) => string
+  /** What a cutout is for ("für Steckdose", utils/roomText cutoutPurposeText, spec 07); without it the
+   *  cutout's own purpose is written as it is */
+  cutoutPurpose?: (c: BoardCutout) => string | undefined
 }
 const ENGLISH: DxfWords = {
   edge: (name) => name,
@@ -34,7 +37,7 @@ const ENGLISH: DxfWords = {
  *   CUTOUT    – through-thickness openings inside the outline, e.g. cooktop/sink (cut line)
  *   EDGEBAND  – edges with edge banding (cyan, informational)
  *   GRAIN     – grain direction indicator (not cut)
- *   TEXT      – part labels (not cut)
+ *   TEXT      – part labels, and in a cutout what it is for (not cut)
  *
  * Each part lies as the shop drawing shows it (utils/faceDrawing): a standing part upright, a
  * lying one from above with the wall side on top. Parts are laid out in a row separated by a
@@ -137,6 +140,17 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       if (isNotch(board, c)) continue   // part of the outline
       const s = cutoutOnSheet(drawing, c)
       polyline('CUTOUT', [[x0 + s.x, H - s.y - s.h], [x0 + s.x + s.w, H - s.y - s.h], [x0 + s.x + s.w, H - s.y], [x0 + s.x, H - s.y]])
+    }
+
+    // ── What a cutout is for (TEXT layer, no cut; spec 07): written into it ──
+    for (const c of cuts) {
+      const purpose = words.cutoutPurpose ? words.cutoutPurpose(c) : c.purpose
+      if (!purpose) continue
+      const s = cutoutOnSheet(drawing, c)
+      lines.push('0', 'TEXT', '8', 'TEXT')
+      lines.push('10', (x0 + s.x + 2).toFixed(3), '20', (H - s.y - s.h / 2).toFixed(3), '30', '0.0')
+      lines.push('40', '5')
+      lines.push('1', dxfText(purpose))
     }
 
     // ── Edge banding marks (EDGEBAND layer) ───────────────────────────────
