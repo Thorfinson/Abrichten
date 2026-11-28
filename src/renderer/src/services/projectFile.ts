@@ -250,7 +250,11 @@ async function saveFile(): Promise<boolean> {
     // each said in its own sentence
     const refused = refusalOf(err)
     const conflict = conflictOf(err)
-    if (conflict) askNext = true
+    // the file changed outside: ask, also about a version the question was closed on undecided
+    if (conflict) {
+      askNext = true
+      deferred = null
+    }
     say(refused
       ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
           refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
