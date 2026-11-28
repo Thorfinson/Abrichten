@@ -8,6 +8,7 @@ import { hardwareBoring, shelfPinPanels, systemBoringRows, type BoringNote } fro
 import { hasShelfPins } from '../../data/hardware'
 import { boardFace } from '../../utils/boardFace'
 import { faceDrawing } from '../../utils/faceDrawing'
+import { faceSideNames } from '../../utils/cutoutText'
 import { worldAligned } from '../../utils/projection'
 import type { Board } from '../../types/furniture'
 import { csvCell } from '../../utils/textSafety'
@@ -55,8 +56,11 @@ function BoardBoringPreview({ board, holes, scale }: {
   holes: BoringHole[]
   scale: number
 }) {
+  const { t } = useTranslation()
   // the part as the shop drawing shows it (one rule for every picture of a part)
   const drawn = faceDrawing(board)
+  // X runs from the left side of the drawing: say what that side is in the room ("hinten" on a side panel)
+  const sides = faceSideNames(board, t)
   const face = { x: drawn.width, y: drawn.height }
   const w = face.x * scale
   const h = face.y * scale
@@ -79,6 +83,7 @@ function BoardBoringPreview({ board, holes, scale }: {
       <figcaption className="max-w-[140px] text-center text-[11px] leading-tight">
         <div className="truncate text-chrome-text" title={partTitle(board.label, board.name)}><PartName label={board.label} name={board.name} labelClassName="font-semibold" /></div>
         <div className="font-mono text-chrome-muted">{face.x} × {face.y}</div>
+        <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} →</div>
       </figcaption>
     </figure>
   )
