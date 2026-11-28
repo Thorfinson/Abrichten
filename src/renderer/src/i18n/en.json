@@ -395,6 +395,7 @@
     "sheetGrainWidth": "the sheet width (1st size)",
     "sheetGrainHeight": "the sheet height (2nd size)",
     "sheetGrainTitle": "Parts with a grain direction lay their grain along this direction of the sheet. A 1250 × 2500 sheet with the grain lengthwise: “the sheet height”.",
+    "allowRotationTitle": "Parts with a grain direction may be turned, except those whose grain the structural check relies on (“required” in the cut list): they always lay their grain along the sheet's grain.",
     "unplacedSvg_one": "Not placed ({{count}} part, fits no sheet): {{parts}}",
     "unplacedSvg_other": "Not placed ({{count}} parts, fit no sheet): {{parts}}",
     "leftOut": {
@@ -722,6 +723,9 @@
     "grainAcross": "across",
     "grainThickness": "thickness?",
     "grainThicknessTitle": "The grain direction is set along the thickness. For a sawn part that means nothing: check the direction in the properties card.",
+    "grainRequired": "{{grain}} – required (statics)",
+    "grainRequiredTitle": "The structural check computes this part with its grain this way: cut it so. The sheet layout never turns it.",
+    "grainRequiredNote": "grain direction required (statics)",
     "grainTitle": "Grain direction relative to the length",
     "cutHint": "Length × width × thickness as cut · grain relative to the length",
     "guidePrice": "guide",

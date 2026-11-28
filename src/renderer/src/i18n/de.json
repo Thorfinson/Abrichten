@@ -395,6 +395,7 @@
     "sheetGrainWidth": "der Plattenbreite (1. Maß)",
     "sheetGrainHeight": "der Plattenhöhe (2. Maß)",
     "sheetGrainTitle": "Teile mit Faserrichtung legen ihre Faser in diese Richtung der Platte. Eine Platte 1250 × 2500 mit der Faser längs: „der Plattenhöhe“.",
+    "allowRotationTitle": "Teile mit Faserrichtung dürfen gedreht werden, außer denen, auf deren Faser sich die Statik stützt („Pflicht“ in der Zuschnittliste): sie legen ihre Faser immer entlang der Faser der Platte.",
     "unplacedSvg_one": "Nicht platziert ({{count}} Teil, passt auf keine Platte): {{parts}}",
     "unplacedSvg_other": "Nicht platziert ({{count}} Teile, passen auf keine Platte): {{parts}}",
     "leftOut": {
@@ -722,6 +723,9 @@
     "grainAcross": "quer",
     "grainThickness": "Dicke?",
     "grainThicknessTitle": "Die Faserrichtung ist entlang der Dicke eingetragen. Für ein gesägtes Teil bedeutet das nichts: Richtung im Eigenschaften-Fenster prüfen.",
+    "grainRequired": "{{grain}} – Pflicht (Statik)",
+    "grainRequiredTitle": "Die Statik rechnet dieses Teil mit der Faser in dieser Richtung: so zuschneiden. Der Plattenzuschnitt dreht es nie.",
+    "grainRequiredNote": "Faserrichtung Pflicht (Statik)",
     "grainTitle": "Faserrichtung bezogen auf die Länge",
     "cutHint": "Länge × Breite × Dicke wie gesägt · Faser bezogen auf die Länge",
     "guidePrice": "Richtwert",
