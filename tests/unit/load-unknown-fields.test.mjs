@@ -47,6 +47,8 @@ const full = () => ({
         machining: [{ id: 'g1', kind: 'groove', edge: 'e1', face: 'min', offset: 10, width: 8, depth: 6, length: 200, start: 50, startFrom: 'max' },
           { id: 'k1', kind: 'chamfer', edge: 'e2', face: 'max', size: 2 }],
         hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5,
+        // a wall fixing (decision 0091)
+        wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }

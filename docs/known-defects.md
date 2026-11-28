@@ -185,7 +185,7 @@ The review also ran ten probe cases. Two passed; the others have failing cases. 
 
 Read every result with these in mind. A missing warning is not a proof.
 
-- **Joint and fastener strength, wall anchors, dynamic loads, out-of-plane loads on standing boards, shear in thick plates.** Stated in the window, the AI context and the [statics guide](user/statics.md#limits). Only catalogue shelf pins are compared with their capacity; the pull in a joint is shown, not checked.
+- **Joint and fastener strength, the wall behind a wall fixing (a fixing's capacity is compared only where it is entered, [decision 0091](decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)), dynamic loads, out-of-plane loads on standing boards, shear in thick plates.** Stated in the window, the AI context and the [statics guide](user/statics.md#limits). Only catalogue shelf pins are compared with their capacity; the pull in a joint is shown, not checked.
 - **Tipping of the whole piece, and racking.** There is no centre of gravity and no bracing check. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it; a cantilever on fasteners, and what it hangs on, are marked unsure (S21).
 - **Stiffness sharing between supports.** Every board is solved on rigid supports ([statics guide](user/statics.md#limits)), so how a load splits between two carriers is an estimate. Fastened joints hold as hinges first and hand on push and pull (S20); an elastic bed is computed as rigid and marked unsure (S17).
 - **Frames.** Posts, beams, rails and cross members that carry each other are closed by repeated passes (S2), but each is still solved alone. Use the result as a hint, and calculate what matters by hand.

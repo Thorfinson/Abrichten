@@ -50,6 +50,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0061](0061-no-direction-is-computed-both-ways.md) | A part without a usable grain direction is computed both ways, and rated only where both agree | statics |
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
 | [0090](0090-one-groove-depth-in-the-statics.md) | The statics reads a groove from the joint's machining; an end in a part without a groove joint holds nothing | stability and assembly |
+| [0091](0091-a-wall-carries-only-through-a-wall-fixing.md) | A wall carries only through a wall fixing on the part | stability and assembly |
 
 ## When to write one
 

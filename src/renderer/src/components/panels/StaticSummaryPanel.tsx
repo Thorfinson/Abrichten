@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -251,6 +251,12 @@ function SummaryDialog() {
                         {r.loadPath && (
                           <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
                             {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map((x) => titles.get(x) ?? x).join(', ') })}
+                          </div>
+                        )}
+                        {/* what its wall fixings carry (decision 0091; services/contactText wallLoadText) */}
+                        {r.wallLoad && (
+                          <div className={`text-[10px] font-normal whitespace-normal ${r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-wall-load">
+                            {wallLoadText(r, tr, mmText)}
                           </div>
                         )}
                         {unsureNotes(r)}

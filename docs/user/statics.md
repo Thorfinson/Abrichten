@@ -13,6 +13,7 @@ Interface texts are quoted as the English interface shows them, with the German 
 - [Ratings](#ratings)
 - [Contact reports](#contact-reports)
 - [Gaps and air](#gaps-and-air)
+- [Wall fixings](#wall-fixings)
 - [The load path](#the-load-path)
 - [The self-check](#the-self-check)
 - [How it is computed](#how-it-is-computed)
@@ -151,7 +152,7 @@ Every rated part gets one of five ratings; the parts that are not rated are list
 | **OK** | colour only; label only when selected | utilisation below the warning limit of its material, and sag at most span/300 | Nothing on this part. OK is not proof: see [Limits](#limits). |
 | **Warning** (**Warnung**) | orange outline and label | utilisation at or above the warning limit (see below), or sag more than span/300 | The material's safety margin is used up, or it sags more than furniture should. Make it thicker (the summary gives the minimum), shorten the span (a middle side, a rail, a support under it), use a stronger or stiffer material, run the grain of solid wood along the span, or carry less. |
 | **Critical** (**Kritisch**) | red outline; "Breaks · …", "Buckling · …" or "Sag … (allowed …)" | utilisation 100 % or more: it breaks under permanent load. Or sag more than span/200: it sags visibly. | Change it, with the same measures as for a warning. |
-| **No adequate support** (**Kein ausreichendes Auflager**) | purple; label only when selected | Nothing holds it, lying or standing (a side panel on air too); or the centre of its load is not over its supports; or its supports cover less than a tenth of its length (it rests on one narrow point); or the calculation finds no state in which its supports only push. Also an appliance placeholder with no support. | Look at its contact reports and at the tags of the selected board. Hold the ends (a joint with fasteners, shelf pins, a groove), close air or enter what bridges it, put a support under the load. A wall cabinet hung on the wall shows here too: the wall fixing is not in the model, check it yourself. |
+| **No adequate support** (**Kein ausreichendes Auflager**) | purple; label only when selected | Nothing holds it, lying or standing (a side panel on air too); or the centre of its load is not over its supports; or its supports cover less than a tenth of its length (it rests on one narrow point); or the calculation finds no state in which its supports only push. Also an appliance placeholder with no support. | Look at its contact reports and at the tags of the selected board. Hold the ends (a joint with fasteners, shelf pins, a groove), close air or enter what bridges it, put a support under the load. A wall cabinet shows here too until its wall fixing is entered (see [Wall fixings](#wall-fixings)). |
 | **not checked** (**nicht geprüft**); selected and in the summary with the reason: "not checked: material "…" is missing from the project, its weight is unknown", "not checked: the material has no bending strength" or "not checked: no grain direction is set, and the rating depends on it (grain along 564 mm: ok; grain along 300 mm: critical). Set the direction in the properties card." (**nicht geprüft: Werkstoff „…“ fehlt im Projekt …**, **… beim Werkstoff fehlt die Biegefestigkeit**, **nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab (…)**) | faint grey | The model cannot rate it: its material is not in the project, or the project material lacks a density, E-modulus or bending strength. It is never computed with a stand-in value. Or its material differs along and across the grain, it has no grain direction (or one along its thickness), and computed with the grain one way and the other it gets two ratings (see [Grain direction](#grain-direction)). What it carries still goes on to its supports. If its weight is unknown, every part carrying it is unsure. | Enter the material, or its missing values from the datasheet; set the grain direction in the properties card. |
 
 **Warning limit.** A part gets a Warning once it uses 1/γ_M of its long-term strength, where γ_M is the material safety factor:
@@ -308,6 +309,29 @@ Two typical uses, from the field's hint and the check's rules:
 - A side-mounted runner: 12.5–13 mm, on the drawer side or the carcass side, with a joint between the two.
 - Shelf pins: a shelf drawn shorter than the inside width (more than 0.5 mm at an end) has no support on its pins until you enter the play the pins allow, for example 0–2 mm.
 
+## Wall fixings
+
+A wall carries something only through a wall fixing entered on the part ([decision 0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)); the room's walls themselves are never supports, also where a part touches them.
+
+**Entering one.** Select the part, open **Add Joint** (**Verbindung hinzufügen**) and choose **— the wall (wall fixing) —** (**— die Wand (Wandbefestigung) —**) as Board B. The dialog then lists the part's wall fixings:
+
+| Field | Means |
+|---|---|
+| **Fixing** (**Befestigung**) | **Cabinet hanger** (on a rail or hooks), **Screws with wall plugs**, or **Anti-tip angle or strap** (**Schrankaufhänger**, **Schrauben mit Dübeln**, **Kippsicherung**) |
+| **Wall** (**Wand**) | a wall of the room, to name it, or "the wall behind (not named)". Choosing a wall sets the side from the wall's facing. |
+| **Side toward the wall** (**Seite zur Wand**) | back, front, left or right of the part, in the room's axes; back is the side with the smallest z |
+| **Pieces** (**Stück**) | how many |
+| **Holds kg (each)** (**Hält kg (je Stück)**) | what one holds, as the maker states it: the load for a hanger or screws, the pull for an anti-tip fixing. Empty: not known. |
+| **Height mm** (**Höhe mm**) | its height above the part's bottom edge; empty: at the part's top. Used by the stability check. |
+
+**What the check does with it:**
+
+- A **hanger** or **screws** on a part that does not stand on the floor hold the part along its whole face toward the wall, as a joint would: it is held at the fixing and bears against the wall below it. A wall cabinet with a hanger on each side is rated, and what is screwed between its sides hangs on them. Its load goes into the wall; the load balance counts it as arrived.
+- What the hangers or screws of a part carry is compared with what they hold together (pieces × capacity) when every one has its capacity: "wall fixing: 2 piece(s) carry 23.4 kg, together they hold 80 kg" (**Wandbefestigung: … Stück tragen … kg, zusammen halten sie … kg**). Over it the part is Critical. Without a capacity the part is unsure: "hangs on its wall fixing (…), whose capacity is not entered: the fixing and the wall are not checked".
+- A part that stands on the floor stands on the floor: its hangers and screws carry nothing in the check, and count against tipping in the [stability](#stability) check, as anti-tip fixings do.
+- An **anti-tip fixing** carries no weight. It counts only against tipping.
+- Not checked: the wall itself (plugs, the wall's material), and the stresses at the fixing. Where along the face the fixing sits matters only for the stability check (its height).
+
 ## The load path
 
 Apart from its own rating, every part says when its load does not reach the floor: "load path broken: the load ends in …, without support or without a way to the floor. The rating applies to this part itself only." (**Lastweg unterbrochen: …**). A shelf can be OK and still sit in a cabinet that stands on nothing. The app follows where each part's load goes, through appliance placeholders too; a loop reaches the floor only through an exit. It is an amber note in the summary (also under Issues only), counted in the header and the legend, on the label, and told to the assistant. A part that is itself without support does not get the note: its rating says it.
@@ -317,7 +341,7 @@ Apart from its own rating, every part says when its load does not reach the floo
 Each run checks its own load balance (in German notes: the *Notbremse*). Everything that goes in (own weight, payload, placed loads) has to come out: on the floor, lost in loops, or stuck in parts without a way down (without support, or not checked).
 
 - When more than 0.5 kg does not reach the floor, the legend says "Unsure: 12.5 of 340 kg do not reach the floor". The summary adds the split: "… – 4.0 kg not counted in loops (parts carrying each other), 8.5 kg in parts without support. The numbers of these parts do not hold." (**… kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), … kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.**) The assistant is told as well.
-- A wall cabinet drawn without any support is "unsupported", so its weight never reaches the floor: with one in the model, the balance always says unsure. Parts whose weight is not known are in no number; the balance line says how many.
+- A wall cabinet drawn without any support and without a [wall fixing](#wall-fixings) is "unsupported", so its weight never reaches the floor: with one in the model, the balance always says unsure. With a wall fixing its weight goes into the wall and counts as arrived. Parts whose weight is not known are in no number; the balance line says how many.
 - **Loops** ([decision 0025](../decisions/0025-loops-are-closed.md)). The app computes from the top down. Where parts carry each other (overlapping parts, frames), the first pass breaks the loop at one part; what it sends to a part already computed is given to that part from the start of the next pass, and the passes repeat until what goes round no longer changes. Then nothing is lost. A loop that does not settle, such as two parts resting on each other's ends a few millimetres apart (who carries whom is not defined), keeps its loss, and its parts are marked **unsure** (**unsicher**), with one of these notes:
   - "unsure: hands 3.2 kg in a loop to …, not counted there" (**unsicher: gibt … kg im Kreis an …, dort nicht gezählt**)
   - "unsure: 3.2 kg from … are missing here (loop)" (**unsicher: … kg von … fehlen hier (Kreis)**)
@@ -440,7 +464,7 @@ Read every result with these in mind. A missing warning is not proof.
 - **No safety factor on the loads.** 100 % means it breaks under permanent load at the characteristic strength. The material factor only sets where the Warning starts. The 20 % margin is only in the minimum thickness.
 - **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities in the hardware catalogue, only shelf pins are compared; a runner's is not.
 - **Drawer runners carry nothing themselves.** A drawer box hangs on its joints; a runner only explains a gap.
-- **Wall mounting** is not computed. A part with no support is "unsupported", also a wall cabinet that hangs on the wall, and its weight shows as not reaching the floor.
+- **Wall mounting** counts only through a [wall fixing](#wall-fixings) on the part; the wall itself is not checked, and a fixing's capacity is compared only where it is entered. A wall cabinet without one is "unsupported", and its weight shows as not reaching the floor.
 - **Tipping of the whole piece and racking** (bracing of the carcass) are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
 - **Elastic beds**: a part on cork or silicone is computed as on rigid supports, and marked unsure.
 - **Loads across a standing board** (a door pulling on its hinges, someone leaning on a side) are not computed; only buckling is.
@@ -468,6 +492,7 @@ Paths are relative to `src/renderer/src/`.
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
 | Sentences of the contact reports, the unsure notes, not checked, the pull | `services/contactText.ts`, with the words in `i18n/en.json` and `i18n/de.json` (keys `sim.*`, `joints.statics.*`, `hardware.bridges*`) |
+| Wall fixings: what carries (`carriesWeight`), where it holds (`wallSupport`), what it carries (`wallLoadOf`, `BoardStatic.wallLoad`) | `services/static-sim.ts`; the fields `types/furniture.ts` `WallFixing`, the dialog `components/panels/WallFixingForm.tsx` |
 | Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`), whether it differs along and across the grain (`grainDependent`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |
 | How the check uses a part's grain direction, and when the outputs require it (`grainUse`); a part without one computed both ways (`grainWays`) | `utils/grainUse.ts`, `services/static-sim.ts`; the cut list's words `utils/cuttingDims.ts` `grainText` |
 | Gap ranges (`bridgesOf`), shelf pins and moving parts (`hasShelfPins`, `shelfPinCount`, `carriesHardware`) | `data/hardware.ts` |
