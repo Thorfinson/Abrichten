@@ -50,6 +50,7 @@
 - Deleting a project material or hardware item in the assembly workspace asks nothing and says where it belongs, in one place for both. Before, only hardware was locked there; a material's question would have been asked and then refused by the store.
 - Dimension lines on a rotated part carry the length they span. A 500 mm wide part turned 90° got an 18 mm line labelled "500 mm"; it now reads 18 mm (for other angles, the size of the part's box on that axis).
 - The measurements CSV uses the CSV separator from the settings and the app's language for its headers and types, and quotes its cells, like the cut list, cost and boring exports. It always used ";" and English headers.
+- A material's standard thicknesses are read by the decimal-comma rule: ";" separates, and so does a comma followed by a space; "6,5" stays 6.5 instead of becoming 6 and 5. An entry that is no number is refused with a message instead of being dropped.
 
 ### Fixed — files and safety
 - Saving keeps what the old file had on macOS: Finder tags and other extended attributes, its access list, permission bits and flags (since the safe write the file lost its tags). The measurement CSV and the nesting SVG now go through the save dialog like every other export, and a failure is said. A locked folder and a disk mounted read-only are each said as such, not as a locked file; a link without a target is followed from the folder it really is in.

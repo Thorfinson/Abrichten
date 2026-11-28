@@ -150,7 +150,9 @@
     "panel": "Plattenwerkstoffe",
     "stone": "Stein",
     "glass": "Glas",
-    "metal": "Metall"
+    "metal": "Metall",
+    "thicknesses": "Standard-Dicken (mm, getrennt mit „;“ oder „, “)",
+    "thicknessesInvalid": "Dicken: Zahlen über 0, getrennt mit „;“ oder „, “ (Komma mit Leerzeichen), z. B. „18; 22; 6,5“. Ein Komma zwischen Ziffern ist ein Dezimalkomma."
   },
   "statusBar": {
     "collisionCount": "{{count}} Kollision(en)",
