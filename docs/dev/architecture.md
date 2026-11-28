@@ -37,7 +37,7 @@ src/
         │   ├── layout/     # Toolbar, StatusBar, AssemblyDrawer, CommandPalette, ViewTabs, QuadLayout, PanelHub, SettingsDialog
         │   ├── overlays/   # FloatingPropertiesCard, ContextHUD, gizmo handles, dimension/static/collision overlays
         │   ├── panels/     # CuttingList, NestingPanel, CostPanel, HardwarePanel, KorpusPanel, …
-        │   ├── views3d/    # Board3D mesh with drag & transform logic
+        │   ├── views3d/    # Board3D mesh with drag & transform logic; the room (RoomLayer3D)
         │   ├── tools/      # MarqueeSelect, MeasureTools3D
         │   ├── ai/         # ChatPanel
         │   ├── onboarding/ # WelcomeDialog with sample project
@@ -82,6 +82,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | Saving writes a temporary file and renames it; it refuses files it may not write | `src/main/safeWrite.ts` ([decision 0011](../decisions/0011-safe-saving.md)) |
 | A project file is written only over the version the writer read, under one claim, and read back; one serialisation | `src/main/safeWrite.ts` `writeProjectFile`, `src/shared/projectFile.ts` `projectFileContent` ([decision 0018](../decisions/0018-guarded-project-writes.md)) |
 | The open file is its path and content; main accepts a file before the window loads it; answers are bound to the version shown | `src/main/lastFile.ts`, `services/projectFile.ts` ([decision 0019](../decisions/0019-the-open-file.md)) |
+| The room is reference geometry: read with every value's status, checked against the parts that count (unknown where a value is open, a third answer within a tolerance), never counted; gaps from the finished surface | `utils/roomModel.ts`, `utils/roomChecks.ts` (decisions [0040](../decisions/0040-room-axes-and-the-finished-surface.md)–[0043](../decisions/0043-a-cutout-names-what-it-frees.md)) |
 
 ## Model sheets and decisions
 

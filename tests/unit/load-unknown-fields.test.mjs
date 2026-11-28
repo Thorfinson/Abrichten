@@ -2,7 +2,8 @@
 // report, so a misspelt field or a newer version's data does not pass unseen. Kept as they are, they change
 // nothing, so on their own they do not make the project unsaved, and each is listed once per project.
 // Invented shelf unit "Regal". The fixture holds every field of the file format, also those of the workshop output
-// (thicknessAxis, a band thickness, a hinge side, lastPartNo): a known field is never reported.
+// (thicknessAxis, a band thickness, a hinge side, lastPartNo) and of the room (spec 07, a cutout's purpose): a known
+// field is never reported.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -27,12 +28,19 @@ const full = () => ({
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13] }],
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
+  // the room (spec 07): every field of an element, a value with a source, an open one
+  room: { elements: [
+    { id: 'r1', kind: 'socket', name: 'Steckdose', position: { x: { value: 100, status: 'measured', source: 'Aufmaß 1' }, y: { value: 340, status: 'photo', at: 'middle', life: 'toCheck', reason: 'Foto 2',
+      history: [{ value: 330, status: 'estimated', source: 'Skizze', at: 'middle', life: 'superseded', reason: 'erste Schätzung' }] }, z: { value: 0, status: 'computed' } },
+      width: { value: 80, status: 'estimated' }, height: { value: 80, status: 'assumed' }, depth: { status: 'open' },
+      facing: '+z', tolerance: 2, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } }, note: 'unter Putz' }
+  ] },
   assemblies: [
     { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', partNo: 1,
         edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
-        cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min' }],
+        cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min', purpose: 'Kabel', roomElementId: 'r1' }],
         hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5,
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },

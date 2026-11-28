@@ -1009,6 +1009,118 @@
     "off": "Remove the highlight",
     "mixed": "Partly highlighted – click removes all"
   },
+  "room": {
+    "label": "Room",
+    "switchTitle": "Show or hide the room (reference geometry: checked, never counted)",
+    "list": "Room list",
+    "listTitle": "The room as measured, and what the check finds against it",
+    "none": "No finding against the room",
+    "problems_one": "{{count}} finding against the room",
+    "problems_other": "{{count}} findings against the room",
+    "unknown_one": "{{count}} check unknown (an open value)",
+    "unknown_other": "{{count}} checks unknown (open values)",
+    "neverCounts": "The room is reference geometry: shown and checked, but in no list, total, sheet layout, boring list, drawing, statics, weight or assembly step.",
+    "kind": {
+      "wall": "wall",
+      "floor": "floor",
+      "skirting": "skirting",
+      "socket": "socket",
+      "switch": "switch",
+      "valve": "valve",
+      "pipe": "pipe",
+      "box": "box",
+      "opening": "opening"
+    },
+    "status": {
+      "measured": "measured",
+      "photo": "from a photo",
+      "estimated": "estimated",
+      "computed": "computed",
+      "assumed": "assumed",
+      "open": "open"
+    },
+    "life": {
+      "toCheck": "to check",
+      "superseded": "superseded, not used"
+    },
+    "at": {
+      "middle": "middle"
+    },
+    "field": {
+      "x": "position x",
+      "y": "position y",
+      "z": "position z",
+      "width": "width",
+      "height": "height",
+      "depth": "depth",
+      "keepDepth": "keep-free depth",
+      "keepMargin": "keep-free margin",
+      "facing": "side facing the room"
+    },
+    "facing": {
+      "+x": "to the right",
+      "-x": "to the left",
+      "+y": "up",
+      "-y": "down",
+      "+z": "to the front",
+      "-z": "to the back"
+    },
+    "finding": {
+      "intersects": "{{part}} reaches {{depth}} into {{element}}",
+      "intersectsTolerance": "{{part}} comes closer to {{element}} than its tolerance ± {{tol}} (gap {{gap}})",
+      "intersectsUnknown": "{{part}} against {{element}}: unknown – open: {{open}}",
+      "keepFree": "{{part}} reaches {{depth}} into the keep-free zone in front of {{element}}",
+      "keepFreeTolerance": "{{part}}: the zone in front of {{element}} is free only within the tolerance ± {{tol}} (gap {{gap}})",
+      "keepFreeUnknown": "{{part}} against the keep-free zone in front of {{element}}: unknown – open: {{open}}"
+    },
+    "cutout": {
+      "clear": "{{cutout}} frees {{element}}; nothing lies in between",
+      "blocked": "{{cutout}}: the way to {{element}} is blocked by {{parts}}",
+      "lost": "{{cutout}}: {{element}} no longer lies behind it",
+      "tolerance": "{{cutout}}: {{element}} lies behind it only within its tolerance ± {{tol}}",
+      "missing": "{{cutout}}: the room has no element \"{{id}}\"",
+      "unknown": "{{cutout}} for {{element}}: unknown – open: {{open}}",
+      "rotated": "{{cutout}}: not checked – the part is not turned in 90° steps",
+      "noElement": "{{cutout}}: names no room element – not checked; directly behind: {{parts}}",
+      "name": "Cut-out {{n}}",
+      "nameFor": "Cut-out {{n}} ({{purpose}})",
+      "behind": "{{part}} ({{distance}})",
+      "nothing": "nothing"
+    },
+    "gap": {
+      "title": "Gap to the wall",
+      "value": "{{side}}: {{gap}} to {{element}}",
+      "withTolerance": "{{side}}: {{gap}} ± {{tol}} to {{element}}",
+      "conflict": "{{side}}: reaches {{depth}} into {{element}}",
+      "unknown": "{{side}}: unknown to {{element}} – open: {{open}}",
+      "noSide": "side unknown",
+      "near": "closer than the tolerance",
+      "none": "stands in front of no wall"
+    },
+    "panel": {
+      "title": "Room",
+      "elements": "Room elements",
+      "findings": "Findings",
+      "purposes": "Cut-outs with a purpose",
+      "noFindings": "none",
+      "tolerance": "tolerance ± {{tol}}",
+      "keepFree": "keep free in front",
+      "source": "source: {{source}}",
+      "reason": "reason: {{reason}}",
+      "before": "before: {{value}}",
+      "notDrawn": "not drawn – open: {{open}}",
+      "count_one": "{{count}} room element",
+      "count_other": "{{count}} room elements"
+    },
+    "purpose": {
+      "label": "Purpose",
+      "placeholder": "e.g. socket",
+      "element": "frees",
+      "noElement": "no room element",
+      "gone": "missing: {{id}}",
+      "print": "for {{what}}"
+    }
+  },
   "cutout": {
     "column": "Cut-outs",
     "add": "Cut-out",

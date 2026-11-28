@@ -12,6 +12,10 @@ import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
+import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
+
+/** The same content (a room as the check gives it, in the check's key order) */
+const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10)
@@ -235,6 +239,17 @@ interface ProjectState {
   moveAssemblyStep: (id: string, toIndex: number) => void
   /** Puts the boards into the step, out of any other; null = not planned. Unknown boards are ignored. */
   assignBoardsToStep: (boardIds: string[], stepId: string | null) => void
+
+  // Room (spec 07): reference geometry, shown and checked, never counted. Design: the lock applies.
+  /** The whole room from a description ({ elements: [...] }, read as a file is: utils/roomModel validateRoom);
+   *  null removes it. A value that changes keeps the one it replaces in its history (withHistory).
+   *  One undo step; no-op when nothing changes, or when `room` is no object. */
+  setRoom: (room: unknown) => void
+  /** Adds a room element, or replaces the one with its id, keeping replaced values in their history;
+   *  returns the id ('' when refused or no object). */
+  setRoomElement: (element: unknown) => string
+  /** Removes a room element. A cutout that names it keeps the id, and the room check says it is missing. */
+  removeRoomElement: (id: string) => void
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -805,6 +820,42 @@ export const useProjectStore = create<ProjectState>()(
             return st.boardIds.some((id) => moving.has(id)) ? { ...st, boardIds: st.boardIds.filter((id) => !moving.has(id)) } : st
           })
           return next.every((st, i) => st === list[i]) ? s : withSteps(s, next)
+        }),
+
+      setRoom: (raw) =>
+        set((s) => {
+          if (raw === null || raw === undefined) {
+            if (s.project.room === undefined) return s
+            const { room: _gone, ...rest } = s.project
+            return { project: { ...rest, updatedAt: now() } }
+          }
+          const read = validateRoom(raw)
+          if (!read) return s
+          // a value replaced keeps the one before it in its history (utils/roomModel withHistory)
+          const before = roomElementsById(s.project.room)
+          const room = { ...read, elements: read.elements.map((e) => withHistory(before.get(e.id), e)) }
+          return sameJson(room, s.project.room) ? s : { project: { ...s.project, updatedAt: now(), room } }
+        }),
+
+      setRoomElement: (raw) => {
+        const read = validateRoomElement(raw)
+        if (!read) return ''
+        set((s) => {
+          const list = s.project.room?.elements ?? []
+          const i = list.findIndex((e) => e.id === read.id)
+          const element = withHistory(list[i], read)
+          if (i >= 0 && sameJson(list[i], element)) return s
+          const elements = i >= 0 ? list.map((e, k) => (k === i ? element : e)) : [...list, element]
+          return { project: { ...s.project, updatedAt: now(), room: { ...(s.project.room ?? {}), elements } } }
+        })
+        return refused ? '' : read.id
+      },
+
+      removeRoomElement: (id) =>
+        set((s) => {
+          const room = s.project.room
+          if (!room?.elements.some((e) => e.id === id)) return s
+          return { project: { ...s.project, updatedAt: now(), room: { ...room, elements: room.elements.filter((e) => e.id !== id) } } }
         }),
 
     })},

@@ -5,6 +5,7 @@ import { boardFace } from '../../utils/boardFace'
 import { clampCutouts, cutoutProblems, cutoutsTouch, faceCutout } from '../../utils/geometry'
 import { cutoutInRoom, cutoutKind, faceAxesInRoom, placementOf, storedFromFace, storedPlacement, switchEdge, type EdgePlacement, type FaceAxisInRoom } from '../../utils/cutoutPlace'
 import { numberFieldValue } from '../../utils/units'
+import { CutoutPurposeFields } from './CutoutPurposeFields'
 
 const FIELD = 'w-14 shrink-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
 const SELECT = 'min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
@@ -143,6 +144,8 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
             <div className="pl-4 text-white/40" data-testid="cutout-room">
               {t('cutout.inRoom')}: {roomWord(u)} {round1(room[u.room][0])}–{round1(room[u.room][1])} · {roomWord(v)} {round1(room[v.room][0])}–{round1(room[v.room][1])}
             </div>
+            {/* 5: what it is for, the room element it frees, and what lies behind it (spec 07) */}
+            <CutoutPurposeFields board={board} cutout={c} n={idx + 1} onChange={(next) => put(c.id, next)} />
           </div>
         )
       })}

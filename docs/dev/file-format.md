@@ -73,7 +73,12 @@ Project
 ├── customMaterials[]      Material
 ├── customHardware[]       CustomHardwareItem
 ├── hardwareBridges        { hardwareId: [from, to] }
-└── assemblySteps[]        AssemblyStep
+├── assemblySteps[]        AssemblyStep
+└── room                   Room (reference geometry, never counted)
+    └── elements[]         RoomElement
+        ├── position       { x, y, z } of RoomValue
+        ├── width, height, depth   RoomValue
+        └── keepFree       { depth, margin } of RoomValue
 ```
 
 Assemblies are one flat list. Nesting is given by `parentId`, not by containment.
@@ -106,6 +111,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `laborHours` | number | h | Labour for the cost panel | no | Dropped unless finite; no range check |
 | `laborRate` | number | per h | Hourly rate | no | Dropped unless finite |
 | `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
+| `room` | Room | – | The room as reference geometry: shown and checked against the parts, never counted (spec 07). Missing: no room, as before. An older build keeps it as an unknown field and names it. | no | Not an object: dropped (reported). See [Room](#room) |
 
 ## Assembly
 
@@ -178,6 +184,8 @@ A rectangle (a hole inside, or a notch at the edge) or a round hole, always thro
 | `width` | number | mm | Size along u; a circle's diameter | **yes** | As `x` |
 | `depth` | number | mm | Size along v | **yes** | As `x`. For a circle it is set to `width`. |
 | `uFrom`, `vFrom` | `"min"`, `"max"` | – | The edge x (or z) is measured from. `"max"`: x is the gap between the far edge and the cutout, so the cutout keeps its place from that edge when the board changes size. Missing: from 0. | no | Dropped |
+| `purpose` | string | – | What the cutout is for, in words ("Steckdose"), one line. Printed after the cutout in the cut list and in it on the DXF's TEXT layer (spec 07). An older build keeps it as an unknown field. | no | Control characters become a space, trimmed; empty or not a string: dropped (reported) |
+| `roomElementId` | string | – | The room element it frees (`RoomElement.id`). The room check follows the opening along the part's thickness to the element and says whether it is clear, blocked by a part, or no longer behind it ([decision 0043](../decisions/0043-a-cutout-names-what-it-frees.md)). An id the room does not have is kept and reported by the check as missing. | no | Not a non-empty string: dropped (reported) |
 
 Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it.
 
@@ -275,9 +283,63 @@ For a catalogue item, the range comes from `Project.hardwareBridges[id]`, else f
 
 Steps are in order. Fasteners are not stored with a step. A joint belongs to the step in which the second of its two boards is installed (`utils/assemblySteps.ts`). A board in no step is not planned yet.
 
+## Room
+
+The room the furniture stands in, as reference geometry (spec [07](../specs/07-room-reference.md)): walls, the floor, skirting, sockets, switches, valves, pipes and openings. It is shown in every view and checked against the parts that count, but it is never a part: no list, total, sheet layout, boring list, drawing, statics, weight or assembly step reads it ([decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)). Read by `utils/roomModel.ts` `validateRoom`; checked by `utils/roomChecks.ts`. A script writes it through `scripts/edit-project.mjs` (`setRoom`, `setRoomElement`, `removeRoomElement`); the window does not edit it.
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `elements` | array of RoomElement | The pieces of the room | filled | Not an array: `[]`. Entries that are not objects dropped (reported) |
+
+### Room element
+
+A box along the project's axes, placed like an unrotated board ([decision 0040](../decisions/0040-room-axes-and-the-finished-surface.md)): x from left to right, y up from the floor, z from the back wall to the front. Two walls meeting in an inside corner: the back wall's finished surface at z = 0 (facing `+z`), the left wall's at x = 0 (facing `+x`), the floor's at y = 0.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Element id, unique in the room; a cutout names it in `roomElementId` | filled | New UUID (reported as added, so the file keeps it); an id used twice gets a new one, the first keeps it (reported) |
+| `kind` | `"wall"`, `"floor"`, `"skirting"`, `"socket"`, `"switch"`, `"valve"`, `"pipe"`, `"box"`, `"opening"` | – | What it is. A wall is a finished surface (also a ceiling); an opening (window, door, hatch) has no body and frees the wall or floor it is in; everything else is solid for the check | filled | `"box"` (reported), so it is still checked as solid |
+| `name` | string | – | Its name, one line; findings name it | filled | Cleaned like a part name; empty becomes `Raumelement` |
+| `position` | `{x, y, z}` of RoomValue | mm | The min corner of its box, or the side each value says (`at`) | filled | Each coordinate missing or unusable: open |
+| `width`, `height`, `depth` | RoomValue | mm | Size along x, y, z: above 0, up to 100,000 | filled | Missing or unusable: open |
+| `facing` | `"+x"`, `"-x"`, `"+y"`, `"-y"`, `"+z"`, `"-z"` | – | The side of its box that faces the room: a wall's finished surface, where gaps are measured from; the side a socket stands out to and its keep-free zone lies. Missing: not said (a floor faces up); a wall without it has no gap (unknown) | no | Dropped (reported) |
+| `tolerance` | number | mm | How far the real surfaces may lie from the stated ones, ±. A part that hits the element only within it is reported as "within the tolerance" ([decision 0041](../decisions/0041-room-values-open-and-within-tolerance.md)). Missing: exact | no | Dropped (reported) unless 0 to 1,000 |
+| `keepFree` | `{ depth, margin? }` of RoomValue | mm | Space that must stay free in front of it (on its facing side): `depth` out from its face, `margin` round it (missing: none). 0 or more | no | Not an object: dropped (reported); `depth` missing: open |
+| `note` | string | – | A note | no | Dropped unless a string |
+
+### Room value
+
+Every number of the room says how it is known. An open value has no number, never 0; a check that needs it answers "unknown" ([decision 0041](../decisions/0041-room-values-open-and-within-tolerance.md)).
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `value` | number | mm. Present exactly when the status is not open | yes, unless open | Unusable (out of range, not finite): the value becomes open, the number is dropped (reported) |
+| `status` | `"measured"`, `"photo"`, `"estimated"`, `"computed"`, `"assumed"`, `"open"` | How it is known | **yes** | Missing or unknown: open, the number dropped (reported) — a number without its status is not used |
+| `source` | string | Where it comes from (a measuring sheet, a photo), one line | no | Cleaned to one line; empty dropped |
+| `at` | `"min"`, `"middle"`, `"max"` | A position only: which side of the element the number gives (a socket's height to its middle: `"middle"`; the top of a skirting: `"max"`). Missing: `"min"`, the corner | no | Dropped (reported); on a size too |
+| `life` | `"valid"`, `"toCheck"`, `"superseded"` | Where it stands, apart from how it is known. A superseded value is kept but used as open. Missing: valid | no | Dropped (reported) |
+| `reason` | string | Why it replaced the value before it, one line | no | Cleaned to one line; empty dropped |
+| `history` | array of earlier values | The values it replaced, oldest first, each with the fields above except `history`. Kept, never used. The store adds the replaced value when a script changes a value without giving a history of its own (`utils/roomModel.ts` `withHistory`) | no | Entries read by the same rules; entries that are not objects dropped |
+
+A short room: the back wall measured, a socket whose depth is not known yet.
+
+```json
+"room": {
+  "elements": [
+    { "id": "wall-back", "kind": "wall", "name": "Wand hinten", "facing": "+z", "tolerance": 3,
+      "position": { "x": { "value": -100, "status": "measured" }, "y": { "value": 0, "status": "measured" }, "z": { "value": -100, "status": "measured" } },
+      "width": { "value": 3200, "status": "measured" }, "height": { "value": 2500, "status": "estimated" }, "depth": { "value": 100, "status": "assumed" } },
+    { "id": "socket", "kind": "socket", "name": "Steckdose", "facing": "+z",
+      "position": { "x": { "value": 400, "status": "photo", "source": "Foto 1" }, "y": { "value": 340, "status": "measured", "at": "middle" }, "z": { "value": 0, "status": "measured" } },
+      "width": { "value": 80, "status": "measured" }, "height": { "value": 80, "status": "measured" }, "depth": { "status": "open" },
+      "keepFree": { "depth": { "value": 60, "status": "estimated" } } }
+  ]
+}
+```
+
 ## IDs and references
 
-These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
+These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
 
 Any non-empty string is a valid id. The app does not parse them. It makes them in two forms: 8 base-36 characters in the store (`store/useProjectStore.ts` `uid`), and UUIDs for cutouts, loads and fasteners, and for ids the loader fills in.
 
@@ -287,6 +349,7 @@ Any non-empty string is a valid id. The app does not parse them. It makes them i
 | Assembly | `parentId` | `Assembly.id` | Link dropped (top level), reported |
 | Joint | `boardA`, `boardB` | `Board.id` in any assembly | Joint dropped, reported |
 | Assembly step | `boardIds[]` | `Board.id` | Id dropped, reported |
+| Cutout | `roomElementId` | `RoomElement.id` in `Project.room` | Kept; the room check reports the cutout's element as missing |
 | Board | `materialId` | Catalogue material or `customMaterials[].id` | Not checked. The cost panel still counts the board, under its raw id. |
 | Attached hardware | `hardwareId` | Catalogue item or `customHardware[].id` | Not checked |
 | Project | keys of `materialPrices` | Material ids | Not checked |
@@ -382,6 +445,10 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.loads`, `cutouts`, `hardware`, `edgeBanding` | None |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
+| `BoardCutout.purpose`, `roomElementId` | No purpose named; not checked against the room |
+| `Project.room` | No room: nothing drawn, nothing checked, the room light not shown |
+| `RoomElement.facing`, `tolerance`, `keepFree` | Not said (a floor faces up); exact; nothing to keep free |
+| `RoomValue.at`, `life` | The min corner; valid |
 | `Material.kmod`, `kdef` | By category |
 | `Material.eModulAcross`, `bendingStrengthAcross` | Solid wood: E/30 and f/60 across the grain; any other category: the same in every direction |
 | `CustomHardwareItem.bridgesMm`, `Project.hardwareBridges` | Bridges no gap (catalogue value for catalogue items) |
@@ -503,3 +570,4 @@ No output means the app would load the file unchanged. Node prints a `MODULE_TYP
 - `tests/unit/save-file.test.mjs`: safe writing, file names, read-only refusals.
 - `tests/unit/file-changed.test.mjs`, `tests/e2e/36-changed-file.spec.ts`: the startup question about a changed file.
 - `tests/unit/func-sample.test.mjs`: the bundled sample project.
+- `tests/unit/room-model.test.mjs`, `tests/unit/room-headless.test.mjs`: the room, its values and statuses, and writing it from a script.

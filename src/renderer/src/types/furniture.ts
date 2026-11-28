@@ -87,6 +87,13 @@ export interface BoardCutout {
    *  edge. Read it through utils/geometry (faceCutout, clampCutouts), never directly. */
   uFrom?: 'min' | 'max'
   vFrom?: 'min' | 'max'
+  /** What the cutout is for, in words ("Steckdose", "Kabel", "Lüftung"), one line; printed in the cut list
+   *  and the DXF (spec 07). Missing: not said. */
+  purpose?: string
+  /** The room element it frees (RoomElement.id, Project.room): the room check lists the element and the
+   *  parts directly behind the cutout, and says when one blocks it or the element no longer lies behind
+   *  it (utils/roomChecks). Missing: it serves no room element. */
+  roomElementId?: string
 }
 
 /** A load placed on a board's top face: a w × d patch at x/z from the board's
@@ -226,6 +233,99 @@ export interface CustomHardwareItem {
   bridgesMm?: [number, number]
 }
 
+/**
+ * How a room value is known (spec 07): measured on site, read from a photo, estimated, computed from other
+ * values, assumed, or open. An open value has no number (never 0), and a check that needs it answers
+ * "unknown" (utils/roomChecks, decision 0041).
+ */
+export const ROOM_VALUE_STATUSES = ['measured', 'photo', 'estimated', 'computed', 'assumed', 'open'] as const
+export type RoomValueStatus = (typeof ROOM_VALUE_STATUSES)[number]
+
+/** Where a room value stands in its life, apart from how it is known: valid (missing), to be checked again,
+ *  or superseded — a superseded value is kept but never used (an open value for every check). */
+export const ROOM_VALUE_LIVES = ['valid', 'toCheck', 'superseded'] as const
+export type RoomValueLife = (typeof ROOM_VALUE_LIVES)[number]
+
+/** A value an element held before a newer one replaced it: kept, with its reason, never used */
+export type RoomValueRecord = Omit<RoomValue, 'history'>
+
+/** One value of the room in mm, with how it is known. */
+export interface RoomValue {
+  /** mm. Missing exactly when the status is 'open' */
+  value?: number
+  status: RoomValueStatus
+  /** Where it comes from (a measuring sheet, a photo, a plan), one line. Missing: not said. */
+  source?: string
+  /** A position only: which side of the element the number gives along its axis — 'min' (left, bottom,
+   *  back), 'middle' or 'max' (right, top, front). A socket's height to its middle is `at: 'middle'`.
+   *  Missing: 'min', the corner of the box. */
+  at?: 'min' | 'middle' | 'max'
+  /** Missing: valid */
+  life?: RoomValueLife
+  /** Why this value replaced the one before it ("nachgemessen"), one line */
+  reason?: string
+  /** The values it replaced, oldest first (utils/roomModel withHistory) */
+  history?: RoomValueRecord[]
+}
+
+/** The min corner of a room element's box, each coordinate a room value */
+export interface RoomPosition {
+  x: RoomValue
+  y: RoomValue
+  z: RoomValue
+}
+
+/**
+ * What a room element is. wall: a finished surface (plaster, tiles), also a ceiling; floor: the finished
+ * floor; skirting: a skirting board; socket, switch, valve, pipe, box: things on or in the wall, with how far
+ * they stand out; opening: a window, a door or a hatch in a wall — no body of its own, a part in it does not
+ * hit the wall there. All but an opening are solid for the room check (utils/roomModel isSolid).
+ */
+export const ROOM_ELEMENT_KINDS = ['wall', 'floor', 'skirting', 'socket', 'switch', 'valve', 'pipe', 'box', 'opening'] as const
+export type RoomElementKind = (typeof ROOM_ELEMENT_KINDS)[number]
+
+/** The side of a room element's box that faces the room: a wall's finished surface, the front a socket
+ *  stands out to (where its keep-free zone lies). '+z' faces the front (the back wall), '+x' faces right
+ *  (the left wall), '-x' faces left (the right wall), '+y' up (the floor), '-y' down (a ceiling). */
+export const ROOM_FACINGS = ['+x', '-x', '+y', '-y', '+z', '-z'] as const
+export type RoomFacing = (typeof ROOM_FACINGS)[number]
+
+/** Space that must stay free in front of a room element (on its facing side): `depth` in front of it, and
+ *  `margin` round it on the other sides of that zone (missing: none). */
+export interface RoomKeepFree {
+  depth: RoomValue
+  margin?: RoomValue
+}
+
+/**
+ * A piece of the room as reference geometry (spec 07): shown and checked against the parts, never counted
+ * as a part (in no list, total, nesting, boring list, drawing, statics, weight or assembly step). A box along
+ * the project's axes, placed like an unrotated board: `position` its min corner, `width` along x, `height`
+ * along y, `depth` along z (decision 0040 for the axes of a room with two walls).
+ */
+export interface RoomElement {
+  id: string
+  kind: RoomElementKind
+  name: string
+  position: RoomPosition
+  width: RoomValue
+  height: RoomValue
+  depth: RoomValue
+  /** The side facing the room. Missing: not said (a floor faces up); a wall without it has no gap check */
+  facing?: RoomFacing
+  /** How far the real surfaces may lie from the stated ones, ± mm (a wall that is not plane, how well it
+   *  was measured). A part within it is reported as "within the tolerance", not as clear. Missing: exact. */
+  tolerance?: number
+  keepFree?: RoomKeepFree
+  /** A note, one line or more */
+  note?: string
+}
+
+/** The room the furniture stands in, as reference geometry (spec 07). */
+export interface Room {
+  elements: RoomElement[]
+}
+
 export interface Project {
   id: string
   name: string
@@ -249,4 +349,6 @@ export interface Project {
   laborHours?: number
   laborRate?: number    // per hour
   overheadPct?: number  // 0–1
+  /** The room as reference geometry: shown and checked, never counted (spec 07). Missing: no room. */
+  room?: Room
 }

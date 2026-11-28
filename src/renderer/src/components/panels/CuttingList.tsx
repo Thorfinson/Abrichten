@@ -16,7 +16,8 @@ import { formatNumber } from '../../utils/units'
 import { planBars, DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
 import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './BarCutPlan'
 import { groupByRole, roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type Board, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { cutoutPurposeText } from '../../utils/roomText'
 import { fastenerSummary } from '../../utils/usage'
 import { doubledWords, joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
@@ -123,6 +124,8 @@ export function CuttingList() {
     t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
+  // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
+  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows = useMemo<Row[]>(() => {
@@ -148,15 +151,16 @@ export function CuttingList() {
           grain: dims.grain,
           grainRequired: dims.grainRequired,
           ebLabel: edgeBandingLabel(board, t),
-          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
-          cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
+          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
+          // each with what it is for (spec 07)
+          cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
           ebMm: edgeBandingLengthMm(board),
           bandMissing: dims.bandMissing
         })
       }
     }
     return result
-  }, [project.assemblies, project.customMaterials, lang, t])
+  }, [project.assemblies, project.customMaterials, project.room, lang, t])
 
   // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
   const itemRows = useMemo(() => {
@@ -403,7 +407,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
   // the DXF names edges in the room in the UI language ("E1 hinten")
   const dxfWords = {
     edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-    cutoutWarning: warningText,
+    cutoutWarning: warningText, cutoutPurpose: purposeOf,
     grainRequired: t('dlg.grainRequiredNote')
   }
   const handleExportDxf = () => {
