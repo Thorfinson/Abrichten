@@ -4,7 +4,7 @@ import { staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, translateFrom } from './contactText'
+import { contactCountList, contactText, translateFrom, unsureText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -44,19 +44,11 @@ function airNote(r: BoardStatic, nameOf: (id: string) => string, isDe: boolean):
 }
 
 /** One line on a critical, warning or unsupported board, or one with a joint across air, for the AI; null for the others. */
-function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, nameOf: (id: string) => string = (id) => id): string | null {
+function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: Translate, nameOf: (id: string) => string = (id) => id): string | null {
   if (!r) return null
   const air = airNote(r, nameOf, isDe)
-  // carried in a loop where load was not counted: say so, whatever the rating (services/static-sim BoardStatic.unsure)
-  const unsure = (r.unsure ?? []).map((u) => u.reason === 'wahl'
-    ? (isDe
-      ? `unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird (andersherum ${Math.round((u.uOther ?? 0) * 100)} %, Last ${Math.abs(u.kg)} kg anders)`
-      : `unsure: depends on how a loop is broken (the other way ${Math.round((u.uOther ?? 0) * 100)} %, load ${Math.abs(u.kg)} kg different)`)
-    : u.reason === 'folge'
-      ? (isDe ? `unsicher: bekommt Last von ${u.count ?? 1} Teil(en) darüber (u. a. "${nameOf(u.withId)}"), denen zusammen ${u.kg} kg aus Kreisen fehlen` : `unsure: carries load from ${u.count ?? 1} part(s) above (e.g. "${nameOf(u.withId)}") that miss ${u.kg} kg from loops together`)
-      : u.role === 'fehlt'
-        ? (isDe ? `unsicher: ${u.kg} kg von "${nameOf(u.withId)}" fehlen hier (Kreis)` : `unsure: ${u.kg} kg from "${nameOf(u.withId)}" are missing here (loop)`)
-        : (isDe ? `unsicher: gibt ${u.kg} kg im Kreis an "${nameOf(u.withId)}", dort nicht gezählt` : `unsure: hands ${u.kg} kg in a loop to "${nameOf(u.withId)}", not counted there`))
+  // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
+  const unsure = (r.unsure ?? []).map((u) => unsureText(u, t, nameOf, (v) => String(Math.round(v * 10) / 10)))
   if (r.status === 'unsupported') {
     return (isDe
       ? `"${name}": kein ausreichendes Auflager (fällt, kippt oder liegt nur auf einem schmalen Punkt)`
@@ -158,6 +150,7 @@ Respond in English.`
     : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts.\n'
 
   const warnings: string[] = []
+  const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
   // The load simulation sees the same boards as the 3D heat map: visible assemblies
   const { boards: simBoards, options: simOptions } = staticInputs(project)
   const sim = simulateStatics(simBoards, { payloadKg, ...simOptions })
@@ -180,7 +173,7 @@ Respond in English.`
       context += '\n'
 
       // Same simulation as the static heat map and the static summary
-      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, titleOf)
+      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, t, titleOf)
       if (note) warnings.push(note)
     }
   }
@@ -196,7 +189,6 @@ Respond in English.`
   // contacts that are no proven support: one report per contact with both parts, by what it means (static-sim StaticContact);
   // the harmless ones together on one line, so the list stays short without leaving any out
   if (sim.contacts.length) {
-    const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
     context += isDe
       ? `\nKontakte ohne Nachweis (${sim.contacts.length}: ${contactCountList(sim, t)}; eine Meldung je Kontakt, beide Teile):\n`
       : `\nContacts without proof (${sim.contacts.length}: ${contactCountList(sim, t)}; one report per contact, both parts):\n`

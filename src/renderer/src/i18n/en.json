@@ -714,6 +714,9 @@
     "unsureDownstream": "unsure: carries load from {{count}} part(s) above (e.g. {{part}}) that miss {{kg}} kg from loops together",
     "unsureMissing": "unsure: {{kg}} kg from {{part}} are missing here (loop)",
     "unsureChoice": "unsure: depends on how a loop is broken – the other way {{u}} %, load {{kg}} kg different",
+    "unsure": {
+      "schief": "approximation: turned by other than 90°, computed as its bounding box"
+    },
     "countNotChecked": "{{count}} not checked",
     "countUnsure": "{{count}} unsure",
     "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",

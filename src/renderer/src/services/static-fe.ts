@@ -366,8 +366,8 @@ export interface LyingInput {
   /** Cutouts through the board, world x/z */
   cutouts: Rect[]
   supports: ContactSupport[]
-  /** Own weight per area of face, N/mm² */
-  selfPressure: number
+  /** Own weight, N: spread evenly over the cells with material (its total stays this, also for a bounding box) */
+  selfN: number
   /** Payload, N, spread over the free top */
   payloadN: number
   /** Parts of the top that other boards rest on (no payload there) */
@@ -419,19 +419,26 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   const D = plateRigidity(inp.material, inp.grain, t)
   const rigidities: PlateRigidity[] = new Array(nCells)
   const pressure = new Float64Array(nCells)
-  let freeArea = 0
+  let freeArea = 0, solidArea = 0
   const free = new Uint8Array(nCells)
+  const cellArea = (i: number, j: number): number => (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const c = j * (na - 1) + i
+    cells[c] = inp.cutouts.some((r) => centreIn(r, i, j)) ? 0 : 1
+    if (cells[c]) solidArea += cellArea(i, j)
+  }
+  // the own weight over the material there is: its total is the board's weight, however the grid cuts the holes
+  const selfPressure = solidArea > 0 ? inp.selfN / solidArea : 0
   for (let j = 0; j < nb - 1; j++) {
     for (let i = 0; i < na - 1; i++) {
       const c = j * (na - 1) + i
-      cells[c] = inp.cutouts.some((r) => centreIn(r, i, j)) ? 0 : 1
       let Dc = D
       for (const l of inp.layers) {
         if (centreIn(l.rect, i, j)) Dc = { Da: Dc.Da + l.D.Da, Db: Dc.Db + l.D.Db, D1: Dc.D1 + l.D.D1, Dab: Dc.Dab + l.D.Dab }
       }
       rigidities[c] = Dc
       if (!cells[c]) continue
-      pressure[c] = inp.selfPressure
+      pressure[c] = selfPressure
       if (!inp.covers.some((r) => centreIn(r, i, j))) {
         free[c] = 1
         freeArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
@@ -612,8 +619,8 @@ export interface StandingInput {
   material: Material
   grain?: WorldAxis
   supports: ContactSupport[]
-  /** Own weight per area of the plane, N/mm² */
-  weight: number
+  /** Own weight, N: spread evenly over the plane (its total stays this, also for a bounding box) */
+  weightN: number
   received: EnteringLoad[]
   /** Check Euler buckling (a standing panel or post), with this axial load, N */
   bucklingN: number | null
@@ -715,7 +722,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const props = inPlane(inp.material, inp.grain, along, 'y', false)
   const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: l.y - box.y0, F: l.F }))
   const res = solvePlaneStress({
-    xa, xb, cells, t, C: planeMaterial(props), weight: inp.weight, loads,
+    xa, xb, cells, t, C: planeMaterial(props), weight: La * H > 0 ? inp.weightN / (La * H) : 0, loads,
     supports: [{ nodes: contactNodes, unilateral: !inp.fastened }, { nodes: jointNodes, unilateral: false, holdU: mode === 'clamped' }],
     fixU,
     // no warm start: the contact problem can have several solutions, and starting from an earlier one made
