@@ -352,7 +352,13 @@
     "newAccessory": "Neues Zubehör",
     "rules": "Kastenregeln",
     "rulesHint": "Was die Führung vom Schubladenkasten verlangt, aus der Montageanleitung des Herstellers. Leer heißt: nicht angegeben.",
-    "rule": { "sideDeductionMm": "Abzug je Seite", "sideDeductionMmHint": "Kastenbreite außen = lichte Breite − 2 × dieser Wert", "lengthDeductionMm": "Abzug an der Länge", "lengthDeductionMmHint": "Kastenlänge = Nennlänge − dieser Wert (leer: so lang wie die Nennlänge)", "heightDeductionMm": "Abzug an der Höhe", "heightDeductionMmHint": "Höchste Kastenhöhe = lichte Höhe − dieser Wert", "bottomRaiseMm": "Boden hochgesetzt", "bottomRaiseMmHint": "Der Boden sitzt so weit über der Unterkante der Seiten (Platz für eine Unterflurführung)", "sideThicknessMm": "Seitendicke", "sideThicknessMmHint": "Die Seitendicke, für die die Führung gebaut ist", "pushGapMm": "Spalt für Push-to-open", "pushGapMmHint": "Freiraum hinter der Front, den Push-to-open zum Eindrücken braucht" }
+    "rule": { "sideDeductionMm": "Abzug je Seite", "sideDeductionMmHint": "Kastenbreite außen = lichte Breite − 2 × dieser Wert", "lengthDeductionMm": "Abzug an der Länge", "lengthDeductionMmHint": "Kastenlänge = Nennlänge − dieser Wert (leer: so lang wie die Nennlänge)", "heightDeductionMm": "Abzug an der Höhe", "heightDeductionMmHint": "Höchste Kastenhöhe = lichte Höhe − dieser Wert", "bottomRaiseMm": "Boden hochgesetzt", "bottomRaiseMmHint": "Der Boden sitzt so weit über der Unterkante der Seiten (Platz für eine Unterflurführung)", "sideThicknessMm": "Seitendicke", "sideThicknessMmHint": "Die Seitendicke, für die die Führung gebaut ist", "pushGapMm": "Spalt für Push-to-open", "pushGapMmHint": "Freiraum hinter der Front, den Push-to-open zum Eindrücken braucht" },
+    "copyAsOwn": "Als eigenen Beschlag übernehmen",
+    "copyAsOwnTitle": "Als eigenen Beschlag übernehmen, um Artikelnummer, Zubehör und Kastenregeln einzutragen (Reiter Eigene)",
+    "copiedAsOwn": "Übernommen – im Reiter Eigene",
+    "otherCategory": "Sonstige ({{category}})",
+    "details": "Details",
+    "detailsTitle": "Artikelnummer, Nennlänge, Tragkraft, Zubehör, Kastenregeln"
   },
   "boring": {
     "title": "32mm-Raster",
