@@ -6,6 +6,7 @@ import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
+import { pieceStability, type OutsideLoad, type StabilityInput, type StabilityResult } from '../utils/stability'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
@@ -543,6 +544,8 @@ export interface StaticSimulation {
   contactCounts: Record<ContactClass, number>
   /** Reports: contacts that are no proven support (contacts.length) */
   unprovenCount: number
+  /** Whether each free-standing piece tips, with and without the outside load (utils/stability, decision 0092) */
+  stability: StabilityResult
 }
 
 export interface SimulationOptions {
@@ -560,6 +563,8 @@ export interface SimulationOptions {
   hardwareBridges?: Record<string, [number, number]>
   /** The assembly each board is stored in, to tell a drawer's own front from a neighbour's; missing: not known */
   assemblyOf?: Record<string, string>
+  /** The outside load of the stability check (a person leaning on the piece); missing: utils/stability DEFAULT_OUTSIDE_LOAD */
+  outsideLoad?: OutsideLoad
 }
 
 const lo = (r: Rect | StaticBox, a: HAxis): number => (a === 'x' ? r.x0 : r.z0)
@@ -1593,7 +1598,7 @@ function canonicalLists(members: Member[]): void {
  * ('wahl') with the other value, and the counts follow what is shown.
  */
 export function simulateStatics(boards: Board[], options: SimulationOptions): StaticSimulation {
-  const a = simulateOnce(boards, options, false)
+  const { stabilityInput, ...a } = simulateOnce(boards, options, false)
   const b = simulateOnce(boards, options, true)
   const results = new Map(a.results)
   const worse = (p: BoardStatic, q: BoardStatic): boolean =>
@@ -1611,6 +1616,7 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
   const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
   return withContacts({
     ...a, results, critical: count('critical'), warning: count('warning'), unsupported: count('unsupported'),
+    stability: pieceStability(stabilityInput, results, options.outsideLoad),
     durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length,
     pathBroken: [...results.values()].filter((r) => r.loadPath).length
   }, boards, options)
@@ -1902,7 +1908,7 @@ function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: S
   return { final: { ...last, solved }, residual }
 }
 
-function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean): StaticSimulation {
+function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean): StaticSimulation & { stabilityInput: StabilityInput } {
   const t0 = performance.now()
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
@@ -2105,14 +2111,40 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     else if (r.status === 'warning') warning++
     else if (r.status === 'unsupported') unsupported++
   }
+  const stabilityInput = stabilityParts(members, pairs, options)
   return {
     results, critical, warning, unsupported, durationMs: performance.now() - t0, solved, balance,
     unsureCount: [...results.values()].filter((r) => r.unsure).length,
     pathBroken: [...results.values()].filter((r) => r.loadPath).length,
     duplicateIds: duplicates(boards.map((b) => b.id)),
-    contacts: [], contactCounts: noContacts(), unprovenCount: 0
+    contacts: [], contactCounts: noContacts(), unprovenCount: 0,
+    stability: pieceStability(stabilityInput, results, options.outsideLoad), stabilityInput
   }
 }
+
+/**
+ * What the stability check (utils/stability pieceStability) needs of the parts: where each is and what it weighs, what
+ * stands on the floor and what a wall carries, and which parts hold together (one rests on the other, or a joint of
+ * theirs holds and connects).
+ */
+function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, options: SimulationOptions): StabilityInput {
+  const index = new Map(members.map((m) => [m.raw.id, m]))
+  const parts = members.map((m) => {
+    const own = ownLoads(m, Math.max(0, options.payloadKg))
+    return {
+      id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightKnown(m),
+      floor: m.supports.some((s) => s.kind === 'floor') ? footprint(m.box) : null,
+      onWall: m.supports.some((s) => s.by === WALL), turned: turnedOffGrid(m.raw), wallFixings: m.raw.wallFixings ?? []
+    }
+  })
+  const links: [string, string][] = members.flatMap((m) => m.supports.filter((s) => s.by >= 0).map((s): [string, string] => [m.raw.id, members[s.by].raw.id]))
+  for (const p of pairs.values()) {
+    // a joint across air that nothing explains connects nothing (applyJoints)
+    if (p.holds && !index.get(p.a)?.air.some((x) => x.kind === 'joint' && members[x.by].raw.id === p.b)) links.push([p.a, p.b])
+  }
+  return { parts, links }
+}
+
 
 /**
  * The one rule what explains air between two boards:

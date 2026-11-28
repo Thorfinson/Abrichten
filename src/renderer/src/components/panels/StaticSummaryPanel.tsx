@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, pieceName, pullText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -206,6 +206,12 @@ function SummaryDialog() {
           {sim.balance.unknownWeight > 0 && (
             <span className="text-amber-400" data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
           )}
+        </div>
+        {/* whether each free-standing piece tips (utils/stability, decision 0092; the words: services/contactText stabilityLines) */}
+        <div data-testid="static-stability" className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0">
+          <div className="font-semibold">{t('sim.stability.title')}</div>
+          {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, (x) => titles.get(x) ?? x), (x) => titles.get(x) ?? x,
+            (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
         </div>
 
         {/* Table */}
