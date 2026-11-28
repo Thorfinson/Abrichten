@@ -146,6 +146,13 @@ async function openedFile(page: Page, content = text(autoSaved)): Promise<void> 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('ControlOrMeta+o')
   await expect.poll(() => heldPath(page)).toBe(PATH)
+  // the open goes on after the file is held (the auto-save) and ends with a check of the file
+  // (services/projectFile transaction); an open pressed before that is a second press of the same key and is
+  // dropped, so a test that opens again waits for the end
+  await expect.poll(() => page.evaluate(() => {
+    const c: string[] = (window as any).__fake.calls
+    return c.lastIndexOf('check') > c.lastIndexOf('accept')
+  })).toBe(true)
 }
 
 test.describe('Startup: file changed outside the app', () => {
