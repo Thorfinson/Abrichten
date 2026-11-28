@@ -291,9 +291,12 @@ export function CuttingList() {
       ].map(csvCell).join(sep))
     }
     if (totalEdgeBandingMm > 0) {
+      // the total stands under the edge banding column (it used to land in the grain column)
+      const total = headers.map(() => '')
+      total[0] = t('cutting.edgeBandingTotal')
+      total[headers.indexOf(t('cutting.edgeBanding'))] = `${(totalEdgeBandingMm / 1000).toFixed(2)} m`
       csvRows.push('')
-      csvRows.push([t('cutting.edgeBandingTotal'), '', '', '', '', '', '',
-        `${(totalEdgeBandingMm / 1000).toFixed(2)} m`].map(csvCell).join(sep))
+      csvRows.push(total.map(csvCell).join(sep))
     }
     if (fastenerRows.length > 0) {
       csvRows.push('')

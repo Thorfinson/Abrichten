@@ -26,6 +26,7 @@
 - Panels menu: the switch "Show Borings" is gone. It toggled a flag that nothing drew. The boring list is under "Boring Pattern (32mm)".
 - An empty number field no longer counts as 0 in the boring list, the sheet layout and the hinge calculator. Before, a cleared start offset drilled the first hole at the edge and a cleared sheet width made every part "not fit". Now the field keeps what is typed, nothing is computed from an empty one, and the dialog says which input is missing (`hooks/useNumberField.ts`).
 - Bar cut plan: the remainder of a bar is one saw cut shorter, because the cut that frees the last piece takes a kerf too; a piece that ends at the trimmed end leaves nothing (`utils/barCutting.ts`).
+- Cutting list CSV: the edge banding total stands under the edge banding column; it was one column early, under grain.
 
 ### Fixed — editing
 - The cost list's CSV and print show a missing hardware item like the panel: "–" for unit price and total, and the note that the total is too low (the CSV had empty cells and no note). Print and CSV are now drawn from one table, so they cannot drift apart; the print also lists labour and overhead as lines (before, its total included them without showing them), and the CSV ends with the notes (guide prices, missing hardware).
