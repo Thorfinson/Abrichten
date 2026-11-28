@@ -8,7 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { exportDxf } from '../../utils/dxf'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { edgeBandingLengthMm } from '../../utils/boardFace'
-import { cuttingDims, isSawn, type GrainRelation } from '../../utils/cuttingDims'
+import { cuttingDims, grainTextKey, isSawn, type GrainRelation } from '../../utils/cuttingDims'
 import { printHtml } from '../../utils/printHtml'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
@@ -114,7 +114,7 @@ export function CuttingList() {
     setTimeout(() => setExportToast(null), 3000)
   }
 
-  const grainLabel = (g: GrainRelation | null): string => (g ? t(g === 'along' ? 'dlg.grainAlong' : 'dlg.grainAcross') : '')
+  const grainLabel = (g: GrainRelation | null): string => (g ? t(grainTextKey(g)) : '')
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
@@ -502,7 +502,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     <td className={`${num} text-chrome-secondary`}>{dim(r.thickness)}</td>
                     <td className={`${TD_CLASS} text-center`}>
                       {r.grain
-                        ? <span className="font-medium text-accent">{grainLabel(r.grain)}</span>
+                        ? <span className={`font-medium ${r.grain === 'thickness' ? 'text-danger-text' : 'text-accent'}`} title={r.grain === 'thickness' ? t('dlg.grainThicknessTitle') : undefined}>{grainLabel(r.grain)}</span>
                         : <span className="text-chrome-hint">—</span>}
                     </td>
                     <td className={`${TD_CLASS} text-center font-mono`}>

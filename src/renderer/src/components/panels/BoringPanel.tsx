@@ -217,12 +217,13 @@ export function BoringPanel() {
           {field(t('boring.diameter'), diameterField)}
           {field(t('boring.depth'), depthField)}
           {field(t('dlg.minHeight'), minHeightField)}
-          <label title={rowsMode === 'pins' && !pinsPlanned ? t('boring.rowsNoPins') : undefined}>
-            <span className={LABEL_CLASS}>{t('boring.rows')}</span>
-            <select value={rowsMode} onChange={(e) => setRowsMode(e.target.value as RowsMode)} className={FIELD_CLASS}>
+          <div title={rowsMode === 'pins' && !pinsPlanned ? t('boring.rowsNoPins') : undefined}>
+            {/* label and select side by side, so the options' words do not become part of the label */}
+            <label htmlFor="boring-rows-mode" className={LABEL_CLASS}>{t('boring.rows')}</label>
+            <select id="boring-rows-mode" value={rowsMode} onChange={(e) => setRowsMode(e.target.value as RowsMode)} className={FIELD_CLASS}>
               {ROWS_MODES.map((m) => <option key={m} value={m}>{t(`boring.rowsMode.${m}`)}</option>)}
             </select>
-          </label>
+          </div>
           <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary">
             <input
               type="checkbox"
