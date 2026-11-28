@@ -8,6 +8,7 @@ import { stepHiddenIds } from '../utils/assemblySteps'
 import type { Board, Project } from '../types/furniture'
 import { setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
+import { isDragActive } from '../utils/transformLock'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -317,6 +318,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   workspace: 'design',
   setWorkspace: (workspace) => {
     if (!WORKSPACES.includes(workspace) || workspace === get().workspace) return
+    // not in the middle of a drag: the drag belongs to the design, and Esc would put the design back
+    // while the assembly workspace is shown (its lock would not hold)
+    if (isDragActive()) return
     // entering assembly clears the selection (it may sit on parts the step view hides)
     // and closes the design tools and the context menu (they would change the design)
     // back in design, parts the eye hides leave the selection (Del never hits a hidden part)
