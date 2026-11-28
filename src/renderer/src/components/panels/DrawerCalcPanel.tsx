@@ -3,86 +3,26 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { getMaterialById } from '../../data/materials'
-import { drawerBoxParts, DRAWER_WALL_MM, DRAWER_BOTTOM_MM } from '../../utils/geometry'
+import { hardwareName, ownCopyOf, runnerItems, type AnyHardwareItem, type HardwareItem } from '../../data/hardware'
+import { DRAWER_BOTTOM_MM, planDrawerBox, plannedBoxParts, type DrawerBoxIssue, type DrawerBoxPlan } from '../../utils/drawerBox'
 import { boardBox } from '../../utils/snap'
 import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
-import type { Vec3 } from '../../types/furniture'
+import type { CustomHardwareItem, Vec3 } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
+import { BoxRulesFields } from './HardwareFields'
+import { DrawerTravelCheck } from './DrawerTravelCheck'
 
-interface SlideSystem {
-  id: string
-  name: string
-  manufacturer: string
-  sideClearancePerSide: number   // mm each side
-  heightOptions: { label: string; h: number }[]
-  heightClearanceAbove: number   // mm above drawer box
-}
-
-const SLIDE_SYSTEMS: SlideSystem[] = [
-  {
-    id: 'blum-tandem',
-    name: 'Blum TANDEM / Legrabox',
-    manufacturer: 'Blum',
-    sideClearancePerSide: 12.5,
-    heightClearanceAbove: 15,
-    heightOptions: [
-      { label: 'M – 83mm', h: 83 },
-      { label: 'C – 128mm', h: 128 },
-      { label: 'D – 193mm', h: 193 },
-      { label: 'F – 250mm', h: 250 }
-    ]
-  },
-  {
-    id: 'grass-nova-pro',
-    name: 'Grass Nova Pro / Vionaro',
-    manufacturer: 'Grass',
-    sideClearancePerSide: 17,
-    heightClearanceAbove: 12,
-    heightOptions: [
-      { label: '68mm', h: 68 },
-      { label: '85mm', h: 85 },
-      { label: '112mm', h: 112 },
-      { label: '176mm', h: 176 }
-    ]
-  },
-  {
-    id: 'hettich-arcitec',
-    name: 'Hettich ArciTech',
-    manufacturer: 'Hettich',
-    sideClearancePerSide: 12.5,
-    heightClearanceAbove: 15,
-    heightOptions: [
-      { label: '95mm', h: 95 },
-      { label: '118mm', h: 118 },
-      { label: '176mm', h: 176 },
-      { label: '218mm', h: 218 }
-    ]
-  },
-  {
-    id: 'generic-undermount',
-    name: 'Generic Undermount',
-    manufacturer: 'Generic',
-    sideClearancePerSide: 10,
-    heightClearanceAbove: 10,
-    heightOptions: [
-      { label: '80mm', h: 80 },
-      { label: '100mm', h: 100 },
-      { label: '150mm', h: 150 }
-    ]
-  }
-]
-
-/** Nominal slide lengths (mm) = drawer box depth. 500 mm fits the common 560–580 mm deep base unit. */
-const SLIDE_LENGTHS = [270, 300, 350, 400, 450, 500, 550, 600]
-const DEFAULT_SLIDE_LENGTH = 500
 /** Generated drawers are birch plywood; the gap to the selection they are placed next to */
 const DRAWER_MATERIAL_ID = 'multiplex-birke'
 const PLACEMENT_GAP_MM = 50
+/** "No runner": the box has the size of the opening as typed */
+const NO_RUNNER = ''
 
 const INPUT = 'w-24 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
 const SELECT = 'flex-1 min-w-0 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
 const COPY_BTN = 'text-[10px] px-2 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
+const BTN = 'text-[11px] px-2 py-1 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover disabled:opacity-40'
 
 /** Where a new drawer goes: right of the selection's whole group (so it never lands
  *  inside the cabinet), level with the selection; at the origin without a selection. */
@@ -100,48 +40,82 @@ function placementOrigin(): Vec3 {
   }
 }
 
+/** The runner the calculator starts with: the first that gives a deduction per side, else none */
+const firstWithRules = (list: AnyHardwareItem[]): string => list.find((r) => r.drawerBox?.sideDeductionMm !== undefined)?.id ?? NO_RUNNER
+
+/** A typed number field's value: empty or no number → null (never a silent 0) */
+const fieldValue = (text: string): number | null => numberFieldValue(text)
+
+/**
+ * The drawer calculator (spec 04): the box for a clear opening, from the rules of the chosen runner
+ * (utils/drawerBox planDrawerBox), with what does not fit and what the runner does not say. The project's own
+ * runner's rules are edited here too; a catalogue runner gives none and can be copied as the project's own.
+ * "Create drawer box" builds the planned box as a new assembly, its parts with the role drawer box and the
+ * runner once (one set) on the bottom. Below: the pulled-out check of the selected drawer (DrawerTravelCheck).
+ */
 export function DrawerCalcPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
   const showDrawerCalcPanel = useUIStore((s) => s.showDrawerCalcPanel)
   const setShowDrawerCalcPanel = useUIStore((s) => s.setShowDrawerCalcPanel)
+  const customHardware = useProjectStore((s) => s.project.customHardware)
+  const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
 
-  const [openingW, setOpeningW] = useState(500)
-  const [openingH, setOpeningH] = useState(150)
-  const [slideId, setSlideId] = useState('blum-tandem')
-  const [slideLength, setSlideLength] = useState(DEFAULT_SLIDE_LENGTH)
+  const [openingW, setOpeningW] = useState('500')
+  const [openingH, setOpeningH] = useState('150')
+  const [openingD, setOpeningD] = useState('')
+  const [boxH, setBoxH] = useState('')
+  const runners = runnerItems(customHardware)
+  const [runnerChoice, setRunnerId] = useState<string>(() => firstWithRules(runners))
+  // each time it opens: the first runner of this project that gives its rules
+  const [wasOpen, setWasOpen] = useState(showDrawerCalcPanel)
+  if (wasOpen !== showDrawerCalcPanel) {
+    setWasOpen(showDrawerCalcPanel)
+    if (showDrawerCalcPanel) setRunnerId(firstWithRules(runners))
+  }
 
   // a tool of the design: not in the assembly workspace (store/designLock.ts)
   const locked = useDesignLocked()
   if (locked || !showDrawerCalcPanel) return null
 
   const close = () => setShowDrawerCalcPanel(false)
-  const sys = SLIDE_SYSTEMS.find((s) => s.id === slideId) ?? SLIDE_SYSTEMS[0]
-
-  const boxWidth = openingW - 2 * sys.sideClearancePerSide
-  const maxBoxHeight = openingH - sys.heightClearanceAbove
-
-  // Find all height options that fit
-  const fittingHeights = sys.heightOptions.filter((o) => o.h <= maxBoxHeight)
-  const recommendedH = fittingHeights.at(-1) // largest that fits
-
-  const boxWidthMm = Math.round(boxWidth * 10) / 10
-  const canCreate = !!recommendedH && drawerBoxParts(boxWidthMm, recommendedH.h, slideLength, { x: 0, y: 0, z: 0 }) !== null
+  const runner = runners.find((r) => r.id === runnerChoice)
+  const runnerId = runner?.id ?? NO_RUNNER
+  const own = runner && customHardware?.some((h) => h.id === runner.id) ? runner as CustomHardwareItem : undefined
+  const w = fieldValue(openingW), h = fieldValue(openingH), d = fieldValue(openingD)
+  const typedHeight = fieldValue(boxH)
+  const openingOk = w !== null && w > 0 && h !== null && h > 0 && (openingD.trim() === '' || (d !== null && d > 0))
+  const plan: DrawerBoxPlan | null = openingOk
+    ? planDrawerBox({ width: w!, height: h!, ...(d !== null ? { depth: d } : {}) }, typedHeight, runner)
+    : null
+  const rules = runner?.drawerBox ?? {}
 
   const copy = (text: string) => navigator.clipboard?.writeText(text)
+  const mm = (v: number): string => `${v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })} mm`
+  const issueText = (i: DrawerBoxIssue): string => t(`drawer.issue.${i.kind}`, 'width' in i || 'length' in i || 'height' in i
+    ? { value: mm('width' in i ? i.width : 'length' in i ? i.length : i.height), limit: mm('min' in i ? i.min : i.max) } : {})
 
-  /** The drawer box as a new assembly — one undo step — with its first part selected. */
+  /** The catalogue runner as the project's own (to enter its rules), then chosen */
+  const copyAsOwn = (): void => {
+    // the chosen runner is the catalogue's when it is not the project's own (runnerItems: the project's first)
+    if (!runner || own) return
+    const item = runner as HardwareItem
+    const id = useProjectStore.getState().addCustomHardware(ownCopyOf(item, hardwareBridges))
+    if (id) setRunnerId(id)
+  }
+
+  /** The planned box as a new assembly — one undo step — with its first part selected. */
   const createDrawer = () => {
-    if (!recommendedH) return
-    const parts = drawerBoxParts(boxWidthMm, recommendedH.h, slideLength, placementOrigin())
-    if (!parts) return
+    if (!plan) return
+    const parts = plannedBoxParts(plan, placementOrigin())
+    if (!parts || plan.width === undefined || plan.height === undefined || plan.length === undefined) return
     const store = useProjectStore.getState()
     const material = getMaterialById(DRAWER_MATERIAL_ID, store.project.customMaterials)
     beginDragHistory()   // groups the two store calls into one undo step
     let assemblyId = ''
     let ids: string[] = []
     try {
-      assemblyId = store.addAssembly(t('func.drawerAssembly', { w: boxWidthMm, h: recommendedH.h }))
+      assemblyId = store.addAssembly(t('func.drawerAssembly', { w: plan.width, h: plan.height }))
       ids = store.addBoardsBatch(assemblyId, parts.map((p) => ({
         name: t(`func.drawer_${p.key}`),
         width: p.width,
@@ -151,20 +125,43 @@ export function DrawerCalcPanel() {
         rotation: { x: 0, y: 0, z: 0 },
         materialId: DRAWER_MATERIAL_ID,
         color: material?.color ?? '#E8D5B7',
-        grainDirection: p.grainDirection
+        grainDirection: p.grainDirection,
+        role: 'drawer' as const,
+        // the runner once, as one set, on the bottom it carries: the order list and the assembly steps count it
+        ...(p.key === 'bottom' && runner ? { hardware: [{ hardwareId: runner.id, quantity: 1 }] } : {})
       })))
     } finally {
       endDragHistory()
     }
     const ui = useUIStore.getState()
     ui.selectBoard(assemblyId, ids[0] ?? null)
-    ui.setExportStatus(t('func.drawerCreated', { count: ids.length, w: boxWidthMm, h: recommendedH.h, d: slideLength }))
+    ui.setExportStatus(t('func.drawerCreated', { count: ids.length, w: plan.width, h: plan.height, d: plan.length }))
     close()
   }
 
+  const row = (label: string, value: number | undefined, detail: string, testId: string) => (
+    <div className="flex items-center justify-between">
+      <div>
+        <span className="text-xs text-chrome-secondary">{label}: </span>
+        <span className="text-sm font-bold text-info-text" data-testid={testId}>{value !== undefined ? mm(value) : '—'}</span>
+        {value !== undefined && detail && <span className="text-xs text-chrome-muted ml-1">({detail})</span>}
+      </div>
+      {value !== undefined && <button onClick={() => copy(String(value))} className={COPY_BTN}>{t('drawer.copy')}</button>}
+    </div>
+  )
+  const numberRow = (id: string, label: string, value: string, set: (v: string) => void, hint?: string) => (
+    <div className="flex items-center gap-2">
+      <label className="text-xs text-chrome-secondary w-32" htmlFor={id}>{label}</label>
+      <input id={id} type="number" value={value} onChange={(e) => set(e.target.value)} className={INPUT} placeholder={hint ? '—' : undefined}
+        aria-invalid={value.trim() !== '' && !(fieldValue(value)! > 0) || undefined} />
+      <span className="text-xs text-chrome-muted">mm</span>
+      {hint && <span className="text-[10px] text-chrome-hint">{hint}</span>}
+    </div>
+  )
+
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="drawer-calc-title" className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-[460px] max-w-[calc(100vw-2rem)] max-h-[90vh] overflow-hidden flex flex-col">
+      <div role="dialog" aria-modal="true" aria-labelledby="drawer-calc-title" className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-[520px] max-w-[calc(100vw-2rem)] max-h-[90vh] overflow-hidden flex flex-col">
         <div className="p-4 border-b border-chrome-border flex items-center justify-between">
           <h2 id="drawer-calc-title" className="text-sm font-bold">{t('drawer.title')}</h2>
           <button onClick={close} aria-label={t('calc.close')} className="text-chrome-muted hover:text-chrome-text text-lg">×</button>
@@ -173,127 +170,71 @@ export function DrawerCalcPanel() {
         <div className="p-4 space-y-4 overflow-y-auto">
           {/* Inputs */}
           <div className="bg-chrome-deep/60 border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
-              {lang === 'de' ? 'Lichte Öffnung' : 'Clear Opening'}
-            </h3>
+            <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">{t('drawer.opening')}</h3>
+            {numberRow('drawer-opening-w', t('drawer.openingWidth'), openingW, setOpeningW)}
+            {numberRow('drawer-opening-h', t('drawer.openingHeight'), openingH, setOpeningH)}
+            {numberRow('drawer-opening-d', t('drawer.openingDepth'), openingD, setOpeningD, t('drawer.optional'))}
             <div className="flex items-center gap-2">
-              <label className="text-xs text-chrome-secondary w-32">{t('drawer.openingWidth')}</label>
-              <input
-                type="number"
-                value={openingW}
-                onChange={(e) => { const v = numberFieldValue(e.target.value); if (v !== null && v > 0) setOpeningW(v) }}
-                className={INPUT}
-              />
-              <span className="text-xs text-chrome-muted">mm</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-chrome-secondary w-32">{t('drawer.openingHeight')}</label>
-              <input
-                type="number"
-                value={openingH}
-                onChange={(e) => { const v = numberFieldValue(e.target.value); if (v !== null && v > 0) setOpeningH(v) }}
-                className={INPUT}
-              />
-              <span className="text-xs text-chrome-muted">mm</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-chrome-secondary w-32">{t('drawer.slideSystem')}</label>
-              <select value={slideId} onChange={(e) => setSlideId(e.target.value)} className={SELECT}>
-                {SLIDE_SYSTEMS.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
+              <label className="text-xs text-chrome-secondary w-32" htmlFor="drawer-runner">{t('drawer.runner')}</label>
+              <select id="drawer-runner" value={runnerId} onChange={(e) => setRunnerId(e.target.value)} className={SELECT}>
+                <option value={NO_RUNNER}>{t('drawer.noRunner')}</option>
+                {runners.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {customHardware?.some((c) => c.id === r.id) ? t('drawer.ownRunner', { name: hardwareName(r, lang) }) : hardwareName(r, lang)}
+                  </option>
                 ))}
               </select>
             </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-chrome-secondary w-32" htmlFor="drawer-slide-length">{t('func.slideLength')}</label>
-              <select
-                id="drawer-slide-length"
-                value={slideLength}
-                onChange={(e) => setSlideLength(Number(e.target.value))}
-                className={SELECT}
-              >
-                {SLIDE_LENGTHS.map((l) => (
-                  <option key={l} value={l}>{l} mm</option>
-                ))}
-              </select>
-            </div>
+            {numberRow('drawer-box-h', t('drawer.boxHeight'), boxH, setBoxH, t('drawer.boxHeightHint'))}
           </div>
+
+          {/* The runner's rules: edited on the project's own runner; a catalogue runner gives none */}
+          {runner && (
+            <div className="border border-chrome-border rounded p-3 space-y-2" data-testid="drawer-rules">
+              <h3 className="text-xs font-bold text-chrome-muted uppercase">{t('drawer.rules')}</h3>
+              <p className="text-[11px] text-chrome-muted">
+                {t('drawer.nominalLength')}: {runner.nominalLengthMm !== undefined ? mm(runner.nominalLengthMm) : t('drawer.notGivenShort')}
+              </p>
+              {own ? <BoxRulesFields item={own} /> : (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] text-chrome-muted" data-testid="drawer-no-rules">{t('drawer.catalogueNoRules')}</p>
+                  <button type="button" className={BTN} onClick={copyAsOwn}>{t('drawer.copyAsOwn')}</button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Results */}
           <div className="border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-info uppercase mb-1">
-              {lang === 'de' ? 'Schubladenkasten' : 'Drawer Box'}
-            </h3>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs text-chrome-secondary">{t('drawer.boxWidth')}: </span>
-                <span className="text-sm font-bold text-info-text">{boxWidth.toFixed(1)} mm</span>
-                <span className="text-xs text-chrome-muted ml-1">
-                  ({openingW} − 2×{sys.sideClearancePerSide})
-                </span>
-              </div>
-              <button onClick={() => copy(`${boxWidth.toFixed(1)}`)} className={COPY_BTN}>
-                {lang === 'de' ? 'Kopieren' : 'Copy'}
-              </button>
-            </div>
-
-            {recommendedH ? (
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-chrome-secondary">{t('drawer.boxHeight')}: </span>
-                  <span className="text-sm font-bold text-info-text">{recommendedH.h} mm</span>
-                  <span className="text-xs text-chrome-muted ml-1">({t('drawer.heightClass')}: {recommendedH.label})</span>
-                </div>
-                <button onClick={() => copy(`${recommendedH.h}`)} className={COPY_BTN}>
-                  {lang === 'de' ? 'Kopieren' : 'Copy'}
-                </button>
-              </div>
-            ) : (
-              <p className="text-xs text-danger">
-                {lang === 'de'
-                  ? `Öffnungshöhe zu gering für ${sys.name}. Min. ${sys.heightOptions[0]?.h + sys.heightClearanceAbove}mm benötigt.`
-                  : `Opening too low for ${sys.name}. Min. ${sys.heightOptions[0]?.h + sys.heightClearanceAbove}mm required.`}
-              </p>
+            <h3 className="text-xs font-bold text-info uppercase mb-1">{t('drawer.box')}</h3>
+            {!plan ? <p className="text-xs text-danger">{t('drawer.openingMissing')}</p> : (
+              <>
+                {row(t('drawer.boxWidth'), plan.width, runner && rules.sideDeductionMm !== undefined ? `${w} − 2 × ${rules.sideDeductionMm}` : '', 'drawer-box-width')}
+                {row(t('drawer.boxHeight'), plan.height, typedHeight === null && plan.maxHeight !== undefined && runner ? `${h} − ${rules.heightDeductionMm}` : '', 'drawer-box-height')}
+                {row(t('drawer.boxLength'), plan.length, runner && runner.nominalLengthMm !== undefined ? `${runner.nominalLengthMm} − ${rules.lengthDeductionMm ?? 0}` : '', 'drawer-box-length')}
+                {plan.issues.length > 0 && (
+                  <ul className="space-y-0.5 text-xs text-danger-text" data-testid="drawer-issues">
+                    {plan.issues.map((i, k) => <li key={k}>{issueText(i)}</li>)}
+                  </ul>
+                )}
+                {plan.fits && <p className="text-xs text-success-text" data-testid="drawer-fits">{t('drawer.fits')}</p>}
+                {plan.notGiven.length > 0 && (
+                  <ul className="space-y-0.5 text-[11px] text-chrome-muted border-t border-chrome-border pt-1" data-testid="drawer-not-given">
+                    {plan.notGiven.map((n) => <li key={n}>{t(`drawer.notGiven.${n}`, { wall: plan.wallMm })}</li>)}
+                  </ul>
+                )}
+              </>
             )}
-
-            <div className="text-xs text-chrome-muted mt-1 pt-1 border-t border-chrome-border">
-              {lang === 'de' ? 'Seitenspiel' : 'Side clearance'}: {sys.sideClearancePerSide}mm {lang === 'de' ? 'pro Seite' : 'per side'} ·{' '}
-              {lang === 'de' ? 'Höhenspiel' : 'Height clearance'}: {sys.heightClearanceAbove}mm
-            </div>
-          </div>
-
-          {/* All height options */}
-          <div>
-            <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
-              {lang === 'de' ? 'Alle Höhenklassen' : 'All Height Classes'}
-            </h3>
-            <div className="grid grid-cols-2 gap-1">
-              {sys.heightOptions.map((o) => {
-                const fits = o.h <= maxBoxHeight
-                return (
-                  <div
-                    key={o.label}
-                    className={`text-xs px-2 py-1 rounded border ${
-                      fits
-                        ? o === recommendedH
-                          ? 'bg-action text-action-text border-action font-bold'
-                          : 'bg-success-dim/50 text-success-text border-success/40'
-                        : 'bg-danger-dim/30 text-danger-text/60 border-danger/30 line-through'
-                    }`}
-                  >
-                    {o.label}
-                    {fits && <span className="ml-1 opacity-70">✓</span>}
-                  </div>
-                )
-              })}
-            </div>
           </div>
 
           {/* What "create" builds */}
           <p className="text-[11px] text-chrome-muted">
-            {t('func.drawerBuildNote', { wall: DRAWER_WALL_MM, bottom: DRAWER_BOTTOM_MM, d: slideLength })}
+            {t('func.drawerBuildNote', { wall: plan?.wallMm ?? '—', bottom: DRAWER_BOTTOM_MM, raise: plan?.bottomRaiseMm ?? 0 })}
           </p>
+
+          {/* the selected drawer moved along its travel: what it hits (utils/drawerTravel) */}
+          <DrawerTravelCheck />
+
         </div>
 
         <div className="p-3 border-t border-chrome-border flex justify-end gap-2">
@@ -305,7 +246,7 @@ export function DrawerCalcPanel() {
           </button>
           <button
             onClick={createDrawer}
-            disabled={!canCreate}
+            disabled={!plan?.fits}
             className="text-sm px-4 py-1.5 rounded bg-action text-action-text hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {t('func.drawerCreate')}

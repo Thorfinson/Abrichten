@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
 import { useProjectStore } from '../../store/useProjectStore'
-import { hardwareById, getHardwareByCategory, cleanBridgesMm } from '../../data/hardware'
+import { hardwareById, getHardwareByCategory, cleanBridgesMm, HARDWARE_CATEGORIES, isKnownCategory, ownCopyOf } from '../../data/hardware'
 import type { HardwareCategory, HardwareItem } from '../../data/hardware'
 import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
@@ -11,6 +11,7 @@ import { parseNumber, numberFieldValue } from '../../utils/units'
 import { confirmRemoval } from '../../services/confirmRemoval'
 import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
+import { HardwareDetailsFields } from './HardwareFields'
 
 /** Why adding is off in the assembly workspace, else nothing (store/designLock.ts). */
 function useLockedTitle(): string | undefined {
@@ -19,12 +20,12 @@ function useLockedTitle(): string | undefined {
   return locked ? readOnly : undefined
 }
 
-const CATEGORIES: HardwareCategory[] = ['hinges', 'slides', 'shelfPins', 'handles', 'camLocks']
+const CATEGORIES: readonly HardwareCategory[] = HARDWARE_CATEGORIES
 type TabType = HardwareCategory | 'custom'
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
 /** Which optional columns the catalogue table shows (one of its items has the value). */
-interface HardwareColumns { drilling: boolean; angle: boolean; length: boolean; load: boolean }
+interface HardwareColumns { article: boolean; drilling: boolean; angle: boolean; length: boolean; nominal: boolean; load: boolean }
 
 function HardwareRow({
   item, lang, canAdd, onAdd, columns
@@ -44,9 +45,11 @@ function HardwareRow({
       <td className={TD_CLASS}>{name}</td>
       <td className={`${TD_CLASS} text-chrome-muted`}>{item.manufacturer}</td>
       {/* a cell for every column the table shows, empty when this item has no value (rows stay aligned) */}
+      {columns.article && <td className={`${TD_CLASS} font-mono`}>{item.articleNo ?? '—'}</td>}
       {columns.drilling && <td className={NUM}>{item.drillingDiameter !== undefined ? `${item.drillingDiameter}mm` : '—'}</td>}
       {columns.angle && <td className={NUM}>{item.openingAngle !== undefined ? `${item.openingAngle}°` : '—'}</td>}
       {columns.length && <td className={NUM}>{item.length !== undefined ? `${item.length}mm` : '—'}</td>}
+      {columns.nominal && <td className={NUM}>{item.nominalLengthMm !== undefined ? `${item.nominalLengthMm}mm` : '—'}</td>}
       {columns.load && <td className={NUM}>{item.loadCapacityKg !== undefined ? `${item.loadCapacityKg}kg` : '—'}</td>}
       <td className={`${TD_CLASS} whitespace-nowrap`}><CatalogBridges item={item} lang={lang} /></td>
       <td className={`${NUM} font-medium`}>
@@ -63,7 +66,24 @@ function HardwareRow({
           title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : (lang === 'de' ? 'Brett auswählen' : 'Select a board first'))}
         >+</Button>
       </td>
+      {/* a runner copied as the project's own gets its box rules (the catalogue gives none) */}
+      <td className={`${TD_CLASS} text-center`}>{item.category === 'slides' && <CopyAsOwn item={item} name={name} />}</td>
     </tr>
+  )
+}
+
+/** A catalogue item copied as the project's own, to give it what the catalogue leaves out (data/hardware ownCopyOf) */
+function CopyAsOwn({ item, name }: { item: HardwareItem; name: string }) {
+  const { t } = useTranslation()
+  const locked = useDesignLocked()
+  const lockedTitle = useLockedTitle()
+  const add = useProjectStore((s) => s.addCustomHardware)
+  const bridges = useProjectStore((s) => s.project.hardwareBridges)
+  const [done, setDone] = useState(false)
+  return (
+    <Button variant="ghost" size="sm" disabled={locked} aria-label={`${t('hardware.copyAsOwn')}: ${name}`}
+      title={lockedTitle ?? (done ? t('hardware.copiedAsOwn') : t('hardware.copyAsOwnTitle'))}
+      onClick={() => { if (add(ownCopyOf(item, bridges))) setDone(true) }}>{done ? '✓' : '⧉'}</Button>
   )
 }
 
@@ -161,8 +181,13 @@ function CustomHardwareSection({
   const [unitPrice, setUnitPrice] = useState('')
   const [bridgesFrom, setBridgesFrom] = useState('')
   const [bridgesTo, setBridgesTo] = useState('')
+  const [articleNo, setArticleNo] = useState('')
+  const [nominal, setNominal] = useState('')
+  const [capacity, setCapacity] = useState('')
   const [category, setCategory] = useState<HardwareCategory>('hinges')
   const [showForm, setShowForm] = useState(false)
+  // the item whose article number, nominal length, capacity, accessories and box rules are open (HardwareFields)
+  const [open, setOpen] = useState<string | null>(null)
 
   const { t } = useTranslation()
 
@@ -170,6 +195,7 @@ function CustomHardwareSection({
     if (!name.trim()) return
     const from = mmNumber(bridgesFrom), to = mmNumber(bridgesTo === '' ? bridgesFrom : bridgesTo)
     const bridgesMm = from !== null && to !== null ? cleanBridgesMm([from, to]) : undefined
+    const nominalMm = mmNumber(nominal), capacityKg = mmNumber(capacity)
     const item: Omit<CustomHardwareItem, 'id'> = {
       name: name.trim(),
       nameEn: nameEn.trim() || name.trim(),
@@ -177,11 +203,17 @@ function CustomHardwareSection({
       manufacturer: manufacturer.trim() || undefined,
       drillingDiameter: drillingDiam ? (numberFieldValue(drillingDiam) ?? undefined) : undefined,
       unitPrice: unitPrice ? (numberFieldValue(unitPrice) ?? 0) : 0,
-      ...(bridgesMm ? { bridgesMm } : {})
+      ...(bridgesMm ? { bridgesMm } : {}),
+      // the store keeps what is usable of these (utils/validateProject cleanHardwareData)
+      ...(articleNo.trim() ? { articleNo } : {}),
+      ...(nominalMm !== null ? { nominalLengthMm: nominalMm } : {}),
+      ...(capacityKg !== null ? { loadCapacityKg: capacityKg } : {})
     }
-    addCustomHardware(item)
+    const id = addCustomHardware(item)
     setName(''); setNameEn(''); setManufacturer(''); setDrillingDiam(''); setUnitPrice(''); setBridgesFrom(''); setBridgesTo('')
+    setArticleNo(''); setNominal(''); setCapacity('')
     setShowForm(false)
+    if (id) setOpen(id)
   }
 
   return (
@@ -198,19 +230,28 @@ function CustomHardwareSection({
             <tr>
               <th className={TH_CLASS}>{t('hardware.name')}</th>
               <th className={TH_CLASS}>{t('hardware.manufacturer')}</th>
+              <th className={TH_CLASS}>{t('hardware.category')}</th>
+              <th className={TH_CLASS}>{t('hardware.articleNo')}</th>
               <th className={TH_CLASS} title={t('hardware.bridgesHint')}>{t('hardware.bridges')}</th>
               <th className={`${TH_CLASS} text-right`}>{t('hardware.unitPrice')}</th>
+              <th className={`${TH_CLASS} w-8`}></th>
               <th className={`${TH_CLASS} w-8`}></th>
               <th className={`${TH_CLASS} w-8`}></th>
             </tr>
           </thead>
           <tbody>
             {customHardware.map((item) => (
-              <tr key={item.id} className="hover:bg-chrome-surface/40">
+              <Fragment key={item.id}>
+              <tr className="hover:bg-chrome-surface/40">
                 <td className={TD_CLASS}>
                   {lang === 'de' ? item.name : item.nameEn}
                 </td>
                 <td className={`${TD_CLASS} text-chrome-muted`}>{item.manufacturer ?? '—'}</td>
+                {/* a category the app does not know is kept as it is and shown as "other" (data/hardware isKnownCategory) */}
+                <td className={`${TD_CLASS} text-chrome-muted`} data-testid="hardware-category">
+                  {isKnownCategory(item.category) ? t(`hardware.${item.category}`) : <span title={item.category}>{t('hardware.otherCategory', { category: item.category })}</span>}
+                </td>
+                <td className={`${TD_CLASS} font-mono`}>{item.articleNo ?? '—'}</td>
                 <td className={`${TD_CLASS} whitespace-nowrap`}><CustomBridges item={item} lang={lang} /></td>
                 <td className={NUM}>{t('cost.currency')}{item.unitPrice.toFixed(2)}</td>
                 <td className={`${TD_CLASS} text-center`}>
@@ -234,7 +275,16 @@ function CustomHardwareSection({
                     title={lang === 'de' ? 'Löschen' : 'Delete'}
                   >×</Button>
                 </td>
+                <td className={`${TD_CLASS} text-center`}>
+                  <Button variant="ghost" size="sm" aria-expanded={open === item.id}
+                    aria-label={`${t('hardware.details')}: ${lang === 'de' ? item.name : item.nameEn}`} title={t('hardware.detailsTitle')}
+                    onClick={() => setOpen(open === item.id ? null : item.id)}>{open === item.id ? '▾' : '▸'}</Button>
+                </td>
               </tr>
+              {open === item.id && (
+                <tr><td colSpan={9} className="px-2 py-1.5"><HardwareDetailsFields item={item} /></td></tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -275,6 +325,18 @@ function CustomHardwareSection({
               <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.unitPrice')}</label>
               <input type="number" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)}
                 className={`${FIELD_CLASS} w-full`} />
+            </div>
+            <div>
+              <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.articleNo')} (opt.)</label>
+              <input value={articleNo} onChange={(e) => setArticleNo(e.target.value)} aria-label={t('hardware.articleNo')} className={`${FIELD_CLASS} w-full font-mono`} />
+            </div>
+            <div title={t('hardware.nominalLengthHint')}>
+              <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.nominalLength')} (mm, opt.)</label>
+              <input value={nominal} onChange={(e) => setNominal(e.target.value)} inputMode="decimal" aria-label={t('hardware.nominalLength')} className={`${FIELD_CLASS} w-full text-right font-mono`} />
+            </div>
+            <div title={t('hardware.loadCapacityHint')}>
+              <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.loadCapacity')} (kg, opt.)</label>
+              <input value={capacity} onChange={(e) => setCapacity(e.target.value)} inputMode="decimal" aria-label={t('hardware.loadCapacity')} className={`${FIELD_CLASS} w-full text-right font-mono`} />
             </div>
             <div className="col-span-2" title={t('hardware.bridgesHint')}>
               <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.bridges')} (opt.)</label>
@@ -400,6 +462,9 @@ export function HardwarePanel() {
               <tr>
                 <th className={TH_CLASS}>{t('hardware.name')}</th>
                 <th className={TH_CLASS}>{t('hardware.manufacturer')}</th>
+                {items.some((i) => i.articleNo !== undefined) && (
+                  <th className={TH_CLASS}>{t('hardware.articleNo')}</th>
+                )}
                 {items.some((i) => i.drillingDiameter !== undefined) && (
                   <th className={`${TH_CLASS} text-right`}>{t('hardware.drillingDiameter')}</th>
                 )}
@@ -409,11 +474,15 @@ export function HardwarePanel() {
                 {items.some((i) => i.length !== undefined) && (
                   <th className={`${TH_CLASS} text-right`}>{t('hardware.length')}</th>
                 )}
+                {items.some((i) => i.nominalLengthMm !== undefined) && (
+                  <th className={`${TH_CLASS} text-right`} title={t('hardware.nominalLengthHint')}>{t('hardware.nominalLength')}</th>
+                )}
                 {items.some((i) => i.loadCapacityKg !== undefined) && (
                   <th className={`${TH_CLASS} text-right`}>{t('hardware.loadCapacityKg')}</th>
                 )}
                 <th className={TH_CLASS} title={t('hardware.bridgesHint')}>{t('hardware.bridges')}</th>
                 <th className={`${TH_CLASS} text-right`}>{t('hardware.unitPrice')}</th>
+                <th className={`${TH_CLASS} w-8`}></th>
                 <th className={`${TH_CLASS} w-8`}></th>
               </tr>
             </thead>
@@ -426,6 +495,8 @@ export function HardwarePanel() {
                   canAdd={canAdd}
                   onAdd={() => attach(item.id)}
                   columns={{
+                    article: items.some((i) => i.articleNo !== undefined),
+                    nominal: items.some((i) => i.nominalLengthMm !== undefined),
                     drilling: items.some((i) => i.drillingDiameter !== undefined),
                     angle: items.some((i) => i.openingAngle !== undefined),
                     length: items.some((i) => i.length !== undefined),

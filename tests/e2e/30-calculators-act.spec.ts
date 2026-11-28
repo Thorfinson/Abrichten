@@ -58,12 +58,35 @@ test.describe('Calculators that act on the model', () => {
     await expect(dialog.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ })).toBeDisabled()
   })
 
-  test('drawer calculator: creates the box next to the selection as one undo step', async ({ page }) => {
+  test('drawer calculator: a catalogue runner gives no box rules, so no box is made from it', async ({ page }) => {
     await bootWithSample(page)
+    await page.evaluate(() => window.__uiStore.getState().setShowDrawerCalcPanel(true))
+    const dialog = page.getByRole('dialog', { name: /Schublade|Drawer/ })
+    await dialog.getByLabel(/^(Führung|Runner)$/).selectOption('blum-tandem-450')
+    await expect(dialog.getByTestId('drawer-no-rules')).toBeVisible()
+    await expect(dialog.getByTestId('drawer-issues')).toContainText(/keinen Abzug je Seite|no deduction per side/)
+    await expect(dialog.getByTestId('drawer-box-length')).toHaveText('450 mm')
+    await expect(dialog.getByRole('button', { name: /Schubkasten erzeugen|Create drawer box/ })).toBeDisabled()
+    // copied as the project's own runner, its rules can be entered here and the box follows them
+    await dialog.getByRole('button', { name: /Als eigene Führung übernehmen|Copy as own runner/ }).click()
+    await dialog.getByLabel(/^(Abzug je Seite|Deduction per side): /).fill('5')
+    await dialog.getByLabel(/^(Abzug je Seite|Deduction per side): /).press('Enter')
+    await expect(dialog.getByTestId('drawer-box-width')).toHaveText('490 mm')
+  })
+
+  test('drawer calculator: creates the box from the runner\'s rules next to the selection as one undo step', async ({ page }) => {
+    await bootWithSample(page)
+    // an invented runner with its rules (before, the calculator used 12.5 mm per side for every
+    // "Blum TANDEM / Legrabox" box, a value of its own table that no maker's rule for that runner gives)
+    await page.evaluate(() => window.__projectStore.getState().addCustomHardware({
+      name: 'Musterschiene 500', nameEn: 'Sample runner 500', category: 'slides', unitPrice: 20, nominalLengthMm: 500,
+      drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16 }
+    }))
     await selectBoard(page, 'asm-1', 'b-rechts')   // right side ends at x = 600
     await page.evaluate(() => window.__uiStore.getState().setShowDrawerCalcPanel(true))
     const dialog = page.getByRole('dialog', { name: /Schublade|Drawer/ })
     await expect(dialog).toBeVisible()
+    await expect(dialog.getByTestId('drawer-fits')).toBeVisible()
     const steps = await undoSteps(page)
     await dialog.getByRole('button', { name: /Schubkasten erzeugen|Create drawer box/ }).click()
     await expect(dialog).toBeHidden()
@@ -74,7 +97,9 @@ test.describe('Calculators that act on the model', () => {
       const asm = p.assemblies[p.assemblies.length - 1]
       return {
         count: p.assemblies.length,
-        boards: asm.boards.map((b: any) => ({ w: b.width, h: b.height, d: b.depth, x: b.position.x })),
+        boards: asm.boards.map((b: any) => ({ w: b.width, h: b.height, d: b.depth, x: b.position.x, y: b.position.y, role: b.role })),
+        bottomHardware: asm.boards[4].hardware,
+        runnerId: p.customHardware[0].id,
         selected: ui.selectedBoardIds,
         firstId: asm.boards[0].id,
         selectedAssembly: ui.selectedAssemblyId,
@@ -82,14 +107,15 @@ test.describe('Calculators that act on the model', () => {
       }
     })
     expect(result.count).toBe(2)
-    // default: 500 wide opening, Blum TANDEM (12.5 per side) → 475 wide, 150 high → class C 128, 500 slide
+    // opening 500 × 150: 500 − 2 × 5 = 490 wide, 150 − 30 = 120 high, 500 − 10 = 490 long, the bottom 13 mm up
     expect(result.boards).toEqual([
-      { w: 16, h: 128, d: 500, x: 650 },
-      { w: 16, h: 128, d: 500, x: 650 + 475 - 16 },
-      { w: 443, h: 128, d: 16, x: 666 },
-      { w: 443, h: 128, d: 16, x: 666 },
-      { w: 443, h: 16, d: 468, x: 666 }
+      { w: 16, h: 120, d: 490, x: 650, y: 0, role: 'drawer' },
+      { w: 16, h: 120, d: 490, x: 650 + 490 - 16, y: 0, role: 'drawer' },
+      { w: 458, h: 120, d: 16, x: 666, y: 0, role: 'drawer' },
+      { w: 458, h: 120, d: 16, x: 666, y: 0, role: 'drawer' },
+      { w: 458, h: 16, d: 458, x: 666, y: 13, role: 'drawer' }
     ])
+    expect(result.bottomHardware).toEqual([{ hardwareId: result.runnerId, quantity: 1 }])
     expect(result.selected).toEqual([result.firstId])
     expect(result.selectedAssembly).toBe(result.asmId)
     expect(await undoSteps(page)).toBe(steps + 1)

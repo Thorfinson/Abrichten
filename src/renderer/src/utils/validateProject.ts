@@ -1,7 +1,7 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
-  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree
+  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules
 } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanSteps } from './assemblySteps'
@@ -63,7 +63,10 @@ export const KNOWN_FIELDS = {
   fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
-  customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm']),
+  customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
+    'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'accessories', 'drawerBox']),
+  accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
+  drawerBox: fieldsOf<DrawerBoxRules>()(['sideDeductionMm', 'lengthDeductionMm', 'heightDeductionMm', 'bottomRaiseMm', 'sideThicknessMm', 'pushGapMm']),
   step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds']),
   // the room (spec 07, utils/roomModel validateRoom)
   room: fieldsOf<Room>()(['elements']),
@@ -82,7 +85,8 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
-  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, customHardware: {}, step: {},
+  customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
+  edgeBanding: {}, vec3: {}, cutout: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {},
   room: { elements: 'roomElement' },
   roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
@@ -324,7 +328,7 @@ function cleanBridgeMap(v: unknown): Record<string, [number, number]> | undefine
 function validateHardwareItem(h: unknown): CustomHardwareItem[] {
   if (!isRecord(h) || typeof h.id !== 'string') return []
   const de = cleanName(h.name, h.id)
-  const { bridgesMm: rawBridges, ...rest } = h
+  const { bridgesMm: rawBridges, articleNo: _a, nominalLengthMm: _n, loadCapacityKg: _l, accessories: _x, drawerBox: _d, ...rest } = h
   const bridgesMm = cleanBridgesMm(rawBridges)
   return [{
     ...rest,
@@ -335,8 +339,69 @@ function validateHardwareItem(h: unknown): CustomHardwareItem[] {
     drillingDiameter: isDimension(h.drillingDiameter) ? h.drillingDiameter : undefined,
     unitPrice: isFiniteNum(h.unitPrice) && h.unitPrice >= 0 ? h.unitPrice : 0,
     manufacturer: cleanName(h.manufacturer, '') || undefined,
-    ...(bridgesMm ? { bridgesMm } : {})
+    ...(bridgesMm ? { bridgesMm } : {}),
+    ...cleanHardwareData(h)
   }]
+}
+
+/** Largest nominal length (mm) and load capacity (kg) a hardware item may give */
+export const MAX_NOMINAL_LENGTH_MM = 10_000
+export const MAX_CAPACITY_KG = 10_000
+/** Most accessories one hardware item may list */
+export const MAX_ACCESSORIES = 50
+/** The bounds of each box rule of a runner, mm (DrawerBoxRules); the side thickness must be above 0 */
+export const BOX_RULE_BOUNDS: Readonly<Record<keyof DrawerBoxRules, readonly [number, number]>> = Object.freeze({
+  sideDeductionMm: [0, 100], lengthDeductionMm: [0, 500], heightDeductionMm: [0, 500],
+  bottomRaiseMm: [0, 200], sideThicknessMm: [0, 100], pushGapMm: [0, 50]
+})
+const HARDWARE_DATA_KEYS = ['articleNo', 'nominalLengthMm', 'loadCapacityKg', 'accessories', 'drawerBox'] as const
+export type HardwareData = Pick<CustomHardwareItem, (typeof HARDWARE_DATA_KEYS)[number]>
+
+/**
+ * The optional data of a project hardware item, as far as it is usable: an article number is one line, not
+ * empty; a nominal length and a load capacity are numbers above 0 (at most MAX_NOMINAL_LENGTH_MM, MAX_CAPACITY_KG);
+ * an accessory needs a name (else its article number) and a quantity above 0 up to MAX_QUANTITY, its price is a
+ * number ≥ 0 or left out; a box rule is a number within BOX_RULE_BOUNDS. What is not usable is left out (and
+ * loading reports it); fields the app does not know are kept on an accessory and on the box rules. The one rule
+ * for loading and for the store (addCustomHardware, updateCustomHardware).
+ */
+export function cleanHardwareData(h: Record<string, unknown>): HardwareData {
+  const out: HardwareData = {}
+  const articleNo = cleanName(h.articleNo, '')
+  if (articleNo) out.articleNo = articleNo
+  if (isPositive(h.nominalLengthMm) && h.nominalLengthMm <= MAX_NOMINAL_LENGTH_MM) out.nominalLengthMm = h.nominalLengthMm
+  if (isPositive(h.loadCapacityKg) && h.loadCapacityKg <= MAX_CAPACITY_KG) out.loadCapacityKg = h.loadCapacityKg
+  if (Array.isArray(h.accessories)) out.accessories = h.accessories.flatMap(cleanAccessory).slice(0, MAX_ACCESSORIES)
+  if (isRecord(h.drawerBox) && !Array.isArray(h.drawerBox)) out.drawerBox = cleanBoxRules(h.drawerBox)
+  return out
+}
+
+/** The keys of cleanHardwareData, for code that has to tell them from the rest of an item */
+export const isHardwareDataKey = (k: string): k is (typeof HARDWARE_DATA_KEYS)[number] => (HARDWARE_DATA_KEYS as readonly string[]).includes(k)
+
+function cleanAccessory(a: unknown): HardwareAccessory[] {
+  if (!isRecord(a) || !isPositive(a.quantity) || a.quantity > MAX_QUANTITY) return []
+  const articleNo = cleanName(a.articleNo, '')
+  const name = cleanName(a.name, articleNo)
+  if (!name) return []
+  const { articleNo: _a, unitPrice: _p, ...rest } = a
+  return [{
+    ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
+    name,
+    quantity: a.quantity,
+    ...(articleNo ? { articleNo } : {}),
+    ...(isFiniteNum(a.unitPrice) && a.unitPrice >= 0 ? { unitPrice: a.unitPrice } : {})
+  }]
+}
+
+function cleanBoxRules(r: Record<string, unknown>): DrawerBoxRules {
+  const out: Record<string, unknown> = { ...r }   // unknown fields stay
+  for (const [key, [lo, hi]] of Object.entries(BOX_RULE_BOUNDS)) {
+    const v = r[key]
+    const ok = isFiniteNum(v) && v >= lo && v <= hi && (key !== 'sideThicknessMm' || v > 0)
+    if (!ok) delete out[key]
+  }
+  return out as DrawerBoxRules
 }
 
 /** The entry with an id not in `seen` yet (its own, else a new one), which is then taken. */

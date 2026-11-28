@@ -186,6 +186,16 @@ function align(r: unknown[], c: unknown[]): Map<number, number> {
     const freeI: number[] = [], freeJ: number[] = []
     for (let i = lastI + 1; i < ai; i++) freeI.push(i)
     for (let j = lastJ + 1; j < aj; j++) freeJ.push(j)
+    // entries without an id but with the same name pair up first (an accessory dropped before a kept one is
+    // not the kept one renamed); the rest pairs from the start
+    const nameOf = (x: unknown): string | undefined => (isRecord(x) && typeof x.name === 'string' ? x.name : undefined)
+    for (const j of [...freeJ]) {
+      const k = freeI.findIndex((i) => nameOf(r[i]) !== undefined && nameOf(r[i]) === nameOf(c[j]))
+      if (k < 0) continue
+      out.set(freeI[k], j)
+      freeI.splice(k, 1)
+      freeJ.splice(freeJ.indexOf(j), 1)
+    }
     // the surplus is removed at the end of the gap only when the kept ones look alike; pair from the start
     for (let k = 0; k < Math.min(freeI.length, freeJ.length); k++) out.set(freeI[k], freeJ[k])
     lastI = ai; lastJ = aj
@@ -209,7 +219,10 @@ const WORDS_DE: Record<string, string> = {
   thicknessAxis: 'Plattendicke', edgeBanding: 'Kantenband', thickness: 'Dicke', edge: 'Kante', lastPartNo: 'zuletzt vergebene Teilenummer',
   eModulAcross: 'E-Modul quer zur Faser', bendingStrengthAcross: 'Biegefestigkeit quer zur Faser',
   room: 'Raum', elements: 'Raumelement', value: 'Wert', status: 'Stand', source: 'Quelle', kind: 'Art', facing: 'Seite zum Raum',
-  tolerance: 'Toleranz', keepFree: 'Freiraum', margin: 'Rand', purpose: 'Zweck', roomElementId: 'Raumelement des Ausschnitts'
+  tolerance: 'Toleranz', keepFree: 'Freiraum', margin: 'Rand', purpose: 'Zweck', roomElementId: 'Raumelement des Ausschnitts',
+  articleNo: 'Artikelnummer', nominalLengthMm: 'Nennlänge', loadCapacityKg: 'Tragkraft', accessories: 'Zubehör', unitPrice: 'Stückpreis',
+  drawerBox: 'Kastenregeln', sideDeductionMm: 'Abzug je Seite', lengthDeductionMm: 'Abzug an der Länge', heightDeductionMm: 'Abzug an der Höhe',
+  bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -221,7 +234,10 @@ const WORDS_EN: Record<string, string> = {
   thicknessAxis: 'sheet thickness', edgeBanding: 'edge banding', thickness: 'thickness', edge: 'edge', lastPartNo: 'last part number given',
   eModulAcross: 'E-modulus across the grain', bendingStrengthAcross: 'bending strength across the grain',
   room: 'room', elements: 'room element', value: 'value', status: 'status', source: 'source', kind: 'kind', facing: 'side facing the room',
-  tolerance: 'tolerance', keepFree: 'keep-free zone', margin: 'margin', purpose: 'purpose', roomElementId: 'room element of the cutout'
+  tolerance: 'tolerance', keepFree: 'keep-free zone', margin: 'margin', purpose: 'purpose', roomElementId: 'room element of the cutout',
+  articleNo: 'article number', nominalLengthMm: 'nominal length', loadCapacityKg: 'load capacity', accessories: 'accessory', unitPrice: 'unit price',
+  drawerBox: 'box rules', sideDeductionMm: 'deduction per side', lengthDeductionMm: 'length deduction', heightDeductionMm: 'height deduction',
+  bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

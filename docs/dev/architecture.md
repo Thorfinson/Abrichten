@@ -83,6 +83,10 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | A project file is written only over the version the writer read, under one claim, and read back; one serialisation | `src/main/safeWrite.ts` `writeProjectFile`, `src/shared/projectFile.ts` `projectFileContent` ([decision 0018](../decisions/0018-guarded-project-writes.md)) |
 | The open file is its path and content; main accepts a file before the window loads it; answers are bound to the version shown | `src/main/lastFile.ts`, `services/projectFile.ts` ([decision 0019](../decisions/0019-the-open-file.md)) |
 | The room is reference geometry: read with every value's status, checked against the parts that count (unknown where a value is open, a third answer within a tolerance), never counted; gaps from the finished surface | `utils/roomModel.ts`, `utils/roomChecks.ts` (decisions [0040](../decisions/0040-room-axes-and-the-finished-surface.md)–[0043](../decisions/0043-a-cutout-names-what-it-frees.md)) |
+| A hardware item's article number, nominal length, capacity, accessories and box rules: what loading and the store keep | `utils/validateProject.ts` `cleanHardwareData` ([decision 0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)) |
+| The drawer box from a runner's rules, and what does not fit | `utils/drawerBox.ts` `planDrawerBox`, `drawerBoxParts` ([decision 0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)) |
+| A drawer moved along its travel, in use and when put in | `utils/drawerTravel.ts`, on the collision rule of `utils/collision.ts` ([decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)) |
+| What to order: hardware by article number with accessories, sheets, bars; a missing price stays missing | `utils/orderList.ts` ([decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)) |
 
 ## Model sheets and decisions
 

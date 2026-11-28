@@ -44,6 +44,8 @@ export interface UIState {
   showHardwarePanel: boolean
   showNestingPanel: boolean
   showCostPanel: boolean
+  /** The order list (components/panels/OrderListPanel.tsx) */
+  showOrderListPanel: boolean
   showBoringPanel: boolean
   showTolerancePanel: boolean
   showShopDrawingsPanel: boolean
@@ -110,6 +112,7 @@ export interface UIState {
   setShowHardwarePanel: (show: boolean) => void
   setShowNestingPanel: (show: boolean) => void
   setShowCostPanel: (show: boolean) => void
+  setShowOrderListPanel: (show: boolean) => void
   setShowBoringPanel: (show: boolean) => void
   setShowTolerancePanel: (show: boolean) => void
   setShowShopDrawingsPanel: (show: boolean) => void
@@ -183,6 +186,7 @@ const MODAL_FLAGS = [
   'showShortcutsOverlay', 'showCommandPalette', 'showJointDialog', 'settingsOpen',
   'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
+  'showOrderListPanel',
   'showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showStaticSummary',
   'showMeasurementPanel', 'showMaterialsPanel', 'showRoomPanel', 'showPanelHub'
 ] as const satisfies readonly (keyof UIState)[]
@@ -289,6 +293,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   showHardwarePanel: false,
   showNestingPanel: false,
   showCostPanel: false,
+  showOrderListPanel: false,
   showBoringPanel: false,
   showTolerancePanel: false,
   showShopDrawingsPanel: false,
@@ -427,6 +432,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowHardwarePanel: (show) => set({ showHardwarePanel: show }),
   setShowNestingPanel: (show) => set({ showNestingPanel: show }),
   setShowCostPanel: (show) => set({ showCostPanel: show }),
+  setShowOrderListPanel: (show) => set({ showOrderListPanel: show }),
   setShowBoringPanel: (show) => set({ showBoringPanel: show }),
   setShowTolerancePanel: (show) => set({ showTolerancePanel: show }),
   setShowShopDrawingsPanel: (show) => set({ showShopDrawingsPanel: show }),
