@@ -1,6 +1,6 @@
 import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
-import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems } from '../data/hardware'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems, shelfPinCount } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
@@ -640,18 +640,10 @@ function pinPositions(m: Member, rect: Rect, axis: HAxis): { x: number; z: numbe
 /** More shelf pins than this at one end are spread as this many (no shelf rests on more) */
 const MAX_PINS_PER_END = 4
 
-/** The shelf pins on a board: how many in all, and the smallest load one carries (catalogue pins; the project's own have none) */
+/** The shelf pins on a board (data/hardware shelfPinCount): how many in all, and what one carries */
 function shelfPinData(b: Board, customHardware?: CustomHardwareItem[]): { pinCount: number; pinCapacityKg?: number } {
-  let pinCount = 0, capacity: number | undefined
-  for (const h of b.hardware ?? []) {
-    if (!(h.quantity > 0)) continue
-    const own = customHardware?.find((i) => i.id === h.hardwareId)
-    const item = own ? undefined : hardwareItems.find((i) => i.id === h.hardwareId)
-    if ((own?.category ?? item?.category) !== 'shelfPins') continue
-    pinCount += h.quantity
-    if (item?.loadCapacityKg !== undefined) capacity = Math.min(capacity ?? Infinity, item.loadCapacityKg)
-  }
-  return { pinCount, ...(capacity !== undefined ? { pinCapacityKg: capacity } : {}) }
+  const { count, capacityKg } = shelfPinCount(b, customHardware)
+  return { pinCount: count, ...(capacityKg !== undefined ? { pinCapacityKg: capacityKg } : {}) }
 }
 
 /**
