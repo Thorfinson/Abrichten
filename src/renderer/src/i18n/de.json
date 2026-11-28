@@ -929,7 +929,8 @@
       "splits": "würde das Teil durchtrennen – wird nicht gebaut",
       "splitsWith": "würde zusammen mit Ausschnitt {{n}} das Teil durchtrennen – wird nicht gebaut",
       "beyond": "reicht über den Rand des Teils – wird dort gekürzt",
-      "overlaps": "überschneidet oder berührt Ausschnitt {{n}} – wird nicht gebaut"
+      "overlaps": "überschneidet oder berührt Ausschnitt {{n}} – wird nicht gebaut",
+      "web": "weniger als 3 mm vom Rand des Teils – der Steg bricht leicht aus"
     },
     "warning": "⚠ Ausschnitt {{n}}: {{text}}"
   }

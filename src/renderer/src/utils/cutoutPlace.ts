@@ -66,15 +66,24 @@ export function cutoutInRoom(board: Board, c: BoardCutout): Record<RoomAxis, [nu
   return out
 }
 
-/** True when the box lies inside one of the board's cutouts (a round hole counts as its square). */
+/** True when the box lies inside one of the board's cutouts. A round hole counts as its circle: a square
+ *  post through a round hole of its width cuts into the material with its corners. */
 export function insideCutout(board: Board, box: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }): boolean {
   // only boards turned in 90° steps: otherwise the room box around a cutout is too generous
   const r = board.rotation
   if ([r.x, r.y, r.z].some((a) => Math.abs(a % 90) > 1e-6)) return false
   const { u, v } = faceAxesInRoom(board)
   const range = (r: RoomAxis): [number, number] => (r === 'x' ? [box.minX, box.maxX] : r === 'y' ? [box.minY, box.maxY] : [box.minZ, box.maxZ])
-  const rooms = clampCutouts(board).map((c) => cutoutInRoom(board, c))
+  const built = clampCutouts(board)
+  const rooms = built.map((c) => cutoutInRoom(board, c))
   if (rooms.length === 0) return false
+  // a round hole: every corner of the piece within its circle (0.01 mm play), not only within its square
+  const inCircle = (k: number, a0: number, a1: number, b0: number, b1: number): boolean => {
+    if (built[k].shape !== 'circle') return true
+    const m = rooms[k], r = built[k].width / 2 + 0.01
+    const cu = (m[u.room][0] + m[u.room][1]) / 2, cv = (m[v.room][0] + m[v.room][1]) / 2
+    return [[a0, b0], [a0, b1], [a1, b0], [a1, b1]].every(([p, q]) => Math.hypot(p - cu, q - cv) <= r)
+  }
   // inside the cutouts taken together: notches side by side are one opening (a step), so a post
   // standing across their shared edge is in it. Cut the box at every cutout edge; each piece must
   // lie in one cutout (0.01 mm play).
@@ -84,9 +93,10 @@ export function insideCutout(board: Board, box: { minX: number; maxX: number; mi
   const us = cuts(u.room, ua, ub), vs = cuts(v.room, va, vb)
   for (let i = 0; i < us.length - 1; i++) {
     for (let j = 0; j < vs.length - 1; j++) {
-      const inside = rooms.some((m) =>
+      const inside = rooms.some((m, k) =>
         us[i] >= m[u.room][0] - 0.01 && us[i + 1] <= m[u.room][1] + 0.01 &&
-        vs[j] >= m[v.room][0] - 0.01 && vs[j + 1] <= m[v.room][1] + 0.01)
+        vs[j] >= m[v.room][0] - 0.01 && vs[j + 1] <= m[v.room][1] + 0.01 &&
+        inCircle(k, us[i], us[i + 1], vs[j], vs[j + 1]))
       if (!inside) return false
     }
   }

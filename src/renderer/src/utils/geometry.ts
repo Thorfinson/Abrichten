@@ -136,26 +136,36 @@ export function faceCutout(board: Board, c: BoardCutout): BoardCutout {
 /** What is wrong with a cutout, or null: off the face, a cut through the whole board (alone or
  *  together with notches it meets), or overlapping or touching an earlier cutout of the board in
  *  a way that cannot be built (not built), or reaching past the board's edge (built, cut back to
- *  the edge — e.g. after the board got smaller while the cutout is measured from the other edge). */
-export type CutoutProblem = 'outside' | 'splits' | 'overlaps' | 'beyond'
+ *  the edge — e.g. after the board got smaller while the cutout is measured from the other edge),
+ *  or a hole inside the face so close to an edge that the web left there breaks off ('web': built,
+ *  and said). */
+export type CutoutProblem = 'outside' | 'splits' | 'overlaps' | 'beyond' | 'web'
 const notBuilt = (p: CutoutProblem | null): boolean => p === 'outside' || p === 'splits' || p === 'overlaps'
 /** Cutouts closer than this (mm) touch: they would leave a sliver or one open shape */
 const TOUCH_MM = 1
+/** A hole closer than this (mm) to the part's edge leaves a web that breaks off in the workshop: it is
+ *  built (the part may be meant so) but every output says so. A guide value, not a material rule. */
+export const MIN_WEB_MM = 3
 
 /** The problem of one cutout on its own (not looking at the board's other cutouts). */
 export function cutoutProblem(board: Board, raw: BoardCutout): CutoutProblem | null {
   const face = boardFace(board)
   const c = faceCutout(board, raw)
+  // the thinnest web between a hole inside the face and the edge, in micrometres (0: it reaches the edge)
+  const web = (x0: number, x1: number, z0: number, z1: number): number => Math.min(x0, z0, um(face.u) - x1, um(face.v) - z1)
+  const thin = (w: number): boolean => w > 0 && w < um(MIN_WEB_MM)
   if (c.shape === 'circle') {
     const [x0, x1, z0, z1] = span(c)
-    return c.width >= 1 && x0 >= 0 && z0 >= 0 && x1 <= um(face.u) && z1 <= um(face.v) ? null : 'outside'
+    if (!(c.width >= 1 && x0 >= 0 && z0 >= 0 && x1 <= um(face.u) && z1 <= um(face.v))) return 'outside'
+    return thin(web(x0, x1, z0, z1)) ? 'web' : null
   }
   const [cx0, cx1, cz0, cz1] = span(c), U = um(face.u), V = um(face.v)
   const x0 = Math.max(0, cx0), z0 = Math.max(0, cz0), x1 = Math.min(U, cx1), z1 = Math.min(V, cz1)
   if (x1 - x0 < 1000 || z1 - z0 < 1000) return 'outside'
   // across the whole face one way: the board would fall in two (or vanish)
   if ((x0 <= 0 && x1 >= U) || (z0 <= 0 && z1 >= V)) return 'splits'
-  return cx0 < 0 || cz0 < 0 || cx1 > U || cz1 > V ? 'beyond' : null
+  if (cx0 < 0 || cz0 < 0 || cx1 > U || cz1 > V) return 'beyond'
+  return thin(web(cx0, cx1, cz0, cz1)) ? 'web' : null
 }
 
 /** A cutout on the face as it is built: from the min corner, a rectangle clipped to the face,

@@ -931,7 +931,8 @@
       "splits": "would cut the part in two – not built",
       "splitsWith": "would cut the part in two together with cut-out {{n}} – not built",
       "beyond": "reaches past the edge of the part – cut back there",
-      "overlaps": "overlaps or touches cut-out {{n}} – not built"
+      "overlaps": "overlaps or touches cut-out {{n}} – not built",
+      "web": "less than 3 mm from the edge of the part – the web breaks off easily"
     },
     "warning": "⚠ cut-out {{n}}: {{text}}"
   }

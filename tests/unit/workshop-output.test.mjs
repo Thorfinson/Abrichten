@@ -164,3 +164,20 @@ test('a cutout a resize cut back or pushed off the part is said in the outputs',
   assert.match(exportDxf([shelf]), /cut-out 1: cut back at the edge; cut-out 2: not built/)
   assert.deepEqual(cutoutWarnings({ ...shelf, cutouts: [] }), [])
 })
+
+test('a square post through a round hole of its width collides; a thin post does not; a thin web is said', async () => {
+  const { detectCollisions3D } = await import('../../src/renderer/src/utils/collision.ts')
+  const { cutoutWarnings, MIN_WEB_MM } = await import('../../src/renderer/src/utils/geometry.ts')
+  const at = (id, w, h, d, [x, y, z], extra = {}) => ({ id, name: id, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', ...extra })
+  // a shelf 600 × 400 with a Ø 60 hole whose centre is at x 300, z 200
+  const shelf = at('shelf', 600, 18, 400, [0, 300, 0], { cutouts: [{ id: 'r', shape: 'circle', x: 270, z: 170, width: 60, depth: 60 }] })
+  // a 60 × 60 post through it: its corners stand in the material (it used to count as inside the hole's square)
+  assert.equal(detectCollisions3D([shelf, at('post', 60, 700, 60, [270, 0, 170])]).length, 1)
+  // a 40 × 40 post fits the circle (corners 28.3 mm from the centre)
+  assert.deepEqual(detectCollisions3D([shelf, at('thin', 40, 700, 40, [280, 0, 180])]), [])
+  // a hole 0.4 mm from the edge is built, and said: its web breaks off
+  const web = at('b', 600, 18, 400, [0, 0, 0], { cutouts: [{ id: 'h', x: 0.4, z: 100, width: 50, depth: 50 }] })
+  assert.deepEqual(cutoutWarnings(web), [{ n: 1, problem: 'web' }])
+  const fine = at('c', 600, 18, 400, [0, 0, 0], { cutouts: [{ id: 'h', x: MIN_WEB_MM, z: 100, width: 50, depth: 50 }] })
+  assert.deepEqual(cutoutWarnings(fine), [])
+})
