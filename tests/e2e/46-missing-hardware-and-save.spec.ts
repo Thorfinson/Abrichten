@@ -110,18 +110,18 @@ test.describe('Missing hardware and the project file', () => {
     })
 
     page.on('dialog', (d) => void d.accept())
-    await page.keyboard.press('Meta+o')
+    await page.keyboard.press('ControlOrMeta+o')
     await expect(page).toHaveTitle(/^Musterküche\.abrichten\.json( •)? — Abrichten$/)
     await edit()
     await expect(page).toHaveTitle('Musterküche.abrichten.json • — Abrichten')
-    await page.keyboard.press('Meta+s')
+    await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(saves).toEqual(['/Ablage/Musterküche.abrichten.json'])
     await expect(page).toHaveTitle('Musterküche.abrichten.json — Abrichten')
 
     // read-only: refused with a clear sentence, the project stays unsaved
     await edit()
     await page.evaluate(() => { (window as any).__saveRefuse = true })
-    await page.keyboard.press('Meta+s')
+    await page.keyboard.press('ControlOrMeta+s')
     await expect(page.getByTestId('app-toast')).toContainText('„Musterküche.abrichten.json“ ist schreibgeschützt')
     await expect(page.getByTestId('app-toast')).toContainText('Nichts wurde geschrieben')
     await expect(page.getByTestId('app-toast')).not.toContainText('invoking remote method')
@@ -131,7 +131,7 @@ test.describe('Missing hardware and the project file', () => {
     // New: a project without a file, ⌘S suggests the bare (safe) name, not the old file
     await page.getByRole('button', { name: 'Neu', exact: true }).click()
     await page.evaluate(() => window.__projectStore.getState().setProjectName('Regal 60/80'))
-    await page.keyboard.press('Meta+s')
+    await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(async () => (await saves()).at(-1)).toMatch(/^[^/]+\.abrichten\.json$/)
   })
 })

@@ -72,6 +72,25 @@ const staticState = (page: Page) => page.evaluate(() => {
 const shelfBoard = (page: Page, id: string) => page.evaluate((bid) =>
   window.__projectStore.getState().project.assemblies.flatMap((a: any) => a.boards).find((b: any) => b.id === bid), id)
 
+/**
+ * The sample cabinet with its loose shelf on four shelf pins, as an adjustable shelf is built.
+ * Without anything holding it, an end contact is no support (services/static-sim.ts,
+ * "Supports"), so the sample's shelf is rated "unsupported" and has no field. A shelf that is
+ * meant to come out stays loose: it rests on pins and is not screwed. The cases below are
+ * about the heat map of a shelf that is carried.
+ */
+async function bootWithShelfHeld(page: Page): Promise<{ assemblyId: string; firstBoardId: string }> {
+  const boot = await bootWithSample(page)
+  await page.evaluate((assemblyId) => {
+    const store = window.__projectStore.getState()
+    const assembly = store.project.assemblies.find((a: any) => a.id === assemblyId) as any
+    const shelf = assembly.boards.find((b: any) => /Einlegeboden|Shelf/i.test(b.name))
+    store.updateBoard(assemblyId, shelf.id, { hardware: [...(shelf.hardware ?? []), { hardwareId: 'shelf-pin-5mm', quantity: 4 }] })
+  }, boot.assemblyId)
+  await page.waitForTimeout(150)
+  return boot
+}
+
 /** Top-face vertices (normal up) of a heat mesh: [x, z, value]. */
 function topFace(h: Heat): [number, number, number][] {
   const maxY = Math.max(...h.pos.filter((_, i) => i % 3 === 1))
@@ -133,7 +152,7 @@ test.describe('Static heat map', () => {
   })
 
   test('colour scales: model (default) and per board spread a lightly loaded field, absolute does not; the label stays absolute', async ({ page }) => {
-    const { assemblyId } = await bootWithSample(page)
+    const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
     expect(await page.evaluate(() => (window as any).__staticStore.getState().scaleMode)).toBe('model')
     await showOverlay(page, 'model')
@@ -160,7 +179,7 @@ test.describe('Static heat map', () => {
   })
 
   test('the payload changes the colours, the label and the hot spot', async ({ page }) => {
-    const { assemblyId } = await bootWithSample(page)
+    const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
     await showOverlay(page)
     const shelf = await findBoardIdByName(page, 'Einlegeboden')
@@ -190,7 +209,7 @@ test.describe('Static heat map', () => {
   })
 
   test('the hot-spot ring and label sit at the maximum of the field', async ({ page }) => {
-    const { assemblyId } = await bootWithSample(page)
+    const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
     await showOverlay(page)
     await fitView(page)
@@ -220,7 +239,7 @@ test.describe('Static heat map', () => {
   })
 
   test('the result type switch shows the deflection instead of the stress', async ({ page }) => {
-    const { assemblyId } = await bootWithSample(page)
+    const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
     await showOverlay(page)
     const shelf = await findBoardIdByName(page, 'Einlegeboden')
@@ -234,11 +253,11 @@ test.describe('Static heat map', () => {
     const sag = (await heat(page, shelf))!
     expect(sag.mode).toBe('deflection')
     expect(sag.values).not.toEqual(stress.values)
-    // deflection: zero where it rests on the side panels, most in the middle
+    // deflection: zero where it rests (the pins at its ends), most in the middle
     const top = topFace(sag)
-    const at = (x: number) => Math.max(...top.filter((p) => Math.abs(p[0] - x) < 1).map((p) => p[2]))
-    expect(at(18)).toBeLessThan(0.01)
-    expect(at(300)).toBeGreaterThan(0.2)
+    const along = (x: number) => top.filter((p) => Math.abs(p[0] - x) < 1).map((p) => p[2])
+    expect(Math.min(...along(18))).toBeLessThan(0.01)
+    expect(Math.max(...along(300))).toBeGreaterThan(0.2)
     await expect(label(page, shelf)).toHaveText(/^(Durchbiegung|Sag) [\d.,]+ mm/)
     await page.getByTestId('static-result-stress').click()
     await page.waitForTimeout(150)
@@ -246,7 +265,7 @@ test.describe('Static heat map', () => {
   })
 
   test('the deformation toggle draws the sag', async ({ page }) => {
-    await bootWithSample(page)
+    await bootWithShelfHeld(page)
     await setView(page, '3d')
     await showOverlay(page)
     const shelf = await findBoardIdByName(page, 'Einlegeboden')
@@ -262,7 +281,7 @@ test.describe('Static heat map', () => {
   })
 
   test('"Last setzen": a click places a load (one undo step) with an arrow and a new maximum; Esc ends it', async ({ page }) => {
-    const { assemblyId } = await bootWithSample(page)
+    const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
     await showOverlay(page)
     await fitView(page)

@@ -131,8 +131,9 @@ test('an overlap inside a standing notch is not a collision', () => {
 
 // ── one source for cutouts ──────────────────────────────────────────────────────────
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
-const SRC = new URL('../../src/renderer/src/', import.meta.url).pathname
+import { join } from 'node:path'
+import { srcPath, relative } from './src-paths.mjs'
+const SRC = srcPath('../../src/renderer/src/', import.meta.url)
 async function sourceFiles(dir) {
   const out = []
   for (const e of await readdir(dir, { withFileTypes: true })) {

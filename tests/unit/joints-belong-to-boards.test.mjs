@@ -10,7 +10,8 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
+import { srcPath, relative } from './src-paths.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -93,7 +94,7 @@ test('deleting a parent assembly keeps the joints that reach into a sibling', ()
   assert.equal(storedIn('j-sw'), 'S')
 })
 
-const ROOT = new URL('../../src/renderer/src/', import.meta.url).pathname
+const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
 async function sources(dir) {
   const out = []
   for (const e of await readdir(dir, { withFileTypes: true })) {
