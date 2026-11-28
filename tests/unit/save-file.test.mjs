@@ -25,8 +25,8 @@ import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import fsp, { chmod, lstat, mkdtemp, mkdir, open, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import fsp, { chmod, link, lstat, mkdtemp, mkdir, open, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir, userInfo } from 'node:os'
 import { basename, join } from 'node:path'
 
 // What Windows does not have, or only with Developer Mode: these cases run on macOS and Linux (as the
@@ -45,7 +45,8 @@ registerHooks({
 })
 const main = await import('../../src/main/safeWrite.ts')
 const { safeWriteFile } = main
-const { currentFileOf, windowTitle, safeFileName, refusalOf, ipcErrorReason, READ_ONLY_MARK } = await import('../../src/renderer/src/utils/changedFile.ts')
+const renderer = await import('../../src/renderer/src/utils/changedFile.ts')
+const { currentFileOf, windowTitle, safeFileName, refusalOf, ipcErrorReason, READ_ONLY_MARK } = renderer
 
 const folder = () => mkdtemp(join(tmpdir(), 'abrichten-save-'))
 
@@ -333,4 +334,151 @@ test('the renderer says a locked file, a locked folder and a read-only disk each
   }
   const de = JSON.parse(await readFile(new URL('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')).func
   for (const k of ['fileReadOnly', 'folderReadOnly', 'volumeReadOnly']) assert.match(de[k], /schreibgeschützt[\s\S]*Nichts wurde geschrieben/, k)
+})
+
+// ── Refusals that pass, folders that refuse new files, what a save cannot keep (E10, E11, E12, E37) ──
+// Before: any EPERM was "read-only" at once, with no second try, although on Windows a virus scanner or a
+// sync client holds a file for a moment (E10); a folder that refuses new files by a protection was called
+// read-only with Finder advice (E11); a hard link and lost attributes went unsaid (E12, E37); a temporary
+// file that could not be removed after a failure was not mentioned (E37).
+
+test('a refusal that may pass is tried again: Windows EPERM, EACCES and EBUSY, elsewhere only EBUSY', () => {
+  assert.equal(main.isTransientRefusal('EPERM', 'win32'), true)
+  assert.equal(main.isTransientRefusal('EACCES', 'win32'), true)
+  assert.equal(main.isTransientRefusal('EBUSY', 'darwin'), true)
+  assert.equal(main.isTransientRefusal('EPERM', 'darwin'), false, 'on macOS EPERM is a lock, not a moment')
+  assert.equal(main.isTransientRefusal('ENOSPC', 'win32'), false)
+  const total = main.RETRY_DELAYS_MS.reduce((a, b) => a + b, 0)
+  assert.ok(total >= 1000 && total <= 3000, `waits about a second or two in all (${total} ms)`)
+})
+
+test('a file held open for a moment by another program (a virus scanner) is saved once it lets go', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    await writeFile(f, 'alt')
+    // on Windows a rename over a file that another handle holds open fails with EPERM (measured)
+    const held = await open(f, 'r')
+    setTimeout(() => void held.close(), 150)
+    await safeWriteFile(f, 'neu')
+    assert.equal(await readFile(f, 'utf8'), 'neu')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('a file held open the whole time is refused as in use, not as read-only, and nothing changes', { skip: !WIN && 'Windows only (elsewhere an open file can be replaced)' }, async () => {
+  const d = await folder()
+  const f = join(d, 'Musterregal.abrichten.json')
+  const held = await (async () => { await writeFile(f, 'alt'); return open(f, 'r') })()
+  try {
+    await assert.rejects(safeWriteFile(f, 'neu'), (err) => {
+      assert.ok(err.message.startsWith(`abrichten:in-use ${f}`), err.message)
+      assert.equal(refusalOf(new Error(`Error invoking remote method 'file:save': FileInUseError: ${err.message}`)).key, 'func.fileInUse')
+      return true
+    })
+    await held.close()
+    assert.equal(await readFile(f, 'utf8'), 'alt')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'])
+  } finally { await held.close().catch(() => {}); await rm(d, { recursive: true, force: true }) }
+})
+
+test('a folder that refuses new files by a protection (EPERM) is said as such, and nothing changes', async () => {
+  const d = await folder()
+  const f = join(d, 'Musterregal.abrichten.json')
+  try {
+    await writeFile(f, 'alt')
+    const realOpen = fsp.open
+    mock.method(fsp, 'open', async (p, ...rest) => {
+      if (String(p).endsWith('.tmp')) throw Object.assign(new Error('EPERM: operation not permitted, open'), { code: 'EPERM' })
+      return realOpen(p, ...rest)
+    })
+    syncBuiltinESMExports()
+    try {
+      await assert.rejects(safeWriteFile(f, 'neu'), (err) => err.message === `abrichten:no-new-files ${f}`)
+    } finally { mock.restoreAll(); syncBuiltinESMExports() }
+    assert.equal(await readFile(f, 'utf8'), 'alt')
+    assert.deepEqual(refusalOf(new Error(`abrichten:no-new-files ${f}`)).key, 'func.folderNoNewFiles')
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('Windows: a folder whose access list denies creating files refuses the save before anything is written', { skip: !WIN && 'Windows only (icacls)' }, async () => {
+  const d = await folder()
+  const box = join(d, 'geschuetzt')
+  const user = userInfo().username
+  try {
+    await mkdir(box)
+    const f = join(box, 'Musterregal.abrichten.json')
+    await writeFile(f, 'alt')
+    execFileSync('icacls', [box, '/deny', `${user}:(WD)`])   // "create files / write data"
+    try {
+      await assert.rejects(safeWriteFile(f, 'neu'), (err) => err.message === `abrichten:no-new-files ${f}`)
+    } finally { execFileSync('icacls', [box, '/remove:d', user]) }
+    assert.equal(await readFile(f, 'utf8'), 'alt')
+    assert.deepEqual(await readdir(box), ['Musterregal.abrichten.json'])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('a second hard link keeps the old content, and the save says so', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    const other = join(d, 'Werkstatt-Kopie.abrichten.json')
+    await writeFile(f, 'alt')
+    await link(f, other)
+    const notes = await safeWriteFile(f, 'neu')
+    assert.deepEqual(notes, [{ kind: 'hardLinks', others: 1 }])
+    assert.equal(await readFile(f, 'utf8'), 'neu')
+    assert.equal(await readFile(other, 'utf8'), 'alt', 'the atomic replace makes them two files')
+    assert.deepEqual(await safeWriteFile(f, 'neu 2'), [], 'now one name only')
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('permission bits that could not be kept are said, not only logged', async () => {
+  const d = await folder()
+  const f = join(d, 'Musterregal.abrichten.json')
+  try {
+    await writeFile(f, 'alt')
+    const probe = await open(f, 'r')
+    const FileHandle = Object.getPrototypeOf(probe)
+    await probe.close()
+    mock.method(FileHandle, 'chmod', async () => { throw Object.assign(new Error('EPERM: operation not permitted, fchmod'), { code: 'EPERM' }) })
+    syncBuiltinESMExports()
+    let notes
+    try { notes = await safeWriteFile(f, 'neu') } finally { mock.restoreAll(); syncBuiltinESMExports() }
+    assert.equal(await readFile(f, 'utf8'), 'neu')
+    // on macOS cp -p keeps them first, so only a failing cp leaves the bits to chmod
+    if (process.platform !== 'darwin') assert.deepEqual(notes, [{ kind: 'attributes', kept: 'none' }])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('a temporary file that cannot be removed after a failure is named, and the sentence says so', async () => {
+  const d = await folder()
+  const f = join(d, 'Musterregal.abrichten.json')
+  try {
+    await writeFile(f, 'alt')
+    mock.method(fsp, 'rename', async () => { throw Object.assign(new Error('ENOSPC: no space left on device, rename'), { code: 'ENOSPC' }) })
+    mock.method(fsp, 'unlink', async () => { throw Object.assign(new Error('EACCES: permission denied, unlink'), { code: 'EACCES' }) })
+    syncBuiltinESMExports()
+    let message = ''
+    try {
+      await assert.rejects(safeWriteFile(f, 'neu'), (err) => { message = err.message; return true })
+    } finally { mock.restoreAll(); syncBuiltinESMExports() }
+    assert.match(message, /^ENOSPC[^\n]*\nabrichten:left-behind .*Musterregal\.abrichten\.json\.\d+-[0-9a-f]{8}\.tmp$/)
+    assert.equal(ipcErrorReason(new Error(message)), 'ENOSPC: no space left on device, rename', 'the reason without the mark')
+    const refused = refusalOf(new Error(`abrichten:read-only-folder ${f}\nabrichten:left-behind ${join(d, '.Musterregal.abrichten.json.1-0a0b0c0d.tmp')}`))
+    assert.deepEqual(refused, { key: 'func.folderReadOnly', name: 'Musterregal.abrichten.json', folder: basename(d), leftBehind: '.Musterregal.abrichten.json.1-0a0b0c0d.tmp' })
+    assert.equal(main.LEFT_BEHIND_MARK, renderer.LEFT_BEHIND_MARK)
+    assert.equal(main.IN_USE_MARK, renderer.IN_USE_MARK)
+    assert.equal(main.NO_NEW_FILES_MARK, renderer.NO_NEW_FILES_MARK)
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('the new sentences exist in German and English', async () => {
+  for (const lang of ['de', 'en']) {
+    const m = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8')).func
+    for (const k of ['fileInUse', 'folderNoNewFiles', 'tempLeftBehind', 'attributesNotKept', 'bitsNotKept', 'hardLinksKeepOld_one', 'hardLinksKeepOld_other']) {
+      assert.ok(m[k], `${lang}: func.${k}`)
+    }
+    assert.doesNotMatch(m.fileInUse, /schreibgeschützt|read-only/, `${lang}: in use is not read-only`)
+  }
 })

@@ -23,7 +23,8 @@ export async function exportFile(content: string, fileName: string, type: string
     console.error('Export failed:', err)
     const refused = refusalOf(err)
     const message = refused
-      ? i18n.t(refused.key, { name: refused.name, folder: refused.folder })
+      ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
+          refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
       : i18n.t('func.exportFailed', { reason: ipcErrorReason(err) })
     // exports start from an open dialog, which covers the status bar:
     // the failure is said in its own window, and stays in the status bar for after
