@@ -207,3 +207,39 @@ test('shelf pins: their number sets the points, what one carries is compared, en
   const air = run(short).results.get('shelf').air
   assert.deepEqual(air.map((a) => [a.kind, a.mm, a.pins]), [['end', 1, true], ['end', 1, true]])
 })
+
+test('cutouts count however a board was modelled: laid flat from standing, and in a standing panel', async () => {
+  const { boardWeightKg } = await import('../../src/renderer/src/services/static-sim.ts')
+  const cut = { id: 'c', x: 300, z: 100, width: 300, depth: 100 }
+  // the shelf of cabinet() modelled lying, and the same shelf modelled standing (564 × 300 × 19) and laid flat
+  const lying = run(cabinet({ cutouts: [cut] }, 1000, 300)).results.get('shelf')
+  const flatBoard = board('shelf', 1000, 300, 19, [18, 400 + 9.5 - 150, 150 - 9.5], { rotation: { x: 90, y: 0, z: 0 }, cutouts: [{ ...cut }] })
+  const flat = run([...cabinet({}, 1000, 300).slice(0, 2), flatBoard]).results.get('shelf')
+  assert.ok(flat.field.cells.some((c) => c === 0), 'the hole is in the plate')
+  near(flat.totalLoadN, lying.totalLoadN, 1e-6, 'the same weight')
+  near(flat.uMax, lying.uMax, 0.15, 'about the same stress: the face turned with the board')
+  // a side panel with a hole: lighter, and the hole is in its plane-stress model
+  const side = (extra) => board('side', 36, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke', loadKg: 200, ...extra })
+  const plain = run([side({})]).results.get('side')
+  const holed = run([side({ cutouts: [{ id: 'h', x: 200, z: 75, width: 300, depth: 150 }] })]).results.get('side')
+  assert.ok(holed.field.cells.some((c) => c === 0))
+  near(plain.totalLoadN - holed.totalLoadN, (boardWeightKg(side({}), getMaterialById('multiplex-birke')) - boardWeightKg(side({ cutouts: [{ id: 'h', x: 200, z: 75, width: 300, depth: 150 }] }), getMaterialById('multiplex-birke'))) * GRAVITY, 1e-6)
+  // the load passes beside the hole: the stress there governs, higher than anything in the plain panel
+  assert.equal(holed.governing, 'stress')
+  assert.ok(holed.uMax > 1.1 * plain.uMax, `${holed.uMax} vs ${plain.uMax}`)
+})
+
+test('a rail laid into notches at the top of two side panels rests on the notches', () => {
+  // the notch: 100 mm deep from the top edge (face u is the height), 40 mm wide (v is the depth), at 100 mm from the back
+  const notch = { id: 'n', x: 620, z: 100, width: 100, depth: 40 }
+  const sideAt = (id, x) => board(id, 18, 720, 300, [x, 0, 0], { materialId: 'multiplex-birke', cutouts: [notch] })
+  const rail = board('rail', 600, 100, 40, [0, 620, 100], { materialId: 'fichte', loadKg: 10 })
+  const sim = run([sideAt('l', 0), sideAt('r', 582), rail])
+  const r = sim.results.get('rail')
+  assert.notEqual(r.status, 'unsupported')
+  assert.deepEqual([...new Set(r.reactions.map((x) => x.to))].sort(), ['l', 'r'])
+  near(r.reactions.reduce((s, x) => s + x.F, 0), r.totalLoadN, 1e-9)
+  // without the notches it passes through the panels and rests on nothing
+  const solid = run([board('l', 18, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke' }), board('r', 18, 720, 300, [582, 0, 0], { materialId: 'multiplex-birke' }), rail])
+  assert.equal(solid.results.get('rail').status, 'unsupported')
+})

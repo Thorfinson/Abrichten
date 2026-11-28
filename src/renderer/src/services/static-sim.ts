@@ -223,6 +223,8 @@ interface Member {
   layers: { index: number; rect: Rect }[]
   /** Contacts and joints across air nothing explains: not counted, reported */
   air: Air[]
+  /** Its cutouts as world boxes through the thickness (cutoutBoxes) */
+  cuts: StaticBox[]
   /**
    * End contacts nothing holds (no joint, pins, groove), and butt joints without fasteners elsewhere: no support,
    * reported (BoardStatic.unproven). axis: the end's axis; null for a butt joint that is no end contact.
@@ -587,8 +589,33 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     joints: [],
     braces: [],
     air: [],
-    unproven: []
+    unproven: [],
+    cuts: cutoutBoxes(raw)
   }
+}
+
+/**
+ * Each cutout of a board as the world box of its hole through the thickness (utils/geometry clampCutouts; a round
+ * hole as its square). Cutouts sit on the board's face (utils/boardFace), so this holds however the board was
+ * modelled: lying, standing, or standing and laid flat. Exact for turns in 90° steps; none for other turns (the
+ * board is then computed as its bounding box anyway, unsure 'schief').
+ */
+export function cutoutBoxes(raw: Board): StaticBox[] {
+  if (turnedOffGrid(raw)) return []
+  const face = boardFace(raw)
+  const size = { width: raw.width, height: raw.height, depth: raw.depth }
+  const c = { x: raw.position.x + raw.width / 2, y: raw.position.y + raw.height / 2, z: raw.position.z + raw.depth / 2 }
+  const dir = { u: dimDirection(raw, face.uAxis), v: dimDirection(raw, face.vAxis), t: dimDirection(raw, face.thicknessAxis) }
+  return clampCutouts(raw).map((cut) => {
+    const xs: number[] = [], ys: number[] = [], zs: number[] = []
+    for (const su of [cut.x, cut.x + cut.width]) for (const sv of [cut.z, cut.z + cut.depth]) for (const st of [0, face.thickness]) {
+      const du = su - size[face.uAxis] / 2, dv = sv - size[face.vAxis] / 2, dt = st - size[face.thicknessAxis] / 2
+      xs.push(c.x + du * dir.u.x + dv * dir.v.x + dt * dir.t.x)
+      ys.push(c.y + du * dir.u.y + dv * dir.v.y + dt * dir.t.y)
+      zs.push(c.z + du * dir.u.z + dv * dir.v.z + dt * dir.t.z)
+    }
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs) }
+  })
 }
 
 /**
@@ -613,6 +640,22 @@ function endContact(b: StaticBox, s: StaticBox, sVertical: boolean, ends: readon
     if (at === null) continue
     const gap = at === hi(b, a) ? lo(s, a) - hi(b, a) : lo(b, a) - hi(s, a)
     return { rect: make(a, at, at, Math.max(lo(b, o), lo(s, o)), Math.min(hi(b, o), hi(s, o))), area: oy * across, axis: a, gap }
+  }
+  return null
+}
+
+/**
+ * A notch at the top of standing board s (a cutout reaching its top edge) that board box b lies in: b's bottom within
+ * the touching limit of the notch's bottom and b's footprint over the notch. The support is that overlap, at b's
+ * bottom. Null when there is none.
+ */
+function notchUnder(b: StaticBox, s: Member): { rect: Rect } | null {
+  for (const n of s.cuts) {
+    if (n.y1 < s.box.y1 - GAP_SHOWN_MM) continue   // not open at the top: a hole, no notch
+    const gap = b.y0 - n.y0
+    if (Math.abs(gap) > GAP_SHOWN_MM + GAP_EPS_MM) continue
+    const rect = { x0: Math.max(b.x0, n.x0, s.box.x0), x1: Math.min(b.x1, n.x1, s.box.x1), z0: Math.max(b.z0, n.z0, s.box.z0), z1: Math.min(b.z1, n.z1, s.box.z1) }
+    if (rect.x1 - rect.x0 > MIN_OVERLAP_MM && rect.z1 - rect.z0 > MIN_OVERLAP_MM) return { rect }
   }
   return null
 }
@@ -680,6 +723,13 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       // near enough to rest on it: within CONTACT_MM either way. A hardware range does not
       // reach further: it has no direction, and a runner's 12.7 mm beside a drawer side must
       // not make it rest on what is 12.7 mm below (that gap counts through the runner's joint)
+      // a notch at the top of a standing board (a rail laid into side panels): the rail rests on the notch's bottom
+      const notch = s.vertical || !s.lying ? notchUnder(b, s) : null
+      if (notch) {
+        s.covers.push(notch.rect)
+        m.supports.push({ kind: 'below', by: s.index, rect: notch.rect, area: rectArea(notch.rect), y0: b.y0, y1: b.y0 })
+        continue
+      }
       const gap = b.y0 - sb.y1
       if (Math.abs(gap) <= CONTACT_MM + GAP_EPS_MM && sb.y0 < b.y0 && ox > MIN_OVERLAP_MM && oz > MIN_OVERLAP_MM) {
         const rect = { x0: Math.max(b.x0, sb.x0), x1: Math.min(b.x1, sb.x1), z0: Math.max(b.z0, sb.z0), z1: Math.min(b.z1, sb.z1) }
@@ -1205,7 +1255,7 @@ function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
     m.covers,
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].face.thickness]),
-    m.lying ? clampCutouts(m.raw) : [], m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
+    m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
     own
   ])
@@ -1261,12 +1311,12 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     }
     const fastened = m.supports.some((s) => s.kind === 'joint')
     if (!fastened && !isStable(m, loads, ['x', 'z'])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
-    const map = faceToWorld(m.raw)
-    // the plate model has no round cells: a round hole takes out its square (on the safe side)
-    const cutouts = map ? clampCutouts(m.raw).flatMap((c) => {
-      const r = clip(faceRect(map, c.x, c.z, c.width, c.depth), m.box)
+    // the plate model has no round cells: a round hole takes out its square (on the safe side); however the board
+    // was modelled (lying, or standing and laid flat), its cutouts are where its face is now
+    const cutouts = m.cuts.flatMap((c) => {
+      const r = clip(footprint(c), m.box)
       return r ? [r] : []
-    }) : []
+    })
     const fe = solveLying({
       limits: limitsOf(base.deflectionLimit),
       box: m.box,
@@ -1309,7 +1359,9 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     // every standing board is checked for buckling, not only one whose height is its largest size (a panel 1 mm
     // wider than high is no less slender)
     bucklingN: totalN,
-    bucklingGap: bucklingGap(m)
+    bucklingGap: bucklingGap(m),
+    // its cutouts in its own plane: holes and notches of a side panel or a back
+    cutouts: m.cuts.map((c) => ({ a0: lo(c, along), a1: hi(c, along), y0: c.y0, y1: c.y1 }))
   }
   // a panel, or a board joined into a frame (a plinth glued to the frame members hanging on
   // it), is held down at its base by the carcass where resting alone would let it lift
