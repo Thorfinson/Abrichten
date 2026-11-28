@@ -806,6 +806,7 @@
 
 
     "cantilever": "cantilever",
+    "thickerNoHelp": "thicker does not help (own weight)",
     "ok": "OK",
     "warning": "Warning",
     "critical": "Critical",

@@ -27,30 +27,48 @@ export function rateMember(uMax: number, deflectionPerSpan: number, gammaM: numb
   return 'ok'
 }
 
+/** The thickest board the minimum-thickness advice looks at, as a multiple of the current one */
+const MAX_THICKNESS_FACTOR = 20
+
 /**
- * Thickness that passes with a 20 % load margin, rounded up to whole mm; null when the
- * current one does. Stress scales with 1/h², deflection with 1/h³. The self-weight is
- * held constant although a thicker board weighs more; the margin covers that for the
- * usual furniture loads.
+ * The smallest whole-mm thickness from `h` up at which `passes` holds, for the minimum-thickness advice; null when
+ * the current one passes, Infinity when no thickness up to MAX_THICKNESS_FACTOR × h does (thicker does not help:
+ * a part loaded mostly by its own weight, in compression).
  */
-export function minBeamThickness(h: number, uMax: number, gammaM: number, deflectionMm: number, allowableMm: number): number | null {
-  const byStress = Math.sqrt(LOAD_FACTOR * uMax * gammaM)
-  const byDeflection = allowableMm > 0 ? Math.cbrt((LOAD_FACTOR * deflectionMm) / allowableMm) : 0
-  const factor = Math.max(byStress, byDeflection)
-  return factor > 1 ? Math.ceil(h * factor - 1e-9) : null
+function thicknessThatPasses(h: number, passes: (k: number) => boolean): number | null {
+  if (passes(1)) return null
+  for (let t = Math.floor(h) + 1; t <= MAX_THICKNESS_FACTOR * h; t++) if (passes(h / t)) return t
+  return Infinity
 }
 
 /**
- * Minimum thickness of a standing panel, post or rail on edge: stresses in its plane
- * (compression, in-plane bending) scale with 1/t, Euler buckling about the weak axis
- * with 1/t³, the in-plane deflection with 1/t. Self-weight held constant, as above.
+ * Thickness that passes with a 20 % load margin, rounded up to whole mm; null when the current one does, Infinity
+ * when thicker does not help. `selfShare`: the part of the load that is the board's own weight, which grows with the
+ * thickness: stress from it scales with 1/h, from the rest with 1/h²; deflection with 1/h² and 1/h³. (0: the
+ * self-weight held constant, as before; it made the advice too thin for stone and thick panels.)
+ */
+export function minBeamThickness(h: number, uMax: number, gammaM: number, deflectionMm: number, allowableMm: number, selfShare = 0): number | null {
+  const s = Math.min(1, Math.max(0, selfShare))
+  // k = h / h' (a thicker board: k < 1)
+  return thicknessThatPasses(h, (k) =>
+    LOAD_FACTOR * uMax * gammaM * (s * k + (1 - s) * k * k) < 1 + 1e-9 &&
+    (allowableMm <= 0 || LOAD_FACTOR * deflectionMm * (s * k * k + (1 - s) * k ** 3) <= allowableMm * (1 + 1e-9)))
+}
+
+/**
+ * Minimum thickness of a standing panel, post or rail on edge, as minBeamThickness: stresses in its plane
+ * (compression, in-plane bending) scale with 1/t for the load it carries and not at all for its own weight; Euler
+ * buckling about the weak axis with 1/t³ for the load and 1/t² for its own weight; the in-plane deflection as the
+ * stress.
  */
 export function minPanelThickness(
-  t: number, uCompression: number, uBuckling: number, gammaM: number, deflectionMm = 0, allowableMm = 0
+  t: number, uCompression: number, uBuckling: number, gammaM: number, deflectionMm = 0, allowableMm = 0, selfShare = 0
 ): number | null {
-  const byDeflection = allowableMm > 0 ? (LOAD_FACTOR * deflectionMm) / allowableMm : 0
-  const factor = Math.max(LOAD_FACTOR * uCompression * gammaM, Math.cbrt(LOAD_FACTOR * uBuckling * gammaM), byDeflection)
-  return factor > 1 ? Math.ceil(t * factor - 1e-9) : null
+  const s = Math.min(1, Math.max(0, selfShare))
+  return thicknessThatPasses(t, (k) =>
+    LOAD_FACTOR * uCompression * gammaM * (s + (1 - s) * k) < 1 + 1e-9 &&
+    LOAD_FACTOR * uBuckling * gammaM * (s * k * k + (1 - s) * k ** 3) < 1 + 1e-9 &&
+    (allowableMm <= 0 || LOAD_FACTOR * deflectionMm * (s + (1 - s) * k) <= allowableMm * (1 + 1e-9)))
 }
 
 // ── Colour scale (the one place it is defined) ─────────────────────────────

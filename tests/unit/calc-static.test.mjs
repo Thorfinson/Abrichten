@@ -43,6 +43,20 @@ test('minimum thickness: stress ∝ 1/h², deflection ∝ 1/h³, 20 % load margi
   assert.equal(minPanelThickness(18, 0.01, 0.01, 1.3), null)
 })
 
+test('minimum thickness: the own weight grows with the board, so the advice passes also where it dominates', () => {
+  // a 20 mm stone slab at u = 1 under its own weight alone: stress ∝ 1/h, not 1/h²
+  const h = minBeamThickness(20, 1.0, 1.3, 0, 1, 1)
+  assert.equal(h, 32)
+  assert.ok(1.2 * 1.3 * (20 / h) <= 1, 'it passes at the advised thickness')
+  assert.ok(1.2 * 1.3 * (20 / 25) > 1, 'the old advice (25 mm, self-weight held constant) does not')
+  assert.equal(minBeamThickness(20, 1.0, 1.3, 0, 1, 0), 25, 'no own weight: as before')
+  // half its own weight: in between
+  const mixed = minBeamThickness(20, 1.0, 1.3, 0, 1, 0.5)
+  assert.ok(mixed > 25 && mixed < 32, String(mixed))
+  // a standing panel in compression under its own weight: no thickness helps, and it says so
+  assert.equal(minPanelThickness(18, 0.9, 0, 1.3, 0, 0, 1), Infinity)
+})
+
 test('one colour scale: green 0 %, yellow 50 %, orange 80 %, red from 100 %', () => {
   assert.deepEqual(UTILISATION_STOPS.map((s) => s.at), [0, 0.5, 0.8, 1])
   const [r0, g0] = utilisationRgb(0)

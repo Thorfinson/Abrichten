@@ -376,6 +376,8 @@ export interface BoardStatic {
   totalLoadN: number
   /** Payload put directly on this board (kg): its own or the global one */
   payloadKg: number
+  /** Its own weight as computed (kg; 0 when not known) */
+  ownKg: number
   /** Loads placed on the board (kg) */
   placedKg: number
   /** Utilisation and deflection over the board (FE grid) */
@@ -396,6 +398,7 @@ export interface BoardStatic {
   deflectionMm: number
   allowableDeflectionMm: number
   thicknessMm: number
+  /** Advised thickness (mm) for a warning or critical board; null when it passes, Infinity when thicker does not help */
   minThicknessMm: number | null
   /** Forces this board hands to its supports: downward positive; a joint that pulls hands a negative one */
   reactions: StaticReaction[]
@@ -1020,6 +1023,7 @@ function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: Ow
     box,
     totalLoadN,
     payloadKg: own.payloadKg,
+    ownKg: own.selfN / GRAVITY,
     placedKg: own.placedKg,
     field: restingField(box, axes),
     uMax: 0,
@@ -1103,9 +1107,11 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   const pulls = [...pull].filter(([, N]) => N >= PULL_SHOWN_KG * GRAVITY)
     .sort((p, q) => byKey(p, q, (x) => x[0] ?? ''))
     .map(([to, N]) => ({ to, kg: Math.round((N / GRAVITY) * 10) / 10 }))
+  // its own weight grows with the thickness: the advice accounts for it (a stone slab, a thick panel)
+  const selfShare = base.totalLoadN > 0 ? (base.ownKg * GRAVITY) / base.totalLoadN : 0
   const minThicknessMm = m.lying
-    ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm)
-    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm)
+    ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
+    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
   return {
     result: {
       ...base,
@@ -1293,7 +1299,7 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
     cantilever: host.cantilever,
     deflectionMm: host.deflectionMm,
     allowableDeflectionMm: host.allowableMm,
-    minThicknessMm: minBeamThickness(r.thicknessMm, lf.uMax, r.gammaM, host.deflectionMm, host.allowableMm)
+    minThicknessMm: minBeamThickness(r.thicknessMm, lf.uMax, r.gammaM, host.deflectionMm, host.allowableMm, r.totalLoadN > 0 ? (r.ownKg * GRAVITY) / r.totalLoadN : 0)
   }
 }
 
