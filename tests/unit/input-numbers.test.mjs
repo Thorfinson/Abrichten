@@ -73,12 +73,8 @@ test('Griff loslassen: gerundet wird die gezogene Strecke, nie die Lage', () => 
 // Wächter: Eingabefelder lesen Zahlen nur über parseNumber (Textfeld) oder numberFieldValue (Browser-Zahlenfeld).
 // Jede bekannte Ausnahme steht hier mit Grund und gilt nur für Zeilen, auf die ihr Muster passt.
 const AUSNAHMEN = {
-  'components/panels/BoringPanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); leer ergibt 0, offen'],
   'components/panels/DrawerCalcPanel.tsx': [/setSlideLength\(Number\(e\.target\.value\)\)/, 'Auswahlliste (select) der Schienenlänge'],
   'components/panels/TolerancePanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); offen'],
-  'components/panels/HingeCalcPanel.tsx': [/Number\(e\.target\.value\)/, 'Rechner-Eingaben type=number, nicht im Projekt; offen'],
-  'components/panels/NestingPanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); leer ergibt 0, offen'],
-  'components/panels/BarCutPlan.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); offen'],
   'components/layout/StatusBar.tsx': [/setSnapSize\(Number\(e\.target\.value\)\)/, 'Auswahl der Rasterweite (select)'],
   'components/panels/MaterialsPanel.tsx': [/parseFloat\(s\.trim\(\)\)/, 'Liste „18, 22, 25“ ist kommagetrennt; Dezimalkomma dort mehrdeutig. Trennzeichen noch offen'],
 }

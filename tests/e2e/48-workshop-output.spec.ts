@@ -76,6 +76,36 @@ test.describe('Workshop output', () => {
     await expect(calc.getByTestId('hinge-cup-through')).toBeVisible()
   })
 
+  test('an empty number field is not 0: boring list, sheet layout and hinge calculator wait for it', async ({ page }) => {
+    await bootWithSample(page)
+    await open(page, 'setShowBoringPanel')
+    const boring = page.getByRole('dialog', { name: /32mm/ })
+    await boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
+    await expect(boring.locator('tbody tr').first()).toBeVisible()
+    // an empty start offset used to drill the first hole at the very edge (0 mm)
+    const startOffset = boring.locator('label', { hasText: /Startabstand|Start Offset/ }).locator('input')
+    await startOffset.fill('')
+    await expect(boring.getByTestId('boring-field-empty')).toBeVisible()
+    await expect(boring.locator('tbody tr')).toHaveCount(0)
+    await startOffset.fill('37')
+    await expect(boring.locator('tbody tr').first()).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await open(page, 'setShowNestingPanel')
+    const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
+    await expect(nesting.getByTestId('nesting-preview').locator('svg')).toBeVisible()
+    // an empty sheet width used to be a 0 mm sheet on which no part fits
+    await nesting.getByLabel(/Plattenbreite|Sheet Width/i).fill('')
+    await expect(nesting.getByText(/Plattengröße oder Sägeblattbreite fehlt|Sheet size or saw kerf missing/).first()).toBeVisible()
+    await expect(nesting.getByText(/passt nicht auf die Platte|does not fit the sheet/)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await open(page, 'setShowHingeCalcPanel')
+    const calc = page.getByRole('dialog', { name: /Scharnier|Hinge/ })
+    await calc.locator('label', { hasText: /^(Anzahl Scharniere|Hinge Count)$/ }).locator('xpath=following-sibling::input').fill('')
+    await expect(calc.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ })).toBeDisabled()
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

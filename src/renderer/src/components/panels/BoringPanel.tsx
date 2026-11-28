@@ -17,6 +17,7 @@ import { PartName } from '../ui/PartName'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
+import { useNumberField, type NumberField } from '../../hooks/useNumberField'
 
 /** Which hole row: the system rows at the left / right edge of the face, or a hardware bore */
 type HoleRow = 'left' | 'right' | 'hardware'
@@ -90,12 +91,13 @@ export function BoringPanel() {
   const showBoringPanel = useUIStore((s) => s.showBoringPanel)
   const setShowBoringPanel = useUIStore((s) => s.setShowBoringPanel)
 
-  const [spacing, setSpacing] = useState(32)
-  const [startOffset, setStartOffset] = useState(37)
-  const [sideInset, setSideInset] = useState(37)
-  const [minHeight, setMinHeight] = useState(400)
-  const [diameter, setDiameter] = useState(5)
-  const [depth, setDepth] = useState(12)
+  // the fields as typed: an empty one is no number, and no rows are drilled from it (never a silent 0)
+  const spacingField = useNumberField(32)
+  const startOffsetField = useNumberField(37)
+  const sideInsetField = useNumberField(37)
+  const minHeightField = useNumberField(400)
+  const diameterField = useNumberField(5)
+  const depthField = useNumberField(12)
   // null = automatic: on as soon as any board carries hardware (e.g. hinges from the calculator)
   const [autoChoice, setAutoFromHardware] = useState<boolean | null>(null)
   const autoFromHardware = autoChoice ?? activeAssemblies(project).some((a) => a.boards.some((b) => b.hardware?.length))
@@ -106,6 +108,11 @@ export function BoringPanel() {
 
   if (!showBoringPanel) return null
 
+  const spacing = spacingField.value, startOffset = startOffsetField.value, sideInset = sideInsetField.value
+  const diameter = diameterField.value, depth = depthField.value, minHeight = minHeightField.value
+  const rowFields = [spacing, startOffset, sideInset, diameter, depth, ...(rowsMode === 'all' ? [minHeight] : [])]
+  const rowFieldEmpty = rowsMode !== 'off' && rowFields.some((v) => v === null)
+
   const rowLabel = (row: HoleRow): string =>
     t(row === 'left' ? 'dlg.rowLeft' : row === 'right' ? 'dlg.rowRight' : 'dlg.rowHardware')
 
@@ -113,7 +120,7 @@ export function BoringPanel() {
   // (a back panel stands too, but its thickness runs front to back — no shelf pins there)
   const isSidePanel = (b: Board): boolean => {
     const w = worldAligned(b)
-    return w.height >= minHeight && boardFace(w).thicknessAxis === 'width'
+    return minHeight !== null && w.height >= minHeight && boardFace(w).thicknessAxis === 'width'
   }
   const labels = partLabels(project.assemblies)
   // every counting part: the rows go on side panels, hardware bores on whatever carries the hardware
@@ -123,7 +130,7 @@ export function BoringPanel() {
   )
   const pinRows = shelfPinPanels(allBoards, project.customHardware)
   const pinsPlanned = allBoards.some((b) => hasShelfPins(b, project.customHardware))
-  const getsRows = (b: Board): boolean => (rowsMode === 'all' ? isSidePanel(b) : rowsMode === 'pins' && pinRows.panels.has(b.id))
+  const getsRows = (b: Board): boolean => !rowFieldEmpty && (rowsMode === 'all' ? isSidePanel(b) : rowsMode === 'pins' && pinRows.panels.has(b.id))
 
   // part-name-ok: the label travels with the name
   const notes: (BoringNote & { boardId: string; label: string; boardName: string })[] = []
@@ -134,8 +141,8 @@ export function BoringPanel() {
     }
   }
   const allHoles: BoringHole[] = allBoards.flatMap((b) => {
-    // spacing is clamped and the row count capped in systemBoringRows (an empty field is 0)
-    const grid: BoringHole[] = !getsRows(b) ? [] : systemBoringRows(b, { spacing, startOffset, sideInset, diameter, depth })
+    // spacing is clamped and the row count capped in systemBoringRows; an empty field drills no rows (getsRows)
+    const grid: BoringHole[] = !getsRows(b) ? [] : systemBoringRows(b, { spacing: spacing!, startOffset: startOffset!, sideInset: sideInset!, diameter: diameter!, depth: depth! })
       .map(({ side, ...h }) => ({ ...h, row: side, boardId: b.id, boardName: b.name, label: b.label, assemblyName: b.assemblyName })) // part-name-ok: label alongside
     if (!autoFromHardware) return grid
 
@@ -179,10 +186,10 @@ export function BoringPanel() {
     void exportFile(csv, filename, 'text/csv;charset=utf-8;')
   }
 
-  const field = (label: string, value: number, set: (v: number) => void, min?: number) => (
+  const field = (label: string, f: NumberField, min?: number) => (
     <label>
       <span className={LABEL_CLASS}>{label}</span>
-      <input type="number" min={min} value={value} onChange={(e) => set(Number(e.target.value))}
+      <input type="number" min={min} value={f.text} onChange={f.onChange} aria-invalid={f.value === null || undefined}
         className={`${FIELD_CLASS} w-24 text-right`} />
     </label>
   )
@@ -204,12 +211,12 @@ export function BoringPanel() {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          {field(t('boring.spacing'), spacing, setSpacing, 1)}
-          {field(t('boring.startOffset'), startOffset, setStartOffset)}
-          {field(t('boring.sideInset'), sideInset, setSideInset)}
-          {field(t('boring.diameter'), diameter, setDiameter)}
-          {field(t('boring.depth'), depth, setDepth)}
-          {field(t('dlg.minHeight'), minHeight, setMinHeight)}
+          {field(t('boring.spacing'), spacingField, 1)}
+          {field(t('boring.startOffset'), startOffsetField)}
+          {field(t('boring.sideInset'), sideInsetField)}
+          {field(t('boring.diameter'), diameterField)}
+          {field(t('boring.depth'), depthField)}
+          {field(t('dlg.minHeight'), minHeightField)}
           <label title={rowsMode === 'pins' && !pinsPlanned ? t('boring.rowsNoPins') : undefined}>
             <span className={LABEL_CLASS}>{t('boring.rows')}</span>
             <select value={rowsMode} onChange={(e) => setRowsMode(e.target.value as RowsMode)} className={FIELD_CLASS}>
@@ -226,6 +233,7 @@ export function BoringPanel() {
             {i18n.language === 'de' ? 'Auto aus Beschlägen' : 'Auto from hardware'}
           </label>
         </div>
+        {rowFieldEmpty && <p className="text-xs text-danger-text" data-testid="boring-field-empty">{t('boring.fieldEmpty')}</p>}
 
         {drilled.length > 0 && (
           <section className="rounded border border-chrome-border bg-chrome-deep/60 p-3">
@@ -250,7 +258,7 @@ export function BoringPanel() {
           <p className="text-xs italic text-chrome-hint" data-testid="boring-empty">
             {rowsMode === 'off' ? t('boring.noneRowsOff')
               : rowsMode === 'pins' ? (pinsPlanned ? t('boring.nonePinPanels') : t('boring.noneWithoutRows'))
-              : t('dlg.boringNoBoards', { min: minHeight })}
+              : t('dlg.boringNoBoards', { min: minHeight ?? '?' })}
           </p>
         ) : (
           <table className="w-full border-collapse text-xs">

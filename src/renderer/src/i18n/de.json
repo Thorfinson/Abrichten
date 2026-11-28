@@ -314,6 +314,7 @@
     "noneWithoutRows": "Keine Bohrungen. Lochreihen kommen nur in die Wände neben Böden auf Bodenträgern, und im Projekt sind keine Bodenträger geplant.",
     "noneRowsOff": "Keine Bohrungen. Die Lochreihen sind aus.",
     "nonePinPanels": "Keine Bohrungen. Kein Boden auf Bodenträgern steht an einer Wand (siehe Hinweise).",
+    "fieldEmpty": "Ein Feld der Lochreihen ist leer: keine Lochreihen, bis es ausgefüllt ist (ein leeres Feld zählt nicht als 0).",
     "notesTitle": "Beschläge ohne oder mit unvollständigen Bohrungen",
     "holeSpacing": "Lochabstand {{mm}} mm",
     "note": {
@@ -342,6 +343,7 @@
     "sheets": "Platten",
     "sheet": "Platte",
     "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
+    "fieldEmpty": "Plattengröße oder Sägeblattbreite fehlt: keine Belegung, bis sie ausgefüllt sind.",
     "result": "Ergebnis",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -525,6 +527,7 @@
     "overlayNominal": "Richtwert mit Standard-Montageplatte; hängt von Plattenhöhe und Seitendicke ab – Herstellertabelle prüfen",
     "plateRow": "32-mm-Raster, 37 mm von der Vorderkante",
     "plateNotListed": "Die Bohrungen der Montageplatte in der Seite stehen nicht in der Bohrliste; Lochbild nach Datenblatt",
+    "fieldEmpty": "Ein Feld ist leer: Empfehlung und Positionen folgen, wenn es ausgefüllt ist.",
     "cupEdgeNote": "Topfmitte von der Türkante: {{mm}} mm (Ø35-Topf: Radius 17,5 mm + 3–6 mm Bohrabstand = 20,5–23,5 mm). Alle Maße in mm."
   },
   "calc": {
