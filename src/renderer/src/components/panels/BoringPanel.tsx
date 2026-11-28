@@ -57,7 +57,8 @@ function DrillingDiagram({ board, holes, scale, describe }: { board: Part; holes
       <figcaption className="max-w-[160px] text-center text-[11px] leading-tight">
         <div className="truncate text-chrome-text" title={partTitle(board.label, board.name)}><PartName label={board.label} name={board.name} labelClassName="font-semibold" /></div>
         <div className="font-mono text-chrome-muted">{drawn.width} × {drawn.height}</div>
-        <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} →</div>
+        {/* X from the left side, Y from the bottom side: both named in the room */}
+        <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} → · ↓ {sides.bottom}</div>
       </figcaption>
     </figure>
   )

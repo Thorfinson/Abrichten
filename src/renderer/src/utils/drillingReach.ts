@@ -56,8 +56,9 @@ export function toolPath(place: FastenerPlace, boards: Map<string, Board>): Snap
     from = up > 0 ? eb.max[t] : eb.min[t]
     dir = up
   } else {
-    // in through the first part's outer face
-    from = place.point[place.normal] + place.firstSide * place.firstAlong
+    // in through the first part's outer face (the face away from the other part)
+    const fb = boardBox(first)
+    from = place.firstSide > 0 ? fb.max[place.normal] : fb.min[place.normal]
     dir = place.firstSide
   }
   for (const k of AXES) {
