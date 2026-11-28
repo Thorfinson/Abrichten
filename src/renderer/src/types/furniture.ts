@@ -202,6 +202,43 @@ export interface AssemblyStep {
   boardIds: string[]
 }
 
+/**
+ * Something bought with a hardware item that is not the item itself: a locking device, a synchronisation
+ * rod, a coupling, a push-to-open unit. Counted in the order list and the assembly steps: `quantity` per
+ * piece of the item as it is counted on the part (AttachedHardware.quantity), so an item counted as a pair
+ * gives its accessories per pair. A share (0.5 rods per runner) is allowed; the order list rounds the sum up.
+ */
+export interface HardwareAccessory {
+  /** What it is, one line */
+  name: string
+  /** The maker's article number, as printed in the catalogue; missing: not given */
+  articleNo?: string
+  /** Pieces per piece of the item, above 0 and at most 1,000 */
+  quantity: number
+  /** Price per piece; missing: no price (the order list says so) */
+  unitPrice?: number
+}
+
+/**
+ * What a drawer runner asks of the drawer box (utils/drawerBox planDrawerBox). Every value is optional;
+ * a missing one is not given, never a stand-in: the calculator then says what it could not work out.
+ * Lengths in mm.
+ */
+export interface DrawerBoxRules {
+  /** Taken off the clear opening width on each side: box outer width = opening − 2 × this */
+  sideDeductionMm?: number
+  /** Taken off the nominal length: box length = nominal length − this. Missing: the box is as long as the nominal length */
+  lengthDeductionMm?: number
+  /** Taken off the clear opening height: the box's sides are at most opening − this high */
+  heightDeductionMm?: number
+  /** The bottom sits this far above the lower edge of the sides (room for an under-mount runner) */
+  bottomRaiseMm?: number
+  /** The side thickness the runner is made for */
+  sideThicknessMm?: number
+  /** Free space behind the front that push-to-open needs to press the drawer in (the pulled-out check pushes it in by this) */
+  pushGapMm?: number
+}
+
 export interface CustomHardwareItem {
   id: string
   name: string
@@ -216,6 +253,16 @@ export interface CustomHardwareItem {
    * across air in the statics (services/static-sim, data/hardware bridgingHardware).
    */
   bridgesMm?: [number, number]
+  /** The maker's article number (order number); missing: not given. The order list groups by it. */
+  articleNo?: string
+  /** Nominal length in mm (a runner's NL: the length class it is sold in) */
+  nominalLengthMm?: number
+  /** What one piece carries, kg, as the maker states it. Shown; the statics does not read it. */
+  loadCapacityKg?: number
+  /** What is bought with it (data/hardware cleanAccessories) */
+  accessories?: HardwareAccessory[]
+  /** A runner's rules for the drawer box (utils/drawerBox) */
+  drawerBox?: DrawerBoxRules
 }
 
 export interface Project {

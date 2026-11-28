@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
-import { validateProject, cleanName, MAX_QUANTITY, boardProblem } from '../utils/validateProject'
+import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { subtreeIds } from '../utils/assemblyTree'
@@ -684,13 +684,16 @@ export const useProjectStore = create<ProjectState>()(
 
       addCustomHardware: (item) => {
         const id = uid()
-        const { bridgesMm, ...rest } = item
+        const { bridgesMm, ...all } = item
         const range = cleanBridgesMm(bridgesMm)
+        // article number, nominal length, capacity, accessories, box rules: only what the file check keeps
+        const rest = Object.fromEntries(Object.entries(all).filter(([k]) => !isHardwareDataKey(k))) as Omit<CustomHardwareItem, 'id'>
+        const data = cleanHardwareData(item as Record<string, unknown>)
         set((s) => ({
           project: {
             ...s.project,
             updatedAt: now(),
-            customHardware: [...(s.project.customHardware ?? []), { ...rest, ...(range ? { bridgesMm: range } : {}), id }]
+            customHardware: [...(s.project.customHardware ?? []), { ...rest, ...data, ...(range ? { bridgesMm: range } : {}), id }]
           }
         }))
         return refused ? '' : id
@@ -703,10 +706,19 @@ export const useProjectStore = create<ProjectState>()(
             updatedAt: now(),
             customHardware: (s.project.customHardware ?? []).map((h) => {
               if (h.id !== id) return h
-              const { bridgesMm, ...rest } = { ...h, ...updates, id: h.id }
+              const { bridgesMm, ...merged } = { ...h, ...updates, id: h.id }
               // undefined removes the range; an unusable one keeps what was stored
               const range = 'bridgesMm' in updates && updates.bridgesMm !== undefined && !cleanBridgesMm(updates.bridgesMm) ? h.bridgesMm : cleanBridgesMm(bridgesMm)
-              return { ...rest, ...(range ? { bridgesMm: range } : {}) }
+              // the same for article number, nominal length, capacity, accessories and box rules (cleanHardwareData)
+              const rest = Object.fromEntries(Object.entries(merged).filter(([k]) => !isHardwareDataKey(k))) as typeof merged
+              const data: Record<string, unknown> = { ...cleanHardwareData(h as unknown as Record<string, unknown>) }
+              for (const [k, v] of Object.entries(updates)) {
+                if (!isHardwareDataKey(k)) continue
+                const next = cleanHardwareData({ [k]: v })[k]
+                if (v === undefined) delete data[k]
+                else if (next !== undefined) data[k] = next
+              }
+              return { ...rest, ...data, ...(range ? { bridgesMm: range } : {}) }
             })
           }
         })),
