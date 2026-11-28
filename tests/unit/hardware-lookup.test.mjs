@@ -16,7 +16,7 @@ registerHooks({
     }
   }
 })
-const { hardwareItems, hardwareById, carriesHardware, bridgesOf } = await import('../../src/renderer/src/data/hardware.ts')
+const { hardwareItems, hardwareById, carriesHardware, bridgesOf, hingeEdgeOf } = await import('../../src/renderer/src/data/hardware.ts')
 const { hardwareCostRows } = await import('../../src/renderer/src/utils/usage.ts')
 
 // the project redefines a catalogue id: its own price, category and gap
@@ -33,6 +33,10 @@ test('the project\'s own item wins everywhere: cost list, category test and gap 
   assert.equal(carriesHardware(board, 'slides', [own]), true)
   assert.equal(carriesHardware(board, 'hinges', [own]), false)
   assert.deepEqual(bridgesOf(catalogue.id, { customHardware: [own] }), [12.5, 13])
+  // the hinge side (workshop output): the project's runner is no hinge, so its edge is no hinge side
+  const sided = { ...board, hardware: [{ hardwareId: catalogue.id, quantity: 2, edge: 'e3' }] }
+  assert.equal(hingeEdgeOf(sided, [own]), undefined)
+  assert.equal(hingeEdgeOf(sided, []), 'e3')
 })
 
 test('no other place looks hardware up in its own order', async () => {

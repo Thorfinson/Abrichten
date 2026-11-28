@@ -321,7 +321,6 @@ export function withHinges(list: AttachedHardware[] | undefined, hardwareId: str
 
 /** The hinge side a door has (the edge of its first hinge that gives one), or undefined. */
 export function hingeEdgeOf(board: Pick<Board, 'hardware'>, customHardware?: CustomHardwareItem[]): AttachedHardware['edge'] {
-  const isHinge = (id: string): boolean =>
-    (hardwareItems.find((i) => i.id === id) ?? customHardware?.find((i) => i.id === id))?.category === 'hinges'
+  const isHinge = (id: string): boolean => hardwareById(id, customHardware)?.category === 'hinges'
   return (board.hardware ?? []).find((h) => h.edge && isHinge(h.hardwareId))?.edge
 }
