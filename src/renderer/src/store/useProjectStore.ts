@@ -191,6 +191,8 @@ interface ProjectState {
 
   // Board batch (atomic)
   addBoardsBatch: (assemblyId: string, boards: Omit<Board, 'id'>[]) => string[]
+  /** A new top-level assembly with these boards, in one undo step (the AI import); its id, '' when refused. */
+  addAssemblyWithBoards: (name: string, boards: Omit<Board, 'id'>[]) => string
 
   // Parameters (each change re-evaluates every board formula in the same undo step)
   setParameter: (name: string, value: number) => void
@@ -596,6 +598,16 @@ export const useProjectStore = create<ProjectState>()(
         if (newBoards.length === 0) return ids
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => ({ ...a, boards: [...a.boards, ...newBoards] }))))
         return refused ? [] : ids
+      },
+
+      addAssemblyWithBoards: (name, boards) => {
+        const assemblyId = uid()
+        const added: Assembly = {
+          id: assemblyId, name, visible: true, joints: [],
+          boards: boards.map((b) => ({ ...b, id: uid(), partNo: undefined }))
+        }
+        set((s) => ({ project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, added] } }))
+        return refused ? '' : assemblyId
       },
 
       setParameter: (name, value) =>
