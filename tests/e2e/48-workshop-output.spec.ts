@@ -273,6 +273,18 @@ test.describe('Workshop output', () => {
     expect(html).toContain('Confirmat')
   })
 
+  test('the shop drawings\' parts list follows the display unit and names edges', async ({ page }) => {
+    await bootWithSample(page)
+    await page.evaluate(() => window.__projectStore.getState().setDisplayUnit('cm'))
+    await open(page, 'setShowShopDrawingsPanel')
+    const frame = page.frameLocator('iframe[title]')
+    // in cm, as the cut list: 72 where it used to say 720
+    const row = frame.locator('tr').filter({ hasText: 'Seitenwand Links' })
+    await expect(row.locator('td').nth(3)).toHaveText('72')
+    await expect(row).toContainText('E1 hinten')
+    await expect(frame.locator('th', { hasText: 'Länge (cm)' })).toBeVisible()
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

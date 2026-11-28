@@ -17,6 +17,7 @@ import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from 
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
 import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
+import { formatNumber } from '../../utils/units'
 import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
 import { hardwareItems, hingeEdgeOf } from '../../data/hardware'
 
@@ -207,12 +208,17 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 </div>`
   }).join('')
 
-  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), t('dlg.length'), t('dlg.width'), t('dlg.thickness'), t('cutting.grain')]
+  // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
+  const unit = project.displayUnit
+  const dim = (mm: number): string => formatNumber(mm, unit, lang)
+  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column')]
   const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(isSawn)).map((a) => {
     const boards = a.boards.filter(isSawn).map((b) => {
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
-      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${d.length}</td><td class="n">${d.width}</td><td class="n">${d.thickness}</td><td>${escapeHtml(grainText(b))}</td></tr>`
+      const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+      const cutoutText = describeCutouts(b, t).map((c) => `${c.n} ${c.text}`).join('; ')
+      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td></tr>`
     }).join('')
     return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
   }).join('')
