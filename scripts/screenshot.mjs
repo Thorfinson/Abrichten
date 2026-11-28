@@ -1,4 +1,4 @@
-// Generates docs/screenshot.png for the README.
+// Generates docs/images/screenshot.png for the README.
 // Requires a fresh build (out/renderer): run `npm run build` first.
 // Usage: npm run screenshot [project.abrichten.json] [quad|3d] [board name substring]
 //   without a file the bundled sample project is used.
@@ -11,7 +11,7 @@ import { chromium } from '@playwright/test'
 const __dirname = dirname(fileURLToPath(new URL(import.meta.url)))
 const ROOT = resolve(__dirname, '..')
 const PORT = 4179
-const OUT_FILE = resolve(ROOT, 'docs', 'screenshot.png')
+const OUT_FILE = resolve(ROOT, 'docs', 'images', 'screenshot.png')
 const [, , projectPath, layout = 'quad', boardName] = process.argv
 const project = projectPath ? JSON.parse(await readFile(projectPath, 'utf8')) : null
 
@@ -34,7 +34,7 @@ const server = spawn('node', [resolve(ROOT, 'tests/e2e/static-server.mjs')], {
 
 try {
   await waitForServer(`http://localhost:${PORT}/`)
-  await mkdir(resolve(ROOT, 'docs'), { recursive: true })
+  await mkdir(dirname(OUT_FILE), { recursive: true })
 
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
