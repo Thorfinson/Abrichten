@@ -740,6 +740,7 @@
     "boardWeightHint": "Empty = from material and size ({{kg}} kg); for appliances, the datasheet weight",
     "summaryTitle": "Static Summary",
     "limits": "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An \"OK\" is no proof.",
+    "limitsShort": "Not checked: tipping, racking, joints, wall fixing, loads across, impact. An \"OK\" is no proof.",
     "duplicateIds": "Unsure: several parts share an id ({{ids}}); the statics cannot tell them apart and compute only one of them.",
     "payloadNote": "Payload: {{kg}} kg per shelf, set in the legend of the static view, on every lying part with a free top except substructure, plinth, back, visible part and appliance (by part role; parts without a role get it). Change it per part in its Payload field. Self-weight and parts resting on a board are included.",
     "onlyIssues": "Issues only",
