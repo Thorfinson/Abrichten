@@ -21,6 +21,7 @@ Runners are hardware with their real data, set the drawer box, and travel into t
 - Each assembly step lists the hardware on its parts, with article number and accessories, on screen and in the printed instruction.
 - New Order List panel: hardware by article number with accessories, sheets and bars of the sheet layout and the bar plan, fasteners and bought parts, with unit, quantity and price where known ("no price" otherwise); print and CSV.
 - The load report pairs list entries without an id by their name, so a dropped accessory no longer reads as the next one renamed.
+- The boring list drills a project runner to its nominal length, as a catalogue runner to its length; before, it drilled only the front hole and said the length was missing (`services/boring-calc.ts`).
 
 ### Statics
 The structural check no longer shows "ok" where it does not know, and says what it does not check. See the [statics guide](docs/user/statics.md) and decisions [0020](docs/decisions/0020-a-joint-holds-only-when-it-can.md)–[0027](docs/decisions/0027-joints-hinge-first-the-pull-is-shown.md).
