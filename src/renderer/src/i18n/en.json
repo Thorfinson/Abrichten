@@ -305,8 +305,15 @@
     "sideInset": "Side inset (mm)",
     "minHeight": "Min height (mm)",
     "rows": "Rows for shelf pins",
-    "rowsNoPins": "Off because no shelf pins are planned in the project. Switch on if they are.",
-    "noneWithoutRows": "No holes. Rows for shelf pins are off because no shelf pins are planned in the project.",
+    "rowsMode": {
+      "pins": "beside shelves on shelf pins",
+      "all": "in every side panel from min height",
+      "off": "off"
+    },
+    "rowsNoPins": "No shelf pins are planned in the project: rows go only beside shelves on shelf pins. Choose “in every side panel” to drill them anyway.",
+    "noneWithoutRows": "No holes. Rows go only into the panels beside shelves on shelf pins, and no shelf pins are planned in the project.",
+    "noneRowsOff": "No holes. The rows are off.",
+    "nonePinPanels": "No holes. No shelf on shelf pins stands against a panel (see the notes).",
     "notesTitle": "Hardware not drilled, or not fully",
     "holeSpacing": "hole spacing {{mm}} mm",
     "note": {
@@ -318,7 +325,8 @@
       "runnerLengthMissing": "runner length not given – only the front hole",
       "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
       "handleNotPlaced": "where the handle sits is not modelled – no holes",
-      "camLockNotPlaced": "belongs to a joint, and joints carry no drilling data – no holes"
+      "camLockNotPlaced": "belongs to a joint, and joints carry no drilling data – no holes",
+      "pinsWithoutPanel": "no two panels found at the ends of this shelf, or panels both ways – no rows"
     }
   },
   "nesting": {

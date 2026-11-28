@@ -1,6 +1,9 @@
-import { drilledInRows, hardwareItems, hingePositionsMm, HINGE_CUP_EDGE_MM } from '../data/hardware'
+import { carriesHardware, drilledInRows, hardwareItems, hasShelfPins, hingePositionsMm, HINGE_CUP_EDGE_MM } from '../data/hardware'
 import { faceDrawing } from '../utils/faceDrawing'
 import { faceAxesInRoom } from '../utils/cutoutPlace'
+import { boardFace } from '../utils/boardFace'
+import { worldAligned } from '../utils/projection'
+import { boardBox } from '../utils/snap'
 import type { Board, CustomHardwareItem } from '../types/furniture'
 
 /** 32 mm system: hole pitch, and the first hole line 37 mm from the front edge */
@@ -59,6 +62,7 @@ export type BoringNoteReason =
   | 'runnerHeightGuessed'  // runner rows spread evenly: the drawer heights are not stored
   | 'handleNotPlaced'      // handles: where they sit is not modelled
   | 'camLockNotPlaced'     // cam locks: they belong to a joint, which has no drilling data
+  | 'pinsWithoutPanel'     // a shelf on pins with no standing panel at its ends (shelfPinPanels)
 
 export interface BoringNote {
   hardwareId: string
@@ -144,6 +148,55 @@ export function hardwareBoring(board: Board, customHardware?: CustomHardwareItem
 /** The bores of a board's attached hardware (hardwareBoring without the notes). */
 export function inferBoringFromHardware(board: Board, customHardware?: CustomHardwareItem[]): InferredBore[] {
   return hardwareBoring(board, customHardware).bores
+}
+
+/** How far a shelf on pins may stand off the panel it rests in (mm): the play of a loose shelf. */
+export const SHELF_PLAY_MM = 5
+
+/** A standing part (one face axis up the room) whose thickness runs left–right or front–back. */
+function standingThicknessAxis(b: Board): 'x' | 'z' | null {
+  const w = worldAligned(b)
+  const t = boardFace(w).thicknessAxis
+  return t === 'width' ? 'x' : t === 'depth' ? 'z' : null
+}
+
+/** A panel this thin cannot take a shelf pin (the hole is 12 mm deep): a back panel, not a side. */
+export const PIN_PANEL_MIN_MM = 12
+
+/**
+ * Where the 32 mm rows for shelf pins go: the two standing panels a shelf carrying shelf pins
+ * (hasShelfPins) rests between — one at each end of the shelf along the same room axis, its face
+ * within SHELF_PLAY_MM of the shelf's end, overlapping the shelf in height and across — and a
+ * standing panel that carries shelf pins itself. Panels of at most PIN_PANEL_MIN_MM (backs) and
+ * parts carrying hinges (doors) take no pins. Not every side panel of the project: rows in a panel
+ * that holds no shelf are holes nobody needs. `lonely`: shelves on pins with no such pair, or with
+ * a pair both ways (it cannot be told which pair holds the pins) — said in the boring list, not drilled.
+ */
+export function shelfPinPanels(boards: Board[], customHardware?: CustomHardwareItem[]): { panels: Set<string>; lonely: string[] } {
+  const panels = new Set<string>()
+  const lonely: string[] = []
+  const standing = boards.flatMap((b) => {
+    const axis = standingThicknessAxis(b)
+    return axis ? [{ b, axis, box: boardBox(b) }] : []
+  })
+  for (const p of standing) if (hasShelfPins(p.b, customHardware)) panels.add(p.b.id)
+  const holders = standing.filter((p) => boardFace(worldAligned(p.b)).thickness > PIN_PANEL_MIN_MM && !carriesHardware(p.b, 'hinges', customHardware))
+  const overlap = (a0: number, a1: number, b0: number, b1: number): boolean => Math.min(a1, b1) - Math.max(a0, b0) > 0
+  for (const shelf of boards) {
+    if (!hasShelfPins(shelf, customHardware) || standingThicknessAxis(shelf)) continue
+    const s = boardBox(shelf)
+    const pairs = (['x', 'z'] as const).flatMap((a) => {
+      const other = a === 'x' ? 'z' : 'x'
+      const beside = holders.filter((p) => p.b.id !== shelf.id && p.axis === a &&
+        overlap(s.min[other], s.max[other], p.box.min[other], p.box.max[other]) && overlap(s.min.y, s.max.y, p.box.min.y, p.box.max.y))
+      const low = beside.filter((p) => Math.abs(s.min[a] - p.box.max[a]) <= SHELF_PLAY_MM)
+      const high = beside.filter((p) => Math.abs(p.box.min[a] - s.max[a]) <= SHELF_PLAY_MM)
+      return low.length && high.length ? [[...low, ...high]] : []
+    })
+    if (pairs.length !== 1) { lonely.push(shelf.id); continue }
+    for (const p of pairs[0]) panels.add(p.b.id)
+  }
+  return { panels, lonely }
 }
 
 export interface SystemBoringOptions {
