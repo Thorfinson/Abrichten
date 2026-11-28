@@ -18,13 +18,16 @@ import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './Ba
 import { groupByRole, roleKey } from '../../utils/boardRole'
 import { BOARD_ROLES, type Board, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
 import { fastenerSummary } from '../../utils/usage'
-import { doubledWords, joinLabels, partLabels, partOrder } from '../../utils/partLabel'
+import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { describeCutouts } from '../../utils/cutoutText'
 import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from '../../utils/geometry'
 import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
+import { describeMachining, jointMachining } from '../../utils/machining'
+import { workshopOutput } from '../../utils/machiningOutput'
+import { currentRowSettings } from '../../utils/drillingRows'
 
 /** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
  *  bandedEdges), and the band thickness the cut size allows for */
@@ -57,6 +60,10 @@ interface Row {
   ebLabel: string
   /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
   cutLabel: string
+  /** Machining steps and miters as the workshop reads them (utils/machining describeMachining), '; ' between */
+  machLabel: string
+  /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
+  machWarn: boolean
   ebMm: number
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
@@ -126,11 +133,16 @@ export function CuttingList() {
     const result: Row[] = []
     const labels = partLabels(project.assemblies)
     const order = partOrder(project.assemblies)
+    // what the joints ask of the parts (a dado's groove, a miter), and the other part by its label
+    const joints = jointMachining(project)
+    const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+    const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
     for (const assembly of activeAssemblies(project)) {
       for (const board of assembly.boards) {
         if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
         const mat = getMaterialById(board.materialId, project.customMaterials)
         const dims = cuttingDims(board)
+        const machining = describeMachining(board, joints, t, partWord)
         result.push({
           nr: order.get(board.id) ?? 0,
           labels: [labels.get(board.id) ?? ''],
@@ -146,6 +158,8 @@ export function CuttingList() {
           ebLabel: edgeBandingLabel(board, t),
           // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
           cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
+          machLabel: machining.map((m) => m.text).join('; '),
+          machWarn: machining.some((m) => m.warn),
           ebMm: edgeBandingLengthMm(board),
           bandMissing: dims.bandMissing
         })
@@ -166,8 +180,9 @@ export function CuttingList() {
   // The role column and controls appear once a part has a role; until then the list is as before
   // (and a filter or grouping left over from then does nothing)
   const rolesUsed = rawRows.some((r) => r.role)
-  // the cutout column appears once a part has a cutout
+  // the cutout column appears once a part has a cutout, the machining column once a part has a step or a miter
   const cutsUsed = rawRows.some((r) => r.cutLabel)
+  const machUsed = rawRows.some((r) => r.machLabel)
   const filterRole: RoleFilter = rolesUsed ? filterRoleState : ''
   const groupRole = rolesUsed && groupRoleState
 
@@ -196,7 +211,7 @@ export function CuttingList() {
     if (!groupIdentical) return filtered
     const map = new Map<string, Row & { qty: number }>()
     for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.role ?? ''}`
+      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.role ?? ''}`
       const prev = map.get(key)
       map.set(key, prev
         ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
@@ -284,7 +299,7 @@ export function CuttingList() {
   /** An item as modelled, width × height × depth in the display unit */
   const itemSize = (r: { width: number; height: number; depth: number }): string => `${dim(r.width)} × ${dim(r.height)} × ${dim(r.depth)}`
   /** Columns of the table and the print: the role column only once roles are used */
-  const columnCount = 9 + (cutsUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
+  const columnCount = 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
 
   const buildCsvRows = (rows: Row[]) => {
     const headers = [
@@ -296,6 +311,7 @@ export function CuttingList() {
       t('cutting.grain'),
       t('cutting.edgeBanding'),
       ...(cutsUsed ? [t('cutout.column')] : []),
+      ...(machUsed ? [t('machining.column')] : []),
       ...(rolesUsed ? [t('role.label')] : []),
       ...(groupIdentical ? [t('cutting.qty')] : [])
     ]
@@ -306,6 +322,7 @@ export function CuttingList() {
         joinLabels(r.labels), r.assemblyName, r.name, r.material,
         dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r.grain), r.ebLabel,
         ...(cutsUsed ? [r.cutLabel] : []),
+        ...(machUsed ? [r.machLabel] : []),
         ...(rolesUsed ? [roleLabel(r.role)] : []),
         ...(groupIdentical ? [r.qty ?? 1] : [])
       ].map(csvCell).join(sep))
@@ -356,7 +373,7 @@ export function CuttingList() {
   const handlePrint = () => {
     const colHeaders = [
       t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('board.material'), ...dimHeaders,
-      t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
+      t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
     ]
     const numeric = new Set([4, 5, 6, ...(groupIdentical ? [columnCount - 1] : [])])   // length, width, thickness, quantity: right-aligned
     const rows = roleGroups.flatMap((g) => [
@@ -364,6 +381,7 @@ export function CuttingList() {
       ...g.items.map((r) => {
         const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r.grain), r.ebLabel]
         if (cutsUsed) cols.push(r.cutLabel)
+        if (machUsed) cols.push(r.machLabel)
         if (rolesUsed) cols.push(roleLabel(r.role))
         if (groupIdentical) cols.push(r.qty ?? 1)
         return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
@@ -403,7 +421,9 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
   }
   const handleExportDxf = () => {
     const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
-    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords)
+    // the drillings from the one list (with the rows as the drilling panel has them), the machining, in words below each part
+    const workshop = workshopOutput(project, t, lang, currentRowSettings())
+    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords, workshop.dxf)
     const filename = `${project.name}.dxf`
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
@@ -522,6 +542,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                 <th className={`${TH_CLASS} text-center`} title={t('dlg.grainTitle')}>{t('cutting.grain')}</th>
                 <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
+                {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
@@ -558,6 +579,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     {cutsUsed && (
                       <td className={`${TD_CLASS} text-chrome-secondary`} data-testid="cut-cutouts">
                         {r.cutLabel || <span className="text-chrome-hint">—</span>}
+                      </td>
+                    )}
+                    {machUsed && (
+                      <td className={`${TD_CLASS} ${r.machWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-machining">
+                        {r.machLabel || <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {rolesUsed && (
