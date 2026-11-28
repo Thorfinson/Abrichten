@@ -845,7 +845,7 @@
     "change": "Gehört zum Entwurf – dort ändern ({{key}})",
     "undo": "Die letzte Änderung gehört zum Entwurf – dort rückgängig machen ({{key}}, dann {{undo}})",
     "redo": "Die nächste Änderung gehört zum Entwurf – dort wiederholen ({{key}}, dann {{redo}})",
-    "outOfRange": "Nicht übernommen: Ein Teil darf höchstens 100 m groß sein und höchstens 100 m vom Nullpunkt liegen, sonst ließe sich die Datei nicht mehr öffnen.",
+    "outOfRange": "Nicht übernommen: Jedes Maß eines Teils muss größer als 0 und höchstens 100 m sein, und ein Teil darf höchstens 100 m vom Nullpunkt liegen, sonst ließe sich die Datei nicht mehr öffnen.",
     "hint": "Teile ändern im Entwurf ({{key}})",
     "inDesign": "im Entwurf ({{key}})",
     "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})"

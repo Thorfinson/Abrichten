@@ -131,8 +131,18 @@ test('a rule the window enforces is refused with the window\'s message; the file
   // the assembly workspace: the design is locked, as in the window
   const locked = await refuse([widen], { workspace: 'assembly' })
   assert.equal(locked, de.designLock.change.replace('{{key}}', process.platform === 'darwin' ? '⌘1' : 'Ctrl+1'))
-  // a size the window does not take: the result would not open as written
-  assert.match(await refuse([{ action: 'updateBoard', args: ['regal', 'boden', { width: -5 }] }]), /Projektdatei ungültig|Breite|width/)
+  // a size or position a file may not hold: the store refuses it and says why, and the script says the
+  // window's sentence (store/designLock.ts lockedNoticeText, as App.tsx shows it), in either language
+  assert.equal(await refuse([{ action: 'updateBoard', args: ['regal', 'boden', { width: -5 }] }]), de.designLock.outOfRange)
+  assert.equal(await refuse([{ action: 'updateBoard', args: ['regal', 'boden', { width: 100_001 }] }], {}, 'en'), en.designLock.outOfRange)
+  assert.equal(await refuse([widen, { action: 'nudgeBoards', args: ['regal', ['boden'], { x: 100_000, y: 0, z: 0 }] }]), de.designLock.outOfRange)
+  assert.match(de.designLock.outOfRange, /größer als 0/, 'the sentence names the lower bound too: a script reaches it, the size field never sends it')
+  const app = await readFile(new URL('src/renderer/src/App.tsx', ROOT), 'utf8')
+  const script = await readFile(new URL('scripts/edit-project.mjs', ROOT), 'utf8')
+  for (const src of [app, script]) assert.match(src, /setDesignLockedNotice\(\(kind\) =>[^;]{0,120}?lockedNoticeText\(/, 'one sentence for window and script')
+  // what the store takes but the file check would change: the result would not open as written
+  const opened = await refuse([{ action: 'addJoint', args: ['regal', { type: 'butt', boardA: 'boden', boardB: 'fehlt', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] }])
+  assert.equal(opened, 'Das Ergebnis würde beim Öffnen geändert:')
 })
 
 test('a later action refused: nothing of the earlier ones is written', async (t) => {

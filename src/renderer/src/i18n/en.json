@@ -847,7 +847,7 @@
     "change": "Belongs to the design – change it there ({{key}})",
     "undo": "The last change belongs to the design – undo it there ({{key}}, then {{undo}})",
     "redo": "The next change belongs to the design – redo it there ({{key}}, then {{redo}})",
-    "outOfRange": "Not taken: a part may be at most 100 m in size and at most 100 m from the origin, or the file could not be opened again.",
+    "outOfRange": "Not taken: every size of a part must be above 0 and at most 100 m, and a part may lie at most 100 m from the origin, or the file could not be opened again.",
     "hint": "Change parts in the design ({{key}})",
     "inDesign": "in the design ({{key}})",
     "readOnly": "Read only in assembly – change it in the design ({{key}})"

@@ -1,4 +1,5 @@
 import type { Project } from '../types/furniture'
+import { keyCombo } from '../utils/shortcutKeys'
 
 /**
  * The assembly workspace (Montage) reads the design and writes only the assembly plan:
@@ -47,4 +48,13 @@ export function setDesignLockedNotice(fn: (kind: LockedKind) => void): void {
 
 export function tellDesignLocked(kind: LockedKind): void {
   notice(kind)
+}
+
+/**
+ * The sentence for a refusal, with the keys it names: one text per kind, so the window (App.tsx, a toast)
+ * and a script (scripts/edit-project.mjs, its refusal) say the same. `mac`: name ⌘ instead of Ctrl
+ * (default: the platform the page runs on).
+ */
+export function lockedNoticeText(t: (key: string, values: Record<string, string>) => string, kind: LockedKind, mac?: boolean): string {
+  return t(`designLock.${kind}`, { key: keyCombo('1', ['cmd'], mac), undo: keyCombo('Z', ['cmd'], mac), redo: keyCombo('Z', ['cmd', 'shift'], mac) })
 }

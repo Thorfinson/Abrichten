@@ -35,14 +35,13 @@ registerHooks({
 
 const src = (p) => new URL(`../src/${p}`, import.meta.url).href
 const { useProjectStore } = await import(src('renderer/src/store/useProjectStore.ts'))
-const { setDesignLockSource, setDesignLockedNotice } = await import(src('renderer/src/store/designLock.ts'))
+const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await import(src('renderer/src/store/designLock.ts'))
 const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
 const { describeDifferences, describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
 const { isParamName } = await import(src('renderer/src/utils/formulaEval.ts'))
 const { FORMULA_FIELDS } = await import(src('renderer/src/utils/boardFormulas.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
-const { keyCombo } = await import(src('renderer/src/utils/shortcutKeys.ts'))
 const { projectFileContent } = await import(src('shared/projectFile.ts'))
 const { contentHash, writeProjectFile, writeTarget } = await import(src('main/safeWrite.ts'))
 const { default: i18next } = await import('i18next')
@@ -176,7 +175,9 @@ function checkRequest(request) {
 /**
  * The checks the window makes before it calls the store, with the window's own messages (the store
  * itself then refuses silently): parameter names (components/panels/ParametersPanel.tsx), a short word
- * that another assembly already uses (components/layout/AssemblyDrawer.tsx).
+ * that another assembly already uses (components/layout/AssemblyDrawer.tsx). What the store refuses and
+ * says itself (the design lock, a part beyond the bounds a file may hold) comes through its notice, in
+ * the window's sentence (store/designLock.ts lockedNoticeText), and is not checked here a second time.
  */
 function uiCheck(name, args, t) {
   const params = store().project.parameters ?? {}
@@ -242,9 +243,11 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
   const path = resolve(file)
   const result = { ok: false, dryRun, file: path, version: packageVersion }
   const locked = request?.workspace === 'assembly'
+  // what the store refuses and says (the assembly workspace's lock; a part beyond 100 m in size or from
+  // the origin, or not above 0): the window's own sentence, as App.tsx shows it
   const notices = []
   setDesignLockSource(() => locked)
-  setDesignLockedNotice((kind) => notices.push(t(`designLock.${kind}`, { key: keyCombo('1', ['cmd'], process.platform === 'darwin') })))
+  setDesignLockedNotice((kind) => notices.push(lockedNoticeText(t, kind, process.platform === 'darwin')))
   try {
     checkRequest(request)
     // the file the request was written against, and nothing else
