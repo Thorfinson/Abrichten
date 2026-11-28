@@ -722,6 +722,8 @@
     "gapBridged": "Spalt {{mm}} mm, vom Beschlag überbrückt",
     "gapGlued": "Spalt {{mm}} mm, Kleberbett",
     "gapBed": "Spalt {{mm}} mm, elastisches Bett",
+    "pullNote": "Zug in der Verbindung zu {{part}}: {{kg}} kg (die Verbindung selbst wird nicht geprüft)",
+    "pullFloor": "Zug am Fuß: {{kg}} kg (die Verankerung wird nicht geprüft)",
     "airShort": "Luft {{mm}} mm",
     "airNote": "Luft {{mm}} mm zu {{parts}} – kein Auflager",
     "jointAirShort": "{{type}} über {{mm}} mm Luft",
@@ -745,6 +747,9 @@
     "unsure": {
       "schief": "Näherung: um einen anderen Winkel als 90° gedreht, gerechnet als sein umschließender Quader",
       "bett": "unsicher: liegt auf einem elastischen Bett auf {{part}} und ist wie auf starren Auflagern gerechnet; wie das Bett die Last verteilt, ist nicht bekannt",
+      "kippen": "unsicher: allein auf seinen Auflagern würde es kippen oder abheben; gerechnet, als hielte der Korpus es am Fuß fest. Kippen und Verankerung werden nicht geprüft",
+      "eingespannt": "unsicher: hängt als Kragarm an seiner Verbindung zu {{part}}; das Moment in den Verbindungsmitteln und im tragenden Teil wird nicht geprüft",
+      "einspannung": "unsicher: {{part}} hängt als Kragarm daran; dieses Moment ist in seiner Rechnung nicht enthalten, ob es kippt, wird nicht geprüft",
       "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)"
     },
     "countNotChecked": "{{count}} nicht geprüft",

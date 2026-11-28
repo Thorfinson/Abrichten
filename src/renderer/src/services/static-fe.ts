@@ -307,13 +307,16 @@ function plateRefs(xa: number[], xb: number[], held: Uint8Array, active: Uint8Ar
  *    board hanging on its joints is pushed up by them, so this is the usual case; it
  *    also avoids the push/pull pairs that rigid two-way supports would pass on through
  *    the frame (every supporter is taken as rigid, its own give is not modelled).
- *  - fastened: the region still pushes, and its middle line (the row of fasteners) also
- *    pulls, for a board that would otherwise lift or tip (a loaded overhang screwed down).
+ *  - fastened: only the middle line of each region (the row of fasteners) holds, pushing and
+ *    pulling: a hinge, for a board that would otherwise lift or tip (a loaded overhang screwed
+ *    down). The lever law then gives the pull in the screws at the far support.
+ *  - fastenedArea: the region pushes and its row of fasteners also pulls, for a board the rows
+ *    alone leave free to turn about them (a narrow timber screwed along its length).
  *  - clamped: the same line also holds the rotation, for a board that would otherwise
  *    swing about it (a bracket or a shelf screwed at one end only).
  */
-export type JointMode = 'contact' | 'fastened' | 'clamped'
-const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'clamped']
+export type JointMode = 'contact' | 'fastened' | 'fastenedArea' | 'clamped'
+const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'fastenedArea', 'clamped']
 
 /** An unbraced stretch shorter than this many thicknesses does not buckle as a column. */
 const BRACED_GAP = 2
@@ -474,9 +477,9 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     }
     const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
     const fastened = s.kind === 'joint' && mode !== 'contact'
-    if (fastened && !lineA && !lineB) {
-      // fastened over an area: the area still pushes (covered below), and its middle line
-      // the long way (the row of fasteners) also pulls, a hinge there, not a clamp
+    if (fastened && !lineA && !lineB && mode !== 'fastened') {
+      // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its middle line
+      // the long way (the row of fasteners) also pulls
       if (r.a1 - r.a0 >= r.b1 - r.b0) {
         const j = nearest(xb, (r.b0 + r.b1) / 2)
         for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) fastener[nodeAt(i, j)] = 1
@@ -484,6 +487,20 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
         const i = nearest(xa, (r.a0 + r.a1) / 2)
         for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) fastener[nodeAt(i, j)] = 1
       }
+    } else if (fastened && !lineA && !lineB) {
+      // fastened over an area: its middle line the long way (the row of fasteners) holds, both ways, and only it: a
+      // hinge, not a clamp. Had the area pushed beside a pulling row, a 40 mm rail would clamp a screwed overhang
+      // inside its own width, with a pull several times the load, and the rail at the other end would get almost
+      // nothing instead of the lever law's pull (the fasteners' strength is not checked, so no such couple is assumed)
+      const hold = (n: number): void => { cover[n].push(si); fastener[n] = 1 }
+      if (r.a1 - r.a0 >= r.b1 - r.b0) {
+        const j = nearest(xb, (r.b0 + r.b1) / 2)
+        for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) hold(nodeAt(i, j))
+      } else {
+        const i = nearest(xa, (r.a0 + r.a1) / 2)
+        for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) hold(nodeAt(i, j))
+      }
+      return
     } else if (s.kind === 'end' || (s.kind === 'joint' && (lineA || lineB) && !(lineA && lineB))) {
       // the line on the end face, over the contact length
       const onEndA = r.a1 - r.a0 < r.b1 - r.b0   // the end face lies at a fixed a (an x end)
@@ -686,16 +703,21 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       const p0 = lo(s.rect, along) - a0, p1 = hi(s.rect, along) - a0
       const q0 = Math.max(s.y0, box.y0) - box.y0, q1 = Math.min(s.y1, box.y1) - box.y0
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
-      for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
-        if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
+      if (mode !== 'fastened') {
+        for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+          if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
+        }
+        if (mode === 'contact') return
       }
-      if (mode === 'contact') return
+      // fastened: the row of fasteners alone holds, both ways (a hinge, not a clamp inside the region: see
+      // solveLyingWith); fastenedArea and clamped: the region pushes and the row also pulls
+      const hold = (n: number): void => { if (mode === 'fastened') cover[n].push(si); fastener[n] = 1 }
       if (p1 - p0 >= q1 - q0) {
         const j = near(xb, (q0 + q1) / 2)
-        for (let i = 0; i < na; i++) if (inside(xa[i], p0, p1)) fastener[j * na + i] = 1
+        for (let i = 0; i < na; i++) if (inside(xa[i], p0, p1)) hold(j * na + i)
       } else {
         const i = near(xa, (p0 + p1) / 2)
-        for (let j = 0; j < nb; j++) if (inside(xb[j], q0, q1)) fastener[j * na + i] = 1
+        for (let j = 0; j < nb; j++) if (inside(xb[j], q0, q1)) hold(j * na + i)
       }
       return
     }
