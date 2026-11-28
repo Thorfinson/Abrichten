@@ -131,3 +131,10 @@ test('a part without an id gets one, and the report says so: the file should kee
   assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field, c.after]), [['added', 'Boden', 'id', checked.assemblies[0].boards[0].id]])
   assert.match(formatLoadChange(ch[0], 'en'), /^Boden: id added \(„/)
 })
+
+test('die Felder der Werkstattausgabe werden in Worten gemeldet: Kantenband-Dicke, Scharnierseite', () => {
+  const raw = project([board('b1', 'Tür', { edgeBanding: { e1: true, thickness: 12 }, hardware: [{ hardwareId: 'x', quantity: 2, edge: 'links' }] })])
+  const ch = changes(raw)
+  assert.deepEqual(ch.map((c) => formatLoadChange(c, 'de')), ['Tür: Kantenband, Dicke entfernt (12)', 'Tür: Beschlag 1, Kante entfernt („links“)'])
+  assert.deepEqual(ch.map((c) => formatLoadChange(c, 'en')), ['Tür: edge banding, thickness removed (12)', 'Tür: hardware 1, edge removed („links“)'])
+})
