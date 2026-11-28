@@ -210,10 +210,11 @@ Respond in English.`
       context += `- ${t('sim.contact.class.harmless')} (${t('sim.contact.why.carried')}): ${harmless.map((c) => `${titleOf(c.a)} – ${titleOf(c.b)}`).join('; ')}\n`
     }
   }
+  // what the check does not look at, and ids it cannot tell apart: said with every result, as in the window
+  context += `\n${t('sim.limits')}\n`
+  if (sim.duplicateIds.length) context += `${t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}\n`
   // the self-check of the whole run: load that does not reach the floor makes every number above unsure
-  if (sim.balance.unknownWeight > 0) context += `
-${t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}
-`
+  if (sim.balance.unknownWeight > 0) context += `\n${t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}\n`
   const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / GRAVITY
   if (lostKg > 0.5) {
     const totalKg = sim.balance.inN / GRAVITY

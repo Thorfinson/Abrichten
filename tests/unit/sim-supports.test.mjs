@@ -370,3 +370,16 @@ test('a hardware range bridges only what that hardware bridges: a runner no gap 
   const runner = simulateStatics(short({ hardware: [...PINS.hardware, { hardwareId: 'runner', quantity: 1 }] }), { payloadKg: 0, customHardware: hw }).results.get('shelf')
   assert.deepEqual(runner.air.map((a) => [a.kind, a.mm]), [['end', 2]])
 })
+
+test('reports have a stable key; ids several boards share are named; the AI is told what is not checked', async () => {
+  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const sim = run([...sides, shelf()])
+  assert.deepEqual(sim.contacts.map((c) => c.key), ['left|shelf|end', 'right|shelf|end'])
+  assert.deepEqual(sim.duplicateIds, [])
+  // two parts with one id: the results are keyed by id, only one of them can be computed, and that is said
+  const twice = run([...sides, shelf(), { ...shelf(), position: { x: 18, y: 200, z: 0 } }])
+  assert.deepEqual(twice.duplicateIds, ['shelf'])
+  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+    assemblies: [{ id: 'a', name: 'a', visible: true, joints: [], boards: [...sides, shelf()] }] }, 'de')
+  assert.match(ctx, /Nicht geprüft: Kippen des ganzen Möbels/)
+})
