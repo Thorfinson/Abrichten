@@ -18,7 +18,7 @@ import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './Ba
 import { groupByRole, roleKey } from '../../utils/boardRole'
 import { BOARD_ROLES, type Board, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
 import { fastenerSummary } from '../../utils/usage'
-import { joinLabels, partLabels, partOrder } from '../../utils/partLabel'
+import { doubledWords, joinLabels, partLabels, partOrder } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { describeCutouts } from '../../utils/cutoutText'
@@ -263,6 +263,9 @@ export function CuttingList() {
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList) return null
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
+  // two counting assemblies with the same short word give the same labels: said here and in print and CSV
+  const doubled = doubledWords(activeAssemblies(project))
+  const doubledText = t('partLabel.doubledList', { words: doubled.join(', ') })
   const totalPieces = sorted.reduce((s, r) => s + (r.qty ?? 1), 0)
 
   // Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit
@@ -344,6 +347,7 @@ export function CuttingList() {
     ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : [])
   ]
   const scopeNotes = [
+    ...(doubled.length ? [doubledText] : []),
     ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
     ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
   ]
@@ -426,6 +430,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
         {hiddenCount > 0 && (
           <span className="rounded bg-accent-dim/60 px-2 py-0.5 text-xs font-medium text-accent-text">
             {t('cutting.hiddenExcluded', { count: hiddenCount })}
+          </span>
+        )}
+        {doubled.length > 0 && (
+          <span className="rounded bg-danger-dim/60 px-2 py-0.5 text-xs font-medium text-danger-text" data-testid="cut-doubled" title={doubledText}>
+            ⚠ {t('partLabel.doubledShort', { words: doubled.join(', ') })}
           </span>
         )}
       </>}

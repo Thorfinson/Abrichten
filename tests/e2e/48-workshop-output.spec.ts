@@ -285,6 +285,24 @@ test.describe('Workshop output', () => {
     await expect(frame.locator('th', { hasText: 'Länge (cm)' })).toBeVisible()
   })
 
+  test('two assemblies with one short word: the cut list says so and grouping keeps both labels', async ({ page }) => {
+    await bootWithSample(page)
+    await page.evaluate(() => {
+      const st = window.__projectStore.getState()
+      for (const name of ['Regal links', 'Regal rechts']) {
+        const a = st.addAssembly(name)
+        st.addBoard(a, { name: 'Fachboden', width: 400, height: 18, depth: 300, position: { x: 900, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#ccc' } as any)
+      }
+    })
+    await open(page, 'setShowCuttingList')
+    const list = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    // the warning used to be only in the parts column
+    await expect(list.getByTestId('cut-doubled')).toContainText('Regal')
+    await list.getByLabel(/Gleiche gruppieren|Group identical/).check()
+    // both parts are "Regal 1": the group of two used to show one label
+    await expect(list.getByTestId('cut-label').filter({ hasText: 'Regal 1 ×2' })).toHaveCount(1)
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

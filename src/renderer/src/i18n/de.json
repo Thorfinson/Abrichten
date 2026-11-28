@@ -586,6 +586,8 @@
     "editShortName": "Kurzwort ändern",
     "doubled": "„{{word}}“ hat noch eine Baugruppe – die Teilenummern wären doppelt. Klicken zum Ändern.",
     "taken": "Das Kurzwort „{{word}}“ hat schon eine andere Baugruppe.",
+    "doubledShort": "Teilenummern doppelt: {{words}}",
+    "doubledList": "Teilenummern nicht eindeutig: „{{words}}“ ist das Kurzwort von mehr als einer Baugruppe, ihre Teile tragen dieselben Nummern. Kurzwort ändern (Rechtsklick auf die Baugruppe).",
     "renumber": "Teilenummern neu vergeben",
     "renumberHint": "Zählt die Teile jeder Baugruppe neu durch (1, 2, 3 …), ohne Lücken. Gedacht für kurz vor dem Drucken.",
     "renumberConfirm": "Alle Teilenummern neu vergeben? Teile, die schon beschriftet sind, passen danach nicht mehr zu den Listen.",

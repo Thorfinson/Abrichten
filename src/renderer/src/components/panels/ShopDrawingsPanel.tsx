@@ -9,7 +9,7 @@ import { exportDxf } from '../../utils/dxf'
 import { boardFace } from '../../utils/boardFace'
 import { printHtml } from '../../utils/printHtml'
 import { cuttingDims, grainTextKey, isSawn } from '../../utils/cuttingDims'
-import { partLabels, partTitle } from '../../utils/partLabel'
+import { doubledWords, partLabels, partTitle } from '../../utils/partLabel'
 import { Dialog, Button } from '../ui/Dialog'
 import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
@@ -181,6 +181,8 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
   const items = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)))
 
   const labels = partLabels(project.assemblies)
+  // two assemblies with the same short word: their labels are not unique, said on top
+  const doubled = doubledWords(activeAssemblies(project))
   const rows = allBoards.map(({ board, assemblyName }) => {
     const bored = hardwareBoring(board, project.customHardware)
     const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
@@ -243,6 +245,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 <body>
 <h1>${escapeHtml(project.name)}</h1>
 <p style="color:#666;font-size:9px">${new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}</p>
+${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 <h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
 <div>${rows}</div>
 <div style="page-break-before:always"></div>

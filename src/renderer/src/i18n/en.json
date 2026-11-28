@@ -586,6 +586,8 @@
     "editShortName": "Change short word",
     "doubled": "“{{word}}” is used by another assembly too – the part numbers would repeat. Click to change.",
     "taken": "Another assembly already uses the short word “{{word}}”.",
+    "doubledShort": "Part numbers doubled: {{words}}",
+    "doubledList": "Part numbers not unique: “{{words}}” is the short word of more than one assembly, and their parts carry the same numbers. Change the short word (right-click the assembly).",
     "renumber": "Renumber parts",
     "renumberHint": "Numbers the parts of every assembly again (1, 2, 3 …), without gaps. Meant for just before printing.",
     "renumberConfirm": "Renumber all parts? Parts already labelled will no longer match the lists.",
