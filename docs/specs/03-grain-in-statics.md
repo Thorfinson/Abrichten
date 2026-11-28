@@ -63,3 +63,27 @@ These answer part of the first open question below. They are reported by the for
 - Source of the values for built-in panel materials (EN 636 / manufacturer tables per thickness and layer count), and whether they vary with thickness.
 - Whether "required" is a property stored on the part or derived each time from the check.
 - How far the check has to go. Whether the statics is a planning aid or a proof to a standard is an open decision (see [09](09-design-module.md)).
+
+## Built
+
+Two fields on a material (`Material.eModulAcross`, `bendingStrengthAcross`), the rule whether a material depends on the direction (`data/materials.ts` `grainDependent`), the rule how the check uses a part's direction (`utils/grainUse.ts` `grainUse`), the orthotropic material for every category (`services/static-fe.ts` `inPlane`), the two-way computation of a part without a direction (`services/static-sim.ts` `grainWays`), and the requirement in the outputs (`utils/cuttingDims.ts` `grainRequired`, `grainText`; `utils/nesting.ts`, `utils/dxf.ts`). Decisions [0060](../decisions/0060-values-along-and-across-the-grain.md), [0061](../decisions/0061-no-direction-is-computed-both-ways.md), [0062](../decisions/0062-required-grain-is-derived.md).
+
+| Criterion | Built | Test |
+|---|---|---|
+| A material can define stiffness and strength along and across the grain; old files with one value work and give the same numbers | yes: two optional fields, checked and reported on loading, in the materials form (both or neither); one value computes exactly as before | `tests/unit/sim-grain.test.mjs` (the solid-wood numbers recorded before the change, to the last digit; one value or the same value across changes nothing); `tests/e2e/75-grain.spec.ts` (the form) |
+| For a panel material with different values, turning a part 90° changes the result | yes, for every category: birch plywood and OSB in the catalogue, any project material with values across | `tests/unit/sim-grain.test.mjs` |
+| A part whose result depends on grain direction but has none set is reported | computed both ways; where the two ratings differ it is "not checked" with both ("grain along 564 mm: ok; grain along 300 mm: critical"), never "ok"; where they agree it keeps the rating with the worse numbers | `tests/unit/sim-grain.test.mjs`; `tests/e2e/75-grain.spec.ts` |
+| The cut list and DXF mark the required grain direction per part; nesting does not rotate such parts | cut list (screen, print, CSV) and shop drawings: "längs – Pflicht (Statik)"; DXF: layer `GRAIN_REQUIRED` and a note in the part's text; nesting keeps such a part also with rotation allowed | `tests/unit/grain-required.test.mjs`; `tests/e2e/75-grain.spec.ts`, `32-dialogs.spec.ts` |
+| Unit test: a plate of a panel material with different values gives a different deflection per direction | yes (birch plywood: about 1.34 times the sag across; a project panel; a standing panel's buckling) | `tests/unit/sim-grain.test.mjs` |
+| Regression test: existing solid-wood cases give unchanged numbers | yes: shelves along and across, a rail on edge between posts, a top on posts, and the plate rigidity | same |
+
+Further requirements:
+- **A part can require its direction** whatever its material's flag says: a part with a direction keeps it in nesting unless rotation is allowed (W22, built before); a direction the statics relies on is kept also then, and the cut list says "Pflicht (Statik)". The flag `Material.grain` is not read by the check.
+- **The sheet says where its grain runs:** "Sheet grain along" (W21, built before); it stays to be chosen with rotation allowed while parts with a required direction are in the layout, and the rotation switch says that they keep their grain.
+- **A direction along the thickness** is reported: "thickness?" in the cut list and the drawings (W22), a note in the DXF, and in the statics the part is computed both ways and "not checked" where that matters, with its own sentence.
+- **A test that a wrong rotation turns red:** built: an OSB shelf and a beech shelf, ok along the span, critical across.
+
+Answers to the open questions, as built:
+- **Source of the values.** Only where a public source gives them, named in `data/materials.ts`: birch plywood across the face grain from UPM's declaration of performance UPM007CPR (18 mm, 13 plies: E 7452, f 34.1 N/mm²; the fork's 24 mm figures 9717 / 7783 are in the same declaration); OSB from EN 12369-1 as declared in West Fraser's UKOSB3DoPv1 (4930 / 1980, 16.4 / 8.2), replacing the EN 300 minimum test values it had. The veneered plywoods keep one value (no source); the Riga Form figures were not checked and are not used. The values do vary with thickness and ply count (most for thin plywood: 6.5 mm has 4270 / 18.5 across); the catalogue keeps one value per material, at 18 mm, and the statics guide says so.
+- **Stored or derived.** Derived each time from the part and its material by the rule the check uses, not stored ([decision 0062](../decisions/0062-required-grain-is-derived.md)).
+- **How far the check goes.** Still a planning aid: bending values along and across, with a shear modulus and a strength criterion that reduce to the isotropic ones when both are equal. Rolling shear, the panel shear strength of plywood and values per thickness are not modelled.

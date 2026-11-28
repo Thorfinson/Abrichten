@@ -4,7 +4,7 @@ The structural check follows the weight of every part down to the floor and comp
 
 It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
 
-Where the model cannot tell (a material without values, an elastic bed, a cantilever on its fasteners, a load path that ends in the air), the part is never shown as a plain OK: it is not checked, or it carries a note that says why its numbers are unsure.
+Where the model cannot tell (a material without values, a grain direction the rating depends on but that is not set, an elastic bed, a cantilever on its fasteners, a load path that ends in the air), the part is never shown as a plain OK: it is not checked, or it carries a note that says why its numbers are unsure.
 
 Interface texts are quoted as the English interface shows them, with the German text in parentheses the first time.
 
@@ -152,7 +152,7 @@ Every rated part gets one of five ratings; the parts that are not rated are list
 | **Warning** (**Warnung**) | orange outline and label | utilisation at or above the warning limit (see below), or sag more than span/300 | The material's safety margin is used up, or it sags more than furniture should. Make it thicker (the summary gives the minimum), shorten the span (a middle side, a rail, a support under it), use a stronger or stiffer material, run the grain of solid wood along the span, or carry less. |
 | **Critical** (**Kritisch**) | red outline; "Breaks · …", "Buckling · …" or "Sag … (allowed …)" | utilisation 100 % or more: it breaks under permanent load. Or sag more than span/200: it sags visibly. | Change it, with the same measures as for a warning. |
 | **No adequate support** (**Kein ausreichendes Auflager**) | purple; label only when selected | Nothing holds it, lying or standing (a side panel on air too); or the centre of its load is not over its supports; or its supports cover less than a tenth of its length (it rests on one narrow point); or the calculation finds no state in which its supports only push. Also an appliance placeholder with no support. | Look at its contact reports and at the tags of the selected board. Hold the ends (a joint with fasteners, shelf pins, a groove), close air or enter what bridges it, put a support under the load. A wall cabinet hung on the wall shows here too: the wall fixing is not in the model, check it yourself. |
-| **not checked** (**nicht geprüft**); selected and in the summary with the reason: "not checked: material "…" is missing from the project, its weight is unknown" or "not checked: the material has no bending strength" (**nicht geprüft: Werkstoff „…“ fehlt im Projekt …**, **… beim Werkstoff fehlt die Biegefestigkeit**) | faint grey | The model cannot rate it: its material is not in the project, or the project material lacks a density, E-modulus or bending strength. It is never computed with a stand-in value. What it carries still goes on to its supports. If its weight is unknown, every part carrying it is unsure. | Enter the material, or its missing values from the datasheet. |
+| **not checked** (**nicht geprüft**); selected and in the summary with the reason: "not checked: material "…" is missing from the project, its weight is unknown", "not checked: the material has no bending strength" or "not checked: no grain direction is set, and the rating depends on it (grain along 564 mm: ok; grain along 300 mm: critical). Set the direction in the properties card." (**nicht geprüft: Werkstoff „…“ fehlt im Projekt …**, **… beim Werkstoff fehlt die Biegefestigkeit**, **nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab (…)**) | faint grey | The model cannot rate it: its material is not in the project, or the project material lacks a density, E-modulus or bending strength. It is never computed with a stand-in value. Or its material differs along and across the grain, it has no grain direction (or one along its thickness), and computed with the grain one way and the other it gets two ratings (see [Grain direction](#grain-direction)). What it carries still goes on to its supports. If its weight is unknown, every part carrying it is unsure. | Enter the material, or its missing values from the datasheet; set the grain direction in the properties card. |
 
 **Warning limit.** A part gets a Warning once it uses 1/γ_M of its long-term strength, where γ_M is the material safety factor:
 
@@ -173,7 +173,7 @@ More than span/300 is a Warning, more than span/200 is Critical (stone: 720 and 
 
 For a Warning or Critical part, the summary gives the thickness at which it would be OK even with 20 % more load, rounded up to whole millimetres. A thicker board weighs more, and the advice counts that: for a lying board the stress from the load falls with the square of the thickness, the stress from its own weight only with the thickness; the sag falls with the cube and the square. For a standing board the stress and sag in its plane from the load fall with the thickness, from its own weight not at all; buckling falls with the cube (load) and the square (own weight). Where no thickness helps (a panel in compression under its own weight), it says "thicker does not help (own weight)".
 
-An example the check gives: a 19 mm chipboard shelf, about 800 mm between shelf pins, 300 mm deep, with the default 20 kg. It uses only 39 % of its strength, but its final sag is 18.2 mm against 2.7 mm allowed. It is Critical, with a minimum thickness of 39 mm. The same shelf in birch plywood sags 1.6 mm and is OK.
+An example the check gives: a 19 mm chipboard shelf, about 800 mm between shelf pins, 300 mm deep, with the default 20 kg. It uses only 39 % of its strength, but its final sag is 18.2 mm against 2.7 mm allowed. It is Critical, with a minimum thickness of 39 mm. The same shelf in birch plywood with its grain along the span sags 1.6 mm and is OK; with no grain direction set the check takes the worse way, the grain across the span, and gets 2.2 mm, still OK.
 
 ### Parts without a rating
 
@@ -378,14 +378,16 @@ Every load is taken as permanent (EN 1995-1-1, service class 1: indoors, heated)
 | MDF, lacquered MDF | 20 | 2200 | 0.2 / 2.25 | EN 622-5, 12–19 mm |
 | Chipboard (Spanplatte) | 11 | 1600 | 0.3 / 2.25 | EN 312 P2, 13–20 mm |
 | HDF | 23 | 2700 | 0.3 / 2.25 | EN 622-5, 4–6 mm |
-| Birch plywood (Multiplex Birke) | 40 | 10000 | 0.6 / 0.8 | Handbook of Finnish Plywood, along the face grain, 15–21 mm |
-| OSB | 20 | 3500 | 0.4 / 1.5 | EN 300 OSB/3, major axis |
+| Birch plywood (Multiplex Birke) | 40, across the face grain 34.1 | 10000, across 7452 | 0.6 / 0.8 | Handbook of Finnish Plywood, along the face grain, 15–21 mm; across: UPM declaration of performance UPM007CPR, 18 mm, 13 plies |
+| OSB | 16.4, across the major axis 8.2 | 4930, across 1980 | 0.4 / 1.5 | EN 12369-1 OSB/3, >10 to <18 mm, as in West Fraser's declaration of performance UKOSB3DoPv1 |
 | Oak or beech veneer plywood | 30 | 9000 / 10000 | 0.6 / 0.8 | EN 636 F30, assumed |
 | HPL compact | 80 | 9000 | 0.6 / 0.8 (assumed) | EN 438-4 |
 | Float glass | 45 | 70000 | 0.25 / 0 | EN 572-1; k_mod from DIN 18008-1 |
 | Toughened glass (ESG) | 120 | 70000 | 1 / 0 | EN 12150-1 |
 | Aluminium, steel | 150, 235 (yield) | 70000, 210000 | 1 / 0 | EN 755-2 6060 T66, EN 10025-2 S235 |
 | Slate, granite, marble, ceramic | 40, 15, 10, 45 | 20000, 50000, 30000, 70000 | 1 / 0 | EN 12372 (stone scatters widely), EN ISO 10545-4 |
+
+Values across the grain are given only where a public source gives them ([decision 0060](../decisions/0060-values-along-and-across-the-grain.md)); the other materials have one value. A plywood's values change with its thickness and ply count: the catalogue takes 18 mm, and a thin plywood (UPM007CPR, 6.5 mm with 5 plies: 4270 and 18.5 across) is computed too stiff and too strong across. A project material can give its own values across ("E-modulus across the grain", "Bending strength across the grain" in the materials panel: both or neither, and "Grain" ticked).
 
 The solid-wood E values are mean values along the grain for clear wood (DIN 68364). Strengths are characteristic values (what 95 % of real boards reach), not laboratory means. Spruce weighs 420 kg/m³, the mean density of C24. A project material gets the k_mod and k_def of its category: solid wood 0.6 / 0.6, panels 0.3 / 2.25, stone, glass and metal 1 / 0. The materials panel has no field for them; a file may give them, and a value outside 0 < k_mod ≤ 1 or 0 ≤ k_def ≤ 10 is dropped (the load report says so).
 
@@ -400,10 +402,27 @@ Each board is a two-dimensional finite-element model on a grid of rectangles. Th
 - Cutouts are where the part's face is now, however it was modelled: a part modelled standing and laid flat keeps its cutouts.
 - **Buckling**: every standing part is also checked for Euler buckling under all the load it carries, over its full width, pinned at both ends of its longest stretch without a bracing joint. A stretch shorter than two thicknesses counts as braced. A hole does not reduce the width taken for buckling.
 - **Contact**: supports only push. The app repeats the solution up to 24 times, letting go of supports that pull and taking up those the board sinks into. If no state settles, the board has no solution and is rated "No adequate support".
-- **Utilisation**: the largest principal stress against the strength for tension or compression. In a lying board both are the bending strength. Solid wood with a grain direction set uses the quadratic interaction of stress along the grain, across it and in shear (Norris). Across the grain it has E/30 and a strength of f/60 (in a standing board, 0.12 of its compressive strength for compression); its shear strength is f/6 and its shear modulus E/16.
+- **Utilisation**: the largest principal stress against the strength for tension or compression. In a lying board both are the bending strength. For a material that differs along and across the grain, see [Grain direction](#grain-direction).
 - **Deflection** as described under [Ratings](#ratings). A lying board narrower than four times its thickness (a 40 × 60 timber) is a beam: only its bending along its length counts.
 
 The unit tests check the plate model against textbook plate and beam results, and the plane-stress model against a column and a rail on edge worked out by beam theory.
+
+### Grain direction
+
+The grain direction is set in the properties card, along one of the two sides of the part's face. Whether the check uses it depends on the material ([decision 0060](../decisions/0060-values-along-and-across-the-grain.md)):
+
+- **Solid wood** always differs along and across the grain. Without values of its own across, it has E/30 and a strength of f/60 across the grain (in a standing board, 0.12 of its compressive strength for compression); its shear strength is f/6 and its shear modulus E/16. Its utilisation is the quadratic interaction of stress along the grain, across it and in shear (Norris).
+- **A material with values across the grain** that differ from those along (birch plywood, OSB, a project material with its own values) is computed with each set in its direction. Its shear modulus is √(E·E_across) / (2(1 + ν)), and each direction is held against its own strength: the stress across counts in proportion to the strength across.
+- **Every other material** has one value and is the same in every direction. Its grain direction changes nothing in the check.
+
+So turning a part of the first two kinds by 90° changes its result: a beech shelf of 564 mm with its grain along the span is OK, with its grain across the span Critical; an OSB shelf as well.
+
+**No direction set** ([decision 0061](../decisions/0061-no-direction-is-computed-both-ways.md)). A part of such a material without a grain direction, or with one along its thickness, is not computed in the favourable case. The check computes it twice, with its grain along each side of its face:
+
+- the same rating both ways: the part keeps it, with the numbers of the worse way (a birch plywood shelf usually);
+- two different ratings: the part is **not checked**, with both: "not checked: no grain direction is set, and the rating depends on it (grain along 564 mm: ok; grain along 300 mm: critical). Set the direction in the properties card." Its contact reports are "class unknown". What it carries still goes on, as computed the worse way.
+
+**Required in the workshop output** ([decision 0062](../decisions/0062-required-grain-is-derived.md)). Where the check uses a part's direction, the cut list (screen, print, CSV) and the shop drawings say "längs – Pflicht (Statik)" (**along – required (statics)**), the DXF puts its arrow on the layer GRAIN_REQUIRED and adds "grain direction required (statics)" to the part's text, and the sheet layout never turns the part, also with **Allow 90° rotation** ticked; it lays its grain along the sheet's grain (**Sheet grain along**). This is derived each time from the part and its material; nothing is stored on the part.
 
 ### Caching and speed
 
@@ -428,7 +447,7 @@ Read every result with these in mind. A missing warning is not proof.
 - **Thick plates**: no shear deformation.
 - **Frames and loops** (posts, beams, rails carrying each other): loops are closed by repeated passes, but every board is still solved on its own, on rigid supports; see [The self-check](#the-self-check).
 - **Shapes**: parts turned by other than 90° steps are computed as their bounding box, and marked unsure; their cutouts are not in the model. Placed loads count only on lying boards whose height is their thickness.
-- **Direction of the material**: solid wood without a grain direction is computed as strong in every direction as along the grain; set the grain direction. Panels, plywood included, have the same strength in every direction (birch plywood: its value along the face grain).
+- **Direction of the material**: only solid wood and materials with values across the grain depend on the direction; veneered plywood, MDF, chipboard and the others are the same in every direction. A part without a direction is computed both ways, and not checked where the two differ. A plywood's values across are those of 18 mm whatever its thickness. Shear across the thickness (rolling shear) is not computed.
 - **Hard limits**: 0.5 mm, 5 mm, 1 mm and 25 mm decide touching, air and grooves. A part moved by a fraction of a millimetre can change its rating.
 - **Climate**: indoors and heated only (service class 1).
 
@@ -445,7 +464,8 @@ Paths are relative to `src/renderer/src/`.
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
 | Sentences of the contact reports, the unsure notes, not checked, the pull | `services/contactText.ts`, with the words in `i18n/en.json` and `i18n/de.json` (keys `sim.*`, `joints.statics.*`, `hardware.bridges*`) |
-| Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |
+| Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`), whether it differs along and across the grain (`grainDependent`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |
+| How the check uses a part's grain direction, and when the outputs require it (`grainUse`); a part without one computed both ways (`grainWays`) | `utils/grainUse.ts`, `services/static-sim.ts`; the cut list's words `utils/cuttingDims.ts` `grainText` |
 | Gap ranges (`bridgesOf`), shelf pins and moving parts (`hasShelfPins`, `shelfPinCount`, `carriesHardware`) | `data/hardware.ts` |
 | Which parts and joints are checked (`staticInputs`) | `utils/activeParts.ts` |
 | One shared run, legend settings | `store/useStaticStore.ts` |
@@ -456,4 +476,4 @@ Paths are relative to `src/renderer/src/`.
 | Bridges gap field | `components/panels/HardwarePanel.tsx` |
 | What the AI assistant is told | `services/chat.ts` |
 
-The tests are in the repository root under `tests/unit/` (`sim-*.test.mjs`, `statics-selfcheck.test.mjs`, `calc-static.test.mjs`) and `tests/e2e/29-static-heatmap.spec.ts`, `43-gap-rule.spec.ts`, `51-statics-honest.spec.ts`.
+The tests are in the repository root under `tests/unit/` (`sim-*.test.mjs`, `statics-selfcheck.test.mjs`, `calc-static.test.mjs`, `grain-required.test.mjs`) and `tests/e2e/29-static-heatmap.spec.ts`, `43-gap-rule.spec.ts`, `51-statics-honest.spec.ts`, `75-grain.spec.ts`.
