@@ -573,7 +573,11 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
   const board = worldAligned(raw)
   const { x, y, z } = board.position
   const material = getMaterialById(board.materialId, options.customMaterials)
-  const face = boardFace(board)
+  // The mechanics follow the part's shape: its smallest size is the plate's thickness, whichever dimension the sheet
+  // thickness is for the workshop (Board.thicknessAxis, decision 0028). A named axis must not take a shelf's payload
+  // away or turn a lying board into a standing one. Its cutouts and weight keep the named face, where the holes are
+  // (cutoutBoxes, boardVolumeM3).
+  const face = boardFace({ width: board.width, height: board.height, depth: board.depth })
   return {
     index, raw, board,
     box: { x0: x, y0: y, z0: z, x1: x + board.width, y1: y + board.height, z1: z + board.depth },
