@@ -1,6 +1,6 @@
 import type { Board, BoardRole, CustomHardwareItem, Fastener, Joint, JointType, Material, PlacedLoad } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
-import { bridgingHardware, carriesHardware, hasShelfPins } from '../data/hardware'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareItems } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
@@ -311,6 +311,7 @@ export interface StaticContact {
     | { code: 'joinHelps' | 'stillFails' | 'noScrew'; board: string; without: StaticStatus; with: StaticStatus }
     | { code: 'moves'; board: string; by: MovesBy }
     | { code: 'loose' | 'bed'; board: string }
+    | { code: 'handleOnly'; board: string }
     | { code: 'bothMove' }
     | { code: 'unitUnknown' }
     | { code: 'notChecked'; board: string }
@@ -622,7 +623,8 @@ function pinPositions(m: Member, rect: Rect, axis: HAxis): { x: number; z: numbe
  * (gapExplainer). `floor`: the same for air below a member standing on the floor.
  */
 interface Explain {
-  (a: Member, b: Member, gap: number): GapReason | null
+  /** `kind`: the contact the gap is in; `axis`: the direction across the gap (y for one below the board) */
+  (a: Member, b: Member, gap: number, kind: 'below' | 'end' | 'joint', axis: 'x' | 'y' | 'z'): GapReason | null
   floor: (m: Member, gap: number) => GapReason | null
 }
 
@@ -653,7 +655,7 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       const gap = b.y0 - sb.y1
       if (Math.abs(gap) <= CONTACT_MM + GAP_EPS_MM && sb.y0 < b.y0 && ox > MIN_OVERLAP_MM && oz > MIN_OVERLAP_MM) {
         const rect = { x0: Math.max(b.x0, sb.x0), x1: Math.min(b.x1, sb.x1), z0: Math.max(b.z0, sb.z0), z1: Math.min(b.z1, sb.z1) }
-        const why = isAir(gap) ? explain(m, s, gap) : null
+        const why = isAir(gap) ? explain(m, s, gap, 'below', 'y') : null
         if (isAir(gap) && !why) {
           s.covers.push(rect)   // covered either way: nothing is put there
           m.air.push({ by: s.index, kind: 'below', mm: gap, at: { x: (rect.x0 + rect.x1) / 2, y: b.y0 - gap / 2, z: (rect.z0 + rect.z1) / 2 } })
@@ -668,7 +670,7 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       const end = endContact(b, sb, s.vertical, ends)
       if (!end) continue
       const y0 = Math.max(b.y0, sb.y0), y1 = Math.min(b.y1, sb.y1)
-      const why = isAir(end.gap) ? explain(m, s, end.gap) : null
+      const why = isAir(end.gap) ? explain(m, s, end.gap, 'end', end.axis) : null
       if (isAir(end.gap) && !why) {
         if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
@@ -737,6 +739,12 @@ function centreBetween(a: StaticBox, b: StaticBox): { x: number; y: number; z: n
   return { x: (a.x0 + a.x1 + b.x0 + b.x1) / 4, y: (a.y0 + a.y1 + b.y0 + b.y1) / 4, z: (a.z0 + a.z1 + b.z0 + b.z1) / 4 }
 }
 
+/** The axis along which two boxes are furthest apart (the direction across the air between them). */
+function separationAxis(a: StaticBox, b: StaticBox): 'x' | 'y' | 'z' {
+  const d = { x: Math.max(b.x0 - a.x1, a.x0 - b.x1), y: Math.max(b.y0 - a.y1, a.y0 - b.y1), z: Math.max(b.z0 - a.z1, a.z0 - b.z1) }
+  return d.y >= d.x && d.y >= d.z ? 'y' : d.x >= d.z ? 'x' : 'z'
+}
+
 /** Air between two boxes (mm): the largest separation along an axis; 0 when they touch or overlap. */
 function separation(a: StaticBox, b: StaticBox): number {
   return Math.max(0, b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, b.z0 - a.z1, a.z0 - b.z1)
@@ -758,7 +766,7 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     // a joint holds across air only where something explains it (glue bed, hardware); a
     // screw or any other joint across air is reported and does not connect
     const gap = separation(members[a].box, members[b].box)
-    const why = isAir(gap) ? explain(members[a], members[b], gap) : null
+    const why = isAir(gap) ? explain(members[a], members[b], gap, 'joint', separationAxis(members[a].box, members[b].box)) : null
     const region = contactRegion(members[a].box, members[b].box, Math.max(gap, GAP_SHOWN_MM) + 0.01)
     if (isAir(gap) && !why) {
       const at = region
@@ -1424,15 +1432,19 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
     }
     const [x, y] = p.ids, mx = moving.get(x), my = moving.get(y)
     if (mx && my) {
-      // a loose shelf is never one part with another; a drawer box and a front are when they are stored together
-      const both = { a: x, class: 'movable' as const, why: { code: 'bothMove' as const }, remedies: fittingFor([mx, my]) }
-      if (mx === 'pins' || my === 'pins') return both
+      // a loose shelf on pins is never one part with another: nothing goes between them
+      if (mx === 'pins' || my === 'pins') return { a: x, class: 'movable', why: { code: 'bothMove' }, remedies: fittingFor([mx, my]) }
+      // a drawer box and its front stored together are one part: their contact is judged like a fixed one
       const ax = options.assemblyOf?.[x], ay = options.assemblyOf?.[y]
-      if (!ax || !ay) return { a: x, class: 'unknown', why: { code: 'unitUnknown' }, remedies: [] }
-      return ax !== ay || !(isBox(mx) || isBox(my)) ? both : null
+      if (ax && ay && ax === ay && (isBox(mx) || isBox(my))) return null
+      // otherwise the model does not tell whether they are one part (a front screwed to its box) or move apart:
+      // hardware and role are hints, they prove neither, so no "no fastener needed" either
+      return { a: x, class: 'unknown', why: { code: 'unitUnknown' }, remedies: [] }
     }
     if (mx || my) {
       const a = mx ? x : y, by = (mx ?? my)!
+      // a handle alone does not make a part move: a fixed front has handles too; whether this one moves is not known
+      if (by === 'handles') return { a, class: 'unknown', why: { code: 'handleOnly', board: a }, remedies: [{ remedy: 'fitting', fits: false, inUse: false }] }
       return { a, class: 'movable', why: { code: 'moves', board: a, by }, remedies: fittingFor([by]) }
     }
     return null
@@ -1446,10 +1458,18 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
 
   // once more with a connection at every fixed contact that a board not ok reports
   const pre = new Map([...pairs].map(([k, p]) => [k, fixedOrClass(p)]))
-  const extra = [...pairs].filter(([k, p]) => !pre.get(k) && needing(p).some((id) => RANK[status(id)!] !== undefined))
-    .map(([, p]) => ({ boardA: p.ids[0], boardB: p.ids[1], type: 'screw' as JointType, fasteners: [{ type: 'wood_screw' as const }] }))
-  const joined = extra.length ? simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results : new Map<string, BoardStatic>()
-  const carried1 = carriedIn(joined)
+  // once more per board that needs a contact, with a connection at its own contacts only: what one board would
+  // need is never mixed with what fixes another (a candidate by size, not a proof that it holds)
+  const extraFor = new Map<string, JointIn[]>()
+  for (const [k, p] of [...pairs].sort((u, v) => byKey(u, v, (x) => x[0]))) {
+    if (pre.get(k)) continue
+    for (const id of needing(p)) {
+      if (RANK[status(id)!] === undefined) continue
+      extraFor.set(id, [...(extraFor.get(id) ?? []), { boardA: p.ids[0], boardB: p.ids[1], type: 'screw', fasteners: [{ type: 'wood_screw' }] }])
+    }
+  }
+  const runs = new Map([...extraFor].map(([id, extra]) => [id, simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results]))
+  const joinedFor = (id: string): Map<string, BoardStatic> => runs.get(id) ?? new Map<string, BoardStatic>()
   const unitBy = (p: Pair): MovesBy | null => (moving.get(p.ids[0]) && moving.get(p.ids[1]) ? (isBox(moving.get(p.ids[0])) ? moving.get(p.ids[0])! : moving.get(p.ids[1])!) : null)
 
   const contacts: StaticContact[] = []
@@ -1463,8 +1483,8 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
       else if (!need.length) c = { a: first, class: 'harmless', why: { code: 'carried' }, remedies: [] }
       else {
         const side = need.map((id) => {
-          const s0 = status(id)!, r0 = sim.results.get(id)!, r1 = joined.get(id)
-          const s1 = r1?.status ?? s0, c0 = carried0(id), c1 = !!r1 && carried1(id)
+          const s0 = status(id)!, r0 = sim.results.get(id)!, r1 = joinedFor(id).get(id)
+          const s1 = r1?.status ?? s0, c0 = carried0(id), c1 = !!r1 && carriedIn(joinedFor(id))(id)
           const helps = (!c0 && c1) || (RANK[s1] ?? 9) < RANK[s0]! || (s0 !== 'unsupported' && !!r1 && r1.uMax < HELPS_RATIO * r0.uMax)
           const cls: ContactClass = !helps ? (s0 === 'unsupported' ? 'problem' : 'harmless') : c1 ? 'unproven' : 'problem'
           // inside a moving part that only its fitting carries, the calculation cannot tell
@@ -1827,18 +1847,41 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
  */
 function gapExplainer(options: SimulationOptions, pairs: Map<string, PairJoints>): Explain {
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
-  const byHardware = (m: Member, gap: number): GapReason | null => {
-    const hardwareId = bridgingHardware(m.raw, gap, ranges)
-    return hardwareId ? { because: 'hardware', hardwareId } : null
+  const categoryOf = (id: string): string | undefined =>
+    options.customHardware?.find((h) => h.id === id)?.category ?? hardwareItems.find((h) => h.id === id)?.category
+  // hardware on board m whose range holds the gap, and whose kind fits the contact and its direction (BRIDGE_USE)
+  const byHardware = (m: Member, gap: number, kind: BridgeKind, axis: 'x' | 'y' | 'z'): GapReason | null => {
+    const EPS = 1e-6
+    const h = (m.raw.hardware ?? []).find((x) => {
+      const range = x.quantity > 0 ? bridgesOf(x.hardwareId, ranges) : undefined
+      if (!range || gap < range[0] - EPS || gap > range[1] + EPS) return false
+      const use = BRIDGE_USE[categoryOf(x.hardwareId) ?? ''] ?? BRIDGE_USE.other
+      return use.kinds.includes(kind) && (use.vertical ? axis === 'y' : axis !== 'y')
+    })
+    return h ? { because: 'hardware', hardwareId: h.hardwareId } : null
   }
-  const explain = ((a: Member, b: Member, gap: number): GapReason | null => {
+  const explain = ((a: Member, b: Member, gap: number, kind: 'below' | 'end' | 'joint', axis: 'x' | 'y' | 'z'): GapReason | null => {
     const pair = pairs.get(idPair(a.raw.id, b.raw.id))
     if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.glued) return { because: 'glued' }
     if (gap <= GLUE_BED_MM + GAP_EPS_MM && pair?.bed) return { because: 'bed' }
-    return byHardware(a, gap) ?? byHardware(b, gap)
+    return byHardware(a, gap, kind, axis) ?? byHardware(b, gap, kind, axis)
   }) as Explain
-  explain.floor = byHardware
+  explain.floor = (m, gap) => byHardware(m, gap, 'floor', 'y')
   return explain
+}
+
+type BridgeKind = 'below' | 'end' | 'joint' | 'floor'
+/**
+ * What a hardware range bridges (HardwareItem.bridgesMm), by what the hardware is: a runner or a hinge only the
+ * gap across a joint beside its board (horizontal: a side runner bridges no vertical gap); shelf pins only the end
+ * play of a shelf (horizontal); anything else (levelling feet, shims, the project's own 'other') only a gap below a
+ * board, to a board or to the floor. A range never says how much load it carries: that is not checked.
+ */
+const BRIDGE_USE: Record<string, { kinds: readonly BridgeKind[]; vertical: boolean }> = {
+  slides: { kinds: ['joint'], vertical: false },
+  hinges: { kinds: ['joint'], vertical: false },
+  shelfPins: { kinds: ['end'], vertical: false },
+  other: { kinds: ['below', 'floor'], vertical: true }
 }
 
 const idPair = (p: string, q: string): string => (p < q ? `${p}|${q}` : `${q}|${p}`)
@@ -2001,11 +2044,14 @@ function remedies(m: Member, s: Member, axis: HAxis | null, joints: NonNullable<
       cleat: s.vertical && below >= REMEDY_LEG_MM
     }
   }
-  return remediesInOrder(fits, used, pinsInModel)
+  // a lying board's end against a standing board: first what carries it and leaves it removable (pins, a cleat, a
+  // groove), then what fastens it; whether it is meant to come out the model does not know
+  const carriesFirst = axis !== null && m.lying && s.vertical
+  return remediesInOrder(fits, used, pinsInModel, carriesFirst)
 }
 
-function remediesInOrder(fits: Record<ConnectionRemedy, boolean>, used: Set<string>, pinsInModel: boolean): UnprovenSupport['remedies'] {
-  const order: ConnectionRemedy[] = ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat']
+function remediesInOrder(fits: Record<ConnectionRemedy, boolean>, used: Set<string>, pinsInModel: boolean, carriesFirst = false): UnprovenSupport['remedies'] {
+  const order: ConnectionRemedy[] = carriesFirst ? ['pins', 'cleat', 'dado', 'bracket', 'screw', 'dowel'] : ['bracket', 'screw', 'dowel', 'pins', 'dado', 'cleat']
   const list = order.map((remedy) => ({
     remedy, fits: fits[remedy],
     inUse: remedy === 'pins' ? pinsInModel : (REMEDY_USES[remedy] ?? []).some((x) => used.has(x))

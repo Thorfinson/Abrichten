@@ -763,7 +763,7 @@
     "unsureShort": "unsure (loop)",
     "unprovenShort": "contact: {{class}}",
     "countUnproven": "{{count}} contacts without proof ({{list}})",
-    "unprovenFits": "Recommended, fits the dimensions: {{list}}.",
+    "unprovenFits": "Possible by size (checked by geometry only, not for strength): {{list}}.",
     "unprovenCheck": "Other options, check the dimensions: {{list}}.",
     "remedyInUse": "{{name}} (already used)",
     "remedy": { "bracket": "angle bracket", "screw": "screw", "dowel": "dowels", "pins": "shelf pins", "dado": "groove", "cleat": "cleat below", "below": "a board below or another load path (check the room)", "runner": "check the runner: does it carry the part?", "hinge": "check the hinge: does it carry the part?", "fitting": "enter the fitting (runner or hinge) that carries the part" },
@@ -783,7 +783,8 @@
         "loose": "{{part}} is laid in loose and is to stay removable",
         "bed": "{{part}} rests on an elastic bed and is to stay removable",
         "bothMove": "both parts move and are not one part",
-        "unitUnknown": "both parts move; the model does not tell whether they are one part",
+        "unitUnknown": "both parts move; the model does not tell whether they are one part (then joined) or move against each other",
+        "handleOnly": "{{part}} has a handle; the model does not tell whether it moves (runner, hinge) or is fixed",
         "onFitting": "{{part}} belongs to a moving part ({{by}}) that hangs on its fitting only, which the statics do not count as a support",
         "notChecked": "{{part}} is not checked (material or values missing)"
       },
