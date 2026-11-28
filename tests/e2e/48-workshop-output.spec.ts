@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { bootWithSample } from './helpers'
 
 /**
@@ -104,6 +105,23 @@ test.describe('Workshop output', () => {
     const calc = page.getByRole('dialog', { name: /Scharnier|Hinge/ })
     await calc.locator('label', { hasText: /^(Anzahl Scharniere|Hinge Count)$/ }).locator('xpath=following-sibling::input').fill('')
     await expect(calc.getByRole('button', { name: /Auf gewählte Tür anwenden|Apply to selected door/ })).toBeDisabled()
+  })
+
+  test('cutting list CSV: the edge banding total stands under the edge banding column', async ({ page }) => {
+    await bootWithSample(page)
+    await open(page, 'setShowCuttingList')
+    const dialog = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    const download = page.waitForEvent('download')
+    await dialog.getByRole('button', { name: /Als CSV exportieren|Export as CSV/ }).click()
+    const csv = await readFile((await (await download).path())!, 'utf8')
+    const rows = csv.split('\n').map((l) => l.split(';'))
+    const header = rows[0]
+    const total = rows.find((r) => r[0] === '"Kantenband gesamt"')!
+    expect(total).toBeDefined()
+    const at = total.findIndex((c, i) => i > 0 && c !== '""' && c !== '')
+    // it used to land one column early, under "Faser"
+    expect(header[at]).toBe('"Kantenband"')
+    expect(total[at]).toMatch(/^"\d+\.\d\d m"$/)
   })
 
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
