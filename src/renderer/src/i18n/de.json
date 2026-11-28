@@ -251,6 +251,7 @@
     "grain": "Faser",
     "edgeBanding": "Kantenband",
     "edgeBandingTotal": "Kantenband gesamt",
+    "filterNote": "Gefiltert nach {{filter}}: nicht alle Teile stehen in dieser Liste.",
     "hiddenExcluded_one": "{{count}} ausgeblendete Baugruppe nicht enthalten",
     "hiddenExcluded_other": "{{count}} ausgeblendete Baugruppen nicht enthalten",
     "fasteners": "Verbindungsmittel",

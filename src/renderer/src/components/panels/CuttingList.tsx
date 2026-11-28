@@ -324,6 +324,10 @@ export function CuttingList() {
       csvRows.push('')
       csvRows.push(csvCell(t('cutting.bandMissing', { count: bandMissing })))
     }
+    if (scopeNotes.length > 0) {
+      csvRows.push('')
+      for (const n of scopeNotes) csvRows.push(csvCell(n))
+    }
     if (itemRows.length > 0) {
       csvRows.push('')
       csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
@@ -332,6 +336,18 @@ export function CuttingList() {
     csvRows.push(...barPlanCsvRows(barGroups, barSettings, lengthFormat, t, sep))
     return csvRows.join('\n')
   }
+
+  // what the list leaves out: unticked assemblies and an active filter, said in print and CSV as on screen
+  const filterParts = [
+    ...(filterText.trim() ? [`„${filterText.trim()}“`] : []),
+    ...(filterMaterial ? [uniqueMaterials.find((m) => m.id === filterMaterial)?.label ?? filterMaterial] : []),
+    ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : [])
+  ]
+  const scopeNotes = [
+    ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
+    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
+  ]
+  const edgeTotalText = totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${(totalEdgeBandingMm / 1000).toFixed(2)} m` : ''
 
   const handlePrint = () => {
     const colHeaders = [
@@ -357,10 +373,13 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4p
 td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
+${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
 <table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('')}</tbody></table>
+${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
 ${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
 ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSize(r), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((f) => `<tr>${[t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${f.qty}</td></tr>`).join('')}</tbody></table>` : ''}
 ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
 </body></html>`
     printHtml(html)

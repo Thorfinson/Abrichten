@@ -251,6 +251,7 @@
     "grain": "Grain",
     "edgeBanding": "Edge Banding",
     "edgeBandingTotal": "Total edge banding",
+    "filterNote": "Filtered by {{filter}}: not every part is in this list.",
     "hiddenExcluded_one": "{{count}} hidden assembly not included",
     "hiddenExcluded_other": "{{count}} hidden assemblies not included",
     "fasteners": "Fasteners",
