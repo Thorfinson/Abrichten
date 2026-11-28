@@ -112,7 +112,8 @@ test('a rail on edge between two posts bends in its plane like a beam', () => {
     board('p1', 40, 720, 40, [0, 0, 0], { materialId: 'fichte' }),
     board('p2', 40, 720, 40, [840, 0, 0], { materialId: 'fichte' })
   ]
-  const rail = board('rail', 800, 100, 20, [40, 600, 10], { materialId: 'multiplex-birke', loadKg: 50 })
+  // birch plywood differs along and across its face grain (data/materials): the rail is cut with its grain along it
+  const rail = board('rail', 800, 100, 20, [40, 600, 10], { materialId: 'multiplex-birke', loadKg: 50, grainDirection: 'width' })
   const r = run([...posts, rail]).results.get('rail')
   assert.equal(r.model, 'plane')
   assert.deepEqual(r.field.axes, ['x', 'y'])
@@ -122,7 +123,8 @@ test('a rail on edge between two posts bends in its plane like a beam', () => {
   near(r.maxLocal.a, 400, 0.08, 'at mid-span')
   assert.ok(r.maxLocal.b < 1 || r.maxLocal.b > 99, 'at an edge fibre')
   // deflection: bending plus shear (Timoshenko), against span/300
-  const E = permanentMaterial(getMaterialById('multiplex-birke')).eModul, G = E / 2.6, I = 20 * 100 ** 3 / 12   // final, creep included
+  // final, creep included; its shear modulus from both ways (services/static-fe inPlane): √(E·E_across) / 2.6
+  const ply = permanentMaterial(getMaterialById('multiplex-birke')), E = ply.eModul, G = Math.sqrt(E * ply.eModulAcross) / 2.6, I = 20 * 100 ** 3 / 12
   near(r.deflectionMm, 5 * q * 800 ** 4 / (384 * E * I) + q * 800 ** 2 / (8 * (5 / 6) * G * 20 * 100), 0.1, 'δ')
   assert.equal(r.spanMm, 800)
   // its ends hang on the posts
@@ -219,7 +221,7 @@ test('cutouts count however a board was modelled: laid flat from standing, and i
   near(flat.totalLoadN, lying.totalLoadN, 1e-6, 'the same weight')
   near(flat.uMax, lying.uMax, 0.15, 'about the same stress: the face turned with the board')
   // a side panel with a hole: lighter, and the hole is in its plane-stress model
-  const side = (extra) => board('side', 36, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke', loadKg: 200, ...extra })
+  const side = (extra) => board('side', 36, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height', loadKg: 200, ...extra })
   const plain = run([side({})]).results.get('side')
   const holed = run([side({ cutouts: [{ id: 'h', x: 200, z: 75, width: 300, depth: 150 }] })]).results.get('side')
   assert.ok(holed.field.cells.some((c) => c === 0))

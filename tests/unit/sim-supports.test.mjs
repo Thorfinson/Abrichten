@@ -29,8 +29,10 @@ const joint = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREWS : [])
 const run = (boards, joints = []) => simulateStatics(boards, { payloadKg: 20, joints })
 const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
 const MX = { materialId: 'multiplex-birke' }
-const sides = [board('left', 18, 720, 300, [0, 0, 0], MX), board('right', 18, 720, 300, [582, 0, 0], MX)]
-const shelf = (extra = {}, x = 18, w = 564) => board('shelf', w, 19, 300, [x, 400, 0], { ...MX, ...extra })
+// birch plywood differs along and across its face grain (data/materials): the sides are cut with the grain upright,
+// the shelf with it along its length, as a cabinet is built (without, the check rates a part only where both ways agree)
+const sides = [board('left', 18, 720, 300, [0, 0, 0], { ...MX, grainDirection: 'height' }), board('right', 18, 720, 300, [582, 0, 0], { ...MX, grainDirection: 'height' })]
+const shelf = (extra = {}, x = 18, w = 564) => board('shelf', w, 19, 300, [x, 400, 0], { ...MX, grainDirection: 'width', ...extra })
 const kinds = (r) => (r.unproven ?? []).map((u) => [u.by, u.kind])
 
 test('an end face that only touches is no support: the shelf falls, both ends are reported', () => {
