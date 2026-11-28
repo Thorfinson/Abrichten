@@ -330,6 +330,7 @@ Everything else is repaired. Bad list entries are dropped, bad values get their 
 - **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
 - **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`.
 - **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
+- **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)).
 - **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)).
 
 Not reported:
@@ -391,9 +392,11 @@ When each field came in is not recorded here; the list is what the code itself s
 
 ### Unknown fields
 
-Fields the app does not know are kept, and written back on the next save, on: the project, an assembly, a board, a joint, an assembly step, a custom material, a custom hardware item, an attached hardware entry, and the edge banding object.
+Fields the app does not know are kept on every object, written back on the next save, and listed in the load report as unknown, for example `Seite: Ausschnitt 1, chamfer – unbekanntes Feld, bleibt unverändert erhalten (2)` ([decision 0017](../decisions/0017-unknown-fields-are-kept-and-named.md)). The fields the app knows are listed per kind of object in `utils/validateProject.ts` `KNOWN_FIELDS`; the typecheck fails when a field of `types/furniture.ts` is missing there.
 
-On a fastener, a cutout and a placed load they are dropped, and the report lists them as removed. These three are rebuilt field by field.
+- A kept unknown field changes nothing, so on its own it does not make the project unsaved.
+- Each unknown field is listed the first time a project shows it, not at every start from the auto-save. The app remembers which it listed per project id in `localStorage` (`abrichten-unknown-fields-seen`).
+- Inside a map (`parameters`, `materialPrices`, `hardwareBridges`) the keys are names, not fields; nothing there is unknown.
 
 ## Minimal example
 

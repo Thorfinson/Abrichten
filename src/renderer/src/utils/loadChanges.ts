@@ -1,3 +1,5 @@
+import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProject'
+
 /**
  * What loading changed in a project file, found by comparing the file as read with the validated project
  * (utils/validateProject). Without it the validator dropped a placed load,
@@ -5,11 +7,13 @@
  * saved. One generic comparison instead of a note in every branch: a new rule in the validator is reported
  * without anyone remembering to. Fields the validator only adds (defaults, part numbers) change nothing
  * that was in the file and are not reported; nor is a value that is null in the file (it counts as absent).
+ * A field this version does not know (utils/validateProject KNOWN_FIELDS) is kept as it is and listed as
+ * 'unknown': it changes nothing, so on its own it does not make the project unsaved (isLoadChange).
  */
 export interface LoadChange {
   /** added: only for a part without an id (it gets one, which the file should keep: joints, steps and
    *  scripts name parts by it); every other value the check only adds is not reported */
-  kind: 'removed' | 'changed' | 'duplicate' | 'added'
+  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown'
   /** The part, assembly or "Projekt" the change belongs to, by its name in the file */
   where: string
   /** Path of the field inside it, e.g. "loads[0]" or "cutouts[1].depth" */
@@ -27,6 +31,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /** The id of a list entry; an empty one is no id (the check gives such an entry a new one) */
 const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' && v.id !== '' ? v.id : null)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is. */
+export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown'
 const isPlain = (v: unknown): boolean => v === null || typeof v !== 'object'
 /** Two lists of plain values that hold the same values in another order (a range [13, 12.5] put as [12.5, 13]). */
 const reordered = (r: unknown[], c: unknown[]): boolean =>
@@ -34,7 +41,7 @@ const reordered = (r: unknown[], c: unknown[]): boolean =>
 
 export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[] {
   const out: LoadChange[] = []
-  const walk = (r: unknown, c: unknown, where: string, path: string): void => {
+  const walk = (r: unknown, c: unknown, where: string, path: string, kind?: FileObjectKind): void => {
     if (Array.isArray(r)) {
       if (!Array.isArray(c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
       // only put in order: one changed value, not a removed entry and a changed one
@@ -48,7 +55,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       // as long as nothing is gone, the entries are the same ones in the same order (the check never adds
       // or reorders entries): pair them so, also when the check gave one a new id (a repeated or empty one)
       if (r.length === c.length) {
-        r.forEach((x, i) => walk(x, c[i], ...inner(x, i)))
+        r.forEach((x, i) => walk(x, c[i], ...inner(x, i), kind))
         return
       }
       if (ids.every((id) => id !== null) && !dup.size && c.every((x) => idOf(x) !== null)) {
@@ -56,7 +63,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
         r.forEach((x, i) => {
           const twin = index.get(idOf(x) as string)
           if (twin === undefined) out.push({ kind: 'removed', where: label(x, where), field: at(i), before: x })
-          else walk(x, twin, ...inner(x, i))
+          else walk(x, twin, ...inner(x, i), kind)
         })
         return
       }
@@ -66,7 +73,7 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
       r.forEach((x, i) => {
         const j = pairs.get(i)
         if (j === undefined) out.push({ kind: 'removed', where: named(x) ? label(x, where) : where, field: at(i), before: x })
-        else walk(x, c[j], ...inner(x, i))
+        else walk(x, c[j], ...inner(x, i), kind)
       })
       return
     }
@@ -76,16 +83,18 @@ export function describeLoadChanges(raw: unknown, cleaned: unknown): LoadChange[
         const p = path ? `${path}.${k}` : k
         if (v === undefined || v === null || RETIRED.has(k)) continue
         const formula = c[`${k}Formula`]
+        const known = !kind || KNOWN_FIELDS[kind].has(k)
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
+        else if (!known) out.push({ kind: 'unknown', where, field: p, before: v })
         else if (typeof formula === 'string' && typeof v === 'number' && v !== c[k]) out.push({ kind: 'changed', where, field: p, before: v, after: c[k], formula })
-        else walk(v, c[k], where, p)
+        else walk(v, c[k], where, p, kind && FIELD_KINDS[kind][k])
       }
       return
     }
     if (r !== c && !(typeof r === 'number' && typeof c === 'number' && Number.isNaN(r) && Number.isNaN(c)))
       out.push({ kind: 'changed', where, field: path, before: r, after: c })
   }
-  walk(raw, cleaned, 'Projekt', '')
+  walk(raw, cleaned, 'Projekt', '', 'project')
   partIds(raw, cleaned, out)
   return out
 }
@@ -205,6 +214,7 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   const field = c.field ? fieldWords(c.field, lang) : (de ? 'Eintrag' : 'entry')
   if (c.kind === 'duplicate') return de ? `${c.where}: zwei Einträge in „${field}“ haben dieselbe Kennung ${valueWords(c.before)}` : `${c.where}: two entries in "${field}" share the id ${valueWords(c.before)}`
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
+  if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
   if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
   const why = c.formula === undefined ? '' : de ? ` (Formel „${c.formula}“)` : ` (formula "${c.formula}")`
   return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}${why}`
