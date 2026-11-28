@@ -1,5 +1,6 @@
 import { hardwareItems, hingePositionsMm, HINGE_CUP_EDGE_MM } from '../data/hardware'
 import { faceDrawing } from '../utils/faceDrawing'
+import { faceAxesInRoom } from '../utils/cutoutPlace'
 import type { Board } from '../types/furniture'
 
 /** 32 mm system: hole pitch, and the first hole line 37 mm from the front edge */
@@ -12,6 +13,26 @@ const SYSTEM_EDGE_MM = 37
 const sheetOf = (board: Board): { x: number; y: number } => {
   const d = faceDrawing(board)
   return { x: d.width, y: d.height }
+}
+
+/**
+ * The side of a standing part, as drawn, where its front edge is: 'left' or 'right', or null when
+ * the part lies or its front cannot be told. The front is the room's front (+z, where the front
+ * view looks from) when the part's horizontal face axis runs front to back; on a part turned
+ * sideways (the axis runs left to right in the room) it is the far end of the part's own depth,
+ * the model's front, which turns with the cabinet. A runner is screwed on from this edge.
+ */
+export function frontSideAsDrawn(board: Board): 'left' | 'right' | null {
+  const d = faceDrawing(board)
+  const { u, v } = faceAxesInRoom(board)
+  if (u.room !== 'y' && v.room !== 'y') return null   // lying: no front edge in the drawing's width
+  const acrossU = d.sheetAxis.u === 'x'
+  const axis = acrossU ? u : v
+  const frontAtMax = axis.room === 'z' ? axis.maxEdge === 'front' : axis.dim === 'depth' ? true : null
+  if (frontAtMax === null) return null
+  const at = frontAtMax ? axis.length : 0
+  const p = acrossU ? d.rect(at, 0, 0, 0) : d.rect(0, at, 0, 0)
+  return p.x > d.width / 2 ? 'right' : 'left'
 }
 
 export interface InferredBore {
@@ -54,19 +75,23 @@ export function inferBoringFromHardware(board: Board): InferredBore[] {
       }
     } else if (hw.category === 'slides') {
       // Runner screw holes in the 32 mm system: front hole 37 mm from the front edge
-      // (x = 0, like the hinge cups), rear hole on the 32 mm grid as far back as the
-      // runner reaches. The attachment does not store drawer heights, so one row per
-      // runner, spread evenly from 37 mm above the bottom to 37 mm below the top.
+      // (frontSideAsDrawn: on an unrotated side panel the right side of the drawing, the left
+      // is the wall side), rear hole on the 32 mm grid as far back as the runner reaches.
+      // The attachment does not store drawer heights, so one row per runner, spread evenly
+      // from 37 mm above the bottom to 37 mm below the top.
+      const front = frontSideAsDrawn(board)
+      if (!front) continue
       const holeDia = 5
       const holeDepth = 12
       const length = Math.min(hw.length ?? face.x, face.x)
-      const xFront = SYSTEM_EDGE_MM
-      const xRear = xFront + SYSTEM_PITCH_MM * Math.max(0, Math.floor((length - xFront - 10) / SYSTEM_PITCH_MM))
+      const fromFront = [SYSTEM_EDGE_MM]
+      const rear = SYSTEM_EDGE_MM + SYSTEM_PITCH_MM * Math.max(0, Math.floor((length - SYSTEM_EDGE_MM - 10) / SYSTEM_PITCH_MM))
+      if (rear > SYSTEM_EDGE_MM) fromFront.push(rear)
       const rows = Math.min(Math.max(1, Math.round(attached.quantity) || 1), 10)
       for (let i = 0; i < rows; i++) {
         const y = rows === 1 ? SYSTEM_EDGE_MM : SYSTEM_EDGE_MM + (i * (face.y - 2 * SYSTEM_EDGE_MM)) / (rows - 1)
-        for (const x of xRear > xFront ? [xFront, xRear] : [xFront]) {
-          bores.push({ x, y, diameter: holeDia, depth: holeDepth, side: 'face', source: hw.nameEn })
+        for (const d of fromFront) {
+          bores.push({ x: front === 'right' ? face.x - d : d, y, diameter: holeDia, depth: holeDepth, side: 'face', source: hw.nameEn })
         }
       }
     }

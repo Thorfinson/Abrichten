@@ -87,12 +87,35 @@ test('hinge cups sit at the shared edge distance on the door face', () => {
 })
 
 test('runner holes: 37 mm from the front edge and on the 32 mm grid within the runner length', () => {
+  // The drawing shows an unrotated side panel with the wall side (z = 0) on the left and the
+  // front on the right, so the front hole sits 37 mm from the right side of the drawing.
+  // (This test used to expect x = 37, which is 37 mm from the back edge.)
   const side = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 2 }] })
   const holes = inferBoringFromHardware(side).map((b) => [b.x, b.y])
-  // 500 runner: 37 + 14·32 = 485; one row per runner from 37 above the bottom to 37 below the top
-  assert.deepEqual(holes, [[37, 37], [485, 37], [37, 683], [485, 683]])
+  // 500 runner: 37 + 14·32 = 485 from the front; one row per runner from 37 above the bottom to 37 below the top
+  assert.deepEqual(holes, [[523, 37], [75, 37], [523, 683], [75, 683]])
   const lots = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1e9 }] })
   assert.ok(inferBoringFromHardware(lots).length <= 20, 'runner count is capped')
+})
+
+test('runner holes follow the front when the panel is turned', async () => {
+  const { frontSideAsDrawn } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const runner = { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1 }] }
+  // turned by 180°: its own depth now runs to the wall, the room's front is still +z
+  const turned = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 180, z: 0 } })
+  assert.equal(frontSideAsDrawn(turned), 'right')
+  assert.deepEqual(inferBoringFromHardware(turned).map((b) => b.x), [523, 75])
+  // a side panel of a cabinet turned 90° (its depth runs left–right in the room): the front is
+  // the far end of its own depth (+x here, drawn on the right)
+  const sideways = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 90, z: 0 } })
+  assert.equal(frontSideAsDrawn(sideways), 'right')
+  assert.deepEqual(inferBoringFromHardware(sideways).map((b) => b.x), [523, 75])
+  const otherWay = board(18, 720, 560, { ...runner, rotation: { x: 0, y: -90, z: 0 } })
+  assert.equal(frontSideAsDrawn(otherWay), 'left')
+  assert.deepEqual(inferBoringFromHardware(otherWay).map((b) => b.x), [37, 485])
+  // a lying part has no front edge in the drawing's width: no runner holes guessed
+  assert.equal(frontSideAsDrawn(board(564, 18, 500)), null)
+  assert.deepEqual(inferBoringFromHardware(board(564, 18, 500, runner)), [])
 })
 
 test('one margin rule for hinge positions; huge quantities are capped', () => {
