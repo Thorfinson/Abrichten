@@ -150,7 +150,9 @@
     "panel": "Panel Products",
     "stone": "Stone",
     "glass": "Glass",
-    "metal": "Metal"
+    "metal": "Metal",
+    "thicknesses": "Default thicknesses (mm, separated by \";\" or \", \")",
+    "thicknessesInvalid": "Thicknesses: numbers above 0, separated by \";\" or \", \" (comma and space), e.g. \"18; 22; 6.5\". A comma between digits is a decimal comma."
   },
   "statusBar": {
     "collisionCount": "{{count}} collision(s)",
