@@ -76,9 +76,10 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   }
   parts.push(isDe ? `Last ${(r.totalLoadN / GRAVITY).toFixed(0)} kg` : `load ${(r.totalLoadN / GRAVITY).toFixed(0)} kg`)
   if (r.minThicknessMm !== null) {
-    parts.push(isDe
-      ? `Mindestdicke ${r.minThicknessMm} mm (aktuell ${Math.round(r.thicknessMm * 10) / 10} mm)`
-      : `minimum thickness ${r.minThicknessMm} mm (current ${Math.round(r.thicknessMm * 10) / 10} mm)`)
+    const current = Math.round(r.thicknessMm * 10) / 10
+    parts.push(!Number.isFinite(r.minThicknessMm)
+      ? `${t('sim.thickerNoHelp')} (${isDe ? 'aktuell' : 'current'} ${current} mm)`
+      : isDe ? `Mindestdicke ${r.minThicknessMm} mm (aktuell ${current} mm)` : `minimum thickness ${r.minThicknessMm} mm (current ${current} mm)`)
   }
   parts.push(...air, ...unsure)
   return `"${name}": ${parts.join(', ')}`

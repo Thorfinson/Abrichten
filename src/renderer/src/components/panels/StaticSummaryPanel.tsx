@@ -252,7 +252,7 @@ function SummaryDialog() {
                       </td>
                       <td className={`${td} text-right font-mono`}>
                         {rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
-                          ? <span className="text-danger font-semibold">{r.minThicknessMm}</span>
+                          ? <span className="text-danger font-semibold">{Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')}</span>
                           : '—'}
                         <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
                       </td>
