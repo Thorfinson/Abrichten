@@ -148,6 +148,11 @@
   "materials": {
     "solid_wood": "Massivholz",
     "panel": "Plattenwerkstoffe",
+    "fromDatasheet": "aus dem Datenblatt",
+    "staticValuesHint": "Die Statik rechnet mit diesen Werten und mit keinem Ersatzwert: Dichte, E-Modul und Biegefestigkeit (charakteristisch, f_m,k) aus dem Datenblatt.",
+    "staticValuesMissing": "Dichte, E-Modul und Biegefestigkeit eintragen (Zahlen größer als 0, aus dem Datenblatt).",
+    "thicknessesLabel": "Standard-Dicken (mm, mit ; getrennt)",
+    "thicknessBad": "„{{text}}“ ist keine Dicke. Dicken mit ; trennen, Dezimalkomma ist erlaubt (18,5; 22).",
     "stone": "Stein",
     "glass": "Glas",
     "metal": "Metall"

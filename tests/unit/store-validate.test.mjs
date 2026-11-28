@@ -80,9 +80,10 @@ test('custom materials and hardware get typed fields; unusable entries are repai
   assert.equal(typeof m1.name, 'string')
   assert.equal(typeof m1.nameEn, 'string')
   assert.equal(m1.category, 'panel')
-  assert.ok(Number.isFinite(m1.density) && m1.density > 0)
+  // an unusable structural value gets no stand-in: 0 means "not given", and the statics do not check such a board
+  assert.equal(m1.density, 0)
   assert.equal(m1.eModul, 9000)
-  assert.ok(Number.isFinite(m1.bendingStrength))
+  assert.equal(m1.bendingStrength, 0)
   assert.deepEqual(m1.defaultThickness, [18])
   assert.match(m1.color, /^#[0-9a-f]{6}$/i)
   assert.equal(m1.grain, false)

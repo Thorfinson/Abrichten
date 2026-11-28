@@ -9,6 +9,7 @@ import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
+import { cleanMaterialValues } from '../data/materials'
 
 /** Largest accepted size or |position| in mm (100 m). Beyond it the boring and nesting loops blow up. */
 export const MAX_MM = 100_000
@@ -199,7 +200,7 @@ function validatePlacedLoad(l: unknown, width: number, depth: number): PlacedLoa
   return [{ id: str(l.id, crypto.randomUUID()), x: l.x, z: l.z, kg: l.kg, w: l.w, d: l.d }]
 }
 
-/** Custom materials need an id; every other field is typed (defaults as in the Materials panel). */
+/** Custom materials need an id; every other field is typed (names and colour get defaults, structural values none). */
 function validateMaterial(m: unknown): Material[] {
   if (!isRecord(m) || typeof m.id !== 'string') return []
   const de = cleanName(m.name, m.id)
@@ -210,10 +211,8 @@ function validateMaterial(m: unknown): Material[] {
     name: de,
     nameEn: cleanName(m.nameEn, de),
     category: MATERIAL_CATEGORIES.includes(m.category as MaterialCategory) ? (m.category as MaterialCategory) : 'panel',
-    density: isPositive(m.density) ? m.density : 750,
-    eModul: isPositive(m.eModul) ? m.eModul : 10000,
-    bendingStrength: isPositive(m.bendingStrength) ? m.bendingStrength : 80,
-    compressiveStrength: isPositive(m.compressiveStrength) ? m.compressiveStrength : undefined,
+    // the structural values: no stand-ins, an unusable k_mod / k_def dropped (data/materials cleanMaterialValues)
+    ...cleanMaterialValues(m),
     defaultThickness: thickness.length ? thickness : [18],
     color: color(m.color, '#C8A882'),
     grain: m.grain === true
