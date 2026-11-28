@@ -2,6 +2,8 @@ import { escapeHtml } from './textSafety'
 import type { Board, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
+import { cutFace, isSawn } from './cuttingDims'
+import { isBarPart } from './barCutting'
 
 export interface NestingRect {
   boardId: string
@@ -35,14 +37,26 @@ export interface NestingGroup {
   thickness: number       // mm
   sheets: NestingSheet[]
   unplacedCount: number
+  /** The parts that fit on no sheet, by id and name (the panel and the SVG name them) */
+  unplaced: { boardId: string; name: string }[]
   efficiency: number
   wastePercent: number
+}
+
+/** A part the sheet layout does not place, and why: not sawn (an appliance or bought part), or cut
+ *  from bar stock (the cut list's bar plan) */
+export interface LeftOutPart {
+  boardId: string
+  name: string
+  reason: 'notSawn' | 'barStock'
 }
 
 export interface NestingResult {
   groups: NestingGroup[]
   totalSheets: number
   overallEfficiency: number
+  /** Parts not laid out on sheets (utils/cuttingDims isSawn, utils/barCutting isBarPart) */
+  leftOut: LeftOutPart[]
 }
 
 interface FreeRect {
@@ -100,16 +114,22 @@ function packSheet(
   return { placed, unplaced }
 }
 
+/** Which sheet dimension carries the sheet's grain: its width (the first size, sheet X) or its height */
+export type SheetGrain = 'width' | 'height'
+
 /**
- * Lay a board's face (boardFace) on the sheet. With a grain direction in the face
- * (and rotation not allowed), the grain-axis dimension goes along sheet X — the
- * sheet's grain — and the part is locked. Otherwise the longer side goes along X
- * and the packer may rotate it.
+ * Lay a board's face (boardFace) on the sheet. With a grain direction in the face (and rotation
+ * not allowed), the grain-axis dimension goes along the sheet's grain — its width (sheet X) or its
+ * height, as the sheet is entered — and the part is locked. A part's own direction counts whatever
+ * its material says (a decor chipboard has a grain too), so the cut list's "along" always holds.
+ * Without one the longer side goes along X and the packer may rotate it.
  */
-function sheetRect(b: Board, allowRotation: boolean): { w: number; h: number; grainLocked: boolean } {
-  const f = boardFace(b)
-  if (!allowRotation && b.grainDirection === f.uAxis) return { w: f.u, h: f.v, grainLocked: true }
-  if (!allowRotation && b.grainDirection === f.vAxis) return { w: f.v, h: f.u, grainLocked: true }
+function sheetRect(b: Board, allowRotation: boolean, sheetGrain: SheetGrain): { w: number; h: number; grainLocked: boolean } {
+  // the face as sawn: banded edges with a band thickness come off (utils/cuttingDims cutFace)
+  const f = cutFace(b)
+  const locked = (along: number, across: number) => (sheetGrain === 'width' ? { w: along, h: across } : { w: across, h: along })
+  if (!allowRotation && b.grainDirection === f.uAxis) return { ...locked(f.u, f.v), grainLocked: true }
+  if (!allowRotation && b.grainDirection === f.vAxis) return { ...locked(f.v, f.u), grainLocked: true }
   return { w: Math.max(f.u, f.v), h: Math.min(f.u, f.v), grainLocked: false }
 }
 
@@ -121,22 +141,22 @@ function packGroup(
   sheetW: number,
   sheetH: number,
   kerf: number
-): { sheets: NestingSheet[]; unplacedCount: number; efficiency: number; wastePercent: number } {
+): { sheets: NestingSheet[]; unplacedCount: number; unplaced: NestingRect[]; efficiency: number; wastePercent: number } {
   let remaining = [...rects].sort((a, b) => b.w * b.h - a.w * a.h)
   const sheets: NestingSheet[] = []
-  let unplacedCount = 0
+  let unplaced: NestingRect[] = []
 
   while (remaining.length > 0) {
-    const { placed, unplaced } = packSheet(remaining, sheetW, sheetH, kerf)
-    if (placed.length === 0) { unplacedCount += remaining.length; break }
-    sheets.push({ width: sheetW, height: sheetH, placed })
-    remaining = unplaced
+    const r = packSheet(remaining, sheetW, sheetH, kerf)
+    if (r.placed.length === 0) { unplaced = remaining; break }
+    sheets.push({ width: sheetW, height: sheetH, placed: r.placed })
+    remaining = r.unplaced
   }
 
   const totalSheetArea = sheets.length * sheetW * sheetH
   const efficiency = totalSheetArea > 0 ? Math.min(1, placedArea(sheets) / totalSheetArea) : 0
 
-  return { sheets, unplacedCount, efficiency, wastePercent: Math.max(0, 100 - efficiency * 100) }
+  return { sheets, unplacedCount: unplaced.length, unplaced, efficiency, wastePercent: Math.max(0, 100 - efficiency * 100) }
 }
 
 /** Area of the parts actually placed on the sheets (unplaced parts use no sheet). */
@@ -148,6 +168,7 @@ function placedArea(sheets: NestingSheet[]): number {
  * Main entry point — groups boards by materialId+thickness, runs nesting per group.
  * @param allowRotation When true, boards may be rotated 90° even if they have a grain direction set.
  * @param customMaterials Project materials, so their boards get a name.
+ * @param options.sheetGrain Which sheet dimension carries the grain (missing: its width, sheet X, as before).
  */
 export function nestBoards(
   boards: Board[],
@@ -155,17 +176,22 @@ export function nestBoards(
   sheetH: number,
   kerf: number,
   allowRotation = false,
-  customMaterials?: Material[]
+  customMaterials?: Material[],
+  options: { sheetGrain?: SheetGrain } = {}
 ): NestingResult {
+  const sheetGrain = options.sheetGrain ?? 'width'
   const safeKerf = Number.isFinite(kerf) ? Math.max(0, kerf) : 0
   // Group boards: key = "materialId::thickness"
   const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[] }>()
+  const leftOut: LeftOutPart[] = []
 
   for (const b of boards) {
+    // not from a sheet: appliances and bought parts, and battens cut from bar stock (planned in the cut list)
+    if (!isSawn(b)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'notSawn' }); continue } // part-name-ok: the panel adds the label
+    if (isBarPart(b, customMaterials)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'barStock' }); continue } // part-name-ok: the panel adds the label
     const { thickness } = boardFace(b)
-    // A material without grain (MDF, chipboard, …) may always turn; unknown materials stay locked
-    const grainless = getMaterialById(b.materialId, customMaterials)?.grain === false
-    const { w, h, grainLocked } = sheetRect(b, allowRotation || grainless)
+    // a part with a grain direction keeps it, also on a material without grain (decor chipboard)
+    const { w, h, grainLocked } = sheetRect(b, allowRotation, sheetGrain)
     // Round thickness to nearest 0.5mm for grouping tolerance
     const thickKey = Math.round(thickness * 2) / 2
     const key = `${b.materialId}::${thickKey}`
@@ -183,9 +209,13 @@ export function nestBoards(
   for (const [, g] of groupMap) {
     const mat = getMaterialById(g.materialId, customMaterials)
     const materialName = mat?.name ?? g.materialId
-    const { sheets, unplacedCount, efficiency, wastePercent } = packGroup(g.rects, sheetW, sheetH, safeKerf)
+    const { sheets, unplacedCount, unplaced, efficiency, wastePercent } = packGroup(g.rects, sheetW, sheetH, safeKerf)
 
-    groups.push({ materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness, sheets, unplacedCount, efficiency, wastePercent })
+    groups.push({
+      materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness, sheets, unplacedCount,
+      unplaced: unplaced.map((r) => ({ boardId: r.boardId, name: r.name })), // part-name-ok: the panel adds the label
+      efficiency, wastePercent
+    })
     totalSheets += sheets.length
     totalBoardArea += placedArea(sheets)
     totalSheetArea += sheets.length * sheetW * sheetH
@@ -193,7 +223,7 @@ export function nestBoards(
 
   const overallEfficiency = totalSheetArea > 0 ? Math.min(1, totalBoardArea / totalSheetArea) : 0
 
-  return { groups, totalSheets, overallEfficiency }
+  return { groups, totalSheets, overallEfficiency, leftOut }
 }
 
 /** Average glyph width as a share of the font size (sans-serif), to fit text into a part */
@@ -203,10 +233,14 @@ const GLYPH = 0.6
  * One sheet as SVG. Each part shows its label ("Regal 2", utils/partLabel) as large
  * as the part allows, and below it as much of its name as fits.
  * `labels`: part labels by board id; without one the name stands alone, as before.
+ * `notes`: lines written below the sheet (the parts of its group that fit on no sheet), so an
+ * exported sheet does not hide them.
  */
-export function nestingToSvg(sheet: NestingSheet, scale = 0.15, labels?: Map<string, string>): string {
+export function nestingToSvg(sheet: NestingSheet, scale = 0.15, labels?: Map<string, string>, notes: string[] = []): string {
   const W = sheet.width * scale
-  const H = sheet.height * scale
+  const NOTE_PX = 10
+  const sheetH = sheet.height * scale
+  const H = sheetH + (notes.length ? notes.length * NOTE_PX + 4 : 0)
   const rects = sheet.placed.map((p) => {
     const x = p.x * scale, y = p.y * scale
     const w = p.w * scale, h = p.h * scale
@@ -234,7 +268,8 @@ export function nestingToSvg(sheet: NestingSheet, scale = 0.15, labels?: Map<str
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(0)}" height="${H.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}">
-<rect width="${W.toFixed(0)}" height="${H.toFixed(0)}" fill="#f8f9fa" stroke="#666" stroke-width="1"/>
-${rects}
+<rect width="${W.toFixed(0)}" height="${sheetH.toFixed(0)}" fill="#f8f9fa" stroke="#666" stroke-width="1"/>
+${rects}${notes.map((n, i) => `
+<text x="2" y="${(sheetH + 4 + (i + 0.8) * NOTE_PX).toFixed(1)}" font-size="8" fill="#b91c1c" data-note="unplaced">${escapeHtml(n)}</text>`).join('')}
 </svg>`
 }

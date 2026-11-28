@@ -116,11 +116,14 @@ export function worldAligned(board: Board): Board {
   const corners = boardCorners3D(board)
   const low = (k: PosAxis): number => Math.min(...corners.map((c) => c[k]))
   const size = (k: PosAxis): number => Math.max(...corners.map((c) => c[k])) - low(k)
-  let grainDirection = board.grainDirection
-  if (grainDirection) {
-    const d = dimDirection(board, grainDirection)
-    grainDirection = WORLD_DIM[(['x', 'y', 'z'] as const).reduce((a, k) => (Math.abs(d[k]) > Math.abs(d[a]) ? k : a))]
+  // a named axis (grain, thickness) turns with the board
+  const turned = (dim: BoardDim | undefined): BoardDim | undefined => {
+    if (!dim) return dim
+    const d = dimDirection(board, dim)
+    return WORLD_DIM[(['x', 'y', 'z'] as const).reduce((a, k) => (Math.abs(d[k]) > Math.abs(d[a]) ? k : a))]
   }
+  const grainDirection = turned(board.grainDirection)
+  const thicknessAxis = turned(board.thicknessAxis)
   return {
     ...board,
     position: { x: low('x'), y: low('y'), z: low('z') },
@@ -128,7 +131,8 @@ export function worldAligned(board: Board): Board {
     height: size('y'),
     depth: size('z'),
     rotation: { x: 0, y: 0, z: 0 },
-    grainDirection
+    grainDirection,
+    ...(thicknessAxis ? { thicknessAxis } : {})
   }
 }
 

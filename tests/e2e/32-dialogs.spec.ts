@@ -44,8 +44,9 @@ test.describe('Dialogs', () => {
     await open(page, 'setShowCuttingList')
     const dialog = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
     await expect(dialog.getByRole('columnheader', { name: /Länge|Length/ })).toBeVisible()
-    // side panel 18 × 720 × 300 (grain along the height): 720 × 300 × 18, along
-    expect((await rowCells(page, 'Seitenwand Links')).slice(4, 9)).toEqual(['720', '300', '18', 'längs', 'E1'])
+    // side panel 18 × 720 × 300 (grain along the height): 720 × 300 × 18, along; its E1 is the back edge
+    // (the edge is named in the room now, it used to read only "E1")
+    expect((await rowCells(page, 'Seitenwand Links')).slice(4, 9)).toEqual(['720', '300', '18', 'längs', 'E1 hinten'])
     // back 564 × 684 × 8: the height is the longer face side
     expect((await rowCells(page, 'Rückwand')).slice(4, 7)).toEqual(['684', '564', '8'])
 
@@ -116,12 +117,13 @@ test.describe('Dialogs', () => {
 
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /32mm/ })
-    // no shelf pins planned in the sample: no rows of holes until they are switched on
-    const rows = boring.getByRole('checkbox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })
-    await expect(rows).not.toBeChecked()
+    // no shelf pins planned in the sample: rows go only beside shelves on pins, so none yet
+    const rows = boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })
+    await expect(rows).toHaveValue('pins')
     await expect(boring.getByTestId('boring-empty')).toContainText('keine Bodenträger')
     await expect(rows.locator('xpath=..')).toHaveAttribute('title', /keine Bodenträger/)
-    await rows.check()
+    // asked for explicitly: rows in every side panel
+    await rows.selectOption('all')
     await expect(rows.locator('xpath=..')).not.toHaveAttribute('title', /.+/)
     // columns: No., assembly, name, side, …
     const sides = await boring.locator('tbody tr td:nth-child(4)').allInnerTexts()
@@ -130,13 +132,20 @@ test.describe('Dialogs', () => {
     expect(new Set(labels.map((s) => s.trim()))).toEqual(new Set(['Wandschrank 1', 'Wandschrank 2']))
   })
 
-  test('boring list: rows for shelf pins come on by themselves once shelf pins are planned', async ({ page }) => {
+  test('boring list: rows for shelf pins come on by themselves beside a shelf on pins, and only there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
-    await page.evaluate((a) => window.__projectStore.getState().updateBoard(a, 'b-boden', { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }), assemblyId)
+    // a second side panel standing apart, holding no shelf: before, it got rows as soon as any pin was planned
+    await page.evaluate((a) => window.__projectStore.getState().addBoard(a, {
+      name: 'Wange frei', width: 18, height: 720, depth: 300, position: { x: 900, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
+      materialId: 'multiplex-birke', color: '#E8D5B7'
+    }), assemblyId)
+    await page.evaluate((a) => window.__projectStore.getState().updateBoard(a, 'b-einlegeboden', { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }), assemblyId)
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /32mm/ })
-    await expect(boring.getByRole('checkbox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toBeChecked()
+    await expect(boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toHaveValue('pins')
     await expect(boring.locator('tbody tr').first()).toBeVisible()
+    const names = new Set((await boring.locator('tbody tr td:nth-child(3)').allInnerTexts()).map((s) => s.trim()))
+    expect(names).toEqual(new Set(['Seitenwand Links', 'Seitenwand Rechts']))
   })
 
   test('nesting optimises on open and again when an input changes', async ({ page }) => {

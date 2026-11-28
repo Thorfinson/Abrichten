@@ -33,6 +33,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0025](0025-loops-are-closed.md) | Loops are closed by repeated passes, and the worse order is shown | statics |
 | [0026](0026-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
 | [0027](0027-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
+| [0028](0028-a-part-may-name-its-thickness.md) | A part may name its thickness; otherwise the smallest dimension is the thickness (supersedes 0001) | 2026-11-28 |
 
 ## When to write one
 

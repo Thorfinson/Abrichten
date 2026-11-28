@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { csvCell, escapeHtml } from '../../utils/textSafety'
 import { BAR_MAX_WIDTH_MM, type BarGroup, type BarSettings } from '../../utils/barCutting'
 import { FIELD_CLASS, TH_CLASS, TD_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { numberFieldValue } from '../../utils/units'
 
 /** How the cut list shows lengths: a mm value as a number in the display unit, and that unit. */
 export interface LengthFormat {
@@ -56,8 +57,9 @@ export function BarCutPlan({ groups, settings, onSettings, format: f }: BarCutPl
               value={settings[key]}
               data-testid={`bar-${key}`}
               onChange={(e) => {
-                const v = Number(e.target.value)
-                if (e.target.value !== '' && Number.isFinite(v) && v >= (key === 'stockMm' ? 1 : 0)) onSettings({ ...settings, [key]: v })
+                // an empty field keeps the last value (never 0)
+                const v = numberFieldValue(e.target.value)
+                if (v !== null && v >= (key === 'stockMm' ? 1 : 0)) onSettings({ ...settings, [key]: v })
               }}
               className={`${FIELD_CLASS} w-20 text-right`}
             />

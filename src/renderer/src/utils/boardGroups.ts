@@ -15,7 +15,8 @@ export const ROLE_COLORS: Readonly<Record<BoardRole, string>> = Object.freeze({
   drawer: '#C79BE0',
   worktop: '#8E99A6',
   plinth: '#7FD3A0',
-  appliance: '#5A616B'
+  appliance: '#5A616B',
+  bought: '#A3B8C2'
 })
 /** Parts without a role in the role view */
 export const NO_ROLE_COLOR = '#E5484D'

@@ -5,9 +5,12 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { nestBoards, nestingToSvg } from '../../utils/nesting'
 import { usePartLabels } from '../../hooks/usePartLabels'
+import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
-import type { NestingResult, NestingGroup } from '../../utils/nesting'
+import type { NestingResult, NestingGroup, SheetGrain } from '../../utils/nesting'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
+import { useNumberField, type NumberField } from '../../hooks/useNumberField'
+import { numberFieldValue } from '../../utils/units'
 
 const SHEET_PRESETS = [
   { label: 'standard', w: 2800, h: 2070 },
@@ -37,10 +40,16 @@ export function NestingPanel() {
   const showNestingPanel = useUIStore((s) => s.showNestingPanel)
   const setShowNestingPanel = useUIStore((s) => s.setShowNestingPanel)
 
-  const [sheetW, setSheetW] = useState(2800)
-  const [sheetH, setSheetH] = useState(2070)
-  const [kerf, setKerf] = useState(3)
+  // the fields as typed: an empty or zero sheet size, or an empty kerf, lays out nothing (never a silent 0)
+  const sheetWField = useNumberField(2800)
+  const sheetHField = useNumberField(2070)
+  const kerfField = useNumberField(3)
+  const sheetW = sheetWField.value ?? 0, sheetH = sheetHField.value ?? 0, kerf = kerfField.value ?? 0
+  const fieldsOk = sheetW > 0 && sheetH > 0 && kerfField.value !== null && kerf >= 0
+  const setSheetW = sheetWField.set, setSheetH = sheetHField.set
   const [allowRotation, setAllowRotation] = useState(false)
+  // which sheet dimension carries the sheet's grain: the parts with a grain direction follow it
+  const [sheetGrain, setSheetGrain] = useState<SheetGrain>('width')
   const [result, setResult] = useState<NestingResult | null>(null)
   const [pending, setPending] = useState(false)
   const [activeGroup, setActiveGroup] = useState(0)
@@ -58,11 +67,11 @@ export function NestingPanel() {
     wasOpen.current = true
     setPending(true)
     const timer = setTimeout(() => {
-      setResult(allBoards.length > 0 ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials) : null)
+      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials, { sheetGrain }) : null)
       setPending(false)
     }, delay)
     return () => clearTimeout(timer)
-  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials])
+  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project.customMaterials])
 
   const isPreset = SHEET_PRESETS.some((p) => p.w === sheetW && p.h === sheetH)
 
@@ -73,13 +82,14 @@ export function NestingPanel() {
     } catch { /* ignore */ }
   }
 
-  const handleSheetWChange = (v: number) => {
-    setSheetW(v)
-    localStorage.setItem(CUSTOM_SIZE_KEY, JSON.stringify({ w: v, h: sheetH }))
-  }
-  const handleSheetHChange = (v: number) => {
-    setSheetH(v)
-    localStorage.setItem(CUSTOM_SIZE_KEY, JSON.stringify({ w: sheetW, h: v }))
+  /** A typed sheet size; a usable pair is remembered as the custom size */
+  const handleSheetChange = (field: NumberField, e: { target: { value: string } }) => {
+    field.onChange(e)
+    const v = numberFieldValue(e.target.value)
+    const w = field === sheetWField ? v : sheetWField.value, h = field === sheetHField ? v : sheetHField.value
+    if (w && h && w > 0 && h > 0) {
+      try { localStorage.setItem(CUSTOM_SIZE_KEY, JSON.stringify({ w, h })) } catch { /* ignore */ }
+    }
   }
 
   if (!showNestingPanel) return null
@@ -89,7 +99,10 @@ export function NestingPanel() {
   const group: NestingGroup | undefined = result?.groups[groupIdx]
   const sheetIdx = group ? Math.min(activeSheet, Math.max(0, group.sheets.length - 1)) : 0
   const currentSheet = group?.sheets[sheetIdx]
-  const svgContent = currentSheet ? nestingToSvg(currentSheet, 0.12, labels) : null
+  // the parts of this group that fit on no sheet, by label: in the panel and written into the exported sheet
+  const unplacedNames = (g: NestingGroup): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
+  const svgNotes = group && group.unplaced.length ? [t('nesting.unplacedSvg', { count: group.unplaced.length, parts: unplacedNames(group) })] : []
+  const svgContent = currentSheet ? nestingToSvg(currentSheet, 0.12, labels, svgNotes) : null
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
@@ -143,17 +156,17 @@ export function NestingPanel() {
         </div>
         <label>
           <span className={LABEL_CLASS}>{t('nesting.sheetWidth')}</span>
-          <input type="number" min={1} value={sheetW} onChange={(e) => handleSheetWChange(Number(e.target.value))}
+          <input type="number" min={1} value={sheetWField.text} onChange={(e) => handleSheetChange(sheetWField, e)} aria-invalid={!(sheetW > 0) || undefined}
             className={`${FIELD_CLASS} w-24 text-right`} />
         </label>
         <label>
           <span className={LABEL_CLASS}>{t('nesting.sheetHeight')}</span>
-          <input type="number" min={1} value={sheetH} onChange={(e) => handleSheetHChange(Number(e.target.value))}
+          <input type="number" min={1} value={sheetHField.text} onChange={(e) => handleSheetChange(sheetHField, e)} aria-invalid={!(sheetH > 0) || undefined}
             className={`${FIELD_CLASS} w-24 text-right`} />
         </label>
         <label>
           <span className={LABEL_CLASS}>{t('nesting.sawKerf')}</span>
-          <input type="number" min={0} value={kerf} onChange={(e) => setKerf(Number(e.target.value))}
+          <input type="number" min={0} value={kerfField.text} onChange={kerfField.onChange} aria-invalid={!fieldsOk && (kerfField.value === null || kerf < 0) || undefined}
             className={`${FIELD_CLASS} w-16 text-right`} />
         </label>
         <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary">
@@ -165,6 +178,14 @@ export function NestingPanel() {
           />
           {i18n.language === 'de' ? '90° Drehung erlauben' : 'Allow 90° rotation'}
         </label>
+        <div title={t('nesting.sheetGrainTitle')}>
+          {/* label and select side by side, so the options' words do not become part of the label */}
+          <label htmlFor="nesting-sheet-grain" className={LABEL_CLASS}>{t('nesting.sheetGrain')}</label>
+          <select id="nesting-sheet-grain" value={sheetGrain} onChange={(e) => setSheetGrain(e.target.value as SheetGrain)} className={FIELD_CLASS} disabled={allowRotation}>
+            <option value="width">{t('nesting.sheetGrainWidth')}</option>
+            <option value="height">{t('nesting.sheetGrainHeight')}</option>
+          </select>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -172,7 +193,7 @@ export function NestingPanel() {
         <nav aria-label={t('nesting.result')} className="w-60 shrink-0 overflow-y-auto border-r border-chrome-border p-3">
           {!result ? (
             <p className="text-xs italic text-chrome-hint">
-              {allBoards.length === 0 ? t('nesting.noBoards') : t('dlg.computing')}
+              {allBoards.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
             </p>
           ) : result.groups.map((g, gi) => (
             <div key={gi} className="mb-3">
@@ -194,7 +215,7 @@ export function NestingPanel() {
                   <div className={`h-full rounded-full ${efficiencyBar(g.efficiency)}`} style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
                 </div>
                 {g.unplacedCount > 0 && (
-                  <div className="mt-0.5 text-danger">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}</div>
+                  <div className="mt-0.5 text-danger" data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
                 )}
               </button>
               {groupIdx === gi && g.sheets.map((sh, si) => (
@@ -210,6 +231,16 @@ export function NestingPanel() {
               ))}
             </div>
           ))}
+          {/* what is not laid out on sheets, and why (utils/nesting leftOut): never left out silently */}
+          {result && (['notSawn', 'barStock'] as const).map((reason) => {
+            const parts = result.leftOut.filter((p) => p.reason === reason)
+            if (parts.length === 0) return null
+            return (
+              <p key={reason} className="mb-2 text-[11px] text-chrome-muted" data-testid={`nesting-left-out-${reason}`}>
+                {t(`nesting.leftOut.${reason}`, { count: parts.length })}: {parts.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')}
+              </p>
+            )
+          })}
         </nav>
 
         {/* Sheet preview: the SVG scales to the free space (labels with it) */}
@@ -229,7 +260,7 @@ export function NestingPanel() {
             />
           ) : (
             <p className="m-auto text-xs italic text-chrome-hint">
-              {allBoards.length === 0 ? t('nesting.noBoards') : t('dlg.computing')}
+              {allBoards.length === 0 || result?.groups.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
             </p>
           )}
         </div>

@@ -25,7 +25,13 @@ test('bar stock is packed longest first onto bars, with kerf and end trim', () =
   assert.deepEqual([g.count, g.totalMm, g.width, g.thickness], [4, 1800, 60, 40])
   // 600 + 5 + 300 fits 980, 600 + 5 + 400 does not
   assert.deepEqual(g.bars.map((b) => b.pieces.map((p) => p.name)), [['b', 'c'], ['d', 'a']])
-  assert.deepEqual(g.bars.map((b) => b.restMm), [75, 75])
+  // 980 − 905 = 75 behind the last piece, and the cut that frees it takes 5: 70 left
+  // (this test used to pin 75, one saw cut too long)
+  assert.deepEqual(g.bars.map((b) => b.restMm), [70, 70])
+  // a piece that ends at the trimmed end needs no cut: nothing left; a gap no wider than a cut is sawdust
+  const exact = planBars([part('x', 490), part('y', 485)], settings)[0]
+  assert.deepEqual(exact.bars.map((b) => b.restMm), [0])
+  assert.deepEqual(planBars([part('z', 977)], settings)[0].bars.map((b) => b.restMm), [0])
   // a piece longer than a trimmed bar is listed, not placed
   const long = planBars([part('rail', 990), part('post', 700)], settings)[0]
   assert.deepEqual(long.tooLong.map((p) => p.name), ['rail'])

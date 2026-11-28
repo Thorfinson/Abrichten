@@ -32,11 +32,34 @@ test('grain runs along the sheet length (sheet X) and is not rotated', () => {
   assert.deepEqual({ w: q.w, h: q.h, rotated: q.rotated }, { w: 700, h: 400, rotated: false })
 })
 
-test('a grain direction on a grainless material (chipboard) does not lock the part', () => {
-  // 400 × 2200 face, grain across the 400: locked it stands 2200 high on a 2070 sheet and fails
+test('a part keeps its grain direction whatever its material says', () => {
+  // 400 × 2200 face, grain across the 400: locked it stands 2200 high on a 2070 sheet and fails.
+  // This test used to expect the chipboard part to turn freely, while the cut list printed its grain;
+  // a decor chipboard has a grain too, and the part's own direction is what the cut list shows.
   const long = { grainDirection: 'width' }
   assert.equal(nestBoards([board(400, 18, 2200, { ...long, materialId: 'eiche-furniert' })], 2800, 2070, 3).groups[0].unplacedCount, 1)
-  assert.equal(nestBoards([board(400, 18, 2200, { ...long, materialId: 'spanplatte' })], 2800, 2070, 3).groups[0].unplacedCount, 0)
+  assert.equal(nestBoards([board(400, 18, 2200, { ...long, materialId: 'spanplatte' })], 2800, 2070, 3).groups[0].unplacedCount, 1)
+  // without a direction it may turn, and "allow rotation" frees every part
+  assert.equal(nestBoards([board(400, 18, 2200, { materialId: 'spanplatte' })], 2800, 2070, 3).groups[0].unplacedCount, 0)
+  assert.equal(nestBoards([board(400, 18, 2200, { ...long, materialId: 'eiche-furniert' })], 2800, 2070, 3, true).groups[0].unplacedCount, 0)
+})
+
+test('the sheet says which of its sizes carries the grain', () => {
+  // a sheet entered as 1250 × 2500 with the grain lengthwise: along its height
+  const door = board(400, 700, 18, { materialId: 'eiche-furniert', grainDirection: 'height' })
+  const [alongWidth] = placed(nestBoards([door], 2500, 1250, 3))
+  assert.deepEqual([alongWidth.w, alongWidth.h], [700, 400])
+  const [alongHeight] = placed(nestBoards([door], 1250, 2500, 3, false, undefined, { sheetGrain: 'height' }))
+  assert.deepEqual([alongHeight.w, alongHeight.h, alongHeight.rotated], [400, 700, false])
+})
+
+test('parts that fit on no sheet are named, also in the exported sheet', async () => {
+  const { nestingToSvg } = await import('../../src/renderer/src/utils/nesting.ts')
+  const big = board(3000, 18, 2500, { name: 'Riesenplatte' })
+  const r = nestBoards([board(500, 18, 500), big], 2800, 2070, 3)
+  assert.deepEqual(r.groups[0].unplaced, [{ boardId: big.id, name: 'Riesenplatte' }])
+  const svg = nestingToSvg(r.groups[0].sheets[0], 0.15, undefined, ['Nicht platziert: Regal 2 Riesenplatte'])
+  assert.match(svg, /data-note="unplaced">Nicht platziert: Regal 2 Riesenplatte</)
 })
 
 test('kerf is only needed between parts, not at the sheet edge', () => {
@@ -68,4 +91,16 @@ test('custom materials get their name, unknown ids are flagged', () => {
   assert.equal(byId['my-board'].materialKnown, true)
   assert.equal(byId['gone'].materialKnown, false)
   assert.equal(byId['gone'].materialName, 'gone')
+})
+
+test('appliances, bought parts and bar stock stay off the sheets, and are named', () => {
+  // an oven placeholder of steel used to become a steel sheet; battens were laid on sheets and planned on bars
+  const oven = board(595, 595, 560, { role: 'appliance', materialId: 'stahl' })
+  const glass = board(560, 6, 300, { role: 'bought', materialId: 'floatglas' })
+  const batten = board(1200, 40, 60, { materialId: 'fichte' })
+  const shelf = board(564, 18, 300)
+  const r = nestBoards([oven, glass, batten, shelf], 2800, 2070, 3)
+  assert.deepEqual(placed(r).map((p) => p.boardId), [shelf.id])
+  assert.deepEqual(r.leftOut.map((p) => [p.boardId, p.reason]), [[oven.id, 'notSawn'], [glass.id, 'notSawn'], [batten.id, 'barStock']])
+  assert.deepEqual(r.groups.map((g) => g.materialId), ['spanplatte'])
 })

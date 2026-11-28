@@ -133,9 +133,10 @@ The last column says what loading does with a missing or invalid value. All rule
 | `materialId` | string | – | A catalogue material (`data/materials.ts`) or a `customMaterials` id | filled | `"spanplatte"` unless a non-empty string. Unknown ids are not checked. |
 | `color` | string | – | Display colour, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` | filled | `"#D2B48C"` |
 | `grainDirection` | `"width"`, `"height"`, `"depth"` | – | The dimension the grain runs along | no | Dropped |
-| `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. | no | Dropped |
+| `thicknessAxis` | `"width"`, `"height"`, `"depth"` | – | The dimension that is the sheet thickness. Missing: the smallest ([decision 0028](../decisions/0028-a-part-may-name-its-thickness.md)). An older build ignores it. | no | Dropped (reported) |
+| `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
-| `edgeBanding` | EdgeBanding | – | Which edges are banded | no | Kept as it is if it is an object; not checked further |
+| `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
 | `hardware` | array of AttachedHardware | – | Hardware on this board | no | Not an array: dropped. Bad entries dropped. |
 | `loadKg` | number | kg | Payload on this board in the statics. Missing: the global payload per shelf. | no | Dropped unless 0 to 1,000 |
@@ -201,6 +202,7 @@ The patch must lie within the board's width × depth, with 0.5 mm tolerance. Oth
 |---|---|---|---|---|
 | `hardwareId` | string | A catalogue item (`data/hardware.ts`) or a `customHardware` id | **yes** | Entry dropped. Unknown ids are not checked. |
 | `quantity` | number | Pieces, 0 to 1,000 | **yes** | Entry dropped |
+| `edge` | `"e1"`, `"e2"`, `"e3"`, `"e4"` | The face edge the item sits at, named as for edge banding. For a hinge: the hinge side, the cups are drilled along it (`services/boring-calc.ts`). Missing: not given; the boring list puts the cups on the left and says so. An older build keeps the field and ignores it. | no | Dropped (reported) |
 
 ## Joint
 
@@ -300,6 +302,7 @@ The project `id` matters for scripts: the startup question about a changed file 
 - **On load:** `numberParts` gives every board without a valid number (missing, not a whole number from 1 to 99,999, or a repeat of an earlier one in the same assembly) the next free number of its assembly: the highest valid number plus 1, in list order. A file without any numbers gets 1, 2, 3 … per assembly.
 - Numbers filled in for missing ones are not reported, and they do not make the project count as unsaved. A replaced number (a repeat, or 0) is reported.
 - **On every change:** the store numbers new parts the same way, in the same undo step. New and duplicated boards, and boards moved to another assembly, get a new number.
+- **Never twice:** the next number comes after the highest the assembly has given since it was last renumbered, kept in `Assembly.lastPartNo` (a whole number from 1 to 99,999; missing: the highest in use; anything else dropped and reported). So a deleted part's number is not given to the next new part. An older build ignores the field and gives highest + 1 again.
 - **On save:** the numbers in the store are written to the file.
 - So a file written by a script has no numbers until the app saves it. If the user opens it and changes nothing, it still counts as saved, and the file keeps no numbers.
 - "Teilenummern neu vergeben" (`services/partNumbers.ts`, cutting list and command palette) renumbers 1, 2, 3 … without gaps, after asking.

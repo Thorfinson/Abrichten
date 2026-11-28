@@ -40,9 +40,10 @@ test('grain is told relative to the length', () => {
   // a door whose grain runs along its shorter side
   assert.equal(cuttingDims(dims(600, 400, 19, 'height')).grain, 'across')
   assert.equal(cuttingDims(dims(600, 400, 19, 'width')).grain, 'along')
-  // no grain, or grain along the thickness: nothing to show
+  // no grain: nothing to show; grain along the thickness: said, not hidden behind "—"
+  // (this test used to pin null for it, so the cut list showed nothing)
   assert.equal(cuttingDims(dims(18, 720, 300)).grain, null)
-  assert.equal(cuttingDims(dims(18, 720, 300, 'width')).grain, null)
+  assert.equal(cuttingDims(dims(18, 720, 300, 'width')).grain, 'thickness')
 })
 
 test('the same part modelled standing or lying gets the same cut size (grouping key)', () => {
@@ -107,6 +108,37 @@ test('every part role has a German and an English label and hint', async () => {
     assert.ok(role.none && role.label, `${lang}: role.none / role.label`)
   }
   const de = JSON.parse(await readFile(new URL('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')).role
-  assert.deepEqual(BOARD_ROLES.map((r) => de[r]), ['Sichtteil', 'Korpus', 'Rückwand', 'Unterkonstruktion', 'Schubkasten', 'Arbeitsplatte', 'Sockel', 'Einbaugerät'])
+  assert.deepEqual(BOARD_ROLES.map((r) => de[r]), ['Sichtteil', 'Korpus', 'Rückwand', 'Unterkonstruktion', 'Schubkasten', 'Arbeitsplatte', 'Sockel', 'Einbaugerät', 'Kaufteil'])
   assert.equal(de.none, 'ohne Bauteilart')
+})
+
+test('banded edges with a band thickness are sawn that much smaller; without one the list says so', async () => {
+  const { cutFace } = await import('../../src/renderer/src/utils/cuttingDims.ts')
+  // a shelf 564 × 300 finished, banded front (E2) and both ends (E3, E4) with 2 mm
+  const shelf = { width: 564, height: 18, depth: 300, edgeBanding: { e2: true, e3: true, e4: true, thickness: 2 } }
+  // before, it was sawn 564 × 300: every banded edge 2 mm too large
+  assert.deepEqual(lbd(cuttingDims(shelf)), [560, 298, 18])
+  assert.deepEqual(cutFace(shelf).inset, { u0: 2, u1: 2, v0: 0, v1: 2 })
+  assert.equal(cuttingDims(shelf).bandMissing, false)
+  // banded without a thickness: the model size, and marked
+  const plain = { ...shelf, edgeBanding: { e2: true } }
+  assert.deepEqual(lbd(cuttingDims(plain)), [564, 300, 18])
+  assert.equal(cuttingDims(plain).bandMissing, true)
+  assert.equal(cuttingDims({ width: 564, height: 18, depth: 300 }).bandMissing, false)
+})
+
+test('nesting and the DXF use the sawn size; the file keeps a sane band thickness only', async () => {
+  const { nestBoards } = await import('../../src/renderer/src/utils/nesting.ts')
+  const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const b = { id: 's', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', edgeBanding: { e2: true, e3: true, e4: true, thickness: 2 } }
+  const [p] = nestBoards([b], 2800, 2070, 3).groups[0].sheets[0].placed
+  assert.deepEqual([p.w, p.h], [560, 298])
+  const lines = exportDxf([b]).split('\n')
+  const xs = [], ys = []
+  for (let i = 0; i < lines.length; i++) if (lines[i] === 'VERTEX' && lines[i + 2] === 'OUTLINE') { xs.push(Number(lines[i + 4])); ys.push(Number(lines[i + 6])) }
+  assert.deepEqual([Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)], [560, 298])
+  const raw = { name: 'Musterregal', assemblies: [{ id: 'a', name: 'Regal', boards: [{ ...b, id: 'k1', edgeBanding: { e1: true, thickness: 2 } }, { ...b, id: 'k2', edgeBanding: { e1: true, thickness: -1 } }], joints: [] }] }
+  const v = validateProject(structuredClone(raw))
+  assert.deepEqual(v.assemblies[0].boards.map((x) => x.edgeBanding), [{ e1: true, thickness: 2 }, { e1: true }])
 })
