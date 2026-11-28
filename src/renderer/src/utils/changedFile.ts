@@ -88,17 +88,44 @@ export function safeFileName(name: string): string {
  * be equal (tests/unit/save-file.test.mjs).
  */
 export const READ_ONLY_MARK = 'abrichten:read-only'
+/** The file is held by another program, also after waiting (src/main/safeWrite.ts FileInUseError) */
+export const IN_USE_MARK = 'abrichten:in-use'
+/** The folder lets the app create no file next to the target (src/main/safeWrite.ts NoNewFilesError) */
+export const NO_NEW_FILES_MARK = 'abrichten:no-new-files'
+/** The temporary file that could not be removed (src/main/safeWrite.ts LEFT_BEHIND_MARK) */
+export const LEFT_BEHIND_MARK = 'abrichten:left-behind'
 
-const REFUSAL_KEY = { '': 'func.fileReadOnly', folder: 'func.folderReadOnly', volume: 'func.volumeReadOnly' } as const
+const REFUSAL_KEY = {
+  [READ_ONLY_MARK]: 'func.fileReadOnly',
+  [`${READ_ONLY_MARK}-folder`]: 'func.folderReadOnly',
+  [`${READ_ONLY_MARK}-volume`]: 'func.volumeReadOnly',
+  [IN_USE_MARK]: 'func.fileInUse',
+  [NO_NEW_FILES_MARK]: 'func.folderNoNewFiles'
+} as const
+type RefusalKey = (typeof REFUSAL_KEY)[keyof typeof REFUSAL_KEY]
 
-/** What main refused to write, as the sentence to say and its file and folder name, or null for any other failure */
-export function refusalOf(err: unknown): { key: (typeof REFUSAL_KEY)[keyof typeof REFUSAL_KEY]; name: string; folder: string } | null {
+const REFUSAL = new RegExp(`(${READ_ONLY_MARK}(?:-folder|-volume)?|${IN_USE_MARK}|${NO_NEW_FILES_MARK}) ([^\\n]+)`)
+const LEFT_BEHIND = new RegExp(`\\n${LEFT_BEHIND_MARK} ([^\\n]+)`)
+
+/**
+ * What main refused to write, as the sentence to say and its file and folder name, or null for any other
+ * failure. `leftBehind`: the name of a temporary file that could not be removed, if any.
+ */
+export function refusalOf(err: unknown): { key: RefusalKey; name: string; folder: string; leftBehind?: string } | null {
   const msg = String(err instanceof Error ? err.message : err)
-  const m = new RegExp(`${READ_ONLY_MARK}(?:-(folder|volume))? (.+)$`, 's').exec(msg)
+  const m = REFUSAL.exec(msg)
   if (!m) return null
-  return { key: REFUSAL_KEY[(m[1] ?? '') as keyof typeof REFUSAL_KEY], name: fileNameOf(m[2]), folder: fileNameOf(folderOf(m[2])) || '/' }
+  const left = LEFT_BEHIND.exec(msg)?.[1]
+  return {
+    key: REFUSAL_KEY[m[1] as keyof typeof REFUSAL_KEY],
+    name: fileNameOf(m[2]),
+    folder: fileNameOf(folderOf(m[2])) || '/',
+    ...(left ? { leftBehind: fileNameOf(left) } : {})
+  }
 }
 
 /** The reason of a failed main-process call, without Electron's "Error invoking remote method 'x': Error: " */
 export const ipcErrorReason = (err: unknown): string =>
-  String(err instanceof Error ? err.message : err).replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, '')
+  String(err instanceof Error ? err.message : err)
+    .replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, '')
+    .replace(LEFT_BEHIND, '')

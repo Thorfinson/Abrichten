@@ -72,7 +72,8 @@ export async function saveProjectFile(): Promise<boolean> {
     // each said in its own sentence
     const refused = refusalOf(err)
     useUIStore.getState().setExportStatus(refused
-      ? i18n.t(refused.key, { name: refused.name, folder: refused.folder })
+      ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
+          refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
       : i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
     return false
   }
