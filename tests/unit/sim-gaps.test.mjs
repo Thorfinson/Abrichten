@@ -168,6 +168,29 @@ test('the AI is told about air: why a part has no support, and a joint that conn
   assert.match(ctx2, /Verbindung vom Typ screw über 12\.7 mm Luft zu "Rahmen \d+ (side|drawerSide)" – verbindet nicht/)
 })
 
+test('a top on an elastic bed rests on it across the bed and is unsure; the bed holds nothing down and braces nothing', () => {
+  // a slate top laid on a cork bed 3 mm thick on two posts: entered as 'bed', not as 'glued'
+  const top = board('top', 1000, 30, 36, [0, 700, 0], { materialId: 'schiefer' })
+  const posts = frame(3).slice(0, 2)
+  const bedded = run([...posts, top], { joints: [joint('top', 'postL', 'bed'), joint('top', 'postR', 'bed')], payloadKg: 10 }).results
+  const r = bedded.get('top')
+  assert.notEqual(r.status, 'unsupported', 'it rests on the posts across the bed')
+  assert.deepEqual(r.gaps.map((g) => [g.by, g.kind, g.because]).sort(), [['postL', 'below', 'bed'], ['postR', 'below', 'bed']])
+  assert.deepEqual(r.unsure.map((u) => [u.reason, u.withId]), [['bett', 'postL'], ['bett', 'postR']])
+  assert.equal(r.field.held.some((v) => v === 2), false, 'no joint holds it: it rests')
+  // glued it is a connection: no remark about a bed, and its supports are joints
+  const glued = run([...posts, top], { joints: [joint('top', 'postL', 'glued'), joint('top', 'postR', 'glued')], payloadKg: 10 }).results.get('top')
+  assert.equal(glued.unsure, undefined)
+  assert.ok(glued.field.held.some((v) => v === 2))
+  // beyond the bed (5 mm) it is air, as with glue
+  assert.equal(run([...frame(6).slice(0, 2), { ...top, position: { x: 0, y: 700, z: 0 } }], { joints: [joint('top', 'postL', 'bed'), joint('top', 'postR', 'bed')] }).results.get('top').status, 'unsupported')
+  // a bed holds no end: a top whose ends only meet the posts on a bed has no support
+  const between = run([board('pL', 56, 760, 36, [0, 0, 0], { materialId: 'fichte' }), board('pR', 56, 760, 36, [1056, 0, 0], { materialId: 'fichte' }), board('slab', 1000, 30, 36, [56, 700, 0], { materialId: 'schiefer' })],
+    { joints: [joint('slab', 'pL', 'bed'), joint('slab', 'pR', 'bed')] })
+  assert.equal(between.results.get('slab').status, 'unsupported')
+  assert.deepEqual(between.contacts.map((c) => [c.kind, c.class, c.why.code]), [['bed', 'movable', 'bed'], ['bed', 'movable', 'bed']])
+})
+
 test('glue explains only the gap of the glued pair, and only up to the glue bed', () => {
   // the beam is glued to postL only: postR's 3 mm stays air
   const r = run(frame(3), { joints: [joint('beam', 'postL', 'glued'), joint('beam', 'postR')] }).results.get('beam')

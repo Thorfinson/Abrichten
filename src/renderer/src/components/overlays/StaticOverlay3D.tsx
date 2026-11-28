@@ -341,7 +341,7 @@ function GapMarkers({ r }: { r: BoardStatic }) {
   const { t, i18n } = useTranslation()
   const mm = (v: number): string => fmt(v, i18n.language)
   const marks = [
-    ...(r.gaps ?? []).map((g) => ({ at: g.at, kind: 'gap', text: t(g.because === 'glued' ? 'sim.gapGlued' : 'sim.gapBridged', { mm: mm(g.mm) }) })),
+    ...(r.gaps ?? []).map((g) => ({ at: g.at, kind: 'gap', text: t(g.because === 'glued' ? 'sim.gapGlued' : g.because === 'bed' ? 'sim.gapBed' : 'sim.gapBridged', { mm: mm(g.mm) }) })),
     ...(r.air ?? []).map((a) => ({
       at: a.at,
       kind: a.kind === 'joint' ? 'jointAir' : 'air',

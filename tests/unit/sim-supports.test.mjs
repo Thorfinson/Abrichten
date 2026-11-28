@@ -105,6 +105,24 @@ test('a dado or rabbet joint holds only where the board reaches into the other',
   assert.equal(run([...sides, shelf()], screwed).results.get('shelf').status, 'ok')
 })
 
+test('a shelf laid in loose on purpose: no support at its ends, and what carries it is pins, a cleat or a groove, never a screw', () => {
+  const sim = run([...sides, shelf()], [joint('shelf', 'left', 'loose'), joint('shelf', 'right', 'loose')])
+  assert.equal(sim.results.get('shelf').status, 'unsupported')
+  assert.deepEqual(kinds(sim.results.get('shelf')), [['left', 'loose'], ['right', 'loose']])
+  for (const c of sim.contacts) {
+    assert.deepEqual([c.kind, c.class, c.why.code, c.why.board], ['loose', 'movable', 'loose', 'shelf'])
+    assert.deepEqual(c.remedies.map((x) => x.remedy), ['pins', 'dado', 'cleat'].filter((r) => c.remedies.some((x) => x.remedy === r)))
+    assert.equal(c.remedies.some((x) => ['screw', 'bracket', 'dowel'].includes(x.remedy)), false)
+  }
+  // on shelf pins it is carried, and nothing is reported
+  const pinned = run([...sides, shelf(PINS)], [joint('shelf', 'left', 'loose'), joint('shelf', 'right', 'loose')])
+  assert.equal(pinned.results.get('shelf').status, 'ok')
+  assert.equal(pinned.contacts.length, 0)
+  // loose and bed joints are no connection, whatever is entered as fastener
+  assert.equal(fastenedJoint({ type: 'loose', fasteners: [fastener('wood_screw')] }), false)
+  assert.equal(fastenedJoint({ type: 'bed', fasteners: [] }), false)
+})
+
 test('a board lying on something rests on it, joint or not: a shelf on two cleats', () => {
   const cleats = [board('cleatL', 20, 20, 300, [18, 380, 0], { materialId: 'fichte' }), board('cleatR', 20, 20, 300, [562, 380, 0], { materialId: 'fichte' })]
   const sim = run([...sides, ...cleats, shelf()], [joint('cleatL', 'left'), joint('cleatR', 'right')])
@@ -278,4 +296,19 @@ test('window, AI context and outside scripts read the same boards and joints (ut
   assert.match(ctx, new RegExp(`Kontakte ohne Nachweis \\(${direct.contacts.length}: `))
   assert.match(ctx, /shelf – right: Tragfähigkeit nicht nachgewiesen\./)
   assert.doesNotMatch(ctx, /loose –|– loose/)
+})
+
+test('a file keeps the joint types bed and loose; a type this build does not know is reported, not hidden', async () => {
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  const file = (type) => ({ id: 'p', name: 'p', assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: [...sides, shelf()],
+    joints: [{ id: 'j', type, boardA: 'shelf', boardB: 'left', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] }] })
+  for (const type of ['bed', 'loose']) {
+    const p = validateProject(file(type))
+    assert.equal(p.assemblies[0].joints[0].type, type)
+    assert.deepEqual(describeLoadChanges(file(type), p), [], `${type}: loads without a report`)
+  }
+  const unknown = validateProject(file('cork'))
+  assert.equal(unknown.assemblies[0].joints[0].type, 'butt')
+  assert.deepEqual(describeLoadChanges(file('cork'), unknown).map((c) => [c.kind, c.before, c.after]), [['changed', 'cork', 'butt']])
 })
