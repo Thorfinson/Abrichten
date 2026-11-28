@@ -9,6 +9,8 @@ import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { parseNumber, numberFieldValue } from '../../utils/units'
 import { confirmRemoval } from '../../services/confirmRemoval'
+import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
+import { faceSideNames } from '../../utils/cutoutText'
 
 /** Why adding is off in the assembly workspace, else nothing (store/designLock.ts). */
 function useLockedTitle(): string | undefined {
@@ -310,7 +312,10 @@ export function HardwarePanel() {
   const selectedBoardIds = useUIStore((s) => s.selectedBoardIds)
   const selectedAssemblyId = useUIStore((s) => s.selectedAssemblyId)
   const addHardwareToBoard = useProjectStore((s) => s.addHardwareToBoard)
+  const project = useProjectStore((s) => s.project)
   const [activeCategory, setActiveCategory] = useState<TabType>('hinges')
+  // a hinge goes on with its hinge side (AttachedHardware.edge), picked as the shop drawing shows the part
+  const [hingeSide, setHingeSide] = useState<SheetSide>('left')
   // the catalogue reads in the assembly workspace; adding to a part is the design's
   const locked = useDesignLocked()
   const { readOnly } = useDesignHint()
@@ -319,6 +324,24 @@ export function HardwarePanel() {
 
   const items: HardwareItem[] = activeCategory !== 'custom' ? getHardwareByCategory(activeCategory) : []
   const canAdd = !locked && selectedBoardIds.length === 1 && selectedAssemblyId !== null
+  const target = canAdd ? project.assemblies.find((a) => a.id === selectedAssemblyId)?.boards.find((b) => b.id === selectedBoardIds[0]) : undefined
+  const sideNames = target ? faceSideNames(target, t) : { left: t('cutout.edge.left'), right: t('cutout.edge.right'), top: t('cutout.edge.top'), bottom: t('cutout.edge.bottom') }
+  const isHinge = (id: string): boolean =>
+    (hardwareItems.find((h) => h.id === id) ?? project.customHardware?.find((h) => h.id === id))?.category === 'hinges'
+  /** "+": one piece on the selected part (as the store does), a hinge with its side */
+  const attach = (id: string): void => {
+    if (!isHinge(id) || !target) { addHardwareToBoard(selectedAssemblyId!, selectedBoardIds[0], id, 1); return }
+    const hardware = [...(target.hardware ?? []).filter((h) => h.hardwareId !== id), { hardwareId: id, quantity: 1, edge: edgeAtSide(target, hingeSide) }]
+    useProjectStore.getState().updateBoard(selectedAssemblyId!, target.id, { hardware })
+  }
+  const hingeSidePicker = (
+    <label className="mb-3 flex items-center gap-2 text-xs text-chrome-secondary" title={t('hinge.sideTitle')}>
+      {t('hinge.side')}
+      <select value={hingeSide} onChange={(e) => setHingeSide(e.target.value as SheetSide)} className={FIELD_CLASS} disabled={locked}>
+        {(['left', 'right', 'top', 'bottom'] as const).map((s) => <option key={s} value={s}>{sideNames[s]}</option>)}
+      </select>
+    </label>
+  )
 
   const tabClass = (active: boolean) =>
     `-mb-px rounded-t border-b-2 px-3 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${
@@ -363,11 +386,12 @@ export function HardwarePanel() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {(activeCategory === 'hinges' || activeCategory === 'custom') && hingeSidePicker}
         {activeCategory === 'custom' ? (
           <CustomHardwareSection
             lang={lang}
             canAdd={canAdd}
-            onAdd={(id) => addHardwareToBoard(selectedAssemblyId!, selectedBoardIds[0], id, 1)}
+            onAdd={attach}
           />
         ) : items.length === 0 ? (
           <p className="text-xs italic text-chrome-hint">{t('hardware.noItems')}</p>
@@ -401,7 +425,7 @@ export function HardwarePanel() {
                   item={item}
                   lang={lang}
                   canAdd={canAdd}
-                  onAdd={() => addHardwareToBoard(selectedAssemblyId!, selectedBoardIds[0], item.id, 1)}
+                  onAdd={() => attach(item.id)}
                   columns={{
                     drilling: items.some((i) => i.drillingDiameter !== undefined),
                     angle: items.some((i) => i.openingAngle !== undefined),

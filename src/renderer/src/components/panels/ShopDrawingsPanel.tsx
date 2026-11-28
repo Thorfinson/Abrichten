@@ -15,8 +15,10 @@ import type { TFunction } from 'i18next'
 import type { Board, Material, Project } from '../../types/furniture'
 import { clampCutouts, numberedCutouts } from '../../utils/geometry'
 import { describeCutouts, faceSideNames } from '../../utils/cutoutText'
-import { EDGE_KEYS, cutoutOnSheet, edgeSegment, faceDrawing } from '../../utils/faceDrawing'
+import { EDGE_KEYS, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
+import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
+import { hardwareItems, hingeEdgeOf } from '../../data/hardware'
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -33,8 +35,9 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
-/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }): string {
+/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
+ *  `bores`: the bores of its hardware (services/boring-calc), drawn as circles */
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, bores: InferredBore[] = []): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -97,6 +100,10 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
       : `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#fff" stroke="#c2410c" stroke-width="0.8"/>`
     return `${shape}<text x="${x + cw / 2}" y="${y + ch / 2 + 2.5}" font-size="7" text-anchor="middle" fill="#c2410c">${n}</text>`
   }).join('')
+  // Hardware bores (hinge cups, runner holes): x from the left, y from the bottom of the part as drawn
+  const boreShapes = bores.map((b) =>
+    `<circle cx="${30 + b.x * scale}" cy="${top + (rawH - b.y) * scale}" r="${Math.max(1, (b.diameter * scale) / 2)}" fill="none" stroke="#059669" stroke-width="0.8"/>`
+  ).join('')
   // The sides named in the room (hinten, oben …), so drawing and part agree (utils/cutoutText)
   const sideNames = showSides && sides ? `<text x="${30 + w / 2}" y="${top - 14}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.top)}</text>
   <text x="${30 + w / 2}" y="${top + h + 10}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.bottom)}</text>
@@ -112,6 +119,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   <!-- Board rect -->
   <rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>
   ${cutShapes}
+  ${boreShapes}
   ${edgeLines}
   ${sideNames}
   <g transform="translate(30,${top})">${grainLine}</g>
@@ -142,6 +150,18 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
 </svg>`
 }
 
+/** "Anschlag links (E3)" for a part with hinges (its side named in the room), "Anschlagseite fehlt"
+ *  when a hinge has none, '' without hinges. */
+function hingeSideText(board: Board, project: Project, t: TFunction): string {
+  const hinges = (board.hardware ?? []).filter((h) => h.quantity > 0 &&
+    (hardwareItems.find((i) => i.id === h.hardwareId) ?? project.customHardware?.find((i) => i.id === h.hardwareId))?.category === 'hinges')
+  if (hinges.length === 0) return ''
+  const edge = hingeEdgeOf(board, project.customHardware)
+  if (!edge || hinges.some((h) => !h.edge)) return t('hinge.sideMissing')
+  const { sides } = faceDrawing(board)
+  return t('hinge.sideShown', { side: t(`cutout.edge.${sides[edgeSides(board)[edge]]}`), edge: edge.toUpperCase() })
+}
+
 /**
  * The printable shop drawings: one drawing per part, then the cutting list
  * (length × width × thickness, utils/cuttingDims). Every user string is escaped;
@@ -159,8 +179,11 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
 
   const labels = partLabels(project.assemblies)
   const rows = allBoards.map(({ board, assemblyName }) => {
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t))
+    const bored = hardwareBoring(board, project.customHardware)
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), bored.bores)
     const cuts = describeCutouts(board, t)
+    // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
+    const hinge = hingeSideText(board, project, t)
     const matName = escapeHtml(materialName(board, lang, project.customMaterials))
     const face = boardFace(board)
     const eb = board.edgeBanding ?? {}
@@ -173,6 +196,7 @@ function shopDrawingsHtml(project: Project, lang: 'de' | 'en', t: TFunction): st
     <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
     ${edges ? `<div style="color:#2563eb">${lang === 'de' ? 'Kantenband' : 'Edge Banding'}: ${edges}</div>` : ''}
     ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
+    ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
   </div>
 </div>`

@@ -129,7 +129,7 @@ test('project hardware gives bores like catalogue hardware; what cannot be place
   const door = board(500, 700, 19, { hardware: [{ hardwareId: 'my-hinge', quantity: 2 }] })
   const own = hardwareBoring(door, custom)
   assert.deepEqual(own.bores.map((b) => [b.x, b.y, b.diameter, b.depth]), [[22, 100, 35, null], [22, 600, 35, null]])
-  assert.deepEqual(own.notes.map((n) => n.reason), ['noCupDepth'])
+  assert.deepEqual(own.notes.map((n) => n.reason), ['noCupDepth', 'hingeSideMissing'])
   // before, an item that is not in the catalogue was skipped without a word
   const reasons = (hardware, b = board(18, 720, 560)) => hardwareBoring({ ...b, hardware }, custom).notes.map((n) => n.reason)
   assert.deepEqual(reasons([{ hardwareId: 'my-flat-hinge', quantity: 2 }]), ['noDiameter'])
@@ -183,6 +183,42 @@ test('32 mm rows go only into the panels a shelf on pins rests in', async () => 
     { ...at(board(288, 18, 562, pins), 5, 340, 19), id: 'turned-shelf' }
   ]
   assert.deepEqual([...shelfPinPanels(turned).panels].sort(), ['back-panel', 'front-panel'])
+})
+
+test('hinge cups follow the hinge side stored with the hinge, also when the door is turned', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  const { edgeAtSide, edgeSides } = await import('../../src/renderer/src/utils/faceDrawing.ts')
+  const { withHinges, hingeEdgeOf } = await import('../../src/renderer/src/data/hardware.ts')
+  const door = board(500, 700, 19)
+  // the door is drawn from the front: its right side is E4 (the far end of the width)
+  assert.equal(edgeAtSide(door, 'right'), 'e4')
+  const hung = (side) => ({ ...door, hardware: withHinges(undefined, 'blum-clip-top-110', 2, edgeAtSide(door, side)) })
+  assert.deepEqual(hardwareBoring(hung('right')).bores.map((b) => [b.x, b.y]), [[478, 100], [478, 600]])
+  assert.deepEqual(hardwareBoring(hung('left')).bores.map((b) => [b.x, b.y]), [[22, 100], [22, 600]])
+  // a flap hinged at the top: the cups run along the width, 22 mm below the top edge
+  assert.deepEqual(hardwareBoring(hung('top')).bores.map((b) => [b.x, b.y]), [[75, 678], [425, 678]])
+  assert.deepEqual(hardwareBoring(hung('right')).notes, [], 'with a side there is nothing to say')
+  assert.equal(hingeEdgeOf(hung('right')), 'e4')
+  // without a side (older files) the cups stay on the left, and the list says the side is missing
+  const old = { ...door, hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2 }] }
+  assert.deepEqual(hardwareBoring(old).bores.map((b) => b.x), [22, 22])
+  assert.deepEqual(hardwareBoring(old).notes.map((n) => n.reason), ['hingeSideMissing'])
+  // the side is an edge of the door itself: turned by 180°, the hinge edge is drawn on the other side
+  const turned = { ...hung('right'), rotation: { x: 0, y: 180, z: 0 } }
+  assert.equal(edgeSides(turned).e4, 'left')
+  assert.deepEqual(hardwareBoring(turned).bores.map((b) => b.x), [22, 22])
+})
+
+test('a hinge side in a file is one of E1–E4, or it is dropped and reported', async () => {
+  const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  const raw = { name: 'Musterregal', assemblies: [{ id: 'a', name: 'Regal', boards: [board(500, 700, 19, {
+    id: 'door', hardware: [{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }, { hardwareId: 'blum-clip-top-107', quantity: 2, edge: 'links' }]
+  })], joints: [] }] }
+  const p = validateProject(structuredClone(raw))
+  assert.deepEqual(p.assemblies[0].boards[0].hardware, [{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }, { hardwareId: 'blum-clip-top-107', quantity: 2 }])
+  const changes = describeLoadChanges(raw, p)
+  assert.deepEqual(changes.map((c) => [c.kind, c.field, c.before]), [['removed', 'hardware[1].edge', 'links']])
 })
 
 test('one margin rule for hinge positions; huge quantities are capped', () => {

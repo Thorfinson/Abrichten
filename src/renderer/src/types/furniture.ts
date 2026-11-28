@@ -39,6 +39,10 @@ export interface Vec3 {
 export interface AttachedHardware {
   hardwareId: string
   quantity: number
+  /** The face edge it sits at, named as for edge banding (E1–E4, utils/faceDrawing edgeSegment).
+   *  For hinges the hinge side: the cups are drilled along this edge. Missing: not given (older
+   *  files); the boring list then puts the cups on the left of the drawing and says so. */
+  edge?: 'e1' | 'e2' | 'e3' | 'e4'
 }
 
 /** A cutout through the full thickness of a board, lying or standing: a rectangle (a

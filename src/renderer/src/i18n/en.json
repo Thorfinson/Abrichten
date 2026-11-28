@@ -321,6 +321,7 @@
       "noDrillingData": "no drilling data for this kind of hardware – no holes",
       "noDiameter": "no cup diameter given – no cup holes",
       "noCupDepth": "cup depth not given – look it up in the maker's sheet",
+      "hingeSideMissing": "hinge side missing – cups put on the left; set it in the hinge calculator or the hardware catalogue",
       "runnerNoFront": "the front edge cannot be told (a lying part, or turned oddly) – no holes",
       "runnerLengthMissing": "runner length not given – only the front hole",
       "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
@@ -512,7 +513,13 @@
     "cupCenter": "Cup Centre from Door Edge",
     "platePos": "Overlay",
     "cupDiameter": "Cup Bore Ø × Depth",
-    "mountingHoles": "Mounting Plate"
+    "mountingHoles": "Mounting Plate",
+    "side": "Hinge side",
+    "sideTitle": "The edge the door is hinged on, named as the shop drawing shows the door. The cups go along this edge; it is saved with the door.",
+    "doorWidth": "Door width",
+    "positionsFromLeft": "Hinge position (from the left edge)",
+    "sideShown": "Hinged {{side}} ({{edge}})",
+    "sideMissing": "Hinge side missing – cups drawn on the left; set it in the hinge calculator"
   },
   "calc": {
     "close": "Close",
@@ -594,7 +601,7 @@
     "hingeDoorFrom": "Sizes taken from the selected part “{{board}}”.",
     "hingeSelectDoor": "Select exactly one part (the door) to attach the hinges.",
     "hingeApply": "Apply to selected door",
-    "hingesApplied": "{{count}} × {{hinge}} on “{{board}}” – the boring list shows the cups under “Auto from hardware”.",
+    "hingesApplied": "{{count}} × {{hinge}} on “{{board}}”, hinged {{side}} – the boring list shows the cups under “Auto from hardware”.",
     "slideLength": "Slide length",
     "drawerCreate": "Create drawer box",
     "drawerAssembly": "Drawer {{w}} × {{h}}",

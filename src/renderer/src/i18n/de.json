@@ -321,6 +321,7 @@
       "noDrillingData": "keine Bohrdaten für diese Art Beschlag – keine Bohrungen",
       "noDiameter": "kein Topfdurchmesser angegeben – keine Topfbohrungen",
       "noCupDepth": "Topftiefe nicht angegeben – im Datenblatt des Herstellers nachsehen",
+      "hingeSideMissing": "Anschlagseite fehlt – Töpfe links gesetzt; im Scharnierrechner oder Beschläge-Katalog festlegen",
       "runnerNoFront": "Vorderkante nicht bestimmbar (liegendes Teil oder ungewöhnlich gedreht) – keine Bohrungen",
       "runnerLengthMissing": "Schienenlänge nicht angegeben – nur das vordere Loch",
       "runnerHeightGuessed": "Höhe der Lochreihen geschätzt (gleichmäßig verteilt), weil die Schubkastenhöhen nicht gespeichert sind – vor dem Bohren prüfen",
@@ -512,7 +513,13 @@
     "cupCenter": "Topfmitte von Türkante",
     "platePos": "Überschlag",
     "cupDiameter": "Topfbohrung Ø × Tiefe",
-    "mountingHoles": "Montageplatte"
+    "mountingHoles": "Montageplatte",
+    "side": "Anschlagseite",
+    "sideTitle": "Kante, an der die Tür angeschlagen ist, so benannt wie die Werkstattzeichnung die Tür zeigt. Die Töpfe kommen an diese Kante; gespeichert wird sie an der Tür.",
+    "doorWidth": "Türbreite",
+    "positionsFromLeft": "Scharnierposition (ab linker Kante)",
+    "sideShown": "Anschlag {{side}} ({{edge}})",
+    "sideMissing": "Anschlagseite fehlt – Töpfe links gezeichnet; im Scharnierrechner festlegen"
   },
   "calc": {
     "close": "Schließen",
@@ -594,7 +601,7 @@
     "hingeDoorFrom": "Maße aus dem gewählten Bauteil „{{board}}“.",
     "hingeSelectDoor": "Genau ein Bauteil (die Tür) wählen, um die Scharniere anzubringen.",
     "hingeApply": "Auf gewählte Tür anwenden",
-    "hingesApplied": "{{count}} × {{hinge}} an „{{board}}“ – die Bohrliste zeigt die Töpfe unter „Auto aus Beschlägen“.",
+    "hingesApplied": "{{count}} × {{hinge}} an „{{board}}“, Anschlag {{side}} – die Bohrliste zeigt die Töpfe unter „Auto aus Beschlägen“.",
     "slideLength": "Schienenlänge",
     "drawerCreate": "Schubkasten erzeugen",
     "drawerAssembly": "Schubkasten {{w}} × {{h}}",
