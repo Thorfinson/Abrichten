@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useProjectStore } from '../../store/useProjectStore'
+import { useUIStore } from '../../store/useUIStore'
+import { Dialog, Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
+import { printHtml } from '../../utils/printHtml'
+import { parseNumber } from '../../utils/units'
+import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
+import { changeText, changesSinceLastSet, revisionLine, withPrintedSet } from '../../utils/planSetLog'
+import { usePlanSetSections } from '../../utils/planSetSettings'
+import { releaseState, releaseText } from '../../utils/binderRelease'
+
+/**
+ * The plan set (story #9 of the fork, utils/planSet, decision 0103): the parts that count from the front, the side
+ * and above, and the sections asked for here, with dimension chains, as SVG sheets. The preview shows the set as it
+ * would print now, with its revision line; printing records the set in the project's change list (store
+ * recordPlanSet), so the next set says what changed since. A reading panel otherwise: it changes no part, and it is
+ * open in both workspaces.
+ */
+export function PlanSetPanel() {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const show = useUIStore((s) => s.showPlanSetPanel)
+  const setShow = useUIStore((s) => s.setShowPlanSetPanel)
+  const project = useProjectStore((s) => s.project)
+  const sections = usePlanSetSections((s) => s.sections)
+  const setSections = usePlanSetSections((s) => s.set)
+  const [view, setView] = useState<PlanView>('front')
+  const [at, setAt] = useState('')
+  const [bad, setBad] = useState(false)
+
+  const specs = useMemo(() => planSetSpecs(sections), [sections])
+  // the revision this set would get if printed now: its number, the fingerprint and what changed since the last
+  const pending = useMemo(() => (show ? withPrintedSet(project, new Date().toISOString()).revisions.at(-1)! : null), [show, project])
+  const since = useMemo(() => (show ? changesSinceLastSet(project) : null), [show, project])
+  if (!show || !pending) return null
+
+  const draft = releaseText(releaseState(project), t)
+  const line = (r: typeof pending, printed: boolean): string => `${revisionLine(r, t, lang, r.n === 1)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
+  const html = planSetHtml(project, specs, { t, lang, draft, revision: line(pending, false) })
+  const range = depthRange(project, view)
+
+  const addSection = (): void => {
+    const v = at.trim() === '' && range ? (range[0] + range[1]) / 2 : parseNumber(at)
+    if (v === null || !Number.isFinite(v)) { setBad(true); return }
+    setBad(false)
+    setSections([...sections, { view, section: Math.round(v * 10) / 10 }])
+    setAt('')
+  }
+  const print = (): void => {
+    // a set on paper is a revision: recorded first, so the sheets carry its number (store recordPlanSet)
+    useProjectStore.getState().recordPlanSet()
+    const now = useProjectStore.getState().project
+    const r = now.planSets?.revisions.at(-1)
+    printHtml(planSetHtml(now, specs, { t, lang, draft, revision: r ? line(r, true) : line(pending, false) }))
+  }
+
+  return (
+    <Dialog
+      title={t('planSet.title')}
+      titleId="plan-set-title"
+      onClose={() => setShow(false)}
+      className="h-[88vh] w-[1100px]"
+      bodyClassName="flex min-h-0 flex-col gap-2 bg-chrome-deep p-3"
+      footer={<>
+        <span className="mr-auto text-xs text-chrome-muted" data-testid="plan-set-revision">{line(pending, false)}</span>
+        <Button variant="primary" onClick={print}>{t('planSet.print')}</Button>
+        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
+      </>}
+    >
+      <div className="flex flex-wrap items-end gap-2 text-xs">
+        <label><span className={LABEL_CLASS}>{t('planSet.sectionFrom')}</span>
+          <select className={FIELD_CLASS} value={view} onChange={(e) => setView(e.target.value as PlanView)} aria-label={t('planSet.sectionFrom')}>
+            {PLAN_VIEWS.map((v) => <option key={v} value={v}>{t(`planSet.from.${v}`)}</option>)}
+          </select></label>
+        <label><span className={LABEL_CLASS}>{t('planSet.sectionAt', { axis: VIEW_FRAME[view].d })}</span>
+          <input className={FIELD_CLASS} value={at} onChange={(e) => setAt(e.target.value)} inputMode="decimal"
+            placeholder={range ? t('planSet.sectionRange', { from: Math.round(range[0]), to: Math.round(range[1]) }) : ''}
+            aria-label={t('planSet.sectionAt', { axis: VIEW_FRAME[view].d })} aria-invalid={bad || undefined} /></label>
+        <Button onClick={addSection} data-testid="plan-set-add-section">{t('planSet.addSection')}</Button>
+        {bad && <span className="text-danger" role="alert">{t('planSet.badSection')}</span>}
+        <ul className="ml-2 flex flex-wrap gap-1" data-testid="plan-set-sections">
+          {sections.map((s, i) => (
+            <li key={`${s.view}-${s.section}-${i}`} className="flex items-center gap-1 rounded border border-chrome-border px-1.5 py-0.5">
+              {sheetTitle(s, t, lang)}
+              <button type="button" className="text-chrome-muted hover:text-danger" aria-label={t('planSet.removeSection', { title: sheetTitle(s, t, lang) })}
+                onClick={() => setSections(sections.filter((_, k) => k !== i))}>✕</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="text-xs text-chrome-secondary" data-testid="plan-set-changes">
+        {since === null ? t('planSet.noSetYet') : since.length === 0 ? t('planSet.noChanges') : `${t('planSet.changesSince', { n: pending.n - 1 })} ${since.map((c) => changeText(c, t)).join('; ')}`}
+      </div>
+      {/* sandbox="" : no scripts, no same-origin access; tabIndex -1 keeps focus in the dialog */}
+      <iframe title={t('planSet.preview')} sandbox="" srcDoc={html} tabIndex={-1}
+        className="min-h-0 w-full flex-1 rounded border border-chrome-border bg-white" />
+    </Dialog>
+  )
+}

@@ -4,10 +4,11 @@ import type {
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind
 } from '../types/furniture'
-import type { KeyDimension, KeyDimensionEnd } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
 import { MACHINING_KINDS } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { validateKeyDimensions } from './keyDims'
+import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
@@ -55,7 +56,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'keyDimensions']),
+    'keyDimensions', 'planSets']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
@@ -83,7 +84,11 @@ export const KNOWN_FIELDS = {
   keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
   // key dimensions (utils/keyDims validateKeyDimension)
   keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
-  keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face'])
+  keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
+  // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
+  planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash']),
+  planSetRevision: fieldsOf<PlanSetRevision>()(['n', 'date', 'fingerprint', 'changes']),
+  planSetChange: fieldsOf<PlanSetChange>()(['kind', 'label', 'what'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
@@ -91,7 +96,7 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    keyDimensions: 'keyDimension' },
+    keyDimensions: 'keyDimension', planSets: 'planSets' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
@@ -104,7 +109,10 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
   keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
-  keyDimensionEnd: {}
+  keyDimensionEnd: {},
+  planSets: { revisions: 'planSetRevision' },
+  planSetRevision: { changes: 'planSetChange' },
+  planSetChange: {}
 }
 
 /**
@@ -158,7 +166,9 @@ export function validateProject(raw: unknown): Project {
     // reference geometry, never counted (spec 07); missing: no room, as before
     room: validateRoom(raw.room),
     // annotations between faces of parts (utils/keyDims); missing: none, as before
-    keyDimensions: validateKeyDimensions(raw.keyDimensions)
+    keyDimensions: validateKeyDimensions(raw.keyDimensions),
+    // the printed plan sets (utils/planSetLog); missing: none printed yet
+    planSets: validatePlanSets(raw.planSets)
   }
 }
 

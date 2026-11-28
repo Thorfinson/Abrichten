@@ -18,6 +18,7 @@ import { OrderListPanel } from './components/panels/OrderListPanel'
 import { TolerancePanel } from './components/panels/TolerancePanel'
 import { ShopDrawingsPanel } from './components/panels/ShopDrawingsPanel'
 import { KeyDimensionsPanel } from './components/panels/KeyDimensionsPanel'
+import { PlanSetPanel } from './components/panels/PlanSetPanel'
 import { KorpusPanel } from './components/panels/KorpusPanel'
 import { DrawerCalcPanel } from './components/panels/DrawerCalcPanel'
 import { HingeCalcPanel } from './components/panels/HingeCalcPanel'
@@ -130,6 +131,7 @@ export default function App() {
       <TolerancePanel />
       <ShopDrawingsPanel />
       <KeyDimensionsPanel />
+      <PlanSetPanel />
       <KorpusPanel />
       <DrawerCalcPanel />
       <HingeCalcPanel />

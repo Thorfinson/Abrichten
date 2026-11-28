@@ -118,7 +118,9 @@ export const ACTIONS = Object.freeze({
   removeRoomElement: ['id'],
   // key dimensions between faces of parts (utils/keyDims): { name, a: { boardId, face }, b, target, minus, plus, … }
   setKeyDimension: ['obj'],
-  removeKeyDimension: ['id']
+  removeKeyDimension: ['id'],
+  // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
+  recordPlanSet: []
 })
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)

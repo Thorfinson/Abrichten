@@ -14,6 +14,7 @@ import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
 import { validateKeyDimension } from '../utils/keyDims'
+import { withPrintedSet } from '../utils/planSetLog'
 
 /** The same content (a room as the check gives it, in the check's key order) */
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -257,6 +258,11 @@ interface ProjectState {
   setKeyDimension: (dim: unknown) => string
   /** Removes a key dimension. */
   removeKeyDimension: (id: string) => void
+
+  // ── Plan sets (utils/planSetLog) ──
+  /** Records a printed plan set: a new revision with the date, the model's fingerprint and what changed since the
+   *  last; returns its number (0 when refused). Allowed in both workspaces: it is about the documents. */
+  recordPlanSet: () => number
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -897,6 +903,11 @@ export const useProjectStore = create<ProjectState>()(
           if (!list?.some((d) => d.id === id)) return s
           return { project: { ...s.project, updatedAt: now(), keyDimensions: list.filter((d) => d.id !== id) } }
         }),
+
+      recordPlanSet: () => {
+        set((s) => ({ project: { ...s.project, updatedAt: now(), planSets: withPrintedSet(s.project, now()) } }))
+        return refused ? 0 : (get().project.planSets?.revisions.at(-1)?.n ?? 0)
+      },
 
     })},
     {

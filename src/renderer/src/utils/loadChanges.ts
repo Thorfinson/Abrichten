@@ -215,6 +215,8 @@ const WORDS_DE: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
+  // workshop documents: the change list of the plan sets (utils/planSetLog)
+  planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', fingerprint: 'Fingerabdruck des Modells', jointsHash: 'Fingerabdruck der Verbindungen',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
@@ -238,6 +240,8 @@ const WORDS_EN: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',
+  // workshop documents: the change list of the plan sets (utils/planSetLog)
+  planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', fingerprint: 'model fingerprint', jointsHash: 'fingerprint of the joints',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',

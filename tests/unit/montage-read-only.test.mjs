@@ -123,7 +123,9 @@ const PLAN_ACTIONS = {
   assignBoardsToStep: [['a2'], 's1'],
   setProjectName: ['Neu'],
   setDisplayUnit: ['cm'],
-  setLanguage: ['en']
+  setLanguage: ['en'],
+  // the record of a printed plan set is about the documents (decision 0103)
+  recordPlanSet: []
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']

@@ -470,6 +470,46 @@ export interface KeyDimension {
   mark?: boolean
 }
 
+/** A part as the last printed plan set saw it (utils/planSetLog partPrint): its label then, its size (w×h×d), place
+ *  (x,y,z), turn (x,y,z), material id, and a hash of its cutouts, machining, edges, hardware, grain and role. */
+export interface PlanSetPart {
+  l: string
+  s: string
+  p: string
+  r: string
+  m: string
+  o: string
+}
+
+/** One change between two printed plan sets: a part added, removed or changed (and in what), or the joints. */
+export interface PlanSetChange {
+  kind: 'added' | 'removed' | 'changed' | 'joints'
+  /** the part's label and name when the change was found ('' for the joints) */
+  label: string
+  what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
+}
+
+/** A printed plan set: its number, when it was printed (ISO), the model's fingerprint then, what changed since the one before */
+export interface PlanSetRevision {
+  n: number
+  date: string
+  fingerprint: string
+  changes: PlanSetChange[]
+}
+
+/**
+ * The change list of the plan sets (decision 0103): the printed sets, and the parts and joints as the last one saw
+ * them, so the next set can say what changed since. Written when a plan set is printed, in either workspace: it is
+ * about the documents, not the design. An older build keeps the field unread (unknown field).
+ */
+export interface PlanSetLog {
+  revisions: PlanSetRevision[]
+  /** by part id */
+  parts: Record<string, PlanSetPart>
+  /** a hash of the joints and key dimensions then */
+  jointsHash: string
+}
+
 export interface Project {
   id: string
   name: string
@@ -497,4 +537,6 @@ export interface Project {
   room?: Room
   /** Key dimensions between faces of parts, with their limits (KeyDimension). Missing: none. */
   keyDimensions?: KeyDimension[]
+  /** The printed plan sets and what the last one saw (PlanSetLog). Missing: no set printed yet. */
+  planSets?: PlanSetLog
 }

@@ -494,6 +494,58 @@
   "binder": {
     "draft": "Draft – not released"
   },
+  "planSet": {
+    "title": "Plan set",
+    "desc": "Views from the front, the side and above, sections, dimension chains; print with a revision line",
+    "preview": "Preview of the plan set",
+    "print": "Print plan set",
+    "empty": "No parts that count.",
+    "view": {
+      "front": "View from the front",
+      "side": "View from the right",
+      "top": "View from above"
+    },
+    "from": {
+      "front": "from the front",
+      "side": "from the right",
+      "top": "from above"
+    },
+    "section": "Section at {{axis}} = {{at}} mm, seen {{view}}",
+    "sectionFrom": "Section, seen",
+    "sectionAt": "at {{axis}} (mm)",
+    "sectionRange": "{{from}} to {{to}}, empty: middle",
+    "addSection": "+ Section",
+    "badSection": "The place of the section is no size in mm.",
+    "removeSection": "Remove {{title}}",
+    "scale": "Scale 1:{{n}} (printed at 100 %)",
+    "chain": {
+      "overall": "Overall",
+      "bays": "Bays",
+      "parts": "Parts"
+    },
+    "rev": "Rev. {{n}}",
+    "fingerprint": "model {{hash}}",
+    "firstSet": "first plan set",
+    "since": "since rev. {{n}}: {{changes}}",
+    "unchanged": "unchanged since rev. {{n}}",
+    "notPrinted": "not printed yet",
+    "noSetYet": "No plan set printed yet: the next is rev. 1.",
+    "noChanges": "Unchanged since the last printed plan set.",
+    "changesSince": "Changed since rev. {{n}}:",
+    "change": {
+      "added": "{{part}} new",
+      "removed": "{{part}} removed",
+      "changed": "{{part}} changed ({{what}})",
+      "joints": "joints or key dimensions changed"
+    },
+    "what": {
+      "size": "size",
+      "position": "place",
+      "rotation": "turn",
+      "material": "material",
+      "details": "cutouts, machining, edges or hardware"
+    }
+  },
   "keyDims": {
     "title": "Key dimensions",
     "desc": "Dimensions between two parts with limits, source, compensation and check step",
