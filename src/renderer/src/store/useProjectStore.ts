@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
-import { validateProject, cleanName, MAX_QUANTITY } from '../utils/validateProject'
+import { validateProject, cleanName, MAX_QUANTITY, boardProblem } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { subtreeIds } from '../utils/assemblyTree'
@@ -108,6 +108,21 @@ function unknownOnce(projectId: string, changes: LoadChange[]): LoadChange[] {
     localStorage.setItem(UNKNOWN_SEEN_KEY, JSON.stringify(seen))
   } catch { /* listed again next time */ }
   return fresh
+}
+
+/**
+ * The first board in `after` that is new or changed against `before` and that a file could not hold
+ * (utils/validateProject boardProblem: a size or position beyond 100 m), or undefined. Only changed boards
+ * are looked at, so a drag costs a check of the dragged board.
+ */
+function unloadableBoard(before: Assembly[], after: Assembly[]): Board | undefined {
+  const old = new Set<Assembly | Board>(before)
+  for (const a of before) for (const b of a.boards) old.add(b)
+  for (const a of after) {
+    if (old.has(a)) continue
+    for (const b of a.boards) if (!old.has(b) && boardProblem(b, b.id) !== null) return b
+  }
+  return undefined
 }
 
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
@@ -254,6 +269,8 @@ export const useProjectStore = create<ProjectState>()(
       // Loading or starting a project (`load`) is not a change of the design.
       // Every change that touches the parts numbers new ones (Board.partNo): the next
       // free number of their assembly, in the same set — so in the same undo step.
+      // A change that would give a part a size or position the file check refuses (beyond 100 m) is
+      // refused too, and said: such a state could not be opened again, nor its auto-save.
       // (No action replaces the whole state, so `set` takes partial updates only.)
       // `refused` tells an action that returns a new id that nothing was made (the id
       // would point at nothing): it then returns '', null, [] or false instead.
@@ -268,6 +285,11 @@ export const useProjectStore = create<ProjectState>()(
         }
         const assemblies = next.project?.assemblies
         if (!next.project || !assemblies || assemblies === s.project.assemblies) return next
+        if (!load && unloadableBoard(s.project.assemblies, assemblies)) {
+          refused = true
+          tellDesignLocked('outOfRange')
+          return s
+        }
         const numbered = numberParts(assemblies)
         return numbered === assemblies ? next : { ...next, project: { ...next.project, assemblies: numbered } }
       })

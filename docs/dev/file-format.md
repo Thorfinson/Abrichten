@@ -319,6 +319,8 @@ Only these stop the load. The project in the app stays as it was, and the status
 
 An auto-save that is rejected is moved to its backup key, and the app starts with an empty project. A changed last file that is rejected is reported, and the app keeps its state.
 
+The app itself never makes a board that 5 or 6 would refuse: the project store refuses any change (a drag, a nudge, a resize, a calculator) that would give a board such a size or position, and says so (`store/useProjectStore.ts` `set`, with `utils/validateProject.ts` `boardProblem`).
+
 ### Repaired
 
 Everything else is repaired. Bad list entries are dropped, bad values get their default, names lose control characters and outer spaces. The tables above give each rule. Nothing is moved or resized to fit, except that a circle's `depth` is set to its `width`.
