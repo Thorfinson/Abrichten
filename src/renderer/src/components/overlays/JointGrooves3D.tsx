@@ -2,13 +2,15 @@ import type { JSX } from 'react'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
-import { grooveBox } from '../../utils/geometry'
+import { computeJointPosition, grooveBox } from '../../utils/geometry'
 import { countingJoints } from '../../utils/activeParts'
 
 /**
  * Renders visual groove marks for dado and rabbet joints.
  * A dark semi-transparent box is overlaid on the host board (boardA) where
- * boardB is let in — geometry in utils/geometry.ts `grooveBox`.
+ * boardB is let in — geometry in utils/geometry.ts `grooveBox`. It sits where the two boards touch now
+ * (computeJointPosition, as the joint markers), not at the position stored with the joint: moving a part
+ * does not move its joints' stored positions, and the groove used to stay behind.
  */
 export function JointGrooves3D() {
   const showJointMarkers = useUIStore((s) => s.showJointMarkers)
@@ -30,7 +32,7 @@ export function JointGrooves3D() {
     // a groove of a part the assembly step view hides is not drawn
     if (!boardA || !boardB || hidden.has(boardA.id) || hidden.has(boardB.id)) continue
 
-    const { centre, size } = grooveBox(joint.position, boardA, boardB)
+    const { centre, size } = grooveBox(computeJointPosition(boardA, boardB), boardA, boardB)
     grooves.push(
       <mesh
         key={joint.id}
