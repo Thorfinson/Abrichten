@@ -110,15 +110,23 @@ export const folderOf = (path: string): string => {
  * A file name made from a project name, for the save and export dialogs:
  * a slash would make "/Regal" a path in the root folder and "Regal 60/80" a folder "Regal 60". Slashes become
  * "-", control characters go, and a leading dot or dash (a hidden file) is dropped.
+ * The name also holds on Windows (E4): the characters : * ? " < > | become "-", dots and spaces at the end
+ * of the name go (Windows drops them, before the extension too), and a device name (CON, PRN, AUX, NUL,
+ * COM1–9, LPT1–9), which Windows reserves with any extension, gets a "_".
  */
 export function safeFileName(name: string): string {
   // eslint-disable-next-line no-control-regex
-  const s = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[/\\]+/g, '-').replace(/^[-.\s]+/, '').trim()
+  const s = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[/\\:*?"<>|]+/g, '-').replace(/^[-.\s]+/, '').trim()
   // nothing was left before the extension ("-" or "" as project name): the extension keeps a name in
   // front of it, not "abrichten.json"
   const ext = /\.abrichten\.json$|\.[a-z0-9]+$/i.exec(name.trim())?.[0] ?? ''
   if (ext && s === ext.slice(1)) return `Projekt${ext}`
-  return s || 'Projekt'
+  const kept = s || 'Projekt'
+  const hasExt = ext !== '' && kept.length > ext.length && kept.toLowerCase().endsWith(ext.toLowerCase())
+  let stem = (hasExt ? kept.slice(0, -ext.length) : kept).replace(/[.\s]+$/, '') || 'Projekt'
+  // reserved also before a further dot ("NUL.backup.csv")
+  stem = stem.replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i, '$1_')
+  return hasExt ? stem + kept.slice(-ext.length) : stem
 }
 
 /**

@@ -196,7 +196,8 @@ test('a project name with a slash makes a file name, not a path', () => {
   assert.equal(safeFileName('/Regal.abrichten.json'), 'Regal.abrichten.json')
   assert.equal(safeFileName('Regal 60/80.abrichten.json'), 'Regal 60-80.abrichten.json')
   assert.equal(safeFileName('../geheim_cost.csv'), 'geheim_cost.csv')
-  assert.equal(safeFileName('C:\\Küche.dxf'), 'C:-Küche.dxf')
+  // before, this pinned "C:-Küche.dxf": a colon Windows does not allow in a file name (E4)
+  assert.equal(safeFileName('C:\\Küche.dxf'), 'C-Küche.dxf')
   assert.equal(safeFileName('Musterküche.abrichten.json'), 'Musterküche.abrichten.json')
   assert.equal(safeFileName('///'), 'Projekt')
   // a name of only dashes, dots or spaces before the extension
@@ -209,6 +210,24 @@ test('a project name with a slash makes a file name, not a path', () => {
   assert.equal(safeFileName('..Bad.abrichten.json'), 'Bad.abrichten.json')
   assert.equal(safeFileName('.abrichten.abrichten.json'), 'abrichten.abrichten.json')
   assert.equal(safeFileName('-_cost.csv'), '_cost.csv')
+})
+
+test('a suggested file name holds on Windows: no forbidden characters, no trailing dot or space, no device name (E4)', () => {
+  assert.equal(safeFileName('Regal: Eiche?.abrichten.json'), 'Regal- Eiche-.abrichten.json')
+  assert.equal(safeFileName('Regal "groß" <2> | *.abrichten.json'), 'Regal -groß- -2- - -.abrichten.json')
+  // Windows drops dots and spaces at the end of a name, also before the extension
+  assert.equal(safeFileName('Regal. .abrichten.json'), 'Regal.abrichten.json')
+  assert.equal(safeFileName('Regal…'), 'Regal…')
+  assert.equal(safeFileName('Regal. '), 'Regal')
+  // device names are reserved with any extension, in any case
+  assert.equal(safeFileName('CON.abrichten.json'), 'CON_.abrichten.json')
+  assert.equal(safeFileName('nul_cost.csv'), 'nul_cost.csv')
+  assert.equal(safeFileName('Com1.dxf'), 'Com1_.dxf')
+  assert.equal(safeFileName('LPT9.backup.csv'), 'LPT9_.backup.csv')
+  assert.equal(safeFileName('Console.abrichten.json'), 'Console.abrichten.json')
+  for (const name of ['Regal: Eiche?.abrichten.json', 'C:\\Küche.dxf', 'a<b>c|d*e"f.csv']) {
+    assert.doesNotMatch(safeFileName(name), /[:*?"<>|\\/]/, name)
+  }
 })
 
 test('the refusal reaches the renderer with the file name, and other failures without Electron\'s prefix', () => {
