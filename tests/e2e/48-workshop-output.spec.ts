@@ -237,6 +237,42 @@ test.describe('Workshop output', () => {
     await expect(list.getByTestId('cut-band-missing')).toContainText(/4 Teile/)
   })
 
+  test('the printed cut list holds what the screen shows: fasteners, edge total, what is left out', async ({ page }) => {
+    await bootWithSample(page)
+    // an unticked variant, so "1 hidden assembly not included" is shown
+    await page.evaluate(() => {
+      const st = window.__projectStore.getState()
+      const a = st.addAssembly('Variante')
+      st.addBoard(a, { name: 'Brett', width: 400, height: 18, depth: 300, position: { x: 900, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#ccc' } as any)
+      st.toggleAssemblyVisibility(a)
+    })
+    await page.evaluate(() => {
+      const w = window as any
+      w.__printed = []
+      const desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+        configurable: true,
+        get() {
+          const win = desc.get!.call(this)
+          if (win) win.print = () => w.__printed.push(win.document.documentElement.outerHTML)
+          return win
+        }
+      })
+    })
+    await open(page, 'setShowCuttingList')
+    const list = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    await list.getByLabel(/Name \/ Gruppe filtern|Filter by name/).fill('Seitenwand')
+    await list.getByRole('button', { name: /PDF drucken|Print PDF/ }).click()
+    await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
+    const html = await page.evaluate(() => (window as any).__printed[0] as string)
+    // before, the print had only the table and the bar plan
+    expect(html).toContain('1 ausgeblendete Baugruppe nicht enthalten')
+    expect(html).toContain('Gefiltert nach „Seitenwand“')
+    expect(html).toContain('Kantenband gesamt')
+    expect(html).toContain('<h2>Verbindungsmittel</h2>')
+    expect(html).toContain('Confirmat')
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })
