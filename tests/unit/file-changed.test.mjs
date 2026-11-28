@@ -26,7 +26,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) }
 })
 const { LastFile, contentHash } = await import('../../src/main/lastFile.ts')
-const { checkChangedFile, checkFileContent, compareProjects, fileNameOf, folderOf, windowTitle } = await import('../../src/renderer/src/utils/changedFile.ts')
+const { checkChangedFile, checkFileContent, compareProjects, fileNameOf, folderOf, isRepair, windowTitle } = await import('../../src/renderer/src/utils/changedFile.ts')
 const { useUIStore, topModal } = await import('../../src/renderer/src/store/useUIStore.ts')
 
 const WIN = process.platform === 'win32'
@@ -304,6 +304,8 @@ test('what a file would load as: the project, what loading repairs, or why it do
   assert.match(checkFileContent('{ "id": "r4k8m2p6", ').reason, /JSON/)
   assert.deepEqual(checkFileContent('{ "id": "r4k8m2p6" }'), { kind: 'invalid', reason: '"assemblies" missing' })
   assert.deepEqual(checkFileContent('null'), { kind: 'invalid', reason: 'root is not an object' })
+  // only what changes the file is a repair; a load report that only says something (a field kept) is none
+  assert.deepEqual(['removed', 'changed', 'duplicate', 'unknown', 'added'].map((kind) => isRepair({ kind, where: 'Projekt', field: 'x', before: 1 })), [true, true, true, false, false])
   // an auto-save of an older build counts as the file's only for the same project id
   assert.equal(checkChangedFile('r4k8m2p6', project()).kind, 'ask')
   assert.deepEqual(checkChangedFile('neues-projekt', project()), { kind: 'otherProject' })

@@ -38,7 +38,7 @@ const { useProjectStore } = await import(src('renderer/src/store/useProjectStore
 const { setDesignLockSource, setDesignLockedNotice } = await import(src('renderer/src/store/designLock.ts'))
 const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
 const { describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
-const { MAX_FILE_CHARS, refusalOf, conflictOf } = await import(src('renderer/src/utils/changedFile.ts'))
+const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
 const { isParamName, evalFormula } = await import(src('renderer/src/utils/formulaEval.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
 const { keyCombo } = await import(src('renderer/src/utils/shortcutKeys.ts'))
@@ -270,7 +270,7 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
     // load as the window does; a file the loader would change is not edited (its repairs would be written silently)
     let repairs
     try {
-      repairs = store().loadProject(raw)
+      repairs = store().loadProject(raw).filter(isRepair)
     } catch (err) {
       throw new Refusal('invalid-file', t('actions.invalidProjectFile', { reason: err.message }))
     }
@@ -312,7 +312,7 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
     let check
     try {
       const written = JSON.parse(content)
-      check = describeLoadChanges(written, validateProject(structuredClone(written)))
+      check = describeLoadChanges(written, validateProject(structuredClone(written))).filter(isRepair)
     } catch (err) {
       throw new Refusal('rule', t('actions.invalidProjectFile', { reason: err.message }))
     }
