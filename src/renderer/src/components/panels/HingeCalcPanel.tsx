@@ -11,6 +11,7 @@ import { edgeAtSide, edgeSides, faceDrawing, type SheetSide } from '../../utils/
 import { faceSideNames } from '../../utils/cutoutText'
 import type { Board } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
+import { useNumberField } from '../../hooks/useNumberField'
 
 /**
  * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
@@ -158,12 +159,15 @@ export function HingeCalcPanel() {
   const door = useSelectedDoor()
   const labels = usePartLabels()
 
-  const [doorThickness, setDoorThickness] = useState(18)
-  const [doorHeight, setDoorHeight] = useState(700)
-  const [doorWeightKg, setDoorWeightKg] = useState(10)
+  // the fields as typed: an empty one is no number (positions, rule and checks wait for it, never a silent 0)
+  const thicknessField = useNumberField(18)
+  const heightField = useNumberField(700)
+  const weightField = useNumberField(10)
+  const countField = useNumberField(2)
+  const doorThickness = thicknessField.value, doorHeight = heightField.value, doorWeightKg = weightField.value, hingeCount = countField.value
+  const setDoorThickness = thicknessField.set, setDoorHeight = heightField.set, setDoorWeightKg = weightField.set, setHingeCount = countField.set
   const [overlay, setOverlay] = useState<OverlayType>('full')
   const [hingeId, setHingeId] = useState('blum-clip-top')
-  const [hingeCount, setHingeCount] = useState(2)
   // the hinge side as the shop drawing shows the door (utils/faceDrawing): stored on the door as
   // the edge E1–E4 it lies on, so it stays with the door when it is turned
   const [hingeSide, setHingeSide] = useState<SheetSide>('left')
@@ -219,14 +223,15 @@ export function HingeCalcPanel() {
     sys.insetOffsetMm
 
   // Hinge positions from the door top: same margin rule as the boring list
-  const hingePositions = hingePositionsMm(doorHeight, hingeCount)
+  const hingePositions = doorHeight !== null && hingeCount !== null ? hingePositionsMm(doorHeight, hingeCount) : []
+  const canApply = !!door && hingeCount !== null && hingeCount >= 1
 
   const copy = (text: string) => navigator.clipboard?.writeText(text)
 
   /** Attach the chosen hinges to the selected door (replacing any other hinge type), one undo step. */
   const applyToDoor = () => {
-    if (!door) return
-    const hardware = withHinges(door.board.hardware, sys.hardwareId, hingeCount, edgeAtSide(door.board, hingeSide))
+    if (!door || !canApply) return
+    const hardware = withHinges(door.board.hardware, sys.hardwareId, hingeCount!, edgeAtSide(door.board, hingeSide))
     useProjectStore.getState().updateBoard(door.assemblyId, door.board.id, { hardware })
     const item = hardwareItems.find((h) => h.id === sys.hardwareId)
     const count = hardware.at(-1)?.quantity ?? hingeCount
@@ -237,7 +242,7 @@ export function HingeCalcPanel() {
     close()
   }
 
-  const rec = recommendHingeCount(doorHeight, doorWeightKg)
+  const rec = doorHeight !== null && doorHeight > 0 && doorWeightKg !== null ? recommendHingeCount(doorHeight, doorWeightKg) : null
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
@@ -281,34 +286,34 @@ export function HingeCalcPanel() {
             </div>
             <div className="flex items-center gap-2">
               <label className={LABEL}>{t('hinge.doorThickness')}</label>
-              <input type="number" value={doorThickness} min={12} onChange={(e) => setDoorThickness(Number(e.target.value))} className={INPUT} />
+              <input type="number" value={thicknessField.text} min={12} onChange={thicknessField.onChange} className={INPUT} />
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
               <label className={LABEL}>{flap ? t('hinge.doorWidth') : lang === 'de' ? 'Türhöhe' : 'Door Height'}</label>
-              <input type="number" value={doorHeight} min={100} onChange={(e) => setDoorHeight(Number(e.target.value))} className={INPUT} />
+              <input type="number" value={heightField.text} min={100} onChange={heightField.onChange} className={INPUT} />
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
               <label className={LABEL}>{lang === 'de' ? 'Türgewicht' : 'Door Weight'}</label>
-              <input type="number" value={doorWeightKg} min={1} max={100} onChange={(e) => setDoorWeightKg(Number(e.target.value))} className={INPUT} />
+              <input type="number" value={weightField.text} min={1} max={100} onChange={weightField.onChange} className={INPUT} />
               <span className="text-xs text-chrome-muted">kg</span>
             </div>
             <div className="flex items-center gap-2">
               <label className={LABEL}>{lang === 'de' ? 'Anzahl Scharniere' : 'Hinge Count'}</label>
-              <input type="number" value={hingeCount} min={1} max={6} onChange={(e) => setHingeCount(Number(e.target.value))} className={INPUT} />
+              <input type="number" value={countField.text} min={1} max={6} onChange={countField.onChange} className={INPUT} />
             </div>
           </div>
 
           {/* Epic 18a — a rule of thumb, not a checked result: no "✓", and it says it has no source */}
           <div className={`flex items-center gap-2 rounded px-3 py-2 text-xs border ${
-            hingeCount >= rec ? 'bg-chrome-deep/60 border-chrome-border text-chrome-secondary' : 'bg-accent-dim/60 border-accent/40 text-accent-text'
+            rec === null || (hingeCount !== null && hingeCount >= rec) ? 'bg-chrome-deep/60 border-chrome-border text-chrome-secondary' : 'bg-accent-dim/60 border-accent/40 text-accent-text'
           }`} data-testid="hinge-rule">
-            {hingeCount < rec && <span className="text-base">⚠</span>}
+            {rec !== null && (hingeCount === null || hingeCount < rec) && <span className="text-base">⚠</span>}
             <span className="flex-1">
-              {t('hinge.ruleOfThumb', { count: rec, height: doorHeight, kg: doorWeightKg })}
+              {rec === null ? t('hinge.fieldEmpty') : t('hinge.ruleOfThumb', { count: rec, height: doorHeight, kg: doorWeightKg })}
             </span>
-            {hingeCount !== rec && (
+            {rec !== null && hingeCount !== rec && (
               <button
                 onClick={() => setHingeCount(rec)}
                 className="shrink-0 text-[10px] px-2 py-0.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
@@ -327,7 +332,7 @@ export function HingeCalcPanel() {
                 <div className="text-chrome-muted mb-0.5">{t('hinge.cupDiameter')}</div>
                 <div className="font-bold text-info-text">Ø{cupDiameter}mm × {cupDepth}mm {lang === 'de' ? 'tief' : 'deep'}</div>
                 {/* the cup goes through a door that is not thicker than it is deep */}
-                {cupDepth !== undefined && doorThickness > 0 && cupDepth >= doorThickness && (
+                {cupDepth !== undefined && doorThickness !== null && doorThickness > 0 && cupDepth >= doorThickness && (
                   <div className="mt-0.5 text-danger-text" data-testid="hinge-cup-through">{t('hinge.cupThrough', { depth: cupDepth, door: doorThickness })}</div>
                 )}
               </div>
@@ -377,7 +382,7 @@ export function HingeCalcPanel() {
           </div>
 
           {/* Epic 18b — hinge position diagram */}
-          <HingeDiagram doorHeight={doorHeight} hingePositions={hingePositions} lang={lang} side={hingeSide} />
+          <HingeDiagram doorHeight={doorHeight !== null && doorHeight > 0 ? doorHeight : 1} hingePositions={hingePositions} lang={lang} side={hingeSide} />
         </div>
 
         <div className="p-3 border-t border-chrome-border flex justify-end gap-2">
@@ -389,8 +394,8 @@ export function HingeCalcPanel() {
           </button>
           <button
             onClick={applyToDoor}
-            disabled={!door}
-            title={door ? undefined : t('func.hingeSelectDoor')}
+            disabled={!canApply}
+            title={!door ? t('func.hingeSelectDoor') : !canApply ? t('hinge.fieldEmpty') : undefined}
             className="text-sm px-4 py-1.5 rounded bg-action text-action-text hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {t('func.hingeApply')}

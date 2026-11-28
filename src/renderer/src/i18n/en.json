@@ -314,6 +314,7 @@
     "noneWithoutRows": "No holes. Rows go only into the panels beside shelves on shelf pins, and no shelf pins are planned in the project.",
     "noneRowsOff": "No holes. The rows are off.",
     "nonePinPanels": "No holes. No shelf on shelf pins stands against a panel (see the notes).",
+    "fieldEmpty": "A field of the rows is empty: no rows until it is filled in (an empty field does not count as 0).",
     "notesTitle": "Hardware not drilled, or not fully",
     "holeSpacing": "hole spacing {{mm}} mm",
     "note": {
@@ -342,6 +343,7 @@
     "sheets": "Sheets",
     "sheet": "Sheet",
     "noBoards": "No boards available for nesting.",
+    "fieldEmpty": "Sheet size or saw kerf missing: no layout until they are filled in.",
     "result": "Result",
     "presets": {
       "standard": "Standard (2800\u00d72070)",
@@ -525,6 +527,7 @@
     "overlayNominal": "Nominal, with the standard mounting plate; depends on plate height and side thickness – check the maker's table",
     "plateRow": "32 mm system, 37 mm from the front edge",
     "plateNotListed": "The mounting plate's holes in the side are not in the boring list; hole pattern per the data sheet",
+    "fieldEmpty": "A field is empty: recommendation and positions follow once it is filled in.",
     "cupEdgeNote": "Cup centre from the door edge: {{mm}} mm (Ø35 cup: radius 17.5 mm + 3–6 mm boring distance = 20.5–23.5 mm). All dimensions in mm."
   },
   "calc": {
