@@ -66,6 +66,7 @@ test('strengths are characteristic values with γ_M per category', () => {
   assert.equal(getMaterialById('esg').bendingStrength, 120)         // EN 12150
   assert.equal(getMaterialById('stahl').bendingStrength, 235)       // S235
   assert.equal(getMaterialById('fichte').eModul, 11000)             // C24 E0,mean
+  assert.equal(getMaterialById('fichte').density, 420, 'C24 ρ_mean, the class of its E and f')
   assert.deepEqual(GAMMA_M, { solid_wood: 1.3, panel: 1.3, stone: 2.0, glass: 2.0, metal: 1.1 })
   for (const m of materials) assert.ok(m.bendingStrength > 0 && m.eModul > 0, m.id)
 })
