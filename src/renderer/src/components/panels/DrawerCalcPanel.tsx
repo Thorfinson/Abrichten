@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { getMaterialById } from '../../data/materials'
-import { hardwareItems, hardwareName, ownCopyOf, runnerItems, type AnyHardwareItem } from '../../data/hardware'
+import { hardwareName, ownCopyOf, runnerItems, type AnyHardwareItem, type HardwareItem } from '../../data/hardware'
 import { DRAWER_BOTTOM_MM, planDrawerBox, plannedBoxParts, type DrawerBoxIssue, type DrawerBoxPlan } from '../../utils/drawerBox'
 import { boardBox } from '../../utils/snap'
 import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
@@ -97,8 +97,9 @@ export function DrawerCalcPanel() {
 
   /** The catalogue runner as the project's own (to enter its rules), then chosen */
   const copyAsOwn = (): void => {
-    const item = hardwareItems.find((i) => i.id === runnerId)
-    if (!item) return
+    // the chosen runner is the catalogue's when it is not the project's own (runnerItems: the project's first)
+    if (!runner || own) return
+    const item = runner as HardwareItem
     const id = useProjectStore.getState().addCustomHardware(ownCopyOf(item, hardwareBridges))
     if (id) setRunnerId(id)
   }
