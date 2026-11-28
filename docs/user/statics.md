@@ -2,7 +2,7 @@
 
 The structural check follows the weight of every part down to the floor and computes each board on the way. It paints the result on the boards, gives every board a rating, and reports contacts that carry nothing the app can prove.
 
-It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
+It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
 
 Where the model cannot tell (a material without values, a grain direction the rating depends on but that is not set, an elastic bed, a cantilever on its fasteners, a load path that ends in the air), the part is never shown as a plain OK: it is not checked, or it carries a note that says why its numbers are unsure.
 
@@ -14,6 +14,7 @@ Interface texts are quoted as the English interface shows them, with the German 
 - [Contact reports](#contact-reports)
 - [Gaps and air](#gaps-and-air)
 - [Wall fixings](#wall-fixings)
+- [Stability](#stability)
 - [The load path](#the-load-path)
 - [The self-check](#the-self-check)
 - [How it is computed](#how-it-is-computed)
@@ -332,6 +333,25 @@ A wall carries something only through a wall fixing entered on the part ([decisi
 - An **anti-tip fixing** carries no weight. It counts only against tipping.
 - Not checked: the wall itself (plugs, the wall's material), and the stresses at the fixing. Where along the face the fixing sits matters only for the stability check (its height).
 
+## Stability
+
+Whether a free-standing piece tips ([decision 0092](../decisions/0092-stability-of-a-free-standing-piece.md)). The summary has a **Stability** (**Standsicherheit**) block under the load balance, and the AI assistant is told the same lines. For a shelf unit of birch plywood 600 wide, 1800 high and 300 deep (two sides on the floor, a bottom and a top screwed between them, the default payload on both) the check gives:
+
+> Boden + 3: 17.9 kg empty, 57.9 kg loaded; centre of gravity x 300 · y 912 · z 150 mm; stands on 600 × 300 mm.
+> On its own it stands.
+> Leaning on it (27.2 kg at its furthest point, 4.5 kg push at 900 mm), safety factor (from 1.67 ok): front 0.66 (tips), back 0.66 (tips), left 1.32 (marginal), right 1.32 (marginal)
+
+A light tall unit does tip when someone pushes it: it needs an anti-tip fixing (see [Wall fixings](#wall-fixings)).
+
+- **A piece** is what holds together: parts resting on each other, or held by a joint that holds, down to what stands on the floor. Two units side by side without a joint are two pieces. A part without support that lies in a piece counts where it lies, and the piece is uncertain. A piece that hangs on a wall fixing alone is not free-standing: "… hangs on the wall alone".
+- **Its weight and centre of gravity**: every part's weight at the middle of its box, empty and loaded (with the payload and placed loads of the check). In each direction the worse of the two counts.
+- **Its tipping edges**: the four sides of the extent of what stands on the floor. Front is towards the larger z (away from the back wall), left towards the smaller x.
+- **On its own** it stands, or tips when its centre of gravity lies beyond an edge (a heavy top reaching forward), more than its wall fixings hold.
+- **Leaning on it**: a vertical load at the piece's furthest point beyond the edge, and a horizontal push at worktop height, in the direction it would tip. The factor is the moment that holds it (its weight times the distance of its centre of gravity inside the edge, plus its [wall fixings](#wall-fixings) on the side away from that direction, pieces × capacity at their height) over the moment that tips it.
+- **The outside load** is 27.2 kg (60 lb) vertical and 4.5 kg-force (10 lbf) horizontal at 900 mm. The forces are those of the US safety standard for clothing storage units (16 CFR part 1261, ASTM F2057-23): a child's weight on the drawer or door most likely to tip the unit, and a push at the highest handhold. The 900 mm worktop height is an assumption. An adult leaning on a worktop pushes more. A script sets other values (`SimulationOptions.outsideLoad`); the window does not offer them yet.
+- **Ratings**: **ok** from a factor of 1.67 (EN 1990: a stabilising weight taken at 0.9, a tipping load at 1.5), **marginal** (**knapp**) from 1, **tips** (**kippt**) below 1. **Held by a wall fixing of unknown capacity, not rated** where only a fixing without a capacity could hold it. **Uncertain** (**unsicher**) instead of ok when the piece has parts without support, not checked, of unknown weight, turned at an angle, or hanging on a wall fixing; the lines after it name them.
+- **Not checked**: tipping over a corner of an irregular footprint, with doors or drawers open (they are not in the model), sliding, impact, a soft or uneven floor.
+
 ## The load path
 
 Apart from its own rating, every part says when its load does not reach the floor: "load path broken: the load ends in …, without support or without a way to the floor. The rating applies to this part itself only." (**Lastweg unterbrochen: …**). A shelf can be OK and still sit in a cabinet that stands on nothing. The app follows where each part's load goes, through appliance placeholders too; a loop reaches the floor only through an exit. It is an amber note in the summary (also under Issues only), counted in the header and the legend, on the label, and told to the assistant. A part that is itself without support does not get the note: its rating says it.
@@ -465,7 +485,7 @@ Read every result with these in mind. A missing warning is not proof.
 - **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities in the hardware catalogue, only shelf pins are compared; a runner's is not.
 - **Drawer runners carry nothing themselves.** A drawer box hangs on its joints; a runner only explains a gap.
 - **Wall mounting** counts only through a [wall fixing](#wall-fixings) on the part; the wall itself is not checked, and a fixing's capacity is compared only where it is entered. A wall cabinet without one is "unsupported", and its weight shows as not reaching the floor.
-- **Tipping of the whole piece and racking** (bracing of the carcass) are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
+- **Tipping of the whole piece** is estimated about the four sides of its footprint against a stated outside load ([Stability](#stability)); over a corner, with doors or drawers open and by sliding it is not checked. **Racking** (bracing of the carcass) is not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
 - **Elastic beds**: a part on cork or silicone is computed as on rigid supports, and marked unsure.
 - **Loads across a standing board** (a door pulling on its hinges, someone leaning on a side) are not computed; only buckling is.
 - **Dynamic loads**: no impact, no one sitting or standing on a worktop.
@@ -491,6 +511,7 @@ Paths are relative to `src/renderer/src/`.
 | The model of one board: plate, plane stress, buckling, deflection limits, joint modes | `services/static-fe.ts` |
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
+| Stability of a free-standing piece: pieces, centre of gravity, tipping edges, factors (`pieceStability`, `DEFAULT_OUTSIDE_LOAD`, `STABILITY_REQUIRED`); its words (`stabilityLines`) | `utils/stability.ts`; `services/static-sim.ts` `stabilityParts`; `services/contactText.ts` |
 | Sentences of the contact reports, the unsure notes, not checked, the pull | `services/contactText.ts`, with the words in `i18n/en.json` and `i18n/de.json` (keys `sim.*`, `joints.statics.*`, `hardware.bridges*`) |
 | Wall fixings: what carries (`carriesWeight`), where it holds (`wallSupport`), what it carries (`wallLoadOf`, `BoardStatic.wallLoad`) | `services/static-sim.ts`; the fields `types/furniture.ts` `WallFixing`, the dialog `components/panels/WallFixingForm.tsx` |
 | Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`), whether it differs along and across the grain (`grainDependent`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |

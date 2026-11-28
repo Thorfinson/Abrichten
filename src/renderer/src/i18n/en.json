@@ -1032,8 +1032,44 @@
     "boardWeight": "Weight",
     "boardWeightHint": "Empty = from material and size ({{kg}} kg); for appliances, the datasheet weight",
     "summaryTitle": "Static Summary",
-    "limits": "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An \"OK\" is no proof.",
-    "limitsShort": "Not checked: tipping, racking, joints, wall fixing, loads across, impact. An \"OK\" is no proof.",
+    "limits": "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An \"OK\" is no proof.",
+    "limitsShort": "Not checked: tipping over corners or with drawers open, racking, joints, the wall, loads across, impact. An \"OK\" is no proof.",
+    "stability": {
+      "title": "Stability",
+      "piece": "{{name}}: {{kg}} kg empty, {{loaded}} kg loaded; centre of gravity x {{x}} · y {{y}} · z {{z}} mm; stands on {{w}} × {{d}} mm.",
+      "alone": {
+        "stands": "On its own it stands.",
+        "tips": "On its own it tips: its centre of gravity lies beyond an edge of what stands on the floor.",
+        "held": "On its own it would tip; a wall fixing whose capacity is not entered holds it: not rated."
+      },
+      "load": "Leaning on it ({{v}} kg at its furthest point, {{h}} kg push at {{at}} mm), safety factor (from {{req}} ok):",
+      "dir": {
+        "front": "front",
+        "back": "back",
+        "left": "left",
+        "right": "right"
+      },
+      "line": "{{dir}} {{factor}} ({{status}})",
+      "status": {
+        "ok": "ok",
+        "marginal": "marginal",
+        "tips": "tips",
+        "held": "held by a wall fixing of unknown capacity, not rated",
+        "uncertain": "uncertain"
+      },
+      "fixings": " with wall fixing {{kgf}} kg at {{at}} mm",
+      "fixingsUnknown": " with {{count}} wall fixing(s), capacity not entered",
+      "uncertain": {
+        "unsupported": "Uncertain: {{parts}} have no support; their weight is counted where they lie.",
+        "notChecked": "Uncertain: {{parts}} are not checked.",
+        "weightUnknown": "Uncertain: the weight of {{parts}} is not known.",
+        "turned": "Uncertain: {{parts}} are turned at an angle; their bounding box is taken.",
+        "onWall": "Uncertain: {{parts}} hang on a wall fixing; their weight is counted as if it stood on the floor."
+      },
+      "onWall": "{{name}} hangs on the wall alone: no free-standing piece; what holds it is its wall fixing.",
+      "none": "No free-standing piece.",
+      "limits": "Estimated about the four sides of what stands on the floor, the parts' weights at the middle of their boxes. Not checked: tipping over a corner, with doors or drawers open, sliding, impact, the floor."
+    },
     "duplicateIds": "Unsure: several parts share an id ({{ids}}); the statics cannot tell them apart and compute only one of them.",
     "payloadNote": "Payload: {{kg}} kg per shelf, set in the legend of the static view, on every lying part with a free top except substructure, plinth, back, visible part and appliance (by part role; parts without a role get it). Change it per part in its Payload field. Self-weight and parts resting on a board are included.",
     "onlyIssues": "Issues only",

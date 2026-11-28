@@ -403,5 +403,5 @@ test('reports have a stable key; ids several boards share are named; the AI is t
   assert.deepEqual(twice.duplicateIds, ['shelf'])
   const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints: [], boards: [...sides, shelf()] }] }, 'de')
-  assert.match(ctx, /Nicht geprüft: Kippen des ganzen Möbels/)
+  assert.match(ctx, /Nicht geprüft: Kippen über eine Ecke/)
 })

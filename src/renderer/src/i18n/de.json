@@ -1032,8 +1032,44 @@
     "boardWeight": "Gewicht",
     "boardWeightHint": "Leer = aus Material und Maßen ({{kg}} kg); für Geräte das Gewicht laut Datenblatt",
     "summaryTitle": "Statik-Übersicht",
-    "limits": "Nicht geprüft: Kippen des ganzen Möbels und Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog werden verglichen), Wandbefestigung und Verankerung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
-    "limitsShort": "Nicht geprüft: Kippen, Aussteifung, Verbindungen, Wandbefestigung, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
+    "limits": "Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen und durch Rutschen (das Kippen nach vorn, hinten und zur Seite wird abgeschätzt), Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog und eingetragene Tragkräfte von Wandbefestigungen werden verglichen), die Wand hinter einer Wandbefestigung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
+    "limitsShort": "Nicht geprüft: Kippen über Ecken oder mit offenen Auszügen, Aussteifung, Verbindungen, die Wand, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
+    "stability": {
+      "title": "Standsicherheit",
+      "piece": "{{name}}: {{kg}} kg leer, {{loaded}} kg beladen; Schwerpunkt x {{x}} · y {{y}} · z {{z}} mm; steht auf {{w}} × {{d}} mm.",
+      "alone": {
+        "stands": "Für sich steht es.",
+        "tips": "Für sich kippt es: sein Schwerpunkt liegt außerhalb einer Kante dessen, was auf dem Boden steht.",
+        "held": "Für sich würde es kippen; eine Wandbefestigung ohne eingetragene Tragkraft hält es: nicht bewertet."
+      },
+      "load": "Wer sich anlehnt ({{v}} kg am äußersten Punkt, {{h}} kg Druck in {{at}} mm Höhe), Sicherheit (ab {{req}} ok):",
+      "dir": {
+        "front": "vorn",
+        "back": "hinten",
+        "left": "links",
+        "right": "rechts"
+      },
+      "line": "{{dir}} {{factor}} ({{status}})",
+      "status": {
+        "ok": "ok",
+        "marginal": "knapp",
+        "tips": "kippt",
+        "held": "von einer Wandbefestigung ohne Tragkraft gehalten, nicht bewertet",
+        "uncertain": "unsicher"
+      },
+      "fixings": " mit Wandbefestigung {{kgf}} kg in {{at}} mm Höhe",
+      "fixingsUnknown": " mit {{count}} Wandbefestigung(en) ohne eingetragene Tragkraft",
+      "uncertain": {
+        "unsupported": "Unsicher: {{parts}} haben kein Auflager; ihr Gewicht zählt, wo sie liegen.",
+        "notChecked": "Unsicher: {{parts}} sind nicht geprüft.",
+        "weightUnknown": "Unsicher: das Gewicht von {{parts}} ist nicht bekannt.",
+        "turned": "Unsicher: {{parts}} sind schräg gedreht; gerechnet wird ihr umschließender Quader.",
+        "onWall": "Unsicher: {{parts}} hängen an einer Wandbefestigung; ihr Gewicht zählt, als stünde es auf dem Boden."
+      },
+      "onWall": "{{name}} hängt allein an der Wand: kein frei stehendes Möbel; was es hält, ist seine Wandbefestigung.",
+      "none": "Kein frei stehendes Möbel.",
+      "limits": "Abgeschätzt über die vier Seiten dessen, was auf dem Boden steht, das Gewicht jedes Teils in der Mitte seines Quaders. Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen, Rutschen, Stöße, der Boden."
+    },
     "duplicateIds": "Unsicher: mehrere Teile haben dieselbe Kennung ({{ids}}); die Statik kann sie nicht auseinanderhalten und rechnet nur eines davon.",
     "payloadNote": "Nutzlast: {{kg}} kg je Fachboden, einstellbar in der Legende der Statik-Ansicht, auf jedem liegenden Teil mit freier Oberseite außer Unterkonstruktion, Sockel, Rückwand, Sichtteil und Einbaugerät (nach Bauteilart; Teile ohne Bauteilart bekommen sie). Je Teil im Feld Nutzlast änderbar. Eigengewicht und aufliegende Bauteile werden mitgerechnet.",
     "onlyIssues": "Nur Probleme",

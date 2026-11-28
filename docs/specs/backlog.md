@@ -208,7 +208,7 @@ Source: fork review; the fork's working notes.
 
 **Stability at a glance.**
 Show the total weight, the centre of gravity and the tipping edge of a free-standing piece, with and without an outside load, and with the heaviest drawer or door open. Also check sliding.
-Today: weight per board and per assembly only (`services/static-sim.ts:116-118`); no centre of gravity anywhere in `src/`.
+Today: built in part ([decision 0092](../decisions/0092-stability-of-a-free-standing-piece.md)): per free-standing piece its weight, centre of gravity, footprint and a safety factor per direction against a stated outside load, with wall fixings ([decision 0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)) counted against tipping (`utils/stability.ts`). Still open: the heaviest drawer or door open (open states are not in the model), sliding, tipping over a corner.
 Source: wish list; fork review.
 
 **Racking.**
