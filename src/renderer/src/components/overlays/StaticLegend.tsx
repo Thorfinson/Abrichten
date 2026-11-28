@@ -64,6 +64,9 @@ export function StaticLegend() {
   return showStaticOverlay ? <LegendCard /> : null
 }
 
+/** The payload typed in the legend applies after this pause (ms): the simulation runs on the interface's thread. */
+const PAYLOAD_DELAY_MS = 300
+
 /** A share as percent for the legend: one decimal below 10 %, whole numbers above. */
 const formatPct = (share: number): string => {
   const p = share * 100
@@ -92,7 +95,14 @@ function LegendCard() {
   const setCollapsed = useUIStore((s) => s.setStaticLegendCollapsed)
   const toggleStaticOverlay = useUIStore((s) => s.toggleStaticOverlay)
   const sim = useStaticSimulation()
-  const notChecked = [...sim.results.values()].filter((r) => r.status === 'wallHung').length
+  // the payload is applied once typing pauses: every change reruns the whole simulation on this thread
+  const payloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const setPayloadSoon = (kg: number): void => {
+    if (payloadTimer.current) clearTimeout(payloadTimer.current)
+    payloadTimer.current = setTimeout(() => { payloadTimer.current = null; setStaticLoadKg(kg) }, PAYLOAD_DELAY_MS)
+  }
+  useEffect(() => () => { if (payloadTimer.current) clearTimeout(payloadTimer.current) }, [])
+  const notChecked = [...sim.results.values()].filter((r) => r.status === 'notChecked').length
   const modelMax = modelFieldMax(sim, resultType)
   const types: { id: StaticResultType; label: string }[] = [
     { id: 'stress', label: t('sim.resultStress') },
@@ -109,6 +119,7 @@ function LegendCard() {
           {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
           {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
           {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
+          {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
           {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, (k, p) => t(k, p ?? {})) })}`}
         </span>
         {/* Fold to this row (remembered), or switch the static overlay off */}
@@ -138,7 +149,15 @@ function LegendCard() {
           {t('sim.balanceShort', { lost: ((sim.balance.droppedN + sim.balance.stuckN) / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 1 }), total: (sim.balance.inN / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 0 }) })}
         </div>
       )}
+      {sim.balance.unknownWeight > 0 && (
+        <div data-testid="static-legend-unknown-weight" className="mt-1 text-amber-400">{t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</div>
+      )}
+      {sim.duplicateIds.length > 0 && (
+        <div data-testid="static-legend-duplicate-ids" className="mt-1 text-amber-400">{t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}</div>
+      )}
       {!collapsed && (<>
+        {/* what the check does not look at, next to the result */}
+        <div data-testid="static-legend-limits" className="mt-1 text-chrome-muted truncate" title={t('sim.limits')}>{t('sim.limitsShort')}</div>
         {/* Result type: what the colours show */}
         <div className="flex items-center gap-2 mt-1.5 mb-1.5">
           <span className="text-chrome-muted">{t('sim.resultType')}</span>
@@ -246,7 +265,7 @@ function LegendCard() {
             {t('sim.payload')}
             <KgInput
               value={payloadKg}
-              onChange={(kg) => { if (kg !== undefined) setStaticLoadKg(kg) }}
+              onChange={(kg) => { if (kg !== undefined) setPayloadSoon(kg) }}
               ariaLabel={t('sim.payload')}
             />
             <span className="text-chrome-muted">kg</span>

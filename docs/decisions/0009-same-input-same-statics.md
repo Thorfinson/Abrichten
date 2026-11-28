@@ -1,6 +1,6 @@
 # 0009. The same project gives the same statics, and the check says where they cannot hold
 
-- **Status:** Accepted
+- **Status:** Accepted. Superseded in part by [0025](0025-loops-are-closed.md): loops are closed by repeated passes, and the worse of the two orders is shown.
 - **Code:** `services/static-sim.ts` (`simulateStatics`), `services/static-fe.ts`
 - **Guard:** `tests/unit/statics-selfcheck.test.mjs`
 - **Model sheet:** [statics-self-check.md](../dev/model/statics-self-check.md)

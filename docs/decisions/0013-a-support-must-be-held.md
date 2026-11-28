@@ -1,6 +1,6 @@
 # 0013. An end contact is a support only when it is held
 
-- **Status:** Accepted
+- **Status:** Accepted. Superseded in part by [0020](0020-a-joint-holds-only-when-it-can.md): a screw joint holds only with its screw, a dado only where it engages.
 - **Code:** `services/static-sim.ts`
 - **Guard:** `tests/unit/sim-supports.test.mjs`
 

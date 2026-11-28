@@ -4,7 +4,7 @@ import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, translateFrom } from './contactText'
+import { contactCountList, contactText, notCheckedText, pullText, translateFrom, unsureText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -44,24 +44,23 @@ function airNote(r: BoardStatic, nameOf: (id: string) => string, isDe: boolean):
 }
 
 /** One line on a critical, warning or unsupported board, or one with a joint across air, for the AI; null for the others. */
-function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, nameOf: (id: string) => string = (id) => id): string | null {
+function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: Translate, nameOf: (id: string) => string = (id) => id): string | null {
   if (!r) return null
   const air = airNote(r, nameOf, isDe)
-  // carried in a loop where load was not counted: say so, whatever the rating (services/static-sim BoardStatic.unsure)
-  const unsure = (r.unsure ?? []).map((u) => u.reason === 'wahl'
-    ? (isDe
-      ? `unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird (andersherum ${Math.round((u.uOther ?? 0) * 100)} %, Last ${Math.abs(u.kg)} kg anders)`
-      : `unsure: depends on how a loop is broken (the other way ${Math.round((u.uOther ?? 0) * 100)} %, load ${Math.abs(u.kg)} kg different)`)
-    : u.reason === 'folge'
-      ? (isDe ? `unsicher: bekommt Last von ${u.count ?? 1} Teil(en) darüber (u. a. "${nameOf(u.withId)}"), denen zusammen ${u.kg} kg aus Kreisen fehlen` : `unsure: carries load from ${u.count ?? 1} part(s) above (e.g. "${nameOf(u.withId)}") that miss ${u.kg} kg from loops together`)
-      : u.role === 'fehlt'
-        ? (isDe ? `unsicher: ${u.kg} kg von "${nameOf(u.withId)}" fehlen hier (Kreis)` : `unsure: ${u.kg} kg from "${nameOf(u.withId)}" are missing here (loop)`)
-        : (isDe ? `unsicher: gibt ${u.kg} kg im Kreis an "${nameOf(u.withId)}", dort nicht gezählt` : `unsure: hands ${u.kg} kg in a loop to "${nameOf(u.withId)}", not counted there`))
+  // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
+  const kg = (v: number): string => String(Math.round(v * 10) / 10)
+  const unsure = [
+    ...(r.pinLoad ? [t('sim.pinLoadNote', { kg: kg(r.pinLoad.kg), cap: kg(r.pinLoad.capacityKg) })] : []),
+    ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
+    ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
+  ]
   if (r.status === 'unsupported') {
     return (isDe
       ? `"${name}": kein ausreichendes Auflager (fällt, kippt oder liegt nur auf einem schmalen Punkt)`
       : `"${name}": no adequate support (falls, tips or rests on one narrow point)`) + ([...air, ...unsure].length ? `; ${[...air, ...unsure].join('; ')}` : '')
   }
+  // the model cannot rate it: say why, never leave it out
+  if (r.status === 'notChecked') return `"${name}": ${[notCheckedText(r, t), ...air, ...unsure].join('; ')}`
   if (r.status !== 'critical' && r.status !== 'warning') {
     const joints = [...air.filter((_, i) => r.air?.[i]?.kind === 'joint'), ...unsure]
     return joints.length ? `"${name}": ${joints.join('; ')}` : null
@@ -78,9 +77,10 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, nam
   }
   parts.push(isDe ? `Last ${(r.totalLoadN / GRAVITY).toFixed(0)} kg` : `load ${(r.totalLoadN / GRAVITY).toFixed(0)} kg`)
   if (r.minThicknessMm !== null) {
-    parts.push(isDe
-      ? `Mindestdicke ${r.minThicknessMm} mm (aktuell ${Math.round(r.thicknessMm * 10) / 10} mm)`
-      : `minimum thickness ${r.minThicknessMm} mm (current ${Math.round(r.thicknessMm * 10) / 10} mm)`)
+    const current = Math.round(r.thicknessMm * 10) / 10
+    parts.push(!Number.isFinite(r.minThicknessMm)
+      ? `${t('sim.thickerNoHelp')} (${isDe ? 'aktuell' : 'current'} ${current} mm)`
+      : isDe ? `Mindestdicke ${r.minThicknessMm} mm (aktuell ${current} mm)` : `minimum thickness ${r.minThicknessMm} mm (current ${current} mm)`)
   }
   parts.push(...air, ...unsure)
   return `"${name}": ${parts.join(', ')}`
@@ -158,6 +158,7 @@ Respond in English.`
     : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts.\n'
 
   const warnings: string[] = []
+  const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
   // The load simulation sees the same boards as the 3D heat map: visible assemblies
   const { boards: simBoards, options: simOptions } = staticInputs(project)
   const sim = simulateStatics(simBoards, { payloadKg, ...simOptions })
@@ -185,7 +186,7 @@ Respond in English.`
       context += '\n'
 
       // Same simulation as the static heat map and the static summary
-      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, titleOf)
+      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, t, titleOf)
       if (note) warnings.push(note)
     }
   }
@@ -201,7 +202,6 @@ Respond in English.`
   // contacts that are no proven support: one report per contact with both parts, by what it means (static-sim StaticContact);
   // the harmless ones together on one line, so the list stays short without leaving any out
   if (sim.contacts.length) {
-    const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
     context += isDe
       ? `\nKontakte ohne Nachweis (${sim.contacts.length}: ${contactCountList(sim, t)}; eine Meldung je Kontakt, beide Teile):\n`
       : `\nContacts without proof (${sim.contacts.length}: ${contactCountList(sim, t)}; one report per contact, both parts):\n`
@@ -215,7 +215,11 @@ Respond in English.`
       context += `- ${t('sim.contact.class.harmless')} (${t('sim.contact.why.carried')}): ${harmless.map((c) => `${titleOf(c.a)} – ${titleOf(c.b)}`).join('; ')}\n`
     }
   }
+  // what the check does not look at, and ids it cannot tell apart: said with every result, as in the window
+  context += `\n${t('sim.limits')}\n`
+  if (sim.duplicateIds.length) context += `${t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}\n`
   // the self-check of the whole run: load that does not reach the floor makes every number above unsure
+  if (sim.balance.unknownWeight > 0) context += `\n${t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}\n`
   const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / GRAVITY
   if (lostKg > 0.5) {
     const totalKg = sim.balance.inN / GRAVITY

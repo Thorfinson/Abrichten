@@ -77,15 +77,18 @@ const shelfBoard = (page: Page, id: string) => page.evaluate((bid) =>
  * Without anything holding it, an end contact is no support (services/static-sim.ts,
  * "Supports"), so the sample's shelf is rated "unsupported" and has no field. A shelf that is
  * meant to come out stays loose: it rests on pins and is not screwed. The cases below are
- * about the heat map of a shelf that is carried.
+ * about the heat map of a shelf that is carried, under payloads far beyond what a catalogue pin
+ * carries (20 kg, compared since the pins' capacity counts): so the pins here are the project's
+ * own, whose capacity is not given and not compared. The pins' own check has a case of its own.
  */
 async function bootWithShelfHeld(page: Page): Promise<{ assemblyId: string; firstBoardId: string }> {
   const boot = await bootWithSample(page)
   await page.evaluate((assemblyId) => {
     const store = window.__projectStore.getState()
-    const assembly = store.project.assemblies.find((a: any) => a.id === assemblyId) as any
+    const pin = store.addCustomHardware({ name: 'Bodenträger Stahl', nameEn: 'Steel shelf pin', category: 'shelfPins', unitPrice: 0.2 })
+    const assembly = window.__projectStore.getState().project.assemblies.find((a: any) => a.id === assemblyId) as any
     const shelf = assembly.boards.find((b: any) => /Einlegeboden|Shelf/i.test(b.name))
-    store.updateBoard(assemblyId, shelf.id, { hardware: [...(shelf.hardware ?? []), { hardwareId: 'shelf-pin-5mm', quantity: 4 }] })
+    window.__projectStore.getState().updateBoard(assemblyId, shelf.id, { hardware: [...(shelf.hardware ?? []), { hardwareId: pin, quantity: 4 }] })
   }, boot.assemblyId)
   await page.waitForTimeout(150)
   return boot
@@ -151,10 +154,11 @@ test.describe('Static heat map', () => {
     expect(spread(acrossDepth)).toBeGreaterThan(0.002)
   })
 
-  test('colour scales: model (default) and per board spread a lightly loaded field, absolute does not; the label stays absolute', async ({ page }) => {
+  test('colour scales: model and per board spread a lightly loaded field, absolute (the default) does not; the label stays absolute', async ({ page }) => {
     const { assemblyId } = await bootWithShelfHeld(page)
     await setView(page, '3d')
-    expect(await page.evaluate(() => (window as any).__staticStore.getState().scaleMode)).toBe('model')
+    // the default is absolute: red means "breaks", as the legend says, not "the most used part of this model"
+    expect(await page.evaluate(() => (window as any).__staticStore.getState().scaleMode)).toBe('absolute')
     await showOverlay(page, 'model')
     const shelf = await findBoardIdByName(page, 'Einlegeboden')
     await page.evaluate(({ a, s }) => window.__uiStore.getState().selectBoard(a, s), { a: assemblyId, s: shelf })
@@ -426,6 +430,21 @@ test.describe('Static heat map', () => {
       return out
     }, shelf)
     expect(pins).toEqual({ contact: 4, joint: 0 })
+  })
+
+  test('catalogue shelf pins are compared with what one carries: overloaded, the shelf is critical and says so', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    await setView(page, '3d')
+    await showOverlay(page)
+    const shelf = await findBoardIdByName(page, 'Einlegeboden')
+    await page.evaluate(({ a, s }) => window.__projectStore.getState().updateBoard(a, s, { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }), { a: assemblyId, s: shelf })
+    await selectBoard(page, assemblyId, shelf)
+    await setPayload(page, 20)
+    await expect(label(page, shelf)).toHaveText(/^max\. \d+ %/)
+    await setPayload(page, 250)
+    await expect(label(page, shelf)).toHaveText(/^Bodenträger überlastet · [\d,]+ kg \(max\. 20\)$/)
+    await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+    await expect(page.getByTestId('static-pin-load')).toContainText('einer hält 20 kg')
   })
 
   test('the legend folds to its title row (remembered) and its × switches the overlay off', async ({ page }) => {

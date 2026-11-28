@@ -33,7 +33,8 @@ const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.
  * `left<x>` and `right<x>` is joined to both. Without, its end faces only touch the sides and hold nothing
  * (tests/unit/sim-supports).
  */
-const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+// a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
+const joint = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }] })
 const carcassJoints = (boards) => boards.flatMap((b) => {
   const x = /^(?:shelf|top)(\d+)$/.exec(b.id)?.[1] ?? (b.id === 'carrier' ? '0' : null)
   const sides = x === null ? [] : [`left${x}`, `right${x}`].filter((id) => boards.some((o) => o.id === id))
@@ -128,7 +129,7 @@ test('a box standing on a shelf hands its weight and payload to the shelf', () =
   assert.equal(sim.results.get('boxL').status, 'ok')
 })
 
-test('a board without support is flagged, not solved; a lone side panel is wall-hung', () => {
+test('a board without support is flagged, not solved; a side panel standing on air too', () => {
   const floating = board('floating', 600, 19, 300, [0, 500, 0])
   const sim = run([floating])
   assert.equal(sim.results.get('floating').status, 'unsupported')
@@ -141,9 +142,40 @@ test('a board without support is flagged, not solved; a lone side panel is wall-
   const post = board('post', 40, 500, 40, [500, 0, 130], { materialId: 'fichte' })
   const plank = board('plank', 1000, 19, 300, [0, 500, 0])
   assert.equal(run([post, plank]).results.get('plank').status, 'unsupported')
-  // a side panel hanging in the air: not checked, not red
-  const hung = run([board('hung', 18, 720, 300, [0, 500, 0])]).results.get('hung')
-  assert.equal(hung.status, 'wallHung')
+  // a side panel standing on air has no support: nothing in the model holds it (a wall fixing is not in the
+  // model), so it is no "not checked" either
+  const hung = run([board('hung', 18, 720, 300, [0, 500, 0])])
+  assert.equal(hung.results.get('hung').status, 'unsupported')
+  assert.equal(hung.unsupported, 1)
+  assert.equal(hung.results.get('hung').notChecked, undefined)
+})
+
+test('a part whose material is missing is not checked, with the reason, and never drops out', () => {
+  // the shelf names a material that is not in the project: it gets a result, it is counted, its weight is unknown
+  const boards = cabinet(0, { materialId: 'gone' })
+  const sim = run(boards)
+  const shelf = sim.results.get('shelf0')
+  assert.equal(shelf.status, 'notChecked')
+  assert.deepEqual(shelf.notChecked, { reason: 'material', materialId: 'gone' })
+  assert.equal(sim.balance.unknownWeight, 1)
+  // what it carries still goes down: its payload reaches the side panels, which say they carry a part of unknown weight
+  near(sim.results.get('left0').totalLoadN + sim.results.get('right0').totalLoadN, weightN(boards[0]) + weightN(boards[1]) + 20 * GRAVITY, 1e-6)
+  for (const id of ['left0', 'right0']) assert.deepEqual(sim.results.get(id).unsure.map((u) => [u.reason, u.withId]), [['gewicht', 'shelf0']], id)
+  // with its weight entered the weight is known; it is still not rated
+  const weighed = run(cabinet(0, { materialId: 'gone', weightKg: 4 }))
+  assert.equal(weighed.results.get('shelf0').status, 'notChecked')
+  assert.equal(weighed.balance.unknownWeight, 0)
+  assert.equal(weighed.results.get('left0').unsure, undefined)
+  // a project material without a strength is not computed with a stand-in value
+  const custom = [{ id: 'own', name: 'Eigen', nameEn: 'Own', category: 'panel', density: 650, eModul: 3000, bendingStrength: 0, defaultThickness: [19], color: '#ccc', grain: false }]
+  const r = simulateStatics(cabinet(0, { materialId: 'own' }), { payloadKg: 20, joints: carcassJoints(cabinet()), customMaterials: custom }).results.get('shelf0')
+  assert.equal(r.status, 'notChecked')
+  assert.deepEqual(r.notChecked, { reason: 'materialValues', missing: ['bendingStrength'] })
+  // the AI is told, in the summary's words
+  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+    assemblies: [{ id: 'a', name: 'a', visible: true, joints: carcassJoints(boards), boards }] }, 'de')
+  assert.match(ctx, /"shelf0": nicht geprüft: Werkstoff „gone“ fehlt im Projekt/)
+  assert.match(ctx, /das Gewicht von 1 Teil\(en\) ist unbekannt/)
 })
 
 test('a rotated board is simulated as it lies after the rotation', () => {
@@ -180,6 +212,20 @@ test('payload: Board.loadKg overrides the global payload, utilisation is linear 
   near(run(cabinet(0, { loadKg: 0 }), 20).results.get('shelf0').uMax, self, 1e-9)
 })
 
+test('the payload per shelf goes on parts that hold things, by part role; a rail, a plinth, a hob get none', async () => {
+  const { takesPayload } = await import('../../src/renderer/src/services/static-sim.ts')
+  for (const role of [undefined, 'carcass', 'worktop', 'drawer']) {
+    assert.equal(run(cabinet(0, role ? { role } : {}), 20).results.get('shelf0').payloadKg, 20, String(role))
+  }
+  for (const role of ['substructure', 'plinth', 'back', 'visible', 'appliance']) {
+    assert.equal(run(cabinet(0, { role }), 20).results.get('shelf0').payloadKg, 0, role)
+    // its own Payload field still counts
+    assert.equal(run(cabinet(0, { role, loadKg: 7 }), 20).results.get('shelf0').payloadKg, 7, `${role} with its own payload`)
+  }
+  // a hob placeholder (thick steel lying on the worktop) carries no shelf load, whatever its role
+  assert.equal(takesPayload(board('hob', 580, 50, 510, [0, 0, 0], { materialId: 'stahl' }), getMaterialById('stahl')), false)
+})
+
 test('appliance placeholders (thick steel / glass bodies) are not rated and weigh like appliances', () => {
   const oven = board('oven', 600, 850, 600, [0, 0, 0], { materialId: 'stahl' })
   const shelfOnOven = board('onOven', 600, 19, 600, [0, 850, 0])
@@ -202,6 +248,29 @@ test('appliance placeholders (thick steel / glass bodies) are not rated and weig
   assert.equal(validateBoard({ ...lid, weightKg: 12.5 }).weightKg, 12.5)
   assert.equal(validateBoard({ ...lid, weightKg: -1 }).weightKg, undefined)
   assert.equal(validateBoard({ ...lid, weightKg: '9' }).weightKg, undefined)
+})
+
+test('the weight shown is the weight computed: cutouts come off, also on a standing board (one rule, boardVolumeM3)', async () => {
+  const { boardWeightKg } = await import('../../src/renderer/src/services/static-sim.ts')
+  const cut = { cutouts: [{ id: 'c', x: 100, z: 50, width: 200, depth: 100 }, { id: 'r', shape: 'circle', x: 350, z: 100, width: 80, depth: 80 }] }
+  const boards = cabinet(0, cut)
+  const shelf = run(boards, 0).results.get('shelf0')
+  const mat = getMaterialById('spanplatte')
+  near(shelf.totalLoadN, boardWeightKg(boards[2], mat) * GRAVITY, 1e-9, 'the card shows what the statics carry')
+  near(boardWeightKg(boards[2], mat), (564 * 300 - 200 * 100 - Math.PI * 40 ** 2) * 19 / 1e9 * mat.density, 1e-9)
+  // a back panel's face is width × height: its cutout comes off as well
+  const back = board('back', 600, 700, 8, [0, 0, 0], { cutouts: [{ id: 'v', x: 100, z: 100, width: 200, depth: 100 }] })
+  near(boardWeightKg(back, mat), (600 * 700 - 200 * 100) * 8 / 1e9 * mat.density, 1e-9)
+})
+
+test('a board turned by other than 90° hands down its own weight, not that of its bounding box, and says it is approximated', () => {
+  const plank = board('plank', 800, 19, 200, [100, 400, 50], { rotation: { x: 0, y: 45, z: 0 } })
+  const sim = run([board('base', 1200, 400, 1200, [-100, 0, -400]), plank], 0)
+  const r = sim.results.get('plank')
+  near(r.totalLoadN, weightN(plank), 1e-9)
+  near(r.reactions.reduce((s, x) => s + x.F, 0), weightN(plank), 1e-6, 'Σ reactions = its weight')
+  assert.deepEqual((r.unsure ?? []).map((u) => u.reason), ['schief'])
+  assert.equal(run(cabinet(), 0).results.get('shelf0').unsure, undefined, 'a board turned in 90° steps is exact')
 })
 
 test('a stiff layer on a thin carrier board bends with it: the carrier is not rated alone', () => {
@@ -248,4 +317,20 @@ test('Board.loadKg is validated at the trust boundary', () => {
   for (const bad of [-1, MAX_LOAD_KG + 1, Number.NaN, Infinity, '20', null]) {
     assert.equal(validateBoard(raw(bad), 'b').loadKg, undefined, String(bad))
   }
+})
+
+test('stone, and what carries stone, may sag much less than a shelf: span/720 for a warning, span/480 critical', async () => {
+  const { rateMember, STONE_DEFLECTION_LIMITS } = await import('../../src/renderer/src/services/static-calc.ts')
+  assert.equal(rateMember(0.1, 1 / 500, 1.3), 'ok', 'a shelf at span/500')
+  assert.equal(rateMember(0.1, 1 / 500, 2.0, STONE_DEFLECTION_LIMITS), 'warning', 'stone at span/500')
+  assert.equal(rateMember(0.1, 1 / 450, 2.0, STONE_DEFLECTION_LIMITS), 'critical')
+  // a slate layer on a carrier between two sides: both get the stone limit; the shelf beside them does not
+  const sides = cabinet().slice(0, 2)
+  const carrier = board('carrier', 564, 12, 300, [18, 400, 0], { materialId: 'mdf' })
+  const slate = board('slate', 540, 30, 300, [30, 412, 0], { materialId: 'schiefer' })
+  const sim = run([...sides, carrier, slate])
+  for (const id of ['carrier', 'slate']) assert.equal(sim.results.get(id).deflectionLimit, 720, id)
+  const c = sim.results.get('carrier')
+  near(c.allowableDeflectionMm, c.spanMm / 720, 1e-6, 'allowed: span/720')
+  assert.equal(run(cabinet()).results.get('shelf0').deflectionLimit, 300)
 })

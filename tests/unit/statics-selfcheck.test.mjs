@@ -20,7 +20,8 @@ const sim = await import('../../src/renderer/src/services/static-sim.ts')
 
 const bd = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
   position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const j = (a, b, type = 'screw', fasteners = []) => ({ id: a + b, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
+// eine Schraubverbindung hält nur mit eingetragener Schraube (services/static-sim fastenedJoint)
+const j = (a, b, type = 'screw', fasteners = type === 'screw' ? [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk' }] : []) => ({ id: a + b, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 // a butt joint holds only with fasteners; an end face that only touches holds nothing
 const SCHRAUBE = [{ id: 's', type: 'wood_screw', diameter: 5, length: 80, quantity: 2, headType: 'countersunk' }]
 const PINS = { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }
@@ -100,15 +101,20 @@ test('zwei lose Hälften: der stumpfe Stoß in der Mitte trägt nicht, beide Hä
 
 test('Kreis: zwei ineinandergreifende Hälften – verworfene Last ist gemeldet, beide sind unsicher statt still ok', () => {
   sim.clearStaticCache(); const s = run(FAELLE.verzahnt.boards, FAELLE.verzahnt.joints)
+  // wer wen trägt, ist bei zwei Stirnseiten, die 2 mm ineinander liegen, nicht bestimmt: dieser Kreis bleibt offen
   assert.ok(s.balance.droppedN > 0, 'Last im Kreis verworfen')
-  const a = s.results.get('hälfte A').unsure
-  assert.ok(a.some((x) => x.role === 'gab') && a.some((x) => x.role === 'fehlt'), 'Richtung steht dabei')
+  for (const id of ['hälfte A', 'hälfte B']) {
+    assert.ok(s.results.get(id).unsure.some((x) => x.reason === 'kreis' && (x.role === 'gab' || x.role === 'fehlt')), `${id}: die Richtung steht dabei`)
+  }
   for (const id of ['hälfte A', 'hälfte B']) {
     const u = s.results.get(id).unsure
     assert.ok(u && u.some((x) => x.reason === 'kreis' && x.kg > 0), `${id} ist unsicher`)
   }
+  // was der Kreis nur nebenbei verwarf (eine Seite, die vor ihrer Hälfte gerechnet wurde), kommt im nächsten Durchgang an
+  for (const id of ['links', 'rechts']) assert.equal((s.results.get(id).unsure ?? []).some((x) => x.reason === 'kreis'), false, id)
   assert.ok(s.unsureCount >= 2)
 })
+
 
 test('ein Gerät auf dem Boden ohne eigene Bewertung gibt sein Gewicht an den Boden, nicht „steckt fest“', () => {
   // ein Standgerät auf dem Boden hat keine eigene Bewertung und gehört in der Bilanz doch zum Boden
@@ -123,4 +129,14 @@ test('Regal ohne Kreis: nichts verworfen, nichts unsicher, alles am Boden', () =
   assert.equal(s.balance.droppedN, 0)
   assert.equal(s.unsureCount, 0)
   assert.ok(Math.abs(s.balance.floorN - s.balance.inN) < 0.05)
+})
+
+test('zwei Rechenwege: gezeigt wird der ungünstigere, die Zählung folgt dem Gezeigten; „folge“ nur, wo die fehlende Last zählt', () => {
+  sim.clearStaticCache(); const s = run(FAELLE.verzahnt.boards, FAELLE.verzahnt.joints)
+  for (const r of s.results.values()) {
+    for (const u of (r.unsure ?? []).filter((x) => x.reason === 'wahl')) assert.ok(r.uMax >= u.uOther - 1e-3, `${r.boardId}: gezeigt ${r.uMax}, andersherum ${u.uOther}`)
+    for (const u of (r.unsure ?? []).filter((x) => x.reason === 'folge')) assert.ok(u.kg >= 0.5 && u.kg >= 0.02 * r.totalLoadN / 9.81, `${r.boardId}: ${u.kg} kg`)
+  }
+  const shown = (st) => [...s.results.values()].filter((r) => r.status === st).length
+  assert.deepEqual([s.critical, s.warning, s.unsupported], [shown('critical'), shown('warning'), shown('unsupported')])
 })

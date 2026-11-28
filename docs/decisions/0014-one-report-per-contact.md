@@ -1,6 +1,6 @@
 # 0014. One report per contact, in one of five kinds
 
-- **Status:** Accepted
+- **Status:** Accepted. Superseded in part by [0020](0020-a-joint-holds-only-when-it-can.md) (a screw joint without a screw no longer holds) and [0026](0026-load-path-and-contacts-per-board.md) (the test run per board, hardware and role as hints, the load path apart from the rating).
 - **Code:** `services/static-sim.ts`, `services/contactText.ts`, `utils/activeParts.ts` (`staticInputs`)
 - **Guard:** `tests/unit/sim-supports.test.mjs`
 

@@ -12,7 +12,8 @@ import { PartName } from '../ui/PartName'
 import type { Board, Fastener, FastenerType, Joint, JointType } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 
-const JOINT_TYPES: JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'lap', 'glued']
+/** The types offered, with what each means in the structural check underneath (joints.statics.*, services/static-sim fastenedJoint) */
+const JOINT_TYPES: JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'lap', 'glued', 'bed', 'loose']
 
 /** Fastener kinds with a typical size (diameter × length in mm) to start a new row with. */
 const FASTENER_DEFAULTS: Record<FastenerType, { diameter: number; length: number }> = {
@@ -227,11 +228,14 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               value={jointType}
               onChange={(e) => setJointType(e.target.value as JointType)}
               className={`w-full ${INPUT}`}
+              data-testid="joint-type"
             >
               {JOINT_TYPES.map((type) => (
                 <option key={type} value={type}>{t(`joints.${type}`)}</option>
               ))}
             </select>
+            {/* what the type means in the structural check: whether it holds, pulls, braces, explains a gap */}
+            <span className="block mt-1 text-[11px] text-chrome-muted" data-testid="joint-statics-hint">{t(`joints.statics.${jointType}`)}</span>
           </label>
 
           {/* Fasteners */}
