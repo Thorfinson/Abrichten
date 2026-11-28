@@ -118,3 +118,17 @@ test('machining steps load, bad ones are dropped and named; the direction of a j
   assert.match(lines[0], /Bearbeitung 2 entfernt \(groove E9\)/)
   assert.ok(!lines.some((l) => /unbekannt/.test(l)), 'machining and fastenFrom are known fields')
 })
+
+test('a groove takes nothing from a neighbour and does not change the outer or the cut size', async () => {
+  const { projectCollisions } = await import('../../src/renderer/src/utils/collision.ts')
+  const { cuttingDims } = await import('../../src/renderer/src/utils/cuttingDims.ts')
+  const { faceAreaSqm } = await import('../../src/renderer/src/utils/boardFace.ts')
+  const plain = board('top', 0, 900, 0, 1200, 35, 600)
+  const grooved = worktop(600)
+  // a front strip glued under the worktop, touching its underside where the groove is
+  const strip = board('strip', 0, 860, 560, 1200, 40, 40)
+  const collisions = (top) => projectCollisions({ assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: [top, strip], joints: [] }] })
+  assert.deepEqual(collisions(grooved), collisions(plain))
+  assert.deepEqual(cuttingDims(grooved), cuttingDims(plain))
+  assert.equal(faceAreaSqm(grooved), faceAreaSqm(plain))
+})
