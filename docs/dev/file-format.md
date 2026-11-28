@@ -72,6 +72,8 @@ Project
 ├── materialPrices         { materialId: number }
 ├── customMaterials[]      Material
 ├── customHardware[]       CustomHardwareItem
+│   ├── accessories[]      HardwareAccessory
+│   └── drawerBox          DrawerBoxRules
 ├── hardwareBridges        { hardwareId: [from, to] }
 └── assemblySteps[]        AssemblyStep
 ```
@@ -259,8 +261,41 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `unitPrice` | number | per piece | Price | filled | 0, unless finite and ≥ 0 |
 | `manufacturer` | string | – | Maker, one line | no | Cleaned to one line; dropped when empty or not a string |
 | `bridgesMm` | `[from, to]` | mm | The gap this hardware bridges between its board and the next (a drawer runner: 12.5 to 13). Only such a range lets the statics count a support or joint across air. | no | Two finite numbers, sorted, 0 ≤ from ≤ to ≤ 100 (`data/hardware.ts` `cleanBridgesMm`); otherwise dropped |
+| `articleNo` | string | – | The maker's article (order) number. The order list groups by it. | no | Cleaned to one line; dropped when empty or not a string (reported) |
+| `nominalLengthMm` | number | mm | Nominal length, a runner's NL (the length class it is sold in). The drawer calculator takes the box length from it, the pulled-out check its travel. | no | Dropped (reported) unless 0 < value ≤ 10,000 |
+| `loadCapacityKg` | number | kg | What one piece carries, as the maker states it. Shown in the catalogue; the statics does not read it (it compares only catalogue shelf pins). | no | Dropped (reported) unless 0 < value ≤ 10,000 |
+| `accessories` | array of Accessory | – | What is bought with the item (couplings, a synchronisation rod). See [Accessory](#accessory). | no | Not an array: dropped. Bad entries dropped (reported); at most 50 kept |
+| `drawerBox` | DrawerBoxRules | – | A runner's rules for the drawer box. See [Drawer box rules](#drawer-box-rules). | no | Not an object: dropped. Bad values inside dropped (reported) |
 
-For a catalogue item, the range comes from `Project.hardwareBridges[id]`, else from the catalogue itself (`data/hardware.ts` `bridgesOf`).
+For a catalogue item, the range comes from `Project.hardwareBridges[id]`, else from the catalogue itself (`data/hardware.ts` `bridgesOf`). The built-in items carry no article number, no accessories and no box rules; the built-in runners give their nominal length ([decision 0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)).
+
+The last five fields came with spec [04](../specs/04-drawer-runners.md). All five are cleaned by one rule, on loading and in the store (`utils/validateProject.ts` `cleanHardwareData`). A build before them keeps them as unknown fields, writes them back unchanged and lists them once in the load report.
+
+The `category` decides what the app does with an item. A value the app does not know is kept as it is and shown as "other" in the catalogue (`data/hardware.ts` `isKnownCategory`); such an item is counted in cost and order list, but gives no bores and no box rules.
+
+### Accessory
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `name` | string | – | What it is, one line | filled | Cleaned to one line; empty: the article number; neither: the entry is dropped |
+| `articleNo` | string | – | The maker's article number | no | Cleaned to one line; dropped when empty |
+| `quantity` | number | – | Pieces per piece of the item as it is counted on the part (`AttachedHardware.quantity`). A share is allowed (0.5 rods per runner); the order list rounds the sum up. | **yes** | Entry dropped unless 0 < value ≤ 1,000 |
+| `unitPrice` | number | per piece | Price | no | Dropped unless finite and ≥ 0: "no price" in the order list |
+
+An accessory has no id. In the load report, entries of the list pair up by their name.
+
+### Drawer box rules
+
+Every value is optional and in mm. A missing one is not given: the calculator says what it could not work out, and never fills in a value (`utils/drawerBox.ts` `planDrawerBox`).
+
+| Field | Meaning | If invalid |
+|---|---|---|
+| `sideDeductionMm` | Taken off the clear opening width on each side: box outer width = opening − 2 × this | Dropped unless 0 to 100 |
+| `lengthDeductionMm` | Taken off the nominal length: box length = NL − this. Missing: the box is as long as NL. | Dropped unless 0 to 500 |
+| `heightDeductionMm` | Taken off the clear opening height: the highest box side that fits | Dropped unless 0 to 500 |
+| `bottomRaiseMm` | The bottom sits this far above the lower edge of the sides (room for an under-mount runner) | Dropped unless 0 to 200 |
+| `sideThicknessMm` | The side thickness the runner is made for | Dropped unless above 0 and at most 100 |
+| `pushGapMm` | Free space behind the front that push-to-open needs; the pulled-out check pushes the drawer in by this | Dropped unless 0 to 50 |
 
 ## Assembly step
 
@@ -382,6 +417,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
 | `Material.kmod`, `kdef` | By category |
 | `CustomHardwareItem.bridgesMm`, `Project.hardwareBridges` | Bridges no gap (catalogue value for catalogue items) |
+| `CustomHardwareItem.articleNo`, `nominalLengthMm`, `loadCapacityKg` | Not given: the order list groups the item by its id, the calculator has no box length, no capacity is shown |
+| `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
 | `Project.laborHours`, `laborRate`, `overheadPct` | 0 in the cost panel |

@@ -1,6 +1,10 @@
-import type { AttachedHardware, Board, CustomHardwareItem } from '../types/furniture'
+import type { AttachedHardware, Board, CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../types/furniture'
 
 export type HardwareCategory = 'hinges' | 'slides' | 'shelfPins' | 'handles' | 'camLocks'
+/** The categories the app knows, in the order of the catalogue's tabs */
+export const HARDWARE_CATEGORIES: readonly HardwareCategory[] = ['hinges', 'slides', 'shelfPins', 'handles', 'camLocks']
+/** A project item's category the app does not know (any text loads): kept as it is, shown as "other" */
+export const isKnownCategory = (c: string): c is HardwareCategory => (HARDWARE_CATEGORIES as readonly string[]).includes(c)
 
 export interface HardwareItem {
   id: string
@@ -28,6 +32,16 @@ export interface HardwareItem {
   unitPrice: number
   /** The gap it bridges between its board and the neighbour, from–to mm (see CustomHardwareItem.bridgesMm) */
   bridgesMm?: [number, number]
+  /** The maker's article number. The built-in items carry none: they name no exact variant (extension,
+   *  soft close, side height), and article numbers change; the project's own items carry it (decision 0050). */
+  articleNo?: string
+  /** Nominal length in mm (a runner's NL, the length class in its name) */
+  nominalLengthMm?: number
+  /** What is bought with it (see CustomHardwareItem.accessories) */
+  accessories?: HardwareAccessory[]
+  /** A runner's rules for the drawer box (see CustomHardwareItem.drawerBox). None of the built-in runners
+   *  has them: they name no exact variant, so the values could not be taken from a maker's table. */
+  drawerBox?: DrawerBoxRules
 }
 
 export const hardwareItems: HardwareItem[] = [
@@ -84,6 +98,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Blum TANDEM 450mm',
     manufacturer: 'Blum',
     length: 450,
+    nominalLengthMm: 450,
     loadCapacityKg: 30,
     extensionType: 'full',
     unitPrice: 18.50
@@ -95,6 +110,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Blum TANDEM 500mm',
     manufacturer: 'Blum',
     length: 500,
+    nominalLengthMm: 500,
     loadCapacityKg: 30,
     extensionType: 'full',
     unitPrice: 19.80
@@ -106,6 +122,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Grass Nova Pro 500mm',
     manufacturer: 'Grass',
     length: 500,
+    nominalLengthMm: 500,
     loadCapacityKg: 40,
     extensionType: 'full',
     unitPrice: 22.00
@@ -117,6 +134,7 @@ export const hardwareItems: HardwareItem[] = [
     nameEn: 'Hettich ArciTech 500mm',
     manufacturer: 'Hettich',
     length: 500,
+    nominalLengthMm: 500,
     loadCapacityKg: 50,
     extensionType: 'full',
     unitPrice: 25.00
@@ -284,6 +302,30 @@ export function bridgingHardware(board: Pick<Board, 'hardware'>, gapMm: number, 
 export function getHardwareByCategory(cat: HardwareCategory): HardwareItem[] {
   return hardwareItems.filter((h) => h.category === cat)
 }
+
+/** A hardware item as the drawer rules, the order list and the assembly steps read it: catalogue or project */
+export type AnyHardwareItem = HardwareItem | CustomHardwareItem
+
+/** The drawer runners there are: the project's own first, then the catalogue's (an id in both is the project's,
+ *  as in hardwareById) */
+export function runnerItems(customHardware?: CustomHardwareItem[]): AnyHardwareItem[] {
+  const own = (customHardware ?? []).filter((h) => h.category === 'slides')
+  return [...own, ...hardwareItems.filter((h) => h.category === 'slides' && !own.some((o) => o.id === h.id))]
+}
+
+/** The runner on these boards (the first attached item of the category slides), with the board it is on */
+export function runnerOn(boards: Pick<Board, 'id' | 'hardware'>[], customHardware?: CustomHardwareItem[]): { item: AnyHardwareItem; boardId: string } | undefined {
+  for (const b of boards) {
+    for (const h of b.hardware ?? []) {
+      const item = h.quantity > 0 ? hardwareById(h.hardwareId, customHardware) : undefined
+      if (item?.category === 'slides') return { item, boardId: b.id }
+    }
+  }
+  return undefined
+}
+
+/** The name of an item in the language */
+export const hardwareName = (item: Pick<AnyHardwareItem, 'name' | 'nameEn'>, lang: string): string => (lang === 'de' ? item.name : item.nameEn)
 
 // ── Hinge layout (shared by the hinge calculator and the boring list) ──────
 
