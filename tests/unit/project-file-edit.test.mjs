@@ -89,6 +89,21 @@ test('the written file equals what the window saves for the same edit', async (t
   assert.deepEqual(await readdir(join(file, '..')), ['Musterregal.abrichten.json'], 'no temporary file, no claim left')
 })
 
+test('what a run changed is said by id: a part removed and another added; a field kept as it is is no change', async (t) => {
+  const p = musterregal()
+  p.assemblies[0].boards[0].kante = 'gefast'   // a field this version does not know: kept, listed on loading, unchanged here
+  const { file, hash } = await setup(t, p)
+  const r = await editProject(file, request(hash, [
+    { action: 'removeBoard', args: ['regal', 'boden'] },
+    { action: 'addBoard', args: ['regal', { name: 'Fachboden', width: 564, height: 18, depth: 280, position: { x: 18, y: 360, z: 0 }, materialId: 'spanplatte' }] }
+  ]))
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  // not "Boden: Kennung „boden“ → …", "Boden: Name „Boden“ → „Fachboden“" (the same count of parts is no proof of the same parts)
+  assert.deepEqual(r.changes.map((c) => c.text), ['Boden: Teil 3 entfernt („Boden“)'])
+  assert.deepEqual(r.added.map((a) => a.where), ['Fachboden'])
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).assemblies[0].boards[0].kante, 'gefast')
+})
+
 test('guard: the window saves through the same serialisation as scripts', async () => {
   const src = await readFile(new URL('src/renderer/src/services/projectFile.ts', ROOT), 'utf8')
   assert.match(src, /projectFileContent\(project\)/)

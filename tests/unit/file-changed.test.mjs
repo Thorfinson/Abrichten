@@ -320,6 +320,12 @@ test('compare: what loading the file changes in the app, and what keeping the ap
   assert.deepEqual(de.byKeeping, ['Fachboden: Teil 2 entfernt („Fachboden“)'])
   assert.deepEqual(compareProjects(mine, { ...mine, updatedAt: 'später' }, 'de'), { byLoading: [], byKeeping: [] }, 'the time of the last change is no difference')
   assert.match(compareProjects(mine, file, 'en').byLoading[0], /width 600 → 580/)
+  // the two versions are not a file and its check: a part deleted and another added are not one part with
+  // a new id (that pairing by place is the load report's only), and a field the app does not know, kept
+  // in both, is no difference; changed, it is one
+  const withField = (p, chamfer) => ({ ...p, assemblies: p.assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => ({ ...b, chamfer })) })) })
+  assert.deepEqual(compareProjects(withField(mine, 2), withField(mine, 2), 'de'), { byLoading: [], byKeeping: [] })
+  assert.deepEqual(compareProjects(withField(mine, 2), withField(mine, 3), 'de').byLoading, ['Seite links: chamfer 2 → 3', 'Boden: chamfer 2 → 3'])
 })
 
 test('file name and folder (macOS and Windows paths); the title names the folder, so a copy can be told apart', () => {
