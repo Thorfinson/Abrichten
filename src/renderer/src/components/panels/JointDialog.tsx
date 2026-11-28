@@ -127,6 +127,8 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   const [jointType, setJointType] = useState<JointType>(joint?.type ?? 'butt')
   const [fasteners, setFasteners] = useState<Fastener[]>(joint?.fasteners ?? [])
   const [note, setNote] = useState(joint?.note ?? '')
+  // which part screws and nails go through first ('' : from the parts, utils/drillings)
+  const [fastenFrom, setFastenFrom] = useState<'' | 'a' | 'b'>(joint?.fastenFrom ?? '')
   const [partnerBoardId, setPartnerBoardId] = useState('')
   const dialogRef = useDialogFocus<HTMLDivElement>(true)
 
@@ -152,7 +154,8 @@ function JointForm({ ownerId, joint }: JointFormProps) {
     const values = {
       type: jointType,
       fasteners: fasteners.map(cleanFastener),
-      note: note.trim() || undefined
+      note: note.trim() || undefined,
+      fastenFrom: fastenFrom || undefined
     }
     if (editing) {
       updateJoint(ownerId, joint.id, values)
@@ -311,6 +314,24 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               </div>
             )}
           </div>
+
+          {/* Which part the fasteners go through first: from the parts, or named (face to face it must be) */}
+          {fasteners.length > 0 && (
+            <label className="block">
+              <span className="block text-xs text-chrome-secondary mb-1">{t('joints.fastenFrom')}</span>
+              <select
+                value={fastenFrom}
+                onChange={(e) => setFastenFrom(e.target.value as '' | 'a' | 'b')}
+                className={`w-full ${INPUT}`}
+                data-testid="joint-fasten-from"
+              >
+                <option value="">{t('joints.fastenFromAuto')}</option>
+                <option value="a">{boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A'}</option>
+                <option value="b">{boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B'}</option>
+              </select>
+              <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenFromHint')}</span>
+            </label>
+          )}
 
           {/* Note */}
           <label className="block">
