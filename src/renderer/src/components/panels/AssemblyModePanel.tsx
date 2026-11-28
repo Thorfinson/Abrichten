@@ -12,6 +12,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { formatNumber } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
 const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
@@ -65,6 +66,8 @@ export function AssemblyModePanel() {
   const store = useProjectStore.getState
 
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
+  // fasteners whose tool path a part installed before crosses (spec 05, utils/drillingReach)
+  const reach = useMemo(() => reachProblems(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -117,7 +120,7 @@ export function AssemblyModePanel() {
   }
   const print = (): void => {
     const images = renderAssemblySnapshots(project, plan)
-    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang))
+    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach))
   }
 
   const stepOptions = (
@@ -130,6 +133,13 @@ export function AssemblyModePanel() {
   )
   const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id)) : []
   const fasteners = current ? fastenerLines(current.joints) : []
+  const blocked = current ? reach.filter((r) => r.step === current.index) : []
+  const reachText = (r: ReachProblem): string => {
+    const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
+    return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
+      fastener: t(`joints.f_${r.fastenerType}`), part: name(r.throughId), blocker: name(r.blockerId), step: r.blockerStep + 1, count: r.count
+    })
+  }
 
   return (
     <div
@@ -259,6 +269,18 @@ export function AssemblyModePanel() {
                     </li>
                   ))}
                 </ul>
+              )}
+              {/* what the tool cannot reach at this step: a part installed before is in its path */}
+              {blocked.length > 0 && (
+                <div className="mt-1.5" data-testid="assembly-step-reach">
+                  <h4 className="text-[9px] font-bold uppercase tracking-widest text-amber-300/90">{t('montage.reachTitle')}</h4>
+                  <ul className="space-y-0.5 text-[10px] text-amber-200">
+                    {blocked.map((r, i) => <li key={i}>{reachText(r)}</li>)}
+                  </ul>
+                </div>
+              )}
+              {fasteners.length > 0 && (
+                <p className="mt-1 text-[9px] text-white/35">{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
               )}
             </section>
           </>

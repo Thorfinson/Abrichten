@@ -99,6 +99,8 @@ export interface FastenerPlace {
   firstAlong: number
   /** the axis the joint runs along */
   line: RoomAxis
+  /** the fastener's length (a cam connector: its housing's distance from the edge) */
+  length: number
   /** placed: drilled (or fixed without drilling); false: said in a note instead */
   placed: boolean
 }
@@ -261,7 +263,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board): { drillings: O
     if (spread.at.length > 1 && spread.at[1] - spread.at[0] > rule.maxPitchMm + 1e-6) note('pitchLarge', { ...fx, mm: r1(spread.at[1] - spread.at[0]), count: rule.maxPitchMm })
     const place = (s: number, placed: boolean): FastenerPlace => ({
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(s),
-      normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, placed
+      normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed
     })
     if (rule.drilling === 'none') {
       note('noDrilling', { ...fx, count: spread.at.length })
