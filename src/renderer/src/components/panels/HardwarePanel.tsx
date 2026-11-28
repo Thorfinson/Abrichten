@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
 import { useProjectStore } from '../../store/useProjectStore'
-import { hardwareItems, getHardwareByCategory, cleanBridgesMm } from '../../data/hardware'
+import { hardwareById, getHardwareByCategory, cleanBridgesMm } from '../../data/hardware'
 import type { HardwareCategory, HardwareItem } from '../../data/hardware'
 import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
@@ -326,8 +326,7 @@ export function HardwarePanel() {
   const canAdd = !locked && selectedBoardIds.length === 1 && selectedAssemblyId !== null
   const target = canAdd ? project.assemblies.find((a) => a.id === selectedAssemblyId)?.boards.find((b) => b.id === selectedBoardIds[0]) : undefined
   const sideNames = target ? faceSideNames(target, t) : { left: t('cutout.edge.left'), right: t('cutout.edge.right'), top: t('cutout.edge.top'), bottom: t('cutout.edge.bottom') }
-  const isHinge = (id: string): boolean =>
-    (hardwareItems.find((h) => h.id === id) ?? project.customHardware?.find((h) => h.id === id))?.category === 'hinges'
+  const isHinge = (id: string): boolean => hardwareById(id, project.customHardware)?.category === 'hinges'
   /** "+": one piece on the selected part (as the store does), a hinge with its side */
   const attach = (id: string): void => {
     if (!isHinge(id) || !target) { addHardwareToBoard(selectedAssemblyId!, selectedBoardIds[0], id, 1); return }

@@ -19,7 +19,7 @@ import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDraw
 import { exportFile } from '../../services/exportFile'
 import { formatNumber } from '../../utils/units'
 import { hardwareBoring, type InferredBore } from '../../services/boring-calc'
-import { hardwareItems, hingeEdgeOf } from '../../data/hardware'
+import { hardwareById, hingeEdgeOf } from '../../data/hardware'
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -154,8 +154,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
 /** "Anschlag links (E3)" for a part with hinges (its side named in the room), "Anschlagseite fehlt"
  *  when a hinge has none, '' without hinges. */
 function hingeSideText(board: Board, project: Project, t: TFunction): string {
-  const hinges = (board.hardware ?? []).filter((h) => h.quantity > 0 &&
-    (hardwareItems.find((i) => i.id === h.hardwareId) ?? project.customHardware?.find((i) => i.id === h.hardwareId))?.category === 'hinges')
+  const hinges = (board.hardware ?? []).filter((h) => h.quantity > 0 && hardwareById(h.hardwareId, project.customHardware)?.category === 'hinges')
   if (hinges.length === 0) return ''
   const edge = hingeEdgeOf(board, project.customHardware)
   if (!edge || hinges.some((h) => !h.edge)) return t('hinge.sideMissing')
