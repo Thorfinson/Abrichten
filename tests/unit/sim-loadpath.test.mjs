@@ -204,6 +204,29 @@ test('appliance placeholders (thick steel / glass bodies) are not rated and weig
   assert.equal(validateBoard({ ...lid, weightKg: '9' }).weightKg, undefined)
 })
 
+test('the weight shown is the weight computed: cutouts come off, also on a standing board (one rule, boardVolumeM3)', async () => {
+  const { boardWeightKg } = await import('../../src/renderer/src/services/static-sim.ts')
+  const cut = { cutouts: [{ id: 'c', x: 100, z: 50, width: 200, depth: 100 }, { id: 'r', shape: 'circle', x: 350, z: 100, width: 80, depth: 80 }] }
+  const boards = cabinet(0, cut)
+  const shelf = run(boards, 0).results.get('shelf0')
+  const mat = getMaterialById('spanplatte')
+  near(shelf.totalLoadN, boardWeightKg(boards[2], mat) * GRAVITY, 1e-9, 'the card shows what the statics carry')
+  near(boardWeightKg(boards[2], mat), (564 * 300 - 200 * 100 - Math.PI * 40 ** 2) * 19 / 1e9 * mat.density, 1e-9)
+  // a back panel's face is width × height: its cutout comes off as well
+  const back = board('back', 600, 700, 8, [0, 0, 0], { cutouts: [{ id: 'v', x: 100, z: 100, width: 200, depth: 100 }] })
+  near(boardWeightKg(back, mat), (600 * 700 - 200 * 100) * 8 / 1e9 * mat.density, 1e-9)
+})
+
+test('a board turned by other than 90° hands down its own weight, not that of its bounding box, and says it is approximated', () => {
+  const plank = board('plank', 800, 19, 200, [100, 400, 50], { rotation: { x: 0, y: 45, z: 0 } })
+  const sim = run([board('base', 1200, 400, 1200, [-100, 0, -400]), plank], 0)
+  const r = sim.results.get('plank')
+  near(r.totalLoadN, weightN(plank), 1e-9)
+  near(r.reactions.reduce((s, x) => s + x.F, 0), weightN(plank), 1e-6, 'Σ reactions = its weight')
+  assert.deepEqual((r.unsure ?? []).map((u) => u.reason), ['schief'])
+  assert.equal(run(cabinet(), 0).results.get('shelf0').unsure, undefined, 'a board turned in 90° steps is exact')
+})
+
 test('a stiff layer on a thin carrier board bends with it: the carrier is not rated alone', () => {
   // 12 mm MDF carrier between two sides; a 30 mm slate lies on it, clear of the sides
   const sides = cabinet().slice(0, 2)

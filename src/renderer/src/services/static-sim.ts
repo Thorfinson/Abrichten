@@ -110,11 +110,30 @@ const isBody = (b: Board, material: Material | undefined): boolean =>
 const ownWeight = (b: Board): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
 
 /**
+ * A board's volume in m³ as it is built: its face less the cutouts (through the thickness, a round hole as a
+ * circle; utils/geometry clampCutouts), times its thickness. Cutouts sit on the board's face (utils/boardFace),
+ * so this holds however the board is turned. The one rule for the weight shown and the weight computed.
+ */
+export function boardVolumeM3(b: Board): number {
+  const face = boardFace(b)
+  const cut = clampCutouts(b).reduce((s, c) => s + (c.shape === 'circle' ? Math.PI * (c.width / 2) ** 2 : c.width * c.depth), 0)
+  return (Math.max(0, face.u * face.v - cut) * face.thickness) / 1e9
+}
+
+/**
  * A board's weight in kg as the simulation takes it: its own weightKg (an appliance from
- * its datasheet), else volume × density, an appliance placeholder at BODY_DENSITY.
+ * its datasheet), else its volume (boardVolumeM3) × density, an appliance placeholder at BODY_DENSITY.
  */
 export function boardWeightKg(b: Board, material: Material | undefined): number {
-  return ownWeight(b) ?? (b.width * b.height * b.depth / 1e9) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+  return ownWeight(b) ?? boardVolumeM3(b) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+}
+
+/** Turned by other than multiples of 90°: the simulation takes its world-aligned bounding box (utils/projection worldAligned). */
+export function turnedOffGrid(b: Board): boolean {
+  const { x, y, z } = b.rotation
+  if (!x && !y && !z) return false
+  const aligned = (d: { x: number; y: number; z: number }): boolean => [d.x, d.y, d.z].every((v) => v === 0 || Math.abs(v) === 1)
+  return !(['width', 'height', 'depth'] as const).every((dim) => aligned(dimDirection(b, dim)))
 }
 /**
  * Finite-element solutions kept across runs (one board changing re-solves only what it
@@ -357,8 +376,16 @@ export interface BoardStatic {
    * 'wahl': the result depends on which board of a loop is computed first; computed the other way
    * round it carries kg more or less and reaches uOther (a post can flip between ok and critical).
    */
-  unsure?: { reason: 'kreis' | 'wahl' | 'folge'; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }[]
+  unsure?: StaticUnsure[]
 }
+
+/**
+ * Why a board's numbers cannot be trusted (BoardStatic.unsure); words in services/contactText unsureText.
+ *  kreis, wahl, folge  see BoardStatic.unsure
+ *  schief  turned by other than 90°: computed as its world-aligned bounding box
+ */
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief'
+export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
  * Where every newton put into the structure ends up (self-check):
@@ -831,9 +858,8 @@ function processingOrder(members: Member[], desc = false): number[] {
 }
 
 interface OwnLoads {
-  /** Own weight, N, and per area of the face / plane, N/mm² */
+  /** Own weight, N (spread by the FE model over the area it has, so its total is this also for a box) */
   selfN: number
-  selfPressure: number
   payloadN: number
   payloadKg: number
   placed: { rect: Rect; F: number }[]
@@ -844,14 +870,8 @@ interface OwnLoads {
 function ownLoads(m: Member, payloadKg: number): OwnLoads {
   const raw = m.raw
   const map = m.lying ? faceToWorld(raw) : null
-  // cutouts as on the face (utils/geometry clampCutouts); a round hole weighs as a circle
-  const cuts = map ? clampCutouts(raw) : []
-  const cut = cuts.reduce((s, c) => s + (c.shape === 'circle' ? Math.PI * (c.width / 2) ** 2 : c.width * c.depth), 0)
-  const volumeM3 = (Math.max(0, raw.width * raw.depth - cut) * raw.height) / 1e9
-  // a part with its own weight (Board.weightKg) spreads it over its volume
-  const weight = ownWeight(raw)
-  const density = weight !== undefined && volumeM3 > 0 ? weight / volumeM3 : m.body ? BODY_DENSITY : m.material?.density ?? 0
-  const selfN = density * volumeM3 * GRAVITY
+  // the weight shown in the properties card (cutouts taken off, a round hole as a circle), its own weight if set
+  const selfN = boardWeightKg(raw, m.material) * GRAVITY
   const coveredTop = m.covers.reduce((s, r) => s + rectArea(r), 0) >= COVERED_TOP * rectArea(footprint(m.box))
   const own = typeof raw.loadKg === 'number' && raw.loadKg >= 0 ? raw.loadKg : m.lying && !coveredTop ? payloadKg : 0
   const placed = map ? (raw.loads ?? []).flatMap((l: PlacedLoad) => {
@@ -860,7 +880,6 @@ function ownLoads(m: Member, payloadKg: number): OwnLoads {
   }) : []
   return {
     selfN,
-    selfPressure: (density * m.face.thickness * GRAVITY) / 1e9,
     payloadN: own * GRAVITY,
     payloadKg: own,
     placed,
@@ -1109,7 +1128,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       grain: m.grain,
       cutouts,
       supports: m.supports,
-      selfPressure: own.selfPressure,
+      selfN: own.selfN,
       payloadN: own.payloadN,
       covers: m.covers,
       placed: own.placed,
@@ -1139,7 +1158,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     material: m.longTerm!,
     grain: m.grain,
     supports: m.supports,
-    weight: own.selfPressure,
+    weightN: own.selfN,
     received: [...m.received, ...payload],
     bucklingN: m.vertical ? totalN : null,
     bucklingGap: bucklingGap(m)
@@ -1474,6 +1493,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   for (const [id, srcs] of upstream) {
     doubt(id, { reason: 'folge', withId: srcs[0], kg: srcs.reduce((sum, x) => sum + (missing.get(x) ?? 0), 0) / GRAVITY, count: srcs.length })
   }
+  // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
+  for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
   for (const [id, list] of unsure) {
     const r = results.get(id)
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })

@@ -1,4 +1,4 @@
-import type { ContactClass, StaticContact, StaticSimulation } from './static-sim'
+import type { ContactClass, StaticContact, StaticSimulation, StaticUnsure } from './static-sim'
 
 /** A translation: the app's i18n t, or one over the same files (translateFrom) */
 export type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -42,6 +42,17 @@ export function contactText(c: StaticContact, t: Translate, titleOf: (id: string
     if (c.class === 'movable') advice += ` ${t('sim.contact.noFastener')}`
   }
   return { line, advice: advice || null }
+}
+
+/**
+ * Why a board's numbers cannot be trusted (services/static-sim StaticUnsure), in words: the same sentence in the
+ * statics window and the AI context. `kg` formats a mass for the reader (locale).
+ */
+export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  const params = { part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100) }
+  const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
+    : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
+  return t(`sim.${key}`, params)
 }
 
 /** The counts by class, worst first, the classes with none left out: "1 statisches Problem, 4 unkritischer Kontakt" */

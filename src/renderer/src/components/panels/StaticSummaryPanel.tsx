@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, unsureText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -74,11 +74,8 @@ function SummaryDialog() {
    */
   /** A loop where load was not counted (services/static-sim BoardStatic.unsure): the numbers are unsure. */
   const unsureNotes = (r: BoardStatic) => (r.unsure ?? []).map((u, i) => (
-    <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure">
-      {u.reason === 'wahl'
-        ? t('sim.unsureChoice', { u: Math.round((u.uOther ?? 0) * 100), kg: mmText(Math.abs(u.kg)) })
-        : t(u.reason === 'folge' ? 'sim.unsureDownstream' : u.role === 'fehlt' ? 'sim.unsureMissing' : 'sim.unsureLoop',
-          { part: titles.get(u.withId) ?? u.withId, kg: mmText(u.kg), count: u.count ?? 1 })}
+    <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure" data-reason={u.reason}>
+      {unsureText(u, tr, (x) => titles.get(x) ?? x, mmText)}
     </div>
   ))
   /**
