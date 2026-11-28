@@ -50,6 +50,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0061](0061-no-direction-is-computed-both-ways.md) | A part without a usable grain direction is computed both ways, and rated only where both agree | statics |
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
 | [0100](0100-a-groove-excuses-only-the-overlap-it-cuts.md) | A dado's groove excuses only the overlap the outputs cut; where it is not known, the pair is neither a collision nor clear | collision, workshop documents |
+| [0101](0101-fastener-places-stated-per-joint.md) | A fastener row may state its places along the joint from a named end; the count follows them, and without them the spread stays even | workshop documents |
 
 ## When to write one
 

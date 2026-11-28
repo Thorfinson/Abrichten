@@ -259,6 +259,8 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `quantity` | number | – | Pieces, 0 to 1,000. Need not be whole. | **yes** | Entry dropped |
 | `headType` | `"countersunk"`, `"pan"`, `"hex"` | – | Head | filled | `"countersunk"` |
 | `material` | `"steel"`, `"stainless"`, `"brass"` | – | Material | filled | `"steel"` |
+| `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
+| `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
 
 ## Custom material
 
@@ -500,6 +502,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.weightKg` | Volume × density |
 | `Board.loads`, `cutouts`, `machining`, `hardware`, `edgeBanding` | None |
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
+| `Fastener.positions`, `positionsFrom` | `quantity` pieces spread evenly between the end distances; measured from the start of the contact |
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
