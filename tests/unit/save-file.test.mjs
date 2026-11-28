@@ -25,7 +25,7 @@ import { mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import fsp, { chmod, link, lstat, mkdtemp, mkdir, open, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import fsp, { chmod, link, lstat, mkdtemp, mkdir, open, readdir, readFile, readlink, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir, userInfo } from 'node:os'
 import { basename, join } from 'node:path'
 
@@ -73,11 +73,12 @@ test('when the rename fails, the target keeps its content and the temporary file
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
-test('the file counts only for the project it was opened or saved with', () => {
-  const ref = { path: '/Ablage/Musterküche.abrichten.json', projectId: 'p1' }
-  assert.equal(currentFileOf(ref, { id: 'p1' }), '/Ablage/Musterküche.abrichten.json')
-  assert.equal(currentFileOf(ref, { id: 'neu' }), null)
-  assert.equal(currentFileOf(null, { id: 'p1' }), null)
+// Before, the file counted for every project with the same id, so copies of a project were one (E24). Now the
+// renderer lets the file go when another project is loaded (services/projectFile.ts), and the file is its revision.
+test('the file the project came from is its revision: path, resolved target and content hash', () => {
+  const ref = { path: '/Ablage/Musterküche.abrichten.json', target: '/Ablage/Musterküche.abrichten.json', hash: 'h1' }
+  assert.equal(currentFileOf(ref), '/Ablage/Musterküche.abrichten.json')
+  assert.equal(currentFileOf(null), null)
 })
 
 test('the title names the file, with a bullet while unsaved', () => {
@@ -85,9 +86,10 @@ test('the title names the file, with a bullet while unsaved', () => {
   assert.equal(windowTitle('Musterküche.abrichten.json', true), 'Musterküche.abrichten.json • — Abrichten')
 })
 
-test('guard: the main process writes project and export files only through safeWriteFile', async () => {
+test('guard: the main process writes project and export files only through safeWriteFile and writeProjectFile', async () => {
   const src = await readFile(new URL('../../src/main/index.ts', import.meta.url), 'utf8')
   assert.doesNotMatch(src, /\bwriteFile\(/, 'src/main/index.ts: use safeWriteFile, not writeFile')
+  assert.match(src, /writeProjectFile\(filePath, data, /, 'the project is saved through the guarded write')
   assert.match(src, /isAbsolute\(defaultName\)/, 'file:save takes the full path of the current file as the suggestion')
 })
 
@@ -476,9 +478,98 @@ test('a temporary file that cannot be removed after a failure is named, and the 
 test('the new sentences exist in German and English', async () => {
   for (const lang of ['de', 'en']) {
     const m = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8')).func
-    for (const k of ['fileInUse', 'folderNoNewFiles', 'tempLeftBehind', 'attributesNotKept', 'bitsNotKept', 'hardLinksKeepOld_one', 'hardLinksKeepOld_other']) {
+    for (const k of ['fileInUse', 'folderNoNewFiles', 'tempLeftBehind', 'attributesNotKept', 'bitsNotKept', 'hardLinksKeepOld_one', 'hardLinksKeepOld_other', 'exportOverProject']) {
       assert.ok(m[k], `${lang}: func.${k}`)
     }
     assert.doesNotMatch(m.fileInUse, /schreibgeschützt|read-only/, `${lang}: in use is not read-only`)
   }
+})
+
+// ── The guarded write of project files (spec 01 and 02, decision 0015) ──────
+// Window and scripts write a project file only over the version they read, under one claim, and read it back.
+
+const hashOf = (s) => main.contentHash(Buffer.from(s, 'utf8'))
+
+test('guarded write: over the expected version it writes and reads back; over another it writes nothing', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    await writeFile(f, 'v1')
+    const { revision } = await main.writeProjectFile(f, 'v2', new Set([hashOf('v1')]))
+    assert.equal(revision.hash, hashOf('v2'))
+    assert.equal(revision.path, f)
+    assert.equal(await readFile(f, 'utf8'), 'v2')
+    // a script wrote in between: the window's expected version is no longer there
+    await writeFile(f, 'v3 vom Skript')
+    const before = await readFile(f)
+    await assert.rejects(main.writeProjectFile(f, 'v4', new Set([hashOf('v2')])), /abrichten:project-file-changed /)
+    assert.deepEqual(await readFile(f), before, 'byte-identical')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'], 'no temporary file and no claim left')
+    // a new file: expected "no file"
+    const g = join(d, 'neu.abrichten.json')
+    await main.writeProjectFile(g, 'n1', new Set([null]))
+    await assert.rejects(main.writeProjectFile(g, 'n2', new Set([null])), /changed/)
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('guarded write: a change during the write is caught before the rename', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    await writeFile(f, 'v1')
+    const probe = await open(f, 'r')
+    const FileHandle = Object.getPrototypeOf(probe)
+    await probe.close()
+    const realSync = FileHandle.sync
+    // another program writes the file while the temporary file is being flushed
+    mock.method(FileHandle, 'sync', async function () { await writeFile(f, 'dazwischen'); return realSync.call(this) })
+    syncBuiltinESMExports()
+    try {
+      await assert.rejects(main.writeProjectFile(f, 'v2', new Set([hashOf('v1')])), /changed/)
+    } finally { mock.restoreAll(); syncBuiltinESMExports() }
+    assert.equal(await readFile(f, 'utf8'), 'dazwischen')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('one claim: a writer that holds it makes the other wait for nothing (busy); a claim left by a crash is taken over', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    await writeFile(f, 'v1')
+    const claim = main.claimNameFor(f)
+    assert.equal(basename(claim).length < 40, true, 'short, whatever the file is called')
+    // a live writer (this very process, as another tool would be) holds it
+    await writeFile(claim, JSON.stringify({ pid: process.pid, host: (await import('node:os')).hostname(), at: Date.now() }))
+    await assert.rejects(main.writeProjectFile(f, 'v2', 'current'), /abrichten:project-file-busy /)
+    assert.equal(await readFile(f, 'utf8'), 'v1')
+    // left by a process that is gone: taken over
+    await writeFile(claim, JSON.stringify({ pid: 2 ** 22 + 12345, host: (await import('node:os')).hostname(), at: Date.now() }))
+    await main.writeProjectFile(f, 'v2', 'current')
+    assert.equal(await readFile(f, 'utf8'), 'v2')
+    // left on another computer (a shared folder): taken over once it is old
+    await writeFile(claim, JSON.stringify({ pid: 1, host: 'werkstatt-rechner', at: 0 }))
+    await assert.rejects(main.writeProjectFile(f, 'v3', 'current'), /busy/)
+    const old = new Date(Date.now() - main.CLAIM_STALE_MS - 1000)
+    await utimes(claim, old, old)
+    await main.writeProjectFile(f, 'v3', 'current')
+    assert.equal(await readFile(f, 'utf8'), 'v3')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'], 'the claim is released')
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('guarded write: what does not read back as written is refused as readback', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterregal.abrichten.json')
+    await writeFile(f, 'v1')
+    const realRename = fsp.rename
+    // a sync client puts its own version in right after the rename
+    mock.method(fsp, 'rename', async (a, b) => { await realRename(a, b); await writeFile(b, 'vom Sync-Dienst') })
+    syncBuiltinESMExports()
+    try {
+      await assert.rejects(main.writeProjectFile(f, 'v2', new Set([hashOf('v1')])), /abrichten:project-file-readback /)
+    } finally { mock.restoreAll(); syncBuiltinESMExports() }
+    assert.deepEqual(renderer.conflictOf(new Error(`Error invoking remote method 'file:save': ProjectFileConflict: abrichten:project-file-readback ${f}`)), { reason: 'readback', name: 'Musterregal.abrichten.json' })
+  } finally { await rm(d, { recursive: true, force: true }) }
 })

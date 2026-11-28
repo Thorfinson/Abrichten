@@ -21,9 +21,11 @@ test.describe('Menu commands', () => {
       w.electronAPI = {
         fileOpen: async () => null,
         fileExport: async () => null,
-        lastFileChanged: async () => null,
-        lastFileSeen: async () => {},
-        fileSave: async (_data: string, name: string) => { w.__saveCalls.push(name); return `/Ablage/${name}` },
+        fileSave: async (_data: string, name: string) => {
+          w.__saveCalls.push(name)
+          const path = `/Ablage/${name}`
+          return { revision: { path, target: path, hash: 'h' }, notes: [] }
+        },
         onMenuCommand: (handler: (c: string) => void) => { w.__menu = handler; return () => { w.__menu = null } }
       }
     })

@@ -1,24 +1,24 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ElectronAPI } from '../shared/projectFile'
 
-export interface ElectronAPI {
-  fileSave: (data: string, defaultName: string) => Promise<string | null>
-  fileOpen: () => Promise<{ path: string; content: string } | null>
-  /** Save dialog for exports (CSV, DXF, …); the file filter follows defaultName's extension */
-  fileExport: (content: string, defaultName: string) => Promise<string | null>
-  /** The project file last opened or saved, when it was changed outside the app since (null otherwise) */
-  lastFileChanged: () => Promise<{ path: string; content: string; modifiedAt: number } | null>
-  /** The user answered about that change (loaded or kept): it is not reported again */
-  lastFileSeen: () => Promise<void>
-  /** A command from the macOS menu (File › Save, Edit › Undo/Redo, src/main/appMenu.ts); returns the unsubscribe */
-  onMenuCommand: (handler: (command: 'save' | 'undo' | 'redo') => void) => () => void
-}
+export type { ElectronAPI } from '../shared/projectFile'
 
+// The channels are those of src/main/index.ts; what each does: src/shared/projectFile.ts ElectronAPI
 const api: ElectronAPI = {
   fileSave: (data, defaultName) => ipcRenderer.invoke('file:save', data, defaultName),
   fileOpen: () => ipcRenderer.invoke('file:open'),
   fileExport: (content, defaultName) => ipcRenderer.invoke('file:export', content, defaultName),
-  lastFileChanged: () => ipcRenderer.invoke('file:lastChanged'),
-  lastFileSeen: () => ipcRenderer.invoke('file:lastSeen'),
+  restoreFile: () => ipcRenderer.invoke('file:restore'),
+  acceptFile: (token, baseline) => ipcRenderer.invoke('file:accept', token, baseline),
+  withdrawFile: (token) => ipcRenderer.invoke('file:withdraw', token),
+  keepFile: (token) => ipcRenderer.invoke('file:keep', token),
+  detachFile: () => ipcRenderer.invoke('file:detach'),
+  checkFile: () => ipcRenderer.invoke('file:check'),
+  onFileNotice: (handler) => {
+    const listener = (): void => handler()
+    ipcRenderer.on('file:notice', listener)
+    return () => { ipcRenderer.removeListener('file:notice', listener) }
+  },
   onMenuCommand: (handler) => {
     const listener = (_e: Electron.IpcRendererEvent, command: 'save' | 'undo' | 'redo'): void => handler(command)
     ipcRenderer.on('menu:command', listener)

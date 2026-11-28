@@ -1,7 +1,6 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, Menu, nativeTheme } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import { dirname, extname, isAbsolute, join } from 'path'
-import { readFile } from 'fs/promises'
-import { safeWriteFile } from './safeWrite'
+import { safeWriteFile, writeProjectFile, writeTarget } from './safeWrite'
 import { appMenuTemplate } from './appMenu'
 import { LastFile } from './lastFile'
 
@@ -33,6 +32,32 @@ app.on('before-quit', () => {
   quitting = true
 })
 
+/** The window that holds the project, and the file it holds (lastFile.ts) */
+let projectWindow: BrowserWindow | null = null
+let files: LastFile
+
+/** Project file calls come only from the project window's own page, not from a frame inside it */
+function filesFor(event: IpcMainInvokeEvent): LastFile {
+  const contents = projectWindow?.webContents
+  if (!contents || event.sender !== contents || event.senderFrame !== contents.mainFrame) {
+    throw new Error('Invalid project file IPC sender')
+  }
+  return files
+}
+
+/** Tell the page to check the held file (a change in its folder, the timer, window focus) */
+const noticeFile = (): void => {
+  if (projectWindow && !projectWindow.isDestroyed()) projectWindow.webContents.send('file:notice')
+}
+
+/** An export never replaces the open project file: the window would lose its file to a CSV */
+class ExportOverProjectError extends Error {
+  constructor(path: string) {
+    super(`abrichten:export-over-project ${path}`)
+    this.name = 'ExportOverProjectError'
+  }
+}
+
 function createWindow(): void {
   nativeTheme.themeSource = 'dark'
 
@@ -50,6 +75,14 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false
     }
+  })
+
+  projectWindow = mainWindow
+  // sync folders and network drives do not always send events: focus checks the file again
+  mainWindow.on('focus', noticeFile)
+  mainWindow.on('closed', () => {
+    files.stop()
+    if (projectWindow === mainWindow) projectWindow = null
   })
 
   mainWindow.on('ready-to-show', () => {
@@ -118,17 +151,29 @@ app.whenReady().then(() => {
       : null
   )
 
-  // The project file last opened or saved: startup asks when it changed outside
-  // the app since (lastFile.ts), and the dialogs start in its folder again.
-  const lastFile = new LastFile(app.getPath('userData'))
-  void lastFile.read().then((known) => { if (known && !lastDir) lastDir = dirname(known.path) })
-  const remember = (path: string, content: string): Promise<void> =>
-    lastFile.remember(path, content).catch((err) => console.error('Remembering the project file failed:', err))
+  // The project file the window holds, and the one it held last (lastFile.ts): watched while held,
+  // asked about at startup when it changed since, and the dialogs start in its folder again.
+  files = new LastFile(app.getPath('userData'), noticeFile, {
+    // macOS shows the file in the title bar (⌘-click gives its folders)
+    onHeld: (revision) => {
+      if (process.platform === 'darwin' && projectWindow && !projectWindow.isDestroyed()) projectWindow.setRepresentedFilename(revision?.path ?? '')
+    }
+  })
+  void files.read().then((known) => { if (known && !lastDir) lastDir = dirname(known.path) })
+
+  // The dialogs belong to the project window: while one is open, the page takes no input
+  const saveDialog = (options: Electron.SaveDialogOptions): Promise<Electron.SaveDialogReturnValue> =>
+    projectWindow ? dialog.showSaveDialog(projectWindow, options) : dialog.showSaveDialog(options)
+  const openDialog = (options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue> =>
+    projectWindow ? dialog.showOpenDialog(projectWindow, options) : dialog.showOpenDialog(options)
 
   // IPC: Datei speichern
-  // defaultName: the file the project came from (full path), or a bare name
-  ipcMain.handle('file:save', async (_event, data: string, defaultName: string) => {
-    const { canceled, filePath } = await dialog.showSaveDialog({
+  // defaultName: the file the project came from (full path), or a bare name. The write is guarded
+  // (safeWrite.ts writeProjectFile): over the held file only while it is the version the window read,
+  // wrote or chose to keep its state over; any other existing file only after the dialog asked.
+  ipcMain.handle('file:save', async (event, data: string, defaultName: string) => {
+    const session = filesFor(event)
+    const { canceled, filePath } = await saveDialog({
       defaultPath: isAbsolute(defaultName) ? defaultName : inLastDir(defaultName),
       filters: [
         { name: 'Abrichten Projekt', extensions: ['abrichten.json'] },
@@ -136,15 +181,17 @@ app.whenReady().then(() => {
       ]
     })
     if (canceled || !filePath) return null
-    await safeWriteFile(filePath, data)
+    filesFor(event)
+    const result = await session.save(async () =>
+      writeProjectFile(filePath, data, session.expectedFor(await writeTarget(filePath)) ?? 'current'))
     lastDir = dirname(filePath)
-    await remember(filePath, data)
-    return filePath
+    return result
   })
 
-  // IPC: Datei laden
-  ipcMain.handle('file:open', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog({
+  // IPC: Datei laden — the chosen file as read, with a token; nothing is held until file:accept
+  ipcMain.handle('file:open', async (event) => {
+    const session = filesFor(event)
+    const { canceled, filePaths } = await openDialog({
       defaultPath: lastDir,
       filters: [
         { name: 'Abrichten Projekt', extensions: ['abrichten.json', 'json'] }
@@ -152,28 +199,32 @@ app.whenReady().then(() => {
       properties: ['openFile']
     })
     if (canceled || filePaths.length === 0) return null
-    const content = await readFile(filePaths[0], 'utf-8')
+    filesFor(event)
     lastDir = dirname(filePaths[0])
-    await remember(filePaths[0], content)
-    return { path: filePaths[0], content }
+    return session.observe(filePaths[0])
   })
 
-  // IPC: the last opened/saved project file, if it changed outside the app since
-  ipcMain.handle('file:lastChanged', () => lastFile.changed())
-  // IPC: the user answered about that change; don't report this version again
-  ipcMain.handle('file:lastSeen', () => lastFile.seen())
+  // IPC: the held file and the answers about it (src/shared/projectFile.ts ElectronAPI)
+  ipcMain.handle('file:restore', (event) => filesFor(event).restore())
+  ipcMain.handle('file:accept', (event, token: string, baseline?: string) => filesFor(event).accept(token, baseline))
+  ipcMain.handle('file:withdraw', (event, token: string) => filesFor(event).withdraw(token))
+  ipcMain.handle('file:keep', (event, token: string) => filesFor(event).keep(token))
+  ipcMain.handle('file:detach', (event) => filesFor(event).detach())
+  ipcMain.handle('file:check', (event) => filesFor(event).check())
 
   // IPC: Export (CSV, DXF)
-  ipcMain.handle('file:export', async (_event, content: string, defaultName: string) => {
+  ipcMain.handle('file:export', async (event, content: string, defaultName: string) => {
+    const session = filesFor(event)
     // CSV, DXF, …: the file type filter follows the suggested name's extension
     const ext = extname(defaultName).slice(1).toLowerCase() || 'txt'
-    const { canceled, filePath } = await dialog.showSaveDialog({
+    const { canceled, filePath } = await saveDialog({
       defaultPath: inLastDir(defaultName),
       filters: [
         { name: ext.toUpperCase(), extensions: [ext] }
       ]
     })
     if (canceled || !filePath) return null
+    if (session.binding && session.binding.target === await writeTarget(filePath)) throw new ExportOverProjectError(filePath)
     await safeWriteFile(filePath, content)
     lastDir = dirname(filePath)
     return filePath
