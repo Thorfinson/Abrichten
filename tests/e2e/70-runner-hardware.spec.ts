@@ -48,6 +48,11 @@ test('a project runner gets article number, nominal length, capacity, an accesso
   await side.press('Enter')
   await expect(side).toHaveValue('5')
   expect((await item())?.drawerBox).toEqual({ sideDeductionMm: 5 })
+  // so does one out of bounds (more than 100 mm per side): the store would drop it, and the 5 with it
+  await side.fill('500')
+  await side.press('Enter')
+  await expect(side).toHaveValue('5')
+  expect((await item())?.drawerBox).toEqual({ sideDeductionMm: 5 })
 })
 
 test('a catalogue runner shows its nominal length and can be copied as the project\'s own', async ({ page }) => {

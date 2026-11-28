@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { parseNumber } from '../../utils/units'
+import { BOX_RULE_BOUNDS, MAX_QUANTITY } from '../../utils/validateProject'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../../types/furniture'
 
@@ -65,7 +66,9 @@ export function BoxRulesFields({ item }: { item: CustomHardwareItem }) {
   const rules = item.drawerBox ?? {}
   const set = (key: keyof DrawerBoxRules, text: string): void => {
     const v = typedNumber(text)
-    if (v === null || v === rules[key]) return
+    // the store would drop a value out of bounds (cleanHardwareData), and with it what was stored: keep that
+    const [lo, hi] = BOX_RULE_BOUNDS[key]
+    if (v === null || v === rules[key] || (v !== undefined && (v < lo || v > hi || (key === 'sideThicknessMm' && v <= 0)))) return
     const { [key]: _old, ...rest } = rules
     const next: DrawerBoxRules = v === undefined ? rest : { ...rest, [key]: v }
     update(item.id, { drawerBox: next })
@@ -115,10 +118,10 @@ function AccessoriesFields({ item }: { item: CustomHardwareItem }) {
           <CommitField value={a.articleNo ?? ''} label={`${t('hardware.articleNo')} ${i + 1}`} disabled={locked} title={title} className="w-28 font-mono"
             onCommit={(text) => (text.trim() ? change(i, { articleNo: text }) : change(i, {}, 'articleNo'))} />
           <CommitField value={mmText(a.quantity, lang)} label={`${t('hardware.accessoryQty')} ${i + 1}`} disabled={locked} title={title} className="w-14 text-right font-mono" inputMode="decimal"
-            onCommit={(text) => { const v = typedNumber(text); if (v && v !== a.quantity) change(i, { quantity: v }) }} />
+            onCommit={(text) => { const v = typedNumber(text); if (v && v > 0 && v <= MAX_QUANTITY && v !== a.quantity) change(i, { quantity: v }) }} />
           <span className="text-chrome-hint">{t('hardware.perPiece')}</span>
           <CommitField value={mmText(a.unitPrice, lang)} label={`${t('hardware.unitPrice')} ${i + 1}`} disabled={locked} title={title} className="w-16 text-right font-mono" inputMode="decimal"
-            onCommit={(text) => { const v = typedNumber(text); if (v === undefined) change(i, {}, 'unitPrice'); else if (v !== null && v !== a.unitPrice) change(i, { unitPrice: v }) }} />
+            onCommit={(text) => { const v = typedNumber(text); if (v === undefined) change(i, {}, 'unitPrice'); else if (v !== null && v >= 0 && v !== a.unitPrice) change(i, { unitPrice: v }) }} />
           <Button variant="danger" size="sm" disabled={locked} title={title ?? t('hardware.removeAccessory')} aria-label={`${t('hardware.removeAccessory')} ${i + 1}`}
             onClick={() => store(list.filter((_, k) => k !== i))}>×</Button>
         </div>
