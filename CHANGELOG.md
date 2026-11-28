@@ -38,6 +38,7 @@
 - Undo after opening a file no longer brings back the previous project.
 - The UI language survives a restart.
 - Save, undo and redo from the macOS menu wait for a drag to end, like the keys. During a drag the page leaves `⌘S` alone, so macOS handed it to the menu, which saved the half-moved part and marked that state as saved.
+- Keys in fields: `Ctrl+S` in a text field hands over what was typed and saves, on every platform (on Windows and Linux it did nothing, only the macOS menu caught it), and the field keeps the focus afterwards, so the next Backspace edits the field instead of deleting the selected part. Undo and redo are the app's while a checkbox, slider or list has the focus; only a text field keeps its own.
 
 ### Fixed — files and safety
 - Saving keeps what the old file had on macOS: Finder tags and other extended attributes, its access list, permission bits and flags (since the safe write the file lost its tags). The measurement CSV and the nesting SVG now go through the save dialog like every other export, and a failure is said. A locked folder and a disk mounted read-only are each said as such, not as a locked file; a link without a target is followed from the folder it really is in.
