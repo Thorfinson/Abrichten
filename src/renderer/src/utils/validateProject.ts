@@ -115,7 +115,7 @@ export function validateBoard(b: unknown, path: string): Board {
     thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
-    edgeBanding: isRecord(b.edgeBanding) ? (b.edgeBanding as Board['edgeBanding']) : undefined,
+    edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
@@ -263,6 +263,14 @@ const isVec3 = (v: unknown): v is Vec3 => isRecord(v) && ['x', 'y', 'z'].every((
 const isBoundedVec3 = (v: Vec3): boolean => isBounded(v.x) && isBounded(v.y) && isBounded(v.z)
 const isHardware = (h: unknown): h is AttachedHardware => isRecord(h) && typeof h.hardwareId === 'string' && isQuantity(h.quantity)
 const FACE_EDGES: readonly string[] = ['e1', 'e2', 'e3', 'e4']
+/** Largest accepted edge band thickness in mm */
+export const MAX_EDGE_BAND_MM = 10
+/** The band thickness is a number from above 0 to MAX_EDGE_BAND_MM mm, or it is dropped (and reported). */
+const cleanEdgeBanding = (eb: NonNullable<Board['edgeBanding']>): NonNullable<Board['edgeBanding']> => {
+  if (eb.thickness === undefined || (isFiniteNum(eb.thickness) && eb.thickness > 0 && eb.thickness <= MAX_EDGE_BAND_MM)) return eb
+  const { thickness: _bad, ...rest } = eb
+  return rest
+}
 /** The edge an item sits at (a hinge side) is one of E1–E4, or it is dropped (and the load report says so). */
 const cleanAttached = (h: AttachedHardware): AttachedHardware => {
   if (h.edge === undefined || FACE_EDGES.includes(h.edge)) return h

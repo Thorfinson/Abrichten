@@ -26,9 +26,12 @@ import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from '../../util
 import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
 
-/** "E1 hinten + E3 links": each banded edge with its name in the room (utils/faceDrawing bandedEdges) */
+/** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
+ *  bandedEdges), and the band thickness the cut size allows for */
 function edgeBandingLabel(board: Board, t: (key: string) => string): string {
-  return bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+  const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+  const mm = board.edgeBanding?.thickness
+  return edges && mm ? `${edges} · ${mm} mm` : edges
 }
 
 type SortCol = 'nr' | 'assemblyName' | 'name' | 'material' | 'length' | 'width' | 'thickness'
@@ -55,6 +58,8 @@ interface Row {
   /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
   cutLabel: string
   ebMm: number
+  /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
+  bandMissing: boolean
   qty?: number
 }
 
@@ -141,7 +146,8 @@ export function CuttingList() {
           ebLabel: edgeBandingLabel(board, t),
           // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently
           cutLabel: [...describeCutouts(board, t).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
-          ebMm: edgeBandingLengthMm(board)
+          ebMm: edgeBandingLengthMm(board),
+          bandMissing: dims.bandMissing
         })
       }
     }
@@ -219,6 +225,8 @@ export function CuttingList() {
   const shown = useMemo(() => roleGroups.flatMap((g) => g.items), [roleGroups])
 
   const totalEdgeBandingMm = sorted.reduce((sum, r) => sum + r.ebMm, 0)
+  // banded parts whose band has no thickness: sawn to the model size (said, not assumed)
+  const bandMissing = sorted.filter((r) => r.bandMissing).reduce((s, r) => s + (r.qty ?? 1), 0)
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -312,6 +320,10 @@ export function CuttingList() {
       csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
       for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material), f.qty].map(csvCell).join(sep))
     }
+    if (bandMissing > 0) {
+      csvRows.push('')
+      csvRows.push(csvCell(t('cutting.bandMissing', { count: bandMissing })))
+    }
     if (itemRows.length > 0) {
       csvRows.push('')
       csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
@@ -347,6 +359,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-spa
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
 <table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
 <tbody>${rows.join('')}</tbody></table>
+${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
 ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSize(r), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
 ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
 </body></html>`
@@ -530,6 +543,9 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
               </tbody>
             ))}
           </table>
+        )}
+        {bandMissing > 0 && (
+          <p className="mt-2 text-[11px] text-accent-text" data-testid="cut-band-missing">{t('cutting.bandMissing', { count: bandMissing })}</p>
         )}
         {itemRows.length > 0 && (
           <section className="mt-5" data-testid="cut-items">

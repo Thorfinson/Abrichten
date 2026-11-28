@@ -215,6 +215,28 @@ test.describe('Workshop output', () => {
     expect(cells.slice(4, 7)).toEqual(['600', '15', '18'])
   })
 
+  test('a band thickness makes the banded edge sawn smaller; without one the cut list says so', async ({ page }) => {
+    const { assemblyId } = await bootWithSample(page)
+    await open(page, 'setShowCuttingList')
+    const list = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    // the sample bands one edge of five parts without a thickness: cut to the model size, and said
+    await expect(list.getByTestId('cut-band-missing')).toContainText(/5 Teile mit Kantenband haben keine Kantenstärke/)
+    await page.keyboard.press('Escape')
+    // the shelf 564 × 288 with E1 (its back edge) banded 2 mm
+    await page.evaluate(({ a }) => window.__uiStore.getState().selectBoard(a, 'b-einlegeboden'), { a: assemblyId })
+    const field = page.getByRole('textbox', { name: /^(Kantenstärke|Band thickness)$/ })
+    if (!(await field.isVisible())) await page.getByRole('button', { name: /^(Kantenband|Edge Banding)/ }).first().click()
+    await field.fill('2')
+    await field.press('Enter')
+    expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === 'b-einlegeboden').edgeBanding))
+      .toEqual({ e1: true, thickness: 2 })
+    await open(page, 'setShowCuttingList')
+    const cells = await list.locator('tbody tr').filter({ hasText: 'Einlegeboden' }).first().locator('td').allInnerTexts()
+    expect(cells.slice(4, 7)).toEqual(['564', '286', '18'])
+    expect(cells[8]).toBe('E1 hinten · 2 mm')
+    await expect(list.getByTestId('cut-band-missing')).toContainText(/4 Teile/)
+  })
+
   test('the hardware catalogue attaches a hinge with the side picked there', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
     const doorId = await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 } })

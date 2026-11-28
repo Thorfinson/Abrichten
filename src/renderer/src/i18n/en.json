@@ -49,6 +49,8 @@
     "grainHeight": "Vertical (Height)",
     "grainDepth": "Across (Depth)",
     "grainNone": "None",
+    "edgeThickness": "Band thickness",
+    "edgeThicknessTitle": "Thickness of the edge band in mm. The model holds the finished size: each banded edge is sawn this much smaller (cut list, sheet layout, DXF). Empty: cut size = model size.",
     "thicknessAxis": "Sheet thickness",
     "thicknessAuto": "smallest size ({{mm}} mm)",
     "thicknessAxisTitle": "Which size is the sheet thickness. Without one the smallest – an apron 15 mm high cut from 18 mm sheet: choose “Depth”. Cut list, sheet layout, cost, DXF and boring follow.",
@@ -260,6 +262,8 @@
     "fmat_brass": "brass",
     "qty": "Qty",
     "edgeBandingM": "m edge banding",
+    "bandMissing_one": "{{count}} banded part has no band thickness: cut size = model size. If the model holds the finished size, it is sawn too large by the band on each edge.",
+    "bandMissing_other": "{{count}} banded parts have no band thickness: cut size = model size. If the model holds the finished size, they are sawn too large by the band on each edge.",
     "items": "Not sawn: appliances and bought parts",
     "itemsHint": "Part role appliance or bought part: not in the cut list, the sheet layout or the sheet cost.",
     "itemSize": "W × H × D ({{unit}})"
