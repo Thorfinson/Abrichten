@@ -44,6 +44,9 @@ setDesignLockedNotice((kind) => told.push(kind))
 const board = (id, extra = {}) => ({ id, name: id, width: 600, height: 720, depth: 18, position: { x: 0, y: 0, z: 0 }, ...extra })
 const newBoard = { name: 'Neu', width: 300, height: 300, depth: 18, position: { x: 0, y: 0, z: 0 } }
 const { id: _id, ...materialData } = materials[0]
+const v = (value) => ({ value, status: 'measured' })
+/** A room element (spec 07): reference geometry, part of the design */
+const wallElement = (id) => ({ id, kind: 'wall', name: id, position: { x: v(0), y: v(0), z: v(-100) }, width: v(3000), height: v(2500), depth: v(100), facing: '+z' })
 
 function fixture() {
   ui().setWorkspace('design')
@@ -56,7 +59,8 @@ function fixture() {
         joints: [{ id: 'j1', type: 'butt', boardA: 'a1', boardB: 'a2', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] },
       { id: 'B', name: 'Sockel', boards: [board('b1')], joints: [] }
     ],
-    assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }]
+    assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
+    room: { elements: [wallElement('r0')] }
   })
   told.length = 0
 }
@@ -98,7 +102,10 @@ const DESIGN_ACTIONS = {
   updateCustomHardware: ['h1', { bridgesMm: [12.5, 13] }],
   setHardwareBridges: [hardwareItems[0].id, [1, 3]],
   setLaborDetails: [5, 40, 0.1],
-  addHardwareToBoard: ['A', 'a1', hardwareItems[0].id, 1]
+  addHardwareToBoard: ['A', 'a1', hardwareItems[0].id, 1],
+  setRoom: [{ elements: [wallElement('r1')] }],
+  setRoomElement: [wallElement('r2')],
+  removeRoomElement: ['r0']
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {
