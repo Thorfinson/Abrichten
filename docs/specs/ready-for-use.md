@@ -61,11 +61,13 @@ This page lists the criteria in general terms, each with its state in the code i
 - **A joint goes into the later of its two parts' steps** (`assemblySteps.ts:126`), and nothing checks order, support, reach or an insertion path.
 - **The statics computes the finished model only** (review point R07 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)).
 - **An empty step hides the whole model** (E30).
+- **Built since ([04](04-drawer-runners.md)):** a drawer is checked when it is put in: only the parts installed up to its step stand in the way, and only its parts installed by then move (`utils/drawerTravel.ts` `insertionCheck`, [decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)). A step lists the hardware it fits. Nothing else is checked per step.
 
 **A11 — not met.**
 - **Lists carry no version.** Cut list, cost and nesting are computed live, with no model version or checksum. The print header holds the project name and the title (`components/panels/CuttingList.tsx:324-334`).
 - **Nothing has a release state.** There is none anywhere in `src`, and no output says it is a draft.
 - **Wrong parts in the output:** the workshop-output defects W1–W28 include some. Examples: bores from the wrong edge (W1), cutouts trimmed without a word (W12), appliances as sheet material (W5).
+- **Built since ([04](04-drawer-runners.md)):** an order list from one model state: hardware by article number with its accessories, the sheets and bars of the sheet layout and the bar plan, each with "no price" where the app has none and a note that the total is then too low (`utils/orderList.ts`, [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)). It carries no model version and no release state either.
 
 **A12 — open.**
 - **Going upstream needs a cleaned, generic cut.** Generic app functions only, with synthetic tests, and no values or attributions from anyone's own project in code comments, tests or the changelog.

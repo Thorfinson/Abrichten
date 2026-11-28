@@ -34,6 +34,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0026](0026-load-path-and-contacts-per-board.md) | The load path is shown apart from the rating; contacts are judged per board, from evidence | statics |
 | [0027](0027-joints-hinge-first-the-pull-is-shown.md) | Fastened joints hold as hinges first, and their pull is handed on | statics |
 | [0028](0028-a-part-may-name-its-thickness.md) | A part may name its thickness; otherwise the smallest dimension is the thickness (supersedes 0001) | 2026-11-28 |
+| [0050](0050-runner-data-lives-on-the-hardware-item.md) | A runner's data and box rules live on its hardware item; the catalogue gives no article numbers or rules | drawer runners |
+| [0051](0051-travel-direction-comes-from-the-drawer.md) | A drawer pulls out along the depth of the part that carries its runner; two checks, in use and when put in | drawer runners |
+| [0052](0052-a-runner-is-no-support.md) | A runner is no support in the statics; it bridges only its gap range, as before | drawer runners |
+| [0053](0053-the-order-list-counts-what-the-plan-uses.md) | The order list counts what the plan uses, groups by article number, and a missing price stays missing | drawer runners |
 
 ## When to write one
 

@@ -47,7 +47,31 @@ Source: fork review. Not yet acceptance criteria.
 
 ## Open questions
 
-- Whether the box rules belong to the hardware item or to a separate "drawer system" record that several runner lengths share.
-- Direction of travel: derived from the drawer front, or stated on the runner's joint?
-- Whether the built-in catalogue should carry real article numbers, which go out of date, or only the project's own items do.
-- Should a runner count as a support in the statics? In the fork this was raised as a general question, and it is not decided. A review answered that no general answer is needed if the bridge is bound to one runner pair with its direction and load data (first point above).
+- Whether the box rules belong to the hardware item or to a separate "drawer system" record that several runner lengths share. *Decided: on the item ([0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)).*
+- Direction of travel: derived from the drawer front, or stated on the runner's joint? *Decided: derived from the part that carries the runner ([0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)).*
+- Whether the built-in catalogue should carry real article numbers, which go out of date, or only the project's own items do. *Decided: only the project's own items ([0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)).*
+- Should a runner count as a support in the statics? In the fork this was raised as a general question, and it is not decided. A review answered that no general answer is needed if the bridge is bound to one runner pair with its direction and load data (first point above). *Decided for now: no ([0052](../decisions/0052-a-runner-is-no-support.md)).*
+
+## Built
+
+What this repository now does, per point. Paths are under `src/renderer/src/`.
+
+| Point | State | Where | Test |
+|---|---|---|---|
+| 1. Article number, nominal length, load capacity, accessories | built: optional fields of a project item (`articleNo`, `nominalLengthMm`, `loadCapacityKg`, `accessories` with name, article number, quantity per piece and price), cleaned on loading and in the store by one rule, reported when dropped; old items and files load as before. The built-in runners give their nominal length and no article numbers ([0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)). Edited in the hardware catalogue (Custom › Details); a catalogue item can be copied as the project's own. | `types/furniture.ts`, `utils/validateProject.ts` `cleanHardwareData`, `components/panels/HardwareFields.tsx`, `HardwarePanel.tsx` | `tests/unit/hardware-data.test.mjs`, `tests/e2e/70-runner-hardware.spec.ts` |
+| 2. Box rules from the runner | built: deduction per side, length deduction (from the nominal length), height deduction, bottom raise, side thickness, push-to-open gap (`drawerBox`). The drawer calculator plans the box from the chosen runner and reports what does not fit (too narrow, too short, too low, too high, too long for the clear depth with the push gap) and every rule the runner does not give; nothing is filled in. The generated box has the role drawer box and the runner once (one set) on its bottom. The calculator's own table (12.5 mm per side for every "Blum TANDEM / Legrabox" box) is gone. | `utils/drawerBox.ts` `planDrawerBox`, `components/panels/DrawerCalcPanel.tsx` | `tests/unit/drawer-box.test.mjs`, `tests/e2e/30-calculators-act.spec.ts` |
+| 3. Pulled-out check | built: the selected drawer moves along its travel (the runner's nominal length, or typed) and the panel names every part it meets, with the travel at which it does; at 0 travel the result is today's collisions. Pushed in by the push-to-open gap too. Direction from the part with the runner ([0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)). | `utils/drawerTravel.ts`, `components/panels/DrawerTravelCheck.tsx` | `tests/unit/drawer-travel.test.mjs`, `tests/e2e/71-drawer-travel.spec.ts` |
+| 4. Hardware in the assembly step | built: each step lists the hardware on the parts it installs, with article number and accessories, in the step panel and the printed instruction (per step and for the whole plan) | `utils/assemblySteps.ts` `hardwareLines`, `components/panels/AssemblyModePanel.tsx`, `utils/assemblyInstructions.ts` | `tests/unit/assembly-hardware.test.mjs`, `tests/e2e/72-assembly-hardware.spec.ts` |
+| 5. Order list | built: hardware grouped by article number with its accessories (a share rounded up), the sheets of the sheet layout and the bars of the bar plan, fasteners and parts bought ready, each with unit, quantity and price where known, "no price" otherwise; panel with print and CSV, in the panels menu and the command palette ([0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)) | `utils/orderList.ts`, `components/panels/OrderListPanel.tsx` | `tests/unit/order-list.test.mjs`, `tests/e2e/73-order-list.spec.ts` |
+| 6. A category the app does not know | partly: kept as it is and shown as "Sonstige (…)" in the catalogue (`data/hardware.ts` `isKnownCategory`); the load report does not name it yet, because it reports changes and unknown fields, and a kept value is neither | `components/panels/HardwarePanel.tsx` | `tests/e2e/70-runner-hardware.spec.ts` |
+
+Acceptance criteria: all five have their tests (the unit tests named above: a box with and without a runner, a collision only when pulled out, an order line with accessories).
+
+Further requirements:
+- **The bridged gap belongs to one runner pair:** not built. The statics reads the gap range as before ([0052](../decisions/0052-a-runner-is-no-support.md)); a runner has no mounting side or pair.
+- **Two checks:** built. In use (every part, pushed in to pulled out) and when put in during assembly (only what is installed up to the drawer's step, only its parts installed by then) ([0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)).
+- **Load capacity is compared:** not built. It is shown and stored; the statics compares only catalogue shelf pins, as before.
+- **Removable parts use the same check:** not built. `utils/drawerTravel.ts` moves any selected parts along a level axis, but a push-on fitting has no gap or removal path in the model.
+- **A box that must come out completely** lists its couplings: possible as accessories of its runner (quantity per piece); nothing checks that a box meant to come out has them.
+
+Not checked by the pulled-out check: handles and hardware as bodies, lifting the box off its runners, parts turned at an angle (no direction, said so), a runner whose travel is shorter than its nominal length (checked further, which reports more, never less).
