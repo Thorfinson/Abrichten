@@ -18,3 +18,4 @@ Deleting a project material or hardware item that boards still used went through
 ## Consequences
 
 - A board without a material weighs nothing and is missing from the statics. The question says so.
+- In the assembly workspace the design lock ([0005](0005-assembly-workspace-reads-the-design.md)) comes first: `confirmRemoval` asks nothing, says where the change belongs and deletes nothing, for materials as for hardware.
