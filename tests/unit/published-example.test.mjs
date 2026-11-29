@@ -252,6 +252,35 @@ test('refused, with nothing written: a file loading would change, entries with p
   await refused(target, 'same-folder')
 })
 
+test('notes on findings of an earlier version go out with the project file as they are, and the report says so', async (t) => {
+  // decision 0234: a project file that holds such notes keeps them, and loading says in one line that they no longer
+  // apply. That line changes nothing, so it is no repair and the example is not refused; but the notes — a reason
+  // someone wrote, a time — are published with the file, byte for byte. The report passes on what loading says and
+  // lists them among what a person should read before it is committed
+  const { source, projects, target } = await place(t)
+  const raw = JSON.parse(projectFileContent(shelf()))
+  const REASON = 'Der Fachboden bekommt noch Bodenträger.'
+  raw.findingNotes = [{ key: 'statics:fb', state: 'accepted', kind: 'statics', severity: 'critical', reason: REASON, text: 'Regal 3 Fachboden: ohne Auflager', at: '2026-02-01T09:00:00.000Z' }]
+  const content = projectFileContent(validateProject(raw))   // as the app saves it
+  assert.match(content, /"findingNotes": \[/, 'the notes are kept on loading and on saving')
+  await writeFile(join(source, SOURCE_FILE), content)
+  const r = await publishExample(source, { projectsDir: projects })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.equal(await readFile(join(target, NAMES.project), 'utf8'), content)
+  assert.deepEqual(r.loadSays.map((s) => s.slice(0, 60)), [
+    'Projekt: werkstattNotiz – unbekanntes Feld, bleibt unverändert',
+    'Projekt: 1 × „angenommen“ und 0 × „gesehen“ als Vermerke zu B'
+  ].map((s) => s.slice(0, 60)))
+  assert.match(r.loadSays[1], /bleiben unverändert in der Datei und gelten nicht mehr/)
+  assert.match(reportText(r), /loading says: Projekt: 1 × „angenommen“ und 0 × „gesehen“ als Vermerke zu Befunden aus einer früheren Version/)
+  const look = r.look.project
+  assert.ok(look.texts.some((x) => x.key === 'reason' && x.value === REASON), 'the note\'s reason is a text to read')
+  assert.deepEqual(look.stamps.find((s) => s.path === 'findingNotes[].at'), { path: 'findingNotes[].at', kind: 'when', example: '2026-02-01T09:00:00.000Z', count: 1 })
+  // the entry that accepts a finding is untouched by them: the two are different things, and only the entry applies
+  const published = readDesignText(await readFile(join(target, NAMES.entries), 'utf8')).design
+  assert.deepEqual(published.entries.flatMap(acceptedFindings).map((l) => l.id), [ACCEPTED_FINDING])
+})
+
 test('a project without entries is published as the project file and its README', async (t) => {
   const { source, projects, target } = await place(t)
   await rm(join(source, designFileName(SOURCE_FILE)))

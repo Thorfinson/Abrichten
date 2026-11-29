@@ -306,6 +306,10 @@ test('what a file would load as: the project, what loading repairs, or why it do
   assert.deepEqual(checkFileContent('null'), { kind: 'invalid', reason: 'root is not an object' })
   // only what changes the file is a repair; a load report that only says something (a field kept) is none
   assert.deepEqual(['removed', 'changed', 'duplicate', 'unknown', 'added'].map((kind) => isRepair({ kind, where: 'Projekt', field: 'x', before: 1 })), [true, true, true, false, false])
+  // nor is the line on a file's format, or the one on what an earlier version wrote and this one keeps without
+  // applying it (the notes on findings, decision 0234): a file that holds them is not one "loading would change" for
+  // the scripts that refuse such a file (edit-project, edit-design, export-documents, publish-example, build-pages)
+  assert.deepEqual(['format', 'retired'].map((kind) => isRepair({ kind, where: 'Projekt', field: 'x', before: 1 })), [false, false])
   // an auto-save of an older build counts as the file's only for the same project id
   assert.equal(checkChangedFile('r4k8m2p6', project()).kind, 'ask')
   assert.deepEqual(checkChangedFile('neues-projekt', project()), { kind: 'otherProject' })
