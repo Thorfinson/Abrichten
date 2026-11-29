@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Project } from '../types/furniture'
 import type { FileRevision } from '../../../shared/projectFile'
+import { IS_WEB_PAGE } from './webPage'
 
 /**
  * `unsaved`: the auto-save differs from the last file save; `saved` is that version (if any).
@@ -20,7 +21,11 @@ class AbrichtenDB extends Dexie {
   }
 }
 
-const db = new AbrichtenDB()
+/**
+ * The web page keeps nothing (services/webPage.ts, decision 0240): there the database is never opened. Every read
+ * below finds nothing, every write is left out, and saveProjectToDB says so.
+ */
+const db = IS_WEB_PAGE ? null : new AbrichtenDB()
 
 const CURRENT_KEY = 'current'
 /** Unreadable auto-saves are kept under "unreadable-<ISO time>" in the same table. */
@@ -40,11 +45,14 @@ export function setAutoSaveBinding(source: () => FileRevision | null): void {
  * Save a project to IndexedDB (auto-save, crash recovery). `saved` is the version
  * last written to a file (null = never saved), so a restore knows what is unsaved,
  * and the entry records which file that is, so the next start knows it again.
+ * True when the project was stored; false when nothing was (the web page, or after "discard" on close),
+ * so nothing says "auto-saved" then.
  */
-export async function saveProjectToDB(project: Project, saved: Project | null = project): Promise<void> {
-  if (frozen) return
+export async function saveProjectToDB(project: Project, saved: Project | null = project): Promise<boolean> {
+  if (frozen || !db) return false
   const unsaved = project !== saved
   await db.projects.put({ key: CURRENT_KEY, data: project, unsaved, saved: unsaved ? saved : undefined, binding: bindingNow() })
+  return true
 }
 
 /**
@@ -53,7 +61,7 @@ export async function saveProjectToDB(project: Project, saved: Project | null = 
  * as saved, and their `binding` is undefined (not recorded), not null (no file).
  */
 export async function loadProjectFromDB(): Promise<{ project: Project; unsaved: boolean; saved: Project | null; binding: FileRevision | null | undefined } | null> {
-  const entry = await db.projects.get(CURRENT_KEY)
+  const entry = await db?.projects.get(CURRENT_KEY)
   if (!entry) return null
   return { project: entry.data, unsaved: entry.unsaved === true, saved: entry.saved ?? null, binding: 'binding' in entry ? entry.binding ?? null : undefined }
 }
@@ -64,6 +72,7 @@ export async function loadProjectFromDB(): Promise<{ project: Project; unsaved: 
  */
 export async function discardAutoSave(saved: Project | null): Promise<void> {
   frozen = true
+  if (!db) return
   if (saved) await db.projects.put({ key: CURRENT_KEY, data: saved, unsaved: false, binding: bindingNow() })
   else await db.projects.delete(CURRENT_KEY)
 }
@@ -73,6 +82,7 @@ export async function discardAutoSave(saved: Project | null): Promise<void> {
  * auto-save cannot overwrite it. Returns the backup key (null if there was none).
  */
 export async function backupAutoSave(): Promise<string | null> {
+  if (!db) return null
   const key = BACKUP_PREFIX + new Date().toISOString()
   return db.transaction('rw', db.projects, async () => {
     const entry = await db.projects.get(CURRENT_KEY)
@@ -88,6 +98,7 @@ export async function backupAutoSave(): Promise<string | null> {
  * project as it was (E14: nothing in the app gave them back). The data is as it was stored, unchecked.
  */
 export async function setAsideAutoSaves(): Promise<{ key: string; at: string; data: unknown }[]> {
+  if (!db) return []
   const entries = await db.projects.where('key').startsWith(BACKUP_PREFIX).toArray()
   return entries.map((e) => ({ key: e.key, at: e.key.slice(BACKUP_PREFIX.length), data: e.data as unknown })).sort((a, b) => b.at.localeCompare(a.at))
 }
@@ -96,5 +107,5 @@ export async function setAsideAutoSaves(): Promise<{ key: string; at: string; da
  * Clear the auto-saved project.
  */
 export async function clearAutoSave(): Promise<void> {
-  await db.projects.delete(CURRENT_KEY)
+  await db?.projects.delete(CURRENT_KEY)
 }

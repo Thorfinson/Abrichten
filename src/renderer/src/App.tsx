@@ -52,6 +52,8 @@ import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
 import { useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { StaticLegend } from './components/overlays/StaticLegend'
+import { WebPageNotice } from './components/web/WebPageNotice'
+import { IS_WEB_PAGE } from './services/webPage'
 import { lockedNoticeText, setDesignLockedNotice } from './store/designLock'
 import i18n from './i18n'
 
@@ -83,6 +85,8 @@ export default function App() {
     <div className="flex flex-col h-screen w-screen bg-chrome-deep text-gray-900 select-none">
       {/* Top toolbar */}
       <Toolbar />
+      {/* On the web page only: what it is, that it keeps nothing, what only the desktop app does (decision 0240) */}
+      <WebPageNotice />
       {/* Assembly workspace: which step is shown, how to leave */}
       <AssemblyBand />
       {/* Manufacturing workspace: the release state, the design read only, how to leave (decision 0182) */}
@@ -126,7 +130,7 @@ export default function App() {
       <StatusBar unsaved={unsaved} />
 
       {/* AI drawer (fixed, overlays the canvas) */}
-      {showChatPanel && workspace === 'design' && <ChatPanel />}
+      {showChatPanel && workspace === 'design' && !IS_WEB_PAGE && <ChatPanel />}
 
       {/* Modals & overlays */}
       <ShortcutsOverlay />

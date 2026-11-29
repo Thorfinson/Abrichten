@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -6,6 +6,8 @@ import { Dialog, Button } from '../ui/Dialog'
 import sampleProject from '../../assets/sample-project.json'
 import type { Project } from '../../types/furniture'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { webPage } from '../../services/webPage'
+import { openExample } from '../../services/projectFile'
 
 /** 24 × 24 line icon, drawn with the current text colour */
 function Icon({ children }: { children: ReactNode }) {
@@ -65,7 +67,15 @@ export function WelcomeDialog() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'de'
 
-  if (hasSeenWelcome) return null
+  // the web page opened with a published example in its address shows the example, not the welcome over it
+  // (decision 0240). The welcome then counts as seen, so no key waits for a dialog that is not there
+  const startsWithExample = !!webPage?.startExample && webPage.examples.includes(webPage.startExample)
+  useEffect(() => { if (startsWithExample) setHasSeenWelcome() }, [startsWithExample, setHasSeenWelcome])
+
+  if (hasSeenWelcome || startsWithExample) return null
+
+  // the example published beside the web page; none in the desktop app
+  const example = webPage?.examples[0]
 
   // Every way out marks the welcome as seen: it shows once, on the first start
   const dismiss = () => setHasSeenWelcome()
@@ -74,6 +84,12 @@ export function WelcomeDialog() {
     loadProject(sampleProject as unknown as Project)
     useUIStore.getState().setActiveView('3d')   // the cabinet reads best in 3D; App fits the view on load
     dismiss()
+  }
+
+  const handleExample = () => {
+    if (!example) return
+    dismiss()
+    void openExample(example).then((loaded) => { if (loaded) useUIStore.getState().setActiveView('3d') })
   }
 
   const handleShortcuts = () => {
@@ -118,11 +134,21 @@ export function WelcomeDialog() {
 
         {/* Actions */}
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Button variant="primary" onClick={handleSample} className="justify-start gap-3 px-4 py-2.5 text-left">
+          {/* the web page's example, opened as a file is (services/projectFile.ts openExample): the one main action there */}
+          {example && (
+            <Button variant="primary" onClick={handleExample} data-testid="welcome-example" className="col-span-2 justify-start gap-3 px-4 py-2.5 text-left">
+              <Icon><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" /></Icon>
+              <span>
+                <span className="block font-semibold">{t('webPage.openExample')}</span>
+                <span className="block text-xs font-normal text-action-text/75">{t('webPage.openExampleDesc')}</span>
+              </span>
+            </Button>
+          )}
+          <Button variant={example ? 'secondary' : 'primary'} onClick={handleSample} className="justify-start gap-3 px-4 py-2.5 text-left">
             <Icon><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" /></Icon>
             <span>
               <span className="block font-semibold">{lang === 'de' ? 'Beispielprojekt laden' : 'Load Sample Project'}</span>
-              <span className="block text-xs font-normal text-action-text/75">
+              <span className={`block text-xs font-normal ${example ? 'text-chrome-muted' : 'text-action-text/75'}`}>
                 {lang === 'de'
                   ? 'Wandschrank mit 6 Bauteilen, Verbindungen und Parametern'
                   : 'Wall cabinet with 6 boards, joints, and parameters'}

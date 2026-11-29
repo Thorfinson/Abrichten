@@ -11,6 +11,7 @@ import { IS_MAC } from '../../utils/canvasInput'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { undo, redo } from '../../services/history'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { IS_WEB_PAGE } from '../../services/webPage'
 
 function Sep() {
   return <div className="w-px h-4 bg-chrome-divider shrink-0" />
@@ -220,12 +221,12 @@ export function Toolbar() {
       {/* AI */}
       <Btn
         onClick={() => setShowChatPanel(!showChatPanel)}
-        disabled={locked}
+        disabled={locked || IS_WEB_PAGE}
         className={showChatPanel
           ? 'bg-ai text-ai-text'
           : 'bg-chrome-surface text-ai-text hover:bg-ai-dim hover:text-ai-text'
         }
-        title={locked ? readOnly : !apiKeyConfigured ? (lang === 'de' ? 'API-Schlüssel konfigurieren' : 'Configure API key') : undefined}
+        title={IS_WEB_PAGE ? t('webPage.assistant') : locked ? readOnly : !apiKeyConfigured ? (lang === 'de' ? 'API-Schlüssel konfigurieren' : 'Configure API key') : undefined}
       >
         {t('ai.title')}
       </Btn>

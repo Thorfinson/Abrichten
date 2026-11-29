@@ -6,6 +6,7 @@ import { SNAP_SIZES } from './layoutRules'
 import { SwitchTrack } from './Switch'
 import { Icon, type IconName } from './Icon'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { WebPageStatus } from '../web/WebPageNotice'
 
 // ── Toast (floating pill above the status bar) — export results and messages ──
 
@@ -166,6 +167,8 @@ export function StatusBar({ unsaved }: StatusBarProps = {}) {
 
       {/* Right side: unsaved-changes slot, then the auto-save state */}
       <div className="ml-auto flex items-center gap-3 text-[11px]" aria-live="polite">
+        {/* the web page auto-saves nothing and says so here (decision 0240) */}
+        <WebPageStatus />
         {unsaved && (
           <span className="flex items-center gap-1.5 text-accent" title={t('layout.status.unsavedTitle', { shortcut: keyCombo('S', ['cmd']) })}>
             <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat, exportSetAsideAutoSave } from '../../services/projectFile'
+import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat, exportSetAsideAutoSave, openExample } from '../../services/projectFile'
+import { webPage } from '../../services/webPage'
 import { WRITABLE_FORMATS } from '../../utils/fileFormat'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { FORMAT_VERSION } from '../../../../shared/projectFile'
@@ -332,6 +333,14 @@ export function CommandPalette() {
       keywords: ['impact', 'auswirkung', 'änderung', 'change', 'vergleich', 'compare'],
       action: () => { setShow(false); useFileChecks.getState().show('impact') } },
     // an auto-save set aside at a start because it no longer loaded, given back as a file to mend (E14)
+    // the web page's published example, opened as a file is (decision 0240); none in the desktop app
+    ...(webPage?.examples ?? []).map((name) => ({
+      id: `example-${name}`, category: 'file' as Category,
+      label: t('webPage.openExample'),
+      description: t('webPage.openExampleNamed', { name }),
+      keywords: ['example', 'beispiel', 'demo', name],
+      action: () => { setShow(false); if (confirmDiscardChanges('open')) void openExample(name) }
+    })),
     { id: 'set-aside-auto-save', category: 'file',
       label: t('store.setAsideCommand'),
       description: t('store.setAsideCommandDesc'),
