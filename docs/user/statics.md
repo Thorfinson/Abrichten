@@ -111,12 +111,12 @@ The arrow next to the × folds the legend to its title row; the app remembers th
 Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off.
 
 - The header has the same counts as the legend, and **Issues only** (**Nur Probleme**).
-- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor." (**Lastbilanz: alle … kg kommen am Boden an.**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share.
+- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor." (**Lastbilanz: alle … kg kommen am Boden an.**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share. Under it the **Stability** block (see [Stability](#stability)).
 - One row per part with a result, worst first: Critical, No adequate support, not checked, Warning, OK; within each, the highest utilisation first.
 
 | Column | Shows |
 |---|---|
-| **Part** (**Bauteil**) | the part number and name, with its notes underneath: contact reports, why it is not checked, air, joints across air, the shelf pins' load, a broken load path, unsure notes, and the pull its joints carry ("pull in the joint to …: 16.4 kg (the joint itself is not checked)") |
+| **Part** (**Bauteil**) | the part number and name, with its notes underneath: contact reports, why it is not checked, air, joints across air, the shelf pins' load, a broken load path, unsure notes, the pull its joints carry ("pull in the joint to …: 16.4 kg (the joint itself is not checked)"), and what its [wall fixings](#wall-fixings) carry |
 | **Group** (**Gruppe**) | the assembly |
 | **Load (kg)** (**Last (kg)**) | everything the part carries, its own weight included |
 | **Span (mm)** (**Spannweite (mm)**) | the free span where it sags most, "(cantilever)" (**Kragarm**) for an overhang |
@@ -141,6 +141,7 @@ With every message, the assistant gets the result of the check in the project's 
 - for each part not checked: why, in the summary's words;
 - air and joints across air, the shelf pins' load, a broken load path, the pull in joints, and every unsure note, in the summary's words;
 - the contact reports in the same sentences as the summary, harmless ones gathered on one line;
+- the stability of each free-standing piece and its racking, in the summary's words (see [Stability](#stability));
 - what is not checked, and ids several parts share;
 - parts of unknown weight, and when load does not reach the floor, the load balance and "The statics are unsure; "ok" is no proof."
 
