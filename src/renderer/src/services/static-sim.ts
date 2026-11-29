@@ -506,9 +506,18 @@ export interface BoardStatic {
   runner?: RunnerStatic
   /**
    * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
-   * which have no support or no way on down. Missing when the load path reaches the floor.
+   * which have no support or no way on down. `chain`: the parts its load goes through to the first of them, that one
+   * last (the shortest way; decision 0164), and `why` that part's own reason: why it has no adequate support
+   * (BoardStatic.unsupported), or 'noWay' (it has a support, but nothing on from it reaches the floor). Missing when the
+   * load path reaches the floor.
    */
-  loadPath?: { endsIn: string[] }
+  loadPath?: { endsIn: string[]; chain: string[]; why: UnsupportedWhy | 'noWay' }
+  /**
+   * Why it has no adequate support (status unsupported; decision 0164): nothing holds it ('nothing'), the centre of its
+   * load lies beside its supports ('offCentre'), they cover less than a tenth of its length ('narrow'), or no state is
+   * found in which its supports only push ('noState')
+   */
+  unsupported?: UnsupportedWhy
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -561,6 +570,9 @@ export interface RunnerStatic {
   quantity: number
   capacityKg?: number
 }
+
+/** Why a part has no adequate support (BoardStatic.unsupported) */
+export type UnsupportedWhy = 'nothing' | 'offCentre' | 'narrow' | 'noState'
 
 /** One way a part without a usable grain direction was computed (BoardStatic.notChecked, reason grain) */
 export interface GrainWay {
@@ -1238,31 +1250,30 @@ function ownLoads(m: Member, payloadKg: number): OwnLoads {
   }
 }
 
-/**
- * The supports must hold the board: the centre of its downward load lies within their
- * extent, which must not be one narrow point. Lying boards in x and z, standing boards
- * along their plane (across it they are held by the carcass, which is not modelled).
- */
-function isStable(m: Member, loads: { rect: Rect; F: number }[], axes: readonly HAxis[]): boolean {
-  return holdsAt(m, m.supports, loads, axes)
-}
-
 /** The centre of the downward loads lies within the extent of the supports, which is no narrow point. */
 function holdsAt(m: Member, supports: Support[], loads: { rect: Rect; F: number }[], axes: readonly HAxis[]): boolean {
-  if (supports.length === 0) return false
+  return whyNotHeld(m, supports, loads, axes) === null
+}
+
+/**
+ * Why the supports do not hold board m (BoardStatic.unsupported): none at all ('nothing'), the centre of its downward load
+ * beside them ('offCentre'), or they cover less than MIN_SUPPORT_BASE of its length ('narrow'); null when they hold it.
+ */
+function whyNotHeld(m: Member, supports: Support[], loads: { rect: Rect; F: number }[], axes: readonly HAxis[]): Exclude<UnsupportedWhy, 'noState'> | null {
+  if (supports.length === 0) return 'nothing'
   const down = loads.filter((l) => l.F > 0)
   const total = down.reduce((s, l) => s + l.F, 0)
-  if (total <= 0) return true
+  if (total <= 0) return null
   const rects = supports.flatMap((s) => s.pins ? s.pins.map((p) => ({ x0: p.x, x1: p.x, z0: p.z, z1: p.z })) : [s.rect])
   for (const a of axes) {
     const c = down.reduce((s, l) => s + l.F * (lo(l.rect, a) + hi(l.rect, a)) / 2, 0) / total
     const s0 = Math.min(...rects.map((r) => lo(r, a)))
     const s1 = Math.max(...rects.map((r) => hi(r, a)))
     const length = hi(m.box, a) - lo(m.box, a)
-    if (c < s0 - MIN_OVERLAP_MM || c > s1 + MIN_OVERLAP_MM) return false
-    if (s1 - s0 < MIN_SUPPORT_BASE * length) return false
+    if (c < s0 - MIN_OVERLAP_MM || c > s1 + MIN_OVERLAP_MM) return 'offCentre'
+    if (s1 - s0 < MIN_SUPPORT_BASE * length) return 'narrow'
   }
-  return true
+  return null
 }
 
 interface Transfer { toId: string; load: Omit<EnteringLoad, 'from'>; runner?: true }
@@ -1498,7 +1509,7 @@ function remember(key: string, outcome: Outcome): void {
 function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
   // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
-  if (m.supports.length === 0) return { result: baseResult(m, 'unsupported', totalN, own, members), transfers: [] }
+  if (m.supports.length === 0) return { result: { ...baseResult(m, 'unsupported', totalN, own, members), unsupported: 'nothing' }, transfers: [] }
   const missing = m.material ? missingValues(m.material) : []
   if (!m.material || missing.length) {
     // the model cannot rate it (its material, or a value of it, is not given): not checked, never a stand-in
@@ -1524,7 +1535,8 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       return { result: { ...base, reactions: asReactions(transfers) }, transfers }
     }
     const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
-    if (!fastened && !isStable(m, loads, ['x', 'z'])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
+    const why = fastened ? null : whyNotHeld(m, m.supports, loads, ['x', 'z'])
+    if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
     // the plate model has no round cells: a round hole takes out its square (on the safe side); however the board
     // was modelled (lying, or standing and laid flat), its cutouts are where its face is now
     const cutouts = m.cuts.flatMap((c) => {
@@ -1552,7 +1564,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
         received: m.received,
         layers
       })
-      return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+      return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
     })
   }
 
@@ -1561,7 +1573,8 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   // for tipping in its plane: the carcass holds it (as in the previous model), so where
   // resting alone would let it tip, its base counts as fastened (supports pull too).
   const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
-  if (!m.vertical && !fastened && !isStable(m, loads, [along])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
+  const why = m.vertical || fastened ? null : whyNotHeld(m, m.supports, loads, [along])
+  if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
   // A payload set on a standing board (Board.loadKg) rests on its top edge
   const payload: EnteringLoad[] = own.payloadN > 0
     ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
@@ -1586,7 +1599,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   // it), is held down at its base by the carcass where resting alone would let it lift
   return grainWays(m, [along, 'y'], (grain) => {
     const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
-    return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported' }, transfers: [] }
+    return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
 }
 
@@ -1676,7 +1689,7 @@ function layerOn(r: BoardStatic, k: Member, host: FeOutcome, lf: ReturnType<type
 /** A result that is not a number (a degenerate board) is no rating: shown as without adequate support. */
 function finite(r: BoardStatic): BoardStatic {
   if (Number.isFinite(r.uMax) && Number.isFinite(r.deflectionMm)) return r
-  return { ...r, status: 'unsupported', uMax: 0, deflectionMm: 0, sagMax: 0, field: restingField(r.box, r.field.axes), minThicknessMm: null }
+  return { ...r, status: 'unsupported', unsupported: 'noState', uMax: 0, deflectionMm: 0, sagMax: 0, field: restingField(r.box, r.field.axes), minThicknessMm: null }
 }
 
 /** Runs the load simulation over `boards` (normally those of the visible assemblies). */
@@ -1909,7 +1922,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
  * with a support) and a way on to the floor; those that do not are where it ends. A loop that hands its load on
  * to the floor somewhere reaches it.
  */
-function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flows: Map<string, string[]>, down: Set<string>): Map<string, string[]> {
+function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flows: Map<string, string[]>, down: Set<string>): Map<string, NonNullable<BoardStatic['loadPath']>> {
   const dead = (id: string): boolean => {
     const r = results.get(id)
     if (r) return r.status === 'unsupported'
@@ -1935,7 +1948,29 @@ function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flow
     }
     return [...seen]
   }
-  const out = new Map<string, string[]>()
+  /** The shortest way from `id` along what it hands on to the first of `ends` (breadth first, ties by id), that one last */
+  const chainTo = (id: string, ends: Set<string>): string[] => {
+    const prev = new Map<string, string>([[id, '']]), queue = [id]
+    for (let k = 0; k < queue.length; k++) {
+      const x = queue[k]
+      if (x !== id && ends.has(x)) {
+        const path: string[] = []
+        for (let y = x; y !== id; y = prev.get(y)!) path.unshift(y)
+        return path
+      }
+      if (x !== id && dead(x)) continue
+      for (const to of [...(flows.get(x) ?? [])].sort()) if (!prev.has(to)) { prev.set(to, x); queue.push(to) }
+    }
+    return []
+  }
+  /** Why the load ends in `id`: its own reason when it has no adequate support (an appliance placeholder nothing holds:
+   *  'nothing'), else it has a support but no way on */
+  const whyEnds = (id: string): NonNullable<BoardStatic['loadPath']>['why'] => {
+    const r = results.get(id)
+    if (r) return r.status === 'unsupported' ? r.unsupported ?? 'nothing' : 'noWay'
+    return members.find((x) => x.raw.id === id)?.supports.length ? 'noWay' : 'nothing'
+  }
+  const out = new Map<string, NonNullable<BoardStatic['loadPath']>>()
   for (const m of members) {
     const id = m.raw.id
     if (!flows.get(id)?.length && !down.has(id)) continue   // it hands nothing anywhere: its own status says why
@@ -1944,8 +1979,10 @@ function loadPathEnds(members: Member[], results: Map<string, BoardStatic>, flow
     const all = closure(id).filter((x) => x !== id)
     const deadEnds = all.filter(dead)
     const stuckIn = all.filter((x) => !reaches.has(x) && !(flows.get(x)?.length) && !down.has(x))
-    const endsIn = deadEnds.length ? deadEnds : stuckIn.length ? stuckIn : all.filter((x) => !reaches.has(x))
-    out.set(id, (endsIn.length ? endsIn : [id]).sort())
+    const endsIn = (deadEnds.length ? deadEnds : stuckIn.length ? stuckIn : all.filter((x) => !reaches.has(x)))
+    const list = (endsIn.length ? endsIn : [id]).sort()
+    const chain = chainTo(id, new Set(list))
+    out.set(id, { endsIn: list, chain, why: whyEnds(chain[chain.length - 1] ?? list[0]) })
   }
   return out
 }
@@ -2265,9 +2302,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
 
   // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
   const ends = loadPathEnds(members, results, final.flows, final.down)
-  for (const [id, endsIn] of ends) {
+  for (const [id, path] of ends) {
     const r = results.get(id)
-    if (r && r.status !== 'unsupported') results.set(id, { ...r, loadPath: { endsIn } })
+    if (r && r.status !== 'unsupported') results.set(id, { ...r, loadPath: path })
   }
 
   // what the supports were counted across: explained gaps with their width, and the air

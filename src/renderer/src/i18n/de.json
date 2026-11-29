@@ -1483,6 +1483,15 @@
     "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
+    "loadPathChain": "Lastweg unterbrochen: die Last geht über {{chain}} und endet dort: {{why}}. Die Bewertung oben gilt nur für dieses Teil selbst.",
+    "unsupportedNote": "kein ausreichendes Auflager: {{why}}",
+    "unsupportedWhy": {
+      "nothing": "nichts hält {{part}}",
+      "offCentre": "der Schwerpunkt der Last von {{part}} liegt neben seinen Auflagern",
+      "narrow": "die Auflager von {{part}} decken weniger als ein Zehntel seiner Länge",
+      "noState": "für {{part}} findet sich kein Zustand, in dem die Auflager nur drücken",
+      "noWay": "{{part}} hat ein Auflager, aber von dort erreicht nichts den Boden"
+    },
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
