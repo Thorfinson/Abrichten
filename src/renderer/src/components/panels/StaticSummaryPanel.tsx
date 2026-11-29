@@ -8,7 +8,7 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
-import { Button, CHECK_CLASS, CloseButton, Dialog } from '../ui/Dialog'
+import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
@@ -678,7 +678,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
       </button>
       {places.length > 0 && (
         <section>
-          <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.places')}</h3>
+          <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.places')}</h3>
           <ul className="space-y-0.5">
             {places.slice(0, SHOWN_PLACES).map((p) => (
               <li key={p.id}>
@@ -740,13 +740,13 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
   return (
     <>
       <section>
-        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.numbers')}</h3>
+        <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.numbers')}</h3>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5" data-testid="static-numbers">
           {numbers.map(([k, v]) => <div key={k} className="contents"><dt className="text-chrome-muted">{k}</dt><dd className="font-mono text-right">{v}</dd></div>)}
         </dl>
       </section>
       <section>
-        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.supports')}</h3>
+        <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.supports')}</h3>
         <div data-testid="static-supports" className="space-y-0.5">
           {to.length === 0 && <div className={STATE_CLASSES.critical.soft}>{t('sim.level.noSupports')}</div>}
           {to.map((x, i) => (
@@ -767,7 +767,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
       {/* the part's wall fixings and what they carry (decision 0091): the only way a wall carries anything */}
       {(fixings.length > 0 || r.wallLoad) && (
         <section data-testid="static-wall-fixings">
-          <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.wallFixings')}</h3>
+          <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.wallFixings')}</h3>
           {r.wallLoad && (
             <div className={r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? STATE_CLASSES.critical.soft : r.wallLoad.capacityKg === undefined ? STATE_CLASSES.unknown.soft : ''}
               data-testid="static-wall-fixings-load">{wallLoadText(r, tr, mmText)}</div>
@@ -776,11 +776,11 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
         </section>
       )}
       <section>
-        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.said')}</h3>
+        <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.said')}</h3>
         <div className="space-y-0.5 [&_div]:text-[11px]" data-testid="static-said">{w.notes(r)}</div>
       </section>
       <section>
-        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.whatToDo')}</h3>
+        <h3 className={`mb-1 ${SECTION_LABEL_CLASS}`}>{t('sim.level.whatToDo')}</h3>
         <ul className="ml-4 list-disc space-y-0.5" data-testid="static-advice">
           {advice.map((a, i) => <li key={i} data-code={a.code} className={a.code === 'nothing' ? 'text-chrome-muted' : ''}>{adviceText(a)}</li>)}
           {advice.length === 0 && <li className="text-chrome-muted" data-code="none">{t('sim.level.advice.none')}</li>}
