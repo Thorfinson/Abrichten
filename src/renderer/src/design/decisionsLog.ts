@@ -1,4 +1,4 @@
-import { decidedRecord, designReport, type EntryReport } from './designChecks'
+import { decidedRecord, designReport, inModelRecord, type EntryReport } from './designChecks'
 import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type DesignWords } from './designText'
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 import { modelIndex, partTitleOf } from './designRefs'
@@ -72,9 +72,16 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
     item(t('design.log.superseded'), whoText(record, w))
   }
   if (e.reason?.trim()) items.push(`- ${t('design.panel.reason', { reason: md(e.reason) })}`)
+  // who decided: the record that set it to decided, else who wrote it, by name and kind only (when and through which door
+  // it was written is not when or how it was decided); never who put it into the model, which is a line of its own
+  // (decision 0245)
   const decided = decidedRecord(e)
-  if (decided || e.status === 'decided' || e.status === 'inModel') item(t('design.log.decided'), whoText(decided, w) || t('design.log.decidedUnknown'))
+  const inModel = inModelRecord(e)
   const p = e.provenance
+  if (decided || inModel || e.status === 'decided' || e.status === 'inModel') {
+    item(t('design.log.decided'), whoText(decided ?? (p ? { by: p.by, agent: p.agent } : undefined), w) || t('design.log.decidedUnknown'))
+  }
+  if (inModel && (e.status === 'inModel' || e.status === 'superseded')) item(t('design.log.inModel'), whoText(inModel, w) || t('design.log.decidedUnknown'))
   if (p) {
     item(t('design.log.entered'), [
       whoText(p, w),
