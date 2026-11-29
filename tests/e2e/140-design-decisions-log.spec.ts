@@ -39,7 +39,8 @@ test('the entries panel exports the decisions log; the export command writes the
   expect(log.text).toContain('## E4 · Entscheidung · abgelöst – gilt nicht mehr\n\n~~Fachboden 16 mm~~\n\n- Abgelöst durch E5 – gilt nicht mehr\n')
   expect(log.text).toContain('- Löst ab: E4\n')
   // who decided, the parts by their labels, the wording
-  expect(log.text).toContain('## E2 · Anforderung · entschieden\n\n**Fachboden mindestens 18 mm**\n\n- Entschieden: Person am 2026-03-01\n- Zeigt im Modell auf: Regal 3 Fachboden\n')
+  // (the fixture's entries were written before the door was recorded: not known, never "window")
+  expect(log.text).toContain('## E2 · Anforderung · entschieden\n\n**Fachboden mindestens 18 mm**\n\n- Entschieden: Person am 2026-03-01\n- Nicht bekannt, ob im Fenster oder per Skript eingetragen\n- Zeigt im Modell auf: Regal 3 Fachboden\n')
   expect(log.text).toContain('- Zeigt im Modell auf: Regal 1 Seite links (Dicke); Regal 2 Seite rechts\n')
   expect(log.text).toContain('Wortlaut:\n\n> Beide Seiten aus Multiplex.\n')
 
@@ -50,7 +51,7 @@ test('the entries panel exports the decisions log; the export command writes the
   expect(plain.text).toContain('Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.')
   for (const left of ['Wortlaut:', 'Beide Seiten aus Multiplex.', '- Datum:', '2026-03-01']) expect(plain.text).not.toContain(left)
   expect(plain.text).toContain('**Seiten aus 18 mm Multiplex**')
-  expect(plain.text).toContain('**Fachboden mindestens 18 mm**\n\n- Entschieden: Person\n- Zeigt im Modell auf: Regal 3 Fachboden\n')
+  expect(plain.text).toContain('**Fachboden mindestens 18 mm**\n\n- Entschieden: Person\n- Nicht bekannt, ob im Fenster oder per Skript eingetragen\n- Zeigt im Modell auf: Regal 3 Fachboden\n')
 
   // the command, from the project file the window holds and the entries file beside it: the same bytes, both ways
   const dir = await mkdtemp(join(tmpdir(), 'abrichten-log-e2e-'))

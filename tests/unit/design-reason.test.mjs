@@ -87,7 +87,7 @@ test('the views show the reason: what an AI gets, a topic, the decisions log, al
 
   const words = { t: de, lang: 'de', unit: project.displayUnit, index: modelIndex(project) }
   const log = decisionsLogMarkdown(design, words, { provenance: true, name: 'Musterregal.abrichten.entwurf.json' })
-  assert.match(log, /\*\*Fachboden 19 mm\*\*\n\n- Grund: Bei 16 mm biegt er sich unter Büchern sichtbar durch\.\n- Eingetragen: Person am 2026-03-02, Quelle: Notizblatt Werkstatt\n/)
+  assert.match(log, /\*\*Fachboden 19 mm\*\*\n\n- Grund: Bei 16 mm biegt er sich unter Büchern sichtbar durch\.\n- Eingetragen: Person am 2026-03-02; Quelle: Notizblatt Werkstatt\n/)
   assert.match(log, /Wortlaut:\n\n> Lieber einen Millimeter mehr\.\n/)
   // without provenance the reason stays (it is about the piece); the wording and the source go
   const bare = model.withoutProvenance(design)

@@ -1,6 +1,6 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
-import { modelIndex, resolveLink, fingerprints } from './designRefs'
+import { modelIndex, resolveLink, fingerprint, fingerprints } from './designRefs'
 
 /*
  * The design module's entries (specs 06 and 09; decisions 0070, 0071): decisions, requirements, open
@@ -24,6 +24,10 @@ export type HowKnown = (typeof HOW_KNOWN)[number]
 /** Who said or did it: a person, an AI, or a tool. An AI's view is never a person's. */
 export const AGENTS = ['person', 'ai', 'tool'] as const
 export type Agent = (typeof AGENTS)[number]
+/** Through which door a write came: the window, or a script (scripts/edit-design.mjs). Set by the code path that
+ *  writes, never by the caller (decision 0194); missing in a file written before: not known, never "window" */
+export const VIAS = ['window', 'script'] as const
+export type Via = (typeof VIAS)[number]
 export const SOURCE_KINDS = ['model', 'decisionLog', 'review', 'expert', 'manufacturer', 'site', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 /** What in the model an entry can point at, by its id; a step (Project.assemblySteps) makes its criterion be checked as
@@ -66,6 +70,8 @@ export interface DesignProvenance {
   agent?: Agent
   /** YYYY-MM-DD, or a full ISO time */
   at?: string
+  /** the door the entry was written through, set by the app */
+  via?: Via
 }
 
 export interface DesignVariant {
@@ -104,6 +110,13 @@ export interface DesignStamp {
   at?: string
   by?: string
   agent?: Agent
+  /** the door the write came through, set by the app */
+  via?: Via
+}
+
+/** A stamp bound to what the entry said and how it stood then: `seen` is entryStanding's fingerprint, no value */
+export interface DesignDoorStamp extends DesignStamp {
+  seen?: string
 }
 
 export interface DesignHistoryRecord extends DesignStamp {
@@ -131,6 +144,12 @@ export interface DesignEntry {
   check?: DesignCheck
   /** Last confirmed against the model (the action confirm): when, by whom */
   checked?: DesignStamp
+  /** Through which door the entry came as it stands (decision 0194): the last write that changed what it says or how it
+   *  stands. Set by the app; it holds only while the entry still is what `seen` names */
+  entered?: DesignDoorStamp
+  /** A person confirmed the entry in the window as it stood (the action confirmInWindow); it holds only while the
+   *  entry still is what `seen` names. Not "checked against the model": that is `checked` */
+  confirmedInWindow?: DesignDoorStamp
   /** Marked to be looked at again, with the reason (a person or a script) */
   toCheck?: string
   groups?: CompetenceGroup[]
@@ -215,12 +234,14 @@ class Checker {
   date(o: Record<string, unknown>, k: string, where: string): void {
     if (o[k] !== undefined && !isDateText(o[k])) this.problem('value', where, k, o[k])
   }
-  stamp(v: unknown, where: string): void {
+  stamp(v: unknown, where: string, door = false): void {
     if (!isObj(v)) { this.problem('value', where, undefined, v); return }
-    this.fields(v, ['at', 'by', 'agent'], where)
+    this.fields(v, door ? ['at', 'by', 'agent', 'via', 'seen'] : ['at', 'by', 'agent', 'via'], where)
     this.date(v, 'at', where)
     this.text(v, 'by', where)
     this.word(v, 'agent', AGENTS, where)
+    this.word(v, 'via', VIAS, where)
+    if (door) this.text(v, 'seen', where)
   }
 }
 
@@ -250,7 +271,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
 }
 
 const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
-  'check', 'checked', 'toCheck', 'groups', 'history'] as const
+  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
   if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
@@ -280,7 +301,8 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
     const w = `${where}.provenance`
     if (!isObj(e.provenance)) c.problem('value', w, undefined, e.provenance)
     else {
-      c.fields(e.provenance, ['source', 'sourceKind', 'version', 'by', 'agent', 'at'], w)
+      c.fields(e.provenance, ['source', 'sourceKind', 'version', 'by', 'agent', 'at', 'via'], w)
+      c.word(e.provenance, 'via', VIAS, w)
       for (const k of ['source', 'version', 'by']) c.text(e.provenance, k, w)
       c.word(e.provenance, 'sourceKind', SOURCE_KINDS, w)
       c.word(e.provenance, 'agent', AGENTS, w)
@@ -303,6 +325,8 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
   }
   if (e.check !== undefined) checkCriterion(c, e.check, `${where}.check`)
   if (e.checked !== undefined) c.stamp(e.checked, `${where}.checked`)
+  if (e.entered !== undefined) c.stamp(e.entered, `${where}.entered`, true)
+  if (e.confirmedInWindow !== undefined) c.stamp(e.confirmedInWindow, `${where}.confirmedInWindow`, true)
   if (e.groups !== undefined) {
     if (!Array.isArray(e.groups)) c.problem('list', where, 'groups')
     else e.groups.forEach((g) => { if (!oneOf(COMPETENCE_GROUPS, g)) c.problem('value', where, 'groups', g) })
@@ -312,7 +336,8 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
     else e.history.forEach((h, j) => {
       const w = `${where}.history[${j}]`
       if (!isObj(h)) { c.problem('value', w, undefined, h); return }
-      c.fields(h, ['status', 'at', 'by', 'agent', 'reason'], w)
+      c.fields(h, ['status', 'at', 'by', 'agent', 'via', 'reason'], w)
+      c.word(h, 'via', VIAS, w)
       c.word(h, 'status', ENTRY_STATUSES, w, true)
       c.date(h, 'at', w)
       c.text(h, 'by', w)
@@ -389,6 +414,42 @@ export function readDesignText(content: string): DesignReading {
   return readDesign(raw)
 }
 
+// ── The door an entry came through ─────────────────────────────────────────────
+
+/**
+ * What an entry says and how it stands, as a fingerprint (designRefs fingerprint: it tells a change and holds no
+ * value): kind, statement, reason, wording, date, status, how known, variants, criterion, groups, where it comes
+ * from and who wrote it, what it points at, its relations, and every record of its history. Not in it: the check
+ * against the model (`checked`, the links' fingerprints, a mark "to check"), the doors (`via`, `entered`,
+ * `confirmedInWindow`) and fields this build does not know.
+ */
+export function entryStanding(e: DesignEntry): string {
+  const { via: _via, ...provenance } = e.provenance ?? {}
+  return fingerprint({
+    kind: e.kind, statement: e.statement, reason: e.reason, wording: e.wording, date: e.date, status: e.status, known: e.known,
+    variants: e.variants, check: e.check, groups: e.groups, provenance,
+    links: (e.links ?? []).map((l) => [l.kind, l.id, l.field ?? null]),
+    relations: (e.relations ?? []).map((r) => [r.kind, r.to]),
+    history: (e.history ?? []).map(({ via: _v, ...record }) => record)
+  })
+}
+
+/**
+ * Through which door an entry came, as it stands (decision 0194), never stored:
+ *  - confirmed: a person confirmed it in the window, and it still is what was confirmed;
+ *  - window: written in the window, and every change since came through the window;
+ *  - script: a script wrote it or changed it, and no person has confirmed it in the window since;
+ *  - unknown: the file does not say — written before the door was recorded, or changed since by something that did
+ *    not record it (an older build, a hand). Unknown is never "window".
+ */
+export type EntryDoor = 'confirmed' | 'window' | 'script' | 'unknown'
+export function entryDoor(e: DesignEntry): EntryDoor {
+  const standing = entryStanding(e)
+  if (e.confirmedInWindow?.seen === standing) return 'confirmed'
+  if (e.entered?.seen === standing && (e.entered.via === 'window' || e.entered.via === 'script')) return e.entered.via
+  return 'unknown'
+}
+
 // ── Without provenance ─────────────────────────────────────────────────────────
 
 /** A stamp without who and when: the name and the time go, the kind of agent stays */
@@ -404,14 +465,16 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
  *
  * Left out, wherever it stands: who (`by`), when (`at`, the entry's `date`), the source (`provenance.source`,
  * `sourceKind`, `version`) and the wording (`wording`) — in the entry, in its provenance, in every record of its
- * history, in its `checked` mark and in a bundle's `released` mark.
+ * history, in its `checked`, `entered` and `confirmedInWindow` marks and in a bundle's `released` mark.
  *
  * Kept: id, kind, status, statement, reason, how it is known, variants, links with their fingerprints, relations, criterion,
  * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
  * Kept too is the kind of agent (`agent`: person, AI, tool): it names nobody, and without it a decision an AI took
- * would read as a person's. A mark stays as a mark: `checked` and `released` stay, without who and when (empty if
- * nothing else is in them), so an entry checked against the model does not read as never checked. The result reads
- * as a valid entries file; the file given is not touched.
+ * would read as a person's. Kept as well is the door (`via`): without it an entry a script wrote would no longer say
+ * so. A mark stays as a mark: `checked` and `released` stay, without who and when (empty if nothing else is in them),
+ * so an entry checked against the model does not read as never checked; `entered` and `confirmedInWindow` stay and
+ * are bound to what is left of the entry, so it reads through the same door as before. The result reads as a valid
+ * entries file; the file given is not touched.
  */
 export function withoutProvenance(design: DesignFile): DesignFile {
   const entries = design.entries.map((entry): DesignEntry => {
@@ -424,10 +487,17 @@ export function withoutProvenance(design: DesignFile): DesignFile {
         const bare = bareStamp(who)
         if (Object.keys(bare).length) next[k] = bare
       } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
-      else if (k === 'checked') next[k] = bareStamp(v as DesignStamp)
+      else if (k === 'checked' || k === 'entered' || k === 'confirmedInWindow') next[k] = bareStamp(v as DesignStamp)
       else next[k] = v
     }
-    return next as unknown as DesignEntry
+    const bare = next as unknown as DesignEntry
+    // a door mark that held for the entry holds for what is left of it; one that did not, still does not
+    const was = entryStanding(entry)
+    const now = entryStanding(bare)
+    for (const k of ['entered', 'confirmedInWindow'] as const) {
+      if (bare[k] && entry[k]?.seen === was) bare[k] = { ...bare[k], seen: now }
+    }
+    return bare
   })
   if (!design.bundles) return { ...design, entries }
   return { ...design, entries, bundles: design.bundles.map((b) => (b.released ? { ...b, released: bareStamp(b.released) } : b)) }
@@ -442,6 +512,10 @@ export interface DesignContext {
   at: string
   by?: string
   agent?: Agent
+  /** the door the action comes through: 'window' from the window (designSync applyInWindow), 'script' from
+   *  scripts/edit-design.mjs. The code path says it, never a request. Missing: nothing is recorded, and what the action
+   *  changes reads as "not known" */
+  via?: Via
 }
 
 /** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
@@ -470,6 +544,7 @@ export const DESIGN_ACTIONS = Object.freeze({
   relate: ['entry', 'str', 'entry'],
   unrelate: ['entry', 'str', 'id'],
   confirm: ['entry'],
+  confirmInWindow: ['entry'],
   markToCheck: ['entry', 'str'],
   addBundle: ['obj'],
   releaseBundle: ['id']
@@ -479,7 +554,7 @@ export type DesignActionName = keyof typeof DESIGN_ACTIONS
 /** What updateEntry may change; status, links, relations, checks and history have actions of their own */
 const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
 
-const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}) })
+const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}), ...(ctx.via ? { via: ctx.via } : {}) })
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 function entryOf(design: DesignFile, id: unknown): DesignEntry {
@@ -553,7 +628,9 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
   /** A new entry: proposed unless it says otherwise, its links checked against the model and fingerprinted */
   addEntry(d, [raw], ctx) {
     if (!isObj(raw)) throw new DesignRefusal('invalid', { where: 'entry', field: '', value: show(raw) })
-    for (const k of ['seen', 'checked', 'history', 'toCheck']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
+    for (const k of ['seen', 'checked', 'history', 'toCheck', 'entered', 'confirmedInWindow']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
+    // the door is the code path's to say, never the caller's
+    if (isObj(raw.provenance) && raw.provenance.via !== undefined) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
     let id: string
     let no = highestNo(d)
     if (raw.id === undefined) id = `E${++no}`
@@ -593,6 +670,12 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     for (const [k, v] of Object.entries(patch)) {
       if (v === null) delete next[k]
       else next[k] = v
+    }
+    // the door the entry was written through stays as recorded: a patch cannot name another, or drop it
+    if (patch.provenance !== undefined) {
+      const given = isObj(patch.provenance) ? patch.provenance.via : undefined
+      if (given !== undefined && given !== e.provenance?.via) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
+      if (e.provenance?.via && (patch.provenance === null || isObj(patch.provenance))) next.provenance = { ...(patch.provenance ?? {}), via: e.provenance.via }
     }
     const entry = checked(next, e)
     if (sameJson(entry, e)) throw new DesignRefusal('noChange', { id: e.id })
@@ -682,6 +765,21 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     return { design: replaced(d, next) }
   },
 
+  /**
+   * A person confirms in the window that the entry stands as they gave it: statement, reason, wording, status, who
+   * decided, what it points at (entryStanding). Only through the window and only by a person — a script cannot, whoever
+   * it says it is. It clears the mark "entered by a script, not confirmed in the window", and gives an entry whose door
+   * is not known one. Not the check against the model: that is confirm.
+   */
+  confirmInWindow(d, [id], ctx) {
+    const e = entryOf(d, id)
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    if (ctx.via !== 'window' || ctx.agent !== 'person') throw new DesignRefusal('confirmInWindowOnly', { id: e.id })
+    const door = entryDoor(e)
+    if (door === 'window' || door === 'confirmed') throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, { ...e, confirmedInWindow: { ...stamp(ctx), seen: entryStanding(e) } }) }
+  },
+
   markToCheck(d, [id, reason], _ctx) {
     const e = entryOf(d, id)
     if (!isText(reason) || !reason.trim()) throw new DesignRefusal('invalid', { where: e.id, field: 'toCheck', value: show(reason) })
@@ -722,7 +820,44 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
  */
 export function applyDesignAction(design: DesignFile, name: string, args: unknown[], ctx: DesignContext): { design: DesignFile; returned?: unknown } {
   if (!Object.hasOwn(ACTIONS, name)) throw new DesignRefusal('unknownAction', { name })
-  return ACTIONS[name as DesignActionName](design, args, ctx)
+  const out = ACTIONS[name as DesignActionName](design, args, ctx)
+  return { ...out, design: throughDoor(design, out.design, ctx) }
+}
+
+/**
+ * Every entry an action changed in what it says or how it stands (entryStanding) records the door it came through
+ * (decision 0194). One rule for every action, by what changed and not by the action's name:
+ *  - through a script: the entry is entered by a script, and a confirmation in the window no longer holds;
+ *  - through the window: a new entry, and one that was the window's or confirmed, is the window's; one a script
+ *    entered stays the script's until a person confirms it (an edit is no confirmation); one whose door is not known
+ *    stays so;
+ *  - with no door named (ctx.via missing), nothing is recorded: what changed reads as "not known".
+ * A change that leaves what the entry says alone (checked against the model, a mark "to check") moves nothing.
+ */
+function throughDoor(before: DesignFile, after: DesignFile, ctx: DesignContext): DesignFile {
+  if (!ctx.via || after === before) return after
+  const was = new Map(before.entries.map((e) => [e.id, e]))
+  let moved = false
+  const entries = after.entries.map((e) => {
+    const old = was.get(e.id)
+    if (old === e) return e
+    const standing = entryStanding(e)
+    if (old && entryStanding(old) === standing) return e
+    const door = old ? entryDoor(old) : null
+    let next: DesignEntry
+    if (ctx.via === 'script') {
+      const { confirmedInWindow: _c, ...rest } = e
+      next = { ...rest, entered: { ...stamp(ctx), seen: standing } }
+    } else if (door === null || door === 'window' || door === 'confirmed') {
+      const { confirmedInWindow: _c, ...rest } = e
+      next = { ...rest, entered: { ...stamp(ctx), seen: standing } }
+    } else if (door === 'script') {
+      next = { ...e, entered: { ...e.entered, seen: standing } }
+    } else return e
+    moved = true
+    return next
+  })
+  return moved ? { ...after, entries } : after
 }
 
 /** Today as YYYY-MM-DD, the date an action stamps */

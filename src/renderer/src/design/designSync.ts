@@ -110,7 +110,7 @@ export function notWritable(): string | null {
 }
 
 /**
- * An action on the entries from the window (a person): applied to the file as read, against the window's model,
+ * An action on the entries from the window (a person, through the door "window", decision 0194): applied to the file as read, against the window's model,
  * and written at once over exactly that version. Refused, changed outside or not written: said, and the
  * entries stay as they were. True when written.
  */
@@ -124,7 +124,7 @@ export function applyInWindow(action: DesignActionName, args: unknown[]): Promis
     if (!api?.designWrite || !ref || ref.target !== s.projectTarget || !s.design) { say(t('design.refused.noProject')); return false }
     let next
     try {
-      next = applyDesignAction(s.design, action, args, { project: useProjectStore.getState().project, at: todayText(), agent: 'person' }).design
+      next = applyDesignAction(s.design, action, args, { project: useProjectStore.getState().project, at: todayText(), agent: 'person', via: 'window' }).design
     } catch (err) {
       if (err instanceof DesignRefusal) { say(refusalText(err, t)); return false }
       throw err

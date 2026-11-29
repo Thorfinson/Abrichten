@@ -5,7 +5,7 @@ import { boardFace } from '../utils/boardFace'
 import { buildState, finishedState, installedUpTo, type BuildState } from '../utils/buildStates'
 import type { StaticSimulation } from '../services/static-sim'
 import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
-import type { Agent, DesignCheck, DesignEntry, DesignFile, DesignHistoryRecord, DesignLink, HowKnown, RelationKind } from './designModel'
+import { entryDoor, type Agent, type DesignCheck, type DesignEntry, type DesignFile, type DesignHistoryRecord, type DesignLink, type EntryDoor, type HowKnown, type RelationKind } from './designModel'
 
 /*
  * What the entries say against the model as it is now (decisions 0071, 0072), computed every time and never
@@ -26,6 +26,7 @@ export type DesignReason =
   | { kind: 'unchecked'; code: 'isolated' }
   | { kind: 'uncertain'; code: 'known'; known: Extract<HowKnown, 'assumed' | 'open'> }
   | { kind: 'uncertain'; code: 'decidedBy'; agent: Exclude<Agent, 'person'> }
+  | { kind: 'uncertain'; code: 'viaScript' }
   | { kind: 'uncertain'; code: 'openQuestion' }
   | { kind: 'uncertain'; code: 'restsOnProposal'; entry: string }
   | { kind: 'uncertain'; code: 'restsOnQuestion'; entry: string }
@@ -102,6 +103,8 @@ export interface EntryReport {
   superseded: boolean
   /** the entries that supersede it */
   supersededBy: string[]
+  /** through which door it came, as it stands (designModel entryDoor): the window, a script, confirmed in the window, or not known */
+  door: EntryDoor
   links: LinkReport[]
   /** per part the entry points at, when it has a criterion */
   results: PartResult[]
@@ -245,7 +248,7 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
       const found = resolveLink(index, link)
       return { link, found, changed: found.exists ? changedAspects(index, link) ?? [] : [] }
     })
-    const base = { entry: e, superseded, supersededBy: supersededBy.get(e.id) ?? [], links }
+    const base = { entry: e, superseded, supersededBy: supersededBy.get(e.id) ?? [], links, door: entryDoor(e) }
     if (superseded) {
       // kept and shown, never used: nothing of it is evaluated or counted
       return { ...base, results: [], result: null, reasons: [], notOk: [], open: false, toCheck: false, missing: false }
@@ -307,6 +310,8 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
     if (e.known === 'assumed' || e.known === 'open') reasons.push({ kind: 'uncertain', code: 'known', known: e.known })
     const agent = decidedBy(e)
     if ((e.status === 'decided' || e.status === 'inModel') && (agent === 'ai' || agent === 'tool')) reasons.push({ kind: 'uncertain', code: 'decidedBy', agent })
+    // it reads as a person's decision, but a script entered it and no person has confirmed it in the window (decision 0194)
+    else if ((e.status === 'decided' || e.status === 'inModel') && base.door === 'script') reasons.push({ kind: 'uncertain', code: 'viaScript' })
     if (e.kind === 'question') reasons.push({ kind: 'uncertain', code: 'openQuestion' })
 
     const notOk = NOT_OK_KINDS.filter((k) => reasons.some((r) => r.kind === k))

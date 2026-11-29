@@ -5,7 +5,7 @@ import { useDesignLocked } from '../hooks/useDesignLocked'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, filterEntries, type EntryReport } from './designChecks'
-import { checkText, linkTitle, linkValueText, problemText, reasonText, resultText, type DesignWords } from './designText'
+import { checkText, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
 import { ENTRY_STATUSES, RELATION_KINDS, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { applyInWindow, notWritable } from './designSync'
@@ -22,7 +22,8 @@ import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
  * the model), to check, pointing at a missing id, not OK, proposed. Superseded entries come last, marked, and
  * are never used. A person writes entries here as the script does (the same actions, decision 0142): a new entry
  * (DesignEntryForm), its fields, the parts selected in the model and a step it is checked at, relations to other
- * entries, marking it checked against the model and its status; superseding and bundles stay with the script
+ * entries, marking it checked against the model, its status, and confirming an entry a script entered (decision 0194:
+ * every entry says through which door it came); superseding and bundles stay with the script
  * (scripts/edit-design.mjs). Read only in the assembly workspace, for a file with problems and for one of a newer
  * build. The footer exports the entries as the project's decisions log, a page to read (decisionsLog.ts, the builder
  * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
@@ -125,7 +126,7 @@ function DesignDialog() {
             {s.design!.bundles!.map((b) => (
               <div key={b.id} className="text-xs" data-testid="design-bundle" data-id={b.id} data-released={b.released ? 'true' : 'false'}>
                 <span className="font-mono text-chrome-muted">{b.id}</span> {b.title} · {b.entries.join(', ')} ·{' '}
-                <span className={b.released ? '' : 'text-amber-400'}>{b.released ? t('design.panel.bundleReleased', { at: b.released.at ?? '—' }) : t('design.panel.bundleOpen')}</span>
+                <span className={b.released ? '' : 'text-amber-400'}>{b.released ? [t('design.panel.bundleReleased', { at: b.released.at ?? '—' }), viaWord(b.released, t)].filter(Boolean).join(', ') : t('design.panel.bundleOpen')}</span>
               </div>
             ))}
           </>
@@ -177,13 +178,23 @@ function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
             {t('design.panel.provenance')}:{' '}
             {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: p.source }) : '',
               p.by ? t('design.panel.by', { by: p.by }) : '', p.agent ? `(${t(`design.agent.${p.agent}`)})` : '', p.at ? t('design.panel.at', { at: p.at }) : '',
-              p.version ?? ''].filter(Boolean).join(' ')}
+              viaWord(p, t), p.version ?? ''].filter(Boolean).join(' ')}
           </span>
         )}
-        {!r.superseded && <span>{e.checked ? t('design.panel.checked', { at: e.checked.at ?? '—' }) : r.links.length ? t('design.panel.neverChecked') : ''}</span>}
+        {!r.superseded && <span>{e.checked ? [t('design.panel.checked', { at: e.checked.at ?? '—' }), viaWord(e.checked, t)].filter(Boolean).join(', ') : r.links.length ? t('design.panel.neverChecked') : ''}</span>}
         {(e.groups ?? []).length > 0 && <span data-testid="design-groups">{t('design.panel.groups')}: {e.groups!.map((g) => t(`design.group.${g}`)).join(', ')}</span>}
       </div>
 
+      {!r.superseded && (
+        <div className={`mt-0.5 flex flex-wrap items-center gap-2 ${r.door === 'script' || r.door === 'unknown' ? 'text-amber-400' : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
+          <span>{doorText(r.door, e, t)}</span>
+          {edit && (r.door === 'script' || r.door === 'unknown') && (
+            <Button size="sm" onClick={() => { void applyInWindow('confirmInWindow', [e.id]) }} title={t('design.action.confirmInWindowTitle')} data-testid="design-confirm-in-window">
+              {t('design.action.confirmInWindow')}
+            </Button>
+          )}
+        </div>
+      )}
       {r.links.length > 0 && (
         <div className="mt-1">
           <span className="text-chrome-muted">{t('design.panel.points')}: </span>
@@ -251,7 +262,7 @@ function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
       {(e.history ?? []).length > 0 && (
         <div className="mt-0.5 text-chrome-muted">
           {t('design.panel.history')}:{' '}
-          {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
+          {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
         </div>
       )}
       {edit && relating && (

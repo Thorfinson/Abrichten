@@ -52,11 +52,12 @@ const words = (project, t = de, lang = 'de') => ({ t, lang, unit: project.displa
 /**
  * Five entries, written with the app's actions: a decision on both sides, decided by a named person and checked
  * against the model; a shelf thickness an AI proposed and decided, later superseded by a person's; a requirement that
- * reads the shelf's thickness; and a decision an AI took that still stands.
+ * reads the shelf's thickness; and a decision an AI took that still stands. The person writes in the window, the AI
+ * through a script (decision 0194).
  */
 function entries(project) {
   let design = model.emptyDesign(project.id)
-  const apply = (action, args, extra = {}) => { design = model.applyDesignAction(design, action, args, { project, at: '2026-03-02', agent: 'person', by: 'Planerin', ...extra }).design }
+  const apply = (action, args, extra = {}) => { design = model.applyDesignAction(design, action, args, { project, at: '2026-03-02', agent: 'person', by: 'Planerin', via: 'window', ...extra }).design }
   apply('addEntry', [{
     kind: 'decision', statement: 'Seiten aus 18 mm Multiplex', wording: 'Beide Seiten aus Multiplex,\nsichtbar *geölt*.', date: '2026-03-01', known: 'decided',
     variants: [{ text: 'Seiten aus Spanplatte', rejected: true, reason: 'Kanten sichtbar' }],
@@ -65,12 +66,12 @@ function entries(project) {
   }])
   apply('setStatus', ['E1', 'decided', 'so besprochen'], { at: '2026-03-03' })
   apply('confirm', ['E1'], { at: '2026-03-03' })
-  apply('addEntry', [{ kind: 'decision', statement: 'Fachboden 16 mm', status: 'decided', links: [{ kind: 'part', id: 'fb' }] }], { agent: 'ai', by: 'Assistent' })
+  apply('addEntry', [{ kind: 'decision', statement: 'Fachboden 16 mm', status: 'decided', links: [{ kind: 'part', id: 'fb' }] }], { agent: 'ai', by: 'Assistent', via: 'script' })
   apply('addEntry', [{ kind: 'decision', statement: 'Fachboden 19 mm', links: [{ kind: 'part', id: 'fb', field: 'thickness' }] }])
   apply('supersede', ['E3', 'E2', 'nachgerechnet'], { at: '2026-03-04' })
   apply('addEntry', [{ kind: 'requirement', statement: 'Fachboden mindestens 18 mm', known: 'assumed', check: { kind: 'dimension', field: 'thickness', min: 18 },
     links: [{ kind: 'part', id: 'fb' }], relations: [{ kind: 'dependsOn', to: 'E3' }] }])
-  apply('addEntry', [{ kind: 'decision', statement: 'Rückwand entfällt', status: 'decided', relations: [{ kind: 'concerns', to: 'E1' }] }], { agent: 'ai', by: 'Assistent' })
+  apply('addEntry', [{ kind: 'decision', statement: 'Rückwand entfällt', status: 'decided', relations: [{ kind: 'concerns', to: 'E1' }] }], { agent: 'ai', by: 'Assistent', via: 'script' })
   return design
 }
 
@@ -86,8 +87,9 @@ test('the log holds every entry in the order written, with who decided, what it 
     '',
     '**Seiten aus 18 mm Multiplex**',
     '',
-    '- Entschieden: von Planerin (Person) am 2026-03-03',
-    '- Eingetragen: von Planerin (Person) am 2026-03-02, vor Ort, Quelle: Werkstattgespräch, Blatt 2',
+    '- Entschieden: von Planerin (Person) am 2026-03-03, im Fenster',
+    '- Eingetragen: von Planerin (Person) am 2026-03-02, im Fenster; vor Ort, Quelle: Werkstattgespräch, Blatt 2',
+    '- Im Fenster eingetragen',
     '- Datum: 2026-03-01',
     '- Stand: festgelegt',
     '- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts',
@@ -104,16 +106,17 @@ test('the log holds every entry in the order written, with who decided, what it 
     '~~Fachboden 16 mm~~',
     '',
     '- Abgelöst durch E3 (Grund: nachgerechnet) – gilt nicht mehr',
-    '- Abgelöst: von Planerin (Person) am 2026-03-04',
-    '- Entschieden: von Assistent (KI) am 2026-03-02',
-    '- Eingetragen: von Assistent (KI) am 2026-03-02',
+    '- Abgelöst: von Planerin (Person) am 2026-03-04, im Fenster',
+    '- Entschieden: von Assistent (KI) am 2026-03-02, per Skript',
+    '- Eingetragen: von Assistent (KI) am 2026-03-02, per Skript',
     '- Zeigt im Modell auf: Regal 3 Fachboden',
     '',
     '## E3 · Entscheidung · vorgeschlagen',
     '',
     '**Fachboden 19 mm**',
     '',
-    '- Eingetragen: von Planerin (Person) am 2026-03-02',
+    '- Eingetragen: von Planerin (Person) am 2026-03-02, im Fenster',
+    '- Im Fenster eingetragen',
     '- Zeigt im Modell auf: Regal 3 Fachboden (Dicke)',
     '- Löst ab: E2',
     '- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft',
@@ -122,7 +125,8 @@ test('the log holds every entry in the order written, with who decided, what it 
     '',
     '**Fachboden mindestens 18 mm**',
     '',
-    '- Eingetragen: von Planerin (Person) am 2026-03-02',
+    '- Eingetragen: von Planerin (Person) am 2026-03-02, im Fenster',
+    '- Im Fenster eingetragen',
     '- Stand: angenommen',
     '- Zeigt im Modell auf: Regal 3 Fachboden',
     '- Bezüge zu Einträgen: hängt ab von E3',
@@ -133,8 +137,9 @@ test('the log holds every entry in the order written, with who decided, what it 
     '',
     '**Rückwand entfällt**',
     '',
-    '- Entschieden: von Assistent (KI) am 2026-03-02',
-    '- Eingetragen: von Assistent (KI) am 2026-03-02',
+    '- Entschieden: von Assistent (KI) am 2026-03-02, per Skript',
+    '- Eingetragen: von Assistent (KI) am 2026-03-02, per Skript',
+    '- Per Skript eingetragen, im Fenster nicht bestätigt',
     '- Bezüge zu Einträgen: betrifft E1',
     '- Noch nicht OK: unsicher: von einer KI entschieden, nicht von einer Person',
     ''
@@ -149,7 +154,7 @@ test('a superseded entry stays in the log, marked, and never reads as valid', ()
   const project = shelf()
   const log = decisionsLogMarkdown(entries(project), words(project, en, 'en'), { provenance: true, name: NAME })
   const block = log.slice(log.indexOf('## E2'), log.indexOf('## E3'))
-  assert.match(block, /^## E2 · Decision · superseded – no longer valid\n\n~~Fachboden 16 mm~~\n\n- Superseded by E3 \(Reason: nachgerechnet\) – no longer valid\n- Superseded: by Planerin \(person\) on 2026-03-04\n/)
+  assert.match(block, /^## E2 · Decision · superseded – no longer valid\n\n~~Fachboden 16 mm~~\n\n- Superseded by E3 \(Reason: nachgerechnet\) – no longer valid\n- Superseded: by Planerin \(person\) on 2026-03-04, in the window\n/)
   assert.doesNotMatch(block, /\*\*Fachboden 16 mm\*\*/, 'its statement is never set as a valid one')
   assert.doesNotMatch(block, /Not OK yet/, 'nothing of it is evaluated')
   assert.match(log, /Entries: 5, superseded: 1\./)
@@ -174,10 +179,11 @@ test('the entries without provenance: who, when, source and wording go, wherever
   const e1 = design.entries[0]
   assert.deepEqual([e1.wording, e1.date, e1.provenance, e1.history, e1.checked], [
     'Beide Seiten aus Multiplex,\nsichtbar *geölt*.', '2026-03-01',
-    { at: '2026-03-02', by: 'Planerin', agent: 'person', source: 'Werkstattgespräch', sourceKind: 'site', version: 'Blatt 2' },
-    [{ status: 'proposed', at: '2026-03-02', by: 'Planerin', agent: 'person' }, { status: 'decided', at: '2026-03-03', by: 'Planerin', agent: 'person', reason: 'so besprochen' }],
-    { at: '2026-03-03', by: 'Planerin', agent: 'person' }
+    { at: '2026-03-02', by: 'Planerin', agent: 'person', via: 'window', source: 'Werkstattgespräch', sourceKind: 'site', version: 'Blatt 2' },
+    [{ status: 'proposed', at: '2026-03-02', by: 'Planerin', agent: 'person', via: 'window' }, { status: 'decided', at: '2026-03-03', by: 'Planerin', agent: 'person', via: 'window', reason: 'so besprochen' }],
+    { at: '2026-03-03', by: 'Planerin', agent: 'person', via: 'window' }
   ], 'the entry the test starts from has them all')
+  assert.deepEqual({ ...e1.entered, seen: undefined }, { at: '2026-03-03', by: 'Planerin', agent: 'person', via: 'window', seen: undefined }, 'and the door it came through, with who and when')
   const text = JSON.stringify(bare)
   for (const left of ['Planerin', 'Assistent', '2026-03', 'Werkstattgespräch', 'Blatt 2', '"site"', 'geölt', '"wording"', '"date"', '"at"', '"by"', '"source"', '"sourceKind"']) {
     assert.ok(!text.includes(left), `without provenance the entries still hold ${left}`)
@@ -187,10 +193,13 @@ test('the entries without provenance: who, when, source and wording go, wherever
   assert.deepEqual(b1, {
     id: 'E1', kind: 'decision', statement: 'Seiten aus 18 mm Multiplex', known: 'decided',
     variants: [{ text: 'Seiten aus Spanplatte', rejected: true, reason: 'Kanten sichtbar' }],
-    provenance: { agent: 'person' }, groups: ['carpentry'], links: e1.links, status: 'decided',
-    history: [{ status: 'proposed', agent: 'person' }, { status: 'decided', agent: 'person', reason: 'so besprochen' }],
-    checked: { agent: 'person' }, toCheck: 'Kanten ansehen', mood: 'gut'
+    provenance: { agent: 'person', via: 'window' }, groups: ['carpentry'], links: e1.links, status: 'decided',
+    history: [{ status: 'proposed', agent: 'person', via: 'window' }, { status: 'decided', agent: 'person', via: 'window', reason: 'so besprochen' }],
+    checked: { agent: 'person', via: 'window' }, entered: { agent: 'person', via: 'window', seen: model.entryStanding(b1) }, toCheck: 'Kanten ansehen', mood: 'gut'
   })
+  // the door stays said: every entry reads through the same door as before
+  assert.deepEqual(bare.entries.map((e) => model.entryDoor(e)), design.entries.map((e) => model.entryDoor(e)))
+  assert.deepEqual(bare.entries.map((e) => model.entryDoor(e)), ['window', 'script', 'window', 'window', 'script'])
   assert.deepEqual(Object.keys(b1), Object.keys(e1).filter((k) => k !== 'wording' && k !== 'date'), 'what stays keeps its place')
   assert.deepEqual(b1.links.map((l) => Object.keys(l.seen)), e1.links.map((l) => Object.keys(l.seen)), 'the fingerprints stay')
   assert.deepEqual(bare.entries.map((e) => [e.id, e.kind, e.status, e.statement, e.relations, e.check]), design.entries.map((e) => [e.id, e.kind, e.status, e.statement, e.relations, e.check]))
@@ -222,11 +231,11 @@ test('the log without provenance is the log of the entries without it, and says 
   const said = ' Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.'
   assert.equal(log.replace(said, ''), decisionsLogMarkdown(model.withoutProvenance(design), words(project), { provenance: true, name: NAME }))
   // what the decision is stays: statement, status, how known, parts, variants, what it supersedes, and why it was superseded
-  assert.match(log, /## E1 · Entscheidung · entschieden\n\n\*\*Seiten aus 18 mm Multiplex\*\*\n\n- Entschieden: Person\n- Eingetragen: Person\n- Stand: festgelegt\n- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts\n- Erwogen: Seiten aus Spanplatte \(verworfen; Grund: Kanten sichtbar\)/)
-  assert.match(log, /- Abgelöst durch E3 \(Grund: nachgerechnet\) – gilt nicht mehr\n- Abgelöst: Person\n/)
+  assert.match(log, /## E1 · Entscheidung · entschieden\n\n\*\*Seiten aus 18 mm Multiplex\*\*\n\n- Entschieden: Person, im Fenster\n- Eingetragen: Person, im Fenster\n- Im Fenster eingetragen\n- Stand: festgelegt\n- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts\n- Erwogen: Seiten aus Spanplatte \(verworfen; Grund: Kanten sichtbar\)/)
+  assert.match(log, /- Abgelöst durch E3 \(Grund: nachgerechnet\) – gilt nicht mehr\n- Abgelöst: Person, im Fenster\n/)
   assert.match(log, /- Löst ab: E2/)
   // whether a person or an AI decided stays, and so does the mark that goes with it
-  assert.match(log, /\*\*Rückwand entfällt\*\*\n\n- Entschieden: KI\n- Eingetragen: KI\n- Bezüge zu Einträgen: betrifft E1\n- Noch nicht OK: unsicher: von einer KI entschieden, nicht von einer Person\n/)
+  assert.match(log, /\*\*Rückwand entfällt\*\*\n\n- Entschieden: KI, per Skript\n- Eingetragen: KI, per Skript\n- Per Skript eingetragen, im Fenster nicht bestätigt\n- Bezüge zu Einträgen: betrifft E1\n- Noch nicht OK: unsicher: von einer KI entschieden, nicht von einer Person\n/)
 })
 
 test('an entry\'s text cannot break the page: markup characters are escaped, a statement stays on one line', () => {

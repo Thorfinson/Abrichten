@@ -56,7 +56,9 @@ test('a message to the assistant carries the decisions in force, also one no sel
   expect(prompt).toContain('Ausgewählt: Einträge um Regal 1 Seite links')
   expect(prompt).toContain('- E1 [Entscheidung, vorgeschlagen] Seiten aus 18 mm Multiplex (weil: betrifft Regal 1 Seite links)')
   // a proposal is not in force, and the superseded entry's statement is not sent at all
-  expect(prompt).not.toContain("Fachboden 19 mm")
+  expect(prompt).not.toContain('Fachboden 19 mm')
   expect(prompt).not.toContain('Fachboden 16 mm')
+  // the fixture's file was written before the door was recorded (decision 0194): said in one line, never as "window"
+  expect(prompt).toContain('\nBei 3 der geltenden Einträge ist nicht bekannt, ob sie im Fenster oder per Skript eingetragen wurden.\n')
   expect(prompt.indexOf('Geltende Entscheidungen (')).toBeLessThan(prompt.indexOf('Ausgewählt: Einträge um'))
 })

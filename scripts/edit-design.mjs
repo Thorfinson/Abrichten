@@ -12,7 +12,10 @@
  * The request:
  *   {
  *     "expectedSha256": "<hash of the entries file the request was written against>" | null,   // null: none yet
- *     "agent": "person" | "ai" | "tool",           // who writes: an AI's decision never reads as a person's
+ *     "agent": "person" | "ai" | "tool",           // who writes: an AI's decision never reads as a person's. Whoever it
+ *                                                  // says, the entry records that it came through this script, and reads
+ *                                                  // "entered by a script, not confirmed in the window" until a person
+ *                                                  // confirms it there (decision 0194); the request cannot say otherwise
  *     "by": "<who>",                                // optional
  *     "at": "YYYY-MM-DD",                           // optional, the date stamped; default today
  *     "actions": [ { "action": "addEntry", "args": [{ "kind": "decision", "statement": "…", "reason": "<why, about the piece>",
@@ -140,7 +143,7 @@ function summary(design, project, t, lang) {
   const report = designReport(design, project)
   const w = { t, lang, unit: project.displayUnit, index: modelIndex(project) }
   return report.entries.map((r) => ({
-    id: r.entry.id, kind: r.entry.kind, status: r.entry.status, ...(r.superseded ? { supersededBy: r.supersededBy } : {}),
+    id: r.entry.id, kind: r.entry.kind, status: r.entry.status, ...(r.superseded ? { supersededBy: r.supersededBy } : {}), door: r.door,
     open: r.open, toCheck: r.toCheck, missing: r.missing, notOk: r.notOk,
     ...(r.result ? { result: r.result } : {}),
     reasons: r.reasons.map((x) => ({ kind: x.kind, code: x.code, text: reasonText(x, w) }))
@@ -177,7 +180,8 @@ export async function editDesign(projectFile, request, { dryRun = false, lang = 
     } else {
       design = model.emptyDesign(project.id)
     }
-    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}) }
+    // the door is this script, whoever the request says writes (decision 0194): set here, never taken from the request
+    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), via: 'script' }
     result.actions = []
     for (const [i, { action, args = [] }] of request.actions.entries()) {
       try {
