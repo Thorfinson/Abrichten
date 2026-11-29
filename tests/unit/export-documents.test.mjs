@@ -373,3 +373,38 @@ test('the cut list takes check lines per part: a column only when a part has som
   assert.ok(grouped.shown.some((r) => r.labels.join() === 'Regal 1') && grouped.shown.some((r) => r.labels.join() === 'Regal 2'))
   assert.ok(cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de').shown.some((r) => r.labels.length === 2), 'without lines they group')
 })
+
+// the model's fields (decisions 0131, 0134–0136) reach the set as they reach the panels: the materials' own stock forms,
+// where a part comes from, its surface finish, the assembly's front, and the order list grouped by origin
+test('the set reads how a material is bought, where a part comes from, its finish and its front', async (t) => {
+  const raw = musterregal()
+  const plainSet = documentSet(raw, { ...defaultDocumentSettings(raw), pictures: 'lines' }, { t: de, lang: 'de' }, ['cutList', 'nesting', 'orderList', 'shopDrawings'])
+  const p = validateProject({
+    ...structuredClone(raw),
+    materialStock: { spanplatte: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
+    assemblies: raw.assemblies.map((a) => ({ ...a, front: '+x', boards: a.boards.map((b) =>
+      b.id === 'boden' ? { ...b, finish: { kind: 'oiled' } } : b.id === 'fach' ? { ...b, origin: 'stock' } : b) }))
+  })
+  const { file, out } = await place(t, p)
+  const r = await exportDocuments(file, out, { settings: { ...LINES, order: { groupBy: 'origin' } }, only: ['cutList', 'nesting', 'orderList', 'shopDrawings'] })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.settings.order, { groupBy: 'origin' })
+  const text = async (re) => (await read(out, manifest.documents.find((d) => re.test(d.file)).file)).toString('utf8')
+  // the chipboard on its own sheet size, the shelf from stock on hand on sheets of its own, named apart
+  const sheets = manifest.documents.filter((d) => d.document === 'nesting').map((d) => d.file)
+  assert.ok(sheets.some((f) => /_Spanplatte_18mm_sheet1_/.test(f)) && sheets.some((f) => /_Spanplatte_18mm_stock_sheet1_/.test(f)), sheets.join(', '))
+  assert.ok(sheets.every((f) => !/\(2\)/.test(f)), 'no file named twice')
+  // the order list: the sheet of its own size, the shelf from stock, under where they come from
+  const order = await text(/_order_.*\.csv$/)
+  assert.match(order, /Platte 2500 × 1250 × 18 mm/)
+  assert.match(order, /aus Lager/)
+  assert.match(order, /"aus gekaufter Ware"/, 'the group column says the origin')
+  // the cut list: the bottom's finish before its machining; the front +x names the banded edge as seen from it
+  const cut = await text(/zuschnitt.*\.csv$|cut.*\.csv$/i)
+  assert.match(cut, /Oberfläche: geölt/)
+  const plainCut = plainSet.files.find((f) => f.document === 'cutList' && f.format === 'csv').content
+  assert.notEqual(cut.split('\n').find((l) => l.includes('Boden')), plainCut.split('\n').find((l) => l.includes('Boden')))
+  // the shop drawings print the finish too
+  assert.match(await text(/shop|werkstatt/i), /data-finish/)
+})

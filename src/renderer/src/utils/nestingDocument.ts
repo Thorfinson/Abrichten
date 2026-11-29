@@ -46,9 +46,10 @@ export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map
   return markSvg(nestingToSvg(sheet, SHEET_SCALE, labels, notes), release)
 }
 
-/** "Regal_nesting_Spanplatte_19mm_sheet1_Entwurf.svg", as the window suggests it */
+/** "Regal_nesting_Spanplatte_19mm_sheet1_Entwurf.svg", as the window suggests it; the sheets of parts from stock on hand
+ *  (Board.origin 'stock', laid out apart, decision 0135) are named so, "…_19mm_stock_sheet1…", not as the bought sheets */
 export const nestingFileName = (project: Pick<Project, 'name'>, g: NestingGroup, sheetIndex: number, ctx: { t: T; release: ReleaseMark }): string =>
-  markFileName(`${project.name}_nesting_${g.materialName}_${g.thickness}mm_sheet${sheetIndex + 1}.svg`, ctx.release, ctx.t)
+  markFileName(`${project.name}_nesting_${g.materialName}_${g.thickness}mm${g.fromStock ? '_stock' : ''}_sheet${sheetIndex + 1}.svg`, ctx.release, ctx.t)
 
 /** Every sheet of the layout as a file */
 export function nestingFiles(project: Project, s: NestingSettings, ctx: { t: T; release: ReleaseMark }): { group: NestingGroup; sheetIndex: number; fileName: string; svg: string }[] {

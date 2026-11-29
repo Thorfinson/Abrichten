@@ -19,7 +19,8 @@
  *                 "rows": { "mode": "pins", "spacing": 32, "startOffset": 37, "sideInset": 37, "diameter": 5, "depth": 12,
  *                           "minHeight": 400, "fromHardware": null },
  *                 "planSections": [{ "view": "front", "section": 150 }], "binderSections": ["cover", "cutList", …],
- *                 "pictures": "auto" | "render" | "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … } }
+ *                 "pictures": "auto" | "render" | "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … },
+ *                 "order": { "groupBy": "kind" | "origin" } }
  *               "date" is the day the documents are dated; without it, the day of the project's last change, so the
  *               same file gives the same set. "pictures" of the instruction and the binder: the window's 3D pictures,
  *               drawn with WebGL by Electron in a window that is never shown, or where that fails line pictures from
