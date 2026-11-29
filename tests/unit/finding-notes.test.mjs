@@ -192,3 +192,33 @@ test('a key names what the finding is about, never its place in a list: a note c
   assert.equal(new Set(collectFindings(both, words(), SOURCES).findings.map((f) => f.key)).size, collectFindings(both, words(), SOURCES).findings.length, 'every key once')
   assert.equal(typeof findingBasis(reachOf(both)[0], boardsById(both)), 'string')
 })
+
+test('a script marks a finding as seen, never as accepted: a person decides that at the window (decision 0213)', async (t) => {
+  const { mkdtemp, readFile, rm, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createHash } = await import('node:crypto')
+  const { editProject } = await import('../../scripts/edit-project.mjs')
+  const { projectFileContent } = await import('../../src/shared/projectFile.ts')
+  const dir = await mkdtemp(join(tmpdir(), 'abrichten-notes-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'Regal.abrichten.json')
+  const p = { ...project([...carcass(), shelf()]), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
+  await writeFile(file, projectFileContent(p))
+  const sha = async () => createHash('sha256').update(await readFile(file)).digest('hex')
+  const before = await sha()
+  const f = collision(noted(p))
+  const request = (note) => ({ expectedSha256: before, at: '2026-03-01T09:30:00.000Z', actions: [{ action: 'setFindingNote', args: [f.key, note] }] })
+  const base = { kind: f.kind, severity: f.severity }
+  for (const lang of ['de', 'en']) {
+    const refused = await editProject(file, request({ ...base, state: 'accepted', reason: 'so gewollt' }), { lang, ignoreAppState: true })
+    assert.equal(refused.ok, false)
+    assert.equal(refused.error.code, 'rule')
+    assert.match(refused.error.message, lang === 'de' ? /Person/ : /person/)
+    assert.equal(await sha(), before, 'a refused run leaves the file as it is')
+  }
+  const seen = await editProject(file, request({ ...base, state: 'seen' }), { ignoreAppState: true })
+  assert.equal(seen.ok, true, JSON.stringify(seen.error))
+  const written = JSON.parse(await readFile(file, 'utf8'))
+  assert.deepEqual(written.findingNotes.map((n) => [n.key, n.state]), [[f.key, 'seen']])
+})

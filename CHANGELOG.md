@@ -45,6 +45,7 @@ Where the person stands with a finding, and the way from a part to its findings.
 - A note holds while the finding is the same: its severity, its parts, its number and its step, whatever the language. A finding that changed is open again and says what was noted; a note whose finding is gone is listed as resolved; one whose check is not worked out is said apart.
 - A finding's key names what it is about, no longer its place in its check's list (reach, room and drilling notes), so a note cannot move to another finding.
 - The properties card shows the selected part's findings — counts by severity, the worst three, how many are accepted — and opens the list for that part.
+- A script can no longer mark a finding as accepted: `setFindingNote` through `scripts/edit-project.mjs` refuses the state "accepted" and says that a person decides it at the window; "seen" and taking a note away stay. Accepted findings are to move into the entries file as linked entries ([decision 0213](docs/decisions-log/0213-a-script-cannot-accept-a-finding.md), [known defects](docs/known-defects.md) E42).
 
 ### UI
 Window features that make the model and its checks usable. See decisions [0080](docs/decisions-log/0080-outputs-are-a-draft-until-released.md)–[0084](docs/decisions-log/0084-the-statics-light-counts-with-the-overlay-off.md).
