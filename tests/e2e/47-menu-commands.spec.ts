@@ -10,6 +10,7 @@ import { bootWithSample } from './helpers'
  *    value over first and saves;
  *  - under a dialog, focus not in a text field: undo does nothing, as the key.
  * Before, Undo and Redo were the menu's roles: a click undid only a text field's typing, never the design.
+ * Select All from the menu (E34) is in tests/e2e/130-menu-once.spec.ts, with the menu's own template.
  */
 
 test.describe('Menu commands', () => {
@@ -30,7 +31,7 @@ test.describe('Menu commands', () => {
       }
     })
     await bootWithSample(page)
-    const menu = (c: 'save' | 'undo' | 'redo' | 'selectAll') => page.evaluate((cmd) => (window as any).__menu(cmd), c)
+    const menu = (c: 'save' | 'undo' | 'redo') => page.evaluate((cmd) => (window as any).__menu(cmd), c)
     const width = () => page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards[0].width)
     const w0 = await width()
     await page.evaluate(() => {
@@ -45,13 +46,6 @@ test.describe('Menu commands', () => {
     expect(await width()).toBe(w0)
     await menu('redo')
     expect(await width()).toBe(w0 + 5)
-
-    // select all (E34): the parts of the assembly worked in, as ⌘A, not the page's text
-    await page.evaluate(() => { const p = window.__projectStore.getState().project; window.__uiStore.getState().selectBoard(p.assemblies[0].id, p.assemblies[0].boards[0].id) })
-    await menu('selectAll')
-    expect(await page.evaluate(() => window.__uiStore.getState().selectedBoardIds.length)).toBe(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards.length))
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
-    await page.evaluate(() => window.__uiStore.getState().deselectAll())
 
     // save: the app's save, the project counts as saved
     await menu('save')
