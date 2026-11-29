@@ -911,7 +911,7 @@
   },
   "order": {
     "title": "Bestellliste",
-    "group": {"hardware": "Beschläge und Zubehör", "sheet": "Plattenware", "bar": "Stabware", "fastener": "Verbindungsmittel", "item": "Kaufteile und Geräte", "piece": "Stückware", "area": "Ware nach m²", "supplier": "Zuschnitt beim Lieferanten (Fertigmaße)", "survey": "Nach Aufmaß vor Ort (geplante Maße)", "stock": "Aus dem Lager (nicht bestellt)"},
+    "group": {"hardware": "Beschläge und Zubehör", "sheet": "Plattenware", "bar": "Stabware", "fastener": "Verbindungsmittel", "consumable": "Verbrauchsmaterial (geschätzt)", "item": "Kaufteile und Geräte", "piece": "Stückware", "area": "Ware nach m²", "supplier": "Zuschnitt beim Lieferanten (Fertigmaße)", "survey": "Nach Aufmaß vor Ort (geplante Maße)", "stock": "Aus dem Lager (nicht bestellt)"},
     "unit": {"piece": "Stück", "sheet": "Platte {{w}} × {{h}} × {{t}} mm", "bar": "Stab {{l}} × {{w}} × {{t}} mm", "area": "m², {{t}} mm dick", "cut": "Teil {{l}} × {{w}} × {{t}} mm"},
     "supplier": "Lieferant {{name}}",
     "supplierNone": "Lieferant nicht genannt",
@@ -2343,6 +2343,63 @@
       "fromStart": "vom Anfang",
       "fromEnd": "vom Ende",
       "remove": "Bearbeitung entfernen"
+    }
+  },
+  "modelling": {
+    "grade": {
+      "unknown": "Festigkeitsklasse unbekannt"
+    },
+    "comp": {
+      "text": "{{kind}}, {{axis}} −{{minus}} / +{{plus}} mm",
+      "kind": {
+        "shim": "Keil oder Unterlage",
+        "foot": "Stellfuß",
+        "strip": "Ausgleichsleiste",
+        "other": "Ausgleichsteil"
+      },
+      "axis": {
+        "x": "Breite (links–rechts)",
+        "y": "Höhe",
+        "z": "Tiefe (hinten–vorn)"
+      },
+      "state": {
+        "missing": "{{k}} {{name}}: das Ausgleichsteil {{part}} ist nicht im Projekt",
+        "notCounting": "{{k}} {{name}}: das Ausgleichsteil {{part}} zählt nicht (seine Baugruppe ist abgewählt)",
+        "notMarked": "{{k}} {{name}}: {{part}} soll die Abweichung aufnehmen, ist aber nicht als Ausgleichsteil markiert",
+        "otherAxis": "{{k}} {{name}}: {{part}} gleicht in einer anderen Richtung aus ({{range}})",
+        "within": "{{k}} {{name}}: {{deviation}} mm Abweichung im Modell – {{part}} kann sie aufnehmen ({{range}})",
+        "beyond": "{{k}} {{name}}: {{deviation}} mm Abweichung im Modell – mehr, als {{part}} aufnehmen kann ({{range}})",
+        "planned": "{{k}} {{name}}: Ausgleich durch {{part}} geplant ({{range}})"
+      }
+    },
+    "consumable": {
+      "glue": "Holzleim",
+      "edgeSealant": "Kantenversiegelung",
+      "silicone": "Silikon für das elastische Bett",
+      "finish_oiled": "Öl",
+      "finish_waxed": "Wachs",
+      "finish_lacquered": "Lack",
+      "finish_painted": "Farbe",
+      "finish_sealed": "Versiegelung",
+      "basis_glue_one": "für {{basis}} m² Leimfläche ({{count}} Verbindung)",
+      "basis_glue_other": "für {{basis}} m² Leimfläche ({{count}} Verbindungen)",
+      "basis_finish_one": "für {{basis}} m² Oberfläche ({{count}} Teil)",
+      "basis_finish_other": "für {{basis}} m² Oberfläche ({{count}} Teile)",
+      "basis_edgeSealant_one": "für {{basis}} m Kanten ({{count}} Teil)",
+      "basis_edgeSealant_other": "für {{basis}} m Kanten ({{count}} Teile)",
+      "basis_silicone_one": "für {{basis}} m Fuge ({{count}} Bett)",
+      "basis_silicone_other": "für {{basis}} m Fuge ({{count}} Betten)",
+      "rateGlue": "{{rate}} kg/m²",
+      "rateFinish": "{{rate}} l/m² × {{coats}} Schichten",
+      "rateBead": "{{rate}} ml/m, Kartusche {{cartridge}} ml",
+      "guide": "Richtwert",
+      "notEstimated": "{{count}} nicht geschätzt (schräg gedreht oder ohne Berührung)",
+      "unit_kg": "kg",
+      "unit_l": "l",
+      "unit_cartridge": "Kartuschen",
+      "box_one": "{{count}} Paket à {{per}} Stück",
+      "box_other": "{{count}} Pakete à {{per}} Stück",
+      "note": "Verbrauchsmaterial ist aus dem Modell geschätzt (Leimfläche, Oberflächen, versiegelte Kanten, Fugen) – ohne Verschnitt, zweite Leimseite oder Grundierung, ohne Preis; Richtwerte sind als solche genannt und unter „Verbrauchsmaterial“ einstellbar."
     }
   },
   "release": {

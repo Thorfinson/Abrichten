@@ -911,7 +911,7 @@
   },
   "order": {
     "title": "Order List",
-    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "item": "Bought parts and appliances", "piece": "By the piece", "area": "By the m²", "supplier": "Cut by the supplier (finished sizes)", "survey": "After a site survey (planned sizes)", "stock": "From stock on hand (not ordered)"},
+    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "consumable": "Consumables (estimated)", "item": "Bought parts and appliances", "piece": "By the piece", "area": "By the m²", "supplier": "Cut by the supplier (finished sizes)", "survey": "After a site survey (planned sizes)", "stock": "From stock on hand (not ordered)"},
     "unit": {"piece": "piece", "sheet": "sheet {{w}} × {{h}} × {{t}} mm", "bar": "bar {{l}} × {{w}} × {{t}} mm", "area": "m², {{t}} mm thick", "cut": "part {{l}} × {{w}} × {{t}} mm"},
     "supplier": "supplier {{name}}",
     "supplierNone": "supplier not named",
@@ -2345,6 +2345,63 @@
       "fromStart": "from the start",
       "fromEnd": "from the end",
       "remove": "Remove machining step"
+    }
+  },
+  "modelling": {
+    "grade": {
+      "unknown": "strength class unknown"
+    },
+    "comp": {
+      "text": "{{kind}}, {{axis}} −{{minus}} / +{{plus}} mm",
+      "kind": {
+        "shim": "shim or packer",
+        "foot": "adjustable foot",
+        "strip": "levelling strip",
+        "other": "compensating part"
+      },
+      "axis": {
+        "x": "width (left–right)",
+        "y": "height",
+        "z": "depth (back–front)"
+      },
+      "state": {
+        "missing": "{{k}} {{name}}: the compensating part {{part}} is not in the project",
+        "notCounting": "{{k}} {{name}}: the compensating part {{part}} does not count (its assembly is unticked)",
+        "notMarked": "{{k}} {{name}}: {{part}} is to take up the deviation but is not marked as compensating",
+        "otherAxis": "{{k}} {{name}}: {{part}} compensates in another direction ({{range}})",
+        "within": "{{k}} {{name}}: {{deviation}} mm off in the model – {{part}} can take it up ({{range}})",
+        "beyond": "{{k}} {{name}}: {{deviation}} mm off in the model – more than {{part}} can take up ({{range}})",
+        "planned": "{{k}} {{name}}: compensation planned by {{part}} ({{range}})"
+      }
+    },
+    "consumable": {
+      "glue": "Wood glue",
+      "edgeSealant": "Edge sealant",
+      "silicone": "Silicone for the elastic bed",
+      "finish_oiled": "Oil",
+      "finish_waxed": "Wax",
+      "finish_lacquered": "Lacquer",
+      "finish_painted": "Paint",
+      "finish_sealed": "Sealer",
+      "basis_glue_one": "for {{basis}} m² of glued contact ({{count}} joint)",
+      "basis_glue_other": "for {{basis}} m² of glued contact ({{count}} joints)",
+      "basis_finish_one": "for {{basis}} m² of surface ({{count}} part)",
+      "basis_finish_other": "for {{basis}} m² of surface ({{count}} parts)",
+      "basis_edgeSealant_one": "for {{basis}} m of edges ({{count}} part)",
+      "basis_edgeSealant_other": "for {{basis}} m of edges ({{count}} parts)",
+      "basis_silicone_one": "for {{basis}} m of joint ({{count}} bed)",
+      "basis_silicone_other": "for {{basis}} m of joint ({{count}} beds)",
+      "rateGlue": "{{rate}} kg/m²",
+      "rateFinish": "{{rate}} l/m² × {{coats}} coats",
+      "rateBead": "{{rate}} ml/m, cartridge {{cartridge}} ml",
+      "guide": "guide value",
+      "notEstimated": "{{count}} not estimated (turned at an angle or not touching)",
+      "unit_kg": "kg",
+      "unit_l": "l",
+      "unit_cartridge": "cartridges",
+      "box_one": "{{count}} box of {{per}}",
+      "box_other": "{{count}} boxes of {{per}}",
+      "note": "Consumables are estimated from the model (glued area, surfaces, sealed edges, joints) – without waste, a second glued face or primer, without a price; guide values are said as such and can be set under \"Consumables\"."
     }
   },
   "release": {

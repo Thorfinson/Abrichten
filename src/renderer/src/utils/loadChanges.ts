@@ -239,6 +239,10 @@ const WORDS_DE: Record<string, string> = {
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
+  // modelling tools (decisions 0152–0155)
+  compensation: 'Ausgleich', axis: 'Achse', minusMm: 'Ausgleich nach unten', plusMm: 'Ausgleich nach oben', materialReason: 'Grund für den abweichenden Werkstoff',
+  materialGrades: 'Sortierklasse des Werkstoffs', strengthClass: 'Festigkeitsklasse', consumables: 'Verbrauchsmaterial', glueKgPerSqm: 'Leim je m²',
+  finishLPerSqm: 'Oberflächenmittel je m² und Schicht', finishCoats: 'Schichten', beadMlPerM: 'Fugenraupe je m', piecesPerBox: 'Stück je Paket',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -277,6 +281,10 @@ const WORDS_EN: Record<string, string> = {
   finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',
+  // modelling tools (decisions 0152–0155)
+  compensation: 'compensation', axis: 'axis', minusMm: 'compensation down', plusMm: 'compensation up', materialReason: 'reason for the other material',
+  materialGrades: 'grade of the material', strengthClass: 'strength class', consumables: 'consumables', glueKgPerSqm: 'glue per m²',
+  finishLPerSqm: 'finish per m² and coat', finishCoats: 'coats', beadMlPerM: 'bead per m', piecesPerBox: 'pieces per box',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)

@@ -1,5 +1,6 @@
 import type { Assembly, Board, Joint, Project } from '../types/furniture'
 import { withFronts } from './partFront'
+import { gradedMaterials } from './materialGrades'
 
 /**
  * Does this assembly count? The one reading of its tick (Assembly.visible, the tick in the
@@ -49,9 +50,10 @@ export function countingJoints(assemblies: Assembly[]): Joint[] {
  * What the load simulation reads (services/static-sim simulateStatics): the boards of the assemblies that
  * count, the joints that count, the assembly each board is stored in, and the project's own materials and
  * hardware. The one reading for the statics window, the AI context and an outside script,
- * so all three count the same boards and contacts.
+ * so all three count the same boards and contacts. A graded material (Project.materialGrades, decision 0154) comes as
+ * its grade says (utils/materialGrades gradedMaterials).
  */
-export function staticInputs(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges'>): {
+export function staticInputs(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges'> & Partial<Pick<Project, 'materialGrades'>>): {
   boards: Board[]
   options: { joints: Joint[]; assemblyOf: Record<string, string>; customMaterials: Project['customMaterials']; customHardware: Project['customHardware']; hardwareBridges: Project['hardwareBridges'] }
 } {
@@ -61,7 +63,7 @@ export function staticInputs(project: Pick<Project, 'assemblies' | 'customMateri
     options: {
       joints: countingJoints(project.assemblies),
       assemblyOf: Object.fromEntries(active.flatMap((a) => a.boards.map((b) => [b.id, a.id]))),
-      customMaterials: project.customMaterials, customHardware: project.customHardware, hardwareBridges: project.hardwareBridges
+      customMaterials: gradedMaterials(project), customHardware: project.customHardware, hardwareBridges: project.hardwareBridges
     }
   }
 }
