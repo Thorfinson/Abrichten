@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import type { Board, BoardCutout } from '../../types/furniture'
 import { CommitInput } from '../ui/CommitInput'
 import { boardFace } from '../../utils/boardFace'
@@ -100,7 +101,7 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
                 <option className={OPTION} value="circle">{t('cutout.circle')}</option>
               </select>
               <span className="flex-1 min-w-0 truncate text-white/60" data-testid="cutout-kind">{t(`cutout.kind.${kind}`)}</span>
-              <button onClick={() => onChange(cutouts.filter((x) => x.id !== c.id))} className="text-white/40 hover:text-red-400 text-[11px] leading-none shrink-0" title={t('board.removeCutout')} aria-label={t('board.removeCutout')}>✕</button>
+              <button onClick={() => onChange(cutouts.filter((x) => x.id !== c.id))} className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0" title={t('board.removeCutout')} aria-label={t('board.removeCutout')}>✕</button>
             </div>
             {/* 2: size */}
             <div className="flex items-center gap-1.5 mb-1 pl-4">
@@ -139,7 +140,7 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
               {edgePick(v, 'v')}
             </div>
             {/* why it is not built: off the board, or it would cut the board in two */}
-            {problem && <div className="pl-4 mb-0.5 text-amber-400" data-testid="cutout-problem">{t(`cutout.problem.${problem === 'splits' && other ? 'splitsWith' : problem}`, { n: other })}</div>}
+            {problem && <div className={`pl-4 mb-0.5 ${STATE_CLASSES.warning.soft}`} data-testid="cutout-problem">{t(`cutout.problem.${problem === 'splits' && other ? 'splitsWith' : problem}`, { n: other })}</div>}
             {/* 4: the same place in the room — the one reference system */}
             <div className="pl-4 text-white/40" data-testid="cutout-room">
               {t('cutout.inRoom')}: {roomWord(u)} {round1(room[u.room][0])}–{round1(room[u.room][1])} · {roomWord(v)} {round1(room[v.room][0])}–{round1(room[v.room][1])}

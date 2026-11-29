@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type PlacedBoard } from '../../utils/assemblySteps'
@@ -183,7 +184,7 @@ export function AssemblyModePanel() {
   const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
   // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
   const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
-  const lineClass = (l: StepLine): string => (l.warn ? 'text-amber-200' : 'text-white/70')
+  const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
     return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
@@ -260,7 +261,7 @@ export function AssemblyModePanel() {
                 <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
                 <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
                 <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
-                <button type="button" className={`${BTN} text-red-300!`} onClick={() => store().removeAssemblyStep(current.step.id)} title={t('montage.removeStepTitle')}>
+                <button type="button" className={`${BTN} text-danger!`} onClick={() => store().removeAssemblyStep(current.step.id)} title={t('montage.removeStepTitle')}>
                   {t('montage.removeStep')}
                 </button>
                 <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
@@ -271,7 +272,7 @@ export function AssemblyModePanel() {
                 </button>
               </div>
               {keysGone.length > 0 && (
-                <p className="text-[10px] text-amber-200" data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
+                <p className={`text-[10px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
               )}
             </div>
 
@@ -332,9 +333,9 @@ export function AssemblyModePanel() {
               {/* what the tool cannot reach at this step: a part installed before is in its path */}
               {blocked.length > 0 && (
                 <div className="mt-1.5" data-testid="assembly-step-reach">
-                  <h4 className="text-[9px] font-bold uppercase tracking-widest text-amber-300/90">{t('montage.reachTitle')}</h4>
-                  <ul className="space-y-0.5 text-[10px] text-amber-200">
-                    {blocked.map((r, i) => <li key={i}>{reachText(r)}</li>)}
+                  <h4 className={`text-[9px] font-bold uppercase tracking-widest ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
+                  <ul className="space-y-0.5 text-[10px]">
+                    {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
                   </ul>
                 </div>
               )}
@@ -412,7 +413,7 @@ export function AssemblyModePanel() {
         {/* Parts in no step */}
         {plan.unplanned.length > 0 && (
           <details className="text-[10px]" data-testid="assembly-unplanned">
-            <summary className="cursor-pointer text-amber-300/90 select-none">
+            <summary className={`cursor-pointer select-none ${STATE_CLASSES.warning.soft}`}>
               {t('montage.unplannedCount', { count: plan.unplanned.length })}
             </summary>
             {current && (

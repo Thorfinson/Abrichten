@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import type { Board, MachiningKind, MachiningStep } from '../../types/furniture'
 import { MACHINING_KINDS } from '../../types/furniture'
 import { CommitInput } from '../ui/CommitInput'
@@ -70,7 +71,7 @@ export function MachiningEditor({ board, joints, label, onChange }: {
                 {(['min', 'max'] as const).map((f) => <option key={f} className={OPTION} value={f}>{t(`cutout.edge.${faceRoomName(board, f)}`)}</option>)}
               </select>
               <span className="flex-1" />
-              <button onClick={() => onChange(steps.filter((x) => x.id !== s.id))} className="text-white/40 hover:text-red-400 text-[11px] leading-none shrink-0"
+              <button onClick={() => onChange(steps.filter((x) => x.id !== s.id))} className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0"
                 title={t('machining.field.remove')} aria-label={t('machining.field.remove')}>✕</button>
             </div>
             <div className="flex items-center gap-1.5 pl-4 flex-wrap">
@@ -100,14 +101,14 @@ export function MachiningEditor({ board, joints, label, onChange }: {
               </div>
             )}
             {placed.problems.length > 0 && (
-              <div className="pl-4 mt-0.5 text-amber-400" data-testid="machining-problem">{placed.problems.map((p) => t(`machining.problem.${p}`)).join(', ')}</div>
+              <div className={`pl-4 mt-0.5 ${STATE_CLASSES.warning.soft}`} data-testid="machining-problem">{placed.problems.map((p) => t(`machining.problem.${p}`)).join(', ')}</div>
             )}
           </div>
         )
       })}
       {derived.length > 0 && (
         <ul className="mb-1.5 space-y-0.5" data-testid="machining-derived">
-          {derived.map((d) => <li key={d.n} className={d.warn ? 'text-amber-400' : 'text-white/55'}>{d.n} {d.text}</li>)}
+          {derived.map((d) => <li key={d.n} className={d.warn ? STATE_CLASSES.warning.soft : 'text-white/55'}>{d.n} {d.text}</li>)}
         </ul>
       )}
       <button onClick={() => onChange([...steps, newStep('groove', board)])} className="text-[10px] text-blue-400 hover:text-blue-300">+ {t('machining.add')}</button>

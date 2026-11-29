@@ -173,7 +173,7 @@ export function StatusBar({ unsaved }: StatusBarProps = {}) {
           </span>
         )}
         {saveStatus === 'saved' && (
-          <span className="text-success" title={t('layout.status.savedTitle')}>{t('layout.status.saved')}</span>
+          <span className="text-chrome-muted" title={t('layout.status.savedTitle')}>{t('layout.status.saved')}</span>
         )}
         {saveStatus === 'error' && (
           <span className="text-danger" title={t('layout.status.saveFailedTitle', { shortcut: keyCombo('S', ['cmd']) })}>{t('layout.status.saveFailed')}</span>

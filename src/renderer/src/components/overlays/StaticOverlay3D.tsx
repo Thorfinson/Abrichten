@@ -20,6 +20,7 @@ import {
 } from './staticFieldGeometry'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { assemblyCounts } from '../../utils/activeParts'
+import { STATE_COLORS } from '../../utils/stateColors'
 
 /** The heat map sits this far outside the board; polygonOffset does the rest against z-fighting. */
 const INFLATE_MM = 0.3
@@ -37,8 +38,10 @@ const UNSUPPORTED_ALPHA = 0.75
 const NEUTRAL_ALPHA = 0.22
 /** Outline crease angle: the box edges, not the element edges. */
 const EDGE_ANGLE_DEG = 25
-const BREAK_COLOR = '#ef4444'
-const WARNING_COLOR = '#f59e0b'
+// the outline of a part that breaks or warns: the state colours (utils/stateColors, decision 0181); the heat map
+// itself is a scale of utilisation, not a state (services/static-calc)
+const BREAK_COLOR = STATE_COLORS.critical.screen
+const WARNING_COLOR = STATE_COLORS.warning.screen
 const SELECTED_COLOR = '#3b82f6'
 /** The load path of the part chosen in the statics view (level 2): its outline */
 const PATH_COLOR = '#38bdf8'
@@ -402,7 +405,7 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
               transform: `translate(-50%, calc(-100% - ${showHot ? LABEL_CLEARANCE_PX : 0}px))`,
               // calm by default: only what fails is loud, the rest is said quietly
               background: loud ? 'rgba(24,24,27,0.92)' : 'rgba(24,24,27,0.62)',
-              color: breaks ? '#fecaca' : loud ? '#f4f4f5' : '#a1a1aa',
+              color: breaks ? STATE_COLORS.critical.soft : loud ? '#f4f4f5' : '#a1a1aa',
               borderLeft: `${loud ? 3 : 2}px solid ${focus === 'path' ? PATH_COLOR : accent}`,
               borderRadius: 4,
               padding: loud ? '2px 7px' : '1px 5px',
@@ -445,7 +448,7 @@ function GapMarkers({ r }: { r: BoardStatic }) {
   const look = {
     gap: { background: 'rgba(244,244,245,0.9)', color: '#3f3f46', border: '1px solid #a1a1aa' },
     air: { background: 'rgba(24,24,27,0.92)', color: '#e4e4e7', border: '1px dashed #a1a1aa' },
-    jointAir: { background: 'rgba(24,24,27,0.92)', color: '#fde68a', border: `1px solid ${WARNING_COLOR}` }
+    jointAir: { background: 'rgba(24,24,27,0.92)', color: STATE_COLORS.warning.soft, border: `1px solid ${WARNING_COLOR}` }
   } as const
   return (
     <>

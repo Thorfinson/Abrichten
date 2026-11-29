@@ -372,7 +372,7 @@ export function FloatingPropertiesCard() {
           >⧉</button>
           <button
             onClick={handleDelAll}
-            className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-red-400 hover:bg-red-500/20 transition-colors"
+            className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
             title={lang === 'de' ? 'Alle löschen' : 'Delete all'}
           >✕</button>
         </div>
@@ -684,7 +684,7 @@ export function FloatingPropertiesCard() {
                   </button>
                   <button
                     onClick={() => removeJoint(ownerId, j.id)}
-                    className="text-white/40 hover:text-red-400 text-[11px] leading-none shrink-0 pt-0.5"
+                    className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0 pt-0.5"
                     title={t('joints.delete')}
                     aria-label={t('joints.delete')}
                   >✕</button>
@@ -723,7 +723,7 @@ export function FloatingPropertiesCard() {
         <button
           onClick={handleDelete}
           title={lang === 'de' ? 'Löschen (Del)' : 'Delete (Del)'}
-          className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-red-400 hover:bg-red-500/20 transition-colors"
+          className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
         >
           ✕ {lang === 'de' ? 'Löschen' : 'Delete'}
         </button>

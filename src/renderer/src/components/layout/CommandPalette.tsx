@@ -30,10 +30,10 @@ interface Command {
 const CATEGORY_LABELS: Record<Category, { de: string; en: string; color: string }> = {
   board:   { de: 'Auswahl',     en: 'Selection', color: 'text-blue-300' },
   create:  { de: 'Erstellen',  en: 'Create',   color: 'text-blue-400' },
-  calc:    { de: 'Rechner',    en: 'Calc',      color: 'text-violet-400' },
-  analyse: { de: 'Analyse',    en: 'Analyse',   color: 'text-orange-400' },
-  export:  { de: 'Exportieren',en: 'Export',    color: 'text-teal-400' },
-  view:    { de: 'Ansicht',    en: 'View',      color: 'text-emerald-400' },
+  calc:    { de: 'Rechner',    en: 'Calc',      color: 'text-chrome-secondary' },
+  analyse: { de: 'Analyse',    en: 'Analyse',   color: 'text-chrome-secondary' },
+  export:  { de: 'Exportieren',en: 'Export',    color: 'text-chrome-secondary' },
+  view:    { de: 'Ansicht',    en: 'View',      color: 'text-chrome-secondary' },
   file:    { de: 'Datei',      en: 'File',      color: 'text-chrome-muted' },
 }
 
