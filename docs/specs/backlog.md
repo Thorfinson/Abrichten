@@ -72,7 +72,7 @@ Source: wish list; the fork's working notes.
 - **The data.** An appliance carries its installation data: niche size, ventilation gap, connections, fixing.
 - **The check.** The app checks the furniture against it, for example a niche that became too narrow.
 - **The fork's drafted story:** check a dimension between two named faces against a limit with a source; answer "unknown" while an input is open; never block editing.
-Today: an appliance is a placeholder board, and its only special handling is its weight in the statics (`services/static-sim.ts:100-118`).
+Today: **a first form is built** ([decision 0137](../decisions/0137-an-appliance-states-its-installation.md)): an appliance part carries its installation requirements, entered per project with their source (`Board.installation`: niche width, height and depth with their limits, free gaps per side, connection zones, fixing sides); the properties card shows what the furniture around it gives, "not known" where the model gives no side, never met then (`utils/installation.ts`). Still open: the room's walls as niche sides, the appliance's fixing joints generated from it, the limits shared with key dimensions (a niche size is not a key dimension yet), and the checks in the outputs and the assembly steps.
 Size: L. Shares its limits with "Key dimensions and tolerances" below; the two need one design, or two systems appear.
 Source: wish list; a story drafted in the fork.
 

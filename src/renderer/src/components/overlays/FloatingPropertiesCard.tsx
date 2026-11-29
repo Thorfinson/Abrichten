@@ -26,6 +26,7 @@ import { MachiningEditor } from './MachiningEditor'
 import { PartFrontFields } from './PartFrontFields'
 import { PartOriginField } from './PartOriginField'
 import { PartFinishField } from './PartFinishField'
+import { ApplianceInstallationFields } from './ApplianceInstallationFields'
 import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
@@ -39,11 +40,11 @@ const OPTGROUP_DARK = 'bg-gray-800 text-white/50'
 
 // ── Collapsible sections (open state remembered per viewer) ─────────────────
 
-type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints'
+type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints' | 'installation'
 
 const SECTIONS_KEY = 'abrichten-card-sections'
 const DEFAULT_OPEN: Record<SectionId, boolean> = {
-  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true
+  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true, installation: true
 }
 
 function loadOpenSections(): Record<SectionId, boolean> {
@@ -623,6 +624,13 @@ export function FloatingPropertiesCard() {
             </div>
           )}
         </Section>
+
+        {/* An appliance's installation requirements and what the furniture around it gives (decision 0137) */}
+        {(board.role === 'appliance' || board.installation) && (
+          <Section {...sectionProps('installation')} title={t('install.title')}>
+            <ApplianceInstallationFields assemblyId={assembly.id} board={board} />
+          </Section>
+        )}
 
         {/* Edge banding */}
         <Section

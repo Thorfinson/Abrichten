@@ -168,6 +168,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
 | `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the part's front faces in the room ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)): the names of its edges and faces ("E4 vorne"), how its drawing lies and the front edge a runner's holes are measured from follow it; left and right as seen from in front. Missing: as its assembly says (`Assembly.front`), else `"+z"`, as before. An older build keeps the field unread. | no | Dropped (reported) |
 | `finish` | `{ kind, sealedEdges?, note? }` | – | The part's surface finish ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)): `kind` one of `"raw"`, `"oiled"`, `"waxed"`, `"lacquered"`, `"painted"`, `"filmFaced"`, `"melamine"`, `"sealed"`; `sealedEdges` true when its cut edges are sealed too; `note` one line. Printed in the cut list and the drawings; only a raw face takes glue, a sealed edge none, and a glued joint (glued, dowel, biscuit, dovetail, lap) on such a surface is reported. Missing: as its role says (`Project.roleFinishes`), else not given (not judged). An older build keeps it unread. | no | An unknown `kind`: the finish dropped (reported); `sealedEdges` other than true dropped (reported); `note` cleaned to one line |
+| `installation` | ApplianceInstallation | – | An appliance's installation requirements, entered per project from its manual ([decision 0137](../decisions/0137-an-appliance-states-its-installation.md)); the furniture around it is checked against them. See [Installation requirements](#installation-requirements). Missing: none stated, nothing checked. An older build keeps it unread. | no | Not an object, or nothing usable in it: dropped (reported); unusable entries dropped (reported) |
 | `origin` | `"stock"`, `"purchase"`, `"supplier"`, `"survey"`, `"ready"` | – | Where the part comes from ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): stock on hand (laid out in groups of its own and not ordered), bought material (as before), cut by the supplier (in the supplier's cut order with its finished size, not nested), made to measure after a site survey (listed with its planned size, not nested), bought ready (not sawn, like the role `bought`). The order list can group by it. Missing: bought material, by the material's stock form. An older build keeps the field unread. | no | Dropped (reported) |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
@@ -271,6 +272,18 @@ A fixing of the part to a wall: the only way a wall carries anything in the stat
 | `note` | string | – | The fixing as bought or done, one line | no | Cleaned to one line; empty dropped |
 
 Loading does not check that the part touches a wall, or that `wallId` names an element of the room.
+
+### Installation requirements
+
+What an appliance needs of the furniture around it (`Board.installation`, [decision 0137](../decisions/0137-an-appliance-states-its-installation.md)), entered from its manual; the app carries no maker's data. Sides are in the room's axes (`"+x"` right, `"-x"` left, `"+y"` above, `"-y"` below, `"+z"` front, `"-z"` behind), places from the min corner of the appliance's box. Read by `utils/installation.ts` `cleanInstallation`, checked by `installationCheck` against the parts that count.
+
+| Field | Type | Unit | Meaning | If missing or invalid |
+|---|---|---|---|---|
+| `source` | string | – | Where the values come from (the manual, its page), one line | Cleaned to one line; empty dropped |
+| `niche` | `{ width?, height?, depth? }` of `{ min?, max? }` | mm | The clear niche: between the nearest parts beside, below and above it; its depth from the part behind it to the front faces of the parts beside it. Nothing below an appliance on the floor: from the floor level y = 0. A side without a part is "not known", never met | A limit that is not 0 to 100,000 dropped (reported) |
+| `gaps` | array of `{ side, mm, note? }` | mm | A free gap it needs on a side (ventilation): to the nearest part there; nothing there is free in the model | An entry without a side or with no usable size dropped (reported) |
+| `connections` | array of `{ name, x, y, z, width, height, depth }` | mm | A zone that must stay free of furniture (a socket, a water connection), from the appliance's min corner; a part reaching into it is named | An entry without a usable box dropped (reported) |
+| `fixings` | array of `{ side, note? }` | – | A side where it is fixed to the furniture: a part must touch it there (within 2 mm) | An entry without a side dropped (reported) |
 
 ### Attached hardware
 
@@ -614,6 +627,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
 | `Board.origin` | Made from bought material, by its material's stock form |
 | `Board.finish`, `Project.roleFinishes` | The role's finish, else not given: shown nowhere, no glue check |
+| `Board.installation` | No installation requirements: nothing checked |
 | `Project.laborHours`, `laborRate`, `overheadPct` | 0 in the cost panel |
 | Auto-save entry `unsaved` | Saved (older versions, `services/storage.ts`) |
 

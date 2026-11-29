@@ -59,7 +59,11 @@ const full = () => ({
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
+        materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
+        // an appliance's installation requirements (decision 0137), every field
+        installation: { source: 'Anleitung S. 4', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
+          gaps: [{ side: '+y', mm: 5, note: 'Lüftung' }], connections: [{ name: 'Steckdose', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }],
+          fixings: [{ side: '-x', note: 'zwei Schrauben' }] } }
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
   ],
