@@ -1277,7 +1277,7 @@
     "boardWeight": "Gewicht",
     "boardWeightHint": "Leer = aus Material und Maßen ({{kg}} kg); für Geräte das Gewicht laut Datenblatt",
     "summaryTitle": "Statik-Übersicht",
-    "limits": "Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen und durch Rutschen (das Kippen nach vorn, hinten und zur Seite wird abgeschätzt), Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog und eingetragene Tragkräfte von Wandbefestigungen werden verglichen), die Wand hinter einer Wandbefestigung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
+    "limits": "Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen und durch Rutschen (das Kippen nach vorn, hinten und zur Seite wird abgeschätzt), Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog, Auszugspaare und eingetragene Tragkräfte von Wandbefestigungen werden verglichen), die Wand hinter einer Wandbefestigung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
     "limitsShort": "Nicht geprüft: Kippen über Ecken oder mit offenen Auszügen, Aussteifung, Verbindungen, die Wand, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
     "stability": {
       "title": "Standsicherheit",

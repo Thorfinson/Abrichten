@@ -132,3 +132,26 @@ test('a rail screwed square onto a post holds its overhang by the lever, not by 
   const lever = (30 * (1080 - 1020) - self * (1020 - 900)) / (1020 - 720)
   assert.ok(Math.abs(-kg('post') - lever) < 0.05 * lever, `pull at the post ${-kg('post')} kg, the lever law ${lever} kg`)
 })
+
+test('a cleat screwed at its edge, made wider in 2.5 mm steps: its bending across grows step by step, it does not jump from a beam to a plate', () => {
+  // a shelf screwed onto two flat 20 mm cleats, each screwed to a side panel at its edge. Below 2 thicknesses wide a lying
+  // board is a beam (no bending across), from 4 it is a plate; in between the bending across counts in proportion.
+  // Before, the cleat went from 1.3 % at 70 mm to 172 % at 80 mm, the step from a beam to a plate
+  const cleats = (w) => ({
+    boards: [
+      bd('left', 0, 19, 0, 700, 0, 300, { materialId: 'spanplatte' }), bd('right', 781, 800, 0, 700, 0, 300, { materialId: 'spanplatte' }),
+      bd('cleatL', 19, 19 + w, 380, 400, 0, 300, GZ), bd('cleatR', 781 - w, 781, 380, 400, 0, 300, GZ),
+      bd('shelf', 19, 781, 400, 419, 0, 300, { materialId: 'spanplatte' })
+    ],
+    joints: [j('cleatL', 'left'), j('cleatR', 'right'), j('shelf', 'cleatL'), j('shelf', 'cleatR')]
+  })
+  let last = null
+  for (let w = 30; w <= 90; w += 2.5) {
+    const { boards, joints } = cleats(w)
+    sim.clearStaticCache()
+    const u = sim.simulateStatics(boards, { payloadKg: 20, joints }).results.get('cleatL').uMax
+    // the moment across grows with the width squared: a step may grow with the utilisation, never jump
+    if (last) assert.ok(Math.abs(u - last.u) <= 0.1 + 0.2 * Math.max(u, last.u), `${(last.u * 100).toFixed(1)} % at ${last.w} mm, ${(u * 100).toFixed(1)} % at ${w} mm`)
+    last = { w, u }
+  }
+})

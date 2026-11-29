@@ -2,7 +2,7 @@
 
 The structural check follows the weight of every part down to the floor and computes each board on the way. It paints the result on the boards, gives every board a rating, and reports contacts that carry nothing the app can prove.
 
-It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
+It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins, runner pairs and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
 
 Where the model cannot tell (a material without values, a grain direction the rating depends on but that is not set, an elastic bed, a cantilever on its fasteners, a load path that ends in the air), the part is never shown as a plain OK: it is not checked, or it carries a note that says why its numbers are unsure.
 
@@ -13,6 +13,7 @@ Interface texts are quoted as the English interface shows them, with the German 
 - [Ratings](#ratings)
 - [Contact reports](#contact-reports)
 - [Gaps and air](#gaps-and-air)
+- [Drawers on runners](#drawers-on-runners)
 - [Wall fixings](#wall-fixings)
 - [Stability](#stability)
 - [The load path](#the-load-path)
@@ -219,6 +220,8 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 - **A notch** at the top of a standing part (a cutout open at its top edge): a part whose bottom lies on the notch's bottom rests there (a rail laid into side panels).
 - **Joints** ([decision 0020](../decisions/0020-a-joint-holds-only-when-it-can.md)): a dowel, biscuit, dovetail, lap or glued joint holds by its form or its glue. A butt or mitre joint holds only with a fastener entered (screw, nail, angle bracket …); without one it only presses across its seam. A **screw or pocket screw joint holds only with its screw entered**; without, which screw, and whether there is one, is not known, and it holds nothing. A **dado or rabbet** holds where its groove is deeper than 1 mm, else only with a fastener. The groove is the one the 3D view, the cut list and the DXF show: in the joint's first part (Board A, the host), where the other part reaches in, as deep as it reaches in. Where the other part only touches, the depth is not known and the joint holds nothing; where the groove would go through the host or lie outside it (the let-in part entered first), it holds nothing either, and the cut list says why. All joints between the same two parts count together, in any order.
 - **Elastic bed** (**Elastisches Bett (abnehmbar)**) and **laid in loose** (**Lose eingelegt**) ([decision 0021](../decisions/0021-press-only-joints.md)): they only press, never pull, brace nothing and hold no end. A bed fills a gap up to 5 mm; what rests on it is unsure, as the app computes it on rigid supports. The joint dialog says under the type list what each type means in the check.
+- **A screw through a third part** ([decision 0123](../decisions/0123-a-fastener-may-go-through-a-third-part.md)): a joint between two parts that do not touch, with exactly one part between them that touches both and fills the gap (a cladding screwed through a batten into a post), holds the first part to the one between and that one to the far part, when its screws or nails are long enough to reach through both. The drilling list drills the same path: a clearance hole through the first part and the part between, the rest in the far part. Without such a part between, it is a joint across air ([Gaps and air](#gaps-and-air)).
+- **A drawer on its runner pair** ([decision 0121](../decisions/0121-a-runner-pair-carries-its-drawer.md)): see [Drawers on runners](#drawers-on-runners).
 
 ### The kinds
 
@@ -231,6 +234,7 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 | dado or rabbet whose groove cannot be cut as drawn (**Nut oder Falz, die so nicht gefräst werden kann …**) | the groove would go through the joint's first part or lie outside it: usually the let-in part was entered as Board A |
 | the end reaches into the other part, but no dado or rabbet joint is drawn there (**die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet …**) | an end overlaps the other part with no groove joint; the collision check reports the overlap too |
 | elastic bed, presses only and holds no end (**elastisches Bett …**); laid in loose (**lose eingelegt …**) | a bed or loose joint at an end contact |
+| touches face to face or at an edge, and no joint is drawn between them: nothing connects them (**liegt Fläche an Fläche oder an einer Kante an, und keine Verbindung ist zwischen ihnen gezeichnet: nichts verbindet sie**) | a part that nothing holds at all touches another part and no joint is drawn between them, neither resting on the other ([decision 0124](../decisions/0124-a-part-nothing-holds-says-what-is-missing.md)): an end panel hung on a post by a fitting entered only as hardware, a cladding with no joint to its posts. Contacts at one edge line or point only, and parts thinner than 10 mm that are not metal (backs), are left out. |
 
 ### The five classes
 
@@ -294,7 +298,7 @@ Two things explain air:
   - shelf pins: only a shelf's end play against a standing part;
   - other hardware (levelling feet, shims, the project's own of kind "other"): only a gap below a part, to a part or to the floor.
 
-For resting and end contacts, and for the floor (levelling feet), a range counts only within those 5 mm. Through a joint it counts at any width: a joint between a drawer side and the carcass side across 12.7 mm holds when the runner on one of them has a range such as 12.5–13. A part never rests on something further away than 5 mm. What the hardware carries is not checked.
+For resting and end contacts, and for the floor (levelling feet), a range counts only within those 5 mm. Through a joint it counts at any width: a joint between a drawer side and the carcass side across 12.7 mm holds when the runner on one of them has a range such as 12.5–13. A part never rests on something further away than 5 mm. A runner pair binds its drawer to the parts beside it across the gap in its range without a joint ([Drawers on runners](#drawers-on-runners)); what other hardware carries is not checked.
 
 What you see:
 
@@ -321,6 +325,19 @@ Two typical uses, from the field's hint and the check's rules:
 
 - A side-mounted runner: 12.5–13 mm, on the drawer side or the carcass side, with a joint between the two.
 - Shelf pins: a shelf drawn shorter than the inside width (more than 0.5 mm at an end) has no support on its pins until you enter the play the pins allow, for example 0–2 mm.
+
+## Drawers on runners
+
+A runner pair carries its drawer ([decision 0121](../decisions/0121-a-runner-pair-carries-its-drawer.md)). No joint between the drawer and the carcass is needed for it.
+
+- **The drawer box** is the part that carries the runner (a hardware item of the kind runner, **Auszug**) and the parts stored with it in its assembly that have the part role drawer box (**Schubkasten**); a front with another role hangs on the box by its joints. The drawer generator puts the runner on the box's bottom.
+- **Where it is mounted.** The box runs along the depth of the part with the runner (as for the pulled-out check). On each side across that, the parts standing beside the whole box within the gap the runner bridges (its **Bridges gap (mm)** range), overlapping the box along its travel and in height, are what the pair is mounted on; two posts at the same gap share it. A runner without a range is bound to the nearest such parts within 30 mm, and the part is unsure for it.
+- **What it carries.** The box's parts at its outer faces rest on the runner along their lower edge, beside those parts. The gap shows as "gap 12.7 mm, bridged by hardware" on the drawer side. A joint you have drawn between a drawer side and the carcass is kept as it is.
+- **Against its capacity.** What reaches the pair is compared with what it carries: the quantity on the part (sets as counted) times its load capacity (**Tragkraft**), from the catalogue or your own item. The summary says "runner pair: carries the drawer (5 part(s)) on … / …, across 12.7 / 12.7 mm; 25.6 kg of the 30 kg it carries" (**Auszugspaar: trägt den Schubkasten …**). Over it, the part with the runner is Critical. Without a capacity it is "unsure: carries a drawer on its runner pair (25.6 kg), whose load capacity is not entered: the runner is not checked" (**unsicher: trägt einen Schubkasten auf seinem Auszugspaar …**).
+- **Nothing found.** A runner with no part beside the box on one side, or on a part turned so that its travel is not level, carries nothing, and the part says so: "runner: no part stands beside the drawer within the gap it bridges (12.5–13 mm) on both sides; it carries nothing".
+- **The box holds together by its joints.** A drawer bottom that only touches the drawer sides holds nothing ([Which contacts are supports](#which-contacts-are-supports)), and its contacts ask for a connection. The drawer generator makes no joints between the box's parts.
+
+Not checked: the runner's own fixing into the sides, a drawer pulled out (the cantilever on the open runner), lifting the box off its runners; a side-mounted runner is taken at the box's lower edge too.
 
 ## Wall fixings
 
@@ -382,7 +399,8 @@ Each run checks its own load balance (in German notes: the *Notbremse*). Everyth
   - "unsure: 3.2 kg from … are missing here (loop)" (**unsicher: … kg von … fehlen hier (Kreis)**)
   - "unsure: carries load from 2 part(s) above (e.g. …) that miss 3.2 kg from loops together" (**unsicher: bekommt Last von … Teil(en) darüber (u. a. …), denen zusammen … kg aus Kreisen fehlen**), only where that is at least 0.5 kg and 2 % of what the part carries
 - **Two runs.** The check is made twice, breaking each loop the other way round. A part whose rating differs, or whose utilisation differs by one percentage point or more, or whose load differs by at least 0.5 kg and at least 2 %, shows the worse of the two and is marked "unsure: depends on how a loop is broken – the other way 112 %, load 6.3 kg different" (**unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird – andersherum … %, Last … kg anders**). The counts in the header follow what is shown.
-- **Other reasons to doubt the numbers**, each named in the summary: the part carries a part of unknown weight; it is turned by other than 90° (computed as its bounding box); it rests on an elastic bed; it would tip or lift on its supports alone and is computed as held at its base by the carcass (tipping and anchoring are not checked); it hangs as a cantilever on its joints, or carries one (the moment in the fasteners and in the carrying part is not checked).
+- **Other reasons to doubt the numbers**, each named in the summary: the part carries a part of unknown weight; it is turned by other than 90° (computed as its bounding box); it rests on an elastic bed; it would tip or lift on its supports alone and is computed as held at its base by the carcass (tipping and anchoring are not checked); it hangs as a cantilever on its joints, or carries one (the moment in the fasteners and in the carrying part is not checked); its joint would have to pull on a part nothing holds down (see below); its runner's capacity or gap range is not entered ([Drawers on runners](#drawers-on-runners)).
+- **A pull needs a hold** ([decision 0122](../decisions/0122-a-pull-is-handed-on-only-where-it-is-held.md)). A joint that pulls (the far support of a screwed overhang) hands its pull only to a part that can take it: a joint, or a part held down by its own weight or by what it is fastened to. A pull on a part nothing holds down (a rail standing loose on a block) would be load from nowhere: that joint then only presses, and the part that gave the pull says "unsure: its joint to … would have to pull, but nothing holds … down (it would lift); computed with that joint pressing only" (**unsicher: seine Verbindung zu … müsste ziehen …**). A part on the floor pulled up by more than it weighs is computed as held down by the carcass, as before. So the balance always adds up, and no more reaches the floor than goes in.
 
 The same model gives the same numbers whatever order its parts were drawn in.
 
@@ -412,8 +430,8 @@ A joint that holds replaces the contact of its two parts and carries load betwee
 - A part **stands** when it is on the floor, or rests steadily on parts that stand. Its joints with the parts it rests on now also hold it down. Its other joints only brace it.
 - A part that does not stand **hangs on its joints**: on the standing parts it is joined to, else on the parts that hang nearer to them, also from below. So a cladding nailed to a frame of battens hangs on the frame and carries nothing for it.
 - A standing panel whose centre is not over what it stands on (a side panel on a rail at its front edge) is carried by its joints to steadily standing parts.
-- A joint first pushes like a contact over the area where the two parts meet. Only where a part would otherwise tip or come off does it hold by its row of fasteners, as a hinge that pushes and pulls; where the rows leave the part free to turn (a narrow timber screwed along its length), the area pushes as well; where it would swing (a bracket, a shelf screwed at one end only) the row also holds the angle ([decision 0027](../decisions/0027-joints-hinge-first-the-pull-is-shown.md)).
-- What a joint pulls is handed on: under a screwed overhang the support under the overhang gets the lever-law load, and the far support the pull, which the summary shows. The joint's strength is not checked.
+- A joint first pushes like a contact over the area where the two parts meet: an area holds only at its points, as a part resting there does, so it does not clamp the part ([decision 0120](../decisions/0120-small-changes-give-small-changes.md)). Only where a part would otherwise tip or come off does it hold by its row of fasteners, as a hinge that pushes and pulls; where the rows leave the part free to turn (a narrow timber screwed along its length), the area pushes as well; where it would swing (a bracket, a shelf screwed at one end only) the row also holds the angle ([decision 0027](../decisions/0027-joints-hinge-first-the-pull-is-shown.md)).
+- What a joint pulls is handed on: under a screwed overhang the support under the overhang gets the lever-law load, and the far support the pull, which the summary shows. A pull goes only to what can take it ([The self-check](#the-self-check)). The joint's strength is not checked.
 - A part held only as a cantilever by its joints, and the part it hangs on, are unsure: the moment in the fasteners and in the carrying part is not checked. A standing panel that would tip on its supports alone is computed as held at its base by the carcass, and is unsure for that.
 - A joint that holds braces a standing panel against buckling, unless the other part is in the panel's own plane (two panels glued edge to edge buckle together).
 
@@ -424,7 +442,7 @@ A joint that holds replaces the contact of its two parts and carries load betwee
 - **Placed loads** (Place load) on lying boards whose height is their thickness.
 - **What rests on it**, at its real outline.
 
-A lying board that rests on another lying board over at least 80 % of its area (stone on a carrier board) bends together with it; each takes its share by stiffness.
+A lying board that rests on another lying board over at least 80 % of its area (stone on a carrier board) bends together with it; each takes its share by stiffness. A layer carries no moment at its own free end: its share builds up over one layer thickness from the end, and the board under it carries the rest ([decision 0120](../decisions/0120-small-changes-give-small-changes.md)). So the joint between two stone pieces is a weak place of the carrier under it, whether the pieces butt at 0 mm or leave a 3 mm joint, and the pieces themselves are rated as one piece is.
 
 ### Permanent load and materials
 
@@ -465,7 +483,7 @@ Each board is a two-dimensional finite-element model on a grid of rectangles. Th
 - **Buckling**: every standing part is also checked for Euler buckling under all the load it carries, over its full width, pinned at both ends of its longest stretch without a bracing joint. A stretch shorter than two thicknesses counts as braced. A hole does not reduce the width taken for buckling.
 - **Contact**: supports only push. The app repeats the solution up to 24 times, letting go of supports that pull and taking up those the board sinks into. If no state settles, the board has no solution and is rated "No adequate support".
 - **Utilisation**: the largest principal stress against the strength for tension or compression. In a lying board both are the bending strength. For a material that differs along and across the grain, see [Grain direction](#grain-direction).
-- **Deflection** as described under [Ratings](#ratings). A lying board narrower than four times its thickness (a 40 × 60 timber) is a beam: only its bending along its length counts.
+- **Deflection** as described under [Ratings](#ratings). A lying board narrower than twice its thickness (a 40 × 60 timber) is a beam: only its bending along its length counts. From twice to four times its thickness wide, its bending across counts in proportion, so a board a few millimetres wider does not jump from a beam to a plate.
 
 The unit tests check the plate model against textbook plate and beam results, and the plane-stress model against a column and a rail on edge worked out by beam theory.
 
@@ -497,8 +515,9 @@ Speed after a change was not timed for this page. The developer sheet on the sel
 Read every result with these in mind. A missing warning is not proof.
 
 - **No safety factor on the loads.** 100 % means it breaks under permanent load at the characteristic strength. The material factor only sets where the Warning starts. The 20 % margin is only in the minimum thickness.
-- **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities in the hardware catalogue, only shelf pins are compared; a runner's is not.
-- **Drawer runners carry nothing themselves.** A drawer box hangs on its joints; a runner only explains a gap.
+- **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities, only catalogue shelf pins and runner pairs are compared; the project's own shelf pins are not.
+- **Drawer runners** carry their drawer box closed, against their capacity where it is entered ([Drawers on runners](#drawers-on-runners)); a drawer pulled out and the runner's fixing are not checked.
+- **Fittings that are not joints** (a push-on fitting, a hinge, a cam connector entered only as hardware) connect nothing in the check; a part held only by one is without support and names the fitting and the parts it touches.
 - **Wall mounting** counts only through a [wall fixing](#wall-fixings) on the part; the wall itself is not checked, and a fixing's capacity is compared only where it is entered. A wall cabinet without one is "unsupported", and its weight shows as not reaching the floor.
 - **Tipping of the whole piece** is estimated about the four sides of its footprint against a stated outside load ([Stability](#stability)); over a corner, with doors or drawers open and by sliding it is not checked. **Racking** is only indicated: braced by a fastened panel or diagonal, or not checked ([Stability](#stability)); the strength of a brace and the stiffness of the joints are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
 - **Elastic beds**: a part on cork or silicone is computed as on rigid supports, and marked unsure.
@@ -510,7 +529,7 @@ Read every result with these in mind. A missing warning is not proof.
 - **Frames and loops** (posts, beams, rails carrying each other): loops are closed by repeated passes, but every board is still solved on its own, on rigid supports; see [The self-check](#the-self-check).
 - **Shapes**: parts turned by other than 90° steps are computed as their bounding box, and marked unsure; their cutouts are not in the model. Placed loads count only on lying boards whose height is their thickness.
 - **Direction of the material**: only solid wood and materials with values across the grain depend on the direction; veneered plywood, MDF, chipboard and the others are the same in every direction. A part without a direction is computed both ways, and not checked where the two differ. A plywood's values across are those of 18 mm whatever its thickness. Shear across the thickness (rolling shear) is not computed.
-- **Hard limits**: 0.5 mm, 5 mm and 1 mm decide touching, air and grooves; 25 mm is how far the check looks for an end in another part without a groove joint. A part moved by a fraction of a millimetre can change its rating.
+- **Hard limits**: 0.5 mm, 5 mm and 1 mm decide touching, air and grooves; 25 mm is how far the check looks for an end in another part without a groove joint; 30 mm is the most a runner without a range is bound across. A part moved by a fraction of a millimetre across one of these can change its rating. Elsewhere small changes give small changes: a stone joint 0, 1 or 3 mm wide, a support moved by a few millimetres or a rail a few millimetres wider move the results a little, not by a jump ([decision 0120](../decisions/0120-small-changes-give-small-changes.md), `tests/unit/sim-smooth.test.mjs`). One further step remains: a span shorter than four thicknesses is not checked for deflection.
 - **Grooves weaken nothing**: a part with a groove or rebate is computed with its full thickness.
 - **Climate**: indoors and heated only (service class 1).
 
@@ -522,8 +541,9 @@ Paths are relative to `src/renderer/src/`.
 
 | What | Where |
 |---|---|
-| Load path, supports, end contacts, joints (`fastenedJoint`, `pairJoints`), gaps (`gapExplainer`), payload (`takesPayload`), cutouts (`cutoutBoxes`), contact classes (`withContacts`), the load path to the floor (`loadPathEnds`), loops (`loopPasses`), two runs and load balance (`simulateStatics`) | `services/static-sim.ts` |
-| The model of one board: plate, plane stress, buckling, deflection limits, joint modes | `services/static-fe.ts` |
+| Load path, supports, end contacts, joints (`fastenedJoint`, `pairJoints`, through a third part `throughJoints`), gaps (`gapExplainer`), runner pairs (`bindRunners`, `runnerStatic`), what a part nothing holds touches (`reportBareContacts`, `fittingsNotRead`), payload (`takesPayload`), cutouts (`cutoutBoxes`), contact classes (`withContacts`), the load path to the floor (`loadPathEnds`), loops (`loopPasses`), pulls nothing holds (the rounds in `simulateOnce`), two runs and load balance (`simulateStatics`) | `services/static-sim.ts` |
+| The path of a fastener through a third part, for the statics and the drilling list | `utils/fastenerPath.ts` |
+| The model of one board: plate, plane stress, buckling, deflection limits, joint modes, layers and their free ends (`layerShare`, `hostMoments`, `layerField`) | `services/static-fe.ts` |
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
 | Stability of a free-standing piece: pieces, centre of gravity, tipping edges, factors (`pieceStability`, `DEFAULT_OUTSIDE_LOAD`, `STABILITY_REQUIRED`); its words (`stabilityLines`) | `utils/stability.ts`; `services/static-sim.ts` `stabilityParts`; `services/contactText.ts` |
@@ -541,4 +561,4 @@ Paths are relative to `src/renderer/src/`.
 | Bridges gap field | `components/panels/HardwarePanel.tsx` |
 | What the AI assistant is told | `services/chat.ts` |
 
-The tests are in the repository root under `tests/unit/` (`sim-*.test.mjs`, `statics-selfcheck.test.mjs`, `calc-static.test.mjs`, `grain-required.test.mjs`) and `tests/e2e/29-static-heatmap.spec.ts`, `43-gap-rule.spec.ts`, `51-statics-honest.spec.ts`, `75-grain.spec.ts`.
+The tests are in the repository root under `tests/unit/` (`sim-*.test.mjs`, `statics-selfcheck.test.mjs`, `statics-balance.test.mjs`, `fastener-path.test.mjs`, `calc-static.test.mjs`, `grain-required.test.mjs`) and `tests/e2e/29-static-heatmap.spec.ts`, `43-gap-rule.spec.ts`, `51-statics-honest.spec.ts`, `75-grain.spec.ts`.

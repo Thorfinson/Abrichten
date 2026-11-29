@@ -306,6 +306,9 @@ function peakNode(v: ArrayLike<number>): number {
  */
 const SHORT_SPAN_THICKNESSES = 4
 
+/** Below this many thicknesses across, a lying board's bending across is left out entirely (see acrossShare) */
+const BEAM_ACROSS_FROM = 2
+
 /** Reference lengths with spans shorter than `min` left out (see SHORT_SPAN_THICKNESSES). */
 function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
   return refs.map((r) => (r && r.span > 0 && r.span < min ? { ref: 0, span: 0, cantilever: false } : r))
@@ -641,9 +644,12 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
 
   // Utilisation from this board's own share of the moment (a layer on top takes the rest)
   const props = inPlane(inp.material, inp.grain, 'x', 'z', true)
-  // A board narrower than SHORT_SPAN_THICKNESSES thicknesses (a 40 × 60 timber) is a beam:
-  // only its bending along the length counts; across, it is too deep for plate bending
-  const beamA = Lb < SHORT_SPAN_THICKNESSES * t && La > Lb, beamB = La < SHORT_SPAN_THICKNESSES * t && Lb > La
+  // A board narrower than BEAM_ACROSS_FROM thicknesses (a 40 × 60 timber) is a beam: only its bending along the length
+  // counts; across, it is too deep for plate bending. From there to SHORT_SPAN_THICKNESSES thicknesses the bending across
+  // counts in proportion, so a board a few millimetres wider does not jump from a beam to a plate (decision 0120)
+  const acrossShare = (narrow: number, wide: number): number => (narrow >= wide ? 1
+    : Math.min(1, Math.max(0, (narrow / t - BEAM_ACROSS_FROM) / (SHORT_SPAN_THICKNESSES - BEAM_ACROSS_FROM))))
+  const wa = acrossShare(La, Lb), wb = acrossShare(Lb, La)
   const nodes = na * nb
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0
@@ -652,7 +658,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (!res.nodeActive[n]) continue
     const M = layerK ? hostMoments(n, D, inp.layers, shares, layerK, na, nb, cells, res.cornerK) : plateMoments(D, res.kaa[n], res.kbb[n], res.kab[n])
     const k = 6 / (t * t)
-    u[n] = utilisationAt(props, beamB ? 0 : k * M.Ma, beamA ? 0 : k * M.Mb, beamA || beamB ? 0 : k * M.Mab)
+    u[n] = utilisationAt(props, wa * k * M.Ma, wb * k * M.Mb, Math.min(wa, wb) * k * M.Mab)
     uMax = Math.max(uMax, u[n])
   }
   uNode = Math.max(0, peakNode(u))
