@@ -101,6 +101,12 @@ Wishes from the same sources that the code in this repository already does.
 | Every part of every step must come in along a straight way past what is installed before; the order within a step is said | `utils/insertionPaths.ts` ([decision 0141](../decisions-log/0141-a-part-must-come-in-along-a-straight-way.md)) |
 | **A view per step** for the pictures of the printed instruction and the binder | `AssemblyStep.view`, `utils/stepView.ts`, `utils/assemblySnapshots.ts`, `utils/assemblyLinePictures.ts` ([decision 0184](../decisions-log/0184-a-step-may-choose-its-picture-view.md)) |
 | An empty step shows the parts not planned yet, to be picked (E30) | `utils/assemblySteps.ts` `boardStepState`, `stepHiddenIds` ([decision 0186](../decisions-log/0186-an-empty-step-shows-the-parts-not-planned.md)) |
+| **A bracket's own screws split as stated, and a bracket across a gap drilled:** how many of the pieces fixed into each part go into part A, the rest into part B; screws of two sizes as two rows; a bracket whose leg reaches over a gap between the two parts drilled where the leg lies on each, said in the drilling list; a leg that does not reach said, not drilled (from use on a real project) | `Fastener.intoA`, `utils/drillings.ts` `jointDrillings`, `bridgedGap`, `utils/drillingBodies.ts`, `components/panels/JointDialog.tsx` ([decision 0200](../decisions-log/0200-a-bracket-states-its-split-and-reaches-over-a-gap.md)) |
+| **The plan set shows the room:** the walls and the floor beside the piece, sockets, connections and the other room elements as outlines over the parts, dimensions running from the room corner to the piece and to each element, each with how its value is known (measured, computed, from a photo, estimated, assumed, to check); an element with an open value named, not drawn; a printed set says when the room changed (from use on a real project; of "Plan sets from the model": how each dimension is known, for the dimensions from the room) | `utils/planSetRoom.ts`, `utils/planSet.ts`, `utils/planSetLog.ts` `roomHash` ([decision 0201](../decisions-log/0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)) |
+| **Raw and finished sizes for bar stock:** a planing allowance on the section and an allowance in length per piece, per material, stored in the project; the bar plan cuts the rough lengths, the order list orders the raw section and names the finished one | `StockForm.allowanceMm`, `lengthAllowanceMm`, `utils/barCutting.ts` `planBars`, `utils/orderList.ts`, `components/panels/StockFormFields.tsx` ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)) |
+| **An order list states its model version:** the print and the CSV name the fingerprint a release of that state would keep | `utils/orderList.ts` `OrderList.model`, `utils/orderListDocument.ts` `orderModelLine` ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)) |
+| **Stock on hand of a material the supplier cuts** is not ordered: listed with the stock on hand at its finished size, its cutting said (W29, from use on a real project) | `utils/stockForms.ts` `partSupply`, `utils/orderList.ts` (note `stockCut`) |
+| **Can it be put in? (first stage):** a part that passes through a cutout closed all round — the part with the hole goes on only along the part in it, and only while nothing closes that way; said per step as blocked, with the step that closed it | `utils/insertionPaths.ts` ([decision 0141](../decisions-log/0141-a-part-must-come-in-along-a-straight-way.md)), pinned in `tests/unit/closed-cutout-insertion.test.mjs` |
 
 ## Open ideas
 
@@ -221,8 +227,14 @@ Source: wish list; fork review.
 - **Model or proposal.** A sheet says whether it shows the model or an undecided proposal.
 
 The fork produces such sheets outside the app, with a generator that mixes model data with parts and labels written into its code, which went stale.
-Today: **a first version is built** ([decision 0103](../decisions-log/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): the "Plan set" panel draws the parts that count from the front, the right and above, and sections across a chosen plane, with dimension chains (overall, per bay, per part), as SVG in the app and in the workshop binder. Edges in the material's dark tone, hidden edges dashed, labels thin, red only for the draft mark. Every printed set is a revision in the project (`Project.planSets`) with its date, the model's fingerprint and what changed since the last set; the panel shows the changes before printing (`utils/planSet.ts`, `utils/planSetLog.ts`). **The headless command is built:** `scripts/export-documents.mjs --only planSet` writes the set as the window prints it, with the last printed revision while the model is unchanged since, else the next one marked "not printed"; it records no revision ([decision 0110](../decisions-log/0110-every-workshop-document-has-one-builder-for-window-and-script.md)). Still open: how each dimension's value is known, the decisions used, parts that rest on an uncertain value, model or proposal, the file's own checksum.
-Size: L (a first version built).
+Today: **a first version is built** ([decision 0103](../decisions-log/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): the "Plan set" panel draws the parts that count from the front, the right and above, and sections across a chosen plane, with dimension chains (overall, per bay, per part), as SVG in the app and in the workshop binder. Edges in the material's dark tone, hidden edges dashed, labels thin, red only for the draft mark. Every printed set is a revision in the project (`Project.planSets`) with its date, the model's fingerprint and what changed since the last set; the panel shows the changes before printing (`utils/planSet.ts`, `utils/planSetLog.ts`). **The headless command is built:** `scripts/export-documents.mjs --only planSet` writes the set as the window prints it, with the last printed revision while the model is unchanged since, else the next one marked "not printed"; it records no revision ([decision 0110](../decisions-log/0110-every-workshop-document-has-one-builder-for-window-and-script.md)). **The room is on the sheets** ([decision 0201](../decisions-log/0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)): walls and floor beside the piece, room elements as outlines, dimensions from the room corner, each dimension from the room with how its value is known, an open value named instead of drawn, "room changed" in the next set's line. Still open:
+- how the dimensions *of the parts* are known: a part whose place or size rests on an uncertain room value is not marked (no part follows a room value yet, see [07](07-room-reference.md));
+- the decisions used, in the title block (the design module's entries);
+- a sheet that says it shows a proposal, not the model;
+- the file's own checksum in the title block (the export command's manifest has it, the sheet has the model's fingerprint);
+- of the room: keep-free zones and tolerances on the sheet, the wall the sheet looks at.
+
+Size: M (the views, the revisions and the room built).
 Source: `esany/Abrichten#9`; the fork's working notes.
 
 **Outputs carry their limits and never look released.**
@@ -255,9 +267,15 @@ Today:
 - One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`) — now the default for materials that state no sheet size of their own.
 - Cost is face area times a price per m², without waste ([W25](../known-defects.md); `components/panels/CostPanel.tsx:100-114`).
 - **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions-log/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`).
-- **Built since** (decisions [0134](../decisions-log/0134-each-material-says-how-it-is-bought.md), [0135](../decisions-log/0135-where-a-part-comes-from.md)): stock forms per material stored in the project (`Project.materialStock`: sheets of their own size, bars of their own length, by the piece, by the m², cut by a supplier), for catalogue and project materials; the sheet layout nests only sheet material at its own size; supplier cuts listed per supplier with finished sizes (stone, glass and metal by default); pieces counted, m² summed; parts after a site survey in a group of their own with their planned sizes; parts from stock on hand laid out apart and not ordered; the list grouped by where the parts come from on request. Still open from this item: the planing allowance per material, stock on hand set against the need (quantities), waves, order readiness, a model version, one-off lines and the gates.
+- **Built since** (decisions [0134](../decisions-log/0134-each-material-says-how-it-is-bought.md), [0135](../decisions-log/0135-where-a-part-comes-from.md)): stock forms per material stored in the project (`Project.materialStock`: sheets of their own size, bars of their own length, by the piece, by the m², cut by a supplier), for catalogue and project materials; the sheet layout nests only sheet material at its own size; supplier cuts listed per supplier with finished sizes (stone, glass and metal by default); pieces counted, m² summed; parts after a site survey in a group of their own with their planned sizes; parts from stock on hand laid out apart and not ordered; the list grouped by where the parts come from on request. - **Built since** ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)): the planing allowance per material for bar stock (on the section and in length per piece), so the bar plan becomes the order quantity of the raw section; the model version on the printed list and the CSV; a part from stock on hand of a material the supplier cuts is no longer ordered (W29).
+- **Still open:**
+  - stock on hand as quantities set against the need (two sheets on hand, five needed: order three); today a part says that it comes from stock, and the layout takes those parts apart;
+  - for the bar plan: quality groups kept apart, pieces ripped from wider stock, an allowance per part instead of per material;
+  - whether a line is ready to order: it depends on no value that a site survey, a check or an open decision could still change (today the survey parts stand apart with their planned sizes, and the release mark says draft);
+  - one-off lines: a material that cannot be bought again, said on its line and where it is cut;
+  - a planing allowance for boards cut from glued sheets.
 
-Size: M. The cutting kernels exist; the open part is the data per material.
+Size: M. The cutting kernels and the data per material exist; the open part is stock quantities and readiness per line.
 Source: wish list; the fork's requirement notes (draft).
 
 **Workshop binder and part sheet.**
@@ -269,7 +287,9 @@ One PDF for the workshop, with the same part labels throughout:
 - a print of a story stick, as one physical reference instead of measuring.
 
 A part sheet per part brings its cutouts, drilling plan and key dimensions together.
-Today: **the binder is built** ([decision 0104](../decisions-log/0104-one-binder-and-one-release-function-for-every-workshop-document.md)): one print with a cover, the cut list, every sheet of the sheet layout, the bar plan, a drawing per part, the drilling list, the assembly instruction with its pictures and step checks, the plan set and optional labels; each section on pages of its own, printable alone; every page with the project's name, page number and draft mark (`utils/binder.ts`, "Workshop binder" panel). Still open: the story stick, and a part sheet with a part's drawing, drilling plan and key dimensions on one page (the part drawing shows all three, but several parts share a page).
+Today: **the binder is built** ([decision 0104](../decisions-log/0104-one-binder-and-one-release-function-for-every-workshop-document.md)): one print with a cover, the cut list, every sheet of the sheet layout, the bar plan, a drawing per part, the drilling list, the assembly instruction with its pictures and step checks, the plan set and optional labels; each section on pages of its own, printable alone; every page with the project's name, page number and draft mark (`utils/binder.ts`, "Workshop binder" panel). Still open:
+- a part sheet: one part per page at a larger scale, with its drawing, drilling plan and key dimensions (the part drawing shows all three, several parts share a page; the export command writes one file per part);
+- the story stick: it must print at full size over several pages, and a print that is scaled without a word would be a wrong measure, so it needs a printed check scale first.
 **Built without the window** ([decision 0110](../decisions-log/0110-every-workshop-document-has-one-builder-for-window-and-script.md)): `scripts/export-documents.mjs` writes the binder and every document in it into a folder with a manifest (each file's release state, the model's fingerprint and its hash, the settings used), from the builders the panels call, so the window and the command give the same bytes; the shop drawing of each part is a file of its own (a first step to the part sheet), and the assembly pictures are the window's 3D pictures, drawn in a window that is never shown, or line pictures from the model's geometry where WebGL draws none, said so ([decision 0112](../decisions-log/0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)). `--pdf` prints the binder as PDF with Electron in a window that is never shown.
 Size: M, in steps that are each usable (the binder built).
 Source: the fork's working notes.
@@ -282,7 +302,7 @@ A third workspace beside design and assembly:
 - the exports.
 
 The fork mocked it up and half built it, then removed it; that code is not published.
-Today: **built as a first form** ([decision 0182](../decisions-log/0182-a-manufacturing-workspace-reads-the-design.md)): the outputs, the release gate, the cross-checks and the findings for the workshop, the design read only. Still open: the model coloured by role, nesting with a grain rule per role and the saw cut, releasing from there (an open decision; it is a design change, decision 0081).
+Today: **built as a first form** ([decision 0182](../decisions-log/0182-a-manufacturing-workspace-reads-the-design.md)): the outputs, the release gate, the cross-checks and the findings for the workshop, the design read only. The saw cut is a field of the sheet layout (its kerf), which opens from the workspace. Still open: the model coloured by role, a grain rule per role in the sheet layout (end panels upright, fronts across; today each part states its grain direction), releasing from there (an open decision; it is a design change, decision 0081).
 Size: M.
 Source: the fork's workspace mock-ups.
 
@@ -295,11 +315,15 @@ Today: **the framework is built** ([decision 0185](../decisions-log/0185-worksho
 Size: L; the content is the risk, not the code.
 Source: wish list.
 
-**Can it be put in? (first stage)**
-Report a closed cutout that another part passes through: a post in a hole that is closed all round cannot be inserted. The second stage, generating the notch open towards a chosen side with a set clearance, is built ("notch around a part", see "Already built").
-Today: an overlap inside a cutout is simply not a collision (`utils/collision.ts`), and a round hole counts as its square ([W13](../known-defects.md)). Nothing looks at whether the cutout is open.
+**Can it be put in? Without assembly steps.**
+A part that passes through a cutout closed all round is judged per step by the insertion paths (built, see "Already built"); the second stage, the notch open towards a chosen side, is built too ("notch around a part"). Still open: a project without planned steps gets no word about it. Such a finding needs an order to judge by; the suggested order could be asked instead of the planned one.
+Today: `utils/insertionPaths.ts` asks only the parts of planned steps; an overlap inside a cutout is no collision (`utils/collision.ts`), and a round hole counts as its circle.
 Size: S.
 Source: wish list; the fork's check scripts.
+
+**Not planned** (judged against [what Abrichten is for](../intent.md)):
+- *Orders in waves, and the fork's draft gates* (bought parts first, sheet cutting after a checked assembly, made-to-measure after measuring on the standing frame): a way of running a project, which the app is not for. The order list groups by where the parts come from, and the survey parts stand apart.
+- *Lead time per order line:* procurement, not the plan; the same reason.
 
 ### Assembly
 
