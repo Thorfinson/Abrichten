@@ -1,41 +1,46 @@
 import { create } from 'zustand'
 import { useTranslation } from 'react-i18next'
 import { IS_WEB_PAGE } from '../../services/webPage'
+import { useUIStore } from '../../store/useUIStore'
 
 /*
- * What the web page says about itself (decision 0240, services/webPage.ts), once and quietly: a band under the
- * toolbar that says this is the web page, that nothing is uploaded and nothing is kept, and, when asked, what only the
- * desktop app does. Closed, it stays closed for the visit; the status bar keeps one line that brings it back. In the
- * desktop app and the end-to-end harness neither is rendered.
+ * What the web page says about itself (decisions 0240, 0279, services/webPage.ts), once and quietly: one line under
+ * the toolbar — this is the web page, nothing is kept, "Save" downloads the project — and, when asked, what only the
+ * desktop app does. While the published example is open, a second short line says that it is a kitchen being
+ * planned, so its open points are part of it. Closed, the band stays closed for the visit; only then does the status
+ * bar show its one line, which brings it back, so the two never say the same at once. In the desktop app and the
+ * end-to-end harness neither is rendered.
  */
 
 const useNotice = create<{ shown: boolean; details: boolean }>(() => ({ shown: IS_WEB_PAGE, details: false }))
 
+/** The held file is the example published beside the page (services/webFiles.ts names it web:example:<name>) */
+const isExample = (target: string | undefined): boolean => !!target?.startsWith('web:example:')
+
 export function WebPageNotice() {
   const { t } = useTranslation()
   const { shown, details } = useNotice()
+  const example = useUIStore((s) => isExample(s.projectFile?.target))
   if (!IS_WEB_PAGE || !shown) return null
   return (
     <div
       role="note"
       aria-label={t('webPage.label')}
       data-testid="web-page-notice"
-      className="shrink-0 border-b border-chrome-border bg-chrome-deep px-3 py-1.5 text-[11px] leading-relaxed text-chrome-secondary select-text"
+      className="shrink-0 border-b border-chrome-border bg-chrome-deep px-3 py-1 text-[11px] leading-relaxed text-chrome-secondary select-text"
     >
-      <div className="flex items-start gap-3">
-        <p className="min-w-0 flex-1">
-          <strong className="font-semibold text-chrome-text">{t('webPage.title')}</strong>{' '}
-          {t('webPage.keepsNothing')}
-        </p>
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 truncate" title={t('webPage.keepsNothing')} data-testid="web-page-line">{t('webPage.notice')}</p>
         <button
           type="button"
           aria-expanded={details}
           onClick={() => useNotice.setState({ details: !details })}
           data-testid="web-page-desktop-only"
-          className="shrink-0 rounded px-1.5 text-chrome-text underline decoration-chrome-divider underline-offset-2 hover:bg-chrome-surface"
+          className="shrink-0 rounded px-1 text-chrome-text underline decoration-chrome-divider underline-offset-2 hover:bg-chrome-surface"
         >
           {t('webPage.desktopOnly')}
         </button>
+        <span className="flex-1" />
         <button
           type="button"
           aria-label={t('ui.close')}
@@ -49,6 +54,8 @@ export function WebPageNotice() {
           </svg>
         </button>
       </div>
+      {/* the example is a project half-way through planning: what the checks find in it is part of it (review 1.2) */}
+      {example && <p className="truncate text-chrome-muted" data-testid="web-page-example-note">{t('webPage.exampleNote')}</p>}
       {details && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5" data-testid="web-page-desktop-list">
           <li>{t('webPage.desktopFiles')}</li>
@@ -61,10 +68,12 @@ export function WebPageNotice() {
   )
 }
 
-/** The status bar's line on the web page, where the desktop app says "auto-saved": it brings the notice back */
+/** The status bar's line on the web page while the notice is closed, where the desktop app says "auto-saved": it
+ *  brings the notice back. While the notice is shown it would only repeat it, so there is none. */
 export function WebPageStatus() {
   const { t } = useTranslation()
-  if (!IS_WEB_PAGE) return null
+  const shown = useNotice((s) => s.shown)
+  if (!IS_WEB_PAGE || shown) return null
   return (
     <button
       type="button"
