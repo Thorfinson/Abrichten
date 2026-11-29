@@ -43,6 +43,9 @@ export interface RestoreResult {
   observation: FileObservation | null
 }
 
+/** What a macOS menu item asks the page to do, the same as its key (src/main/appMenu.ts, hooks/useKeyboard.ts runMenuCommand) */
+export type MenuCommand = 'save' | 'undo' | 'redo' | 'selectAll'
+
 /** What the window says about its project, for outside tools (src/main/appState.ts, decision 0171) */
 export interface AppStateReport {
   /** The project differs from the version the held file is (or was last saved as) */
@@ -107,8 +110,8 @@ export interface ElectronAPI extends DesignAPI {
   onFileNotice: (handler: () => void) => () => void
   /** What the window holds, for outside tools: written into the app's state file with the held file (decision 0171) */
   reportState?: (state: AppStateReport) => Promise<void>
-  /** A command from the macOS menu (File › Save, Edit › Undo/Redo, src/main/appMenu.ts); returns the unsubscribe */
-  onMenuCommand: (handler: (command: 'save' | 'undo' | 'redo') => void) => () => void
+  /** A command from the macOS menu (File › Save, Edit › Undo/Redo/Select All, src/main/appMenu.ts); returns the unsubscribe */
+  onMenuCommand: (handler: (command: MenuCommand) => void) => () => void
 }
 
 /**

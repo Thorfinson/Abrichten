@@ -1,7 +1,8 @@
 import type { BaseWindow, MenuItemConstructorOptions } from 'electron'
+import type { MenuCommand } from '../shared/projectFile'
 
 /** What a menu item asks the page to do: the same as its key (src/renderer/src/hooks/useKeyboard.ts runMenuCommand) */
-export type MenuCommand = 'save' | 'undo' | 'redo'
+export type { MenuCommand }
 
 /**
  * The macOS application menu. Windows and Linux get none (src/main/index.ts).
@@ -11,11 +12,18 @@ export type MenuCommand = 'save' | 'undo' | 'redo'
  * Tools (⌥⌘I) and zoom. This one replaces it:
  *
  * - the app menu: hide (⌘H), quit (⌘Q)
- * - File: save (⌘S), the app's own save
+ * - File: save (⌘S), the app's own save, named "Speichern" as everywhere in the app
  * - Edit: undo (⌘Z) and redo (⇧⌘Z) are the app's: the page undoes its last edit,
- *   or, with a text field in focus, the field's typing. Copy, paste … in text
+ *   or, with a text field in focus, the field's typing. Select all (⌘A) too: the
+ *   parts of the selected assembly, as the key, or a text field's text (the role
+ *   selected the page's text instead, E34). Copy, paste … in text
  *   fields are roles: macOS hands ⌘C, ⌘V there to the menu, not to the field
  * - Window: minimize (⌘M), close (⌘W)
+ *
+ * One press acts once (E9): the page acts on ⌘S, ⌘Z, ⇧⌘Z and ⌘A only after
+ * preventDefault, and leaves the key alone wherever it does not act on it (a text
+ * field's undo and select all, ⌘S during a drag), so either the page or the menu
+ * acts, never both (tests/e2e/130-menu-once.spec.ts, with this template).
  *
  * The page sees a key first; the menu gets it only when the page leaves it alone
  * (no preventDefault). So ⌘S, ⌘Z and ⇧⌘Z reach the app either way: from the page
@@ -51,7 +59,7 @@ export function appMenuTemplate(
     {
       label: t('Ablage', 'File'),
       submenu: [
-        { label: t('Sichern …', 'Save …'), accelerator: 'CmdOrCtrl+S', click: command('save') }
+        { label: t('Speichern …', 'Save …'), accelerator: 'CmdOrCtrl+S', click: command('save') }
       ]
     },
     {
@@ -65,7 +73,7 @@ export function appMenuTemplate(
         { role: 'paste', label: t('Einsetzen', 'Paste') },
         { role: 'pasteAndMatchStyle', label: t('Einsetzen und Stil anpassen', 'Paste and Match Style') },
         { role: 'delete', label: t('Löschen', 'Delete') },
-        { role: 'selectAll', label: t('Alles auswählen', 'Select All') }
+        { label: t('Alles auswählen', 'Select All'), accelerator: 'CmdOrCtrl+A', click: command('selectAll') }
       ]
     },
     {
