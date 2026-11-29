@@ -117,6 +117,7 @@ const ALLOWED = {
   'components/overlays/CutoutPurposeFields.tsx': 'the room element a cutout frees',
   'components/panels/RoomPanel.tsx': 'the room list',
   'components/release/ReleasePanel.tsx': 'the release gate says that there is no room to check rather than count 0 room findings (decision 0273); counts nothing of the room',
+  'utils/roomSummary.ts': 'the room list\'s first line: how many of the room check\'s findings are conflicts, within a tolerance, unknown (decision 0282); counts nothing of the room',
   'components/room/RoomElementEditor.tsx': 'edits one room element in the window',
   'components/room/RoomImport.tsx': 'reads a room from a JSON description in the window',
   'utils/roomImport.ts': 'reads a room description as a file is read, for the window and the headless path',

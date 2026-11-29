@@ -9,7 +9,7 @@ import { cuttingDims } from '../../utils/cuttingDims'
 import { Dialog, Button, FIELD_CLASS, SECTION_LABEL_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import type { Board, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, formatValue } from '../../utils/units'
 
 type BackPanelType = 'none' | 'groove' | 'face'
 
@@ -29,6 +29,8 @@ interface KorpusConfig {
 const BACK_THICKNESS = 6   // mm — standard back panel thickness
 const GROOVE_DEPTH   = 8   // mm — groove depth cut into panel
 const GROOVE_INSET   = 6   // mm — groove inset from back edge
+/** The groove's depth for a panel thickness: never more than half the panel (generateKorpus) */
+const grooveDepth = (panelThickness: number): number => Math.min(GROOVE_DEPTH, panelThickness / 2)
 
 interface KorpusNames {
   sideLeft: string; sideRight: string; bottom: string; top: string; back: string; shelf: string
@@ -54,7 +56,7 @@ function generateKorpus(cfg: KorpusConfig, names: KorpusNames): KorpusParts {
   const color = mat?.color ?? '#D4A574'
   const grooved = cfg.backType === 'groove'
   // a groove never takes more than half the panel
-  const groove = Math.min(GROOVE_DEPTH, D / 2)
+  const groove = grooveDepth(D)
   const backZ = grooved ? T - GROOVE_INSET - BACK_THICKNESS : T - BACK_THICKNESS
 
   // Carcass depth: a face-mounted back adds its thickness behind the carcass
@@ -267,8 +269,9 @@ export function KorpusPanel() {
               onChange={(e) => set({ backType: e.target.value as BackPanelType })}
               className={`${FIELD_CLASS} flex-1`}
             >
-              <option value="groove">{t('korpus.backGroove')}</option>
-              <option value="face">{t('korpus.backFace')}</option>
+              {/* the depth of the groove and the thickness of the back, both said: "8" alone read as the back's thickness */}
+              <option value="groove">{t('korpus.backGroove', { depth: formatValue(grooveDepth(cfg.panelThickness), 'mm', i18n.language), thickness: formatValue(BACK_THICKNESS, 'mm', i18n.language) })}</option>
+              <option value="face">{t('korpus.backFace', { thickness: formatValue(BACK_THICKNESS, 'mm', i18n.language) })}</option>
               <option value="none">{t('korpus.backNone')}</option>
             </select>
           </label>

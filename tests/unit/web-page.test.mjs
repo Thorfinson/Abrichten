@@ -280,7 +280,7 @@ test('what a browser cannot do is left out of the bridge, so the window falls ba
   // the words the bridge and the page ask for exist in both languages
   for (const lang of ['de', 'en']) {
     const w = JSON.parse(await source(`i18n/${lang}.json`)).webPage
-    for (const key of ['title', 'keepsNothing', 'desktopOnly', 'desktopFiles', 'desktopEntries', 'desktopAssistant', 'desktopScripts', 'status', 'openExample', 'exampleNotPublished', 'exampleMissing', 'entriesNotWritten']) {
+    for (const key of ['notice', 'exampleNote', 'keepsNothing', 'desktopOnly', 'desktopFiles', 'desktopEntries', 'desktopAssistant', 'desktopScripts', 'status', 'openExample', 'exampleNotPublished', 'exampleMissing', 'entriesNotWritten']) {
       assert.equal(typeof w[key], 'string', `${lang}: webPage.${key}`)
     }
   }
