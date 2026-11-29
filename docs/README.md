@@ -2,6 +2,8 @@
 
 Start with the part for what you want to do.
 
+First of all: [What Abrichten is for](intent.md). Every other page serves it, and where a page disagrees with it, that page is corrected.
+
 ## Using the app
 
 - [Features](user/features.md): what the app does, area by area.
