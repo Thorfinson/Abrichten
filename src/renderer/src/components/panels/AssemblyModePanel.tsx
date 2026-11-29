@@ -113,7 +113,8 @@ export function AssemblyModePanel() {
   const current = plan.steps[index]
 
   const suggest = (): void => {
-    const steps = suggestSteps(project, (kind, path, bay) => t(`montage.s_${kind}`, { path, bay }))
+    // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker
+    const steps = suggestSteps(project, (kind, path, bay) => t(`montage.s_${kind}`, { path, bay }), undefined, { finished: finished ?? undefined })
     store().setAssemblySteps(steps)
     setAssemblyStep(0)
   }
