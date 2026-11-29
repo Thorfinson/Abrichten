@@ -46,7 +46,8 @@ test.describe('Calculators that act on the model', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('checkbox', { name: /Auto aus Beschlägen|Auto from hardware/ })).toBeChecked()
-    const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
+    // grouped by part (decision 0270): the door's holes are those of its group
+    const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]').filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)
   })
 

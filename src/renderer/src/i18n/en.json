@@ -794,6 +794,14 @@
     "sideInset": "Side inset (mm)",
     "minHeight": "Min height (mm)",
     "rows": "Rows for shelf pins",
+    "rowSettings": "32 mm rows",
+    "autoFromHardware": "Auto from hardware",
+    "on": "on",
+    "off": "off",
+    "partFilter": "Part",
+    "allParts": "All parts ({{count}})",
+    "holesOfPart_one": "{{count}} hole",
+    "holesOfPart_other": "{{count}} holes",
     "rowsMode": {
       "pins": "beside shelves on shelf pins",
       "all": "in every side panel from min height",
@@ -825,7 +833,7 @@
     "title": "Drilling plan",
     "sourceGuide": "Fastener drilling sizes: guide values for chipboard, MDF, plywood and softwood; the maker’s sheet comes first.",
     "col": {
-      "nr": "No.",
+      "nr": "Hole no.",
       "kind": "Hole",
       "into": "Where",
       "source": "Source"

@@ -133,7 +133,9 @@ test.describe('Every workshop document without the window', () => {
     // the drilling list and the first part's drilling diagram
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const boring = dialog(page, 'Bohrliste')
-    same(await download(page, () => boring.getByRole('button', { name: 'Bohrliste exportieren' }).click()), of('drillingList', '.csv')[0], 'drilling list')
+    same(await download(page, () => boring.getByRole('button', { name: 'Als CSV exportieren' }).click()), of('drillingList', '.csv')[0], 'drilling list')
+    // the list as a print, grouped by part (decision 0270)
+    expect(await print(() => boring.getByRole('button', { name: 'PDF drucken' }).click()) === of('drillingList', '.html')[0].text, 'drilling list print: the same bytes').toBe(true)
     const diagrams = of('drillingDiagrams', '.svg')
     await expect(boring.getByTestId('drilling-diagram')).toHaveCount(diagrams.length)
     same(await download(page, () => boring.getByTestId('drilling-diagram-svg').first().click()), diagrams[0], 'drilling diagram')

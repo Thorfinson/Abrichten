@@ -11,7 +11,7 @@ import { releaseSnapshot, releaseState } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListView, type T } from './cutListDocument'
 import type { PartNotesInput } from './partNotes'
-import { drillingDiagramFiles, drillingListCsv, drillingListFileName } from './drillingDocument'
+import { drillingDiagramFiles, drillingListCsv, drillingListFileName, drillingListPrintFileName, drillingListPrintHtml } from './drillingDocument'
 import { nestingFiles } from './nestingDocument'
 import { DEFAULT_ORDER_SETTINGS, orderList } from './orderList'
 import { orderFieldsOf, orderListCsv, orderListFileName, orderListPrintHtml, type OrderFields } from './orderListDocument'
@@ -355,6 +355,8 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const plan = collectDrillings(project, settings.rows)
   if (want('drillingList')) {
     add({ file: drillingListFileName(project, named), document: 'drillingList', format: 'csv', content: drillingListCsv(project, plan, { ...base, csvDelimiter: settings.csvDelimiter }) })
+    // the list as the drilling panel prints it, grouped by part
+    add({ file: drillingListPrintFileName(project, named), document: 'drillingList', format: 'html', content: drillingListPrintHtml(project, plan, base) })
   }
   if (want('drillingDiagrams')) {
     const diagrams = drillingDiagramFiles(project, plan, base)
