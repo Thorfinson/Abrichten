@@ -10,12 +10,18 @@
  * A line that must keep such a text says why with `privacy-ok: <reason>`. What no code can check — whether a test's
  * data is invented, whether a sentence tells someone's working process — stays a review (ready-for-use A12).
  *
+ * One folder is left out, and the output says so: projects/example-kitchen/, the example project published on purpose
+ * (scripts/lib/example.mjs, decision 0241). Its part names and ids are what a private list names, so the list would
+ * report the whole example. What it may hold is looked at where it is produced: scripts/publish-example.mjs leaves the
+ * provenance out and reports what still reads as someone's working process.
+ *
  *   node scripts/privacy-scan.mjs [--json]     exit code 0: nothing found; 1: findings (file:line and what)
  */
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { EXAMPLE_FOLDER, inPublishedExample } from './lib/example.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
@@ -58,10 +64,17 @@ export function publishedFiles(root = ROOT) {
   return out.toString('utf8').split('\0').filter(Boolean).filter((f) => !SKIP.some((re) => re.test(f)))
 }
 
-/** Every finding in the files git would publish: [{ file, line, kind, text }] */
-export async function scanRepository(root = ROOT, terms = []) {
+/**
+ * Every finding in the files git would publish: [{ file, line, kind, text }]. The files of the example published on
+ * purpose are not read; `notScanned` takes their names, so the caller can say that they were left out.
+ */
+export async function scanRepository(root = ROOT, terms = [], notScanned = []) {
   const findings = []
   for (const file of publishedFiles(root)) {
+    if (inPublishedExample(file)) {
+      notScanned.push(file)
+      continue
+    }
     let text
     try {
       text = await readFile(join(root, file), 'utf8')
@@ -86,13 +99,17 @@ async function main(argv) {
       return 2
     }
   }
-  const findings = await scanRepository(ROOT, terms)
-  if (json) process.stdout.write(JSON.stringify({ terms: terms.length, findings }, null, 2) + '\n')
+  const notScanned = []
+  const findings = await scanRepository(ROOT, terms, notScanned)
+  // said in every outcome: a folder the scan leaves out must not read as a folder it found nothing in
+  const leftOut = `${EXAMPLE_FOLDER} is the example published on purpose and is not scanned (${notScanned.length} file${notScanned.length === 1 ? '' : 's'})`
+  if (json) process.stdout.write(JSON.stringify({ terms: terms.length, findings, notScanned: { folder: EXAMPLE_FOLDER, files: notScanned } }, null, 2) + '\n')
   else if (findings.length) {
     for (const f of findings) process.stderr.write(`${f.file}:${f.line}: ${f.kind === 'path' ? 'machine path' : f.kind === 'mail' ? 'e-mail address' : 'private term'} ${f.kind === 'term' ? '(from the private list)' : f.text}\n`)
     process.stderr.write(`${findings.length} finding(s). Remove them, or mark a line that must keep its text with "privacy-ok: <reason>".\n`)
+    process.stderr.write(`${leftOut}\n`)
   } else {
-    process.stdout.write(`privacy scan: nothing found${terms.length ? ` (${terms.length} private terms checked)` : ' (no private term list; set ABRICHTEN_PRIVATE_TERMS to check one)'}\n`)
+    process.stdout.write(`privacy scan: nothing found${terms.length ? ` (${terms.length} private terms checked)` : ' (no private term list; set ABRICHTEN_PRIVATE_TERMS to check one)'}; ${leftOut}\n`)
   }
   return findings.length ? 1 : 0
 }
