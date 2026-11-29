@@ -1,4 +1,4 @@
-# Decisions
+# Decisions log
 
 Each file records one decision that shapes how the app behaves: what the problem was, what was decided, and what follows from it. A record is not edited after it is accepted. When a decision changes, a new record replaces it, and the old one gets the line "Superseded by NNNN".
 
@@ -117,6 +117,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0184](0184-a-step-may-choose-its-picture-view.md) | A step may choose the view of its picture in the instruction and the binder; without one it keeps the fixed view | assembly, file format |
 | [0185](0185-workshop-tips-carry-their-source.md) | Workshop tips are a framework; every tip carries a statement, a reason and a named public source | assembly |
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
+| [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
 
 ## When to write one
 

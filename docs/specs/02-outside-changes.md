@@ -71,7 +71,7 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
 
 ## Built
 
-`src/main/lastFile.ts` holds the open file in the main process, `src/renderer/src/services/projectFile.ts` acts on it, `components/onboarding/ChangedFileDialog.tsx` asks ([decision 0019](../decisions/0019-the-open-file.md)). The failure case above is closed: the main process accepts first; when it refuses, the window keeps its model, file, unsaved marker and undo history, and a reply that arrives after a newer edit is taken back.
+`src/main/lastFile.ts` holds the open file in the main process, `src/renderer/src/services/projectFile.ts` acts on it, `components/onboarding/ChangedFileDialog.tsx` asks ([decision 0019](../decisions-log/0019-the-open-file.md)). The failure case above is closed: the main process accepts first; when it refuses, the window keeps its model, file, unsaved marker and undo history, and a reply that arrives after a newer edit is taken back.
 
 | Criterion | Built | Test |
 |---|---|---|

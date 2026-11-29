@@ -78,7 +78,7 @@ Source: fork review, and the plan behind the candidate. Not yet acceptance crite
 
 ## Built
 
-`scripts/edit-project.mjs` (module `editProject`, `ACTIONS`, and a command line), the guarded write in `src/main/safeWrite.ts` (`writeProjectFile`, [decision 0018](../decisions/0018-guarded-project-writes.md)) and the one serialisation `projectFileContent` in `src/shared/projectFile.ts`. Usage is in the script's head comment.
+`scripts/edit-project.mjs` (module `editProject`, `ACTIONS`, and a command line), the guarded write in `src/main/safeWrite.ts` (`writeProjectFile`, [decision 0018](../decisions-log/0018-guarded-project-writes.md)) and the one serialisation `projectFileContent` in `src/shared/projectFile.ts`. Usage is in the script's head comment.
 
 | Criterion | Built | Test |
 |---|---|---|
@@ -93,13 +93,13 @@ Further requirements:
 - **Fixed list:** built (`ACTIONS`, 47 store actions, with the room's `setRoom`, `setRoomElement`, `removeRoomElement` (spec 07): every one but loading, resetting and marking as saved; a test fails when the store gains an action the list does not name).
 - **A no-op is an error:** built, per action.
 - **Expected input:** built (`expectedSha256` is required; checked on reading and again under the claim and before the rename).
-- **One write claim:** built; a claim left by a crash is taken over when its process is gone or after 60 s ([decision 0018](../decisions/0018-guarded-project-writes.md)).
+- **One write claim:** built; a claim left by a crash is taken over when its process is gone or after 60 s ([decision 0018](../decisions-log/0018-guarded-project-writes.md)).
 - **Read-back:** built.
 - **Ids first:** built: parts without an id or with an id used twice are refused before any edit.
-- **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed. Since loading gives such a size what its formula gives ([decision 0015](../decisions/0015-size-and-formula-stay-together.md)), a file with one is a file the loader would change: it is refused (`needs-repair`), with each size in the refusal and in `formulaMismatch`, which is read off the loaded project (the script evaluates no formula itself).
+- **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed. Since loading gives such a size what its formula gives ([decision 0015](../decisions-log/0015-size-and-formula-stay-together.md)), a file with one is a file the loader would change: it is refused (`needs-repair`), with each size in the refusal and in `formulaMismatch`, which is read off the loaded project (the script evaluates no formula itself).
 - **Scope and version:** the result names the code version (`version`). The script edits only; it makes no evaluation, so it names no scope.
 
-Built since (wave 4, [decisions 0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md), [0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)):
+Built since (wave 4, [decisions 0110](../decisions-log/0110-every-workshop-document-has-one-builder-for-window-and-script.md), [0111](../decisions-log/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)):
 - **Ids a script names.** A request may name the id of a new part, joint, cutout, room element, key dimension, project material or hardware item in the object it gives, and of an assembly, a step or a duplicate on the action (`"id"`, `"ids"`), so one request can create parts and join them. Each named id is 1 to 64 letters, digits, `-` or `_`, used by nothing in the project and not named twice; otherwise the request is refused. The store takes ids and the time from `store/idSource.ts`; the window keeps random ids and the clock. Test: `tests/unit/project-file-edit-ids.test.mjs`.
 - **The time of a change.** `"at"` (an ISO time in UTC) stamps `updatedAt`, a release's time and a plan set's date. With every new id named and `"at"` given, the same request on the same file writes the same bytes, and the dry run names the hash the run writes.
 - **`updatedAt` stays when nothing changes.** An action that changes only the time, and actions that together change nothing, are refused as no-op; the file is byte-identical.

@@ -26,11 +26,11 @@ test('every source, test, defect row and decision the map names exists, and the 
 })
 
 test('a known limit cut short keeps the row\'s form: a code span the cut runs through is closed, links lead from docs/dev', async () => {
-  const text = 'the cut list names every cutout that is not built (`cutoutWarnings` in `utils/geometry.ts`), see [decision 0132](decisions/0132-x.md)'
+  const text = 'the cut list names every cutout that is not built (`cutoutWarnings` in `utils/geometry.ts`), see [decision 0132](decisions-log/0132-x.md)'
   const cut = short(text, 80)
   assert.equal(cut, 'the cut list names every cutout that is not built (`cutoutWarnings` in `utils/g`…')
   assert.equal((cut.split('`').length - 1) % 2, 0, 'every code span is closed')
-  assert.equal(short('held, see [decision 0021](decisions/0021-x.md)'), 'held, see [decision 0021](../decisions/0021-x.md)')
+  assert.equal(short('held, see [decision 0021](decisions-log/0021-x.md)'), 'held, see [decision 0021](../decisions-log/0021-x.md)')
   assert.equal(short('short'), 'short')
   // on the page as it is: no row leaves a code span open
   for (const line of trustMapPage(await trustMap()).split('\n').filter((l) => l.startsWith('| '))) {
@@ -58,7 +58,7 @@ test('the code version and a function\'s hash change with its sources, and only 
   const root = await mkdtemp(join(tmpdir(), 'abrichten-trust-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const here = new URL('../../', import.meta.url)
-  for (const d of ['src', 'scripts', 'docs/decisions', 'tests/unit']) await cp(new URL(d, here), join(root, d), { recursive: true })
+  for (const d of ['src', 'scripts', 'docs/decisions-log', 'tests/unit']) await cp(new URL(d, here), join(root, d), { recursive: true })
   await cp(new URL('docs/known-defects.md', here), join(root, 'docs/known-defects.md'))
   await cp(new URL('package.json', here), join(root, 'package.json'))
   const before = await trustMap(root)

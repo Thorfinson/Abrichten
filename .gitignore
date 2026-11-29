@@ -37,6 +37,9 @@ scripts/*
 *.abrichten.json
 # Private material beside the code (real projects, notes): never committed
 /private/
+# Projects planned with the app, one folder each: private, except an example published on purpose
+/projects/*
+!/projects/README.md
 *.entwurf.json
 
 # OS
