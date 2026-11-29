@@ -134,6 +134,12 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export', 'Keyboard Shortcuts'])
   await page.keyboard.press('Escape')
+  // asked for all the same, through the store's switch (as spec 173 opens it in the app): the panel is not mounted
+  // here, so nothing of the assistant runs — its context, with the list of findings (decision 0236), is never made
+  await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
+  await expect(page.getByTestId('web-page-status')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'AI Assistant' })).toHaveCount(0)
+  await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(false))
 
   // every request went to the page's own folder, and the policy lets it connect nowhere else
   expect(requests.length).toBeGreaterThanOrEqual(3)
