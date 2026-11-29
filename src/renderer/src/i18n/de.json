@@ -2053,6 +2053,8 @@
   "manufacturing": {
     "title": "Fertigung",
     "readOnly": "Der Entwurf wird hier nur gelesen – ändern im Entwurf ({{key}})",
+    "colorByRole": "Nach Bauteilart färben",
+    "colorByRoleHint": "Das 3D-Modell in den Farben der Bauteilarten, wie die Teileliste sie nach Bauteilart zeigt; Teile ohne Bauteilart rot. Nur eine Ansicht: am Projekt ändert sich nichts.",
     "leave": "Verlassen",
     "outputs": "Werkstattunterlagen",
     "release": "Freigabe zum Zuschnitt",

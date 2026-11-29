@@ -2,6 +2,7 @@ import React, { memo, useRef, useEffect, useMemo, useState } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, useCanvasView, shownStep, snapTargets } from '../../store/useUIStore'
+import { roleColorOf } from '../../utils/boardGroups'
 import { useProjectStore } from '../../store/useProjectStore'
 import { TransformControls, Line, Html } from '@react-three/drei'
 import { snapBoardToBoards, FACE_SNAP_PX, type SnapAxis } from '../../utils/snap'
@@ -106,6 +107,8 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
   const scaleDraggingRef = useRef<boolean>(false)
 
   const staticGhost = useUIStore((s) => s.showStaticOverlay)
+  // coloured by role on request (decision 0208): a view only, the part keeps its own colour
+  const shownColor = useUIStore((s) => s.colorByRole) ? roleColorOf(board) : board.color
 
   // Ghost drag preview state
   const [isDragging, setIsDragging] = useState(false)
@@ -556,7 +559,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
           board turns into a ghost while the static heat map is shown (it lies on the
           boards, also inside closed carcasses). The polygon offset keeps edge lines crisp. */}
       <meshStandardMaterial
-        color={board.color}
+        color={shownColor}
         transparent={dimmed || staticGhost}
         opacity={staticGhost ? 0.12 : dimmed ? 0.45 : 1}
         depthWrite={!dimmed && !staticGhost}
@@ -567,7 +570,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
         emissiveIntensity={isSelected ? 0.15 : highlight ? 0.25 : 0}
       />
       {!isSelected && !highlight && (
-        <lineSegments geometry={edgesGeometry} material={edgeMaterial(board.color, dimmed || staticGhost)} raycast={() => null} />
+        <lineSegments geometry={edgesGeometry} material={edgeMaterial(shownColor, dimmed || staticGhost)} raycast={() => null} />
       )}
       {highlight && (
         <lineSegments renderOrder={998} geometry={edgesGeometry} raycast={() => null}>

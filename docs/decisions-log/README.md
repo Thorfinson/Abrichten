@@ -126,6 +126,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0205](0205-a-glued-sheet-is-planed-to-thickness-and-its-parts-cut-out-oversize.md) | A sheet form may state a planing allowance on the thickness and an allowance per part: the layout lays the rough parts out, the order names raw and finished | manufacturing output |
 | [0206](0206-without-planned-steps-the-suggested-order-is-asked.md) | Without planned steps the suggested order is asked whether each part can be put in; a block is a warning in the list of findings | manufacturing output |
 | [0207](0207-one-part-drawn-alone-is-its-part-sheet.md) | One part drawn alone is its part sheet: a page of its own at a larger scale; all parts as sheets on request | manufacturing output |
+| [0208](0208-the-model-may-be-coloured-by-role.md) | The 3D model may be shown in the colours of the part roles: a view, with the colours the parts drawer uses | manufacturing output |
 
 ## When to write one
 
