@@ -7,7 +7,7 @@ import { drillingColor, drillingMarks } from './drillingDiagram'
 import { faceDrawing } from './faceDrawing'
 import { partLabels, partTitle } from './partLabel'
 import { csvCell, escapeHtml } from './textSafety'
-import { markCsv, markFileName, markSvg, type ReleaseMark } from './releaseText'
+import { markCsv, markFileName, markSvg, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
 
 /**
@@ -70,17 +70,60 @@ export function drillingListCsv(project: Project, plan: DrillingPlan, ctx: Drill
 export const drillingListFileName = (project: Pick<Project, 'name'>, ctx: Pick<DrillingContext, 't' | 'release'>): string =>
   markFileName(`${project.name}_boring.csv`, ctx.release, ctx.t)
 
+/** The drilled parts with their holes, in list order: the groups of the list on the screen and in print */
+export function drillingGroups(project: Project, plan: DrillingPlan): { part: DrillingPart; holes: Drilling[] }[] {
+  return drilledParts(drillingParts(project), plan).map((part) => ({ part, holes: plan.byBoard.get(part.id) ?? [] }))
+}
+
+/**
+ * The drilling list as a print (utils/printHtml): the holes grouped by part, each part with a head (its label, name,
+ * assembly and number of holes), then what is not drilled and why, and the guide to the sources; the release mark on
+ * top and at the foot of every page. Every text escaped. The window prints it and a script's set holds it.
+ */
+export function drillingListPrintHtml(project: Project, plan: DrillingPlan, ctx: Omit<DrillingContext, 'csvDelimiter'>): string {
+  const { t, lang } = ctx
+  const e = escapeHtml
+  const parts = drillingParts(project)
+  const byId = new Map(parts.map((p) => [p.id, p]))
+  const partWord = partWordOf(parts)
+  const head = [t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')]
+  const groups = drillingGroups(project, plan).map(({ part, holes }) => `<h2 data-drilling-part>${e(partTitle(part.label, part.name))} <small>${e(part.assemblyName)} · ${e(t('boring.holesOfPart', { count: holes.length }))}</small></h2>
+<table><thead><tr>${head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${holes.map((d) =>
+    `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td>${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(part, d, t))}</td><td>${e(drillingSourceText(d, t, lang, partWord))}</td></tr>`).join('')}</tbody></table>`).join('\n')
+  const notes = plan.notes.length
+    ? `<h2>${e(t('boring.notesTitle'))}</h2><ul>${plan.notes.map((n) => { const p = byId.get(n.boardId); return `<li>${e(p ? partTitle(p.label, p.name) : n.boardId)} · ${e(drillingNoteText(n, t, lang, partWord))}</li>` }).join('')}</ul>`
+    : ''
+  return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>${e(project.name)} - ${e(t('boring.title'))}</title>
+<style>body{font:11px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}h2{font-size:12px;margin:14px 0 4px}h2 small{font-weight:normal;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 5px;text-align:left}th{background:#f0f0f0}td.n{text-align:right;font-variant-numeric:tabular-nums}p.g{color:#555}
+@media print{@page{size:A4;margin:15mm}}</style></head>
+<body><h1>${e(project.name)} — ${e(t('boring.title'))}</h1>
+${groups || `<p>${e(t('boring.none'))}</p>`}
+${notes}
+<p class="g">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p>
+</body></html>`, ctx.release)
+}
+
+export const drillingListPrintFileName = (project: Pick<Project, 'name'>, ctx: Pick<DrillingContext, 't' | 'release'>): string =>
+  markFileName(`${project.name}_boring.html`, ctx.release, ctx.t)
+
 // ── The drilling diagram of a part ─────────────────────────────────────────
 
-/** Height of the tallest diagram in px; every part of a list uses the same scale, so their sizes compare */
+/** Height of the tallest diagram in px, and width of the widest: every part of a list uses the same scale, so their
+ *  sizes compare, and a long rail does not stretch the strip of diagrams far beyond the dialog */
 export const DIAGRAM_HEIGHT_PX = 120
+export const DIAGRAM_WIDTH_PX = 360
 const PAD = 6
 
 /** The parts with holes, which get a diagram */
 export const drilledParts = (parts: DrillingPart[], plan: DrillingPlan): DrillingPart[] => parts.filter((p) => plan.byBoard.get(p.id)?.length)
 
-/** The one scale of the diagrams of these parts (px per mm): the tallest is DIAGRAM_HEIGHT_PX high */
-export const diagramScale = (drilled: Board[]): number => DIAGRAM_HEIGHT_PX / Math.max(1, ...drilled.map((b) => faceDrawing(b).height))
+/** The one scale of the diagrams of these parts (px per mm): the tallest is at most DIAGRAM_HEIGHT_PX high and the widest
+ *  at most DIAGRAM_WIDTH_PX wide */
+export const diagramScale = (drilled: Board[]): number => Math.min(
+  DIAGRAM_HEIGHT_PX / Math.max(1, ...drilled.map((b) => faceDrawing(b).height)),
+  DIAGRAM_WIDTH_PX / Math.max(1, ...drilled.map((b) => faceDrawing(b).width)))
 
 const n1 = (v: number): string => String(Math.round(v * 100) / 100)
 

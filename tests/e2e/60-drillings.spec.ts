@@ -20,9 +20,10 @@ test.describe('Drillings from joints', () => {
     const joint = boring.locator('tbody tr[data-source="joint"]')
     // 4 joints × 3 Confirmat: Ø 7 through the side panel, Ø 5 × 32 into the edge of bottom or top
     await expect(joint).toHaveCount(24)
-    const left = joint.filter({ has: page.locator('td:nth-child(3)', { hasText: /^Seitenwand Links$/ }) })
+    // the holes are grouped by part (decision 0270): the part's name is in its group's head, not in every row
+    const left = boring.locator('tbody[data-part-name="Seitenwand Links"] tr[data-source="joint"]')
     await expect(left).toHaveCount(6)
-    await expect(left.first().locator('td:nth-child(8)')).toHaveText('7')
+    await expect(left.first().locator('td[data-col="diameter"]')).toHaveText('7')
     await expect(left.first().locator('td[data-col="depth"]')).toHaveText(/durch \(18\)/)
     await expect(left.first().locator('td[data-col="into"]')).toHaveText('Fläche links')
     await expect(left.first().locator('td[data-col="source"]')).toContainText(/Confirmat · Schraubenverbindung mit Wandschrank [34] (Boden|Deckel)/)

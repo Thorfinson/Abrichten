@@ -156,7 +156,8 @@ test.describe('Dialogs', () => {
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toHaveValue('pins')
     await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
-    const names = new Set((await boring.locator('tbody tr[data-source="row"] td:nth-child(3)').allInnerTexts()).map((s) => s.trim()))
+    // grouped by part (decision 0270): the part's name is on its group
+    const names = new Set(await boring.locator('tbody:has(tr[data-source="row"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-part-name'))))
     expect(names).toEqual(new Set(['Seitenwand Links', 'Seitenwand Rechts']))
   })
 

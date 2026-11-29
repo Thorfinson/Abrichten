@@ -26,7 +26,8 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     // the door is no side panel, and its hinge is the project's own: before, neither gave a bore
-    const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
+    // grouped by part (decision 0270): the door's holes are those of its group
+    const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]').filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)
     // no cup depth for a project hinge: "?" instead of a made-up number, and a note
     await expect(cups.first().locator('td[data-col="depth"]')).toHaveText('?')
@@ -53,7 +54,7 @@ test.describe('Workshop output', () => {
 
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
-    const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' })
+    const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]')
     await expect(cups).toHaveCount(2)
     // 22 mm from the right edge of the 564 mm wide door
     expect(new Set((await cups.locator('td[data-col="x"]').allInnerTexts()).map((s) => s.trim()))).toEqual(new Set(['542']))
