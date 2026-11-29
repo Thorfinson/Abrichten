@@ -144,7 +144,7 @@ export function MarqueeSelect({ canvasRef, cameraRef }: MarqueeSelectProps) {
     if (activeTool !== 'select') return
     if (!isOrtho) return
     // ⌥-drag pans the view (CameraController) instead
-    if (cameraDragFor(e, activeView, useUIStore.getState().inputDevice)) return
+    if (cameraDragFor(e, activeView)) return
 
     // Don't start marquee if the click is on a board (R3F canvas handles that via stopPropagation)
     // We detect this by checking if the event target is the canvas element itself

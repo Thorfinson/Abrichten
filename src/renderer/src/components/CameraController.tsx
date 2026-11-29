@@ -5,7 +5,7 @@ import { useUIStore, useCanvasView } from '../store/useUIStore'
 import { useProjectStore } from '../store/useProjectStore'
 import type { ViewMode } from '../types/measurement'
 import { fitBounds } from './layout/layoutRules'
-import { WheelClassifier, cameraDragFor, wheelPixels, zoomFactor, type CameraDrag } from '../utils/canvasInput'
+import { GESTURE_GAP_MS, WheelClassifier, cameraDragFor, installRightPress, wheelPixels, zoomFactor, type CameraDrag } from '../utils/canvasInput'
 import { isDragActive } from '../utils/transformLock'
 import { isHoveringGizmo } from '../utils/gizmoHover'
 import { assemblyCounts } from '../utils/activeParts'
@@ -36,6 +36,8 @@ const FIT_MARGIN_X_PX = 72
 const FIT_MARGIN_Y_PX = 48
 /** Ortho zoom per mouse wheel notch */
 const WHEEL_ZOOM_STEP = 1.08
+/** 3D: how much nearer one mouse wheel notch brings the camera (as OrbitControls had it: 0.95 of the distance) */
+const WHEEL_DOLLY_STEP = 1 / 0.95
 /** Pointer travel (px) above which a ⌥-drag swallows the click at its end */
 const CLICK_MAX_TRAVEL_PX = 4
 
@@ -44,10 +46,13 @@ const Y_UP = new THREE.Vector3(0, 1, 0)
 /**
  * Manages camera switching based on activeView.
  * Orthographic cameras for front/side/top, perspective for 3D.
- * Ortho views: wheel zooms towards the cursor, middle / right drag pans.
- * 3D: OrbitControls (middle orbits, right pans, wheel dollies).
+ * The mouse (utils/canvasInput cameraDragFor, decision 0256): the wheel zooms towards the cursor in every view;
+ * a right drag orbits in 3D round the part under the pointer (over empty space the middle of the parts in view)
+ * and pans a 2D view; ⇧ + right drag pans; ⌥ + left drag does the same for a trackpad or a one-button mouse; the
+ * middle button pans as a fallback. A pan moves the target with the camera. OrbitControls keep the target and
+ * the touch gestures; every mouse gesture is taken here.
  * Trackpad (utils/canvasInput): two-finger scroll pans, pinch zooms towards
- * the cursor, ⌥ + scroll or ⌥ + drag orbits in 3D, ⇧⌥ + drag pans.
+ * the cursor, ⌥ + scroll orbits in 3D.
  */
 export function CameraController({ orbitRef, containerRef }: {
   orbitRef?: React.RefObject<any>
@@ -56,7 +61,7 @@ export function CameraController({ orbitRef, containerRef }: {
 }) {
   const activeView = useCanvasView()
   const fitViewTrigger = useUIStore((s) => s.fitViewTrigger)
-  const { set, size, camera: defaultCamera, gl } = useThree()
+  const { set, size, camera: defaultCamera, gl, scene } = useThree()
   const perspCameraRef = useRef<THREE.PerspectiveCamera | null>(null)
 
   // Always-current canvas size — avoids stale closure in fitView effect (critical in quad mode)
@@ -296,30 +301,80 @@ export function CameraController({ orbitRef, containerRef }: {
     return c && c.object === perspCameraRef.current && c.enabled !== false ? c : null
   }
 
-  /** 3D: orbit around the target like a middle-button drag by (dx, dy) px. */
-  const orbit3d = (dx: number, dy: number): void => {
+  /** The parts that count as this scene draws them: the meshes named after a board, shown */
+  const partMeshes = (): THREE.Object3D[] => {
+    const ids = new Set(useProjectStore.getState().project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards.map((b) => b.id)))
+    const out: THREE.Object3D[] = []
+    scene.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh && ids.has(o.name)) out.push(o) })
+    return out
+  }
+
+  /** 3D: the ray through a client position, and the nearest point of a part on it (null over empty space) */
+  const rayAt = (cam: THREE.Camera, clientX: number, clientY: number): { ray: THREE.Ray; hit: THREE.Vector3 | null } => {
+    const caster = new THREE.Raycaster()
+    caster.setFromCamera(toNdc(clientX, clientY), cam)
+    const first = caster.intersectObjects(partMeshes(), false)[0]
+    return { ray: caster.ray, hit: first ? first.point.clone() : null }
+  }
+
+  /** 3D: what an orbit turns round (decision 0256): the part under the pointer; over empty space the middle of the
+   *  parts in view; with none in view, the target (the middle of the view). */
+  const orbitPivot = (c: any, clientX: number, clientY: number): THREE.Vector3 => {
+    const cam = c.object as THREE.PerspectiveCamera
+    const { hit } = rayAt(cam, clientX, clientY)
+    if (hit) return hit
+    cam.updateMatrixWorld()
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+    const seen = new THREE.Box3()
+    for (const m of partMeshes()) {
+      const b = new THREE.Box3().setFromObject(m)
+      if (frustum.intersectsBox(b)) seen.union(b)
+    }
+    return seen.isEmpty() ? c.target.clone() : seen.getCenter(new THREE.Vector3())
+  }
+
+  /** 3D: how far in front of the camera a pan grabs: the part under the pointer, else the target */
+  const panDepth = (c: any, clientX: number, clientY: number): number => {
+    const cam = c.object as THREE.PerspectiveCamera
+    const { hit } = rayAt(cam, clientX, clientY)
+    const dir = cam.getWorldDirection(new THREE.Vector3())
+    const depth = hit ? hit.clone().sub(cam.position).dot(dir) : 0
+    return depth > 1 ? depth : cam.position.distanceTo(c.target)
+  }
+
+  /**
+   * 3D: orbit by a drag of (dx, dy) px round `pivot`: the camera and the target turn about the vertical through the
+   * pivot and about the camera's horizontal axis through it, so the pivot stays where it is on the screen. As fast
+   * as OrbitControls turn; the view never tips over the top or the bottom.
+   */
+  const orbitAround = (pivot: THREE.Vector3, dx: number, dy: number): void => {
     const c = orbitControls()
     if (!c) return
     const cam = c.object as THREE.PerspectiveCamera
     const h = gl.domElement.clientHeight || 1
-    const toYUp = new THREE.Quaternion().setFromUnitVectors(cam.up, Y_UP)
-    const offset = cam.position.clone().sub(c.target).applyQuaternion(toYUp)
-    const s = new THREE.Spherical().setFromVector3(offset)
-    s.theta -= (2 * Math.PI * dx) / h
-    s.phi = Math.max(c.minPolarAngle, Math.min(c.maxPolarAngle, s.phi - (2 * Math.PI * dy) / h))
-    s.makeSafe()
-    offset.setFromSpherical(s).applyQuaternion(toYUp.invert())
-    cam.position.copy(c.target).add(offset)
+    const offset = cam.position.clone().sub(c.target)
+    const r = offset.length() || 1
+    const phi = Math.acos(THREE.MathUtils.clamp(offset.y / r, -1, 1))
+    const eps = 1e-3
+    const lo = Math.max(c.minPolarAngle ?? 0, eps), hi = Math.min(c.maxPolarAngle ?? Math.PI, Math.PI - eps)
+    const dPhi = THREE.MathUtils.clamp(phi - (2 * Math.PI * dy) / h, lo, hi) - phi
+    const dTheta = -(2 * Math.PI * dx) / h
+    const across = new THREE.Vector3().crossVectors(Y_UP, offset)
+    const turn = new THREE.Quaternion().setFromAxisAngle(Y_UP, dTheta)
+    if (across.lengthSq() > 1e-12) turn.multiply(new THREE.Quaternion().setFromAxisAngle(across.normalize(), dPhi))
+    cam.position.sub(pivot).applyQuaternion(turn).add(pivot)
+    c.target.sub(pivot).applyQuaternion(turn).add(pivot)
     c.update()
   }
 
-  /** 3D: pan like a right-button drag by (dx, dy) px — the target plane follows the pointer. */
-  const pan3d = (dx: number, dy: number): void => {
+  /** 3D: pan by a drag of (dx, dy) px — camera and target move together, so what lies `depth` mm in front of the
+   *  camera (the target's distance when not given) follows the pointer. */
+  const pan3d = (dx: number, dy: number, depth?: number): void => {
     const c = orbitControls()
     if (!c) return
     const cam = c.object as THREE.PerspectiveCamera
     const h = gl.domElement.clientHeight || 1
-    const perPx = (2 * cam.position.distanceTo(c.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h
+    const perPx = (2 * (depth ?? cam.position.distanceTo(c.target)) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h
     const move = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(-dx * perPx)
       .addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), dy * perPx)
     cam.position.add(move)
@@ -327,43 +382,48 @@ export function CameraController({ orbitRef, containerRef }: {
     c.update()
   }
 
-  /** 3D: dolly by `factor` towards the point under the cursor (on the plane through the target). */
+  /** 3D: dolly by `factor` towards the point under the cursor — the part there, else the plane through the target.
+   *  Camera and target scale about that point, so it stays under the cursor and the view keeps its direction. */
   const dolly3dAt = (factor: number, clientX: number, clientY: number): void => {
     const c = orbitControls()
     if (!c) return
     const cam = c.object as THREE.PerspectiveCamera
     const dist = cam.position.distanceTo(c.target)
-    const next = Math.max(c.minDistance, Math.min(c.maxDistance, dist / factor))
-    const k = 1 - next / dist
-    if (!Number.isFinite(k) || k === 0) return
-    const ray = new THREE.Raycaster()
-    ray.setFromCamera(toNdc(clientX, clientY), cam)
+    const { ray, hit } = rayAt(cam, clientX, clientY)
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new THREE.Vector3()), c.target)
-    const p = ray.ray.intersectPlane(plane, new THREE.Vector3()) ?? c.target.clone()
+    const p = hit ?? ray.intersectPlane(plane, new THREE.Vector3()) ?? c.target.clone()
+    let s = Math.max(c.minDistance, Math.min(c.maxDistance, dist / factor)) / dist
+    // never nearer the point zoomed at than the nearest distance the camera keeps
+    const toP = cam.position.distanceTo(p)
+    if (toP * s < c.minDistance) s = Math.min(1, c.minDistance / Math.max(toP, 1e-6))
+    const k = 1 - s
+    if (!Number.isFinite(k) || Math.abs(k) < 1e-9) return
     // Scaling camera and target about p keeps the view direction and p under the cursor
     cam.position.lerp(p, k)
     c.target.lerp(p, k)
     c.update()
   }
 
-  // Wheel: a mouse notch zooms as it always did (ortho: towards the cursor,
-  // 3D: OrbitControls); trackpad gestures pan, orbit or zoom (canvasInput).
-  // Capture phase, so the trackpad gestures are taken before OrbitControls'
-  // own wheel listener on the same canvas.
+  // ⌥ + two-finger scroll orbits round the point under the pointer where the gesture starts (decision 0256)
+  const wheelPivot = useRef<{ at: number; p: THREE.Vector3 } | null>(null)
+
+  // Wheel: a mouse notch zooms towards the cursor in every view (ortho: a zoom step, 3D: a dolly towards the
+  // part under it); trackpad gestures pan, orbit or zoom (canvasInput). Capture phase, so every wheel event is
+  // taken before OrbitControls' own wheel listener on the same canvas.
   const wheelClassifier = useMemo(() => new WheelClassifier(), [])
   useEffect(() => {
     const canvas = gl.domElement
 
     const onWheel = (e: WheelEvent) => {
       const intent = wheelClassifier.classify(e, useUIStore.getState().inputDevice, activeView)
-      if (intent === 'wheel') {
-        if (activeView === '3d') return // OrbitControls dollies
-        e.preventDefault()
-        zoomOrthoAt(activeView, e.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP, e.clientX, e.clientY)
-        return
-      }
       e.preventDefault()
       e.stopImmediatePropagation()
+      if (intent === 'wheel') {
+        if (e.deltaY === 0) return
+        if (activeView === '3d') dolly3dAt(e.deltaY < 0 ? WHEEL_DOLLY_STEP : 1 / WHEEL_DOLLY_STEP, e.clientX, e.clientY)
+        else zoomOrthoAt(activeView, e.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP, e.clientX, e.clientY)
+        return
+      }
       const { dx, dy } = wheelPixels(e)
       if (intent === 'zoom') {
         const f = zoomFactor(dy)
@@ -375,8 +435,14 @@ export function CameraController({ orbitRef, containerRef }: {
       // e.g. the momentum of the last scroll — would pull the view from under it
       if (isDragActive() || e.buttons !== 0) return
       // Scrolling moves the view, i.e. the content goes the other way
-      if (intent === 'orbit') orbit3d(-dx, -dy)
-      else if (activeView === '3d') pan3d(-dx, -dy)
+      if (intent === 'orbit') {
+        const c = orbitControls()
+        if (!c) return
+        const last = wheelPivot.current
+        const p = last && e.timeStamp - last.at < GESTURE_GAP_MS ? last.p : orbitPivot(c, e.clientX, e.clientY)
+        wheelPivot.current = { at: e.timeStamp, p }
+        orbitAround(p, -dx, -dy)
+      } else if (activeView === '3d') pan3d(-dx, -dy)
       else panOrthoBy(activeView, -dx, -dy)
     }
 
@@ -384,16 +450,25 @@ export function CameraController({ orbitRef, containerRef }: {
     return () => canvas.removeEventListener('wheel', onWheel, { capture: true })
   }, [activeView, gl, orthoCameras]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ⌥-drag with the left button / one finger moves the camera (canvasInput.cameraDragFor).
-  // 3D: taken in the capture phase before R3F, TransformControls and
-  // OrbitControls see it — no selection, no gizmo — unless it starts on a
-  // TransformControls handle. 2D: taken only when it reaches the container,
-  // i.e. no board or gizmo stopped it (⌥ on a board still drags it without snapping).
+  // A drag that moves the camera (canvasInput.cameraDragFor, decision 0256): a right drag, ⇧ + right drag, the
+  // middle button, ⌥ + left drag.
+  // 3D: taken in the capture phase, before R3F, TransformControls and OrbitControls see it. ⌥ + left is stopped
+  // there (no selection, no gizmo) unless it starts on a TransformControls handle; a right or middle press goes
+  // on to the scene, which leaves it alone, so the board's context menu still knows the press (a right press
+  // that does not move opens it, canvasInput RightPress). An orbit turns round the point under the pointer when
+  // the drag starts; a pan grabs the part under it.
+  // 2D: ⌥ + left is taken only when it reaches the container, i.e. no board or gizmo stopped it (⌥ on a board
+  // still drags it without snapping); the right and middle buttons pan in the effect below.
   useEffect(() => {
     const container = containerRef?.current
     if (!container) return
     const canvas = gl.domElement
-    let drag: { kind: CameraDrag; pointerId: number; x: number; y: number; travel: number; cursor: string } | null = null
+    installRightPress(window)
+    let drag: {
+      kind: CameraDrag; pointerId: number; x: number; y: number; travel: number; cursor: string
+      /** 3D: what an orbit turns round, and how far in front of the camera a pan grabs */
+      pivot?: THREE.Vector3; depth?: number
+    } | null = null
     let swallowClick = false
 
     const onMove = (e: PointerEvent): void => {
@@ -405,8 +480,8 @@ export function CameraController({ orbitRef, containerRef }: {
       drag.travel += Math.abs(dx) + Math.abs(dy)
       if (dx === 0 && dy === 0) return
       if (activeView !== '3d') panOrthoBy(activeView, dx, dy)
-      else if (drag.kind === 'orbit') orbit3d(dx, dy)
-      else pan3d(dx, dy)
+      else if (drag.kind === 'orbit' && drag.pivot) orbitAround(drag.pivot, dx, dy)
+      else pan3d(dx, dy, drag.depth)
     }
     const end = (): void => {
       document.removeEventListener('pointermove', onMove)
@@ -417,14 +492,21 @@ export function CameraController({ orbitRef, containerRef }: {
       canvas.style.cursor = drag.cursor
       drag = null
     }
+    let leftDrag = false
     function onUp(e: PointerEvent): void {
       if (!drag || e.pointerId !== drag.pointerId) return
-      // 3D: R3F never saw the press, so its click must not land either
-      swallowClick = activeView === '3d' || drag.travel > CLICK_MAX_TRAVEL_PX
+      // 3D ⌥ + left: R3F never saw the press, so its click must not land either
+      swallowClick = leftDrag && (activeView === '3d' || drag.travel > CLICK_MAX_TRAVEL_PX)
       end()
     }
     const begin = (e: PointerEvent, kind: CameraDrag): void => {
-      drag = { kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY, travel: 0, cursor: canvas.style.cursor }
+      const c = activeView === '3d' ? orbitControls() : null
+      drag = {
+        kind, pointerId: e.pointerId, x: e.clientX, y: e.clientY, travel: 0, cursor: canvas.style.cursor,
+        ...(c && kind === 'orbit' ? { pivot: orbitPivot(c, e.clientX, e.clientY) } : {}),
+        ...(c && kind === 'pan' ? { depth: panDepth(c, e.clientX, e.clientY) } : {})
+      }
+      leftDrag = e.button === 0
       try { canvas.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
       canvas.style.cursor = 'grabbing'
       document.addEventListener('pointermove', onMove)
@@ -435,15 +517,20 @@ export function CameraController({ orbitRef, containerRef }: {
     const onDownCapture = (e: PointerEvent): void => {
       swallowClick = false
       if (activeView !== '3d' || drag || e.target !== canvas) return
-      const kind = cameraDragFor(e, '3d', useUIStore.getState().inputDevice)
-      if (!kind || isHoveringGizmo() || isDragActive() || !orbitControls()) return
-      e.stopPropagation()
-      e.preventDefault()
+      const kind = cameraDragFor(e, '3d')
+      if (!kind || isDragActive() || !orbitControls()) return
+      if (e.button === 0) {
+        if (isHoveringGizmo()) return
+        e.stopPropagation()
+        e.preventDefault()
+      } else if (e.button === 1) {
+        e.preventDefault() // no autoscroll
+      }
       begin(e, kind)
     }
     const onDownBubble = (e: PointerEvent): void => {
-      if (activeView === '3d' || drag || e.target !== canvas) return
-      const kind = cameraDragFor(e, activeView, useUIStore.getState().inputDevice)
+      if (activeView === '3d' || drag || e.target !== canvas || e.button !== 0) return
+      const kind = cameraDragFor(e, activeView)
       if (!kind || isDragActive()) return
       begin(e, kind)
     }
@@ -465,13 +552,13 @@ export function CameraController({ orbitRef, containerRef }: {
     }
   }, [activeView, gl, orthoCameras, containerRef]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Right-click / middle-click pan for ortho views
+  // Right- and middle-button pan for ortho views (cameraDragFor: both pan there, with or without ⇧)
   useEffect(() => {
     const canvas = gl.domElement
 
     const onPointerDown = (e: PointerEvent) => {
       if (activeView === '3d') return
-      if (e.button !== 2 && e.button !== 1) return
+      if (e.button === 0 || cameraDragFor(e, activeView) !== 'pan') return
       e.preventDefault()
       const vs = viewState.current[activeView]
       panDrag.current = {
