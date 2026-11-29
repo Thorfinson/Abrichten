@@ -1,6 +1,6 @@
 # 0217. A step's picture marks a fastener out of reach and shows the hidden edges of its parts; the step panel has a map
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0290](0290-the-step-panels-picture-shows-what-stands-after-the-step.md): the step panel shows what stands after the step, the rest of the piece as an outline, on the dark chrome, in place of the map.
 - **Code:** `utils/stepPictureMarks.ts` (`stepPictureMarks`, `markColor`, `DASHED_PARTS_MAX`), `utils/toolPath.ts` (`toolEntry`, `ToolBlock.at`), `utils/drillingReach.ts` (`ReachProblem.at`), `utils/assemblyLinePictures.ts` (the marks, the dashed edges, `stepMapSvg`), `utils/assemblySnapshots.ts` (the same in the 3D pictures), `components/panels/AssemblyModePanel.tsx` (the map)
 - **Guard:** `tests/unit/step-picture-marks.test.mjs`, `tests/e2e/159-step-pictures.spec.ts`
 

@@ -186,6 +186,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0280](0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md) | Every setting applies at once and the settings close with one "Close"; the shortcuts have one place, the overview, which is a dialog like every other | UI |
 | [0281](0281-the-panel-hub-names-each-panel-as-its-dialog-does.md) | The panel hub names each panel by its dialog's own title key, gives each item its own icon and shows the release gate first under Production with its state | UI |
 | [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
+| [0290](0290-the-step-panels-picture-shows-what-stands-after-the-step.md) | The step panel's picture shows what stands after the step — its parts in colour, those before grey, the rest of the piece as an outline — on the dark chrome; no picture for a step without parts (supersedes 0217 in part) | assembly |
 | [0291](0291-the-step-timeline-numbers-marks-and-colours-its-steps-and-a-step-name-keeps-its-end.md) | The step timeline numbers its steps (all, every fifth or every tenth), marks the shown one, colours a step by its worst mark and scrolls rather than clip; a step's name keeps its end where its row is narrow | assembly |
 
 ## When to write one
