@@ -11,11 +11,18 @@ import { designFile, entries, startWithEntries } from './design-fixture'
 const panel = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Entwurfseinträge' })
 const entry = (page: import('@playwright/test').Page, id: string) => panel(page).getByTestId('design-entry').and(page.locator(`[data-id="${id}"]`))
 
+/** An entry opened to its detail: the panel shows each entry as one line that opens on a click (decision 0274) */
+async function openEntry(page: import('@playwright/test').Page, id: string): Promise<void> {
+  const e = entry(page, id)
+  if ((await e.getAttribute('open')) === null) await e.getByTestId('design-entry-row').click()
+}
+
 test('checked against the model, then a change to the part makes the entry "to check" with what changed', async ({ page }) => {
   const original = JSON.stringify(entries(), null, 2)
   await startWithEntries(page, original)
   await page.getByTestId('hud-design').click()
   await expect(entry(page, 'E1')).toHaveAttribute('data-not-ok', 'unchecked')
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-confirm').click()
   await expect(entry(page, 'E1')).toHaveAttribute('data-not-ok', '')
   // written over the version read, with fingerprints and who checked it; no value of the model
@@ -45,6 +52,7 @@ test('checked against the model, then a change to the part makes the entry "to c
 test('the status set in the window is written with its history; decided and not in the model is open', async ({ page }) => {
   await startWithEntries(page, JSON.stringify(entries(), null, 2))
   await page.getByTestId('hud-design').click()
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-set-status').selectOption('decided')
   await expect(entry(page, 'E1')).toHaveAttribute('data-open', 'true')
   const e1 = (await designFile(page)).entries[0]
@@ -72,6 +80,7 @@ test('a file changed outside is read again and said; a write over it is refused 
   const outside = JSON.stringify(again, null, 2)
   await page.getByTestId('hud-design').click()
   await page.evaluate((c) => { const f = (window as any).__designFake; f.content = c; f.lagging = true }, outside)
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-confirm').click()
   await expect(page.getByTestId('app-toast')).toContainText('außerhalb der App geändert und neu gelesen; nichts wurde überschrieben')
   expect(await page.evaluate(() => (window as any).__designFake.content)).toBe(outside)

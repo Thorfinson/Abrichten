@@ -10,6 +10,12 @@ import { designFile, entries, startWithEntries } from './design-fixture'
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Entwurfseinträge' })
 const entry = (page: Page, id: string) => panel(page).getByTestId('design-entry').and(page.locator(`[data-id="${id}"]`))
 
+/** An entry opened to its detail: the panel shows each entry as one line that opens on a click (decision 0274) */
+async function openEntry(page: Page, id: string): Promise<void> {
+  const e = entry(page, id)
+  if ((await e.getAttribute('open')) === null) await e.getByTestId('design-entry-row').click()
+}
+
 test('a new entry is written with its reason, the person\'s wording and where it is recorded; the entry shows the reason', async ({ page }) => {
   await startWithEntries(page, JSON.stringify(entries(), null, 2))
   await page.getByTestId('hud-design').click()
@@ -41,6 +47,7 @@ test('editing changes the reason and the source, and a field emptied is removed;
   await startWithEntries(page, JSON.stringify(entries(), null, 2))
   await page.getByTestId('hud-design').click()
   // E1 was written by an AI on a day: that stays when a person adds where it is recorded
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-edit').click()
   let form = panel(page).getByTestId('design-form')
   await expect(form.getByTestId('design-form-reason')).toHaveValue('')
@@ -55,6 +62,7 @@ test('editing changes the reason and the source, and a field emptied is removed;
   await expect(entry(page, 'E1').getByTestId('design-reason-why')).toHaveText('Grund: Multiplex bleibt an der Kante schön.')
 
   // emptied again: both are removed, and nothing else changed
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-edit').click()
   form = panel(page).getByTestId('design-form')
   await expect(form.getByTestId('design-form-reason')).toHaveValue('Multiplex bleibt an der Kante schön.')

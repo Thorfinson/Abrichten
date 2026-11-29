@@ -2810,6 +2810,7 @@
       "notOk": "Ungeprüft, unsicher, veraltet oder widersprüchlich",
       "proposed": "Noch nicht entschieden – sichtbar, bevor sich das Modell ändert"
     },
+    "filterKindTitle": "Nur die Einträge, die {{kind}} sind",
     "panel": {
       "title": "Entwurfseinträge",
       "file": "Datei: {{name}}",
@@ -2821,7 +2822,8 @@
       "supersededByNone": "abgelöst (wodurch, ist nicht gesagt)",
       "wording": "Wortlaut",
       "date": "Datum: {{date}}",
-      "known": "Stand: {{known}}",
+      "known": "Woher bekannt: {{known}}",
+      "statusTitle": "Wo der Eintrag im Entscheiden steht: vorgeschlagen, entschieden, im Modell oder abgelöst",
       "variants": "Erwogen",
       "rejected": "verworfen",
       "considered": "erwogen",

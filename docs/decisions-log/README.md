@@ -172,6 +172,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
 | [0272](0272-a-sum-with-a-missing-price-says-it-is-incomplete.md) | A sum with a missing price says it is incomplete: "mind. … – unvollständig (n Materialien, m Beschläge ohne Preis)" in panel, CSV and print, in the colour of what is not known; a hardware price of 0 counts as none; the notes name what has none | outputs |
 | [0273](0273-the-release-gate-shows-what-the-checks-report-now.md) | The release gate shows what the checks report now — the open findings by state for the statics, the room, the collisions and the whole list, each a link to its view; a check still being worked out says so, never 0 — and blocks nothing; its state is the release mark's banner | outputs |
+| [0274](0274-an-entry-is-one-line-and-each-reason-is-said-once.md) | An entry is one line that opens on a click, contradictions first; each reason it is not OK is said once; the kinds of "not OK" take the state colours (a contradiction critical and in words), the status chip is calm, "Woher bekannt" apart from the status; "not OK" filtered by kind; the module's light like the others | design module |
 
 ## When to write one
 

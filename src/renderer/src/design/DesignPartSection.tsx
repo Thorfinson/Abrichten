@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { Board } from '../types/furniture'
 import { partSummary, NOT_OK_KINDS } from './designChecks'
 import { checkText, linkValueText, reasonText, resultText } from './designText'
-import { NOT_OK_SIGN, NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { NOT_OK_SIGN, NotOkMarks, StatusChip, notOkTone, resultTone, worstNotOk, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { STATE_CLASSES } from '../utils/stateColors'
 import { designShown, useDesignStore } from './useDesignStore'
 
 /**
@@ -33,12 +34,12 @@ export function DesignPartSection({ board }: { board: Board }) {
             {NOT_OK_KINDS.filter((k) => summary.counts[k] > 0).map((k) => (
               <span key={k} className={notOkTone(k)} title={t(`design.notOk.${k}`)} data-kind={k}>{NOT_OK_SIGN[k]}{summary.counts[k]}</span>
             ))}
-            {summary.results.notMet > 0 && <span className="text-red-400" title={t('design.result.notMet')} data-kind="notMet">{RESULT_SIGN.notMet}{summary.results.notMet}</span>}
+            {summary.results.notMet > 0 && <span className={resultTone('notMet')} title={t('design.result.notMet')} data-kind="notMet">{RESULT_SIGN.notMet}{summary.results.notMet}</span>}
           </span>
         )}
       </div>
       {status !== 'loaded' && (
-        <button type="button" onClick={() => setShowPanel(true)} className="text-[10px] text-amber-400 text-left hover:underline" data-testid="design-part-problem">
+        <button type="button" onClick={() => setShowPanel(true)} className={`text-[10px] text-left hover:underline ${STATE_CLASSES.warning.soft}`} data-testid="design-part-problem">
           {status === 'invalid' ? t('design.panel.problems', { name }) : t('design.panel.unavailable', { name, reason: why })}
         </button>
       )}
@@ -72,7 +73,7 @@ export function DesignPartSection({ board }: { board: Board }) {
             {r.reasons.length > 0 && (
               <span className="flex gap-1 items-start text-[9px] pl-1">
                 <NotOkMarks kinds={r.notOk} t={words.t} />
-                <span className="text-amber-400/90 break-words">{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>
+                <span className={`break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>
               </span>
             )}
           </button>
