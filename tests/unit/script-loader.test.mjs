@@ -35,7 +35,7 @@ test('the words are the window\'s, plurals included', async () => {
 })
 
 test('the scripts take the one loader and register no hooks of their own', async () => {
-  for (const name of ['edit-project.mjs', 'edit-design.mjs']) {
+  for (const name of ['edit-project.mjs', 'edit-design.mjs', 'export-documents.mjs']) {
     const text = await readFile(new URL(`scripts/${name}`, ROOT), 'utf8')
     assert.match(text, /from '\.\/lib\/app\.mjs'/, `${name} imports the loader`)
     assert.doesNotMatch(text, /registerHooks/, `${name} has no hooks of its own`)

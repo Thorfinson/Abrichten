@@ -1,0 +1,305 @@
+// Every workshop document without the window (scripts/export-documents.mjs, utils/documentSet.ts): one command writes a
+// project's whole set of documents, or those named, into a folder with a manifest. Known answers on an invented shelf
+// unit "Musterregal":
+//  - the set holds the cut list (CSV, print), the bar plan, a sheet per layout sheet, the drilling list and a diagram per
+//    drilled part, the shop drawings (all, and one per part), the DXF, the order list (CSV, print), the assembly
+//    instruction, the plan set and the binder; each carries the release mark, its file name says "Entwurf";
+//  - the manifest names every file with its document, release state, model fingerprint and SHA-256, and the settings
+//    used (the panels' start values, or those given);
+//  - the same file and settings give the same bytes, the manifest too (no time of the run in it); the day of the
+//    documents is the day of the project's last change unless given;
+//  - each document is what the window's builder gives for the same settings (the panels call the same functions);
+//  - a folder of another project, or one with other files and no manifest, is refused and left as it is; a run over
+//    the project's own folder replaces its set; --only narrows the set; a dry run writes nothing;
+//  - settings that do not read, a file the loader would change, and unknown documents are refused;
+//  - the instruction's pictures are line pictures from the geometry, said so, or none;
+//  - the command line: exit codes 0, 1, 2 and one JSON object on stdout.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { promisify } from 'node:util'
+
+const { exportDocuments } = await import('../../scripts/export-documents.mjs')
+const { translator } = await import('../../scripts/lib/app.mjs')
+const { projectFileContent } = await import('../../src/shared/projectFile.ts')
+const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
+const { documentSet, defaultDocumentSettings, readDocumentSettings, DOCUMENT_KINDS, dayDate } = await import('../../src/renderer/src/utils/documentSet.ts')
+const { cutList, cutListCsv, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
+const { releaseMarkOf } = await import('../../src/renderer/src/utils/releaseText.ts')
+const { shopDrawingsHtml } = await import('../../src/renderer/src/utils/binderDrawings.ts')
+const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
+const { DEFAULT_BAR_SETTINGS } = await import('../../src/renderer/src/utils/barCutting.ts')
+const { DEFAULT_ROWS } = await import('../../src/renderer/src/utils/drillings.ts')
+const { assemblyLinePictureSvgs } = await import('../../src/renderer/src/utils/assemblyLinePictures.ts')
+const { planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+
+const ROOT = new URL('../../', import.meta.url)
+const SCRIPT = new URL('scripts/export-documents.mjs', ROOT)
+const sha = (b) => createHash('sha256').update(b).digest('hex')
+const de = await translator('de')
+const DRAFT = 'Entwurf – nicht freigegeben'
+
+const board = (id, name, size, pos, extra = {}) => ({
+  id, name, width: size[0], height: size[1], depth: size[2], position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
+  materialId: 'spanplatte', color: '#d2b48c', ...extra
+})
+const screw = (id) => ({ id, type: 'wood_screw', diameter: 4, length: 40, quantity: 2, headType: 'countersunk', material: 'steel' })
+/** An invented shelf unit: two sides, a bottom and a shelf screwed to them, a back panel, a batten, a fridge beside it */
+const musterregal = () => validateProject({
+  id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-03T10:00:00.000Z',
+  assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
+    board('seite-l', 'Seite links', [18, 720, 300], [0, 0, 0], { partNo: 1 }),
+    board('seite-r', 'Seite rechts', [18, 720, 300], [582, 0, 0], { partNo: 2 }),
+    board('boden', 'Boden', [564, 18, 300], [18, 0, 0], { partNo: 3, edgeBanding: { e2: true, thickness: 1 } }),
+    board('fach', 'Fachboden', [564, 18, 280], [18, 360, 0], { partNo: 4, cutouts: [{ id: 'kabel', x: 100, z: 200, width: 60, depth: 40 }] }),
+    board('rueckwand', 'Rückwand', [600, 720, 8], [0, 0, -8], { partNo: 5, materialId: 'hdf' }),
+    board('leiste', 'Leiste', [564, 40, 40], [18, 680, 0], { partNo: 6, materialId: 'fichte' }),
+    board('kuehlschrank', 'Kühlschrank', [600, 820, 560], [700, 0, 0], { partNo: 7, role: 'appliance' })
+  ], joints: [
+    { id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite-l', position: { x: 0, y: 0, z: 0 }, fasteners: [screw('f1')] },
+    { id: 'j2', type: 'screw', boardA: 'boden', boardB: 'seite-r', position: { x: 0, y: 0, z: 0 }, fasteners: [screw('f2')] }
+  ] }],
+  assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['seite-l', 'seite-r', 'boden'] }, { id: 's2', title: 'Fachboden', boardIds: ['fach', 'rueckwand', 'leiste'] }],
+  keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'fach', face: '-y' }, target: 342, minus: 0, plus: 1, checkStepId: 's2' }]
+})
+
+async function place(t, project = musterregal()) {
+  const dir = await mkdtemp(join(tmpdir(), 'abrichten-docs-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'Musterregal.abrichten.json')
+  await writeFile(file, projectFileContent(project))
+  return { dir, file, out: join(dir, 'unterlagen') }
+}
+const files = async (dir) => (await readdir(dir)).sort()
+const read = (dir, name) => readFile(join(dir, name))
+
+test('the whole set: every document, each with the release mark, and a manifest that names them', async (t) => {
+  const { file, out } = await place(t)
+  const r = await exportDocuments(file, out)
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  const kinds = new Set(manifest.documents.map((d) => d.document))
+  assert.deepEqual([...kinds].sort(), [...DOCUMENT_KINDS].sort(), 'every kind of document')
+  const by = (kind) => manifest.documents.filter((d) => d.document === kind)
+  assert.equal(by('partDrawings').length, 6, 'a shop drawing per sawn part (not the fridge)')
+  assert.deepEqual(by('partDrawings').map((d) => d.part), ['Regal 1', 'Regal 2', 'Regal 3', 'Regal 4', 'Regal 5', 'Regal 6'])
+  assert.ok(by('nesting').length >= 2, 'a sheet per material and thickness')
+  assert.ok(by('drillingDiagrams').length >= 3, 'a diagram per drilled part')
+  assert.deepEqual(by('cutList').map((d) => d.format), ['csv', 'html'])
+  // every file named, with its hash, and nothing else in the folder
+  assert.deepEqual(await files(out), [...manifest.documents.map((d) => d.file), 'manifest.json'].sort())
+  for (const d of manifest.documents) {
+    const bytes = await read(out, d.file)
+    assert.equal(d.sha256, sha(bytes), d.file)
+    assert.equal(d.bytes, bytes.length)
+    assert.equal(d.release, 'draft')
+    assert.equal(d.modelFingerprint, manifest.modelFingerprint)
+    assert.match(d.file, /_Entwurf\.(csv|html|svg|dxf)$/, `${d.file} says it is a draft`)
+    // the release mark in the document itself
+    const text = bytes.toString('utf8')
+    if (d.format === 'csv') assert.match(text, new RegExp(`\\n"${DRAFT}"$`), d.file)
+    if (d.format === 'html') assert.match(text, /<div class="release-mark" data-release="draft"/, d.file)
+    if (d.format === 'svg') assert.match(text, /data-release="draft"/, d.file)
+    if (d.format === 'dxf') assert.match(text, new RegExp(`^999\\n${DRAFT}`), d.file)
+    assert.doesNotMatch(text, /<script/i, d.file)
+  }
+  assert.equal(manifest.project.id, 'musterregal')
+  assert.equal(manifest.project.file, 'Musterregal.abrichten.json')
+  assert.equal(manifest.project.sha256, sha(await readFile(file)))
+  assert.equal(manifest.release.state, 'draft')
+  assert.match(manifest.modelFingerprint, /^[0-9a-f]{8}$/)
+  // the settings used: the panels' start values, the day of the last change
+  assert.deepEqual(manifest.settings.sheet, { widthMm: 2800, heightMm: 2070, kerfMm: 3, allowRotation: false, grain: 'width' })
+  assert.deepEqual(manifest.settings.bars, DEFAULT_BAR_SETTINGS)
+  assert.deepEqual(manifest.settings.rows, DEFAULT_ROWS)
+  assert.equal(manifest.settings.date, '2026-02-03')
+  assert.equal(manifest.settings.pictures, 'lines')
+  assert.doesNotMatch(JSON.stringify(manifest), /[A-Z]:\\\\|\/tmp\/|Users/, 'no paths of the machine')
+})
+
+test('the same file and settings give the same bytes, manifest included', async (t) => {
+  const a = await place(t)
+  const b = await place(t)
+  assert.equal((await exportDocuments(a.file, a.out)).ok, true)
+  assert.equal((await exportDocuments(b.file, b.out)).ok, true)
+  assert.deepEqual(await files(a.out), await files(b.out))
+  for (const name of await files(a.out)) assert.ok((await read(a.out, name)).equals(await read(b.out, name)), name)
+  // and again over its own folder: the same
+  const before = await Promise.all((await files(a.out)).map((n) => read(a.out, n)))
+  assert.equal((await exportDocuments(a.file, a.out)).ok, true)
+  const after = await Promise.all((await files(a.out)).map((n) => read(a.out, n)))
+  assert.deepEqual(after.map(sha), before.map(sha))
+})
+
+test('each document is what the window\'s builder gives for the same settings', async () => {
+  const project = musterregal()
+  useProjectStore.getState().loadProject(project)
+  const p = useProjectStore.getState().project
+  const settings = defaultDocumentSettings(p)
+  const set = documentSet(p, settings, { t: de, lang: 'de' })
+  const release = releaseMarkOf(p, de, 'de')
+  // the cut list as the panel exports it: its start view, the bar plan's start values, the settings' delimiter
+  const csv = cutListCsv(p, cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de'), { t: de, lang: 'de', release, csvDelimiter: ';' })
+  assert.equal(set.files.find((f) => f.document === 'cutList' && f.format === 'csv').content, csv)
+  // the shop drawings as the panel prints them, dated by the day given
+  const drawings = shopDrawingsHtml(p, { lang: 'de', t: de, workshop: workshopOutput(p, de, 'de', settings.rows), release, date: dayDate(settings.date) })
+  assert.equal(set.files.find((f) => f.document === 'shopDrawings').content, drawings)
+  assert.match(drawings, />3\.2\.2026</, 'the day given, in the title blocks')
+  assert.doesNotMatch(drawings, new RegExp(new Date().toLocaleDateString('de-DE').replace(/\./g, '\\.')), 'not today')
+  // the cut list's CSV header and rows
+  assert.match(csv, /^"Nr\.";"Baugruppe";/)
+  assert.match(csv, /"Regal 3";"Regal";"Boden";/)
+})
+
+test('a released project: its files say so, without the draft word', async (t) => {
+  useProjectStore.getState().loadProject(musterregal())
+  useProjectStore.getState().setReleased(true)
+  const { file, out } = await place(t, useProjectStore.getState().project)
+  const r = await exportDocuments(file, out, { only: ['cutList', 'dxf', 'binder'] })
+  assert.equal(r.ok, true)
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.release.state, 'released')
+  for (const d of manifest.documents) {
+    assert.doesNotMatch(d.file, /Entwurf/)
+    assert.equal(d.release, 'released')
+    assert.doesNotMatch((await read(out, d.file)).toString('utf8'), new RegExp(DRAFT))
+  }
+  assert.match((await read(out, 'Musterregal_binder.html')).toString('utf8'), /data-release="released"/)
+})
+
+test('another project\'s folder, or one with other files, is refused and left as it is', async (t) => {
+  const { dir, file, out } = await place(t)
+  // a folder with a file of its own and no manifest
+  await mkdir(out)
+  await writeFile(join(out, 'notizen.txt'), 'meine Notizen')
+  let r = await exportDocuments(file, out)
+  assert.equal(r.ok, false)
+  assert.equal(r.error.code, 'other-folder')
+  assert.deepEqual(await files(out), ['notizen.txt'])
+  // another project's set
+  const other = musterregal()
+  other.id = 'anderes-regal'
+  other.name = 'Anderes Regal'
+  const otherFile = join(dir, 'Anderes.abrichten.json')
+  await writeFile(otherFile, projectFileContent(other))
+  const otherOut = join(dir, 'andere')
+  assert.equal((await exportDocuments(otherFile, otherOut, { only: ['cutList'] })).ok, true)
+  const before = await files(otherOut)
+  r = await exportDocuments(file, otherOut)
+  assert.equal(r.ok, false)
+  assert.equal(r.error.code, 'other-project')
+  assert.match(r.error.message, /Anderes Regal/)
+  assert.deepEqual(await files(otherOut), before)
+  // a file is no folder
+  r = await exportDocuments(file, file)
+  assert.equal(r.error.code, 'not-a-folder')
+})
+
+test('a run over its own folder replaces its set; --only narrows it; a dry run writes nothing', async (t) => {
+  const { file, out } = await place(t)
+  assert.equal((await exportDocuments(file, out)).ok, true)
+  const all = await files(out)
+  // a file of the user's in the folder is kept; the set's files are replaced
+  await writeFile(join(out, 'notizen.txt'), 'meine Notizen')
+  const dry = await exportDocuments(file, out, { only: ['cutList'], dryRun: true })
+  assert.equal(dry.ok, true)
+  assert.equal(dry.written, false)
+  assert.ok(dry.removed.length > 0)
+  assert.deepEqual(await files(out), [...all, 'notizen.txt'].sort(), 'the dry run wrote and removed nothing')
+  assert.equal(dry.manifest.documents.length, 2)
+  const r = await exportDocuments(file, out, { only: ['cutList'] })
+  assert.equal(r.ok, true)
+  assert.deepEqual(await files(out), ['Musterregal_zuschnittliste_Entwurf.csv', 'Musterregal_zuschnittliste_Entwurf.html', 'manifest.json', 'notizen.txt'])
+  assert.deepEqual(JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')).only, ['cutList'])
+})
+
+test('settings: those given are used and written down; those that do not read are refused', async (t) => {
+  const { file, out } = await place(t)
+  const settings = { date: '2026-11-29', csvDelimiter: ',', sheet: { widthMm: 2440, heightMm: 1220 }, bars: { stockMm: 3000 }, rows: { mode: 'off' }, planSections: [{ view: 'front', section: 150 }], pictures: 'none' }
+  const r = await exportDocuments(file, out, { settings })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.settings.sheet, { widthMm: 2440, heightMm: 1220, kerfMm: 3, allowRotation: false, grain: 'width' })
+  assert.deepEqual(manifest.settings.bars, { ...DEFAULT_BAR_SETTINGS, stockMm: 3000 })
+  assert.equal(manifest.settings.date, '2026-11-29')
+  const order = (await read(out, 'Musterregal_order_Entwurf.csv')).toString('utf8')
+  assert.match(order, /2440/, 'the sheet size given, in the order list')
+  assert.match((await read(out, 'Musterregal_zuschnittliste_Entwurf.csv')).toString('utf8'), /^"Nr\.","Baugruppe",/, 'the delimiter given')
+  assert.doesNotMatch((await read(out, 'Musterregal_boring_Entwurf.csv')).toString('utf8'), /32-mm|Lochreihe/, 'no rows')
+  assert.match((await read(out, 'Musterregal_shop_drawings_Entwurf.html')).toString('utf8'), />29\.11\.2026</)
+  assert.doesNotMatch((await read(out, 'Musterregal_assembly_Entwurf.html')).toString('utf8'), /<img/, 'no pictures')
+  // refused, each said
+  const { problems } = readDocumentSettings({ sheet: { widthMm: 0, depth: 3 }, date: '29.11.2026', pictures: 'webgl', farbe: 'rot', rows: { mode: 'alle' } }, { updatedAt: '' })
+  assert.deepEqual(problems.sort(), [
+    '"date" is a day, YYYY-MM-DD', '"pictures" is "lines" or "none"', '"rows.mode" is "pins", "all" or "off"',
+    '"sheet.widthMm" is a number above 0', 'unknown setting "farbe"', 'unknown setting "sheet.depth"'
+  ].sort())
+  const bad = await exportDocuments(file, join(out, '..', 'nichts'), { settings: { sheet: { kerfMm: -1 } } })
+  assert.equal(bad.ok, false)
+  assert.equal(bad.error.code, 'invalid-settings')
+  assert.deepEqual(bad.error.details, ['"sheet.kerfMm" is a number of at least 0'])
+})
+
+test('a file the loader would change, and unknown documents, are refused', async (t) => {
+  const { dir, out } = await place(t)
+  const broken = join(dir, 'kaputt.abrichten.json')
+  const p = musterregal()
+  p.assemblies[0].boards[1].id = 'seite-l'   // the same id twice
+  await writeFile(broken, JSON.stringify(p))
+  const r = await exportDocuments(broken, out)
+  assert.equal(r.ok, false)
+  assert.equal(r.error.code, 'needs-repair')
+  assert.ok(r.error.details.length > 0)
+  const u = await exportDocuments(broken, out, { only: ['schnittliste'] })
+  assert.equal(u.error.code, 'invalid-request')
+  await assert.rejects(readdir(out), 'nothing written')
+})
+
+test('the instruction\'s pictures: line pictures from the geometry, said so, the same every time', async (t) => {
+  const p = musterregal()
+  const plan = planAssembly(p)
+  const a = assemblyLinePictureSvgs(p, plan, 'Linienbild')
+  const b = assemblyLinePictureSvgs(p, plan, 'Linienbild')
+  assert.equal(a.steps.length, 2)
+  assert.deepEqual(a, b)
+  assert.match(a.overview, /data-picture="lines">Linienbild</)
+  // the first step shows the carcass only, the second the carcass grey and its own parts in colour
+  const polys = (svg) => (svg.match(/<polygon/g) ?? []).length
+  assert.ok(polys(a.steps[0]) < polys(a.steps[1]))
+  assert.match(a.steps[1], /fill="#[0-9a-f]{6}" stroke="#a3a9b3"/, 'earlier parts grey')
+  const { file, out } = await place(t, p)
+  assert.equal((await exportDocuments(file, out, { only: ['instruction'] })).ok, true)
+  const html = (await read(out, 'Musterregal_assembly_Entwurf.html')).toString('utf8')
+  assert.equal((html.match(/<img src="data:image\/svg\+xml;base64,[^"]+" alt="[^"]*" data-picture="lines">/g) ?? []).length, 3)
+  assert.equal((html.match(/data-picture-note>Vereinfachtes Linienbild aus der Modellgeometrie/g) ?? []).length, 3)
+})
+
+test('the command line: exit codes and one JSON object', async (t) => {
+  const { file, out } = await place(t)
+  const run = (args) => promisify(execFile)(process.execPath, [SCRIPT.pathname.replace(/^\/([A-Za-z]:)/, '$1'), ...args], { windowsHide: true }).then(
+    (r) => ({ code: 0, ...r }), (e) => ({ code: e.code, stdout: e.stdout, stderr: e.stderr }))
+  let r = await run([file, out, '--only', 'cutList,dxf', '--lang', 'en'])
+  assert.equal(r.code, 0, r.stderr)
+  const result = JSON.parse(r.stdout)
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.documents.map((d) => d.document), ['cutList', 'cutList', 'dxf'])
+  assert.match(result.documents[0].file, /^Musterregal_cutting_list_draft\.csv$/, 'English words')
+  r = await run([file, join(out, 'x'), '--only', 'nichts'])
+  assert.equal(r.code, 2)
+  r = await run([file])
+  assert.equal(r.code, 2)
+  r = await run([file, file])
+  assert.equal(r.code, 1)
+  assert.equal(JSON.parse(r.stdout).error.code, 'not-a-folder')
+  const settingsFile = join(out, '..', 'einstellungen.json')
+  await writeFile(settingsFile, JSON.stringify({ sheet: { widthMm: 1220, heightMm: 610 } }))
+  r = await run([file, join(out, '..', 'klein'), '--settings', settingsFile, '--only', 'nesting', '--dry-run'])
+  assert.equal(r.code, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).manifest.settings.sheet.widthMm, 1220)
+  await assert.rejects(readdir(join(out, '..', 'klein')))
+})
