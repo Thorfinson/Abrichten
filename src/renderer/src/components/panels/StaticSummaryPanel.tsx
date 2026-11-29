@@ -1,38 +1,58 @@
-import { useState, useMemo, useEffect, type ReactNode } from 'react'
+import { useState, useMemo, useEffect, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore, type StaticLevel } from '../../store/useUIStore'
 import { useStaticStore } from '../../store/useStaticStore'
 import { useStatics } from '../../store/useCheckRuns'
 import { COMPUTING_DOT } from '../overlays/hudLight'
+import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
-import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
+import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
-import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type StaticCounts } from '../../utils/staticLevels'
+import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type ProblemPlace, type StaticAnswer, type StaticCounts } from '../../utils/staticLevels'
 import { wallFixingLines } from '../../utils/assemblyInstructions'
 
-const CONTACT_TEXT: Record<ContactClass, string> = {
-  problem: 'text-danger-text',
-  unproven: 'text-amber-400',
-  unknown: 'text-chrome-secondary',
-  movable: 'text-chrome-secondary',
-  harmless: 'text-chrome-muted'
+/**
+ * A rating in the palette's colours (utils/stateColors, decision 0181): no support does not hold, so it is critical;
+ * an ok part is grey, never green (an "ok" is no proof, decision 0082); not checked is the slate of a check not made.
+ */
+const RATING_STATE: Record<StaticStatus, UiState> = { critical: 'critical', unsupported: 'critical', warning: 'warning', ok: 'ok', notChecked: 'notChecked' }
+
+/**
+ * A contact report in the palette's colours: a real problem is critical; a capacity not proven or a class the model
+ * cannot tell is not known; a part that moves on purpose and a harmless contact are no state (plain text).
+ */
+const CONTACT_STATE: Record<ContactClass, UiState | null> = { problem: 'critical', unproven: 'unknown', unknown: 'unknown', movable: null, harmless: null }
+
+/** The counters' states: no support and a broken load path do not hold; unsure is not known (never the warning's amber) */
+const CHIP_STATE: Record<Exclude<Chip, 'contacts'>, UiState> = {
+  critical: 'critical', unsupported: 'critical', warning: 'warning', ok: 'ok', notChecked: 'notChecked', unsure: 'unknown', pathBroken: 'critical'
+}
+/** A counter's text: what fails loud, the rest soft; none counted plain */
+const chipClass = (s: UiState | null): string => (!s || s === 'ok' ? 'text-chrome-secondary' : s === 'critical' ? `${STATE_CLASSES.critical.soft} font-semibold` : STATE_CLASSES[s].soft)
+
+/** The answer's colour: it fails, it is not sure, a part is near its limit, or it holds as far as computed */
+const VERDICT_CLASS: Record<StaticAnswer['verdict'], string> = {
+  fails: `${STATE_CLASSES.critical.soft} font-semibold`, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, holds: 'text-chrome-text', none: 'text-chrome-muted'
 }
 
-/** Calm by default: only what fails is loud; an ok part is grey, never green (an "ok" is no proof) */
-const STATUS_BADGE: Record<StaticStatus, string> = {
-  critical: 'bg-danger-dim text-danger-text',
-  unsupported: 'bg-ai-dim text-ai-text',
-  warning: 'bg-accent-dim text-accent-text',
-  ok: 'bg-chrome-surface text-chrome-secondary',
-  notChecked: 'bg-chrome-surface text-chrome-muted'
+/** The places to look at (level 2) in their state's colours */
+const PLACE_STATE: Record<ProblemPlace['kind'], UiState> = {
+  critical: 'critical', unsupported: 'critical', pathBroken: 'critical', jointAir: 'warning', contact: 'critical', notChecked: 'notChecked', unsure: 'unknown'
 }
+
+/** The class of a line in a state, or the plain text's when it says no state */
+const stateText = (s: UiState | null, plain = 'text-chrome-secondary'): string => (s ? STATE_CLASSES[s].soft : plain)
+
+/** One line said under a part, with the state it says (null: none) */
+interface Note { state: UiState | null; el: ReactElement }
+type DataAttrs = { [k: `data-${string}`]: string }
 
 interface SummaryRow {
   board: Board
@@ -139,106 +159,68 @@ function useStaticWords(sim: StaticSimulation) {
     for (const c of sim.contacts) map.set(c.a, [...(map.get(c.a) ?? []), c])
     return map
   }, [sim.contacts])
-  /** A loop where load was not counted (services/static-sim BoardStatic.unsure): the numbers are unsure. */
-  const unsureNotes = (r: BoardStatic) => (r.unsure ?? []).map((u, i) => (
-    <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure" data-reason={u.reason}>
-      {unsureText(u, tr, title, mmText)}
-    </div>
-  ))
   /**
-   * The contacts that are no proven support (services/static-sim StaticContact): one report per contact, with
-   * both parts, under the part that needs it (StaticContact.a); what it means, why, and what to do
-   * (services/contactText, the same sentences as in the AI context). The app changes nothing itself.
+   * Everything said under a part, as the table and level 3 show it, one line each with the state it says (the palette's
+   * colour; null: no state, plain text): its contacts, air and joints across air, the shelf pins' and wall fixings' load,
+   * why it is not checked or has no support, a broken load path, its runner pair, what makes its numbers unsure, the pull
+   * in its joints. The sentences are services/contactText's, the same as in the AI context.
    */
-  const contactNotes = (id: string) => (contactsOf.get(id) ?? []).map((c, i) => {
-    const { line, advice } = contactText(c, tr, title)
-    return (
-      <div key={`c${i}`} className={`text-[10px] font-normal whitespace-normal ${CONTACT_TEXT[c.class]}`} data-testid="static-contact" data-class={c.class}>
-        {line}{advice && ` ${advice}`}
-      </div>
-    )
-  })
-  /**
-   * Why a support does not count (services/static-sim SupportAir): a joint across air is a
-   * mistake (amber: close the gap or enter the hardware that bridges it); air at a contact is
-   * no support (grey), the rating already follows from that.
-   */
-  const airNotes = (r: BoardStatic) => {
-    const joints = (r.air ?? []).filter((a) => a.kind === 'joint')
-    const contacts = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.kind !== 'joint' && !a.pins) contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), title(a.by)])
-    // a shelf on pins whose end play no range explains: say what to enter
+  const noteList = (r: BoardStatic): Note[] => {
+    const out: Note[] = []
+    const add = (key: string, state: UiState | null, plain: string, testId: string, text: ReactNode, data: DataAttrs = {}): void => {
+      out.push({ state, el: <div key={key} className={stateText(state, plain)} data-testid={testId} {...data}>{text}</div> })
+    }
+    // the contacts that are no proven support (services/static-sim StaticContact): one report per contact, with both
+    // parts, under the part that needs it (StaticContact.a); what it means, why, and what to do. The app changes nothing itself.
+    ;(contactsOf.get(r.boardId) ?? []).forEach((c, i) => {
+      const { line, advice } = contactText(c, tr, title)
+      add(`c${i}`, CONTACT_STATE[c.class], c.class === 'harmless' ? 'text-chrome-muted' : 'text-chrome-secondary', 'static-contact', <>{line}{advice && ` ${advice}`}</>, { 'data-class': c.class })
+    })
+    // why a support does not count (services/static-sim SupportAir): a joint across air is a mistake to look at (the
+    // warning, as on its 3D label: close the gap or enter the hardware that bridges it); air at a contact is no support
+    // (plain: the rating already follows from it); a shelf on pins whose end play no range explains: not known until it is entered
+    const air = r.air ?? []
+    air.filter((a) => a.kind === 'joint').forEach((a, i) => {
+      add(`j${i}`, 'warning', '', 'static-joint-air', t('sim.jointAir', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: title(a.by) }))
+    })
+    const atContacts = new Map<number, string[]>()
+    for (const a of air) if (a.kind !== 'joint' && !a.pins) atContacts.set(a.mm, [...(atContacts.get(a.mm) ?? []), title(a.by)])
+    for (const [mm, parts] of atContacts) add(`a${mm}`, null, 'text-chrome-muted', 'static-air', t('sim.airNote', { mm: mmText(mm), parts: parts.join(', ') }))
     const pins = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), title(a.by)])
-    if (!joints.length && !contacts.size && !pins.size && !r.pinLoad) return null
-    return (
-      <>
-        {joints.map((a, i) => (
-          <div key={`j${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-joint-air">
-            {t('sim.jointAir', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: title(a.by) })}
-          </div>
-        ))}
-        {[...contacts].map(([mm, parts]) => (
-          <div key={`c${mm}`} className="text-[10px] font-normal text-chrome-muted whitespace-normal" data-testid="static-air">
-            {t('sim.airNote', { mm: mmText(mm), parts: parts.join(', ') })}
-          </div>
-        ))}
-        {[...pins].map(([mm, parts]) => (
-          <div key={`p${mm}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-air">
-            {t('sim.airPins', { mm: mmText(mm), parts: parts.join(', ') })}
-          </div>
-        ))}
-        {r.pinLoad && (
-          <div className={`text-[10px] font-normal whitespace-normal ${r.pinLoad.kg > r.pinLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-pin-load">
-            {t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) })}
-          </div>
-        )}
-      </>
-    )
+    for (const a of air) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), title(a.by)])
+    for (const [mm, parts] of pins) add(`p${mm}`, 'unknown', '', 'static-air', t('sim.airPins', { mm: mmText(mm), parts: parts.join(', ') }))
+    if (r.pinLoad) {
+      add('pl', r.pinLoad.kg > r.pinLoad.capacityKg ? 'critical' : null, 'text-chrome-muted', 'static-pin-load', t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) }))
+    }
+    if (r.notChecked) add('nc', 'notChecked', '', 'static-not-checked', notCheckedText(r, tr))
+    // why it has no support, and where a load ends with the chain to it (decision 0164): the rating says the state
+    if (r.unsupported && r.status === 'unsupported') add('us', null, 'text-chrome-secondary', 'static-unsupported-why', unsupportedText(r, tr, title), { 'data-why': r.unsupported })
+    // its load does not reach the floor: it fails (utils/staticLevels staticAnswer), so critical
+    if (r.loadPath) add('lp', 'critical', '', 'static-load-path', loadPathText(r, tr, title))
+    // a part nothing holds, with fittings the statics reads no connection from: the joint they make is not known
+    if (r.fittingsNotRead) add('fn', 'unknown', '', 'static-fittings-not-read', fittingsText(r, tr, hardwareOf))
+    // what its wall fixings carry (decision 0091): more than they hold is critical, no capacity entered is not known
+    if (r.wallLoad) {
+      const cap = r.wallLoad.capacityKg
+      add('wl', cap === undefined ? 'unknown' : r.wallLoad.kg > cap ? 'critical' : null, 'text-chrome-muted', 'static-wall-load', wallLoadText(r, tr, mmText))
+    }
+    // what its runner pair carries (decision 0121), as its wall fixings
+    if (r.runner) {
+      const cap = r.runner.capacityKg
+      add('rn', cap === undefined ? 'unknown' : (r.runner.kg ?? 0) > cap ? 'critical' : null, 'text-chrome-muted', 'static-runner', runnerText(r, tr, title, mmText))
+    }
+    // a reason to doubt its numbers (services/static-sim BoardStatic.unsure): not known
+    ;(r.unsure ?? []).forEach((u, i) => add(`u${i}`, 'unknown', '', 'static-unsure', unsureText(u, tr, title, mmText), { 'data-reason': u.reason }))
+    ;(r.pulls ?? []).forEach((p, i) => add(`pu${i}`, null, 'text-chrome-secondary', 'static-pull', pullText(p, tr, title, mmText)))
+    return out
   }
-  /** Everything said under a part, as the table and level 3 show it */
-  const notes = (r: BoardStatic): ReactNode => (
-    <>
-      {contactNotes(r.boardId)}
-      {airNotes(r)}
-      {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
-      {/* why it has no support, and where a load ends with the chain to it (decision 0164; services/contactText) */}
-      {r.unsupported && r.status === 'unsupported' && (
-        <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-unsupported-why" data-why={r.unsupported}>{unsupportedText(r, tr, title)}</div>
-      )}
-      {r.loadPath && (
-        <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
-          {loadPathText(r, tr, title)}
-        </div>
-      )}
-      {/* a part nothing holds, with fittings the statics reads no connection from: the joint they make is missing */}
-      {r.fittingsNotRead && (
-        <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-fittings-not-read">{fittingsText(r, tr, hardwareOf)}</div>
-      )}
-      {/* what its wall fixings carry (decision 0091; services/contactText wallLoadText) */}
-      {r.wallLoad && (
-        <div className={`text-[10px] font-normal whitespace-normal ${r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-wall-load">
-          {wallLoadText(r, tr, mmText)}
-        </div>
-      )}
-      {/* what its runner pair carries (decision 0121; services/contactText runnerText) */}
-      {r.runner && (
-        <div className={`text-[10px] font-normal whitespace-normal ${r.runner.capacityKg !== undefined && (r.runner.kg ?? 0) > r.runner.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-runner">
-          {runnerText(r, tr, title, mmText)}
-        </div>
-      )}
-      {unsureNotes(r)}
-      {(r.pulls ?? []).map((p, i) => (
-        <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">
-          {pullText(p, tr, title, mmText)}
-        </div>
-      ))}
-    </>
-  )
+  const notes = (r: BoardStatic): ReactNode => noteList(r).map((n) => n.el)
   const statusText = (s: StaticStatus): string =>
-    s === 'unsupported' ? t('sim.unsupported') : s === 'notChecked' ? t('sim.notChecked') : t(`sim.${s}`)
+    s === 'unsupported' ? t('sim.unsupportedShort') : s === 'notChecked' ? t('sim.notChecked') : t(`sim.${s}`)
+  // a rating as a chip in its state's colour; "no support" short, its whole sentence on hover
   const badge = (s: StaticStatus | null) => s && (
-    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${STATUS_BADGE[s]}`} data-status={s}>{statusText(s)}</span>
+    <span className={`inline-block max-w-full truncate px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap align-middle ${STATE_CLASSES[RATING_STATE[s]].bg} ${STATE_CLASSES[RATING_STATE[s]].soft}`}
+      data-status={s} title={s === 'unsupported' ? t('sim.unsupported') : undefined}>{statusText(s)}</span>
   )
   const part = (id: string, className = '') => {
     const b = boards.get(id)
@@ -251,7 +233,7 @@ function useStaticWords(sim: StaticSimulation) {
     if (x.id === null) return t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg })
     return t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg, part: title(x.id) })
   }
-  return { t, lang, tr, title, mmText, contactsOf, notes, statusText, badge, part, boards, toText }
+  return { t, lang, tr, title, mmText, contactsOf, noteList, notes, statusText, badge, part, boards, toText }
 }
 type Words = ReturnType<typeof useStaticWords>
 
@@ -340,7 +322,13 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
       : c === 'pathBroken' ? t('sim.countPathBroken', { count: counts.pathBroken })
         : c === 'contacts' ? t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, tr) })
           : t(`sim.level.chip.${c}`, { count: counts[c] })
-  const chipLoud = (c: Chip): boolean => (c === 'critical' || c === 'unsupported' || c === 'pathBroken') && (c === 'pathBroken' ? counts.pathBroken : counts[c]) > 0
+  const chipCount = (c: Chip): number => (c === 'contacts' ? sim.unprovenCount : counts[c])
+  // a count in its state's colour with its dot (utils/stateColors); none counted, or ok, is plain
+  const chipState = (c: Chip): UiState | null => {
+    if (!chipCount(c)) return null
+    if (c !== 'contacts') return CHIP_STATE[c]
+    return sim.contactCounts.problem ? 'critical' : sim.contactCounts.unproven || sim.contactCounts.unknown ? 'unknown' : null
+  }
   const chipButton = (c: Chip) => (
     <button
       key={c}
@@ -349,8 +337,9 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
       aria-pressed={chip === c}
       onClick={() => setChip(chip === c ? null : c)}
       title={t('sim.level.chipFilter')}
-      className={`rounded px-1.5 py-0.5 tabular-nums transition-colors ${chip === c ? 'ring-1 ring-action bg-action/15' : 'hover:bg-chrome-hover'} ${chipLoud(c) ? 'text-danger-text font-semibold' : 'text-chrome-secondary'}`}
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 tabular-nums transition-colors ${chip === c ? 'ring-1 ring-action bg-action/15' : 'hover:bg-chrome-hover'} ${chipClass(chipState(c))}`}
     >
+      {chipState(c) && chipState(c) !== 'ok' && <span aria-hidden="true" data-testid="static-chip-dot" className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_CLASSES[chipState(c)!].dot}`} />}
       {chipText(c)}
     </button>
   )
@@ -378,7 +367,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
         {/* Level 1: the answer, and the counters (by rating; unsure and not checked apart), each a filter */}
         <div className="px-4 py-2 border-b border-chrome-border shrink-0">
           <p data-testid="static-answer" data-verdict={verdict}
-            className={`text-sm ${verdict === 'fails' ? 'text-danger-text font-semibold' : verdict === 'unsure' ? 'text-amber-400' : 'text-chrome-text'}`}>
+            className={`text-sm ${VERDICT_CLASS[verdict]}`}>
             {answerText(sim, tr, lang)}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs" data-testid="static-counts">
@@ -396,26 +385,26 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
           {t('sim.limits')}
         </div>
         {sim.duplicateIds.length > 0 && (
-          <div data-testid="static-duplicate-ids" className="px-4 py-2 border-b border-chrome-border text-xs text-amber-400 shrink-0">
+          <div data-testid="static-duplicate-ids" className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${STATE_CLASSES.unknown.soft}`}>
             {t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}
           </div>
         )}
         {/* self-check of the whole run: where the load ends up (services/static-sim StaticBalance) */}
         <div
           data-testid="static-balance"
-          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${lost > BALANCE_SLACK_N ? 'text-amber-400' : 'text-chrome-secondary'}`}
+          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${lost > BALANCE_SLACK_N ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'}`}
         >
           {lost > BALANCE_SLACK_N
             ? t('sim.balanceUnsure', { lost: kgOfN(lost), total: kgOfN(sim.balance.inN), loop: kgOfN(sim.balance.droppedN), stuck: kgOfN(sim.balance.stuckN) })
             : t('sim.balanceOk', { total: kgOfN(sim.balance.inN) })}
           {sim.balance.unknownWeight > 0 && (
-            <span className="text-amber-400" data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
+            <span className={STATE_CLASSES.unknown.soft} data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
           )}
         </div>
         {/* whether each free-standing piece tips (utils/stability, decision 0092; the words: services/contactText stabilityLines);
             it scrolls on its own, so the parts' table below keeps its room however many pieces there are */}
         <div data-testid="static-stability" data-state={stab.tips ? 'tips' : stab.unsure ? 'unsure' : 'stands'}
-          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 max-h-28 overflow-y-auto ${stab.tips ? 'text-danger-text' : stab.unsure ? 'text-amber-400' : 'text-chrome-secondary'}`}>
+          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 max-h-28 overflow-y-auto ${stateText(stab.tips ? 'critical' : stab.unsure ? 'unknown' : null)}`}>
           <div className="font-semibold">{t('sim.stability.title')}</div>
           {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, w.title), w.title,
             (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
@@ -426,7 +415,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
           {displayed.length === 0 ? (
             <div className="p-8 text-center text-sm text-chrome-muted">
               {/* no single board stands out, but the balance is unsure: never a plain "no problems" next to it */}
-              {onlyIssues || chip ? (lost > 0.5 * GRAVITY ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
+              {onlyIssues || chip ? (lost > BALANCE_SLACK_N ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
             </div>
           ) : (
             <table className="w-full text-xs border-collapse">
@@ -462,14 +451,14 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                     >
                       <td className={`${td} font-medium`}>
                         <PartName label={labels.get(row.board.id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
-                        {w.notes(r)}
+                        <div className="text-[10px] font-normal whitespace-normal">{w.notes(r)}</div>
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
                       <td className={`${td} text-right font-mono`}>{kgOfN(r.totalLoadN)}</td>
                       <td className={`${td} text-right font-mono`}>
                         {spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'}
                       </td>
-                      <td className={`${td} text-right font-mono font-semibold`} style={rated(r) && !quiet ? { color: utilisationCss(r.uMax) } : undefined}>
+                      <td className={`${td} text-right font-mono font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
                         {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
                       </td>
                       <td className={`${td} text-right font-mono text-chrome-secondary`}>
@@ -480,7 +469,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                       </td>
                       <td className={`${td} text-right font-mono`}>
                         {rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
-                          ? <span className="text-danger font-semibold">{Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')}</span>
+                          ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')}</span>
                           : '—'}
                         <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
                       </td>
@@ -548,7 +537,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
   return (
     <>
       <p data-testid="static-path-answer" data-reaches={chain.reachesFloor ? 'true' : 'false'}
-        className={chain.reachesFloor ? 'text-chrome-secondary' : 'text-danger-text font-semibold'}>
+        className={chain.reachesFloor ? 'text-chrome-secondary' : `${STATE_CLASSES.critical.soft} font-semibold`}>
         {chain.reachesFloor
           ? t(chain.onlyWall ? 'sim.level.path.reachesWall' : 'sim.level.path.reaches', { count: chain.links.length })
           : t('sim.level.path.ends', { parts: chain.endsIn.map(title).join(', ') })}
@@ -567,7 +556,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
                 <div key={i} data-testid="static-chain-to" data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
               ))}
               {l.ends && (
-                <div className="text-danger-text" data-testid="static-chain-end">
+                <div className={STATE_CLASSES.critical.soft} data-testid="static-chain-end">
                   {l.status === 'unsupported' ? t('sim.level.path.endNoSupport') : t('sim.level.path.endNowhere')}
                 </div>
               )}
@@ -588,7 +577,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
                 <button type="button" data-testid="static-place" data-kind={p.kind} onClick={() => goTo(p.id, 2)}
                   className="w-full flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-chrome-hover">
                   <span className="flex-1 min-w-0 truncate">{w.part(p.id)}</span>
-                  <span className={p.kind === 'notChecked' || p.kind === 'unsure' ? 'text-chrome-muted' : 'text-danger-text'}>{t(`sim.level.place.${p.kind}`)}</span>
+                  <span className={STATE_CLASSES[PLACE_STATE[p.kind]].soft}>{t(`sim.level.place.${p.kind}`)}</span>
                 </button>
               </li>
             ))}
@@ -651,7 +640,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
       <section>
         <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.supports')}</h3>
         <div data-testid="static-supports" className="space-y-0.5">
-          {to.length === 0 && <div className="text-danger-text">{t('sim.level.noSupports')}</div>}
+          {to.length === 0 && <div className={STATE_CLASSES.critical.soft}>{t('sim.level.noSupports')}</div>}
           {to.map((x, i) => (
             <div key={i} data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
           ))}
@@ -660,7 +649,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
         {(r.carriedBy?.length ?? 0) > 0 && (
           <ul className="mt-1 space-y-0.5 text-[11px] text-chrome-secondary" data-testid="static-proof" aria-label={t('sim.proof.title')}>
             {(r.carriedBy ?? []).map((c, i) => (
-              <li key={i} data-proof={c.proof} className={c.proof === 'exceeded' ? 'text-danger-text' : c.proof === 'unknown' ? 'text-amber-400' : ''}>
+              <li key={i} data-proof={c.proof} className={c.proof === 'exceeded' ? STATE_CLASSES.critical.soft : c.proof === 'unknown' ? STATE_CLASSES.unknown.soft : ''}>
                 {carriedByLines({ carriedBy: [c] }, tr, title, mmText)[0]}
               </li>
             ))}
@@ -672,7 +661,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
         <section data-testid="static-wall-fixings">
           <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.wallFixings')}</h3>
           {r.wallLoad && (
-            <div className={r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : r.wallLoad.capacityKg === undefined ? 'text-amber-400' : ''}
+            <div className={r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? STATE_CLASSES.critical.soft : r.wallLoad.capacityKg === undefined ? STATE_CLASSES.unknown.soft : ''}
               data-testid="static-wall-fixings-load">{wallLoadText(r, tr, mmText)}</div>
           )}
           <ul className="space-y-0.5 text-chrome-secondary">{fixings.map((f, i) => <li key={i} data-testid="static-wall-fixing">{f}</li>)}</ul>

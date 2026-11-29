@@ -2124,6 +2124,7 @@
     },
     "deformation": "Deformation ×{{factor}}",
     "unsupported": "No adequate support",
+    "unsupportedShort": "No support",
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
       "materialValues": "not checked: the material has no {{list}}",
