@@ -20,11 +20,12 @@ export function currentFileOf(ref: ProjectFileRef | null): string | null {
 }
 
 /**
- * Window title: the file name (or the project name while there is no file), a bullet while unsaved, the
- * folder of the file (so a working file and a copy can be told apart), then the app.
+ * Window title: the file name (or the project name while there is no file), a bullet while unsaved, a state in
+ * brackets when there is one ("nur lesen" for a file of a newer format, decision 0170), the folder of the file (so a
+ * working file and a copy can be told apart), then the app.
  */
-export const windowTitle = (label: string, dirty: boolean, folder = ''): string =>
-  `${label}${dirty ? ' •' : ''}${folder ? ` — ${folder}` : ''} — Abrichten`
+export const windowTitle = (label: string, dirty: boolean, folder = '', state = ''): string =>
+  `${label}${dirty ? ' •' : ''}${state ? ` (${state})` : ''}${folder ? ` — ${folder}` : ''} — Abrichten`
 
 /** The held file, changed outside the app: the question (components/onboarding/ChangedFileDialog). */
 export interface ChangedProjectFile {

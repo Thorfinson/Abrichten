@@ -123,6 +123,7 @@ async function main(argv) {
   return 2
 }
 
+// no top-level await: Playwright loads this module from its config (tests/build-fresh.ts) with require()
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  process.exitCode = await main(process.argv.slice(2))
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code })
 }

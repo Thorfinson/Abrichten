@@ -30,6 +30,9 @@ scripts/*
 !scripts/verify.mjs
 !scripts/install-hooks.mjs
 !scripts/privacy-scan.mjs
+!scripts/app-state.mjs
+!scripts/check-project.mjs
+!scripts/trust-map.mjs
 !scripts/lib/
 *.abrichten.json
 *.entwurf.json

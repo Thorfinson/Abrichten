@@ -696,6 +696,10 @@ export interface PlanSetLog {
 }
 
 export interface Project {
+  /** The file format the file was written in (src/shared/projectFile.ts FORMAT_VERSION, decision 0170). The app writes its
+   *  own on every save; in the app it is kept only for a file of a newer or an unreadable format, which is then read only
+   *  (never saved over: what this version does not know would be changed or lost). Missing: format 1 or this app's. */
+  formatVersion?: unknown
   id: string
   name: string
   assemblies: Assembly[]

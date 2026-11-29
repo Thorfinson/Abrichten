@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useProjectStore, isProjectDirty } from '../store/useProjectStore'
 import { discardAutoSave } from '../services/storage'
 import { useUIStore } from '../store/useUIStore'
 import { currentFileOf, fileNameOf, folderOf, windowTitle } from '../utils/changedFile'
+import { isReadOnlyFormat } from '../../../shared/projectFile'
 
 /** Cancelling beforeunload makes Electron's main process ask (see 'will-prevent-unload'). */
 function blockUnload(e: BeforeUnloadEvent): void {
@@ -20,16 +22,20 @@ function blockUnload(e: BeforeUnloadEvent): void {
  * prompt would block every test that reloads after an edit.
  */
 export function useUnsavedChanges(): void {
+  const { t } = useTranslation()
   const dirty = useProjectStore(isProjectDirty)
   const name = useProjectStore((s) => s.project.name)
+  // a project of a newer or an unreadable file format is read only: the title says so (decision 0170)
+  const readOnly = useProjectStore((s) => isReadOnlyFormat(s.project.formatVersion))
   const ref = useUIStore((s) => s.projectFile)
   // the file name once the project was opened from or saved to a file, with its folder: copies of a
   // project share its name and id, the folder tells the working file from a backup
   const file = currentFileOf(ref)
+  const state = readOnly ? t('fileFormat.readOnly') : ''
 
   useEffect(() => {
-    document.title = windowTitle(file ? fileNameOf(file) : name, dirty, file ? folderOf(file) : '')
-  }, [dirty, name, file])
+    document.title = windowTitle(file ? fileNameOf(file) : name, dirty, file ? folderOf(file) : '', state)
+  }, [dirty, name, file, state])
 
   useEffect(() => {
     if (!dirty || !window.electronAPI) return
