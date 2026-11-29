@@ -5,12 +5,13 @@ import { hardwareById } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
 import { resolvePrice } from '../data/defaultPrices'
 import { nestBoards, type SheetGrain } from './nesting'
-import { planBars, DEFAULT_BAR_SETTINGS, type BarPart, type BarSettings } from './barCutting'
+import { planBars, rawSection, DEFAULT_BAR_SETTINGS, type BarPart, type BarSettings } from './barCutting'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUnit } from './consumables'
+import { releaseSnapshot } from './release'
 
 /**
  * The order list (spec 04): what must be bought for the assemblies that count (the tick, utils/activeParts), one
@@ -22,7 +23,9 @@ import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUn
  *    (Project.materialStock) or the size given, per material and thickness, priced as price per m² × sheet area where
  *    the material has a price.
  *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section, at the
- *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price".
+ *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price". A material
+ *    with a planing allowance (StockForm.allowanceMm, decision 0202) is ordered at its raw section, and the line
+ *    names the finished one.
  *  - By the piece (counted per material and finished size) and by the m² (per material and thickness, priced per m²),
  *    a cut order per supplier with the finished sizes (stone, glass, metal, or a part cut by the supplier), and the
  *    parts made to measure after a site survey, with their planned size (utils/stockForms partSupply, decisions 0134,
@@ -34,6 +37,8 @@ import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUn
  * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
  * A price the app does not have is never 0: the line reads "no price" and the total says it is too low. Print and
  * CSV come from the same cells (orderLineCells), as in the cost list.
+ * The list states the model it was made from (`model`, decision 0202): the fingerprint a release of this state would
+ * keep (utils/release), so a printed list can be held against the binder's cover, the manifest or a release.
  */
 
 export interface OrderSettings {
@@ -106,10 +111,12 @@ export interface OrderLine {
   supplier?: string
   /** A sheet or bar of the material's own size (Project.materialStock) */
   ownSize?: boolean
+  /** A bar bought rough (decision 0202): the unit is the raw section; this is the finished one and the allowances */
+  rough?: { widthMm: number; thicknessMm: number; allowanceMm: number; lengthAllowanceMm: number }
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable'
+  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough'
 
 export interface OrderList {
   lines: OrderLine[]
@@ -117,6 +124,9 @@ export interface OrderList {
   /** The sum of the lines that have a price */
   total: number
   settings: OrderSettings
+  /** The model state the list was made from: the fingerprint of the parts that count and what they are made of
+   *  (utils/release releaseSnapshot). Another fingerprint: the model changed, the list no longer holds. */
+  model: string
 }
 
 const EPS = 1e-9
@@ -212,9 +222,14 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     for (const g of planBars(barParts, settings.bars, project.customMaterials, stock)) {
       const m = materialName(g.materialId)
       if (g.tooLong.length) notes.add('tooLong')
+      // bought rough: the raw section is what is ordered (also what is taken from stock), the finished one is named
+      const raw = rawSection(g)
+      const rough = g.allowanceMm || g.lengthAllowanceMm
+      if (rough) notes.add('rough')
       const base = {
-        name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: g.width, thicknessMm: g.thickness }, qty: g.bars.length,
-        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {})
+        name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: raw.width, thicknessMm: raw.thickness }, qty: g.bars.length,
+        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {}),
+        ...(rough ? { rough: { widthMm: g.width, thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.lengthAllowanceMm } } : {})
       }
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'stock' }); continue }
       notes.add('barNoPrice')
@@ -304,9 +319,9 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   const order = (l: OrderLine): string =>
     `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
   lines.sort((a, b) => order(a).localeCompare(order(b)))
-  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings }
+  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings, model: releaseSnapshot(project).fingerprint }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'rough', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 
@@ -343,6 +358,8 @@ export interface OrderText {
   consumable?: (c: Consumable) => string
   /** "2 Pakete à 200" after a fastener line bought by the box; missing: not said */
   box?: (b: { per: number; count: number; guide: boolean }) => string
+  /** "roh; fertig 45 × 45 mm, Hobelzugabe 5 mm" after a bar bought rough; missing: not said */
+  rough?: (r: NonNullable<OrderLine['rough']>) => string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
@@ -357,7 +374,8 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
     l.parts ? l.parts.join(', ') : '',
     l.notCounted ? x.notCounted(l.notCounted) : '',
     l.exactQty !== undefined ? x.rounded(l.exactQty) : '',
-    l.box && x.box ? x.box(l.box) : ''
+    l.box && x.box ? x.box(l.box) : '',
+    l.rough && x.rough ? x.rough(l.rough) : ''
   ].filter(Boolean)
   // a supplier's cut order names its supplier, or says that none is named
   const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''

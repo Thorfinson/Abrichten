@@ -233,7 +233,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     if (line.qty !== g.bars.length) bars.push({ what: 'count', part, expected: String(g.bars.length), found: String(line.qty) })
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
-  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.unit.widthMm} × ${l.unit.thicknessMm} mm` })
+  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm` })
   checks.push({ id: 'bars', a: 'barPlan', b: 'orderList', compared: list.barGroups.length, differences: bars })
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──

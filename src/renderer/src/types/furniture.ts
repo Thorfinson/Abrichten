@@ -349,6 +349,13 @@ export interface StockForm {
   kind: StockKind
   /** sheet: its size along the grain; bar: its length (mm). Missing: the panel's size */
   lengthMm?: number
+  /** bar: the planing allowance on the section (mm, decision 0202): the bar is bought rough, this much wider and
+   *  thicker than the finished part, and planed to size. The order list orders the raw section, the bar plan names
+   *  it. Missing: bought at the finished section, as before. An older build keeps the field unread. */
+  allowanceMm?: number
+  /** bar: the allowance in length per piece (mm): each piece is cut from the bar this much longer and trimmed to
+   *  length after planing; the bar plan fits fewer pieces on a bar by it. Missing: none. */
+  lengthAllowanceMm?: number
   /** sheet: its size across the grain (mm). Missing: the panel's size */
   widthMm?: number
   /** Who sells or cuts it, one line (the cut order groups by it). Missing: not named */

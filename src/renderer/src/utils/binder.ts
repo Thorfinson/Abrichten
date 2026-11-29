@@ -14,6 +14,7 @@ import { formatNumber } from './units'
 import { fastenerSummary } from './usage'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
 import { planBars, type BarGroup, type BarSettings } from './barCutting'
+import { barRawText } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
@@ -211,7 +212,7 @@ ${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: 
       const m = (mm: number): string => (mm / 1000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 2 })
       const piece = (p: { name: string; labels?: string[] }): string => `${(p.labels ?? []).join(', ')} ${p.name}`.trim()
       return `<p>${e(`${t('cutting.barStock')} ${opts.bars.stockMm} mm · ${t('cutting.barKerf')} ${opts.bars.kerfMm} mm · ${t('cutting.barTrim')} ${opts.bars.trimMm} mm`)}</p>` + groups.map((g) => `
-<h2>${e(`${materialName(g.materialId)} ${dim(g.width)} × ${dim(g.thickness)} ${unit}`)} — ${e(t('cutting.barSummary', { count: g.count, total: m(g.totalMm), bars: t('cutting.barBars', { count: g.bars.length }), stock: m(g.stockMm) }))}</h2>
+<h2>${e(`${materialName(g.materialId)} ${dim(g.width)} × ${dim(g.thickness)} ${unit}`)} — ${e(t('cutting.barSummary', { count: g.count, total: m(g.totalMm), bars: t('cutting.barBars', { count: g.bars.length }), stock: m(g.stockMm) }) + (barRawText(g, t) ? ` · ${barRawText(g, t)}` : ''))}</h2>
 <table data-bar-group><thead><tr><th class="n">${e(t('cutting.barNr'))}</th><th>${e(t('cutting.barPieces', { unit }))}</th><th class="n">${e(t('cutting.barRest', { unit }))}</th></tr></thead>
 <tbody>${g.bars.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${e(b.pieces.map((p) => dim(p.length)).join(' + '))}<br><small>${e(b.pieces.map(piece).join(' · '))}</small></td><td class="n">${e(dim(b.restMm))}</td></tr>`).join('')}</tbody></table>
 ${g.tooLong.length ? `<p class="warn">${e(t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${piece(p)} (${dim(p.length)} ${unit})`).join(', ') }))}</p>` : ''}`).join('')
