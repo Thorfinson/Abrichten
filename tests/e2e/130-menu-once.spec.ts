@@ -173,5 +173,7 @@ test.describe('E9: one key press acts once on macOS, page or menu, never both', 
     await page.evaluate(() => (window as any).__menu('selectAll'))
     const all = await page.evaluate((a) => window.__projectStore.getState().project.assemblies.find((x: any) => x.id === a).boards.length, assemblyId)
     expect((await page.evaluate(() => window.__uiStore.getState().selectedBoardIds)).length).toBe(all)
+    // E34: the parts, not the page's text as the menu's role "Select All" did
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
   })
 })

@@ -10,6 +10,7 @@ import { undo, redo } from '../services/history'
 import { isDesignLocked, tellDesignLocked } from '../store/designLock'
 import { dimAlong, viewAxes } from '../utils/dimensionLines'
 import { resizeFromFace } from '../utils/projection'
+import type { MenuCommand } from '../../../shared/projectFile'
 
 /** A dialog the UI store doesn't track (e.g. the assembly drawer's joint
  *  dialog) is open — every modal in the app sets aria-modal. */
@@ -384,12 +385,12 @@ function saveWithFocus(): void {
 }
 
 /**
- * A command from the macOS menu (src/main/appMenu.ts): a click on Ablage › Sichern or Bearbeiten ›
- * Widerrufen / Wiederholen, or its key when the page left the key alone (⌘Z, ⌘S in a text field). The
- * same rules as for the key: nothing during a drag; save also under a dialog; undo and redo are the
- * field's typing while a text field has focus, else the app's, and nothing while a dialog is open.
+ * A command from the macOS menu (src/main/appMenu.ts): a click on Ablage › Speichern or Bearbeiten ›
+ * Widerrufen / Wiederholen / Alles auswählen, or its key when the page left the key alone (⌘Z, ⌘S in a text
+ * field). The same rules as for the key: nothing during a drag; save also under a dialog; undo, redo and select
+ * all are the field's while a text field has focus, else the app's, and nothing while a dialog is open.
  */
-export function runMenuCommand(command: 'save' | 'undo' | 'redo' | 'selectAll'): void {
+export function runMenuCommand(command: MenuCommand): void {
   // Every shortcut waits for the drag to end (the key handler above). The page leaves ⌘S alone during a
   // drag, so macOS hands it to the menu and it arrives here: saving now would write the half-moved part
   // and mark that state as saved
