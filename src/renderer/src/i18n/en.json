@@ -1204,6 +1204,7 @@
     "volumeReadOnly": "“{{name}}” cannot be saved: the disk is read-only, it is mounted for reading only. Nothing was written. Save on another disk.",
     "fileInUse": "“{{name}}” could not be replaced: the system refused, also after a short wait. Another program probably holds the file open (a virus scanner, a sync client, an editor), or the file may not be replaced. Nothing was written. Try again in a moment.",
     "folderNoNewFiles": "“{{name}}” cannot be saved: the app may not create a file in the folder “{{folder}}”, and a safe save needs a temporary file there for a moment. Nothing was written. Give the app access to the folder (macOS: System Settings › Privacy & Security › Files and Folders; Windows: Windows Security › Controlled folder access) or save in another folder.",
+    "fileProtected": "“{{name}}” cannot be saved: the file’s own access rights do not let the app replace it (an entry that forbids deleting it, say). Replacing it would remove that protection. Nothing was written. Save under another name or change the rights (Windows: Properties › Security).",
     "tempLeftBehind": "The temporary file “{{name}}” could not be removed; you may delete it.",
     "attributesNotKept": "The old file’s tags, access list and lock could not be kept, only its permissions.",
     "bitsNotKept": "The old file’s permissions could not be kept.",

@@ -17,6 +17,8 @@ export const IN_USE_MARK = 'abrichten:in-use'
 export const NO_NEW_FILES_MARK = 'abrichten:no-new-files'
 /** Appended to a failure when the temporary file could not be removed (utils/changedFile.ts, the same text) */
 export const LEFT_BEHIND_MARK = 'abrichten:left-behind'
+/** The file's own access rights do not let the app resolve it (utils/changedFile.ts, the same text) */
+export const PROTECTED_MARK = 'abrichten:protected'
 
 /**
  * What may not be written: the file itself (no write permission, or "Geschützt" in Finder), its folder,
@@ -64,6 +66,20 @@ export class NoNewFilesError extends Error {
   constructor(path: string) {
     super(`${NO_NEW_FILES_MARK} ${path}`)
     this.name = 'NoNewFilesError'
+    this.path = path
+  }
+}
+
+/**
+ * The file's own access rights refuse the app even its path (Windows: an entry that denies deleting it, measured with
+ * icacls; realpath then fails with EPERM). Replacing it would drop those rights, as the new file takes the folder's:
+ * nothing is written (E37).
+ */
+export class ProtectedFileError extends Error {
+  readonly path: string
+  constructor(path: string) {
+    super(`${PROTECTED_MARK} ${path}`)
+    this.name = 'ProtectedFileError'
     this.path = path
   }
 }
@@ -126,7 +142,12 @@ export async function writeTarget(filePath: string): Promise<string> {
     try {
       return await realpath(p)
     } catch (err) {
-      if (codeOf(err) !== 'ENOENT') throw err
+      const code = codeOf(err)
+      // Windows: an access list of the file's own that forbids deleting it makes realpath fail with EPERM (measured).
+      // Replacing the file would still go through (the folder lets the app delete its files) and drop that list, so
+      // the file's protection is kept: nothing is written, and said as such (E37)
+      if ((code === 'EPERM' || code === 'EACCES') && await lstat(p).then((s) => s.isFile(), () => false)) throw new ProtectedFileError(filePath)
+      if (code !== 'ENOENT') throw err
     }
     let link: string
     try {

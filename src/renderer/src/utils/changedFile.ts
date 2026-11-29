@@ -150,17 +150,20 @@ export const IN_USE_MARK = 'abrichten:in-use'
 export const NO_NEW_FILES_MARK = 'abrichten:no-new-files'
 /** The temporary file that could not be removed (src/main/safeWrite.ts LEFT_BEHIND_MARK) */
 export const LEFT_BEHIND_MARK = 'abrichten:left-behind'
+/** The file's own access rights refuse the app (src/main/safeWrite.ts ProtectedFileError, E37) */
+export const PROTECTED_MARK = 'abrichten:protected'
 
 const REFUSAL_KEY = {
   [READ_ONLY_MARK]: 'func.fileReadOnly',
   [`${READ_ONLY_MARK}-folder`]: 'func.folderReadOnly',
   [`${READ_ONLY_MARK}-volume`]: 'func.volumeReadOnly',
   [IN_USE_MARK]: 'func.fileInUse',
-  [NO_NEW_FILES_MARK]: 'func.folderNoNewFiles'
+  [NO_NEW_FILES_MARK]: 'func.folderNoNewFiles',
+  [PROTECTED_MARK]: 'func.fileProtected'
 } as const
 type RefusalKey = (typeof REFUSAL_KEY)[keyof typeof REFUSAL_KEY]
 
-const REFUSAL = new RegExp(`(${READ_ONLY_MARK}(?:-folder|-volume)?|${IN_USE_MARK}|${NO_NEW_FILES_MARK}) ([^\\n]+)`)
+const REFUSAL = new RegExp(`(${READ_ONLY_MARK}(?:-folder|-volume)?|${IN_USE_MARK}|${NO_NEW_FILES_MARK}|${PROTECTED_MARK}) ([^\\n]+)`)
 const LEFT_BEHIND = new RegExp(`\\n${LEFT_BEHIND_MARK} ([^\\n]+)`)
 
 /**
