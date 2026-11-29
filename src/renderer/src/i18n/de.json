@@ -1171,6 +1171,15 @@
     "conflict_busy": "„{{name}}“ wird gerade von einem anderen Abrichten-Vorgang geschrieben (etwa einem Skript). Nichts wurde geschrieben. Versuche es gleich noch einmal.",
     "conflict_readback": "„{{name}}“ wurde geschrieben, enthält beim Nachlesen aber etwas anderes. Das Projekt bleibt ungespeichert; prüfe die Datei."
   },
+  "fileFormat": {
+    "readOnly": "nur lesen",
+    "saveRefusedNewer": "Nicht gespeichert: Das Projekt stammt aus einer Datei im Dateiformat {{file}}, diese App kennt Format {{app}}. Speichern würde ändern oder verlieren, was sie nicht kennt. Öffne und speichere die Datei mit einer neueren Version der App.",
+    "saveRefusedUnknown": "Nicht gespeichert: Das Dateiformat der Datei ist nicht lesbar ({{value}}; diese App kennt Format {{app}}). Speichern könnte ändern oder verlieren, was sie nicht kennt.",
+    "exportCommand": "Für eine ältere App speichern (Format {{version}}) …",
+    "exportCommandDesc": "Kopie ohne die Felder, die eine App für Format {{version}} nicht kennt; die geöffnete Datei bleibt",
+    "exported": "Für Format {{version}} gespeichert: {{path}}. Nichts weggelassen.",
+    "exportedLeftOut": "Für Format {{version}} gespeichert: {{path}}. {{count}} Angaben weggelassen, die eine App für Format {{version}} nicht kennt: {{fields}}."
+  },
   "ui": {
     "close": "Schließen",
     "deselect": "Auswahl aufheben (Esc)",

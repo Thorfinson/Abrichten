@@ -7,18 +7,21 @@ import { Dialog, Button } from '../ui/Dialog'
  * It stays until it is closed and can be copied: a toast that fades, or sits behind the startup question,
  * was easy to miss.
  */
-export const useLoadReport = create<{ lines: string[] | null; show: (lines: string[]) => void; close: () => void }>((set) => ({
+export const useLoadReport = create<{ lines: string[] | null; format: string | null; show: (lines: string[], format?: string) => void; close: () => void }>((set) => ({
   lines: null,
-  show: (lines) => set({ lines }),
-  close: () => set({ lines: null })
+  // the file's format, named whenever the report is shown (utils/loadChanges fileFormatLine, decision 0170)
+  format: null,
+  show: (lines, format) => set({ lines, format: format ?? null }),
+  close: () => set({ lines: null, format: null })
 }))
 
 export function LoadChangesDialog() {
   const { t } = useTranslation()
   const lines = useLoadReport((s) => s.lines)
+  const format = useLoadReport((s) => s.format)
   const close = useLoadReport((s) => s.close)
   if (!lines) return null
-  const copy = () => { navigator.clipboard?.writeText(lines.join('\n')).catch(() => {}) }
+  const copy = () => { navigator.clipboard?.writeText([...(format ? [format] : []), ...lines].join('\n')).catch(() => {}) }
   return (
     <div className="relative z-[60]" data-testid="load-changes">
       <Dialog
@@ -32,6 +35,7 @@ export function LoadChangesDialog() {
         }
       >
         <p className="text-xs text-chrome-secondary mb-2">{t('actions.loadChangesIntro')}</p>
+        {format && <p className="text-xs text-chrome-secondary mb-2 select-text" data-testid="load-changes-format">{format}</p>}
         <ul className="text-xs space-y-1 list-disc pl-4 select-text">
           {lines.map((l, i) => <li key={i}>{l}</li>)}
         </ul>

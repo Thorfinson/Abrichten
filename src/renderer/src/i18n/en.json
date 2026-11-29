@@ -1171,6 +1171,15 @@
     "conflict_busy": "“{{name}}” is being written by another Abrichten process (a script, say). Nothing was written. Try again in a moment.",
     "conflict_readback": "“{{name}}” was written but reads back different. The project stays unsaved; check the file."
   },
+  "fileFormat": {
+    "readOnly": "read only",
+    "saveRefusedNewer": "Not saved: the project comes from a file of file format {{file}}, this app knows format {{app}}. Saving would change or lose what it does not know. Open and save the file with a newer version of the app.",
+    "saveRefusedUnknown": "Not saved: the file's format cannot be read ({{value}}; this app knows format {{app}}). Saving could change or lose what it does not know.",
+    "exportCommand": "Save for an older app (format {{version}}) …",
+    "exportCommandDesc": "A copy without the fields an app of format {{version}} does not know; the open file stays",
+    "exported": "Saved for format {{version}}: {{path}}. Nothing left out.",
+    "exportedLeftOut": "Saved for format {{version}}: {{path}}. {{count}} entries left out that an app of format {{version}} does not know: {{fields}}."
+  },
   "ui": {
     "close": "Close",
     "deselect": "Deselect (Esc)",

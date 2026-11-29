@@ -1,7 +1,7 @@
 import { test, expect, _electron, type ElectronApplication, type Page } from '@playwright/test'
 import electronPath from 'electron'
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -83,7 +83,14 @@ const dirty = (page: Page) => page.evaluate(() => {
   const s = (window as any).__projectStore.getState()
   return s.project !== s.savedProject
 })
-const windowContent = (page: Page) => page.evaluate(() => JSON.stringify((window as any).__projectStore.getState().project, null, 2))
+/** The window's project as its save writes it: the file format first (src/shared/projectFile.ts projectFileContent) */
+const windowContent = (page: Page) => page.evaluate(() => JSON.stringify({ formatVersion: 2, ...(window as any).__projectStore.getState().project }, null, 2))
+/** What the running app says it holds, from its state file (src/main/appState.ts, decision 0171) */
+const appState = async (): Promise<{ file: { path: string; hash: string } | null; unsaved: boolean | null; lastSave: string | null } | null> => {
+  const folder = join(profile, 'app-state')
+  const names = (await readdir(folder).catch(() => [] as string[])).filter((n) => n.endsWith('.json'))
+  return names.length === 1 ? JSON.parse(await readFile(join(folder, names[0]), 'utf8')) : null
+}
 const boardX = (page: Page, id: string) => page.evaluate((id) =>
   (window as any).__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === id).position.x, id)
 const toast = (page: Page) => page.getByTestId('app-toast')
@@ -91,11 +98,12 @@ const question = (page: Page) => page.getByRole('alertdialog', { name: 'Datei au
 /** Keys go to the page, not to a field */
 const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
-/** scripts/edit-project.mjs on `path`, as a script next to the running app would call it */
-async function script(path: string, actions: unknown[]): Promise<{ ok: boolean; error?: { code: string } }> {
+/** scripts/edit-project.mjs on `path`, as a script next to the running app would call it; it reads the app's state
+ *  file from the test's profile (an app started with --user-data-dir) */
+async function script(path: string, actions: unknown[], flags: string[] = []): Promise<{ ok: boolean; error?: { code: string } }> {
   const request = join(dir, `auftrag-${Date.now()}.json`)
   await writeFile(request, JSON.stringify({ expectedSha256: sha(await readFile(path)), actions }))
-  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/edit-project.mjs', path, request], { cwd: ROOT, windowsHide: true })
+  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/edit-project.mjs', '--app-state', join(profile, 'app-state'), ...flags, path, request], { cwd: ROOT, windowsHide: true })
     .catch((err) => ({ stdout: err.stdout as string }))
   return JSON.parse(stdout)
 }
@@ -119,12 +127,18 @@ test('open, edit and save through the real handlers; a script next to the app; t
     await page.keyboard.press('Shift+ArrowRight')
     await expect.poll(() => boardX(page, 'boden')).toBe(28)
     expect(await dirty(page)).toBe(true)
+    // the app's state file says which file it holds, and that it has unsaved changes (decision 0171)
+    await expect.poll(async () => (await appState())?.unsaved).toBe(true)
+    expect((await appState())?.file?.path).toBe(file)
 
     // save: the key, the save dialog in main, file:save, the guarded write
     await page.keyboard.press(`${MOD}+s`)
     await expect(toast(page)).toContainText(`Gespeichert: ${file}`)
     expect(await dirty(page)).toBe(false)
     expect((await dialogs(app)).save).toBe(1)
+    await expect.poll(async () => (await appState())?.unsaved).toBe(false)
+    expect((await appState())?.lastSave).toBeTruthy()
+    expect((await appState())?.file?.hash).toBe(sha(await readFile(file)))
 
     // what was written is the window's project, byte for byte
     const saved = await readFile(file, 'utf8')
@@ -154,7 +168,11 @@ test('open, edit and save through the real handlers; a script next to the app; t
     await blur(page)
     await page.keyboard.press('Shift+ArrowRight')
     await expect.poll(() => boardX(page, 'boden')).toBe(38)
-    expect((await script(file, [{ action: 'setProjectName', args: ['Musterregal (Skript)'] }])).ok).toBe(true)
+    // the script reads the app's state file first: the app holds unsaved changes, so it refuses unless told otherwise
+    await expect.poll(async () => (await appState())?.unsaved).toBe(true)
+    const refused = await script(file, [{ action: 'setProjectName', args: ['Musterregal (Skript)'] }])
+    expect([refused.ok, refused.error?.code]).toEqual([false, 'app-unsaved'])
+    expect((await script(file, [{ action: 'setProjectName', args: ['Musterregal (Skript)'] }], ['--even-if-unsaved'])).ok).toBe(true)
     const fromScript = await readFile(file, 'utf8')
     await expect(question(page)).toBeVisible({ timeout: 10_000 })
     await page.keyboard.press('Escape')                           // decide later

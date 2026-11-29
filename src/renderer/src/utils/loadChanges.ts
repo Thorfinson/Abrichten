@@ -1,4 +1,5 @@
 import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProject'
+import { FORMAT_VERSION, formatState } from '../../../shared/projectFile'
 
 /**
  * What loading changed in a project file, found by comparing the file as read with the validated project
@@ -12,8 +13,9 @@ import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProjec
  */
 export interface LoadChange {
   /** added: only for a part without an id (it gets one, which the file should keep: joints, steps and
-   *  scripts name parts by it); every other value the check only adds is not reported */
-  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown'
+   *  scripts name parts by it); every other value the check only adds is not reported.
+   *  format: the file is of a newer or an unreadable format (decision 0170): read only, nothing changed */
+  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown' | 'format'
   /** The part, assembly or "Projekt" the change belongs to, by its name in the file */
   where: string
   /** Path of the field inside it, e.g. "loads[0]" or "cutouts[1].depth" */
@@ -32,8 +34,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' && v.id !== '' ? v.id : null)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is. */
-export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown'
+/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is
+ *  and the note on a file's newer format (it changes nothing; the project is read only). */
+export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown' && c.kind !== 'format'
 const isPlain = (v: unknown): boolean => v === null || typeof v !== 'object'
 /** Two lists of plain values that hold the same values in another order (a range [13, 12.5] put as [12.5, 13]). */
 const reordered = (r: unknown[], c: unknown[]): boolean =>
@@ -99,6 +102,8 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
       for (const [k, v] of Object.entries(r)) {
         const p = path ? `${path}.${k}` : k
         if (v === undefined || v === null || RETIRED.has(k)) continue
+        // how the file is written, not what it holds: the app writes its own format (decision 0170, said below)
+        if (load && kind === 'project' && k === 'formatVersion') continue
         const formula = c[`${k}Formula`]
         const known = !load || !kind || KNOWN_FIELDS[kind].has(k)
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
@@ -114,7 +119,28 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   walk(raw, cleaned, 'Projekt', '', 'project')
   if (load) partIds(raw, cleaned, out)
   if (load) roomIds(raw, cleaned, out)
+  // a file of a newer or an unreadable format: said first, it is why the project is read only
+  if (load && isRecord(raw)) {
+    const f = formatState(raw.formatVersion)
+    if (f.kind === 'newer' || f.kind === 'unknown') out.unshift({ kind: 'format', where: 'Projekt', field: 'formatVersion', before: raw.formatVersion, after: FORMAT_VERSION })
+  }
   return out
+}
+
+/**
+ * The format of a file as read, in one line, for the head of the load report (decision 0170): "Dateiformat 1 (ohne
+ * Angabe) · diese App liest und schreibt Format 2". The report names it whenever it is shown.
+ */
+export function fileFormatLine(raw: unknown, lang: string): string {
+  const de = lang === 'de'
+  const f = formatState(isRecord(raw) ? raw.formatVersion : undefined)
+  const given = isRecord(raw) && raw.formatVersion !== undefined && raw.formatVersion !== null
+  const file = f.kind === 'unknown'
+    ? (de ? `Dateiformat nicht lesbar (${valueWords(f.value)})` : `file format not readable (${valueWords(f.value)})`)
+    : `${de ? 'Dateiformat' : 'file format'} ${f.version}${given ? '' : de ? ' (ohne Angabe)' : ' (not stated)'}`
+  const app = de ? `diese App liest und schreibt Format ${FORMAT_VERSION}` : `this app reads and writes format ${FORMAT_VERSION}`
+  const ro = f.kind === 'newer' || f.kind === 'unknown' ? (de ? ': nur lesen, Speichern gesperrt' : ': read only, saving refused') : ''
+  return `${file[0].toUpperCase()}${file.slice(1)} · ${app}${ro}`
 }
 
 /**
@@ -210,6 +236,8 @@ function label(x: unknown, fallback: string): string {
 }
 
 const WORDS_DE: Record<string, string> = {
+  // the file's format (decision 0170)
+  formatVersion: 'Dateiformat',
   // workshop documents: fastener places stated per joint
   positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von',
   // workshop documents: key dimensions (utils/keyDims)
@@ -248,6 +276,8 @@ const WORDS_DE: Record<string, string> = {
   heightMm: 'Höhe über der Unterkante', note: 'Notiz'
 }
 const WORDS_EN: Record<string, string> = {
+  // the file's format (decision 0170)
+  formatVersion: 'file format',
   // workshop documents: fastener places stated per joint
   positions: 'place along the joint', positionsFrom: 'places measured from',
   // workshop documents: key dimensions (utils/keyDims)
@@ -321,6 +351,13 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
   if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
   if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
+  if (c.kind === 'format') {
+    const f = formatState(c.before)
+    const file = f.kind === 'newer' ? (de ? `Dateiformat ${f.version} ist neuer als diese App (Format ${FORMAT_VERSION})` : `file format ${f.version} is newer than this app (format ${FORMAT_VERSION})`)
+      : (de ? `Dateiformat nicht lesbar (${valueWords(c.before)})` : `file format not readable (${valueWords(c.before)})`)
+    return de ? `${c.where}: ${file} – nur lesen: Speichern ist gesperrt, sonst ginge verloren, was diese App nicht kennt`
+      : `${c.where}: ${file} – read only: saving is refused, it would lose what this app does not know`
+  }
   const why = c.formula === undefined ? '' : de ? ` (Formel „${c.formula}“)` : ` (formula "${c.formula}")`
   return `${c.where}: ${field} ${valueWords(c.before)} → ${valueWords(c.after)}${why}`
 }

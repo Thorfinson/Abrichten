@@ -4,10 +4,11 @@ import { useUIStore } from '../store/useUIStore'
 import { loadProjectFromDB, backupAutoSave, saveProjectToDB, setAutoSaveBinding } from './storage'
 import { validateProject } from '../utils/validateProject'
 import { checkChangedFile, checkFileContent, conflictOf, currentFileOf, fileNameOf, ipcErrorReason, refusalOf, safeFileName, type ChangedProjectFile } from '../utils/changedFile'
-import { formatLoadChange, type LoadChange } from '../utils/loadChanges'
+import { fileFormatLine, formatLoadChange, type LoadChange } from '../utils/loadChanges'
 import { isDragActive } from '../utils/transformLock'
 import { useLoadReport } from '../components/onboarding/LoadChangesDialog'
-import { projectFileContent, type FileObservation, type SaveNote } from '../../../shared/projectFile'
+import { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent, type FileObservation, type SaveNote } from '../../../shared/projectFile'
+import { projectForFormat } from '../utils/fileFormat'
 import type { Project } from '../types/furniture'
 
 /*
@@ -64,6 +65,28 @@ let lastProblem: string | null = null
 
 // every write of the auto-save records which file its saved version is (services/storage.ts)
 setAutoSaveBinding(() => ui().projectFile)
+
+/** When the window last saved, in this run (the app's state file, decision 0171) */
+let lastSaveAt: string | null = null
+let lastReported = ''
+
+/**
+ * What the window holds, for outside tools: the main process writes it with the held file into the app's state file
+ * (src/main/appState.ts), which scripts read before they edit (scripts/edit-project.mjs refuses a file the app holds
+ * unsaved changes for). Said whenever it changes.
+ */
+function reportAppState(): void {
+  const api = window.electronAPI
+  if (!api?.reportState) return
+  const s = store()
+  const state = { unsaved: isProjectDirty(s), lastSave: lastSaveAt, readOnly: isReadOnlyFormat(s.project.formatVersion) }
+  const key = JSON.stringify(state)
+  if (key === lastReported) return
+  lastReported = key
+  api.reportState(state).catch((err) => console.error('Reporting the app state failed:', err))
+}
+useProjectStore.subscribe(reportAppState)
+reportAppState()
 
 // Another project came in (New, the sample): it is not the file's, the file is let go
 useProjectStore.subscribe((s, prev) => {
@@ -143,7 +166,7 @@ async function takeFile(file: { token: string }, raw: unknown, before: { project
   deferred = null
   askNext = false
   lastProblem = null
-  reportLoadChanges(changes)
+  reportLoadChanges(changes, raw)
   await persist()
   return 'loaded'
 }
@@ -217,6 +240,12 @@ async function saveFile(): Promise<boolean> {
   try {
     await checking
     const project = store().project
+    // a project of a newer or an unreadable file format is read only (decision 0170): saving would change or lose
+    // what this app does not know; said, nothing written, no dialog
+    if (isReadOnlyFormat(project.formatVersion)) {
+      say(readOnlyText(project.formatVersion))
+      return false
+    }
     const gen = generation
     const data = projectFileContent(project)
     const fileName = safeFileName(`${project.name}.abrichten.json`)
@@ -241,7 +270,9 @@ async function saveFile(): Promise<boolean> {
       downloadFile(data, fileName)
     }
     // the project as written: edits made while the dialog was open stay unsaved
+    if (api?.fileSave) lastSaveAt = new Date().toISOString()
     store().markSaved(project)
+    reportAppState()
     if (api?.fileSave) await persist()
     return true
   } catch (err) {
@@ -299,6 +330,7 @@ async function restore(): Promise<void> {
     if (entry) {
       loadingOwn = true
       try {
+        // the auto-save is no file: no file format to name (a read-only project says so in its own line)
         reportLoadChanges(store().loadProject(entry.project))
       } finally {
         loadingOwn = false
@@ -501,11 +533,62 @@ async function answer(api: NonNullable<Window['electronAPI']>, file: ChangedProj
 
 /**
  * Says what loading changed (utils/loadChanges), every change in words, in a window that stays until it is
- * closed (components/onboarding/LoadChangesDialog). The project then counts as unsaved (store loadProject).
+ * closed (components/onboarding/LoadChangesDialog), with the file's format at its head (decision 0170). The project
+ * then counts as unsaved (store loadProject); a file of a newer format is reported and stays read only.
  */
-function reportLoadChanges(changes: LoadChange[]): void {
+function reportLoadChanges(changes: LoadChange[], raw?: unknown): void {
   if (!changes.length) return
   const lang = i18n.language
   console.warn('Loading changed the project:', changes)
-  useLoadReport.getState().show(changes.map((c) => formatLoadChange(c, lang)))
+  useLoadReport.getState().show(changes.map((c) => formatLoadChange(c, lang)), raw === undefined ? undefined : fileFormatLine(raw, lang))
+}
+
+/** Why a project of a newer or an unreadable format is not saved, in the app's words */
+function readOnlyText(value: unknown): string {
+  const f = formatState(value)
+  return f.kind === 'newer'
+    ? i18n.t('fileFormat.saveRefusedNewer', { file: f.version, app: FORMAT_VERSION })
+    : i18n.t('fileFormat.saveRefusedUnknown', { value: JSON.stringify(value), app: FORMAT_VERSION })
+}
+
+/** The project is of a newer or an unreadable file format: the window shows it read only and never saves it */
+export const isReadOnlyProject = (p: Pick<Project, 'formatVersion'>): boolean => isReadOnlyFormat(p.formatVersion)
+
+/**
+ * "Für eine ältere App speichern": the project as a file for an app of an older format (utils/fileFormat
+ * projectForFormat), through the export dialog, so it never replaces the project file the window holds. What that
+ * format does not know is left out, and said in the status bar with the fields by name. The window keeps its file and
+ * its unsaved marker: the exported file is a copy for someone else. Returns true when a file was written.
+ */
+export async function exportForFormat(version: number): Promise<boolean> {
+  const project = store().project
+  if (isReadOnlyFormat(project.formatVersion)) { say(readOnlyText(project.formatVersion)); return false }
+  let result
+  try {
+    result = projectForFormat(project, version)
+  } catch (err) {
+    say(i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
+    return false
+  }
+  const fileName = safeFileName(`${project.name} (Format ${version}).abrichten.json`)
+  const api = window.electronAPI
+  try {
+    let where = fileName
+    if (api?.fileExport) {
+      const path = await api.fileExport(result.content, fileName)
+      if (!path) return false
+      where = path
+    } else {
+      downloadFile(result.content, fileName)
+    }
+    const fields = [...new Set(result.leftOut.map((f) => f.field))]
+    say(fields.length
+      ? i18n.t('fileFormat.exportedLeftOut', { version, path: where, count: result.leftOut.length, fields: fields.join(', ') })
+      : i18n.t('fileFormat.exported', { version, path: where }))
+    return true
+  } catch (err) {
+    const refused = refusalOf(err)
+    say(refused ? i18n.t(refused.key, { name: refused.name, folder: refused.folder }) : i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
+    return false
+  }
 }
