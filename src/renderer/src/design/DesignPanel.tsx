@@ -1,22 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, Button, FIELD_CLASS, segmentClass } from '../components/ui/Dialog'
 import { useDesignLocked } from '../hooks/useDesignLocked'
+import { useProjectStore } from '../store/useProjectStore'
+import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, filterEntries, type EntryReport } from './designChecks'
 import { checkText, linkTitle, linkValueText, problemText, reasonText, resultText, type DesignWords } from './designText'
-import { ENTRY_STATUSES, type EntryStatus } from './designModel'
+import { ENTRY_STATUSES, RELATION_KINDS, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { applyInWindow, notWritable } from './designSync'
 import { useDesignStore } from './useDesignStore'
+import { DesignEntryForm } from './DesignEntryForm'
 
 /**
  * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, wording and date, the
  * variants considered and rejected, where it comes from, what it points at in the model — values read live —
  * its relations, the result of its criterion per part, and why it is not OK yet. Filters: open (decided, not in
  * the model), to check, pointing at a missing id, not OK, proposed. Superseded entries come last, marked, and
- * are never used. A person can mark an entry as checked against the model and set its status; everything else
- * is written through the headless path (scripts/edit-design.mjs). Read only in the assembly workspace, for a
- * file with problems and for one of a newer build.
+ * are never used. A person writes entries here as the script does (the same actions, decision 0142): a new entry
+ * (DesignEntryForm), its fields, the parts selected in the model and a step it is checked at, relations to other
+ * entries, marking it checked against the model and its status; superseding and bundles stay with the script
+ * (scripts/edit-design.mjs). Read only in the assembly workspace, for a file with problems and for one of a newer
+ * build.
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -36,6 +41,9 @@ function DesignDialog() {
   const focusRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => { focusRef.current?.scrollIntoView({ block: 'nearest' }) }, [s.focus])
   const heading = 'text-[11px] font-semibold uppercase tracking-wide text-chrome-muted mt-3 mb-1'
+  // the form open: 'new' for a new entry, else the id of the entry whose fields are edited
+  const [editing, setEditing] = useState<string | null>(null)
+  const entries = s.design?.entries ?? []
 
   return (
     // Esc closes the panel: the app's key handler closes only the modals of the UI store
@@ -75,11 +83,21 @@ function DesignDialog() {
             ))}
           </div>
         )}
+        {report && !why && (
+          <div className="mt-2">
+            {editing === 'new'
+              ? <DesignEntryForm entry={null} entries={entries} onDone={() => setEditing(null)} />
+              : <Button size="sm" onClick={() => setEditing('new')} title={t('design.action.newTitle')} data-testid="design-new">{t('design.action.new')}</Button>}
+          </div>
+        )}
         {report && list.length === 0 && <p className="mt-3 text-xs text-chrome-muted">{t('design.panel.none')}</p>}
         <div className="mt-2">
           {list.map((r) => (
             <div key={r.entry.id} ref={r.entry.id === s.focus ? focusRef : undefined}>
-              <EntryCard r={r} words={words} writable={!why} focused={r.entry.id === s.focus} onFocus={(id) => s.setShowPanel(true, id)} />
+              {editing === r.entry.id && !why
+                ? <DesignEntryForm entry={r.entry} entries={entries} onDone={() => setEditing(null)} />
+                : <EntryCard r={r} words={words} writable={!why} focused={r.entry.id === s.focus} entries={entries}
+                    onFocus={(id) => s.setShowPanel(true, id)} onEdit={() => setEditing(r.entry.id)} />}
             </div>
           ))}
         </div>
@@ -100,11 +118,22 @@ function DesignDialog() {
   )
 }
 
-function EntryCard({ r, words, writable, focused, onFocus }: { r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; onFocus: (id: string) => void }) {
+function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
+  r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; entries: DesignEntry[]; onFocus: (id: string) => void; onEdit: () => void
+}) {
   const t = words.t
   const e = r.entry
   const p = e.provenance
   const muted = r.superseded ? 'opacity-50' : ''
+  const selected = useUIStore((st) => st.selectedBoardIds)
+  const steps = useProjectStore((st) => st.project.assemblySteps) ?? []
+  const [relating, setRelating] = useState<{ kind: Exclude<RelationKind, 'supersedes'>; to: string } | null>(null)
+  const edit = writable && !r.superseded
+  // the parts selected in the model that the entry does not point at yet
+  const toLink = selected.filter((id) => words.index.boards.has(id) && !(e.links ?? []).some((l) => l.kind === 'part' && l.id === id && !l.field))
+  const linkSelection = async (): Promise<void> => {
+    for (const id of toLink) if (!(await applyInWindow('link', [e.id, { kind: 'part', id }]))) return
+  }
   return (
     <div className={`mb-2 rounded border px-2 py-1.5 text-xs ${focused ? 'border-action' : 'border-chrome-border'} ${muted}`}
       data-testid="design-entry" data-id={e.id} data-status={e.status} data-not-ok={r.notOk.join(' ')}
@@ -145,7 +174,12 @@ function EntryCard({ r, words, writable, focused, onFocus }: { r: EntryReport; w
             const tone = !l.found.exists ? 'text-amber-400' : l.changed.length ? 'text-amber-400' : ''
             return (
               <span key={i} className={`mr-2 ${tone}`} data-testid="design-link" data-kind={l.link.kind} data-id={l.link.id} data-exists={l.found.exists ? 'true' : 'false'}>
-                {linkTitle(l.link, words)}{value ? ` · ${value}` : ''}{i < r.links.length - 1 ? ';' : ''}
+                {linkTitle(l.link, words)}{value ? ` · ${value}` : ''}
+                {edit && (
+                  <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unlink', [e.id, l.link.kind, l.link.id]) }}
+                    aria-label={t('design.action.unlink', { object: linkTitle(l.link, words) })} title={t('design.action.unlink', { object: linkTitle(l.link, words) })} data-testid="design-unlink">✕</button>
+                )}
+                {i < r.links.length - 1 ? ';' : ''}
               </span>
             )
           })}
@@ -155,9 +189,15 @@ function EntryCard({ r, words, writable, focused, onFocus }: { r: EntryReport; w
         <div className="mt-0.5">
           <span className="text-chrome-muted">{t('design.panel.relations')}: </span>
           {e.relations!.map((rel, i) => (
-            <button key={i} type="button" onClick={() => onFocus(rel.to)} className="mr-2 underline decoration-dotted hover:text-chrome-text" data-testid="design-relation" data-kind={rel.kind} data-to={rel.to}>
-              {t(`design.relation.${rel.kind}`)} {rel.to}
-            </button>
+            <span key={i} className="mr-2">
+              <button type="button" onClick={() => onFocus(rel.to)} className="underline decoration-dotted hover:text-chrome-text" data-testid="design-relation" data-kind={rel.kind} data-to={rel.to}>
+                {t(`design.relation.${rel.kind}`)} {rel.to}
+              </button>
+              {edit && rel.kind !== 'supersedes' && (
+                <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unrelate', [e.id, rel.kind, rel.to]) }}
+                  aria-label={t('design.action.unrelate', { relation: t(`design.relation.${rel.kind}`), entry: rel.to })} data-testid="design-unrelate">✕</button>
+              )}
+            </span>
           ))}
         </div>
       )}
@@ -196,8 +236,34 @@ function EntryCard({ r, words, writable, focused, onFocus }: { r: EntryReport; w
           {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
         </div>
       )}
-      {writable && !r.superseded && (
-        <div className="mt-1.5 flex items-center gap-2">
+      {edit && relating && (
+        <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="design-relate">
+          <select className={FIELD_CLASS} value={relating.kind} onChange={(ev) => setRelating({ ...relating, kind: ev.target.value as typeof relating.kind })} aria-label={t('design.form.relationKind')} data-testid="design-relate-kind">
+            {RELATION_KINDS.filter((k) => k !== 'supersedes').map((k) => <option key={k} value={k}>{t(`design.relation.${k}`)}</option>)}
+          </select>
+          <select className={FIELD_CLASS} value={relating.to} onChange={(ev) => setRelating({ ...relating, to: ev.target.value })} aria-label={t('design.form.relationTo')} data-testid="design-relate-to">
+            <option value="">—</option>
+            {entries.filter((x) => x.id !== e.id && x.status !== 'superseded').map((x) => <option key={x.id} value={x.id}>{`${x.id} ${x.statement}`.slice(0, 60)}</option>)}
+          </select>
+          <Button size="sm" disabled={!relating.to} data-testid="design-relate-add"
+            onClick={() => { void applyInWindow('relate', [e.id, relating.kind, relating.to]).then((ok) => { if (ok) setRelating(null) }) }}>{t('design.form.saveEdit')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setRelating(null)}>{t('design.form.cancel')}</Button>
+        </div>
+      )}
+      {edit && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={onEdit} data-testid="design-edit">{t('design.action.edit')}</Button>
+          <Button size="sm" onClick={() => { void linkSelection() }} disabled={!toLink.length} title={t('design.action.linkSelectionTitle')} data-testid="design-link-selection">
+            {t('design.action.linkSelection')}{toLink.length ? ` (${toLink.length})` : ''}
+          </Button>
+          {steps.length > 0 && (
+            <select className={FIELD_CLASS} value="" aria-label={t('design.action.linkStep')} title={t('design.action.linkStep')} data-testid="design-link-step"
+              onChange={(ev) => { if (ev.target.value) void applyInWindow('link', [e.id, { kind: 'step', id: ev.target.value }]) }}>
+              <option value="">{t('design.action.linkStep')}</option>
+              {steps.filter((st) => !(e.links ?? []).some((l) => l.kind === 'step' && l.id === st.id)).map((st) => <option key={st.id} value={st.id}>{`${steps.indexOf(st) + 1} · ${st.title}`}</option>)}
+            </select>
+          )}
+          {!relating && entries.length > 1 && <Button size="sm" onClick={() => setRelating({ kind: 'dependsOn', to: '' })} data-testid="design-relate-open">{t('design.action.relate')}</Button>}
           <Button size="sm" onClick={() => { void applyInWindow('confirm', [e.id]) }} title={t('design.action.confirmTitle')} data-testid="design-confirm">
             {t('design.action.confirm')}
           </Button>

@@ -11,6 +11,7 @@ import { drawnParts, shopDrawingsHtml } from '../../utils/binderDrawings'
 import { partTitle } from '../../utils/partLabel'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { usePartNotes } from '../../design/DesignMarks'
 
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
@@ -24,6 +25,8 @@ export function ShopDrawingsPanel() {
   const release = useReleaseMark(showShopDrawingsPanel)
   // every part, or the drawing of one part (the sheet a script writes per part)
   const [only, setOnly] = useState('')
+  // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
+  const notes = usePartNotes()
 
   if (!showShopDrawingsPanel) return null
 
@@ -33,7 +36,8 @@ export function ShopDrawingsPanel() {
   const part = parts.some((p) => p.id === only) ? only : undefined
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
-  const html = shopDrawingsHtml(project, { lang, t, workshop, release }, part)
+  // with an entries file beside the project, each part's check list from the design module (utils/partNotes)
+  const html = shopDrawingsHtml(project, { lang, t, workshop, release, ...(notes ? { notes } : {}) }, part)
 
   const handleDxf = () => {
     // the DXF the cut list writes too, with the drilling panel's rows (utils/dxfDocument)

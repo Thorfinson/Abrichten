@@ -8,7 +8,8 @@ import { modelFingerprint, revisionLine, withPrintedSet } from './planSetLog'
 import type { PlanSetRevision } from '../types/furniture'
 import { releaseSnapshot, releaseState } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
-import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListNotes, type CutListView, type T } from './cutListDocument'
+import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListView, type T } from './cutListDocument'
+import type { PartNotesInput } from './partNotes'
 import { drillingDiagramFiles, drillingListCsv, drillingListFileName } from './drillingDocument'
 import { nestingFiles } from './nestingDocument'
 import { DEFAULT_ORDER_SETTINGS, orderList } from './orderList'
@@ -18,7 +19,7 @@ import { dxfDocument, dxfFileName } from './dxfDocument'
 import { assemblyInstructionDocument, instructionFileName } from './instructionDocument'
 import { planAssembly } from './assemblySteps'
 import { assemblyLinePictures } from './assemblyLinePictures'
-import type { InstructionImages } from './assemblyInstructions'
+import type { InstructionImages, StepLine } from './assemblyInstructions'
 import { safeFileName } from './changedFile'
 import type { SheetGrain } from './nesting'
 
@@ -245,9 +246,11 @@ export interface DocumentSetContext {
   lang: 'de' | 'en'
   /** the 3D pictures (utils/assemblySnapshots), when the settings ask for them ("render") */
   images?: InstructionImages
-  /** MERGE HOOK (w4/assembly): the design module's check lines per part for the cut list (utils/cutListDocument
-   *  CutListNotes); the shop drawings take theirs through DrawingContext on that branch */
-  cutListNotes?: CutListNotes
+  /** What the optional design module says per part (utils/partNotes): the check lists in the cut list and the shop
+   *  drawings (a sheet per part too), as the window's panels show them with an entries file beside the project */
+  notes?: PartNotesInput
+  /** What it says at an assembly step (by its id), on that step's page of the instruction, as the step panel prints it */
+  designSteps?: (stepId: string) => StepLine[]
 }
 
 export interface DocumentSet {
@@ -277,7 +280,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const named = { t, release }
 
   if (want('cutList')) {
-    const list = cutList(project, settings.cutList, settings.bars, t, lang, ctx.cutListNotes)
+    const list = cutList(project, settings.cutList, settings.bars, t, lang, ctx.notes)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, c) })
     add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, c) })
@@ -310,7 +313,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   }
 
   const workshop = workshopOutput(project, t, lang, settings.rows)
-  const drawing = { lang, t, workshop, release, date }
+  const drawing = { lang, t, workshop, release, date, ...(ctx.notes ? { notes: ctx.notes } : {}) }
   if (want('shopDrawings')) add({ file: shopDrawingsFileName(project, named), document: 'shopDrawings', format: 'html', content: shopDrawingsHtml(project, drawing) })
   if (want('partDrawings')) {
     for (const p of drawnParts(project)) add({ file: shopDrawingsFileName(project, named, p), document: 'partDrawings', format: 'html', content: shopDrawingsHtml(project, drawing, p.id), part: p.label })
@@ -330,7 +333,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const lines = (): InstructionImages => assemblyLinePictures(project, planAssembly(project), t('montage.linePicture'))
   const drawn = settings.pictures === 'render' || (settings.pictures === 'auto' && ctx.images)
   const pictures = (): InstructionImages | undefined => drawn ? ctx.images : settings.pictures === 'none' ? undefined : lines()
-  if (want('instruction')) add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, { ...base, images: pictures() }) })
+  if (want('instruction')) add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, { ...base, images: pictures(), ...(ctx.designSteps ? { design: ctx.designSteps } : {}) }) })
 
   if (want('planSet')) {
     add({ file: markFileName(`${project.name}_plan_set.html`, release, t), document: 'planSet', format: 'html', content: planSetHtml(project, planSetSpecs(settings.planSections), { t, lang, release, revision: revision.line }) })

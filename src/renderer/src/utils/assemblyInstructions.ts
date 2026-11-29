@@ -8,6 +8,7 @@ import { formatNumber } from './units'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type StepChecks } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, type KeyDimCheck } from './keyDims'
+import { INSERT_WAYS, insertionPaths, type PartInsertion } from './insertionPaths'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
@@ -108,24 +109,43 @@ export function wallFixingLines(boards: Board[], t: Translate, nameOf: (id: stri
 
 /**
  * What a step's page says besides its parts and fasteners, per step by index: its build state and check list
- * (utils/buildStates, decision 0093) and the project's key dimensions, of which each step lists those checked at it
- * (utils/keyDims, decision 0102). The step panel's print and the workshop binder take the same (instructionChecks), so
- * both say the same.
+ * (utils/buildStates, decision 0093), the project's key dimensions, of which each step lists those checked at it
+ * (utils/keyDims, decision 0102), and how its parts can be put in (utils/insertionPaths, decision 0141). The step
+ * panel's print and the workshop binder take the same (instructionChecks), so both say the same. `design`: what the
+ * optional design module says at each step (by index), already in words; only the step panel's print has it.
  */
 export interface InstructionChecks {
   states?: BuildState[]
   lists?: StepChecks[]
   keyDims?: KeyDimCheck[]
+  insertion?: PartInsertion[]
+  design?: StepLine[][]
 }
 
 /** The checks of every step of the plan, as the step panel shows them: the one computation for every printed page. */
-export function instructionChecks(project: Project, plan: AssemblyPlan): Required<InstructionChecks> {
+export function instructionChecks(project: Project, plan: AssemblyPlan): Required<Omit<InstructionChecks, 'design'>> {
   const states = buildStates(project)
   return {
     states,
     lists: plan.steps.map((_, i) => stepChecks(project, plan, i, states.find((x) => x.step === i))),
-    keyDims: keyDimensionChecks(project)
+    keyDims: keyDimensionChecks(project),
+    insertion: insertionPaths(project)
   }
+}
+
+/**
+ * How the parts of step `step` can be put in (utils/insertionPaths), in words, the same in the window and the print:
+ * a part that cannot any more, with the step before which it must go in; one whose way may be blocked by a part
+ * turned at an angle (not known); and one whose way passes a part of its own step (the order within the step).
+ */
+export function insertionLines(list: PartInsertion[], step: number, t: Translate, nameOf: (id: string) => string): StepLine[] {
+  const names = (ids: string[]): string => [...new Set(ids)].map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+  return list.filter((p) => p.step === step).flatMap((p): StepLine[] => {
+    if (p.state === 'blocked') return [{ warn: true, text: t('montage.insert.blocked', { part: nameOf(p.id), step: (p.closedAt ?? p.step) + 1, by: names(p.closedBy ?? []) }) }]
+    if (p.state === 'unknown') return [{ warn: true, text: t('montage.insert.unknown', { part: nameOf(p.id), by: names(INSERT_WAYS.flatMap((w) => p.ways[w].state === 'unknown' ? p.ways[w].by.map((b) => b.id) : [])) }) }]
+    if (p.orderInStep) return [{ warn: false, text: t('montage.insert.orderInStep', { part: nameOf(p.id), by: names(INSERT_WAYS.flatMap((w) => p.ways[w].state === 'free' ? p.ways[w].sameStep : [])) }) }]
+    return []
+  })
 }
 
 /** The key dimensions to check at a step (its id), in words, the same in the window and the print; not ok asks for attention. */
@@ -149,11 +169,15 @@ export function stepChecksHtml(
   const list = checks.lists?.[i]
   const keys = checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang, nameOf) : []
   const fixings = wallFixingLines(step.boards.map((p) => p.board), t, nameOf, lang)
+  const insert = checks.insertion ? insertionLines(checks.insertion, i, t, nameOf) : []
+  const design = checks.design?.[i] ?? []
   return [
     state ? `<h3>${e(t('montage.state.title'))}</h3>${lineList(buildStateLines(state, t, nameOf))}` : '',
+    insert.length ? `<h3${insert.some((l) => l.warn) ? ' class="warn"' : ''}>${e(t('montage.insert.title'))}</h3>${lineList(insert)}` : '',
     list ? `<h3>${e(t('montage.check.title'))}</h3>${lineList(checkLines(list, t, nameOf, lang))}` : '',
     keys.length ? `<h3>${e(t('keyDims.stepChecks'))}</h3>${lineList(keys, true)}` : '',
-    fixings.length ? `<h3>${e(t('montage.wallFixings'))}</h3><ul class="fx">${fixings.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''
+    fixings.length ? `<h3>${e(t('montage.wallFixings'))}</h3><ul class="fx">${fixings.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : '',
+    design.length ? `<h3>${e(t('design.step.title'))}</h3>${lineList(design)}` : ''
   ].join('')
 }
 

@@ -90,7 +90,9 @@ The entries live beside the project file, never in it ([decision 0070](../decisi
 | Written without a window through the path of spec 01, with the same validation | `scripts/edit-design.mjs`: the window's actions and checks, the hash of the entries file the request was written against, who writes, a dry run; through the guarded write of the project file (`writeProjectFile`); the project file is read, never written, and one the loader would repair is refused | `tests/unit/design-headless.test.mjs` |
 | Test: one entry on two parts, an old project without entries, an entry with a missing part id | yes | the tests above |
 
-Not built of "What to build": item 5's check list per part in the cut list. The cut list reads nothing of the module; a part's requirements and their results are in the card and the panel.
+Item 5, the check list per part in the cut list, is built since ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)): with an entries file, the cut list (screen, print with a box to tick, CSV) and the shop drawings (under each drawing, in the parts list) list per part every requirement with a criterion that names it, with its result in the model (met, not met, unknown), and what is not OK yet about the entries that name it; a file with problems is said there instead. The lists' builders read the notes as their own type (`utils/partNotes.ts`), never the module; without an entries file they are as before (`tests/unit/design-outputs.test.mjs`, `tests/e2e/118-design-outputs.spec.ts`). Not built: the same in the drilling list, the order list, the sheet layout and the workshop binder.
+
+Writing entries in the window is built since (decision 0142): a new entry with kind, statement, wording, date, how known, variants considered and rejected, the parts selected in the model, a step, a relation and a criterion; its fields edited; parts and steps linked and unlinked; relations added and removed — through the script's actions (`design/DesignEntryForm.tsx`, `design/DesignPanel.tsx`, `tests/e2e/117-design-window-edit.spec.ts`). Superseding and bundles stay with the script.
 
 Further requirements:
 - **Who decided:** built. Who wrote and who set each status is recorded (person, AI, tool); a decision taken by an AI or a tool and not by a person reads as uncertain ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)). The wording field holds the wording or where it is kept.
@@ -108,7 +110,7 @@ Answers to the open questions, as built:
 - A part duplicated gets a new id, and the entries stay with the original; a part deleted (or replaced by a script) leaves its entries pointing at a missing id, reported.
 - Entries may point at joints, cutouts and room elements: yes.
 - Other kinds of entry: requirements with a criterion, open questions, findings, measurements and sources are in.
-- Who keeps them up to date by hand: the window marks an entry as checked and sets its status; everything else goes through the script. Still open whether that is enough.
+- Who keeps them up to date by hand: the window marks an entry as checked and sets its status; everything else goes through the script. Still open whether that is enough. Since decision 0142 the window also writes new entries and their fields, links and relations; superseding and bundles go through the script.
 
 ## Out of scope
 

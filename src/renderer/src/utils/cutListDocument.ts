@@ -17,6 +17,7 @@ import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from './geometry
 import { bandedEdges } from './faceDrawing'
 import { describeMachining, jointMachining } from './machining'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
+import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 
 /**
  * The cut list as a document (CSV and print), for the cut list panel (components/panels/CuttingList.tsx) and for a
@@ -76,8 +77,8 @@ export interface CutRow {
   machLabel: string
   /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
   machWarn: boolean
-  /** The part's design-module check lines (CutListNotes), '; ' between; '' without */
-  designLines: string
+  /** The part's check list and what is not OK yet, from the optional design module (utils/partNotes); empty without it */
+  designLines: string[]
   /** a check line asks for attention: marked */
   designWarn: boolean
   ebMm: number
@@ -133,21 +134,6 @@ export const cutGrainText = (r: Pick<CutRow, 'grain' | 'grainRequired'>, t: T): 
 export const cutoutWarningText = (w: { n: number; problem: CutoutProblem; other?: number }, t: T): string =>
   t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
 
-/**
- * MERGE HOOK (w4/assembly): the design module's check lines per part, which the assembly branch's `PartNotesInput`
- * (utils/partNotes.ts) gives; connect it here at the merge (an adapter to this shape, or this type replaced by that
- * one). Optional: without it the list is as before. A column appears only when a part has lines (table, print, CSV),
- * the grouping of identical parts keeps parts with other lines apart, and `problem` is said with the scope notes.
- */
-export interface CutListNotes {
-  /** the check lines of a part, in the UI language; `warn` when one asks for attention */
-  lines: (boardId: string) => { text: string; warn?: boolean }[]
-  /** the column's heading, in the UI language */
-  column: string
-  /** a note on the whole list (the entries could not be read, say); said with the scope notes */
-  problem?: string
-}
-
 /** Everything the list shows, worked out once for a view */
 export interface CutList {
   /** Every sawn part that counts, before filters */
@@ -158,7 +144,7 @@ export interface CutList {
   rolesUsed: boolean
   cutsUsed: boolean
   machUsed: boolean
-  /** The design column's heading, when a part has check lines (CutListNotes); else undefined and no column */
+  /** The design column's heading, when the design module names a part (utils/partNotes); else undefined and no column */
   designColumn?: string
   /** The filter and grouping by role in effect (none until roles are used) */
   filterRole: RoleFilter
@@ -188,13 +174,20 @@ export interface CutList {
   columnCount: number
 }
 
-/** The cut list of the parts that count, for a view (sort, filters, grouping) and the bar plan's settings. */
-export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en', notes?: CutListNotes): CutList {
+/**
+ * The cut list of the parts that count, for a view (sort, filters, grouping) and the bar plan's settings. `notes`: what
+ * the optional design module says per part (utils/partNotes, the type the shop drawings read too; the window's
+ * design/DesignMarks usePartNotes, the command's entries file beside the project): without it the list is as before.
+ * With it a column appears once a part has lines (table, print, CSV), identical parts with other lines are not grouped
+ * together, and `problem` is said with the scope notes.
+ */
+export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en', notes?: PartNotesInput): CutList {
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
   const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}))}` : '' }
   const labels = partLabels(project.assemblies)
+  const words = partNoteWords(t)
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows: CutRow[] = []
@@ -209,7 +202,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
       const mat = getMaterialById(board.materialId, project.customMaterials)
       const dims = cuttingDims(board, mat)
       const machining = describeMachining(board, joints, t, partWord)
-      const design = notes?.lines(board.id) ?? []
+      const note = notes?.notes.get(board.id)
       rawRows.push({
         nr: order.get(board.id) ?? 0,
         labels: [labels.get(board.id) ?? ''],
@@ -231,8 +224,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         // its surface finish first (decision 0136), then the machining
         machLabel: [finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
         machWarn: machining.some((m) => m.warn),
-        designLines: design.map((l) => l.text).join('; '),
-        designWarn: design.some((l) => l.warn),
+        designLines: partNoteLines(note, words),
+        designWarn: partNoteWarn(note),
         ebMm: edgeBandingLengthMm(board),
         bandMissing: dims.bandMissing
       })
@@ -249,7 +242,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   const rolesUsed = rawRows.some((r) => r.role)
   const cutsUsed = rawRows.some((r) => r.cutLabel)
   const machUsed = rawRows.some((r) => r.machLabel)
-  const designColumn = notes && rawRows.some((r) => r.designLines) ? notes.column : undefined
+  const designColumn = notes && rawRows.some((r) => r.designLines.length > 0) ? t('design.list.column') : undefined
   const filterRole: RoleFilter = rolesUsed ? view.filterRole : ''
   const groupRole = rolesUsed && view.groupRole
 
@@ -271,7 +264,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   if (view.groupIdentical) {
     const map = new Map<string, CutRow & { qty: number }>()
     for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.designLines}|${r.role ?? ''}`
+      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.designLines.join('|')}|${r.role ?? ''}`
       const prev = map.get(key)
       map.set(key, prev
         ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
@@ -326,9 +319,10 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   ]
   const scopeNotes = [
     ...(doubled.length ? [t('partLabel.doubledList', { words: doubled.join(', ') })] : []),
+    // the design module's file is there but cannot be used: its check list is missing here, and that is said
+    ...(notes?.problem ? [notes.problem] : []),
     ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
-    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : []),
-    ...(notes?.problem ? [notes.problem] : [])
+    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
   ]
 
   return {
@@ -382,7 +376,7 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
       f.fmt(r.length), f.fmt(r.width), f.fmt(r.thickness), cutGrainText(r, t), r.ebLabel,
       ...(list.cutsUsed ? [r.cutLabel] : []),
       ...(list.machUsed ? [r.machLabel] : []),
-      ...(list.designColumn ? [r.designLines] : []),
+      ...(list.designColumn ? [r.designLines.join('; ')] : []),
       ...(list.rolesUsed ? [roleLabel(r.role)] : []),
       ...(list.groupIdentical ? [r.qty ?? 1] : [])
     ].map(csvCell).join(sep))
@@ -437,10 +431,12 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
       const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), cutGrainText(r, t), r.ebLabel]
       if (cutsUsed) cols.push(r.cutLabel)
       if (machUsed) cols.push(r.machLabel)
-      if (designColumn) cols.push(r.designLines)
+      // the check list one line each, a box to tick in the workshop (utils/partNotes)
+      const design = designColumn ? cols.length : -1
+      if (designColumn) cols.push(r.designLines.join('\n'))
       if (rolesUsed) cols.push(roleLabel(r.role))
       if (groupIdentical) cols.push(r.qty ?? 1)
-      return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
+      return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ci === design ? ` class="d${r.designWarn ? ' w' : ''}" data-design-notes` : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
     })
   ])
   const title = t('cutting.title')
@@ -450,7 +446,7 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:#b45309}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
 ${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}

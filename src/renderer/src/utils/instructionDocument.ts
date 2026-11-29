@@ -1,6 +1,6 @@
 import type { Project } from '../types/furniture'
 import { planAssembly } from './assemblySteps'
-import { assemblyInstructionHtml, instructionChecks, type InstructionImages, type Translate } from './assemblyInstructions'
+import { assemblyInstructionHtml, instructionChecks, type InstructionImages, type StepLine, type Translate } from './assemblyInstructions'
 import { reachProblems } from './drillingReach'
 import { markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 
@@ -19,13 +19,18 @@ export interface InstructionContext {
   release: ReleaseMark
   /** the pictures of the model and of each step; missing: none */
   images?: InstructionImages
+  /** what the optional design module says at a step (by its id), in words (design/designOutputs stepNoteLines): on that
+   *  step's page; missing without an entries file beside the project */
+  design?: (stepId: string) => StepLine[]
 }
 
 /** The printable assembly instruction of the project as it is */
 export function assemblyInstructionDocument(project: Project, ctx: InstructionContext): string {
   const plan = planAssembly(project)
   const images = ctx.images ?? { steps: plan.steps.map(() => undefined) }
-  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), instructionChecks(project, plan)), ctx.release)
+  const checks = instructionChecks(project, plan)
+  const design = ctx.design
+  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), design ? { ...checks, design: plan.steps.map((s) => design(s.step.id)) } : checks), ctx.release)
 }
 
 /** "Regal_assembly_Entwurf.html" */

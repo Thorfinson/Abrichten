@@ -3,7 +3,7 @@ import { boardWeightKg, simulateStatics, type StaticSimulation } from '../servic
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
-import { stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -53,10 +53,10 @@ function inputs(project: Project, ids?: Set<string>): { boards: Board[]; options
   return { boards: keep, options: { ...options, joints, payloadKg: 0, contacts: false } }
 }
 
-/** The finished piece as the build states compare with it: every part that counts, empty */
+/** The finished piece as the build states compare with it: every part that counts, empty; the same run the suggested
+ *  order reads its support graph from (utils/assemblySteps finishedStatics) */
 export function finishedState(project: Project): StaticSimulation {
-  const { boards, options } = inputs(project)
-  return simulateStatics(boards, options)
+  return finishedStatics(project)
 }
 
 /** The parts installed up to step `index` (those of the counted assemblies only, decision 0004) */

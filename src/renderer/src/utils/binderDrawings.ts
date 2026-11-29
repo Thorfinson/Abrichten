@@ -22,6 +22,7 @@ import { shownFace } from './machiningFace'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
 import { markFileName, markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
+import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 
 /**
  * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
@@ -240,6 +241,15 @@ export interface DrawingContext {
   release: ReleaseMark
   /** the day the drawings are dated (the window: today; a script: the day it is given, so the same day gives the same file) */
   date?: Date
+  /** What the optional design module says per part (utils/partNotes): its check list and "not OK yet", under each
+   *  drawing and in the parts list; missing without an entries file beside the project, and then nothing shows */
+  notes?: PartNotesInput
+}
+
+/** The design module's lines for a part (utils/partNotes), in the drawing's words; none without the module */
+function noteLines(ctx: DrawingContext, id: string): { lines: string[]; warn: boolean } {
+  const note = ctx.notes?.notes.get(id)
+  return { lines: partNoteLines(note, partNoteWords(ctx.t as T)), warn: partNoteWarn(note) }
 }
 
 /** A day as the drawings write it ("29.11.2026", "29/11/2026") */
@@ -289,6 +299,8 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     // its surface finish, its own or its role's (decision 0136), and the glued joints on a face that takes no glue
     const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}))
     const glue = glueAll.filter((p) => p.boardId === board.id).map((p) => glueProblemText(p, (k, v) => t(k, v ?? {}), workshop.name))
+    // the check list and "not OK yet" of the optional design module (utils/partNotes): only with an entries file
+    const design = noteLines(ctx, board.id)
     return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
   ${svg}
   <div style="font-size:9px;color:#555;margin-top:6px;text-align:center">
@@ -304,6 +316,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     ${machining.map((m) => `<div style="color:${m.warn ? '#b91c1c' : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
     ${drillLines.map((l) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(l)}</div>`).join('')}
     ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? '#b91c1c' : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
+    ${design.lines.map((l) => `<div style="color:${design.warn ? '#b45309' : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
   </div>
 </div>`
   }).join('')
@@ -325,15 +338,19 @@ export function partsListSection(project: Project, ctx: DrawingContext, only?: s
   // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
   const unit = project.displayUnit
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
-  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column')]
+  // the design column only when the optional design module names a part listed (utils/partNotes)
+  const designUsed = activeAssemblies(project).some((a) => a.boards.some((b) => listed(b) && noteLines(ctx, b.id).lines.length > 0))
+  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column'), ...(designUsed ? [t('design.list.column')] : [])]
   const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(listed)).map((a) => {
     const boards = a.boards.filter(listed).map((b) => {
+      const design = designUsed ? noteLines(ctx, b.id) : null
+      const designCell = design ? `<td${design.warn ? ' style="color:#b45309"' : ''} data-design-notes>${design.lines.map(escapeHtml).join('<br>')}</td>` : ''
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
       const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
       const cutoutText = describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`).join('; ')
       const machiningText = workshop.machiningText(b.id).map((m) => `M${m.n} ${m.text}`).join('; ')
-      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td><td>${escapeHtml(machiningText)}</td></tr>`
+      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td><td>${escapeHtml(machiningText)}</td>${designCell}</tr>`
     }).join('')
     return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
   }).join('')
@@ -381,6 +398,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <h1>${escapeHtml(project.name)}${partName ? ` – ${escapeHtml(partName)}` : ''}</h1>
 <p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>
 ${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
+${ctx.notes?.problem ? `<p style="color:#b45309;font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
 <h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${partDrawingsSection(project, ctx, only)}</div>
