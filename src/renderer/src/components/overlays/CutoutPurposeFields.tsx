@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import type { Board, BoardCutout } from '../../types/furniture'
@@ -55,7 +56,7 @@ export function CutoutPurposeFields({ board, cutout, n, onChange }: { board: Boa
         )}
       </div>
       {check && (
-        <div className={`mt-0.5 ${check.state === 'clear' ? 'text-white/50' : check.state === 'noElement' || check.state === 'unknown' ? 'text-amber-400' : 'text-red-400'}`}
+        <div className={`mt-0.5 ${check.state === 'clear' ? 'text-white/50' : check.state === 'noElement' || check.state === 'unknown' ? STATE_CLASSES.unknown.soft : check.state === 'tolerance' ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}`}
           data-testid="cutout-purpose-check" data-state={check.state}>
           {cutoutCheckText(check, words)}
         </div>

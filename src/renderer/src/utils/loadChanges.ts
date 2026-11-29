@@ -279,7 +279,9 @@ const WORDS_DE: Record<string, string> = {
   at: 'Zeitpunkt', n: 'Nummer', date: 'Datum', label: 'Bezeichnung', what: 'was sich änderte',
   release: 'Freigabe zum Zuschnitt', fingerprint: 'Fingerabdruck', parts: 'Teil der Freigabe', groups: 'Feldgruppe', hash: 'Prüfwert', data: 'Projektdaten',
   wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
-  heightMm: 'Höhe über der Unterkante', note: 'Notiz'
+  heightMm: 'Höhe über der Unterkante', note: 'Notiz',
+  // a step's own picture view (decision 0184)
+  assemblySteps: 'Montageschritt', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt'
 }
 const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
@@ -325,7 +327,9 @@ const WORDS_EN: Record<string, string> = {
   at: 'time', n: 'number', date: 'date', label: 'label', what: 'what changed',
   release: 'release for cutting', fingerprint: 'fingerprint', parts: 'released part', groups: 'field group', hash: 'check value', data: 'project data',
   wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
-  heightMm: 'height above the bottom edge', note: 'note'
+  heightMm: 'height above the bottom edge', note: 'note',
+  // a step's own picture view (decision 0184)
+  assemblySteps: 'assembly step', view: 'picture view', from: 'direction of view', frame: 'framing'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

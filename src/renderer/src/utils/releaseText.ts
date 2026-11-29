@@ -2,6 +2,7 @@ import type { Project } from '../types/furniture'
 import { releaseState, type ReleaseChange, type ReleaseState } from './release'
 import { partLabels, partTitle } from './partLabel'
 import { csvCell, escapeHtml } from './textSafety'
+import { STATE_COLORS } from './stateColors'
 
 /**
  * The words of the release gate (decision 0080), the same on every output: the screen of each workshop panel,
@@ -79,7 +80,9 @@ export function releaseMarkOf(project: Project, t: Translate, lang: string): Rel
   return releaseMark(releaseState(project), t, lang, (id) => labels.get(id) ?? kept[id]?.label ?? id)
 }
 
-const COLOR: Record<ReleaseMark['state'], string> = { draft: '#b91c1c', void: '#b91c1c', released: '#15803d' }
+// the print colours of the states draft and released, from the one palette (utils/stateColors, decision 0181);
+// a release that no longer holds is a draft again
+const COLOR: Record<ReleaseMark['state'], string> = { draft: STATE_COLORS.draft.print, void: STATE_COLORS.draft.print, released: STATE_COLORS.released.print }
 
 /** The colour of the mark: red while not released, green once released (a title block of a drawing uses it too) */
 export const releaseColor = (state: ReleaseMark['state']): string => COLOR[state]

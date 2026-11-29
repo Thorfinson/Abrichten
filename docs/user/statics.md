@@ -100,7 +100,7 @@ Only what fails is loud: a label is bright, with a shadow, for a part that break
 It sits at the bottom centre of the canvas while the check is on. From top to bottom:
 
 - The title **Load simulation** (**Statik-Simulation**) and the counts: "2 critical · 1 warning · 0 unsupported" (**kritisch · Warnung · ohne Auflager**), then, when there are any, "· 3 not checked", "· 2 unsure" (**unsicher**), "· 1 load path broken" (**Lastweg unterbrochen**) and "· 5 contacts without proof (…)" (**Kontakte ohne Nachweis**).
-- An amber line when load does not reach the floor: "Unsure: 12.5 of 340 kg do not reach the floor" (**Unsicher: … von … kg kommen nicht am Boden an**), one when parts of unknown weight are in no number, and one when several parts share an id (only one of them can be computed).
+- A violet line — not known, the colour of what is unsure ([colours](features.md#colours)) — when load does not reach the floor: "Unsure: 12.5 of 340 kg do not reach the floor" (**Unsicher: … von … kg kommen nicht am Boden an**), one when parts of unknown weight are in no number, and one when several parts share an id (only one of them can be computed).
 - One line on what is not checked; its tooltip has the full text.
 - Result, Colour scale, a line that says what the colours mean, and a key to the markers: **Maximum** (**Höchstwert**), the two support markers, purple and grey.
 - **Payload per shelf** (**Nutzlast je Fachboden**), in kg. It starts at 20 kg when the app starts and is not saved with the project; what you type applies once you pause for 300 ms. See [Loads](#loads).
@@ -112,7 +112,7 @@ The arrow next to the × folds the legend to its title row; the app remembers th
 
 ### The static summary (overview)
 
-Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off. It has three levels, with breadcrumbs between them: **1 Does it hold?** (**Hält es?**), **2 Where does it break?** (**Wo bricht es?**) and **3 Why, what to do?** (**Warum, was tun?**). `Esc` goes back one level, and from the first it closes ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)).
+Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off. The same places are in the list of findings with every other check, each leading back here ([findings](features.md#overlays-in-canvas-glass-cards)). It has three levels, with breadcrumbs between them: **1 Does it hold?** (**Hält es?**), **2 Where does it break?** (**Wo bricht es?**) and **3 Why, what to do?** (**Warum, was tun?**). `Esc` goes back one level, and from the first it closes ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)).
 
 **Level 1** is the summary described here.
 

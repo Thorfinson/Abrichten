@@ -3,9 +3,10 @@ import { bootWithSample } from './helpers'
 
 /**
  * Workspaces (store/useUIStore.ts `workspace`, layout/WorkspaceSwitcher.tsx): one
- * model, two ways to work on it. Design keeps the parts column (tree or groups),
- * assembly shows its band, the step list, the docked step panel and the timeline.
- * ⌘/Ctrl 1 and 2 switch too.
+ * model, three ways to work on it. Design keeps the parts column (tree or groups),
+ * assembly shows its band, the step list, the docked step panel and the timeline;
+ * manufacturing its band and its column (136-manufacturing.spec.ts).
+ * ⌘/Ctrl 1, 2 and 3 switch too.
  */
 
 const ws = (page: Page, w: 'design' | 'assembly') => page.getByTestId(`workspace-${w}`)
@@ -28,8 +29,13 @@ test.describe('Workspaces', () => {
     await expect(page.getByTestId('drawer-group-by')).toHaveCount(0)
     expect(await page.evaluate(() => window.__uiStore.getState().workspace)).toBe('assembly')
 
-    // a third workspace key does nothing
+    // the third workspace key opens manufacturing (decision 0182), a fourth does nothing; back to assembly
     await page.keyboard.press('Control+3')
+    await expect(page.getByTestId('workspace-manufacturing')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('manufacturing-band')).toBeVisible()
+    await page.keyboard.press('Control+4')
+    await expect(page.getByTestId('workspace-manufacturing')).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Control+2')
     await expect(ws(page, 'assembly')).toHaveAttribute('aria-pressed', 'true')
 
     // the band leaves to design, the parts column is back

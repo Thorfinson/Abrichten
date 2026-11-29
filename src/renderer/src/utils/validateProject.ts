@@ -5,7 +5,8 @@ import type {
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
   Compensation, ConsumableSettings
 } from '../types/furniture'
-import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
+import { cleanStepView } from './stepView'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
@@ -100,7 +101,9 @@ export const KNOWN_FIELDS = {
     'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'accessories', 'drawerBox']),
   accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
   drawerBox: fieldsOf<DrawerBoxRules>()(['sideDeductionMm', 'lengthDeductionMm', 'heightDeductionMm', 'bottomRaiseMm', 'sideThicknessMm', 'pushGapMm']),
-  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds']),
+  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view']),
+  // a step's own picture view (decision 0184, utils/stepView cleanStepView)
+  stepView: fieldsOf<StepView>()(['from', 'frame']),
   // the room (spec 07, utils/roomModel validateRoom)
   room: fieldsOf<Room>()(['elements']),
   roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'toleranceSides', 'keepFree',
@@ -137,7 +140,7 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
   joint: { position: 'vec3', fasteners: 'fastener' },
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
-  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {}, finish: {},
+  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: { view: 'stepView' }, stepView: { from: 'vec3' }, wallFixing: {}, finish: {},
   room: { elements: 'roomElement' },
   roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
@@ -322,7 +325,9 @@ function validateSteps(raw: unknown[], boardIds: Set<string>): AssemblyStep[] {
       id,
       title: cleanName(s.title, `Schritt ${i + 1}`),
       note: optStr(s.note) || undefined,
-      boardIds: Array.isArray(s.boardIds) ? s.boardIds.filter((b): b is string => typeof b === 'string') : []
+      boardIds: Array.isArray(s.boardIds) ? s.boardIds.filter((b): b is string => typeof b === 'string') : [],
+      // a view that does not read is left out, and the load report says so
+      ...(s.view === undefined || s.view === null ? {} : { view: cleanStepView(s.view) })
     }]
   })
   return cleanSteps(steps, boardIds)

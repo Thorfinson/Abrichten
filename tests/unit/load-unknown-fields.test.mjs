@@ -36,7 +36,8 @@ const full = () => ({
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13],
     articleNo: 'R-450', nominalLengthMm: 450, loadCapacityKg: 30, accessories: [{ name: 'Kupplung', articleNo: 'K-1', quantity: 2, unitPrice: 1.5 }],
     drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],
-  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'] }],
+  // a step with its own picture view (decision 0184)
+  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
   // the room (spec 07): every field of an element, a value with a source, an open one
   room: { elements: [
     { id: 'r1', kind: 'socket', name: 'Steckdose', position: { x: { value: 100, status: 'measured', source: 'Aufmaß 1' }, y: { value: 340, status: 'photo', at: 'middle', life: 'toCheck', reason: 'Foto 2',

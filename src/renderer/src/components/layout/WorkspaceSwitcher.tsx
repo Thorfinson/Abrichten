@@ -3,20 +3,22 @@ import { useUIStore, WORKSPACES, type Workspace } from '../../store/useUIStore'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { Icon } from './Icon'
 
-const ICON: Record<Workspace, 'cabinet' | 'assembly'> = {
+const ICON: Record<Workspace, 'cabinet' | 'assembly' | 'manufacturing'> = {
   design: 'cabinet',
-  assembly: 'assembly'
+  assembly: 'assembly',
+  manufacturing: 'manufacturing'
 }
 
-/** Colour of the chosen workspace: design blue, assembly amber */
+/** Colour of the chosen workspace: design blue, assembly amber, manufacturing cyan (a hue no state uses) */
 const ACTIVE: Record<Workspace, string> = {
   design: 'bg-action text-action-text',
-  assembly: 'bg-ws-assembly text-ws-assembly-text'
+  assembly: 'bg-ws-assembly text-ws-assembly-text',
+  manufacturing: 'bg-ws-manufacturing text-ws-manufacturing-text'
 }
 
 /**
- * The workspaces as one segmented control in the toolbar: one model, two ways to
- * work on it. ⌘1 / ⌘2 switch too (hooks/useKeyboard).
+ * The workspaces as one segmented control in the toolbar: one model, three ways to
+ * work on it. ⌘1 / ⌘2 / ⌘3 switch too (hooks/useKeyboard).
  */
 export function WorkspaceSwitcher() {
   const { t } = useTranslation()

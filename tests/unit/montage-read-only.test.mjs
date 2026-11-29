@@ -138,6 +138,8 @@ const PLAN_ACTIONS = {
   setAssemblySteps: [[{ id: 's9', title: 'Neu', boardIds: ['a2'] }]],
   addAssemblyStep: ['Drei'],
   updateAssemblyStep: ['s1', { title: 'Erster' }],
+  // a step's own picture view is part of the plan (decision 0184)
+  setAssemblyStepView: ['s1', { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }],
   removeAssemblyStep: ['s1'],
   moveAssemblyStep: ['s2', 0],
   assignBoardsToStep: [['a2'], 's1'],
@@ -179,6 +181,27 @@ test('in the assembly workspace every design action is refused, says where it be
     assert.equal(useProjectStore.temporal.getState().pastStates.length, steps, `${name} left an undo step`)
     assert.deepEqual(told, ['change'], `${name} did not tell the user`)
   }
+})
+
+// decision 0182: the manufacturing workspace reads the design as the assembly workspace does; releasing waits for
+// the design workspace (decision 0081), printing a plan set is about the documents and goes through
+test('in the manufacturing workspace every design action is refused as in the assembly workspace', () => {
+  for (const [name, args] of Object.entries(DESIGN_ACTIONS)) {
+    fixture()
+    ui().setWorkspace('manufacturing')
+    const before = store().project
+    const steps = useProjectStore.temporal.getState().pastStates.length
+    store()[name](...structuredClone(args))
+    assert.equal(store().project, before, `${name} changed the project in the manufacturing workspace`)
+    assert.equal(useProjectStore.temporal.getState().pastStates.length, steps, `${name} left an undo step`)
+    assert.deepEqual(told, ['change'], `${name} did not tell the user`)
+  }
+  fixture()
+  ui().setWorkspace('manufacturing')
+  const before = store().project
+  store().recordPlanSet()
+  assert.notEqual(store().project, before, 'a printed plan set is recorded')
+  assert.ok(!designChanged(before, store().project))
 })
 
 test('in the assembly workspace the plan and the file data change, the design does not', () => {

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import type { Board } from '../../types/furniture'
@@ -19,7 +20,7 @@ export function RoomPartSection({ board }: { board: Board }) {
   const mine = roomReportOf(report, board.id)
   if (!project.room && mine.purposes.length === 0) return null
   const gaps = wallGaps(project, board)
-  const tone = (state: string): string => (state === 'conflict' ? 'text-red-400' : state === 'clear' ? 'text-white/70' : 'text-amber-400')
+  const tone = (state: string): string => (state === 'conflict' ? STATE_CLASSES.critical.soft : state === 'clear' ? 'text-white/70' : state === 'tolerance' ? STATE_CLASSES.warning.soft : STATE_CLASSES.unknown.soft)
   return (
     <div className="px-3 py-1" data-testid="room-part-section">
       <div className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">{project.room ? t('room.gap.title') : t('room.label')}</div>
@@ -35,7 +36,7 @@ export function RoomPartSection({ board }: { board: Board }) {
         </div>
       ))}
       {mine.purposes.map((c) => (
-        <div key={c.n} className={`text-[10px] mt-0.5 ${isCutoutProblem(c) ? 'text-red-400' : c.state === 'clear' ? 'text-white/70' : 'text-amber-400'}`} data-testid="room-part-cutout" data-state={c.state}>
+        <div key={c.n} className={`text-[10px] mt-0.5 ${c.state === 'tolerance' ? STATE_CLASSES.warning.soft : isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? 'text-white/70' : STATE_CLASSES.unknown.soft}`} data-testid="room-part-cutout" data-state={c.state}>
           {cutoutCheckText(c, words)}
         </div>
       ))}

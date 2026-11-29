@@ -7,7 +7,8 @@ import { useUIStore } from '../../store/useUIStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { overlapDepth, projectCollisions, type AABB3D } from '../../utils/collision'
 import { formatValue } from '../../utils/units'
-import { CANVAS, HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
+import { HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
+import { STATE_COLORS } from '../../utils/stateColors'
 
 /** One red overlap box with the two parts and how far they reach into each other. The box geometry
  *  is memoized (and disposed) so the edges aren't rebuilt — and a BoxGeometry leaked — on every render. */
@@ -20,7 +21,7 @@ function CollisionBox({ box, label }: { box: AABB3D; label: string }) {
     <group position={[(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2]}>
       <mesh geometry={geometry}>
         <meshBasicMaterial
-          color={0xef4444}
+          color={STATE_COLORS.critical.screen}
           transparent
           opacity={0.3}
           depthWrite={false}
@@ -28,10 +29,10 @@ function CollisionBox({ box, label }: { box: AABB3D; label: string }) {
       </mesh>
       <lineSegments>
         <edgesGeometry args={[geometry]} />
-        <lineBasicMaterial color={0xef4444} />
+        <lineBasicMaterial color={STATE_COLORS.critical.screen} />
       </lineSegments>
       <Html position={[0, sy / 2 + 10, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={HTML_Z_RANGE}>
-        <span data-testid="collision-label" style={{ ...sceneLabelStyle(CANVAS.collision, 11), fontWeight: 'bold', whiteSpace: 'nowrap' }}>{label}</span>
+        <span data-testid="collision-label" style={{ ...sceneLabelStyle(STATE_COLORS.critical.soft, 11), fontWeight: 'bold', whiteSpace: 'nowrap' }}>{label}</span>
       </Html>
     </group>
   )

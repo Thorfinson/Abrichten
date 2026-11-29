@@ -1,5 +1,5 @@
 import type { Project } from '../types/furniture'
-import { getMaterialById } from '../data/materials'
+import { getMaterialById, materials as catalogue } from '../data/materials'
 import { hardwareById } from '../data/hardware'
 import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
@@ -94,6 +94,21 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
 }
 
 /**
+ * The materials the AI may name in a proposal (E33: before, a fixed list of ten): every catalogue material by the word
+ * the import reads (its id) and its name, and the project's own materials by their id and name — the import knows both
+ * (services/sketch-parser findMaterialId).
+ */
+export function offeredMaterials(project: Pick<Project, 'customMaterials'>, isDe: boolean): string {
+  const name = (m: { name: string; nameEn: string }): string => (isDe ? m.name : m.nameEn)
+  const own = project.customMaterials ?? []
+  const list = catalogue.map((m) => `${m.id} (${name(m)})`).join(', ')
+  const mine = own.map((m) => `${m.id} (${name(m)})`).join(', ')
+  return isDe
+    ? `Verfuegbare Materialien (das Wort im Feld "material"): ${list}.${own.length ? ` Eigene Werkstoffe des Projekts: ${mine}.` : ''}`
+    : `Available materials (the word in the field "material"): ${list}.${own.length ? ` The project's own materials: ${mine}.` : ''}`
+}
+
+/**
  * Serialize the current project state into a compact system prompt
  * that gives the VLM context about the user's furniture design.
  * `payloadKg` is the payload per shelf of the load simulation behind the structural notes; `outsideLoad` the load
@@ -121,7 +136,7 @@ Du hilfst beim Entwerfen von Moebeln, gibst Material- und Konstruktionsempfehlun
 { "name": "Moebelname", "boards": [{ "name": "...", "width": 600, "height": 2000, "depth": 18, "positionX": 0, "positionY": 0, "positionZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0, "material": "spanplatte" }] }
 \`\`\`
 Alle Masse in mm. Rotation in Grad (0-360).
-Verfuegbare Materialien: spanplatte, mdf, buche, eiche, fichte, birke, kiefer, multiplex, schiefer, granit.
+${offeredMaterials(project, true)}
 Antworte auf Deutsch.`
     : `You are an experienced furniture planning assistant for the program "Abrichten".
 You help design furniture, give material and construction recommendations, and analyze sketches and planning images.
@@ -141,7 +156,7 @@ You help design furniture, give material and construction recommendations, and a
 { "name": "Furniture name", "boards": [{ "name": "...", "width": 600, "height": 2000, "depth": 18, "positionX": 0, "positionY": 0, "positionZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0, "material": "chipboard" }] }
 \`\`\`
 All dimensions in mm. Rotation in degrees (0-360).
-Available materials: chipboard, mdf, beech, oak, spruce, birch, pine, plywood, slate, granite.
+${offeredMaterials(project, false)}
 Respond in English.`
 
   // Serialize assemblies and boards
@@ -163,8 +178,8 @@ Respond in English.`
   const titleOf = (id: string): string => titles.get(id) ?? id
   const hardwareOf = (id: string): string => { const item = hardwareById(id, project.customHardware); return item ? (isDe ? item.name : item.nameEn) : id }
   context += isDe
-    ? 'Jedes Bauteil beginnt mit seiner Teilenummer (Kurzwort der Baugruppe und Nummer, z. B. "Regal 2"), so wie sie in allen Listen und auf den Teilen steht.\n'
-    : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts.\n'
+    ? 'Jedes Bauteil beginnt mit seiner Teilenummer (Kurzwort der Baugruppe und Nummer, z. B. "Regal 2"), so wie sie in allen Listen und auf den Teilen steht, und nennt in eckigen Klammern seine Kennung (id), mit der ein Werkzeug es findet.\n'
+    : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts, and gives its id in square brackets, by which a tool finds it.\n'
 
   const warnings: string[] = []
   const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
@@ -186,7 +201,8 @@ Respond in English.`
     for (const board of assembly.boards) {
       const mat = getMaterialById(board.materialId, project.customMaterials)
       const matName = mat ? (isDe ? mat.name : mat.nameEn) : board.materialId
-      context += `- ${partTitle(labels.get(board.id), board.name)}: ${board.width}x${board.height}x${board.depth}mm, ${matName}`
+      // the part's id too (E33): the label is for people, the id is what a tool or a script names
+      context += `- ${partTitle(labels.get(board.id), board.name)} [id ${board.id}]: ${board.width}x${board.height}x${board.depth}mm, ${matName}`
       context += `, pos(${board.position.x},${board.position.y},${board.position.z})`
       if (board.rotation.x || board.rotation.y || board.rotation.z) {
         context += `, rot(${board.rotation.x},${board.rotation.y},${board.rotation.z})`

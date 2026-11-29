@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { releaseMarkOf, type ReleaseMark as Mark } from '../../utils/releaseText'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 /**
  * The release state of the workshop outputs in the window's words (utils/releaseText releaseMarkOf), for the
@@ -17,9 +18,11 @@ export function useReleaseMark(active = true): Mark {
 /** What a closed panel holds: never shown, never printed */
 const CLOSED: Mark = { state: 'draft', title: '', changes: [], line: '' }
 
+// the state colour of a draft (utils/stateColors, decision 0181); released stays calm
+const DRAFT_LOOK = `${STATE_CLASSES.draft.border} ${STATE_CLASSES.draft.bg} ${STATE_CLASSES.draft.soft}`
 const LOOK: Record<Mark['state'], string> = {
-  draft: 'border-danger/60 bg-danger-dim/30 text-danger-text',
-  void: 'border-danger/60 bg-danger-dim/30 text-danger-text',
+  draft: DRAFT_LOOK,
+  void: DRAFT_LOOK,
   released: 'border-chrome-border bg-chrome-deep/60 text-chrome-secondary'
 }
 

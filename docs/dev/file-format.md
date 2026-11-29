@@ -448,6 +448,7 @@ Every value is optional and in mm. A missing one is not given: the calculator sa
 | `title` | string | Title, one line | filled | `Schritt <n>`, where n is the step's place in the file's list |
 | `note` | string | Note | no | Dropped unless a non-empty string |
 | `boardIds` | array of strings | The boards installed in this step, in order | filled | `[]`. Non-strings and unknown board ids are dropped. A board listed in two steps stays only in the first. |
+| `view` | object | The step's own picture view in the printed instruction and the workshop binder ([decision 0184](../decisions/0184-a-step-may-choose-its-picture-view.md), `utils/stepView.ts`): `from` {x, y, z}, the direction from the model towards the camera in the room's axes (its length does not matter), and `frame`, `model` (the whole model, also when missing) or `step` (the parts installed up to and with the step). Missing: the fixed view, from the front right, a little from above. An older build keeps it unread and draws the fixed view. | no | Dropped (reported) when `from` is missing, not three finite numbers up to 1000, or zero; a `frame` it does not know is dropped |
 
 Steps are in order. Fasteners are not stored with a step. A joint belongs to the step in which the second of its two boards is installed (`utils/assemblySteps.ts`). A board in no step is not planned yet.
 

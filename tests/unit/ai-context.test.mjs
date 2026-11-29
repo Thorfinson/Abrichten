@@ -32,5 +32,21 @@ test('an unticked assembly is marked as a variant that counts nowhere; a ticked 
 })
 
 test('a part with a grain direction says so', () => {
-  assert.match(serializeProjectContext(project, 'de', 20), /Boden: 564x18x300mm, [^\n]*Faser entlang width/)
+  // each part also gives its id (E33), between its label and its sizes
+  assert.match(serializeProjectContext(project, 'de', 20), /Boden \[id b1\]: 564x18x300mm, [^\n]*Faser entlang width/)
+})
+
+// E33: the AI context named no part ids and offered a fixed list of ten materials; the import knew more, and the
+// project's own materials not at all
+test('every part names its id; the materials offered are the catalogue and the project\'s own, by the word the import reads', async () => {
+  const { offeredMaterials } = await import('../../src/renderer/src/services/chat.ts')
+  const { materials } = await import('../../src/renderer/src/data/materials.ts')
+  const own = validateProject({ id: 'p', name: 'Regal', assemblies: [{ id: 'a1', name: 'Regal', visible: true, boards: [board('b1', 'Boden', { materialId: 'm-kirsche' })], joints: [] }],
+    customMaterials: [{ ...materials[0], id: 'm-kirsche', name: 'Kirsche massiv', nameEn: 'Solid cherry' }] })
+  const de = serializeProjectContext(own, 'de', 20)
+  assert.match(de, /- Regal 1 Boden \[id b1\]: /)
+  for (const m of materials) assert.ok(de.includes(`${m.id} (${m.name})`), m.id)
+  assert.match(de, /Eigene Werkstoffe des Projekts: m-kirsche \(Kirsche massiv\)/)
+  assert.match(offeredMaterials(own, false), /The project's own materials: m-kirsche \(Solid cherry\)/)
+  assert.doesNotMatch(offeredMaterials({}, true), /Eigene Werkstoffe/)
 })

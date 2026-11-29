@@ -10,9 +10,11 @@ import { keyDimensionChecks, stateText, toleranceText, type KeyDimCheck } from '
 import { HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
 import type { Board } from '../../types/furniture'
 import type { RoomAxis } from '../../utils/cutoutPlace'
+import { STATE_COLORS } from '../../utils/stateColors'
 
-/** One colour per state: within its limits, outside, provisional (to mark) or not checked */
-const COLOR = { ok: '#22c55e', out: '#ef4444', mark: '#f59e0b', unknown: '#f59e0b' } as const
+/** The state colours (utils/stateColors, decision 0181): within its limits grey (no proof), outside critical, provisional
+ *  (to mark) a warning, not checked unknown — never green */
+const COLOR = { ok: STATE_COLORS.ok.soft, out: STATE_COLORS.critical.screen, mark: STATE_COLORS.warning.screen, unknown: STATE_COLORS.unknown.screen } as const
 const ON_TOP = 11
 const AXES: RoomAxis[] = ['x', 'y', 'z']
 

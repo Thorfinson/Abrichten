@@ -295,7 +295,7 @@ export function SettingsDialog() {
                   : lang === 'de' ? 'Verbindung testen & Modelle laden' : 'Test connection & load models'}
               </Button>
               {testStatus === 'ok' && (
-                <span className="text-sm text-success">✓ {lang === 'de' ? 'Verbunden' : 'Connected'}</span>
+                <span className="text-sm text-chrome-secondary">✓ {lang === 'de' ? 'Verbunden' : 'Connected'}</span>
               )}
               {testStatus === 'error' && (
                 <span className="text-sm text-danger">✗ {lang === 'de' ? 'Fehler' : 'Error'}</span>

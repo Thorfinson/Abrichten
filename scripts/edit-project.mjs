@@ -110,6 +110,8 @@ export const ACTIONS = Object.freeze({
   setAssemblySteps: ['objs'],
   addAssemblyStep: ['str', 'num?'],
   updateAssemblyStep: ['id', 'obj'],
+  // a step's own picture view (utils/stepView, decision 0184): { from: { x, y, z }, frame?: 'model' | 'step' }, null: the fixed view
+  setAssemblyStepView: ['id', 'obj|null'],
   removeAssemblyStep: ['id'],
   moveAssemblyStep: ['id', 'num'],
   assignBoardsToStep: ['ids', 'id|null'],
