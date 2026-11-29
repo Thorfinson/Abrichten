@@ -58,6 +58,14 @@ Wishes from the same sources that the code in this repository already does.
 | macOS shortcuts and menu, trackpad gestures | `utils/shortcutKeys.ts`, `src/main/appMenu.ts`, `utils/canvasInput.ts` |
 | A marquee no longer selects parts the step view hides | `components/tools/MarqueeSelect.tsx:89-95` |
 | A part can be picked out with the X-ray, per part | `components/ui/PartsToggles.tsx:72-75` |
+| A removable or elastic bed and a loose lay-in as joint kinds of their own: they press, never pull, brace nothing, hold no end; what rests on a bed is unsure ([S17](../known-defects.md), [decision 0021](../decisions/0021-press-only-joints.md)) | `types/furniture.ts` (`JointType` `bed`, `loose`), `services/static-sim.ts` (`PRESS_ONLY`), `components/panels/JointDialog.tsx` |
+| Bracing only from joints that hold sideways: never by a part in the panel's own plane ([S18](../known-defects.md)), and only in the direction the joint holds; a groove alone does not brace its host ([decision 0165](../decisions/0165-a-joint-braces-only-in-the-direction-it-holds.md)) | `services/static-sim.ts` (`bracesAcross`, `meetingAxis`, `PairJoints.pullsAcross`) |
+| Loose and movable supports as their own kind: a shelf on pins (their number sets the points, catalogue pins compared with their capacity, [S6](../known-defects.md)), a shelf laid in loose (joint type `loose`), a drawer on its runner pair ([decision 0121](../decisions/0121-a-runner-pair-carries-its-drawer.md)); a moving part is advised its fitting, never a screw; a handle alone is a hint ([R04](../known-defects.md#one-report-per-contact-open-review-points)); the sample's loose shelf rests on four pins ([S7](../known-defects.md)) | `services/static-sim.ts` (`pinPositions`, `bindRunners`, `withContacts`), `data/hardware.ts` (`shelfPinCount`), `assets/sample-project.json` |
+| Payload only where things are put, and as much as is put there: the payload per shelf by part role, a Payload field per part, placed loads ([S4](../known-defects.md), [decision 0022](../decisions/0022-payload-by-part-role.md)) | `services/static-sim.ts` (`takesPayload`, `ownLoads`), `components/overlays/BoardLoadField.tsx` |
+| A deflection limit per material and case, with its source, set per part: general span/300, a shelf under load for years span/400, ceramic tiles span/360, stone span/720 (also for what carries stone), or its own span/N ([S27](../known-defects.md), decisions [0023](../decisions/0023-stone-deflection-limit.md), [0163](../decisions/0163-a-deflection-limit-per-case-set-per-part.md)) | `services/static-calc.ts` (`DEFLECTION_CASES`), `services/static-sim.ts` (`deflectionLimits`), `Board.deflectionLimit`, `components/overlays/BoardLoadField.tsx` (`BoardDeflectionField`) |
+| Say why a part has no support (nothing holds it, its load beside its supports, one narrow point, no pressing state), and name the chain of a broken load path and why it ends there ([decision 0164](../decisions/0164-a-broken-load-path-names-its-chain-and-why.md)) | `services/static-sim.ts` (`BoardStatic.unsupported`, `loadPath.chain`, `loadPath.why`), `services/contactText.ts` (`unsupportedText`, `loadPathText`) |
+| Say what is not checked, in plain words next to the result: the summary, the legend and the AI context ([S3](../known-defects.md)) | i18n `sim.limits`, `sim.limitsShort`; `components/overlays/StaticLegend.tsx`, `components/panels/StaticSummaryPanel.tsx`, `services/chat.ts` |
+| A statics view in three levels (does it hold, where does it break, why and what to do), with breadcrumbs and Esc back one level; only what fails is loud ([S30, S31](../known-defects.md), [decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)). Not built: the uncertainty of the calculation as a band of its own, and the acceptance look at the largest real model | `utils/staticLevels.ts`, `components/panels/StaticSummaryPanel.tsx`, `components/overlays/StaticOverlay3D.tsx` |
 
 ## Open ideas
 
@@ -143,28 +151,11 @@ Source: the fork's requirement notes; the fork's check scripts.
 
 ### Statics
 
-**Removable and elastic beds as their own joint kind.**
-A top laid on cork or a silicone bed, or a loosely laid part, gets a joint kind of its own. It presses, does not pull, does not brace, and explains a gap only by its stated thickness. Requirements that follow from "glued" (glue on a film face) must then not hit it.
-Today: such beds can only be typed `glued`, which holds both ways and explains up to 5 mm ([S17](../known-defects.md); `types/furniture.ts:4`, `services/static-sim.ts:75, 1537-1538`).
-Size: S.
-Source: fork review.
-
-**Bracing only from joints that hold sideways.**
-A joint shortens a standing panel's buckling length only where it holds the panel out of its plane. A glue line in the panel's own plane does not.
-Today: every joint region braces both members ([S18](../known-defects.md); `services/static-sim.ts:693-694, 786-797`).
-Source: fork review.
-
 **Check the joints.**
 Report a screw too short to hold or long enough to come out the other side, and glue on a surface that takes none. Rate how many screws really grip, and where they go into end grain or a panel edge.
 Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)); each fastener may say its own direction, and a bracket's screws go into each part ([decision 0130](../decisions/0130-a-bracket-screw-goes-into-one-part.md)). Glue on a surface that takes none is reported where the parts state their finish ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)). How many screws grip, end grain and a panel edge are not checked.
 Size: M.
 Source: wish list; the fork's check scripts.
-
-**Loose and movable supports as their own kind.**
-An adjustable shelf lies on pins, a drawer hangs on runners, a front hangs on its fittings. These are carried and are meant to come apart. The app should rate them as carried when the fitting is modelled, and must not suggest a screw.
-Today: built in part ([decision 0014](../decisions/0014-one-report-per-contact.md)). A part with runners, hinges, pins or handles, or with the drawer role, counts as moving and gets its fitting advised (`services/static-sim.ts:1246-1259, 1303-1306`). But a loose shelf without pins is not recognised and still gets screws advised ([S7](../known-defects.md)). A handle makes a fixed front "movable" (review point R04 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)). Pins rest at fixed insets whatever their number, and a few mm of side play removes the support ([S6](../known-defects.md)). Runners are in [04](04-drawer-runners.md).
-Size: M.
-Source: fork review.
 
 **Contact reports with a proof status.**
 A review in the fork drafted a fuller form of the contact reports. Per contact it answers four separate questions:
@@ -179,30 +170,13 @@ How it works:
 - Each report is tied to a state: finished, part-assembled, drawer open, shelf removed, service.
 - Norms named: DIN EN 14749, EN 16122, DIN 68874.
 
-Today: five kinds without a proof status; the advice comes from one test run with screws at every contact (`services/static-sim.ts:1327-1331`; review point R01 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)).
+Today: **the proof status is built** ([decision 0162](../decisions/0162-each-support-says-how-its-capacity-is-known.md)): every support a part hands load to says how its capacity is known: proven (compared with an entered capacity: catalogue shelf pins, a runner pair, wall fixings), exceeded, assumed (the floor as rigid, a resting contact, a joint or a groove: their strength is not checked) or not known (a fitting without a capacity) (`services/static-sim.ts` `BoardStatic.carriedBy`, words `services/contactText.ts` `carriedByLines`, level 3 of the summary, the AI context). The contact reports have five kinds, and the advice comes from a test run per board ([R01](../known-defects.md#one-report-per-contact-open-review-points), [decision 0026](../decisions/0026-load-path-and-contacts-per-board.md)). Still open: the function of a contact (rest, seal, movable, removable, fix, brace), keys per model version and load state, the states (part-assembled, drawer open, shelf removed, service), and the norms named.
 Size: L.
 Source: fork review.
 
-**Payload only where things are put, and as much as is put there.**
-The default payload should apply to shelves and worktops only, by role or per board, not to every lying part. Its amount should come from what is really stored: a shelf of cast-iron pots is not 20 kg.
-Today: every lying board with a free top gets the global payload unless it has its own (`services/static-sim.ts:856`), and the global default is 20 kg per shelf (`store/useUIStore.ts:284`).
-Size: S.
-Source: reliability card; the fork's working notes.
-
-**A deflection limit per material and case.**
-A stone top on timber needs a much stricter limit than a shelf. The limit belongs to the part or its material, with a source.
-Today: span/300 warns and span/200 is critical for everything ([S27](../known-defects.md); `services/static-calc.ts:11-13`).
-Size: S.
-Source: fork review.
-
-**Say why a part has no support when its carrier has none.**
-A part without support because its carrier has none should say so, and name the chain, instead of showing the reason only on the carrier.
-Today: each board reports its own state (`services/static-sim.ts:1125`); nothing follows the chain for the explanation.
-Source: the fork's working notes.
-
 **Solve the whole structure at once.**
 Two stages: first the forces of the whole piece together, with every board a rigid body, contacts that only push, and joints that hold both ways; then each board's finite-element check with those forces. That would remove the load lost in loops ([S2](../known-defects.md)) and the false alarm of S14. The fork built a prototype. It put the whole weight on the floor and matched the app exactly on a simple, determinate shelf, but was never checked a second time, and it is not in this repository.
-Today: load flows from board to board in an order, and loops are broken at one board (`services/static-sim.ts:353-375`).
+Today: not built, by decision ([0166](../decisions/0166-the-whole-structure-is-not-solved-at-once-yet.md)): loops are closed by repeated passes and the balance closes on 400 random models ([decision 0025](../decisions/0025-loops-are-closed.md), [0122](../decisions/0122-a-pull-is-handed-on-only-where-it-is-held.md)), and the S14 alarm was one post's grid, fixed ([decision 0168](../decisions/0168-a-narrow-load-is-read-as-it-spreads.md)). Rigid bodies on springs would not tell how an indeterminate frame splits its load; that needs a 3D frame or shell model of the piece, joint stiffnesses with a source (EN 1995-1-1 K_ser for dowel-type fasteners; none for glue lines, grooves, fittings), three-dimensional contacts that only push and a sparse solver, then the per-part check fed with those forces. Every part is still solved alone on rigid supports (`services/static-sim.ts` `solveMember`).
 Size: L.
 Source: fork review; the fork's working notes.
 
@@ -221,27 +195,9 @@ Source: wish list.
 - **After each assembly step:** does what stands so far stand on its own, and can the parts of this step still be put in (from the front, the side or above)?
 - **"Load-bearing only after screwing" becomes "load-bearing only after a proven support; do not load before".**
 - **Service and removal states** are states of their own, not the finished one.
-Today: built in part ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): every step is computed as built with the parts installed so far, and a part without support that the finished piece carries, a load path the finished piece closes only, and a partial piece that tips on its own are named with the temporary support they need (`utils/buildStates.ts`), in the panel and in print. Whether the parts of a step can still be put in, along a straight way from the front, above, the left, the right or the back past what is installed before, is built since ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md), `utils/insertionPaths.ts`), and a design entry can be checked at the step it names ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)). Still open: "do not load before", service and removal states.
+Today: built in part ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): every step is computed as built with the parts installed so far, and a part without support that the finished piece carries, a load path the finished piece closes only, and a partial piece that tips on its own are named with the temporary support they need (`utils/buildStates.ts`), in the panel and in print. Whether the parts of a step can still be put in, along a straight way from the front, above, the left, the right or the back past what is installed before, is built since ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md), `utils/insertionPaths.ts`), and a design entry can be checked at the step it names ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)). "Do not load before" is built: a part things are put on that is not yet carried as in the finished piece is named with the step after which it may be loaded ([decision 0167](../decisions/0167-load-bearing-only-once-carried-as-finished.md), `BuildState.noLoadYet`). Still open: service and removal states.
 Size: L. Fastener reach at a step is in [05](05-drillings-from-joints.md).
 Source: wish list; fork review.
-
-**Say what is not checked.**
-The statics view states in plain words, next to the result, what the simulation leaves out.
-Today: the documentation ([statics guide](../user/statics.md#limits)) and a code comment (`services/static-sim.ts:63-65`) say it; no text in `src/renderer/src/i18n/` does.
-Size: S.
-Source: defect survey.
-
-**A statics view in three levels.**
-The fork drew a clickable mock-up, which was never agreed:
-1. **Does it hold?** An answer line (for example "1 place breaks · 102 %"), counters that act as filters, labels only where something does not hold, everything else grey, never green.
-2. **Where does it break?** A list of places sorted by severity, and the load path highlighted down to the floor.
-3. **Why, and what to do?** The properties card shows load, supports, reason and next step.
-
-Breadcrumbs connect the levels, Esc goes back one, and the uncertainty of the calculation is kept separate. The proposed acceptance is a look at the largest real model: no label may hide another, and the critical finding is named first.
-Today: one overlay with a label per board, and a summary table that selects a part and closes ([S30, S31](../known-defects.md); `components/overlays/StaticOverlay3D.tsx:85-92`, `components/panels/StaticSummaryPanel.tsx:127-131`). The load-path data exists (`services/static-sim.ts:1461`).
-Built ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)): the three levels with breadcrumbs and Esc back one level; level 1 an answer line ("Hält nicht: 1 Teil ohne Auflager"), counts by rating with unsure and not checked apart, each a filter, ok grey; level 2 docked beside the model, the row's part framed, its chain down to the floor listed and outlined on the model, the other places worst first; level 3 the part's numbers, where its load goes, its notes and what to do (`utils/staticLevels.ts`, `components/panels/StaticSummaryPanel.tsx`). Labels: only what fails loud, each label once in the four-view layout. Not built: the uncertainty of the calculation as a band of its own beside the result (it stays in the answer's "Nicht sicher" and the notes), and the acceptance look at the largest real model.
-Size: L.
-Source: the fork's analysis of the views.
 
 ### Manufacturing output
 
