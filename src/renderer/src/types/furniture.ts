@@ -14,7 +14,8 @@ export type JointType = 'butt' | 'miter' | 'dado' | 'rabbet' | 'dowel' | 'biscui
  */
 export type FastenerType = 'wood_screw' | 'confirmat' | 'dowel_pin' | 'biscuit' | 'pocket_screw' | 'angle_bracket' | 'joist_hanger' | 'nail' | 'flat_connector' | 'cam_lock'
 export type HeadType = 'countersunk' | 'pan' | 'hex'
-export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
+/** aluminium: rivets, aluminium screws and nails. An older build reads it as 'steel' and its load report says so. */
+export type FastenerMaterial = 'steel' | 'stainless' | 'brass' | 'aluminium'
 
 /**
  * What a part is, the way a cabinetmaker sorts it: decides material, edge and

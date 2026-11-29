@@ -610,6 +610,7 @@
     "fmat_steel": "steel",
     "fmat_stainless": "stainless steel",
     "fmat_brass": "brass",
+    "fmat_aluminium": "aluminium",
     "qty": "Qty",
     "edgeBandingM": "m edge banding",
     "bandMissing_one": "{{count}} banded part has no band thickness: cut size = model size. If the model holds the finished size, it is sawn too large by the band on each edge.",
