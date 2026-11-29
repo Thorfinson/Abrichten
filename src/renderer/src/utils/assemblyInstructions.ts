@@ -6,7 +6,8 @@ import { joinLabels, partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { formatNumber } from './units'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
-import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, type BuildState, type StepChecks } from './buildStates'
+import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type StepChecks } from './buildStates'
+import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, type KeyDimCheck } from './keyDims'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
@@ -92,6 +93,57 @@ export function wallFixingLines(boards: Board[], t: Translate, nameOf: (id: stri
   })}${f.note ? `, ${f.note}` : ''}`))
 }
 
+/**
+ * What a step's page says besides its parts and fasteners, per step by index: its build state and check list
+ * (utils/buildStates, decision 0093) and the project's key dimensions, of which each step lists those checked at it
+ * (utils/keyDims, decision 0102). The step panel's print and the workshop binder take the same (instructionChecks), so
+ * both say the same.
+ */
+export interface InstructionChecks {
+  states?: BuildState[]
+  lists?: StepChecks[]
+  keyDims?: KeyDimCheck[]
+}
+
+/** The checks of every step of the plan, as the step panel shows them: the one computation for every printed page. */
+export function instructionChecks(project: Project, plan: AssemblyPlan): Required<InstructionChecks> {
+  const states = buildStates(project)
+  return {
+    states,
+    lists: plan.steps.map((_, i) => stepChecks(project, plan, i, states.find((x) => x.step === i))),
+    keyDims: keyDimensionChecks(project)
+  }
+}
+
+/** The key dimensions to check at a step (its id), in words, the same in the window and the print; not ok asks for attention. */
+export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string): StepLine[] {
+  return keyDimensionsAtStep(checks, stepId).map((c) => ({ warn: c.state !== 'ok', text: keyDimensionLine(c, t, lang, nameOf) }))
+}
+
+/**
+ * A step's build state, check list, key dimensions to check and wall fixings as HTML (classes h3, ul.fx, .warn): the one
+ * block the printed instruction and the workshop binder put on a step's page. Every text escaped.
+ */
+export function stepChecksHtml(
+  project: Project, plan: AssemblyPlan, i: number, checks: InstructionChecks, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string
+): string {
+  const e = (v: string | number): string => escapeHtml(String(v))
+  const step = plan.steps[i]
+  if (!step) return ''
+  const lineList = (lines: StepLine[], box = false): string =>
+    `<ul class="fx"${box ? ' data-step-checks' : ''}>${lines.map((l) => `<li${l.warn ? ' class="warn"' : ''}>${box ? '☐ ' : ''}${e(l.text)}</li>`).join('')}</ul>`
+  const state = checks.states?.find((x) => x.step === i)
+  const list = checks.lists?.[i]
+  const keys = checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang, nameOf) : []
+  const fixings = wallFixingLines(step.boards.map((p) => p.board), t, nameOf, lang)
+  return [
+    state ? `<h3>${e(t('montage.state.title'))}</h3>${lineList(buildStateLines(state, t, nameOf))}` : '',
+    list ? `<h3>${e(t('montage.check.title'))}</h3>${lineList(checkLines(list, t, nameOf, lang))}` : '',
+    keys.length ? `<h3>${e(t('keyDims.stepChecks'))}</h3>${lineList(keys, true)}` : '',
+    fixings.length ? `<h3>${e(t('montage.wallFixings'))}</h3><ul class="fx">${fixings.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''
+  ].join('')
+}
+
 /** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
  *  (utils/drillingReach), said on the page of their step. */
 export function assemblyInstructionHtml(
@@ -101,8 +153,8 @@ export function assemblyInstructionHtml(
   t: Translate,
   lang: 'de' | 'en',
   reach: ReachProblem[] = [],
-  /** Per step (by index): its build state and its check list (utils/buildStates), printed on its page when given */
-  checks: { states?: BuildState[]; lists?: StepChecks[] } = {}
+  /** Per step (by index): its build state, its check list and the key dimensions to check (instructionChecks), printed on its page when given */
+  checks: InstructionChecks = {}
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
@@ -147,18 +199,8 @@ export function assemblyInstructionHtml(
       fastener: t(`joints.f_${r.fastenerType}`), part: partWord(r.throughId), blocker: partWord(r.blockerId), step: r.blockerStep + 1, count: r.count
     }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
   }
-  // the build state, the check list and the wall fixings of a step (utils/buildStates, decision 0093)
-  const lineList = (lines: StepLine[]): string => `<ul class="fx">${lines.map((l) => `<li${l.warn ? ' class="warn"' : ''}>${e(l.text)}</li>`).join('')}</ul>`
-  const stateOf = (i: number): string => {
-    const state = checks.states?.find((x) => x.step === i)
-    const list = checks.lists?.[i]
-    const fixings = wallFixingLines(boardsOf(plan.steps[i].boards), t, partWord, lang)
-    return [
-      state ? `<h3>${e(t('montage.state.title'))}</h3>${lineList(buildStateLines(state, t, partWord))}` : '',
-      list ? `<h3>${e(t('montage.check.title'))}</h3>${lineList(checkLines(list, t, partWord, lang))}` : '',
-      fixings.length ? `<h3>${e(t('montage.wallFixings'))}</h3><ul class="fx">${fixings.map((f) => `<li>${e(f)}</li>`).join('')}</ul>` : ''
-    ].join('')
-  }
+  // the build state, the check list, the key dimensions and the wall fixings of a step: the block the binder prints too
+  const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, partWord)
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
 <h2>${e(t('montage.instruction'))}</h2>
