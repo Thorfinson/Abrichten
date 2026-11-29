@@ -2443,6 +2443,8 @@
       "reason": "Grund: {{reason}}",
       "before": "vorher: {{value}}",
       "notDrawn": "nicht gezeichnet – offen: {{open}}",
+      "drawnSurface": "bis über das Modell gezeichnet – offen: {{open}}",
+      "drawnMarker": "flach gezeichnet, wo bekannt – offen: {{open}}",
       "count_one": "{{count}} Raumelement",
       "count_other": "{{count}} Raumelemente"
     },
@@ -2455,6 +2457,19 @@
       "print": "für {{what}}"
     },
     "hubDesc": "Wände, Dosen, Freiräume: Liste, bearbeiten, aus JSON lesen",
+    "view": {
+      "surfaceOpen": "{{name}} – offen: {{open}} · bis über das Modell gezeichnet",
+      "markerOpen": "{{name}} – offen: {{open}} · flach gezeichnet"
+    },
+    "corner": {
+      "start": "Mit einer Ecke beginnen",
+      "title": "Legt eine Rückwand, eine linke Wand und den Boden an, die sich in der Raumecke treffen (x = 0, y = 0, z = 0); ihre Maße bleiben offen, gezeichnet werden sie bis über das Modell",
+      "back": "Wand hinten",
+      "left": "Wand links",
+      "floor": "Boden",
+      "source": "Raumecke im Ursprung",
+      "added": "Wand hinten, Wand links und Boden in der Raumecke angelegt. Ihre Maße sind offen; einen Wert unter „Bearbeiten“ eintragen, sobald er gemessen ist."
+    },
     "edit": {
       "add": "Element hinzufügen",
       "edit": "Bearbeiten",

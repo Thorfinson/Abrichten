@@ -2445,6 +2445,8 @@
       "reason": "reason: {{reason}}",
       "before": "before: {{value}}",
       "notDrawn": "not drawn – open: {{open}}",
+      "drawnSurface": "drawn past the model – open: {{open}}",
+      "drawnMarker": "drawn flat where known – open: {{open}}",
       "count_one": "{{count}} room element",
       "count_other": "{{count}} room elements"
     },
@@ -2457,6 +2459,19 @@
       "print": "for {{what}}"
     },
     "hubDesc": "Walls, sockets, keep-free zones: list, edit, read from JSON",
+    "view": {
+      "surfaceOpen": "{{name}} – open: {{open}} · drawn past the model",
+      "markerOpen": "{{name}} – open: {{open}} · drawn flat"
+    },
+    "corner": {
+      "start": "Start with a corner",
+      "title": "Adds a back wall, a left wall and the floor meeting at the room corner (x = 0, y = 0, z = 0); their sizes stay open and they are drawn past the model",
+      "back": "Back wall",
+      "left": "Left wall",
+      "floor": "Floor",
+      "source": "room corner at the origin",
+      "added": "Back wall, left wall and floor added at the room corner. Their sizes are open; set a value in “Edit” once it is measured."
+    },
     "edit": {
       "add": "Add element",
       "edit": "Edit",

@@ -24,7 +24,8 @@ test('the room list shows every value with its status, an open one as open', asy
   await expect(value('height')).toHaveAttribute('data-status', 'open')
   await expect(value('height')).toContainText('offen')
   await expect(value('height')).not.toContainText('0 mm')
-  await expect(socket.getByTestId('room-not-drawn')).toContainText('offen: Höhe')
+  // its position is known, so it is drawn flat where its height is open (decision 0255; it was "not drawn" before)
+  await expect(socket.getByTestId('room-drawn-open')).toContainText('flach gezeichnet, wo bekannt – offen: Höhe')
 
   // what the check finds: unknown while the height is open, with both names
   await expect(dialog.getByTestId('room-finding').first()).toContainText('Regal 2 Rückwand')
