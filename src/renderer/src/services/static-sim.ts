@@ -269,6 +269,8 @@ interface RunnerPair {
   gaps: [number | null, number | null]
   /** The gap range it bridges (data/hardware bridgesOf: its own, the project's for a catalogue item); missing: not given */
   range?: [number, number]
+  /** Its box rule's deduction per side (DrawerBoxRules.sideDeductionMm), the gap where it gives no range */
+  deduction?: number
 }
 
 /** A force handed down to a supporting board (world point of its centre, N); to null: the floor, or the wall when `wall` */
@@ -527,9 +529,11 @@ export interface RunnerStatic {
   axis?: 'x' | 'z'
   /** The parts it is mounted on, on the low side and the high side across the travel (null: none found) */
   sides?: [string[] | null, string[] | null]
-  /** The gap to them (mm, to 0.1), and the range the runner bridges (missing: not given, the part is unsure 'spalt') */
+  /** The gap to them (mm, to 0.1), and the range the runner bridges (missing: not given; then its box rule's deduction per
+   *  side, `deductionMm`, decides; without either the part is unsure 'spalt') */
   gapsMm?: [number | null, number | null]
   bridgesMm?: [number, number]
+  deductionMm?: number
   /** The parts of the drawer box it carries */
   parts: string[]
   /** What reaches it (kg), how many it is (sets as counted on the part), and what they carry together */
@@ -2210,7 +2214,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (runner.state === 'carried' && runner.capacityKg !== undefined && (runner.kg ?? 0) > runner.capacityKg && (RANK[next.status] ?? NOT_RATED_RANK) < RANK.critical!) next = { ...next, status: 'critical' }
     const notes: StaticUnsure[] = []
     if (runner.state === 'carried' && runner.capacityKg === undefined) notes.push({ reason: 'schiene', withId: '', kg: runner.kg ?? 0, count: runner.quantity })
-    if (runner.state === 'carried' && !runner.bridgesMm) notes.push({ reason: 'spalt', withId: '', kg: Math.max(...(runner.gapsMm ?? []).map((g) => g ?? 0)) })
+    if (runner.state === 'carried' && !runner.bridgesMm && runner.deductionMm === undefined) notes.push({ reason: 'spalt', withId: '', kg: Math.max(...(runner.gapsMm ?? []).map((g) => g ?? 0)) })
     if (notes.length) next = { ...next, unsure: [...(next.unsure ?? []), ...notes] }
     results.set(m.raw.id, next)
   }
@@ -2290,6 +2294,8 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
 const MAX_RUNNER_GAP_MM = 30
 /** Gaps within this of the nearest (mm) belong to the same side: two posts the runner is screwed to, say */
 const RUNNER_SIDE_TOL_MM = 0.5
+/** A runner without a range is mounted across the gap its box rule takes off each side, to within this (mm) */
+const RUNNER_DEDUCTION_TOL_MM = 1
 
 /**
  * A runner pair carries its drawer (decision 0121). For each part with a runner (hardware of the category slides) the
@@ -2334,7 +2340,17 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
     if (!axis) { c.runner = { ...base, state: 'noAxis' }; continue }
     const across = other(axis)
     const parts = unit.map((i) => members[i])
-    const fits = (gap: number): boolean => (range ? gap >= range[0] - 1e-6 && gap <= range[1] + 1e-6 : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
+    // the gap it is mounted across: in its range; else as wide as its box rule takes off each side (within 1 mm); else
+    // up to MAX_RUNNER_GAP_MM, and the part is unsure ('spalt')
+    const deduction = item && 'drawerBox' in item ? item.drawerBox?.sideDeductionMm : undefined
+    const fits = (gap: number): boolean => (range ? gap >= range[0] - 1e-6 && gap <= range[1] + 1e-6
+      : typeof deduction === 'number' ? Math.abs(gap - deduction) <= RUNNER_DEDUCTION_TOL_MM
+        : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
+    // it runs its nominal length back from the box's front (the end it pulls out to, decision 0051); not given: the whole box
+    const nominal = typeof item?.nominalLengthMm === 'number' && item.nominalLengthMm > 0 ? item.nominalLengthMm : undefined
+    const forward = (d.x + d.z) > 0
+    const front = forward ? Math.max(...parts.map((m) => hi(m.box, axis))) : Math.min(...parts.map((m) => lo(m.box, axis)))
+    const reach: [number, number] = nominal === undefined ? [-Infinity, Infinity] : forward ? [front - nominal, front] : [front, front + nominal]
     // the box beside part s: its parts that overlap s along the travel and in height (a front in front of the carcass is
     // not beside its sides), and how far out they reach on that side
     const beside = (s: Member, low: boolean): { parts: Member[]; edge: number } | null => {
@@ -2361,6 +2377,7 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
       ...base, axis, sides: [lowSide.at.map((x) => x.i), highSide.at.map((x) => x.i)], gaps: [lowSide.gap, highSide.gap],
       state: lowSide.at.length && highSide.at.length ? 'carried' : 'noSide'
     }
+    if (typeof deduction === 'number') pair.deduction = deduction
     c.runner = pair
     if (pair.state !== 'carried') continue
     // the box's parts at its outer face beside each part it is mounted on rest on the runner along their lower edge
@@ -2370,7 +2387,7 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
           const s = members[si]
           // a joint of the pair connects them as the model has it
           if (joints.get(idPair(m.raw.id, s.raw.id))?.holds) continue
-          const a0 = Math.max(lo(m.box, axis), lo(s.box, axis)), a1 = Math.min(hi(m.box, axis), hi(s.box, axis))
+          const a0 = Math.max(lo(m.box, axis), lo(s.box, axis), reach[0]), a1 = Math.min(hi(m.box, axis), hi(s.box, axis), reach[1])
           if (a1 - a0 <= MIN_OVERLAP_MM) continue
           const y = Math.max(m.box.y0, s.box.y0)
           if (y >= m.box.y1 - MIN_OVERLAP_MM) continue
@@ -2401,7 +2418,7 @@ function runnerStatic(p: RunnerPair, members: Member[], results: Map<string, Boa
   const round = (v: number | null): number | null => (v === null ? null : Math.round(v * 10) / 10)
   const out: RunnerStatic = {
     ...base, axis: p.axis, sides: [p.sides[0].length ? ids(p.sides[0]) : null, p.sides[1].length ? ids(p.sides[1]) : null], gapsMm: [round(p.gaps[0]), round(p.gaps[1])],
-    ...(range ? { bridgesMm: range } : {})
+    ...(range ? { bridgesMm: range } : {}), ...(p.deduction !== undefined ? { deductionMm: p.deduction } : {})
   }
   if (p.state !== 'carried') return out
   const N = p.unit.reduce((sum, i) => sum + (results.get(members[i].raw.id)?.reactions ?? []).filter((x) => x.runner).reduce((a, x) => a + x.F, 0), 0)
