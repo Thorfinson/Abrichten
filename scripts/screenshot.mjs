@@ -38,6 +38,8 @@ try {
 
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+  // the README is English, so the picture shows the English interface
+  await page.addInitScript(() => { try { localStorage.setItem('abrichten-language', 'en') } catch {} })
   if (project) await page.addInitScript(() => { try { localStorage.setItem('abrichten-welcomed', '1') } catch {} })
   await page.goto(`http://localhost:${PORT}/`)
   await page.waitForLoadState('networkidle')
@@ -80,6 +82,9 @@ try {
     if (best) ui.selectBoard(best.assemblyId, best.boardId)
     if (joints.length > 30 && ui.showJointMarkers) ui.toggleJointMarkers()
   }, boardName ?? '')
+  // the labels of the key dimensions have no switch in the design workspace; in a picture of a large model they
+  // cover each other and the model, so the picture leaves them out (the dimensions themselves stay drawn)
+  await page.addStyleTag({ content: '[data-testid="key-dimension-label"] { display: none !important; }' })
   await page.waitForTimeout(500)
 
   await page.screenshot({ path: OUT_FILE })
