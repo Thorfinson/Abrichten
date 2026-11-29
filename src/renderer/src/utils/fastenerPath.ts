@@ -34,10 +34,12 @@ function box(b: Board): Box {
 }
 const overlap = (p: Box, q: Box, k: PathAxis): number => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k])
 
-/** A fastener that can go through a part into the next: driven and drilled straight (a screw, a Confirmat) or a nail */
-export function passesThrough(f: Pick<Fastener, 'type'>): boolean {
+/** A fastener that can go through a part into the next: driven and drilled straight (a screw, a Confirmat) or a nail.
+ *  Not one fixed into each part on its own (Fastener.fastenFrom 'each', a bracket's screws, decision 0130): it goes into
+ *  one part only, never through one into the next. */
+export function passesThrough(f: Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom'>>): boolean {
   const rule = fastenerRule(f)
-  return !!rule && rule.driven && rule.drilling !== 'jig' && f.type !== 'cam_lock'
+  return !!rule && rule.driven && rule.drilling !== 'jig' && f.type !== 'cam_lock' && f.fastenFrom !== 'each'
 }
 
 /**
@@ -71,7 +73,7 @@ export function fastenerPath(a: Board, c: Board, others: Board[]): FastenerPath 
  * through is longer than an outer part and the middle together, whichever side it is driven from. A fastener without a
  * length does not tell, and does not reach.
  */
-export function pathReached(fasteners: (Pick<Fastener, 'type'> & { length?: number })[], path: FastenerPath): boolean {
+export function pathReached(fasteners: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom'>> & { length?: number })[], path: FastenerPath): boolean {
   const longest = Math.max(0, ...fasteners.filter(passesThrough).map((f) => (typeof f.length === 'number' && Number.isFinite(f.length) ? f.length : 0)))
   return longest > Math.min(path.along[0], path.along[2]) + path.along[1]
 }

@@ -88,3 +88,31 @@ test('which outer part the screw goes in through: the joint names it, or a dowel
   const dowel = one(joint('cladding', 'post', [{ id: 'd', type: 'dowel_pin', diameter: 8, length: 40, quantity: 2, headType: 'countersunk', material: 'steel' }], { type: 'dowel' }))
   assert.deepEqual(dowel.notes.map((n) => n.reason), ['throughPart'])
 })
+
+// where the two branches meet (decisions 0123, 0130): on the way through a third part each fastener's own direction
+// counts before the joint's, as on a joint whose parts touch; a screw fixed into each part never goes through one
+test('through a third part, a fastener\'s own direction comes before the joint\'s', () => {
+  const one = (j) => collectDrillings({ assemblies: [{ id: 'a', name: 'Regal', visible: true, boards, joints: [j] }], customHardware: [] })
+  // the joint names no direction; the screw says it goes in from the cladding (a)
+  const own = one(joint('cladding', 'post', [screw(80, { fastenFrom: 'a' })]))
+  assert.equal(own.notes.filter((n) => n.reason === 'directionMissing').length, 0)
+  assert.equal(own.places.length, 3)
+  assert.ok(own.places.every((p) => p.firstId === 'cladding' && p.placed), JSON.stringify(own.places))
+  assert.ok((own.byBoard.get('post') ?? []).every((d) => d.kind === 'pilot' && d.depth === 24))
+  // the screw's own direction over the joint's: in from the post (b), through the batten into the cladding
+  const turned = one(joint('cladding', 'post', [screw(110, { fastenFrom: 'b' })], { fastenFrom: 'a' }))
+  assert.ok(turned.places.length === 3 && turned.places.every((p) => p.firstId === 'post' && p.secondId === 'cladding'), JSON.stringify(turned.places))
+  assert.ok((turned.byBoard.get('post') ?? []).every((d) => d.kind === 'clearance' && d.through && d.depth === 60))
+})
+
+test('a screw fixed into each part does not go through a third part: said, not drilled, and it holds nothing across', () => {
+  const each = collectDrillings({ assemblies: [{ id: 'a', name: 'Regal', visible: true, boards,
+    joints: [joint('cladding', 'post', [screw(80, { fastenFrom: 'each' })], { fastenFrom: 'a' })] }], customHardware: [] })
+  assert.deepEqual(each.notes.map((n) => n.reason), ['throughPart'])
+  assert.equal(each.places.length, 0)
+  assert.equal([...each.byBoard.values()].flat().length, 0)
+  // the statics read the same rule: no way through, the joint stays one across air
+  sim.clearStaticCache()
+  const s = sim.simulateStatics(boards, { payloadKg: 0, joints: [joint('batten', 'post', [screw(60)]), joint('cladding', 'post', [screw(80, { fastenFrom: 'each' })])] })
+  assert.equal(sim.jointAir(s.results.get('cladding')).mm, 40)
+})

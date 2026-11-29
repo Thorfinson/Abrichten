@@ -504,9 +504,10 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
  * A joint whose fasteners go from one of its parts through a third into the other (utils/fastenerPath, decision 0123):
  * a clearance hole through the part they enter and through the part between, and in the far part what the fastener
  * needs for the rest of its length (the rule of data/fasteners with the two parts it passes as one), along the line the
- * three have in common. Which outer part it goes in through: the one the joint names (Joint.fastenFrom), else the one
- * that touches the part between with its face while the other touches it with an edge; else it is not drilled and said.
- * A fastener that cannot go through a part (a dowel, a biscuit, a bracket) is said, not drilled.
+ * three have in common. Which outer part it goes in through: the one the fastener names (Fastener.fastenFrom), else the
+ * one the joint names (Joint.fastenFrom), as on a joint whose parts touch; else the one that touches the part between
+ * with its face while the other touches it with an edge; else it is not drilled and said. A fastener that cannot go
+ * through a part (a dowel, a biscuit, a bracket, a screw fixed into each part on its own) is said, not drilled.
  */
 function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath): { drillings: Omit<Drilling, 'n'>[]; notes: DrillingNote[]; places: FastenerPlace[] } {
   const drillings: Omit<Drilling, 'n'>[] = []
@@ -532,7 +533,9 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath):
     const fx = { fastenerType: f.type }
     if (!rule) { note('noDrillingData', fx); continue }
     if (!passesThrough(f)) { note('throughPart', { ...fx, partnerId: b.id }); continue }
-    const named = joint.fastenFrom === 'a' ? a : joint.fastenFrom === 'b' ? b : undefined
+    // the fastener's own direction before the joint's (decision 0130), as where the parts touch
+    const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : joint.fastenFrom
+    const named = from === 'a' ? a : from === 'b' ? b : undefined
     const facePart = face(a) && !face(b) ? a : face(b) && !face(a) ? b : undefined
     const first = named ?? facePart
     if (!first) { note('directionMissing', fx); continue }
