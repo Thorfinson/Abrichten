@@ -2931,6 +2931,7 @@
       "entered": "Eingetragen",
       "notOk": "Noch nicht OK",
       "finding": "Befund {{id}}",
+      "findingOf": "Befund „{{kind}}“ zu {{parts}}",
       "export": "Entscheidungsprotokoll (.md)",
       "exportTitle": "Die Einträge als Seite zum Lesen: jeder Eintrag in der Reihenfolge, in der er geschrieben wurde; abgelöste bleiben stehen und sind als solche markiert",
       "noProvenance": "ohne Herkunft",
