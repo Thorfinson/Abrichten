@@ -13,6 +13,7 @@ import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
+import { releaseSnapshot } from '../utils/release'
 
 /** The same content (a room as the check gives it, in the check's key order) */
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -250,6 +251,12 @@ interface ProjectState {
   setRoomElement: (element: unknown) => string
   /** Removes a room element. A cutout that names it keeps the id, and the room check says it is missing. */
   removeRoomElement: (id: string) => void
+
+  // Release for cutting (decision 0080): a statement about the design, so the lock applies.
+  /** true: releases the workshop outputs for cutting as the parts that count are now (utils/release
+   *  releaseSnapshot), also anew after a change voided the release; false: takes the release back (a draft).
+   *  One undo step; no-op when it already is so. */
+  setReleased: (released: boolean) => void
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -868,6 +875,20 @@ export const useProjectStore = create<ProjectState>()(
           const room = s.project.room
           if (!room?.elements.some((e) => e.id === id)) return s
           return { project: { ...s.project, updatedAt: now(), room: { ...room, elements: room.elements.filter((e) => e.id !== id) } } }
+        }),
+
+      setReleased: (released) =>
+        set((s) => {
+          if (!released) {
+            if (s.project.release === undefined) return s
+            const { release: _gone, ...rest } = s.project
+            return { project: { ...rest, updatedAt: now() } }
+          }
+          // the parts that count as they are now (utils/release): the outputs read as released while they stay so
+          const snapshot = releaseSnapshot(s.project)
+          if (s.project.release?.fingerprint === snapshot.fingerprint) return s
+          const at = now()
+          return { project: { ...s.project, updatedAt: at, release: { at, ...snapshot } } }
         }),
 
     })},

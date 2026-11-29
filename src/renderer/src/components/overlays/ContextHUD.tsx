@@ -13,9 +13,13 @@ import { isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
+import { staticSimulation } from '../../store/useStaticStore'
+import type { StaticSimulation } from '../../services/static-sim'
+import { isDragActive } from '../../utils/transformLock'
+import { partTitle } from '../../utils/partLabel'
 
 function LedPill({
-  label, active, warn, count, title, testId, onClick
+  label, active, warn, count, unknown, title, testId, onClick
 }: {
   label: string
   active: boolean
@@ -23,6 +27,8 @@ function LedPill({
   warn?: boolean
   /** How many, shown next to the label when there are any */
   count?: number
+  /** How many are not known (not checked, unsure): amber "?N" beside the count, never green for those */
+  unknown?: number
   title?: string
   testId?: string
   onClick: () => void
@@ -31,10 +37,13 @@ function LedPill({
     <button
       role="switch"
       aria-checked={active}
+      // the switch is named by what it shows; its counts and their list are its description (the title)
+      aria-label={label}
       onClick={onClick}
       title={title}
       data-testid={testId}
       data-warn={warn ? 'true' : undefined}
+      data-unknown={unknown ? String(unknown) : undefined}
       className={`h-5 flex items-center gap-1 px-1.5 rounded text-[10px] font-semibold uppercase tracking-wide cursor-pointer transition-colors ${
         warn
           ? active ? 'bg-danger-dim text-danger hover:bg-danger-dim/60' : 'text-danger hover:bg-danger-dim/60'
@@ -49,8 +58,47 @@ function LedPill({
       />
       {label}
       {count ? <span className="font-mono tabular-nums" data-testid={testId && `${testId}-count`}>{count}</span> : null}
+      {unknown ? <span className="font-mono tabular-nums text-amber-400" data-testid={testId && `${testId}-unknown`}>?{unknown}</span> : null}
     </button>
   )
+}
+
+/** The light waits this long after a change before it runs the statics with the overlay off (it runs on the interface thread) */
+const HUD_STATICS_DELAY_MS = 400
+
+/**
+ * The statics for the HUD light, also while its overlay is off (E34): the one memoised run the overlay and the
+ * summary share (store/useStaticStore staticSimulation), started a moment after the last change and never during a
+ * drag, so typing and dragging stay smooth. With the overlay on it is the run the overlay already made.
+ */
+function useHudStatics(): StaticSimulation | null {
+  const assemblies = useProjectStore((s) => s.project.assemblies)
+  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  const customHardware = useProjectStore((s) => s.project.customHardware)
+  const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
+  const payloadKg = useUIStore((s) => s.staticLoadKg)
+  const overlay = useUIStore((s) => s.showStaticOverlay)
+  const [sim, setSim] = useState<StaticSimulation | null>(null)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const run = (): void => {
+      if (isDragActive()) { timer = setTimeout(run, HUD_STATICS_DELAY_MS); return }
+      setSim(staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges))
+    }
+    timer = setTimeout(run, overlay ? 0 : HUD_STATICS_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, overlay])
+  return sim
+}
+
+/** The statics light's counts: parts that fail (critical, no support, load path broken) and parts not known (not checked, unsure) apart */
+export function hudStaticCounts(sim: StaticSimulation): { problems: string[]; unknown: string[] } {
+  const problems: string[] = [], unknown: string[] = []
+  for (const r of sim.results.values()) {
+    if (r.status === 'critical' || r.status === 'unsupported' || r.loadPath) problems.push(r.boardId)
+    else if (r.status === 'notChecked' || r.unsure) unknown.push(r.boardId)
+  }
+  return { problems, unknown }
 }
 
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
@@ -86,10 +134,29 @@ export function ContextHUD() {
   const labels                 = usePartLabels()
   const assemblies             = useProjectStore((s) => s.project.assemblies)
   // the joint types the markers show, for their legend (one colour each, ./jointColors)
+  const joints = useMemo(() => countingJoints(assemblies), [assemblies])
   const jointTypes = useMemo(() => {
-    const used = new Set(countingJoints(assemblies).map((j) => j.type))
+    const used = new Set(joints.map((j) => j.type))
     return (Object.keys(JOINT_COLORS) as JointType[]).filter((type) => used.has(type))
-  }, [assemblies])
+  }, [joints])
+  // the statics light counts what fails and, apart, what is not known (E34); its words as the statics view's
+  const sim = useHudStatics()
+  const statics = useMemo(() => (sim ? hudStaticCounts(sim) : null), [sim])
+  const names = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
+  const failKind = (id: string): string => {
+    const status = sim?.results.get(id)?.status
+    return status === 'critical' || status === 'unsupported' ? status : 'pathBroken'
+  }
+  const staticTitle = !statics ? t('layout.hud.staticsPending') : [
+    statics.problems.length ? t('layout.hud.staticsProblems', { count: statics.problems.length }) : t('layout.hud.staticsNone'),
+    ...statics.problems.map((id) => `${names.get(id) ?? id}: ${t(`sim.level.place.${failKind(id)}`)}`),
+    ...(statics.unknown.length ? [t('layout.hud.staticsUnknown', { count: statics.unknown.length })] : []),
+    t('layout.hud.staticsClick')
+  ].join('\n')
+  const jointTitle = joints.length === 0 ? t('layout.hud.noJoints') : [
+    t('layout.hud.jointCount', { count: joints.length }),
+    ...jointTypes.map((type) => `${t(`joints.${type}`)}: ${joints.filter((j) => j.type === type).length}`)
+  ].join('\n')
   const selectedBoardIds       = useUIStore((s) => s.selectedBoardIds)
   const viewLayout             = useUIStore((s) => s.viewLayout)
   const hudCollapsed           = useUIStore((s) => s.hudCollapsed)
@@ -159,6 +226,11 @@ export function ContextHUD() {
         <LedPill
           label={lang === 'de' ? 'Statik' : 'Static'}
           active={showStaticOverlay}
+          warn={!!statics?.problems.length}
+          count={statics?.problems.length}
+          unknown={statics?.unknown.length}
+          testId="hud-statics"
+          title={staticTitle}
           onClick={toggleStaticOverlay}
         />
         <LedPill
@@ -179,6 +251,9 @@ export function ContextHUD() {
         <LedPill
           label={lang === 'de' ? 'Verbindungen' : 'Joints'}
           active={showJointMarkers}
+          count={joints.length}
+          testId="hud-joints"
+          title={jointTitle}
           onClick={toggleJointMarkers}
         />
         {/* the room (spec 07): its own switch, its findings; only with a room */}

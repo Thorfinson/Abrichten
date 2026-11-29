@@ -82,6 +82,9 @@ export interface UIState {
   /** The room list: the room as measured, and what the check finds against it */
   showRoomPanel: boolean
   setShowRoomPanel: (show: boolean) => void
+  /** The release gate of the workshop outputs (components/release/ReleasePanel.tsx, decision 0080) */
+  showReleasePanel: boolean
+  setShowReleasePanel: (show: boolean) => void
   // Snap indicator position (world coords, set during snap-active drags)
   snapIndicatorPos: { x: number; y: number; z: number } | null
 
@@ -175,7 +178,20 @@ export interface UIState {
   highlightedParts: string[]
   /** The X-ray of a part or a group: same rule as the eye */
   togglePartsHighlight: (ids: string[]) => void
+  /**
+   * The level of the statics view (components/panels/StaticSummaryPanel.tsx): 1 does the piece hold (the
+   * summary), 2 where the load path of `boardId` breaks (its chain to the floor, highlighted on the model),
+   * 3 why at that part and what to do. Esc goes back one level. Opening the summary starts at 1.
+   */
+  staticFocus: StaticFocus
+  setStaticFocus: (level: StaticLevel, boardId?: string | null) => void
+  /** A request to frame these parts in every view (CameraController); `n` counts the requests */
+  frameRequest: { ids: string[]; n: number }
+  frameParts: (ids: string[]) => void
 }
+
+export type StaticLevel = 1 | 2 | 3
+export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
 export type Workspace = 'design' | 'assembly'
 export const WORKSPACES: readonly Workspace[] = ['design', 'assembly']
@@ -184,6 +200,8 @@ export type DrawerGroupBy = 'assembly' | 'role' | 'material'
 /** Modal panel flags, topmost first (z-index order) so Esc closes the one on top. */
 const MODAL_FLAGS = [
   'showShortcutsOverlay', 'showCommandPalette', 'showJointDialog', 'settingsOpen',
+  // the release gate opens over the output it was asked from
+  'showReleasePanel',
   'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
   'showOrderListPanel',
@@ -321,6 +339,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleRoom: () => set((s) => ({ showRoom: !s.showRoom })),
   showRoomPanel: false,
   setShowRoomPanel: (show) => set({ showRoomPanel: show }),
+  showReleasePanel: false,
+  setShowReleasePanel: (show) => set({ showReleasePanel: show }),
   snapIndicatorPos: null,
   showAssemblyDrawer: false,
   showShortcutsOverlay: false,
@@ -367,6 +387,11 @@ export const useUIStore = create<UIState>((set, get) => ({
   }),
   highlightedParts: [],
   togglePartsHighlight: (ids) => set((s) => (ids.length === 0 ? {} : { highlightedParts: toggleAll(s.highlightedParts, ids) })),
+  staticFocus: { level: 1, boardId: null },
+  // a level beyond 1 needs a part; without one it is the summary
+  setStaticFocus: (level, boardId = null) => set({ staticFocus: level > 1 && boardId ? { level, boardId } : { level: 1, boardId: null } }),
+  frameRequest: { ids: [], n: 0 },
+  frameParts: (ids) => set((s) => ({ frameRequest: { ids: [...ids], n: s.frameRequest.n + 1 } })),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0
@@ -441,7 +466,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowHingeCalcPanel: (show) => set({ showHingeCalcPanel: show }),
   setShowCommandPalette: (show) => set({ showCommandPalette: show }),
   setShowPanelHub: (show) => set({ showPanelHub: show }),
-  setShowStaticSummary: (show) => set({ showStaticSummary: show }),
+  // the statics view opens at its first level ("does it hold?")
+  setShowStaticSummary: (show) => set(show ? { showStaticSummary: true, staticFocus: { level: 1, boardId: null } } : { showStaticSummary: false }),
   setShowMeasurementPanel: (show) => set({ showMeasurementPanel: show }),
   toggleBoringOverlay: () => set((s) => ({ showBoringOverlay: !s.showBoringOverlay })),
   setShowMaterialsPanel: (show) => set({ showMaterialsPanel: show }),

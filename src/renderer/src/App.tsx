@@ -27,6 +27,7 @@ import { MeasurementPanel } from './components/panels/MeasurementPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
 import { DesignModule } from './design/DesignModule'
+import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
@@ -140,6 +141,8 @@ export default function App() {
       <RoomPanel />
       {/* the optional design module: entries beside the project file (design/), nothing without them */}
       <DesignModule />
+      {/* the release gate opens over the output it was asked from (decision 0080) */}
+      <ReleasePanel />
       <WelcomeDialog />
       <ChangedFileDialog />
       <LoadChangesDialog />

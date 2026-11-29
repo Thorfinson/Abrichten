@@ -17,6 +17,8 @@ import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { markCsv, markFileName } from '../../utils/releaseText'
 
 const ROWS_MODES: RowsMode[] = ['pins', 'all', 'off']
 
@@ -78,6 +80,8 @@ export function BoringPanel() {
   const setShowBoringPanel = useUIStore((s) => s.setShowBoringPanel)
   // the row settings live in one store, so the shop drawings and the DXF drill the same rows (utils/drillingRows)
   const fields = useRowFields()
+  // draft or released for cutting (decision 0080): on the screen and in the CSV
+  const release = useReleaseMark(showBoringPanel)
 
   if (!showBoringPanel) return null
 
@@ -105,8 +109,8 @@ export function BoringPanel() {
     const noteRows = plan.notes.length
       ? ['', csvCell(t('boring.notesTitle')), ...plan.notes.map((n) => { const p = byId.get(n.boardId); return [p?.label ?? '', '', p?.name ?? '', drillingNoteText(n, t, lang, partWord)].map(csvCell).join(sep) })] // part-name-ok: label in the first column
       : []
-    const csv = [headers.map(csvCell).join(sep), ...rows, ...noteRows, '', csvCell(t('drilling.sourceGuide'))].join('\n')
-    void exportFile(csv, `${project.name}_boring.csv`, 'text/csv;charset=utf-8;')
+    const csv = markCsv([headers.map(csvCell).join(sep), ...rows, ...noteRows, '', csvCell(t('drilling.sourceGuide'))].join('\n'), release)
+    void exportFile(csv, markFileName(`${project.name}_boring.csv`, release, t), 'text/csv;charset=utf-8;')
   }
 
   const field = (label: string, key: keyof Omit<RowFields, 'mode' | 'fromHardware'>, min?: number) => (
@@ -155,6 +159,7 @@ export function BoringPanel() {
         <Button onClick={() => setShowBoringPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           {field(t('boring.spacing'), 'spacing', 1)}

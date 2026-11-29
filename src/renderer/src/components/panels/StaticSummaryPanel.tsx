@@ -1,16 +1,17 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
-import { useUIStore } from '../../store/useUIStore'
-import { useStaticSimulation } from '../../store/useStaticStore'
+import { topModal, useUIStore, type StaticLevel } from '../../store/useUIStore'
+import { useStaticSimulation, useStaticStore } from '../../store/useStaticStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
-import { jointAir, type BoardStatic, type ContactClass, type StaticContact } from '../../services/static-sim'
+import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { contactCountList, contactText, needsLook, notCheckedText, pullText, unsureText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
+import { adviceFor, loadChain, problemPlaces, staticAnswer, staticCounts, STATUS_RANK, type Advice, type StaticCounts } from '../../utils/staticLevels'
 
 const CONTACT_TEXT: Record<ContactClass, string> = {
   problem: 'text-danger-text',
@@ -20,15 +21,14 @@ const CONTACT_TEXT: Record<ContactClass, string> = {
   harmless: 'text-chrome-muted'
 }
 
+/** Calm by default: only what fails is loud; an ok part is grey, never green (an "ok" is no proof) */
 const STATUS_BADGE: Record<StaticStatus, string> = {
   critical: 'bg-danger-dim text-danger-text',
   unsupported: 'bg-ai-dim text-ai-text',
   warning: 'bg-accent-dim text-accent-text',
-  ok: 'bg-success-dim text-success-text',
+  ok: 'bg-chrome-surface text-chrome-secondary',
   notChecked: 'bg-chrome-surface text-chrome-muted'
 }
-
-const STATUS_ORDER: Record<StaticStatus, number> = { critical: 0, unsupported: 1, notChecked: 2, warning: 3, ok: 4 }
 
 interface SummaryRow {
   board: Board
@@ -36,46 +36,91 @@ interface SummaryRow {
   r: BoardStatic
 }
 
-/** Static summary: every part's load, utilisation and deflection from the load simulation. */
+/** The counters of level 1, which act as filters: by rating, then apart from it */
+type Chip = 'critical' | 'unsupported' | 'warning' | 'ok' | 'notChecked' | 'unsure' | 'pathBroken' | 'contacts'
+const RATING_CHIPS: Chip[] = ['critical', 'unsupported', 'warning', 'ok']
+const APART_CHIPS: Chip[] = ['notChecked', 'unsure', 'pathBroken', 'contacts']
+
+/**
+ * The statics view in three levels (backlog "A statics view in three levels", S30, S31; the words of each level
+ * from utils/staticLevels, read from the one simulation):
+ *  1 does the piece hold: one sentence, the count by rating with what is unsure and not checked apart (each a
+ *    filter), and every part in a table;
+ *  2 where the load path breaks: for the part chosen, the chain of parts its load goes through down to the floor,
+ *    or to where it ends, highlighted on the model (components/overlays/StaticOverlay3D), and the other places;
+ *  3 why at this part and what to do: its numbers, where it hands its load, its contacts and what to do.
+ * A row selects its part, frames the camera on it and keeps the view open, docked beside the model. Breadcrumbs
+ * lead between the levels; Esc goes back one, from level 1 it closes.
+ */
 export function StaticSummaryPanel() {
   const showStaticSummary = useUIStore((s) => s.showStaticSummary)
-  return showStaticSummary ? <SummaryDialog /> : null
+  return showStaticSummary ? <StaticView /> : null
 }
 
-function SummaryDialog() {
+function StaticView() {
+  const sim = useStaticSimulation()
+  const focus = useUIStore((s) => s.staticFocus)
+  const selected = useUIStore((s) => s.selectedBoardIds)
+  const deep = focus.level > 1 && !!focus.boardId && sim.results.has(focus.boardId)
+
+  // Esc goes back one level; from the first one the global Esc closes the view (useKeyboard, closeTopModal)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || useStaticStore.getState().placingLoad) return
+      const ui = useUIStore.getState()
+      if (topModal(ui) !== 'showStaticSummary' || ui.staticFocus.level === 1) return
+      e.preventDefault()
+      ui.setStaticFocus((ui.staticFocus.level - 1) as StaticLevel, ui.staticFocus.boardId)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  // a part that is gone (deleted, unticked) leaves its level: the view is back at the summary
+  useEffect(() => {
+    if (!deep && focus.level > 1) useUIStore.getState().setStaticFocus(1)
+  }, [deep, focus.level])
+
+  // docked beside the model, the view follows a part picked there
+  useEffect(() => {
+    if (!deep || selected.length !== 1 || selected[0] === focus.boardId || !sim.results.has(selected[0])) return
+    useUIStore.getState().setStaticFocus(focus.level, selected[0])
+  }, [selected]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return deep ? <FocusPanel sim={sim} level={focus.level as 2 | 3} boardId={focus.boardId!} /> : <SummaryDialog sim={sim} />
+}
+
+/** Chooses a part on a level: selected, the colours on, the camera framed on it, the view kept open */
+function goTo(boardId: string, level: StaticLevel): void {
+  const ui = useUIStore.getState()
+  const assembly = useProjectStore.getState().project.assemblies.find((a) => a.boards.some((b) => b.id === boardId))
+  if (assembly) ui.selectBoard(assembly.id, boardId)
+  if (!ui.showStaticOverlay) ui.toggleStaticOverlay()
+  ui.setStaticFocus(level, boardId)
+  ui.frameParts([boardId])
+}
+
+/** The words shared by the levels: notes under a part, in the same sentences as before (services/contactText) */
+function useStaticWords(sim: StaticSimulation) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const labels = usePartLabels()
-  const setShowStaticSummary = useUIStore((s) => s.setShowStaticSummary)
-  const payloadKg = useUIStore((s) => s.staticLoadKg)
-  const sim = useStaticSimulation()
-  const [onlyIssues, setOnlyIssues] = useState(false)
-
-  const rows = useMemo<SummaryRow[]>(() => {
-    const out: SummaryRow[] = []
-    for (const assembly of assemblies) {
-      if (!assemblyCounts(assembly)) continue
-      for (const board of assembly.boards) {
-        const r = sim.results.get(board.id)
-        if (r) out.push({ board, assembly, r })
-      }
-    }
-    return out.sort((a, b) => STATUS_ORDER[a.r.status] - STATUS_ORDER[b.r.status] || b.r.uMax - a.r.uMax)
-  }, [assemblies, sim])
-
   // a part named in a note, by its label as everywhere (utils/partLabel)
   const titles = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
+  const boards = useMemo(() => new Map(assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assembly: a }] as const))), [assemblies])
+  const tr: Translate = (key, params) => t(key, params ?? {})
+  const title = (id: string): string => titles.get(id) ?? id
   const mmText = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
-  /**
-   * Why a support does not count (services/static-sim SupportAir): a joint across air is a
-   * mistake (amber: close the gap or enter the hardware that bridges it); air at a contact is
-   * no support (grey), the rating already follows from that.
-   */
+  const contactsOf = useMemo(() => {
+    const map = new Map<string, StaticContact[]>()
+    for (const c of sim.contacts) map.set(c.a, [...(map.get(c.a) ?? []), c])
+    return map
+  }, [sim.contacts])
   /** A loop where load was not counted (services/static-sim BoardStatic.unsure): the numbers are unsure. */
   const unsureNotes = (r: BoardStatic) => (r.unsure ?? []).map((u, i) => (
     <div key={`u${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-unsure" data-reason={u.reason}>
-      {unsureText(u, tr, (x) => titles.get(x) ?? x, mmText)}
+      {unsureText(u, tr, title, mmText)}
     </div>
   ))
   /**
@@ -83,36 +128,32 @@ function SummaryDialog() {
    * both parts, under the part that needs it (StaticContact.a); what it means, why, and what to do
    * (services/contactText, the same sentences as in the AI context). The app changes nothing itself.
    */
-  const contactsOf = useMemo(() => {
-    const map = new Map<string, StaticContact[]>()
-    for (const c of sim.contacts) map.set(c.a, [...(map.get(c.a) ?? []), c])
-    return map
-  }, [sim.contacts])
-  const tr: Translate = (key, params) => t(key, params ?? {})
   const contactNotes = (id: string) => (contactsOf.get(id) ?? []).map((c, i) => {
-    const { line, advice } = contactText(c, tr, (x) => titles.get(x) ?? x)
+    const { line, advice } = contactText(c, tr, title)
     return (
       <div key={`c${i}`} className={`text-[10px] font-normal whitespace-normal ${CONTACT_TEXT[c.class]}`} data-testid="static-contact" data-class={c.class}>
         {line}{advice && ` ${advice}`}
       </div>
     )
   })
-  const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-  const lost = sim.balance.droppedN + sim.balance.stuckN
-  const notChecked = rows.filter((row) => row.r.status === 'notChecked').length
+  /**
+   * Why a support does not count (services/static-sim SupportAir): a joint across air is a
+   * mistake (amber: close the gap or enter the hardware that bridges it); air at a contact is
+   * no support (grey), the rating already follows from that.
+   */
   const airNotes = (r: BoardStatic) => {
     const joints = (r.air ?? []).filter((a) => a.kind === 'joint')
     const contacts = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.kind !== 'joint' && !a.pins) contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    for (const a of r.air ?? []) if (a.kind !== 'joint' && !a.pins) contacts.set(a.mm, [...(contacts.get(a.mm) ?? []), title(a.by)])
     // a shelf on pins whose end play no range explains: say what to enter
     const pins = new Map<number, string[]>()
-    for (const a of r.air ?? []) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), titles.get(a.by) ?? a.by])
+    for (const a of r.air ?? []) if (a.pins) pins.set(a.mm, [...(pins.get(a.mm) ?? []), title(a.by)])
     if (!joints.length && !contacts.size && !pins.size && !r.pinLoad) return null
     return (
       <>
         {joints.map((a, i) => (
           <div key={`j${i}`} className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-joint-air">
-            {t('sim.jointAir', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: titles.get(a.by) ?? a.by })}
+            {t('sim.jointAir', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: title(a.by) })}
           </div>
         ))}
         {[...contacts].map(([mm, parts]) => (
@@ -133,30 +174,149 @@ function SummaryDialog() {
       </>
     )
   }
-
-  const close = (): void => setShowStaticSummary(false)
-  const select = (row: SummaryRow): void => {
-    // the part is found on the model: selected, with the load simulation shown on it
-    useUIStore.getState().selectBoard(row.assembly.id, row.board.id)
-    if (!useUIStore.getState().showStaticOverlay) useUIStore.getState().toggleStaticOverlay()
-    close()
-  }
-  const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
-  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
+  /** Everything said under a part, as the table and level 3 show it */
+  const notes = (r: BoardStatic): ReactNode => (
+    <>
+      {contactNotes(r.boardId)}
+      {airNotes(r)}
+      {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
+      {r.loadPath && (
+        <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
+          {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(title).join(', ') })}
+        </div>
+      )}
+      {unsureNotes(r)}
+      {(r.pulls ?? []).map((p, i) => (
+        <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">
+          {pullText(p, tr, title, mmText)}
+        </div>
+      ))}
+    </>
+  )
   const statusText = (s: StaticStatus): string =>
     s === 'unsupported' ? t('sim.unsupported') : s === 'notChecked' ? t('sim.notChecked') : t(`sim.${s}`)
+  const badge = (s: StaticStatus | null) => s && (
+    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${STATUS_BADGE[s]}`} data-status={s}>{statusText(s)}</span>
+  )
+  const part = (id: string, className = '') => {
+    const b = boards.get(id)
+    return b ? <PartName label={labels.get(id)} name={b.board.name} labelClassName={`text-chrome-muted font-normal ${className}`} /> : <span>{id}</span>
+  }
+  return { t, lang, tr, title, mmText, contactsOf, notes, statusText, badge, part, boards }
+}
+type Words = ReturnType<typeof useStaticWords>
+
+/** The sentence of level 1: does the piece hold, never a plain "holds" where something is not known */
+function answerText(sim: StaticSimulation, w: Words): string {
+  const a = staticAnswer(sim)
+  const fail = a.fails.map((f) => (f.kind === 'critical' && f.u !== undefined
+    ? w.t('sim.level.fail.criticalU', { count: f.count, u: f.u })
+    : w.t(`sim.level.fail.${f.kind}`, { count: f.count })))
+  const doubt = a.doubts.map((d) => w.t(`sim.level.doubt.${d.kind}`, { count: d.count }))
+  if (a.verdict === 'none') return w.t('sim.level.answer.none')
+  if (a.verdict === 'fails') return `${w.t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${w.t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}`
+  if (a.verdict === 'unsure') return w.t('sim.level.answer.unsure', { list: doubt.join(', ') })
+  if (a.verdict === 'warnings') return w.t('sim.level.answer.warnings', { count: a.warnings })
+  return w.t('sim.level.answer.holds')
+}
+
+/** The breadcrumbs between the levels; a level beyond the one shown needs a part */
+function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | null; w: Words }) {
+  const items: { n: StaticLevel; text: string }[] = [
+    { n: 1, text: w.t('sim.level.crumb1') }, { n: 2, text: w.t('sim.level.crumb2') }, { n: 3, text: w.t('sim.level.crumb3') }
+  ]
+  return (
+    <nav aria-label={w.t('sim.level.crumbs')} className="flex items-center gap-1 text-[11px]" data-testid="static-crumbs">
+      {items.map((c, i) => (
+        <span key={c.n} className="flex items-center gap-1">
+          {i > 0 && <span aria-hidden="true" className="text-chrome-hint">›</span>}
+          <button
+            type="button"
+            data-testid={`static-crumb-${c.n}`}
+            aria-current={c.n === level ? 'step' : undefined}
+            disabled={c.n === level || (c.n > 1 && !boardId)}
+            onClick={() => useUIStore.getState().setStaticFocus(c.n, boardId)}
+            className={`rounded px-1 py-0.5 ${c.n === level ? 'font-semibold text-chrome-text' : 'text-chrome-secondary hover:text-chrome-text hover:bg-chrome-hover disabled:opacity-40 disabled:hover:bg-transparent'}`}
+          >
+            {c.n} {c.text}
+          </button>
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+/** Level 1: does the piece hold? The answer, the counters as filters, every part in a table. */
+function SummaryDialog({ sim }: { sim: StaticSimulation }) {
+  const w = useStaticWords(sim)
+  const { t, lang, tr } = w
+  const assemblies = useProjectStore((s) => s.project.assemblies)
+  const labels = usePartLabels()
+  const setShowStaticSummary = useUIStore((s) => s.setShowStaticSummary)
+  const payloadKg = useUIStore((s) => s.staticLoadKg)
+  const [onlyIssues, setOnlyIssues] = useState(false)
+  const [chip, setChip] = useState<Chip | null>(null)
+
+  const rows = useMemo<SummaryRow[]>(() => {
+    const out: SummaryRow[] = []
+    for (const assembly of assemblies) {
+      if (!assemblyCounts(assembly)) continue
+      for (const board of assembly.boards) {
+        const r = sim.results.get(board.id)
+        if (r) out.push({ board, assembly, r })
+      }
+    }
+    return out.sort((a, b) => STATUS_RANK[a.r.status] - STATUS_RANK[b.r.status] || b.r.uMax - a.r.uMax)
+  }, [assemblies, sim])
+
+  const counts: StaticCounts = useMemo(() => staticCounts(sim), [sim])
+  const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const lost = sim.balance.droppedN + sim.balance.stuckN
+
+  const close = (): void => setShowStaticSummary(false)
+  const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
   // Where it is used most, on the board's face from its min corner: x / z on a lying
   // board (left, back), along / height on a standing one
   const location = (r: BoardStatic): string => {
     const [a, b] = r.field.axes
     return t('sim.location', { a: `${a} ${Math.round(r.maxLocal.a)}`, b: `${b} ${Math.round(r.maxLocal.b)}` })
   }
+  const looks = (row: SummaryRow): boolean => (w.contactsOf.get(row.board.id) ?? []).some(needsLook)
+  const inChip = (row: SummaryRow, c: Chip): boolean => {
+    const r = row.r
+    if (c === 'unsure') return !!r.unsure
+    if (c === 'pathBroken') return !!r.loadPath
+    if (c === 'contacts') return looks(row)
+    return r.status === c
+  }
 
   // "only problems" shows every state that is not a clean ok: also not checked (hung on a wall) and unsure
   // and every board whose load does not reach the floor, apart from its own rating (BoardStatic.loadPath)
-  const displayed = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || !!row.r.loadPath || (contactsOf.get(row.board.id) ?? []).some(needsLook)) : rows
+  const issues = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || !!row.r.loadPath || looks(row)) : rows
+  const displayed = chip ? issues.filter((row) => inChip(row, chip)) : issues
   const th = 'px-2 py-1.5 font-medium border-b border-chrome-border'
   const td = 'px-2 py-1 border-b border-chrome-border/60 whitespace-nowrap'
+  const verdict = staticAnswer(sim).verdict
+  const chipText = (c: Chip): string => c === 'notChecked' ? t('sim.countNotChecked', { count: counts.notChecked })
+    : c === 'unsure' ? t('sim.countUnsure', { count: counts.unsure })
+      : c === 'pathBroken' ? t('sim.countPathBroken', { count: counts.pathBroken })
+        : c === 'contacts' ? t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, tr) })
+          : t(`sim.level.chip.${c}`, { count: counts[c] })
+  const chipLoud = (c: Chip): boolean => (c === 'critical' || c === 'unsupported' || c === 'pathBroken') && (c === 'pathBroken' ? counts.pathBroken : counts[c]) > 0
+  const chipButton = (c: Chip) => (
+    <button
+      key={c}
+      type="button"
+      data-testid={`static-chip-${c}`}
+      aria-pressed={chip === c}
+      onClick={() => setChip(chip === c ? null : c)}
+      title={t('sim.level.chipFilter')}
+      className={`rounded px-1.5 py-0.5 tabular-nums transition-colors ${chip === c ? 'ring-1 ring-action bg-action/15' : 'hover:bg-chrome-hover'} ${chipLoud(c) ? 'text-danger-text font-semibold' : 'text-chrome-secondary'}`}
+    >
+      {chipText(c)}
+    </button>
+  )
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
@@ -168,19 +328,26 @@ function SummaryDialog() {
       >
         {/* Header */}
         <div className="px-4 py-3 border-b border-chrome-border flex items-center gap-3 shrink-0">
-          <h2 id="static-summary-title" className="text-sm font-semibold flex-1">{t('sim.summaryTitle')}</h2>
-          <span className="text-xs text-chrome-muted tabular-nums">
-            {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
-            {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
-            {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
-            {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
-            {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, tr) })}`}
-          </span>
-          <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
+          <h2 id="static-summary-title" className="text-sm font-semibold">{t('sim.summaryTitle')}</h2>
+          <Crumbs level={1} boardId={null} w={w} />
+          <label className="ml-auto flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
             <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className="accent-[var(--color-action)]" />
             {t('sim.onlyIssues')}
           </label>
           <button onClick={close} aria-label={t('sim.close')} title={t('sim.close')} className="text-chrome-muted hover:text-chrome-text text-lg leading-none">×</button>
+        </div>
+
+        {/* Level 1: the answer, and the counters (by rating; unsure and not checked apart), each a filter */}
+        <div className="px-4 py-2 border-b border-chrome-border shrink-0">
+          <p data-testid="static-answer" data-verdict={verdict}
+            className={`text-sm ${verdict === 'fails' ? 'text-danger-text font-semibold' : verdict === 'unsure' ? 'text-amber-400' : 'text-chrome-text'}`}>
+            {answerText(sim, w)}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs" data-testid="static-counts">
+            {RATING_CHIPS.map(chipButton)}
+            {APART_CHIPS.some((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0) && <span aria-hidden="true" className="mx-1 text-chrome-hint">|</span>}
+            {APART_CHIPS.filter((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0).map(chipButton)}
+          </div>
         </div>
 
         <div className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0">
@@ -213,7 +380,7 @@ function SummaryDialog() {
           {displayed.length === 0 ? (
             <div className="p-8 text-center text-sm text-chrome-muted">
               {/* no single board stands out, but the balance is unsure: never a plain "no problems" next to it */}
-              {onlyIssues ? (lost > 0.5 * GRAVITY ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
+              {onlyIssues || chip ? (lost > 0.5 * GRAVITY ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
             </div>
           ) : (
             <table className="w-full text-xs border-collapse">
@@ -234,38 +401,29 @@ function SummaryDialog() {
                 {displayed.map((row) => {
                   const { r } = row
                   const spans = rated(r) && r.allowableDeflectionMm > 0
+                  // calm: a part that is fine and says nothing stays grey
+                  const quiet = r.status === 'ok' && !r.unsure && !r.loadPath && !jointAir(r) && !looks(row)
                   return (
                     <tr
                       key={row.board.id}
                       tabIndex={0}
                       title={t('sim.selectHint')}
-                      onClick={() => select(row)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') select(row) }}
-                      className="cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none"
+                      onClick={() => goTo(row.board.id, 2)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') goTo(row.board.id, 2) }}
+                      data-testid="static-row"
+                      data-board-id={row.board.id}
+                      className={`cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none ${quiet ? 'text-chrome-muted' : ''}`}
                     >
                       <td className={`${td} font-medium`}>
                         <PartName label={labels.get(row.board.id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
-                        {contactNotes(row.board.id)}
-                        {airNotes(r)}
-                        {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
-                        {r.loadPath && (
-                          <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
-                            {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map((x) => titles.get(x) ?? x).join(', ') })}
-                          </div>
-                        )}
-                        {unsureNotes(r)}
-                        {(r.pulls ?? []).map((p, i) => (
-                          <div key={`p${i}`} className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-pull">
-                            {pullText(p, tr, (x) => titles.get(x) ?? x, mmText)}
-                          </div>
-                        ))}
+                        {w.notes(r)}
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
                       <td className={`${td} text-right font-mono`}>{num(r.totalLoadN / GRAVITY)}</td>
                       <td className={`${td} text-right font-mono`}>
                         {spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'}
                       </td>
-                      <td className={`${td} text-right font-mono font-semibold`} style={rated(r) ? { color: utilisationCss(r.uMax) } : undefined}>
+                      <td className={`${td} text-right font-mono font-semibold`} style={rated(r) && !quiet ? { color: utilisationCss(r.uMax) } : undefined}>
                         {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
                       </td>
                       <td className={`${td} text-right font-mono text-chrome-secondary`}>
@@ -280,11 +438,7 @@ function SummaryDialog() {
                           : '—'}
                         <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
                       </td>
-                      <td className={`${td} text-center`}>
-                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${STATUS_BADGE[r.status]}`}>
-                          {statusText(r.status)}
-                        </span>
-                      </td>
+                      <td className={`${td} text-center`}>{w.badge(r.status)}</td>
                     </tr>
                   )
                 })}
@@ -294,12 +448,181 @@ function SummaryDialog() {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-chrome-border flex justify-end shrink-0">
+        <div className="px-4 py-3 border-t border-chrome-border flex items-center justify-end gap-3 shrink-0">
+          <span className="mr-auto text-[11px] text-chrome-muted">{t('sim.level.rowHint')}</span>
           <button onClick={close} className="h-7 px-4 rounded text-xs bg-action hover:bg-action-hover text-action-text transition-colors">
             {t('sim.close')}
           </button>
         </div>
       </div>
     </div>
+  )
+}
+
+/** Levels 2 and 3, docked beside the model so the highlighted path and the framed part stay in view */
+function FocusPanel({ sim, level, boardId }: { sim: StaticSimulation; level: 2 | 3; boardId: string }) {
+  const w = useStaticWords(sim)
+  const { t } = w
+  const r = sim.results.get(boardId)!
+  const close = (): void => useUIStore.getState().setShowStaticSummary(false)
+  return (
+    <div
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="static-focus-title"
+      data-testid="static-focus"
+      data-level={level}
+      className="fixed top-9 right-0 bottom-7 z-40 w-[400px] max-w-[95vw] bg-chrome-bg text-chrome-text border-l border-chrome-border shadow-2xl flex flex-col"
+    >
+      <div className="px-3 py-2 border-b border-chrome-border shrink-0">
+        <div className="flex items-center gap-2">
+          <h2 id="static-focus-title" className="text-sm font-semibold flex-1">{t('sim.summaryTitle')}</h2>
+          <button onClick={close} aria-label={t('sim.close')} title={t('sim.close')} className="text-chrome-muted hover:text-chrome-text text-lg leading-none">×</button>
+        </div>
+        <Crumbs level={level} boardId={boardId} w={w} />
+        <div className="mt-1.5 flex items-center gap-2 text-xs font-medium" data-testid="static-focus-part">
+          <span className="flex-1 min-w-0 truncate">{w.part(boardId)}</span>
+          {w.badge(r.status)}
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-3 py-2 text-xs space-y-3">
+        {level === 2 ? <PathLevel sim={sim} boardId={boardId} w={w} /> : <WhyLevel sim={sim} r={r} w={w} />}
+      </div>
+      <div className="px-3 py-2 border-t border-chrome-border text-[11px] text-chrome-muted shrink-0">{t('sim.level.escHint')}</div>
+    </div>
+  )
+}
+
+/** Level 2: where the load path breaks — the chain down to the floor, and the other places to look at */
+function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string; w: Words }) {
+  const { t, mmText, title } = w
+  const chain = useMemo(() => loadChain(sim, boardId), [sim, boardId])
+  const places = useMemo(() => problemPlaces(sim).filter((p) => p.id !== boardId), [sim, boardId])
+  const SHOWN_PLACES = 12
+  return (
+    <>
+      <p data-testid="static-path-answer" data-reaches={chain.reachesFloor ? 'true' : 'false'}
+        className={chain.reachesFloor ? 'text-chrome-secondary' : 'text-danger-text font-semibold'}>
+        {chain.reachesFloor
+          ? t('sim.level.path.reaches', { count: chain.links.length })
+          : t('sim.level.path.ends', { parts: chain.endsIn.map(title).join(', ') })}
+      </p>
+      <ol className="space-y-1" data-testid="static-chain" aria-label={t('sim.level.path.title')}>
+        {chain.links.map((l) => (
+          <li key={l.id} data-testid="static-chain-link" data-id={l.id} data-depth={l.depth} data-ends={l.ends ? 'true' : 'false'}
+            style={{ paddingLeft: `${l.depth * 14}px` }}>
+            <button type="button" onClick={() => goTo(l.id, 3)} title={t('sim.level.path.linkHint')}
+              className="w-full flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-chrome-hover">
+              <span className="flex-1 min-w-0 truncate">{w.part(l.id)}</span>
+              {w.badge(l.status)}
+            </button>
+            <div className="pl-3 text-[11px] text-chrome-muted">
+              {l.to.map((x, i) => (
+                <div key={i} data-testid="static-chain-to" data-to={x.id ?? 'floor'}>
+                  {x.id === null
+                    ? t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg: mmText(Math.abs(x.kg)) })
+                    : t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg: mmText(Math.abs(x.kg)), part: title(x.id) })}
+                </div>
+              ))}
+              {l.ends && (
+                <div className="text-danger-text" data-testid="static-chain-end">
+                  {l.status === 'unsupported' ? t('sim.level.path.endNoSupport') : t('sim.level.path.endNowhere')}
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button type="button" data-testid="static-to-level3" onClick={() => useUIStore.getState().setStaticFocus(3, boardId)}
+        className="rounded border border-chrome-border px-2 py-1 hover:bg-chrome-hover">
+        {t('sim.level.toWhy')} ›
+      </button>
+      {places.length > 0 && (
+        <section>
+          <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.places')}</h3>
+          <ul className="space-y-0.5">
+            {places.slice(0, SHOWN_PLACES).map((p) => (
+              <li key={p.id}>
+                <button type="button" data-testid="static-place" data-kind={p.kind} onClick={() => goTo(p.id, 2)}
+                  className="w-full flex items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-chrome-hover">
+                  <span className="flex-1 min-w-0 truncate">{w.part(p.id)}</span>
+                  <span className={p.kind === 'notChecked' || p.kind === 'unsure' ? 'text-chrome-muted' : 'text-danger-text'}>{t(`sim.level.place.${p.kind}`)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {places.length > SHOWN_PLACES && <div className="text-chrome-muted">{t('sim.moreNotes', { count: places.length - SHOWN_PLACES })}</div>}
+        </section>
+      )}
+    </>
+  )
+}
+
+/** Level 3: why at this part, and what to do — its numbers, where its load goes, what is said about it, the advice */
+function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Words }) {
+  const { t, lang, tr, title, mmText } = w
+  const kg = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const rated = r.status !== 'unsupported' && r.status !== 'notChecked'
+  const to = useMemo(() => loadChain(sim, r.boardId).links[0]?.to ?? [], [sim, r.boardId])
+  const contacts = w.contactsOf.get(r.boardId) ?? []
+  const numbers: [string, string][] = [
+    [t('sim.colLoad'), kg(r.totalLoadN / GRAVITY)],
+    [t('sim.level.ownWeight'), kg(r.ownKg)],
+    ...(r.payloadKg ? [[t('sim.boardLoad'), kg(r.payloadKg)] as [string, string]] : []),
+    ...(r.placedKg ? [[t('sim.placedLoads'), kg(r.placedKg)] as [string, string]] : []),
+    ...(rated && r.spanMm > 0 ? [[t('sim.colSpan'), `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}`] as [string, string]] : []),
+    ...(rated ? [[t('sim.colUtilisation'), `${Math.round(r.uMax * 100)} %${r.governing === 'buckling' ? ` (${t('sim.level.buckling')})` : ''}`] as [string, string]] : []),
+    ...(rated && r.allowableDeflectionMm > 0 ? [[t('sim.colDeflection'), `${mmText(r.deflectionMm)} / ${mmText(r.allowableDeflectionMm)}`] as [string, string]] : []),
+    [t('sim.colMinThickness'), `${r.minThicknessMm === null ? '—' : Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')} / ${Math.round(r.thicknessMm)}`]
+  ]
+  const advice = adviceFor(r, contacts)
+  const adviceText = (a: Advice): string => {
+    switch (a.code) {
+      case 'thicker': return t('sim.level.advice.thicker', { min: a.min, now: Math.round(a.now) })
+      case 'thickerNoHelp': return t('sim.level.advice.thickerNoHelp')
+      case 'support': return t('sim.level.advice.support')
+      case 'pathEnds': return t('sim.level.advice.pathEnds', { parts: a.parts.map(title).join(', ') })
+      case 'closeGap': return t('sim.level.advice.closeGap', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: title(a.by) })
+      case 'pins': return t('sim.level.advice.pins', { kg: mmText(a.kg), cap: mmText(a.cap) })
+      case 'notChecked': return t('sim.level.advice.notChecked')
+      case 'contact': {
+        const other = a.contact.a === r.boardId ? a.contact.b : a.contact.a
+        return t('sim.level.advice.contact', { part: title(other), advice: contactText(a.contact, tr, title).advice ?? '' })
+      }
+      case 'nothing': return t('sim.level.advice.nothing')
+    }
+  }
+  return (
+    <>
+      <section>
+        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.numbers')}</h3>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5" data-testid="static-numbers">
+          {numbers.map(([k, v]) => <div key={k} className="contents"><dt className="text-chrome-muted">{k}</dt><dd className="font-mono text-right">{v}</dd></div>)}
+        </dl>
+      </section>
+      <section>
+        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.supports')}</h3>
+        <div data-testid="static-supports" className="space-y-0.5">
+          {to.length === 0 && <div className="text-danger-text">{t('sim.level.noSupports')}</div>}
+          {to.map((x, i) => (
+            <div key={i}>{x.id === null
+              ? t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg: mmText(Math.abs(x.kg)) })
+              : t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg: mmText(Math.abs(x.kg)), part: title(x.id) })}</div>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.said')}</h3>
+        <div className="space-y-0.5 [&_div]:text-[11px]" data-testid="static-said">{w.notes(r)}</div>
+      </section>
+      <section>
+        <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.whatToDo')}</h3>
+        <ul className="ml-4 list-disc space-y-0.5" data-testid="static-advice">
+          {advice.map((a, i) => <li key={i} data-code={a.code} className={a.code === 'nothing' ? 'text-chrome-muted' : ''}>{adviceText(a)}</li>)}
+          {advice.length === 0 && <li className="text-chrome-muted" data-code="none">{t('sim.level.advice.none')}</li>}
+        </ul>
+        <p className="mt-1 text-[11px] text-chrome-muted">{t('sim.limitsShort')}</p>
+      </section>
+    </>
   )
 }

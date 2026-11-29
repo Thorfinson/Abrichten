@@ -53,6 +53,11 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0071](0071-an-entry-points-and-keeps-fingerprints.md) | An entry points into the model by id and keeps fingerprints, never values | design module, 2026-11-29 |
 | [0072](0072-four-kinds-of-not-ok-and-typed-criteria.md) | Four kinds of "not OK yet"; typed criteria are met, not met or unknown | design module, 2026-11-29 |
 | [0073](0073-the-ai-gets-an-id-and-its-neighbours.md) | The AI gets an entry and its neighbours, and why each is shown | design module, 2026-11-29 |
+| [0080](0080-outputs-are-a-draft-until-released.md) | The workshop outputs are a draft until released, and a release holds only while the parts are the same | ui |
+| [0081](0081-releasing-is-a-design-change.md) | Releasing for cutting is a change of the design, locked in the assembly workspace | ui |
+| [0082](0082-the-statics-view-has-three-levels.md) | The statics view has three levels, read from the one simulation; only what fails is loud | ui |
+| [0083](0083-the-room-is-edited-in-the-window.md) | The room is edited in the window by the same rules as without it; a measured value is replaced only with a reason | ui |
+| [0084](0084-the-statics-light-counts-with-the-overlay-off.md) | The statics light counts what fails also while its overlay is off, a moment after the last change | ui |
 
 ## When to write one
 

@@ -29,6 +29,8 @@ import { exportFile } from '../../services/exportFile'
 import { describeMachining, jointMachining } from '../../utils/machining'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings } from '../../utils/drillingRows'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { markCsv, markDxf, markFileName, withReleaseMark } from '../../utils/releaseText'
 
 /** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
  *  bandedEdges), and the band thickness the cut size allows for */
@@ -119,6 +121,8 @@ export function CuttingList() {
   const [groupRoleState, setGroupRole] = useState(false)
   const [exportToast, setExportToast] = useState<string | null>(null)
   const [barSettings, setBarSettings] = useState<BarSettings>(DEFAULT_BAR_SETTINGS)
+  // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
+  const release = useReleaseMark(showCuttingList)
 
   const showToast = (msg: string) => {
     setExportToast(msg)
@@ -412,12 +416,12 @@ ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escap
 ${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((f) => `<tr>${[t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${f.qty}</td></tr>`).join('')}</tbody></table>` : ''}
 ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
 </body></html>`
-    printHtml(html)
+    printHtml(withReleaseMark(html, release))
   }
 
   const handleExportCSV = () => {
-    const csv = buildCsvRows(shown)
-    const filename = `${project.name}${t('cutting.csvSuffix')}.csv`
+    const csv = markCsv(buildCsvRows(shown), release)
+    const filename = markFileName(`${project.name}${t('cutting.csvSuffix')}.csv`, release, t)
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
@@ -433,8 +437,8 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
     // the drillings from the one list (with the rows as the drilling panel has them), the machining, in words below each part;
     // the project's own materials tell a required grain direction
     const workshop = workshopOutput(project, t, lang, currentRowSettings())
-    const dxfContent = exportDxf(allBoards, partLabels(project.assemblies), dxfWords, { customMaterials: project.customMaterials, workshop: workshop.dxf })
-    const filename = `${project.name}.dxf`
+    const dxfContent = markDxf(exportDxf(allBoards, partLabels(project.assemblies), dxfWords, { customMaterials: project.customMaterials, workshop: workshop.dxf }), release)
+    const filename = markFileName(`${project.name}.dxf`, release, t)
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
@@ -479,6 +483,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
         <Button onClick={() => setShowCuttingList(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} />
       {/* Filters */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-chrome-border px-4 py-2">
         <input

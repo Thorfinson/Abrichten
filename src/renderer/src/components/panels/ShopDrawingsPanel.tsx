@@ -27,6 +27,8 @@ import { isBuilt, partMachining, type JointMachining, type MiterMark } from '../
 import { workshopOutput } from '../../utils/machiningOutput'
 import { shownFace } from '../../utils/machiningFace'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { markDxf, markFileName, withReleaseMark } from '../../utils/releaseText'
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -312,13 +314,15 @@ export function ShopDrawingsPanel() {
   const setShowShopDrawingsPanel = useUIStore((s) => s.setShowShopDrawingsPanel)
   // the 32 mm rows as the drilling panel has them (utils/drillingRows), so drawings and list agree
   const rowFields = useRowFields()
+  // draft or released for cutting (decision 0080): on the screen, in the drawings and the print, in the DXF
+  const release = useReleaseMark(showShopDrawingsPanel)
 
   if (!showShopDrawingsPanel) return null
 
   // the part drawings: sawn parts only (utils/cuttingDims isSawn)
   const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
-  const html = shopDrawingsHtml(project, lang, t, workshop)
+  const html = withReleaseMark(shopDrawingsHtml(project, lang, t, workshop), release)
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)
@@ -329,8 +333,8 @@ export function ShopDrawingsPanel() {
       cutoutPurpose: (c) => cutoutPurposeText(c, project.room, t),
       grainRequired: t('dlg.grainRequiredNote')
     }, { customMaterials: project.customMaterials, workshop: workshopOutput(project, t, lang, currentRowSettings()).dxf })
-    const filename = `${project.name}_shop_drawings.dxf`
-    void exportFile(content, filename, 'application/dxf')
+    const filename = markFileName(`${project.name}_shop_drawings.dxf`, release, t)
+    void exportFile(markDxf(content, release), filename, 'application/dxf')
   }
 
   return (
@@ -347,6 +351,7 @@ export function ShopDrawingsPanel() {
         <Button onClick={() => setShowShopDrawingsPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
       {totalBoards === 0 ? (
         <p className="m-auto text-sm italic text-chrome-hint">{t('cutting.noBoards')}</p>
       ) : (
