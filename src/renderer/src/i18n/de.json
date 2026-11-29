@@ -932,7 +932,17 @@
       "collisions_other": "{{count}} Kollisionen (Klick: im Modell zeigen)",
       "noCollision": "Keine Kollision",
       "assemblyDims": "Baugruppen-Maße",
-      "assemblyDimsDesc": "Gesamtmaß der gewählten Baugruppe (orange) ein/aus"
+      "assemblyDimsDesc": "Gesamtmaß der gewählten Baugruppe (orange) ein/aus",
+      "staticsPending": "Statik wird gerechnet …",
+      "staticsProblems_one": "{{count}} Teil hält nicht:",
+      "staticsProblems_other": "{{count}} Teile halten nicht:",
+      "staticsNone": "Kein Teil bricht, keines ohne Auflager (kein Nachweis)",
+      "staticsUnknown_one": "?{{count}}: {{count}} Teil nicht geprüft oder unsicher",
+      "staticsUnknown_other": "?{{count}}: {{count}} Teile nicht geprüft oder unsicher",
+      "staticsClick": "Klick: Farben der Statik ein/aus · Statik-Übersicht im Werkzeug-Menü",
+      "noJoints": "Keine Verbindungen",
+      "jointCount_one": "{{count}} Verbindung (Klick: Marker ein/aus)",
+      "jointCount_other": "{{count}} Verbindungen (Klick: Marker ein/aus)"
     },
     "status": {
       "label": "Statusleiste",
