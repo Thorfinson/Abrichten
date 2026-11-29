@@ -155,7 +155,14 @@ export async function trustMap(root = ROOT) {
 
 const AREAS = { statics: 'Statics', outputs: 'Workshop outputs', checks: 'Checks', files: 'Files and scripts' }
 const cell = (s) => s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
-const short = (s, n = 140) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
+/** A known limit as the page shows it: its links made to lead from docs/dev (the row was written for docs/), and cut to
+ *  `n` characters. A cut that runs through a code span closes it, or the rest of the table row would read as code. */
+export function short(s, n = 140) {
+  const text = s.replace(/\]\((decisions|specs|user|dev)\//g, '](../$1/')
+  if (text.length <= n) return text
+  const cut = text.slice(0, n - 1).trimEnd()
+  return `${cut}${(cut.split('`').length - 1) % 2 ? '`' : ''}…`
+}
 
 /** The page */
 export function trustMapPage(map) {

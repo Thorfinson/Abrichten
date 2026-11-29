@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, cp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { FUNCTIONS, defectRows, lightOf, trustMap, trustMapPage } from '../../scripts/trust-map.mjs'
+import { FUNCTIONS, defectRows, lightOf, short, trustMap, trustMapPage } from '../../scripts/trust-map.mjs'
 
 test('every source, test, defect row and decision the map names exists, and the page is made from them', async () => {
   const map = await trustMap()
@@ -23,6 +23,19 @@ test('every source, test, defect row and decision the map names exists, and the 
   assert.ok(page.startsWith('# Trust map\n'))
   for (const f of map.functions) assert.ok(page.includes(`\`${f.code}\``), f.id)
   assert.ok(new Set(FUNCTIONS.map((f) => f.id)).size === FUNCTIONS.length, 'ids are unique')
+})
+
+test('a known limit cut short keeps the row\'s form: a code span the cut runs through is closed, links lead from docs/dev', async () => {
+  const text = 'the cut list names every cutout that is not built (`cutoutWarnings` in `utils/geometry.ts`), see [decision 0132](decisions/0132-x.md)'
+  const cut = short(text, 80)
+  assert.equal(cut, 'the cut list names every cutout that is not built (`cutoutWarnings` in `utils/g`…')
+  assert.equal((cut.split('`').length - 1) % 2, 0, 'every code span is closed')
+  assert.equal(short('held, see [decision 0021](decisions/0021-x.md)'), 'held, see [decision 0021](../decisions/0021-x.md)')
+  assert.equal(short('short'), 'short')
+  // on the page as it is: no row leaves a code span open
+  for (const line of trustMapPage(await trustMap()).split('\n').filter((l) => l.startsWith('| '))) {
+    assert.equal((line.split('`').length - 1) % 2, 0, line.slice(0, 80))
+  }
 })
 
 test('the light follows the evidence', () => {
