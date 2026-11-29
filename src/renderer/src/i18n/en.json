@@ -329,6 +329,8 @@
       "after": "After"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "stepMap": "Where the step works: the whole piece grey, the parts of this step in colour",
+    "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
     "joinAnd": " and ",
     "join": {
       "glue": "glue",

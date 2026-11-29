@@ -19,12 +19,11 @@ export const TOOL_DIAMETER_MM = 40
 
 const AXES: RoomAxis[] = ['x', 'y', 'z']
 
-/** The tool's path for a fastener: a box from where it goes in, outward along its axis. */
-export function toolPath(place: FastenerPlace, boards: Map<string, Board>): SnapBox | null {
+/** Where the tool is put on and which way it points: the room axis, the coordinate on it where the fastener goes in,
+ *  the direction outward, and the place across it. Null where that is not known (see toolPath). */
+function toolLine(place: FastenerPlace, boards: Map<string, Board>): { axis: RoomAxis; from: number; dir: 1 | -1; p: Record<RoomAxis, number> } | null {
   const first = boards.get(place.firstId), second = boards.get(place.secondId)
   if (!first || !second) return null
-  const half = TOOL_DIAMETER_MM / 2
-  const min = { x: 0, y: 0, z: 0 }, max = { x: 0, y: 0, z: 0 }
   let axis: RoomAxis = place.normal, from: number, dir: 1 | -1
   const p = { ...place.point }
   if (place.tool === null) return null   // fixed into a face that is not known: not checked
@@ -50,6 +49,22 @@ export function toolPath(place: FastenerPlace, boards: Map<string, Board>): Snap
     from = place.firstSide > 0 ? fb.max[place.normal] : fb.min[place.normal]
     dir = place.firstSide
   }
+  return { axis, from, dir, p }
+}
+
+/** Where a fastener goes in (the point the tool is put on), in room coordinates; null where that is not known */
+export function toolEntry(place: FastenerPlace, boards: Map<string, Board>): { x: number; y: number; z: number } | null {
+  const line = toolLine(place, boards)
+  return line ? { ...line.p, [line.axis]: line.from } as { x: number; y: number; z: number } : null
+}
+
+/** The tool's path for a fastener: a box from where it goes in, outward along its axis. */
+export function toolPath(place: FastenerPlace, boards: Map<string, Board>): SnapBox | null {
+  const line = toolLine(place, boards)
+  if (!line) return null
+  const { axis, from, dir, p } = line
+  const half = TOOL_DIAMETER_MM / 2
+  const min = { x: 0, y: 0, z: 0 }, max = { x: 0, y: 0, z: 0 }
   for (const k of AXES) {
     if (k === axis) {
       const a = from + dir * 0.5, b = from + dir * TOOL_REACH_MM
@@ -77,6 +92,8 @@ export interface ToolBlock {
   blockerId: string
   /** how many of the fastener's pieces it blocks */
   count: number
+  /** where the first of those pieces goes in, in room coordinates (for the mark in a step's picture) */
+  at?: { x: number; y: number; z: number }
 }
 
 /**
@@ -93,12 +110,13 @@ export function toolBlocks(joint: Joint, a: Board, b: Board, boards: Map<string,
     if (!rule?.driven || !place.placed) continue
     const path = toolPath(place, boards)
     if (!path) continue
+    const entry = toolEntry(place, boards)
     for (const other of list) {
       if (other.id === a.id || other.id === b.id || !overlaps(path, boardBox(other))) continue
       const key = `${place.fastenerId}|${other.id}`
       const prev = out.get(key)
       if (prev) prev.count++
-      else out.set(key, { jointId: joint.id, boardA: a.id, boardB: b.id, fastenerId: place.fastenerId, fastenerType: place.type, throughId: place.firstId, blockerId: other.id, count: 1 })
+      else out.set(key, { jointId: joint.id, boardA: a.id, boardB: b.id, fastenerId: place.fastenerId, fastenerType: place.type, throughId: place.firstId, blockerId: other.id, count: 1, ...(entry ? { at: entry } : {}) })
     }
   }
   return [...out.values()]

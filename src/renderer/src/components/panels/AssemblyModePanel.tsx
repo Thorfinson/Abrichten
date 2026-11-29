@@ -13,6 +13,7 @@ import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
+import { stepMapSvg } from '../../utils/assemblyLinePictures'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { partTitle } from '../../utils/partLabel'
@@ -109,6 +110,9 @@ export function AssemblyModePanel() {
   const stateBefore = useMemo(() => (on && finished && index > 0 && index < total ? buildState(project, index - 1, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
     [on, finished, project.assemblySteps, index, total])
 
+  // where in the piece the shown step works: a small map from the model's geometry (decision 0217), no WebGL
+  const stepMap = useMemo(() => (on && level === 2 && index < total ? stepMapSvg(project, plan, index, '') : undefined), // eslint-disable-line react-hooks/exhaustive-deps
+    [on, level, plan, index, total])
   // the marks of every step, a moment after the last change (shared with the step list on the left)
   const marks = useStepMarks(on)
 
@@ -330,6 +334,12 @@ export function AssemblyModePanel() {
                 <p className={`text-[10px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
               )}
             </div>
+
+            {/* Where the step works: the whole piece grey, the parts of the step in colour */}
+            {stepMap && current.boards.length > 0 && (
+              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap')} title={t('montage.stepMap')}
+                className="w-full h-28 object-contain rounded border border-white/10 bg-white" data-testid="assembly-step-map" />
+            )}
 
             {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after */}
             {(beforeLines.length > 0 || irreversible) && (
