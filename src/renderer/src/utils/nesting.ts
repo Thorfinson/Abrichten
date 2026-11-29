@@ -44,6 +44,12 @@ export interface NestingGroup {
   fromStock: boolean
   /** The material's sheet form says it cannot be bought again (StockForm.oneOff, decision 0204): no second sheet */
   oneOff: boolean
+  /** The sheet is bought or glued up this much thicker than `thickness` and planed to it (StockForm.allowanceMm on a
+   *  sheet, decision 0205); 0: bought at the finished thickness */
+  allowanceMm: number
+  /** Each part is laid out this much longer and wider than its finished size (StockForm.lengthAllowanceMm on a
+   *  sheet): the placed sizes are the rough cuts; 0: laid out at the finished size */
+  trimMm: number
   sheets: NestingSheet[]
   unplacedCount: number
   /** The parts that fit on no sheet, by id and name (the panel and the SVG name them) */
@@ -202,7 +208,7 @@ export function nestBoards(
   const sheetGrain = options.sheetGrain ?? 'width'
   const safeKerf = Number.isFinite(kerf) ? Math.max(0, kerf) : 0
   // Group boards: key = "materialId::thickness" (and "::stock" for stock on hand)
-  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean; oneOff: boolean }>()
+  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean; oneOff: boolean; allowanceMm: number; trimMm: number }>()
   const leftOut: LeftOutPart[] = []
 
   for (const b of boards) {
@@ -220,12 +226,15 @@ export function nestBoards(
     const ownSize = !!(supply.form.lengthMm || supply.form.widthMm)
     const w = supply.form.lengthMm ?? sheetW, h = supply.form.widthMm ?? sheetH
     // a part with a grain direction keeps it, also on a material without grain (decor chipboard)
-    const rect = sheetRect(b, allowRotation, ownSize ? 'width' : sheetGrain, material)
+    const finished = sheetRect(b, allowRotation, ownSize ? 'width' : sheetGrain, material)
+    // boards cut from a glued sheet (decision 0205): each part is cut out longer and wider, and trimmed after planing
+    const trim = supply.form.lengthAllowanceMm ?? 0
+    const rect = { ...finished, w: finished.w + trim, h: finished.h + trim }
     // Round thickness to nearest 0.5mm for grouping tolerance
     const thickKey = Math.round(thickness * 2) / 2
     const key = `${b.materialId}::${thickKey}${supply.fromStock ? '::stock' : ''}`
     if (!groupMap.has(key)) {
-      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock, oneOff: !!supply.form.oneOff })
+      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock, oneOff: !!supply.form.oneOff, allowanceMm: supply.form.allowanceMm ?? 0, trimMm: trim })
     }
     groupMap.get(key)!.rects.push({ boardId: b.id, name: b.name, ...rect }) // part-name-ok: nestingToSvg adds the label
   }
@@ -242,7 +251,7 @@ export function nestBoards(
 
     groups.push({
       materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness,
-      sheetWidth: g.w, sheetHeight: g.h, ownSize: g.ownSize, fromStock: g.fromStock, oneOff: g.oneOff, sheets, unplacedCount,
+      sheetWidth: g.w, sheetHeight: g.h, ownSize: g.ownSize, fromStock: g.fromStock, oneOff: g.oneOff, allowanceMm: g.allowanceMm, trimMm: g.trimMm, sheets, unplacedCount,
       unplaced: unplaced.map((r) => ({ boardId: r.boardId, name: r.name })), // part-name-ok: the panel adds the label
       efficiency, wastePercent
     })

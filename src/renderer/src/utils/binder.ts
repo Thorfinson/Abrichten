@@ -13,6 +13,7 @@ import { bandedEdges } from './faceDrawing'
 import { formatNumber } from './units'
 import { fastenerSummary } from './usage'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
+import { sheetGroupNotes } from './nestingDocument'
 import { planBars, type BarGroup, type BarSettings } from './barCutting'
 import { barRawText } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
@@ -196,6 +197,7 @@ ${fasteners.length ? `<h2>${e(t('cutting.fasteners'))}</h2><table><thead><tr><th
         const notes = g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: g.unplaced.map((u) => name(u.boardId)).join(', ') })] : []
         return g.sheets.map((sheet, i) => `<div class="sheet" data-nesting-sheet>
 <h2>${e(`${materialName(g.materialId)} ${g.thickness} mm — ${t('binder.sheetOf', { n: i + 1, total: g.sheets.length })}`)}</h2>
+${sheetGroupNotes(g, t).map((n) => `<p class="warn">${e(n)}</p>`).join('')}
 ${nestingToSvg(sheet, scale, labels, i === g.sheets.length - 1 ? notes : []).replace(/^<\?xml[^>]*\?>\s*/, '')}
 </div>`).join('') + (g.sheets.length === 0 && notes.length ? `<p class="warn">${e(notes[0])}</p>` : '')
       }).join('')
