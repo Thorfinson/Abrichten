@@ -36,11 +36,11 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 
 - **Old files stay valid.** A project without the new data loads, saves and behaves exactly as today.
 - **Nothing is dropped silently.**
-  - Invalid data is reported on load (`utils/loadChanges.ts`, [decision 0008](../decisions/0008-loading-reports-every-change.md)).
-  - Unknown fields are kept on every object, written back, and named once on loading ([decision 0017](../decisions/0017-unknown-fields-are-kept-and-named.md), [file format](../dev/file-format.md)). A new field must be added to `KNOWN_FIELDS` in `utils/validateProject.ts`, or loading names it as unknown.
+  - Invalid data is reported on load (`utils/loadChanges.ts`, [decision 0008](../decisions-log/0008-loading-reports-every-change.md)).
+  - Unknown fields are kept on every object, written back, and named once on loading ([decision 0017](../decisions-log/0017-unknown-fields-are-kept-and-named.md), [file format](../dev/file-format.md)). A new field must be added to `KNOWN_FIELDS` in `utils/validateProject.ts`, or loading names it as unknown.
   - New data must be typed and validated, and must say what an older build does with it.
 - **One rule, one place.** The code keeps each rule in a single function and guards it with a test that scans the sources (see the "guard" tests in `tests/unit/`). New rules follow that pattern.
-- **Counting versus showing.** An unticked assembly is out of every list and total (`utils/activeParts.ts`, [decision 0004](../decisions/0004-tick-counts-eye-hides.md)); the eye only hides from view. New kinds of data must say which of the two they follow.
+- **Counting versus showing.** An unticked assembly is out of every list and total (`utils/activeParts.ts`, [decision 0004](../decisions-log/0004-tick-counts-eye-hides.md)); the eye only hides from view. New kinds of data must say which of the two they follow.
 - **Unknown is not OK.** A check whose input is missing or open says "unknown", never "ok". A result that is not checked is shown as such, not as a clean result.
 - **Design is locked in assembly mode.** Anything that changes the design reads the lock (`store/designLock.ts`).
 - **Tests.** Unit tests run with `npm run test:unit`, end-to-end tests with `npm test` after `npm run build`. A spec is done when its acceptance tests exist and both suites pass on macOS and Windows.
@@ -49,4 +49,4 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 
 - [`backlog.md`](backlog.md): further ideas from the fork that no spec covers, and a table of the fork's check scripts mapped to specs and backlog items.
 - [`known-defects.md`](../known-defects.md), one folder up because it describes the app as it is rather than plans: reported defects and the limits of what the app's results can be trusted for, each checked against the code. It also has a section on what the one-report-per-contact change built and which of its review points are still open.
-- [`../decisions/`](../decisions/README.md): why the app's rules are as they are.
+- [`../decisions-log/`](../decisions-log/README.md): why the app's rules are as they are.

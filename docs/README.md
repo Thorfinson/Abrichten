@@ -19,7 +19,7 @@ First of all: [What Abrichten is for](intent.md). Every other page serves it, an
 - [Testing](dev/testing.md): how to run the tests, what they cover, guard tests, Windows paths.
 - [Trust map](dev/trust-map.md): each function of the app with its light, tests and known limits, generated for a code version.
 - [Model sheets](dev/model/README.md): one sheet per rule whose correctness is not obvious from the code.
-- [Decisions](decisions/README.md): why the app behaves as it does, one record per decision.
+- [Decisions log](decisions-log/README.md): why the app behaves as it does, one record per decision. A record is never edited; a new one supersedes it.
 
 ## Planning work
 
@@ -38,7 +38,7 @@ First of all: [What Abrichten is for](intent.md). Every other page serves it, an
 | How to use a feature | `user/` |
 | How the code works | `dev/` |
 | A rule the code keeps whose correctness is not obvious | a new sheet in `dev/model/` |
-| Why the app does something one way and not another | a new record in `decisions/` |
+| Why the app does something one way and not another | a new record in `decisions-log/` |
 | Something the app should do but does not | `specs/` (a numbered spec with acceptance criteria) or `specs/backlog.md` |
 | Something the app does wrong | `known-defects.md` |
 | An image used by a page | `images/` |

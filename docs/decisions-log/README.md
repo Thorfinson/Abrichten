@@ -1,4 +1,4 @@
-# Decisions
+# Decisions log
 
 Each file records one decision that shapes how the app behaves: what the problem was, what was decided, and what follows from it. A record is not edited after it is accepted. When a decision changes, a new record replaces it, and the old one gets the line "Superseded by NNNN".
 
