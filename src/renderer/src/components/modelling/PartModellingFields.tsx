@@ -6,6 +6,8 @@ import { compensationNoteText, compensationNotes, isCompensationWarning } from '
 import { numberFieldValue } from '../../utils/units'
 import { usePartTitle } from './ToolDialog'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { activeAssemblies } from '../../utils/activeParts'
+import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
 
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
@@ -30,6 +32,13 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
   const put = (next: Partial<Compensation>): void => setCompensation(assemblyId, board.id, { ...(c ?? { kind: 'shim', axis: 'y' }), ...next })
   const mm = (text: string): number | undefined => { const n = numberFieldValue(text); return n !== null && n >= 0 ? n : undefined }
   const notes = compensationNotes(project).filter((n) => n.partId === board.id)
+  // the pieces of several plates among the parts that count, and the plates of this part's assembly it can be a leg of
+  const counting = activeAssemblies(project).flatMap((a) => a.boards)
+  const found = pieces(counting)
+  const piece = pieceOfPart(found.pieces, board.id)
+  const isMain = piece?.main.id === board.id
+  const mains = (project.assemblies.find((a) => a.id === assemblyId)?.boards ?? []).filter((b) => b.id !== board.id && !b.pieceOf)
+  const problems = pieceProblemTexts(found, (k, v) => t(k, v ?? {}), title).filter((x) => x.partIds.includes(board.id))
 
   return (
     <div data-testid="part-modelling">
@@ -69,6 +78,17 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
         <option value="carries" className={OPTION}>{t('modelling.idle.carries')}</option>
         <option value="nothing" className={OPTION}>{t('modelling.idle.nothing')}</option>
       </select>
+      {/* a leg of a piece of several plates (an angle, a channel: Board.pieceOf, decision 0223) */}
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.piece.label')}</div>
+      <select value={board.pieceOf ?? ''} aria-label={t('modelling.piece.label')} className={SELECT} data-testid="piece-of" title={t('modelling.piece.hint')}
+        disabled={isMain}
+        onChange={(e) => updateBoard(assemblyId, board.id, { pieceOf: e.target.value || undefined })}>
+        <option value="" className={OPTION}>{isMain ? t('modelling.piece.main') : t('modelling.piece.own')}</option>
+        {mains.map((b) => <option key={b.id} value={b.id} className={OPTION}>{title(b.id)}</option>)}
+        {board.pieceOf && !mains.some((b) => b.id === board.pieceOf) && <option value={board.pieceOf} className={OPTION}>{title(board.pieceOf)}</option>}
+      </select>
+      {piece && <div className="mt-0.5 text-[9px] text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title)}</div>}
+      {problems.map((x, i) => <div key={i} className={`mt-0.5 text-[9px] ${STATE_CLASSES.warning.soft}`} data-testid="piece-problem">{x.text}</div>)}
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.same.reason')}</div>
       <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
         className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />

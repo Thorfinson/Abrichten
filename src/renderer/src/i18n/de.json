@@ -2699,6 +2699,24 @@
     }
   },
   "modelling": {
+    "piece": {
+      "label": "Ein Stück mit",
+      "own": "eigenes Teil",
+      "main": "Hauptplatte eines Stücks",
+      "hint": "Ein Winkel-, U-, T- oder Rohrprofil wird aus seinen Platten modelliert; jede weitere Platte nennt hier die Hauptplatte. Zusammen sind sie ein Teil: als Ganzes gekauft oder gefertigt. Die Statik nimmt die Platten als starr verbunden.",
+      "note": "ein Stück mit {{others}}: {{section}}, {{length}} lang – nicht einzeln zuschneiden oder bestellen",
+      "noteNoSection": "ein Stück mit {{others}} – nicht einzeln zuschneiden oder bestellen",
+      "stray": {
+        "missing": "{{part}}: Die Hauptplatte des Stücks fehlt oder zählt nicht – das Teil steht für sich",
+        "chain": "{{part}}: Die genannte Hauptplatte gehört selbst zu einem Stück – das Teil steht für sich",
+        "self": "{{part}}: nennt sich selbst als Hauptplatte – das Teil steht für sich"
+      },
+      "problem": {
+        "turned": "{{part}}: Eine Platte des Stücks ist schräg gedreht – kein Querschnitt lesbar, in der Statik nicht verbunden",
+        "apart": "{{part}}: Eine Platte des Stücks berührt keine andere",
+        "materials": "{{part}}: Die Platten des Stücks haben verschiedene Werkstoffe"
+      }
+    },
     "idle": {
       "label": "Trägt",
       "unset": "nicht angegeben (trägt, wie bisher)",

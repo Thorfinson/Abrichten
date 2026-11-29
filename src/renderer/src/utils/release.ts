@@ -30,7 +30,8 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   place: (b) => [b.position, b.rotation],
   // where the part comes from decides the sheet layout and the order list (decision 0135); only when set
   // and its surface finish, printed in the lists and drawings (decision 0136)
-  material: (b) => (b.origin || b.finish ? [b.materialId, b.grainDirection ?? null, b.origin ?? null, b.finish ?? null] : [b.materialId, b.grainDirection ?? null]),
+  // and the piece it is a leg of, which its row in the cut list says (decision 0223); each only when set
+  material: (b) => (b.origin || b.finish || b.pieceOf ? [b.materialId, b.grainDirection ?? null, b.origin ?? null, b.finish ?? null, ...(b.pieceOf ? [b.pieceOf] : [])] : [b.materialId, b.grainDirection ?? null]),
   // where the part's front faces names its edges in every output (decision 0131); only when set, so an older release holds
   edges: (b) => (b.front ? [b.edgeBanding ?? null, b.front] : b.edgeBanding ?? null),
   cutouts: (b) => b.cutouts ?? [],

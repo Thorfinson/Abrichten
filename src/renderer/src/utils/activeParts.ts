@@ -1,6 +1,7 @@
 import type { Assembly, Board, Joint, Project } from '../types/furniture'
 import { withFronts } from './partFront'
 import { gradedMaterials } from './materialGrades'
+import { pieceJoints, pieces } from './pieces'
 
 /**
  * Does this assembly count? The one reading of its tick (Assembly.visible, the tick in the
@@ -61,7 +62,8 @@ export function staticInputs(project: Pick<Project, 'assemblies' | 'customMateri
   return {
     boards: active.flatMap((a) => a.boards),
     options: {
-      joints: countingJoints(project.assemblies),
+      // the plates of one piece are rigidly joined, without a joint drawn (utils/pieces, decision 0223)
+      joints: [...countingJoints(project.assemblies), ...pieceJoints(pieces(active.flatMap((a) => a.boards)).pieces)],
       assemblyOf: Object.fromEntries(active.flatMap((a) => a.boards.map((b) => [b.id, a.id]))),
       customMaterials: gradedMaterials(project), customHardware: project.customHardware, hardwareBridges: project.hardwareBridges
     }
