@@ -148,7 +148,7 @@ export function ChatPanel() {
     setMessages((prev) => [...prev, { role: 'assistant', content: '' }])
 
     try {
-      // the design module's entries around the selection, only when the project has them (design/designAi.ts)
+      // the design module's decisions in force and its entries around the selection, only when the project has them (design/designAi.ts)
       const systemPrompt = serializeProjectContext(project, project.language, useUIStore.getState().staticLoadKg, useUIStore.getState().staticOutsideLoad) +
         designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
 

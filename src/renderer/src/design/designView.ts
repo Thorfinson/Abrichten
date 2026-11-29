@@ -11,13 +11,35 @@ import type { DesignFile, RelationKind } from './designModel'
  * without a question, those that are open or not OK yet. Every entry shown says why it is shown (its path from
  * the question); the view says what it leaves out. Values come from the model, live. Superseded entries are
  * named, never offered as valid.
+ *
+ * Whatever the question, the view also holds the decisions in force (decision 0193): every entry that is decided or
+ * in the model and not superseded, in short — id, kind, status, statement, reason — in the order written, within a
+ * stated budget. A decision about the whole piece points at no part, so no selection would ever bring it up; without
+ * it the assistant changes the model against a decision it never saw. What the budget cuts is named by id.
  */
+
+/** How much the decisions in force may take in the view, in characters of their lines; said in the view, and what
+ *  does not fit is named by id (never cut silently) */
+export const IN_FORCE_BUDGET = 8000
 
 export interface DesignViewQuery {
   /** the parts asked about (the selection) */
   partIds?: string[]
   /** a word looked for in statements, reasons, wordings and groups */
   topic?: string
+  /** the budget of the decisions in force, in characters; missing: IN_FORCE_BUDGET */
+  inForceBudget?: number
+}
+
+/** A decision in force, in short */
+export interface DesignViewInForce {
+  id: string
+  kind: string
+  status: string
+  statement: string
+  reason?: string
+  /** why it does not read as a person's decision, when it does not: "von einer KI entschieden, nicht von einer Person" */
+  note?: string
 }
 
 export interface DesignViewEntry {
@@ -42,7 +64,17 @@ export interface DesignView {
   entries: DesignViewEntry[]
   /** superseded entries in reach: named so they are not used */
   superseded: string[]
+  /** entries the view names nowhere: superseded ones, and others neither shown nor listed as in force */
   leftOut: { superseded: number; others: number }
+  /** the decisions in force, whatever the question: those listed, the budget in characters, and the ids it cut */
+  inForce: { entries: DesignViewInForce[]; budget: number; cut: string[] }
+}
+
+const oneLine = (s: string): string => s.replace(/\s+/g, ' ').trim()
+
+/** A decision in force as one line of the view: "- E7 [Entscheidung, entschieden] Statement – Grund: …" */
+function inForceLine(e: DesignViewInForce, t: Translate): string {
+  return `- ${e.id} [${e.kind}, ${e.status}] ${e.statement}${e.reason ? ` – ${t('design.panel.reason', { reason: e.reason })}` : ''}${e.note ? ` (${e.note})` : ''}`
 }
 
 function wordsFor(project: Project, t: Translate, lang: 'de' | 'en', unit: Unit): DesignWords {
@@ -98,12 +130,34 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
   }
   const question = parts.length ? t('design.ai.questionParts', { parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') })
     : topic ? t('design.ai.questionTopic', { topic: query.topic!.trim() }) : t('design.ai.questionOverview')
+  // the decisions in force, in the order written, while they fit the budget; one that does not fit is named
+  const budget = query.inForceBudget ?? IN_FORCE_BUDGET
+  const inForce: DesignViewInForce[] = []
+  const cut: string[] = []
+  let used = 0
+  for (const r of report.entries) {
+    const e = r.entry
+    if (r.superseded || (e.status !== 'decided' && e.status !== 'inModel')) continue
+    // not a person's decision: said with it, so it is not taken for one
+    const notPersons = r.reasons.find((x) => x.code === 'decidedBy')
+    const item: DesignViewInForce = {
+      id: e.id, kind: t(`design.kind.${e.kind}`), status: t(`design.status.${e.status}`), statement: oneLine(e.statement),
+      ...(e.reason?.trim() ? { reason: oneLine(e.reason) } : {}),
+      ...(notPersons ? { note: reasonText(notPersons, w) } : {})
+    }
+    const size = inForceLine(item, t).length + 1
+    if (used + size > budget) { cut.push(e.id); continue }
+    used += size
+    inForce.push(item)
+  }
   const supersededAll = report.entries.filter((r) => r.superseded).length
+  const named = new Set([...shown.map((e) => e.id), ...inForce.map((e) => e.id)])
   return {
     question,
     entries: shown,
     superseded,
-    leftOut: { superseded: supersededAll - superseded.length, others: report.entries.length - supersededAll - shown.length }
+    leftOut: { superseded: supersededAll - superseded.length, others: report.entries.length - supersededAll - named.size },
+    inForce: { entries: inForce, budget, cut }
   }
 }
 
@@ -127,7 +181,11 @@ function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntr
 
 /** The view as text for the AI's system prompt: one block per entry, then what was left out and the limits */
 export function designViewText(view: DesignView, t: Translate, fileName: string): string {
-  const lines = [t('design.ai.head', { name: fileName }), t('design.ai.question', { question: view.question })]
+  const lines = [t('design.ai.head', { name: fileName }), t('design.ai.inForceHead', { budget: view.inForce.budget })]
+  if (!view.inForce.entries.length && !view.inForce.cut.length) lines.push(t('design.ai.inForceNone'))
+  for (const e of view.inForce.entries) lines.push(inForceLine(e, t))
+  if (view.inForce.cut.length) lines.push(t('design.ai.inForceCut', { count: view.inForce.cut.length, ids: view.inForce.cut.join(', ') }))
+  lines.push(t('design.ai.question', { question: view.question }))
   if (!view.entries.length) lines.push(t('design.ai.noEntries'))
   for (const e of view.entries) {
     lines.push(`- ${e.id} [${e.kind}, ${e.status}] ${e.statement} (${t('design.ai.path', { path: e.path })})`)
