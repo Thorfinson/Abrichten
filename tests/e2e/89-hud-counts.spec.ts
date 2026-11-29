@@ -13,7 +13,11 @@ test('the statics light counts what fails with the overlay off, and what is not 
   await bootWithSample(page)
   expect(await page.evaluate(() => window.__uiStore.getState().showStaticOverlay)).toBe(false)
   const light = page.getByTestId('hud-statics')
-  // the sample's loose shelf has no support
+  // the sample's loose shelf rests on four catalogue shelf pins (S7): nothing fails
+  await expect(light).not.toHaveAttribute('data-warn', 'true')
+  await expect(page.getByTestId('hud-statics-count')).toHaveCount(0)
+  // laid in without them it has no support
+  await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
   await expect(light).toHaveAttribute('data-warn', 'true')
   await expect(page.getByTestId('hud-statics-count')).toHaveText('1')
   await expect(light).toHaveAttribute('title', /1 Teil hält nicht:\nWandschrank \d+ Einlegeboden: ohne Auflager/)

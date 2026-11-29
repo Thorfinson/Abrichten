@@ -69,8 +69,9 @@ test('a click on a label on the model selects its part', async ({ page }) => {
   const { assemblyId } = await bootWithSample(page)
   await setView(page, '3d')
   await showOverlay(page)
-  // the sample's loose shelf has no support and reports its contacts: its label names the contact
+  // the sample's loose shelf with its shelf pins taken out has no support and reports its contacts: its label names the contact
   const shelf = await findBoardIdByName(page, 'Einlegeboden')
+  await page.evaluate(({ a, s }) => window.__projectStore.getState().updateBoard(a, s, { hardware: [] }), { a: assemblyId, s: shelf })
   const top = await findBoardIdByName(page, 'Deckel')
   await selectBoard(page, assemblyId, top)
   const label = page.locator(`[data-testid="static-label"][data-board-id="${shelf}"]`)

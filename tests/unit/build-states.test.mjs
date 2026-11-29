@@ -97,3 +97,27 @@ test('two people for a part from 25 kg or 2 m long; a part of unknown weight is 
   const unknown = project([['x']], [board('x', 600, 18, 300, [0, 0, 0], { materialId: 'fehlt' })], [])
   assert.deepEqual(stepChecks(unknown, planAssembly(unknown), 0).weightUnknown, ['x'])
 })
+
+test('a worktop on its end posts before the middle post is in: carried, but not yet as finished, so not to be loaded yet (decision 0167)', async () => {
+  clearStaticCache()
+  const { checkLines } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+  const boards = [
+    board('postL', 60, 860, 600, [0, 0, 0], { grainDirection: 'height', materialId: 'fichte' }),
+    board('postR', 60, 860, 600, [1140, 0, 0], { grainDirection: 'height', materialId: 'fichte' }),
+    board('postM', 60, 860, 600, [570, 0, 0], { grainDirection: 'height', materialId: 'fichte' }),
+    board('top', 1200, 38, 600, [0, 860, 0], { grainDirection: 'width', role: 'worktop' })
+  ]
+  const p = project([['postL', 'postR', 'top'], ['postM']], boards, [])
+  const states = buildStates(p)
+  assert.deepEqual(states[0].needSupport, [], 'the top rests on its end posts: it needs no temporary support')
+  assert.deepEqual(states[0].noLoadYet, [{ id: 'top', until: 1 }], 'but it is not yet carried as in the finished piece')
+  assert.deepEqual(states[1].noLoadYet, [])
+  const plan = planAssembly(p)
+  const items = stepChecks(p, plan, 0, states[0]).items
+  assert.deepEqual(items.find((i) => i.kind === 'noLoad'), { kind: 'noLoad', ids: ['top'], until: 1 })
+  const t = (key, params = {}) => `${key}${Object.keys(params).length ? ` ${JSON.stringify(params)}` : ''}`
+  const lines = checkLines(stepChecks(p, plan, 0, states[0]), t, (id) => id, 'en')
+  assert.ok(lines.some((l) => l.warn && /montage\.check\.noLoad .*"parts":"top".*montage\.check\.noLoadUntil \{"step":2\}/.test(l.text)), JSON.stringify(lines))
+  // a part nothing is put on (a post) is never named so
+  assert.ok(!states[0].noLoadYet.some((n) => n.id.startsWith('post')))
+})

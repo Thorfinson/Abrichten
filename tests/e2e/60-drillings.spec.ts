@@ -51,6 +51,9 @@ test.describe('Drillings from joints', () => {
     const boring = boringDialog(page)
     await expect(boring.getByTestId('drilling-joint-notes')).toContainText(/Schraubenverbindung mit Wandschrank 1 Seitenwand Links · kein Verbindungsmittel eingetragen/)
     const listed = await boring.locator('tbody tr').count()
+    // the sample's loose shelf rests on four shelf pins (S7): the 32 mm rows of the two side panels beside it are holes too
+    const rowHoles = await boring.locator('tbody tr[data-source="row"]').count()
+    expect(rowHoles).toBeGreaterThan(0)
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowCuttingList')
@@ -64,9 +67,10 @@ test.describe('Drillings from joints', () => {
       if (lines[i] === 'POLYLINE' && lines[i + 2] === 'DRILL_EDGE') edges++
     }
     expect(circles + edges).toBe(listed)
-    expect(circles).toBe(12)
+    expect(circles).toBe(12 + rowHoles)
     expect(edges).toBe(12)
     // the holes in words below each part, as in the list
-    expect(dxf).toMatch(/1 Durchgangsloch Ø 7 × durch \(18\), Senkung Ø 10 · X 50 Y 9 · Fläche links · Confirmat/)
+    // numbered after the shelf-pin rows of that side
+    expect(dxf).toMatch(/\b\d+ Durchgangsloch Ø 7 × durch \(18\), Senkung Ø 10 · X 50 Y 9 · Fläche links · Confirmat/)
   })
 })

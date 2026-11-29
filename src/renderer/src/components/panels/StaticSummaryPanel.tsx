@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { contactCountList, contactText, fittingsText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -185,9 +185,13 @@ function useStaticWords(sim: StaticSimulation) {
       {contactNotes(r.boardId)}
       {airNotes(r)}
       {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
+      {/* why it has no support, and where a load ends with the chain to it (decision 0164; services/contactText) */}
+      {r.unsupported && r.status === 'unsupported' && (
+        <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-unsupported-why" data-why={r.unsupported}>{unsupportedText(r, tr, title)}</div>
+      )}
       {r.loadPath && (
         <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
-          {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(title).join(', ') })}
+          {loadPathText(r, tr, title)}
         </div>
       )}
       {/* a part nothing holds, with fittings the statics reads no connection from: the joint they make is missing */}
@@ -612,6 +616,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
     ...(rated && r.spanMm > 0 ? [[t('sim.colSpan'), `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}`] as [string, string]] : []),
     ...(rated ? [[t('sim.colUtilisation'), `${Math.round(r.uMax * 100)} %${r.governing === 'buckling' ? ` (${t('sim.level.buckling')})` : ''}`] as [string, string]] : []),
     ...(rated && r.allowableDeflectionMm > 0 ? [[t('sim.colDeflection'), `${mmText(r.deflectionMm)} / ${mmText(r.allowableDeflectionMm)}`] as [string, string]] : []),
+    ...(rated ? [[t('sim.deflectionLimit'), deflectionLimitText(r, tr)] as [string, string]] : []),
     [t('sim.colMinThickness'), `${r.minThicknessMm === null ? '—' : Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')} / ${Math.round(r.thicknessMm)}`]
   ]
   const advice = adviceFor(r, contacts)
@@ -652,6 +657,16 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
             <div key={i} data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
           ))}
         </div>
+        {/* how each support's capacity is known: proven, exceeded, assumed, not known (decision 0162; services/contactText) */}
+        {(r.carriedBy?.length ?? 0) > 0 && (
+          <ul className="mt-1 space-y-0.5 text-[11px] text-chrome-secondary" data-testid="static-proof" aria-label={t('sim.proof.title')}>
+            {(r.carriedBy ?? []).map((c, i) => (
+              <li key={i} data-proof={c.proof} className={c.proof === 'exceeded' ? 'text-danger-text' : c.proof === 'unknown' ? 'text-amber-400' : ''}>
+                {carriedByLines({ carriedBy: [c] }, tr, title, mmText)[0]}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {/* the part's wall fixings and what they carry (decision 0091): the only way a wall carries anything */}
       {(fixings.length > 0 || r.wallLoad) && (

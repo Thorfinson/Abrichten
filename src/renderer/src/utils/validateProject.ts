@@ -23,6 +23,7 @@ import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { evaluateFormulas } from './boardFormulas'
 import { cleanMaterialValues } from '../data/materials'
+import { isDeflectionLimit } from '../services/static-calc'
 
 /** Largest accepted size or |position| in mm (100 m). Beyond it the boring and nesting loops blow up. */
 export const MAX_MM = 100_000
@@ -64,7 +65,7 @@ export const KNOWN_FIELDS = {
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
   finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
@@ -270,6 +271,7 @@ export function validateBoard(b: unknown, path: string): Board {
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
+    deflectionLimit: isDeflectionLimit(b.deflectionLimit) ? b.deflectionLimit : undefined,
     wallFixings: Array.isArray(b.wallFixings) ? b.wallFixings.flatMap(validateWallFixing) : undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)

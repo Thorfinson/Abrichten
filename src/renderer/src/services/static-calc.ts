@@ -1,5 +1,6 @@
 // Rating rules and the utilisation colour scale of the load simulation (services/static-sim.ts).
 // The 3D heat map, its legend, the static summary and the AI context all use these.
+import { DEFLECTION_CASES as CASES, type DeflectionCase } from '../types/furniture'
 
 export type StaticRating = 'ok' | 'warning' | 'critical'
 /**
@@ -24,6 +25,38 @@ export const DEFLECTION_LIMITS: DeflectionLimits = { warning: DEFLECTION_WARNING
  * critical at span/480 (the same 1.5 between the two as 300/200).
  */
 export const STONE_DEFLECTION_LIMITS: DeflectionLimits = { warning: 720, critical: 480 }
+
+/**
+ * The deflection limit of each case a part can name (Board.deflectionLimit, decision 0163), with its source. Every limit
+ * is held against the final sag, creep included (permanentMaterial), which is stricter than a limit meant for the sag
+ * under the load as it is put on.
+ *  general  span/300 and span/200: the furniture limit the check has always used (no public furniture standard gives
+ *           one; EN 16122 and EN 14749 test fixed loads and set their own pass marks)
+ *  shelf    span/400: the span tables of Fine Woodworking ("Building Bookshelves to Last") limit a shelf to 1/400 of
+ *           its span, near the 1/32 in per foot (span/384) at which the eye notices a sag; the WoodBin "Sagulator"
+ *           keeps the first sag to 0.02 in per foot (span/600) so that it stays below that with 50 % creep
+ *  tile     span/360: ceramic tile bonded to its substrate (TCNA handbook, ANSI A108.01)
+ *  stone    span/720: natural stone on a framed substrate (Natural Stone Institute, TCNA); critical span/480, the most
+ *           some setting-material makers allow for stone
+ * Critical is the warning divisor over 1.5 where no source gives one, the same step as 300 / 200 and 720 / 480.
+ */
+export const DEFLECTION_CASES: Record<DeflectionCase, DeflectionLimits> = {
+  general: DEFLECTION_LIMITS,
+  shelf: { warning: 400, critical: 400 / 1.5 },
+  tile: { warning: 360, critical: 240 },
+  stone: STONE_DEFLECTION_LIMITS
+}
+/** A part's own deflection limit, span/N for a warning: N from this to … */
+export const OWN_DEFLECTION_RANGE: readonly [number, number] = [50, 2000]
+/** A value a part may give as its deflection limit: a case, or its own span divisor in OWN_DEFLECTION_RANGE */
+export function isDeflectionLimit(v: unknown): v is DeflectionCase | number {
+  return (typeof v === 'string' && (CASES as readonly string[]).includes(v))
+    || (typeof v === 'number' && Number.isFinite(v) && v >= OWN_DEFLECTION_RANGE[0] && v <= OWN_DEFLECTION_RANGE[1])
+}
+/** The limits of what a part names: a case, or its own warning divisor (critical a 1.5 lower) */
+export function deflectionLimitsOf(v: DeflectionCase | number): DeflectionLimits {
+  return typeof v === 'number' ? { warning: v, critical: v / 1.5 } : DEFLECTION_CASES[v]
+}
 
 /**
  * Rating from the maximum utilisation u = σ/f (1 = breaks) and the deflection as a share

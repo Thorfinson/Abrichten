@@ -93,6 +93,7 @@ export function checkLines(c: StepChecks, t: Translate, nameOf: (id: string) => 
       case 'square': out.push({ warn: false, text: t('montage.check.square', { w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }) }); break
       case 'wall': out.push({ warn: i.unknownCapacity > 0, text: t('montage.check.wall', { pieces: i.pieces }) + (i.unknownCapacity ? t('montage.check.wallUnknown', { count: i.unknownCapacity }) : '') }); break
       case 'support': out.push({ warn: true, text: t(i.tips ? 'montage.check.supportTips' : 'montage.check.support', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.state.until', { step: i.until + 1 }) : '') }); break
+      case 'noLoad': out.push({ warn: true, text: t('montage.check.noLoad', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : t('montage.check.noLoadEnd')) }); break
       case 'later': out.push({ warn: false, text: t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
     }
   }

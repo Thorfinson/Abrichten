@@ -1,7 +1,7 @@
 import type { Material, MaterialCategory } from '../types/furniture'
 import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type PlateRigidity, type PatchLoad } from '../utils/fe/plate'
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
-import { buildLines } from '../utils/fe/grid'
+import { buildLines, ELEMENTS_ALONG_LONGEST, MIN_ELEMENT_MM } from '../utils/fe/grid'
 import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
 import { grainDependent } from '../data/materials'
 
@@ -893,6 +893,107 @@ export interface StandingInput {
 }
 
 /**
+ * A grid row next to a line where a load enters is at least this share of an element high (S14). A load bearing on a
+ * strip a few millimetres wide (a beam on the edge of a post top) enters at the nodes of its line; a row only a few
+ * millimetres high under it (the end of a joint's region just below the top) has cells many times wider than high, and
+ * their corner stresses read the concentrated load several times over: a post went from 95 % to 370 % for a joint
+ * ending 5 mm below its top instead of 1 mm, the same forces.
+ */
+const THIN_ROW_SHARE = 0.5
+
+/**
+ * Where a height of a standing board (from its foot) goes on its grid: the board's outline (0 and H) and the lines where
+ * load enters, the strongest first, are lines; a height closer than THIN_ROW_SHARE of an element to one of them, and not
+ * on it, is taken onto the nearest (a weaker load line, the edge of a support's region). So no thin row lies next to a
+ * line where load enters. A load moved so is moved by less than half an element along its own direction, which changes
+ * no force; a region moved so holds the nodes of the line it is moved to, as a coarser grid would. Cutout edges stay.
+ */
+export function rowSnap(loads: { y: number; F: number }[], H: number, longest: number): (y: number) => number {
+  const min = THIN_ROW_SHARE * Math.max(MIN_ELEMENT_MM, longest / ELEMENTS_ALONG_LONGEST)
+  const byLine = new Map<number, number>()
+  for (const l of loads) byLine.set(l.y, (byLine.get(l.y) ?? 0) + Math.abs(l.F))
+  const anchors = [0, H]
+  const nearest = (y: number): number | null => {
+    let best: number | null = null
+    for (const a of anchors) if (Math.abs(a - y) < min && (best === null || Math.abs(a - y) < Math.abs(best - y))) best = a
+    return best
+  }
+  // the strongest load lines first (then the lower), each a line unless it lies next to one already
+  for (const [y] of [...byLine].sort((p, q) => q[1] - p[1] || p[0] - q[0])) if (y > 0 && y < H && nearest(y) === null) anchors.push(y)
+  return (y) => {
+    const a = nearest(y)
+    return a === null || Math.abs(a - y) <= TOL ? y : a
+  }
+}
+
+/**
+ * How far the stresses at each node of a standing board's grid are read at the corners of the cells around it (1, as
+ * everywhere) rather than at their centres (0): at a node where a load narrower than an element (`h`) enters, in
+ * proportion to its width, a point (a shelf pin) at the centres. There the load is concentrated on a few nodes, and the
+ * corner stresses grow without bound as the cells there get smaller (a beam bearing on 2 mm of a post top: 76 % with a 40
+ * mm row under it, 138 % with a 20 mm row, 370 % with a 5 mm row, the same forces); at the centres they are what the load
+ * spreads to. A load spread over an element or more (a payload along a rail's top edge, a shelf's end along a side) is read
+ * at the corners, where a beam's extreme fibre is. A load's width is that of all a part hands on that line.
+ */
+function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: number }[], xa: number[], xb: number[], h: number): Float64Array {
+  const na = xa.length
+  const out = new Float64Array(na * xb.length).fill(1)
+  const nearest = (lines: number[], p: number): number => lines.reduce((best, v, k) => (Math.abs(v - p) < Math.abs(lines[best] - p) ? k : best), 0)
+  const groups = new Map<string, { j: number; p0: number; p1: number; pieces: { p0: number; p1: number }[] }>()
+  for (const l of loads) {
+    if (l.F === 0) continue
+    const j = nearest(xb, l.b)
+    if (Math.abs(xb[j] - l.b) > TOL) continue   // between two lines: spread over both rows by the shape functions, no node takes it alone
+    const p0 = Math.min(l.a0, l.a1), p1 = Math.max(l.a0, l.a1)
+    const g = groups.get(`${l.from}|${j}`) ?? { j, p0, p1, pieces: [] }
+    g.p0 = Math.min(g.p0, p0); g.p1 = Math.max(g.p1, p1); g.pieces.push({ p0, p1 })
+    groups.set(`${l.from}|${j}`, g)
+  }
+  for (const g of groups.values()) {
+    for (const p of g.pieces) {
+      // a point (a pin) is a point however many a part hands on that line; a stretch counts by the part's whole width there
+      const k = p.p1 - p.p0 < TOL ? 0 : Math.min(1, (g.p1 - g.p0) / h)
+      if (k >= 1) continue
+      const nodes = p.p1 - p.p0 < TOL ? [nearest(xa, (p.p0 + p.p1) / 2)] : xa.flatMap((x, i) => (inside(x, p.p0, p.p1) ? [i] : []))
+      for (const i of nodes) out[g.j * na + i] = Math.min(out[g.j * na + i], k)
+    }
+  }
+  return out
+}
+
+/**
+ * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
+ * it hands down there over the area it bears on (the pieces it hands, each over its share of the contact), in compression
+ * against the strength along the board's height. It does not depend on the grid: a beam on 2 mm of a 60 mm post top bears
+ * 1495 N on 120 mm², 12.5 N/mm², whatever the cells under it. Point loads (shelf pins in their holes) and lines are no
+ * bearing on the edge; pins are compared with their capacity (services/static-sim).
+ */
+function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: number[]): Float64Array {
+  const { box, along } = inp
+  const across = along === 'x' ? 'z' : 'x'
+  const lo = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x0 : r.z0)
+  const hi = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x1 : r.z1)
+  const na = xa.length, top = (xb.length - 1) * na
+  const out = new Float64Array(na * xb.length)
+  const byGiver = new Map<string, { F: number; area: number; a0: number; a1: number }>()
+  for (const l of inp.received) {
+    if (!(l.F > 0) || Math.abs(l.y - box.y1) > TOL) continue
+    const len = hi(l.rect, along) - lo(l.rect, along)
+    const wide = Math.min(hi(l.rect, across), hi(box, across)) - Math.max(lo(l.rect, across), lo(box, across))
+    if (!(len > 0) || !(wide > 0)) continue
+    const g = byGiver.get(l.from) ?? { F: 0, area: 0, a0: Infinity, a1: -Infinity }
+    g.F += l.F; g.area += len * wide
+    g.a0 = Math.min(g.a0, lo(l.rect, along) - lo(box, along)); g.a1 = Math.max(g.a1, hi(l.rect, along) - lo(box, along))
+    byGiver.set(l.from, g)
+  }
+  for (const g of byGiver.values()) {
+    const u = utilisationAt(props, 0, -g.F / g.area, 0)
+    for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], u)
+  }
+  return out
+}
+
+/**
  * Solves a standing board in its plane; null when its supports cannot hold it. Joints
  * hold their region vertically; only a board that would swing about them (a rail
  * screwed at one end) is held in the plane as well, as by the joints' moment.
@@ -915,10 +1016,12 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const t = hi(box, across) - lo(box, across)
 
   const fa: number[] = [], fb: number[] = []
+  // heights where load enters and where supports hold, kept off thin rows next to a stronger load line (rowSnap, S14)
+  const snap = rowSnap(inp.received.map((l) => ({ y: l.y - box.y0, F: l.F })), H, Math.max(La, H))
   for (const s of inp.supports) {
-    if (s.kind === 'end' || s.kind === 'joint') fb.push(s.y0 - box.y0, s.y1 - box.y0)
+    if (s.kind === 'end' || s.kind === 'joint') fb.push(snap(s.y0 - box.y0), snap(s.y1 - box.y0))
     if (s.kind !== 'end') fa.push(lo(s.rect, along) - a0, hi(s.rect, along) - a0)
-    if (s.kind === 'joint') { fa.push((lo(s.rect, along) + hi(s.rect, along)) / 2 - a0); fb.push((s.y0 + s.y1) / 2 - box.y0) }
+    if (s.kind === 'joint') { fa.push((lo(s.rect, along) + hi(s.rect, along)) / 2 - a0); fb.push(snap((s.y0 + s.y1) / 2 - box.y0)) }
   }
   // Where the loads come in: per giving board its extent along and its height
   const groups = new Map<string, { min: number; max: number; ys: Set<number> }>()
@@ -929,7 +1032,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   }
   for (const g of groups.values()) {
     fa.push(g.min - a0, g.max - a0)
-    for (const y of g.ys) fb.push(y - box.y0)
+    for (const y of g.ys) fb.push(snap(y - box.y0))
   }
   // cutouts: their edges are grid lines, their cells carry nothing
   const holes = (inp.cutouts ?? []).map((c) => ({ a0: c.a0 - a0, a1: c.a1 - a0, b0: c.y0 - box.y0, b1: c.y1 - box.y0 }))
@@ -958,7 +1061,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       // the joint's region in the board's plane pushes like a contact; fastened, its middle
       // line the long way (the row of fasteners) also pulls: a row or a column of nodes
       const p0 = lo(s.rect, along) - a0, p1 = hi(s.rect, along) - a0
-      const q0 = Math.max(s.y0, box.y0) - box.y0, q1 = Math.min(s.y1, box.y1) - box.y0
+      const q0 = snap(Math.max(s.y0, box.y0) - box.y0), q1 = snap(Math.min(s.y1, box.y1) - box.y0)
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
       if (mode !== 'fastened' || s.pushOnly) {
         for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
@@ -980,7 +1083,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     }
     if (s.kind === 'end') {
       const i = Math.abs(lo(s.rect, along) - a0) < Math.abs(lo(s.rect, along) - (a0 + La)) ? 0 : na - 1
-      const y0 = Math.max(s.y0, box.y0) - box.y0, y1 = Math.min(s.y1, box.y1) - box.y0
+      const y0 = snap(Math.max(s.y0, box.y0) - box.y0), y1 = snap(Math.min(s.y1, box.y1) - box.y0)
       for (let j = 0; j < nb; j++) if (inside(xb[j], y0, y1)) cover[j * na + i].push(si)
       return
     }
@@ -1000,7 +1103,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   })
 
   const props = inPlane(inp.material, inp.grain, along, 'y', false)
-  const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: l.y - box.y0, F: l.F }))
+  const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F }))
   const res = solvePlaneStress({
     xa, xb, cells, t, C: planeMaterial(props), weight: solidArea > 0 ? inp.weightN / solidArea : 0, loads,
     supports: [{ nodes: contactNodes, unilateral: !inp.fastened }, { nodes: jointNodes, unilateral: false, holdU: mode === 'clamped' }],
@@ -1024,10 +1127,16 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   }
   const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
   const nodes = na * nb
+  // where a narrow load enters: its stresses towards the cells' centres, not at their corners (loadNodes, S14), and on the
+  // top edge at least the bearing stress of what rests there (bearingOnTop)
+  const entering = loadNodes(inp.received.map((l) => ({ from: l.from, a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F })),
+    xa, xb, Math.max(MIN_ELEMENT_MM, Math.max(La, H) / ELEMENTS_ALONG_LONGEST))
+  const bearing = bearingOnTop(inp, props, xa, xb)
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0, uStress = 0
   for (let n = 0; n < nodes; n++) {
-    const s = utilisationAt(props, res.sa[n], res.sb[n], res.tab[n])
+    const k = entering[n], at = (corner: Float64Array, centre: Float64Array): number => k * corner[n] + (1 - k) * centre[n]
+    const s = Math.max(bearing[n], utilisationAt(props, at(res.sa, res.centre.sa), at(res.sb, res.centre.sb), at(res.tab, res.centre.tab)))
     uStress = Math.max(uStress, s)
     u[n] = Math.max(s, uBuckling * modeShape(box.y0 + xb[Math.floor(n / na)]))
     if (u[n] > uMax) { uMax = u[n]; uNode = n }

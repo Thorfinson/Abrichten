@@ -1,5 +1,5 @@
 import type { Board, Project } from '../types/furniture'
-import { boardWeightKg, simulateStatics, type StaticSimulation } from '../services/static-sim'
+import { boardWeightKg, simulateStatics, takesPayload, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
@@ -40,6 +40,13 @@ export interface BuildState {
   held: string[][]
   /** Installed parts the check cannot rate now (material or values missing) */
   notChecked: string[]
+  /**
+   * Installed parts things are put on (a shelf, a worktop: a lying part its role gives the payload, or one with a payload or
+   * placed loads of its own) that are not carried yet as in the finished piece: without support, its load path broken, or
+   * resting on other parts than there (a worktop on its end posts before the middle post is in). Do not load them before
+   * step `until` + 1 (the first later step after which they are; missing: not before the end). Decision 0167
+   */
+  noLoadYet: { id: string; until?: number }[]
   /** Something needs a temporary support or a prop at this step */
   temporarySupport: boolean
 }
@@ -81,7 +88,25 @@ export function buildState(project: Project, index: number, finished: StaticSimu
     .map((p) => ({ ids: p.ids, dirs: p.directions.filter((d) => d.alone === 'tips').map((d) => d.dir) }))
   const held = now.stability.pieces.filter((p) => p.alone === 'held').map((p) => p.ids)
   const notChecked = installed.filter((id) => now.results.get(id)?.status === 'notChecked')
-  return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, temporarySupport: needSupport.length > 0 || pathBroken.length > 0 || tips.length > 0 }
+  const noLoadYet = installed.filter((id) => takesLoad(project, id) && !carriedAsFinished(now, finished, id)).map((id) => ({ id }))
+  return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, noLoadYet, temporarySupport: needSupport.length > 0 || pathBroken.length > 0 || tips.length > 0 }
+}
+
+/** A part things are put on: lying with a role that holds things (services/static-sim takesPayload), or with a payload or placed loads of its own */
+function takesLoad(project: Project, id: string): boolean {
+  const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id)
+  if (!b) return false
+  if (typeof b.loadKg === 'number') return b.loadKg > 0 || (b.loads?.length ?? 0) > 0
+  const w = worldAligned(b)
+  return (b.loads?.length ?? 0) > 0 || (w.height < Math.min(w.width, w.depth) && takesPayload(b, getMaterialById(b.materialId, project.customMaterials)))
+}
+
+/** Carried now as in the finished piece: a support, its load reaching the floor, on the same parts (BoardStatic.carriedBy) */
+function carriedAsFinished(now: StaticSimulation, finished: StaticSimulation, id: string): boolean {
+  const n = now.results.get(id), f = finished.results.get(id)
+  if (!n || !f || n.status === 'unsupported' || n.loadPath) return false
+  const on = (r: typeof n): string => [...new Set((r.carriedBy ?? []).map((c) => (c.wall ? '@wall' : c.to ?? '@floor')))].sort().join('|')
+  return on(n) === on(f)
 }
 
 /** Every step's build state, with how long each temporary support is needed (the first later step that carries the part). */
@@ -91,6 +116,10 @@ export function buildStates(project: Project): BuildState[] {
   for (const s of states) {
     for (const n of s.needSupport) {
       const later = states.find((x) => x.step > s.step && !x.needSupport.some((y) => y.id === n.id))
+      if (later) n.until = later.step
+    }
+    for (const n of s.noLoadYet) {
+      const later = states.find((x) => x.step > s.step && !x.noLoadYet.some((y) => y.id === n.id))
       if (later) n.until = later.step
     }
   }
@@ -108,6 +137,7 @@ export function buildStates(project: Project): BuildState[] {
  *  square   a frame closed here: its two diagonals equal (the diagonal of its front, mm)
  *  wall     wall fixings made here: pieces, and whether a capacity is entered; the wall and its plugs are checked on site
  *  support  a temporary support or a prop is needed (BuildState), until a later step
+ *  noLoad   parts things are put on that are not carried yet as in the finished piece: do not load them before a later step
  *  later    later steps fasten to parts installed here: what they depend on
  */
 export type CheckItem =
@@ -118,6 +148,7 @@ export type CheckItem =
   | { kind: 'square'; widthMm: number; heightMm: number; diagonalMm: number }
   | { kind: 'wall'; pieces: number; unknownCapacity: number }
   | { kind: 'support'; ids: string[]; until?: number; tips: boolean }
+  | { kind: 'noLoad'; ids: string[]; until?: number }
   | { kind: 'later'; steps: number[] }
 
 export interface StepChecks {
@@ -162,6 +193,11 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
     const ids = [...new Set([...state.needSupport.map((n) => n.id), ...state.pathBroken, ...state.tips.flatMap((t) => t.ids)])].sort()
     const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
     items.push({ kind: 'support', ids, ...(until !== undefined ? { until } : {}), tips: state.tips.length > 0 })
+  }
+  // load-bearing only once carried as in the finished piece: do not load before (decision 0167)
+  if (state?.noLoadYet.length) {
+    const until = state.noLoadYet.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
+    items.push({ kind: 'noLoad', ids: state.noLoadYet.map((n) => n.id), ...(until !== undefined ? { until } : {}) })
   }
   // later steps whose joints fasten to a part installed here
   const here = new Set(boards.map((b) => b.id))
