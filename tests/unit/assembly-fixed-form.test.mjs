@@ -88,6 +88,14 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   assert.ok(hold.items.some((x) => /Auflager ist eben, sauber und vollständig/.test(x)))
   assert.ok(hold.items.some((x) => /zu zweit abheben/.test(x)), 'what if it does not fit')
   assert.ok(!hold.items.some((x) => /Leim/.test(x)), 'no word about glue where nothing is glued')
+  // a light glass shelf that is only laid in can be lifted out again: no hold point; a heavy slab has one without a bed
+  const glass = (extra) => project([...BOARDS.slice(0, 5), board('glas', 564, 6, 280, [18, 500, 18], { materialId: 'esg', ...extra })],
+    [...JOINTS.slice(0, 5), joint('glas', 'links', 'loose', [])], [STEPS[0], STEPS[1], ['glas']])
+  const light = glass({})
+  assert.equal(item(stepChecks(light, planAssembly(light), 2), 'brittle'), undefined)
+  assert.equal(holdPoint(stepChecks(light, planAssembly(light), 2), t, name, 'de'), null)
+  const heavy = glass({ weightKg: 40 })
+  assert.deepEqual(item(stepChecks(heavy, planAssembly(heavy), 2), 'brittle'), { kind: 'brittle', ids: ['glas'] })
   // the facing strip: cut to measure after a survey, and glued
   const strip = stepChecks(p, plan, 3)
   assert.deepEqual(item(strip, 'toMeasure'), { kind: 'toMeasure', ids: ['blende'] })

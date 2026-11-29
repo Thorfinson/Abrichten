@@ -132,8 +132,9 @@ export function buildStates(project: Project): BuildState[] {
  *  earlier  what must hold before: the earlier steps whose parts are joined in this step (decision 0212)
  *  placed   parts of this step that are only placed here: every joint of theirs is made in a later step (`at`: the first)
  *  propFree parts that needed a temporary support or a prop after the step before and no longer do: it can go now
- *  brittle  parts of stone or glass set here (their material's category): a slab set down is not lifted off again
- *           without risking a break (decision 0215)
+ *  brittle  parts of stone or glass set here (their material's category) — in a bed or glued in this step, or too
+ *           heavy for one person (TWO_PERSON_KG; an unknown weight counts): a slab set down is not lifted off again
+ *           without risking a break (decision 0215). A light pane or shelf that is only laid in is not named
  *  toMeasure parts made to measure after a site survey (Board.origin 'survey'): their size in the model is the planned
  *           one, they are cut after measuring on site, and a cut cannot be undone
  *  play     parts of this step that can still be shifted: every joint of theirs made here only presses (laid in loose,
@@ -189,7 +190,14 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   const glued = step.joints.filter((j) => j.type === 'glued').length
   if (glued) items.push({ kind: 'glue', joints: glued })
   // more that cannot be undone (decision 0215): a slab of stone or glass set here, a part cut to measure on site
-  const brittle = boards.filter((b) => BRITTLE.has(getMaterialById(b.materialId, project.customMaterials)?.category ?? '')).map((b) => b.id)
+  // set, not just laid: in a bed or glued in this step, or too heavy for one person to lift off again (unknown weight counts)
+  const brittle = boards.filter((b) => {
+    const material = getMaterialById(b.materialId, project.customMaterials)
+    if (!BRITTLE.has(material?.category ?? '')) return false
+    const bedded = step.joints.some((j) => (j.boardA === b.id || j.boardB === b.id) && (j.type === 'bed' || j.type === 'glued'))
+    const weighed = typeof b.weightKg === 'number' || (!!material && material.density > 0)
+    return bedded || !weighed || boardWeightKg(b, material) >= TWO_PERSON_KG
+  }).map((b) => b.id)
   if (brittle.length) items.push({ kind: 'brittle', ids: brittle })
   const toMeasure = boards.filter((b) => b.origin === 'survey').map((b) => b.id)
   if (toMeasure.length) items.push({ kind: 'toMeasure', ids: toMeasure })
