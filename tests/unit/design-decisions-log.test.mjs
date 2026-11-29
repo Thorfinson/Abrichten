@@ -258,6 +258,52 @@ test('a finding an entry points at is named by its kind of check and its parts, 
   assert.equal(line(pointing('collision:fb:sl'), wordless), '- Zeigt im Modell auf: Befund collision:fb:sl', 'a kind without words')
 })
 
+// who decided is read from the record that set the entry to decided, else from who wrote it; never from who put it into
+// the model, which is a line of its own (decision 0245). The same reading marks the entry uncertain and tells the
+// assistant, so the log, the "not OK yet" marks and the AI's view say the same
+test('who decided is never who put an entry into the model; that is a line of its own', async () => {
+  const { designView } = await import('../../src/renderer/src/design/designView.ts')
+  const project = shelf()
+  const ctx = (agent, via, at, by) => ({ project, at, agent, via, ...(by ? { by } : {}) })
+  const person = (via, at = '2026-03-02') => ctx('person', via, at, 'Planerin')
+  let design = model.emptyDesign(project.id)
+  const apply = (action, args, c) => { design = model.applyDesignAction(design, action, args, c).design }
+  // E1: a person's decision, written through a script, that an AI then puts into the model by a script
+  apply('addEntry', [{ kind: 'decision', statement: 'Sockel 100 mm hoch', links: [{ kind: 'part', id: 'sl' }] }], person('script'))
+  apply('setStatus', ['E1', 'inModel'], ctx('ai', 'script', '2026-03-03', 'Assistent'))
+  // E2: an AI decides, by a script; a tool later puts it into the model
+  apply('addEntry', [{ kind: 'decision', statement: 'Rückwand 8 mm', status: 'decided', links: [{ kind: 'part', id: 'sr' }] }], ctx('ai', 'script', '2026-03-02', 'Assistent'))
+  apply('setStatus', ['E2', 'inModel'], ctx('tool', 'script', '2026-03-04'))
+  // E3: decided by a person in the window, later put into the model by a tool
+  apply('addEntry', [{ kind: 'decision', statement: 'Fachboden geölt', links: [{ kind: 'part', id: 'fb' }] }], person('window'))
+  apply('setStatus', ['E3', 'decided'], person('window', '2026-03-03'))
+  apply('setStatus', ['E3', 'inModel'], ctx('tool', 'script', '2026-03-04'))
+
+  const log = decisionsLogMarkdown(design, words(project), { provenance: true, name: NAME })
+  const block = (id) => { const end = log.indexOf(`## E${Number(id.slice(1)) + 1} `); return log.slice(log.indexOf(`## ${id} `), end < 0 ? undefined : end) }
+  assert.match(block('E1'), /- Entschieden: von Planerin \(Person\)\n- Ins Modell übernommen: von Assistent \(KI\) am 2026-03-03, per Skript\n- Eingetragen: von Planerin \(Person\) am 2026-03-02, per Skript\n- Per Skript eingetragen, im Fenster nicht bestätigt\n/)
+  assert.match(block('E2'), /- Entschieden: von Assistent \(KI\) am 2026-03-02, per Skript\n- Ins Modell übernommen: Werkzeug am 2026-03-04, per Skript\n/)
+  assert.match(block('E3'), /- Entschieden: von Planerin \(Person\) am 2026-03-03, im Fenster\n- Ins Modell übernommen: Werkzeug am 2026-03-04, per Skript\n/)
+  for (const id of ['E1', 'E3']) assert.doesNotMatch(block(id), /Entschieden: [^\n]*(KI|Werkzeug)/, `${id}: the actor of "in the model" never reads as the one who decided`)
+  // without provenance: only the kind of actor, the same lines
+  const plain = decisionsLogMarkdown(design, words(project), { provenance: false, name: NAME })
+  assert.match(plain, /\*\*Sockel 100 mm hoch\*\*\n\n- Entschieden: Person\n- Ins Modell übernommen: KI, per Skript\n- Eingetragen: Person, per Skript\n- Per Skript eingetragen, im Fenster nicht bestätigt\n/)
+  assert.match(plain, /\*\*Rückwand 8 mm\*\*\n\n- Entschieden: KI, per Skript\n- Ins Modell übernommen: Werkzeug, per Skript\n/)
+  assert.match(plain, /\*\*Fachboden geölt\*\*\n\n- Entschieden: Person, im Fenster\n- Ins Modell übernommen: Werkzeug, per Skript\n/)
+
+  // the marks read the same: E1 and E3 are a person's, unsure only because a script changed them and no person has
+  // confirmed that in the window (decision 0194); E2 is an AI's decision
+  const reasons = designReport(design, project).entries.map((r) => [r.entry.id, r.reasons.filter((x) => x.kind === 'uncertain').map((x) => x.code)])
+  assert.deepEqual(reasons, [['E1', ['viaScript']], ['E2', ['decidedBy']], ['E3', ['viaScript']]])
+  const view = designView(design, project, { partIds: [] }, de, 'de')
+  assert.deepEqual(view.inForce.entries.map((e) => [e.id, e.note]), [
+    ['E1', 'per Skript eingetragen, im Fenster nicht bestätigt'], ['E2', 'von einer KI entschieden, nicht von einer Person'], ['E3', 'per Skript eingetragen, im Fenster nicht bestätigt']
+  ])
+  // once a person confirms E1 in the window, it is a person's decision with nothing against it
+  apply('confirmInWindow', ['E1'], person('window', '2026-03-05'))
+  assert.deepEqual(designReport(design, project).byId.get('E1').reasons.filter((x) => x.kind === 'uncertain'), [])
+})
+
 test('an entry\'s text cannot break the page: markup characters are escaped, a statement stays on one line', () => {
   const project = shelf()
   const design = model.applyDesignAction(model.emptyDesign(project.id), 'addEntry', [{ kind: 'finding', statement: 'Kante # 1 <b>fett</b>\n[x] _unten_' }], { project, at: '2026-03-02', agent: 'person' }).design

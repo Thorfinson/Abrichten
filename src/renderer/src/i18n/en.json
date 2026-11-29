@@ -2930,6 +2930,7 @@
       "supersedes": "Supersedes",
       "decided": "Decided",
       "decidedUnknown": "by whom is not recorded",
+      "inModel": "Put into the model",
       "entered": "Entered",
       "notOk": "Not OK yet",
       "finding": "finding {{id}}",

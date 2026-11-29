@@ -169,7 +169,8 @@ The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "p
 
 - **From the window:** the entries panel, "Decisions log (.md)"; the switch "without provenance".
 - **Without a window:** `node scripts/export-documents.mjs PROJECT_FILE OUTDIR --only decisionsLog`; with `--settings FILE.json` holding `{ "decisionsLog": { "provenance": false } }` for the switch. The same bytes as the window's for the same files and language. Without an entries file that reads, the page is not written and the manifest's notes say why.
-- **What it holds:** every entry in the order written, with id, kind, status, statement, reason, who decided and when, who entered it and from which source, date, how known, what it points at (labels, no values; a finding by its key), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
+- **What it holds:** every entry in the order written, with id, kind, status, statement, reason, who decided and when, who put it into the model, who entered it and from which source, date, how known, what it points at (labels, no values; a finding by its kind of check and the parts its key names, with the key), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
+- **Who decided** is read from the record that set the entry to decided, else from who wrote it (its provenance, by name and kind only); never from who put it into the model, which is a line of its own ([decision 0245](../decisions-log/0245-who-decided-an-entry-is-never-who-put-it-into-the-model.md), `design/designChecks.ts` `decidedRecord`, `decidedBy`). The mark "decided by an AI or a tool" reads it the same way.
 
 ## Without provenance
 

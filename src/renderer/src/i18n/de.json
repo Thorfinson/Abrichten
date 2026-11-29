@@ -2928,6 +2928,7 @@
       "supersedes": "Löst ab",
       "decided": "Entschieden",
       "decidedUnknown": "von wem, ist nicht festgehalten",
+      "inModel": "Ins Modell übernommen",
       "entered": "Eingetragen",
       "notOk": "Noch nicht OK",
       "finding": "Befund {{id}}",
