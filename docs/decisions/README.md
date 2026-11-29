@@ -70,6 +70,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0103](0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md) | A plan set is drawn from the parts that count as they are now; every printed set is a revision with the model's fingerprint and what changed | workshop documents |
 | [0104](0104-one-binder-and-one-release-function-for-every-workshop-document.md) | The workshop binder is built from the outputs' own functions; every workshop document reads one release function and says "draft" until released | workshop documents |
 | [0130](0130-a-bracket-screw-goes-into-one-part.md) | A fastener has its own direction; a bracket's screws go into one part each, never through one into the other | modelling |
+| [0132](0132-cutouts-that-share-an-edge-are-one-shape.md) | Cutouts that share a stretch of edge are one shape; overlapping, slivers and corner points are still refused | modelling, workshop documents |
 
 ## When to write one
 

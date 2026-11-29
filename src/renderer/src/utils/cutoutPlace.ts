@@ -1,7 +1,7 @@
 import type { Board, BoardCutout } from '../types/furniture'
 import { boardFace, type BoardAxis } from './boardFace'
 import { dimDirection } from './projection'
-import { clampCutouts, faceCutout, isNotch } from './geometry'
+import { clampCutouts, cutoutLayout, faceCutout, isNotch } from './geometry'
 
 /**
  * Where a cutout sits — in ONE reference system, the room: x from the left wall, y from
@@ -152,10 +152,13 @@ export function storedFromFace(board: Board, c: BoardCutout): BoardCutout {
   return { ...c, ...storedPlacement(c, placementOf(board, c)) }
 }
 
-/** What the workshop calls it: a round hole, a notch at the edge, or a hole inside. */
+/** What the workshop calls it: a round hole, a notch at the edge (also a rectangle joined to a notch along an
+ *  edge: part of one stepped notch, utils/geometry cutoutLayout), or a hole inside. */
 export type CutoutKind = 'round' | 'notch' | 'hole'
 export function cutoutKind(board: Board, c: BoardCutout): CutoutKind {
-  return c.shape === 'circle' ? 'round' : isNotch(board, c) ? 'notch' : 'hole'
+  if (c.shape === 'circle') return 'round'
+  if (isNotch(board, c)) return 'notch'
+  return cutoutLayout(board).outline.some((o) => o.id === c.id && o.x === c.x && o.z === c.z) ? 'notch' : 'hole'
 }
 
 /** The board's cutouts as the workshop lists them (kind and size in mm), in face order. */

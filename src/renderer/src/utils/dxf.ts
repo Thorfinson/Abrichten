@@ -1,6 +1,6 @@
 import type { Board, BoardCutout, Material } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { clampCutouts, cutoutWarnings, isNotch, notchedOutline, type CutoutProblem } from './geometry'
+import { clampCutouts, cutoutLayout, cutoutWarnings, notchedOutline, type CutoutProblem } from './geometry'
 import { boardFace } from './boardFace'
 import { cutFace, cuttingDims, isSawn } from './cuttingDims'
 import { bandedEdges, cutoutOnSheet, edgeSegment, faceDrawing } from './faceDrawing'
@@ -152,13 +152,15 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       return [x0 + r.x, H - r.y]
     }
     const cuts = clampCutouts(board)
+    // notches and the holes joined to them in the outline; holes joined along an edge as one contour (decision 0132)
+    const layout = cutoutLayout(board)
 
     // ── Outline (OUTLINE layer): one closed loop, the notches cut into it ──
     // as sawn: with a band thickness each banded edge lies that much inside the finished face (cutFace);
     // holes keep their place, so they move by the band relative to the sawn edge, as they must
     const cut = cutFace(board)
     const { u0, v0 } = cut.inset
-    const sawnNotches = cuts.filter((c) => isNotch(board, c)).flatMap((c) => {
+    const sawnNotches = layout.outline.flatMap((c) => {
       const x = Math.max(0, c.x - u0), z = Math.max(0, c.z - v0)
       const w = Math.min(cut.u, c.x + c.width - u0) - x, d = Math.min(cut.v, c.z + c.depth - v0) - z
       return w > 0 && d > 0 ? [{ ...c, x, z, width: w, depth: d }] : []
@@ -170,16 +172,21 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     polyline('OUTLINE', area < 0 ? [...outline].reverse() : outline)
 
     // ── Holes inside the outline (CUTOUT layer) ───────────────────────────
-    for (const c of cuts) {
-      if (c.shape === 'circle') {
-        const r = c.width / 2
-        const [cx, cy] = at(c.x + r, c.z + r)
-        lines.push('0', 'CIRCLE', '8', 'CUTOUT', '10', cx.toFixed(3), '20', cy.toFixed(3), '30', '0.0', '40', r.toFixed(3))
+    for (const c of layout.circles) {
+      const r = c.width / 2
+      const [cx, cy] = at(c.x + r, c.z + r)
+      lines.push('0', 'CIRCLE', '8', 'CUTOUT', '10', cx.toFixed(3), '20', cy.toFixed(3), '30', '0.0', '40', r.toFixed(3))
+    }
+    for (const { cuts: group, loop } of layout.holes) {
+      if (group.length === 1) {
+        const s = cutoutOnSheet(drawing, group[0])
+        polyline('CUTOUT', [[x0 + s.x, H - s.y - s.h], [x0 + s.x + s.w, H - s.y - s.h], [x0 + s.x + s.w, H - s.y], [x0 + s.x, H - s.y]])
         continue
       }
-      if (isNotch(board, c)) continue   // part of the outline
-      const s = cutoutOnSheet(drawing, c)
-      polyline('CUTOUT', [[x0 + s.x, H - s.y - s.h], [x0 + s.x + s.w, H - s.y - s.h], [x0 + s.x + s.w, H - s.y], [x0 + s.x, H - s.y]])
+      // holes joined along an edge: one stepped contour, counter-clockwise as the single holes
+      const pts = loop.map(([pu, pv]) => at(pu, pv))
+      const a = pts.reduce((s, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return s + ax * by - bx * ay }, 0)
+      polyline('CUTOUT', a < 0 ? [...pts].reverse() : pts)
     }
 
     // ── What a cutout is for (TEXT layer, no cut; spec 07): written into it ──
