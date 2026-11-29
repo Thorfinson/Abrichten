@@ -77,17 +77,19 @@ function useHudStatics(): StaticSimulation | null {
   const customHardware = useProjectStore((s) => s.project.customHardware)
   const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
   const payloadKg = useUIStore((s) => s.staticLoadKg)
+  // the same inputs as the overlay's run, so both share the one memoised result
+  const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
   const overlay = useUIStore((s) => s.showStaticOverlay)
   const [sim, setSim] = useState<StaticSimulation | null>(null)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
     const run = (): void => {
       if (isDragActive()) { timer = setTimeout(run, HUD_STATICS_DELAY_MS); return }
-      setSim(staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges))
+      setSim(staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad))
     }
     timer = setTimeout(run, overlay ? 0 : HUD_STATICS_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, overlay])
+  }, [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad, overlay])
   return sim
 }
 

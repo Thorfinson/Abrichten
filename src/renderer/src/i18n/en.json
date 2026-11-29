@@ -1043,6 +1043,18 @@
     "scaleBreak": "100 % = breaks under permanent load",
     "utilisationHint": "Utilisation = stress / strength under permanent load at every point (2D finite-element model per board; EN 1995 k_mod, deflection including creep)",
     "payload": "Payload per shelf",
+    "outsideLoad": {
+      "label": "Leaning on it (stability):",
+      "button": "Leaning {{v}} / {{h}} kg …",
+      "vertical": "down",
+      "verticalAria": "Leaning on it: vertical load at the furthest point (kg)",
+      "horizontal": "push",
+      "horizontalAria": "Leaning on it: horizontal push (kg)",
+      "height": "at",
+      "heightAria": "Leaning on it: height of the push above the floor (mm)",
+      "hint": "The statics checks with this load whether a free-standing piece tips: someone leans on its furthest point and pushes sideways at this height. Default: {{v}} kg, {{h}} kg push at {{at}} mm (see the statics guide, stability).",
+      "reset": "Default"
+    },
     "deformation": "Deformation ×{{factor}}",
     "unsupported": "No adequate support",
     "notCheckedWhy": {
@@ -1152,6 +1164,10 @@
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
+    "unprovenKindShort": {
+      "overlap": "reaches in, no groove",
+      "grooveFault": "groove cannot be cut so"
+    },
     "countUnproven": "{{count}} contacts without proof ({{list}})",
     "unprovenFits": "Possible by size (checked by geometry only, not for strength): {{list}}.",
     "unprovenCheck": "Other options, check the dimensions: {{list}}.",
@@ -1229,6 +1245,7 @@
     "location": "{{a}} · {{b}}"
 ,
     "jointsLegend": "Joined (selected board)",
+    "wallLegend": "At the wall (selected board)",
     "level": {
       "crumbs": "Levels of the statics",
       "crumb1": "Does it hold?",
@@ -1275,10 +1292,14 @@
         "title": "Load path",
         "reaches_one": "The load reaches the floor: it goes through {{count}} part.",
         "reaches_other": "The load reaches the floor: it goes through {{count}} parts.",
+        "reachesWall_one": "The load arrives in the wall fixing: it goes through {{count}} part.",
+        "reachesWall_other": "The load arrives in the wall fixing: it goes through {{count}} parts.",
         "ends": "The load does not reach the floor: it ends in {{parts}}.",
         "linkHint": "Click: why here and what to do",
         "toFloor": "→ floor: {{kg}} kg",
         "pullFloor": "↑ pulls at the base: {{kg}} kg",
+        "toWall": "→ wall fixing: {{kg}} kg",
+        "pullWall": "↑ pulls on the wall fixing: {{kg}} kg",
         "toPart": "→ {{part}}: {{kg}} kg",
         "pullPart": "↑ pulls on {{part}}: {{kg}} kg",
         "endNoSupport": "ends here: no sufficient support",
@@ -1302,6 +1323,13 @@
       "noSupports": "nothing: no support, no joint that holds",
       "said": "Notes",
       "whatToDo": "What to do",
+      "wallFixings": "Wall fixing",
+      "stability": {
+        "tips_one": "Stability: {{count}} piece tips (see below).",
+        "tips_other": "Stability: {{count}} pieces tip (see below).",
+        "unsure_one": "Stability of {{count}} piece is marginal or not sure (see below).",
+        "unsure_other": "Stability of {{count}} pieces is marginal or not sure (see below)."
+      },
       "advice": {
         "thicker": "Make it thicker: at least {{min}} mm instead of {{now}} mm – or shorten the span, add a post or a part below.",
         "thickerNoHelp": "Thicker does not help (its own weight grows with it): shorten the span, support it, or use a stiffer material.",
@@ -1309,6 +1337,8 @@
         "pathEnds": "The load ends in {{parts}}: give it a support or a way to the floor there.",
         "closeGap": "{{type}} across {{mm}} mm of air to {{part}}: close the gap or enter the hardware that bridges it.",
         "pins": "Shelf pins overloaded ({{kg}} kg, one holds {{cap}} kg): more pins, stronger pins or less load.",
+        "wall": "Wall fixing overloaded ({{kg}} kg, together they hold {{cap}} kg): more or stronger fixings, or less load.",
+        "wallUnknown": "Enter what one wall fixing holds (the maker's figure); then it is compared with its load.",
         "notChecked": "To have it checked: enter its material, the material's values or the grain direction (see the note above).",
         "contact": "Contact with {{part}}: {{advice}}",
         "nothing": "As far as this calculation goes, nothing to do here.",

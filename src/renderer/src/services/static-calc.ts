@@ -96,6 +96,8 @@ export const UNSUPPORTED_COLOR = '#a855f7'
 /** Supports of the selected board: resting contacts (cones) and joints (squares). */
 export const SUPPORT_COLOR = '#38bdf8'
 export const JOINT_COLOR = '#f472b6'
+/** …and where a wall fixing holds it (flat plates on its face toward the wall, decision 0091) */
+export const WALL_COLOR = '#facc15'
 
 /** Boards the model cannot check (BoardStatic.notChecked): neutral. */
 export const NEUTRAL_COLOR = '#71717a'

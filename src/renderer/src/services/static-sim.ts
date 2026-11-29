@@ -848,7 +848,7 @@ function wallSupport(b: StaticBox, side: NonNullable<WallFixing['side']>): Suppo
     : side === 'front' ? { x0: b.x0, x1: b.x1, z0: b.z1, z1: b.z1 }
       : side === 'left' ? { x0: b.x0, x1: b.x0, z0: b.z0, z1: b.z1 } : { x0: b.x1, x1: b.x1, z0: b.z0, z1: b.z1 }
   const along = side === 'back' || side === 'front' ? b.x1 - b.x0 : b.z1 - b.z0
-  return { kind: 'joint', by: WALL, rect, y0: b.y0, y1: b.y1, area: Math.max(1, along) * Math.max(1, b.y1 - b.y0) }
+  return { kind: 'joint', by: WALL, wall: true, rect, y0: b.y0, y1: b.y1, area: Math.max(1, along) * Math.max(1, b.y1 - b.y0) }
 }
 
 /**

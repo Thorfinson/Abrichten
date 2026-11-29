@@ -5,6 +5,7 @@ import { simulateStatics, type StaticSimulation } from '../services/static-sim'
 import { useProjectStore } from './useProjectStore'
 import { designLockedIn, useUIStore } from './useUIStore'
 import { staticInputs } from '../utils/activeParts'
+import type { OutsideLoad } from '../utils/stability'
 
 /** Exaggeration of the deformation drawn when it is shown. */
 export const DEFORMATION_SCALE = 20
@@ -63,28 +64,32 @@ export const useStaticStore = create<StaticState>((set) => ({
   setPlaceKg: (placeKg) => set({ placeKg: Math.max(0, placeKg) })
 }))
 
-// One simulation shared by the heat map, its legend and the summary: it reruns only when
-// the boards, the payload or the custom materials / hardware change. Inside, every
+// One simulation shared by the heat map, its legend, the summary and the HUD light: it reruns only when
+// the boards, the payload, the outside load of the stability check or the custom materials / hardware change. Inside, every
 // board's finite-element solution is cached on its inputs (services/static-sim.ts), so a
 // change re-solves only the boards it reaches.
 let cache: {
   assemblies: Assembly[]; payloadKg: number; customMaterials?: Material[]; customHardware?: CustomHardwareItem[]
-  hardwareBridges?: Record<string, [number, number]>; result: StaticSimulation
+  hardwareBridges?: Record<string, [number, number]>; outsideLoad?: OutsideLoad; result: StaticSimulation
 } | null = null
 
-/** The load simulation of the visible assemblies, memoised on its inputs. */
+/**
+ * The load simulation of the visible assemblies, memoised on its inputs. `outsideLoad`: someone leaning on the piece, for the
+ * stability check (store/useUIStore staticOutsideLoad); missing: utils/stability DEFAULT_OUTSIDE_LOAD.
+ */
 export function staticSimulation(
   assemblies: Assembly[], payloadKg: number, customMaterials?: Material[], customHardware?: CustomHardwareItem[],
-  hardwareBridges?: Record<string, [number, number]>
+  hardwareBridges?: Record<string, [number, number]>, outsideLoad?: OutsideLoad
 ): StaticSimulation {
   if (cache && cache.assemblies === assemblies && cache.payloadKg === payloadKg &&
-    cache.customMaterials === customMaterials && cache.customHardware === customHardware && cache.hardwareBridges === hardwareBridges) {
+    cache.customMaterials === customMaterials && cache.customHardware === customHardware && cache.hardwareBridges === hardwareBridges &&
+    cache.outsideLoad === outsideLoad) {
     return cache.result
   }
   // the one reading of what the statics see, shared with the AI context and outside scripts (utils/activeParts staticInputs)
   const { boards, options } = staticInputs({ assemblies, customMaterials, customHardware, hardwareBridges })
-  const result = simulateStatics(boards, { payloadKg, ...options })
-  cache = { assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, result }
+  const result = simulateStatics(boards, { payloadKg, ...options, ...(outsideLoad ? { outsideLoad } : {}) })
+  cache = { assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad, result }
   return result
 }
 
@@ -95,7 +100,9 @@ export function useStaticSimulation(): StaticSimulation {
   const customHardware = useProjectStore((s) => s.project.customHardware)
   const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
   const payloadKg = useUIStore((s) => s.staticLoadKg)
-  return useMemo(() => staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges), [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges])
+  const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
+  return useMemo(() => staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad),
+    [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad])
 }
 
 // Test/debug access, like __projectStore and __uiStore; __staticSimulation is the last run

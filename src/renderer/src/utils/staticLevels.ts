@@ -63,6 +63,21 @@ export interface StaticAnswer {
   warnings: number
 }
 
+/**
+ * The stability of the free-standing pieces for the answer of level 1 (utils/stability, decision 0092), counted by piece: `tips`
+ * a piece tips with the outside load or on its own; `unsure` it does not tip, but a direction is marginal, held by a wall
+ * fixing of unknown capacity, or uncertain. Said next to the answer, which is about the parts holding; never a plain "holds"
+ * for the piece where it tips.
+ */
+export function stabilityCounts(sim: Pick<StaticSimulation, 'stability'>): { tips: number; unsure: number } {
+  let tips = 0, unsure = 0
+  for (const p of sim.stability.pieces) {
+    if (p.alone === 'tips' || p.directions.some((d) => d.status === 'tips')) tips++
+    else if (p.alone === 'held' || p.directions.some((d) => d.status !== 'ok')) unsure++
+  }
+  return { tips, unsure }
+}
+
 export function staticAnswer(sim: StaticSimulation): StaticAnswer {
   const c = staticCounts(sim)
   const worstU = Math.max(0, ...[...sim.results.values()].filter((r) => r.status === 'critical').map((r) => r.uMax))
@@ -88,15 +103,18 @@ export interface ChainLink {
   /** Steps from the part the chain starts at */
   depth: number
   status: StaticStatus | null
-  to: { id: string | null; kg: number }[]
+  /** Where its load goes: a part by id, the floor (null), or a wall fixing (null with `wall`, decision 0091) */
+  to: { id: string | null; kg: number; wall?: true }[]
   /** The path stops here: no support, or it hands its load nowhere (and is not on the floor) */
   ends: boolean
 }
 
 export interface LoadChain {
   links: ChainLink[]
-  /** The load of the first part reaches the floor (the simulation's own answer, BoardStatic.loadPath) */
+  /** The load of the first part reaches the floor, or a wall fixing (the simulation's own answer, BoardStatic.loadPath) */
   reachesFloor: boolean
+  /** Only a wall fixing takes it, no part of the chain stands on the floor (a hung cabinet): reachesFloor says it arrives */
+  onlyWall: boolean
   /** Where it ends when it does not (the simulation's answer; the part itself when it has no support) */
   endsIn: string[]
 }
@@ -112,14 +130,19 @@ const FLOOR_Y_MM = 0.5
  * not bent (model 'none': a bottom on the floor, a plinth) hands no reactions: all it carries goes to the floor,
  * also across a gap something explains (a levelling foot, BoardStatic.gaps 'floor').
  */
-function handedTo(r: BoardStatic): { id: string | null; kg: number }[] {
+function handedTo(r: BoardStatic): ChainLink['to'] {
+  // what goes into a wall fixing (StaticReaction.wall) is kept apart from the floor: the wall carries it, not the floor
   const by = new Map<string | null, number>()
-  for (const x of r.reactions) by.set(x.to, (by.get(x.to) ?? 0) + x.F / GRAVITY)
+  for (const x of r.reactions) { const k = x.wall ? WALL_KEY : x.to; by.set(k, (by.get(k) ?? 0) + x.F / GRAVITY) }
   const onFloor = r.box.y0 <= FLOOR_Y_MM + 1e-6 || !!r.gaps?.some((g) => g.kind === 'floor')
   if (by.size === 0 && r.status !== 'unsupported' && onFloor) by.set(null, r.totalLoadN / GRAVITY)
-  return [...by].filter(([, kg]) => Math.abs(kg) >= CHAIN_MIN_KG).map(([id, kg]) => ({ id, kg: Math.round(kg * 10) / 10 }))
-    .sort((p, q) => (p.id === null ? 1 : q.id === null ? -1 : q.kg - p.kg))
+  return [...by].filter(([, kg]) => Math.abs(kg) >= CHAIN_MIN_KG)
+    .map(([id, kg]): ChainLink['to'][number] => ({ ...(id === WALL_KEY ? { id: null, wall: true as const } : { id }), kg: Math.round(kg * 10) / 10 }))
+    .sort((p, q) => (p.id === null ? 1 : q.id === null ? -1 : q.kg - p.kg) || (p.wall ? 1 : 0) - (q.wall ? 1 : 0))
 }
+
+/** The key of the wall in handedTo: no part id, as a NUL is never typed into one */
+const WALL_KEY = String.fromCharCode(0) + 'wall'
 
 /**
  * The chain of parts the load of `id` goes through down to the floor, breadth first (a part on two supports
@@ -143,10 +166,12 @@ export function loadChain(sim: StaticSimulation, id: string): LoadChain {
       queue.push({ id: t.id, depth: depth + 1 })
     }
   }
-  const floor = links.some((l) => l.to.some((t) => t.id === null && t.kg > 0))
-  const reachesFloor = !!start && start.status !== 'unsupported' && !start.loadPath && floor
+  // arrived: on the floor, or in a wall fixing (as the load balance counts it, StaticBalance.wallN)
+  const floor = links.some((l) => l.to.some((t) => t.id === null && !t.wall && t.kg > 0))
+  const wall = links.some((l) => l.to.some((t) => t.wall && t.kg > 0))
+  const reachesFloor = !!start && start.status !== 'unsupported' && !start.loadPath && (floor || wall)
   const endsIn = start?.loadPath?.endsIn ?? (reachesFloor ? [] : links.filter((l) => l.ends).map((l) => l.id))
-  return { links, reachesFloor, endsIn }
+  return { links, reachesFloor, onlyWall: wall && !floor, endsIn }
 }
 
 /** The parts of a chain, for the highlight on the model */
@@ -177,6 +202,8 @@ export type Advice =
   | { code: 'pathEnds'; parts: string[] }
   | { code: 'closeGap'; jointType: JointType; mm: number; by: string }
   | { code: 'pins'; kg: number; cap: number }
+  | { code: 'wall'; kg: number; cap: number }
+  | { code: 'wallUnknown' }
   | { code: 'notChecked' }
   | { code: 'contact'; contact: StaticContact }
   | { code: 'nothing' }
@@ -186,6 +213,10 @@ export function adviceFor(r: BoardStatic, contacts: StaticContact[]): Advice[] {
   if (r.status === 'notChecked') out.push({ code: 'notChecked' })
   if (r.status === 'unsupported') out.push({ code: 'support' })
   if (r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg) out.push({ code: 'pins', kg: r.pinLoad.kg, cap: r.pinLoad.capacityKg })
+  // what its wall fixings carry against what they hold (decision 0091): overloaded, or not known because no capacity is entered
+  const wall = r.wallLoad
+  if (wall && wall.capacityKg !== undefined && wall.kg > wall.capacityKg) out.push({ code: 'wall', kg: wall.kg, cap: wall.capacityKg })
+  else if (wall && wall.capacityKg === undefined) out.push({ code: 'wallUnknown' })
   if ((r.status === 'critical' || r.status === 'warning') && r.minThicknessMm !== null) {
     out.push(Number.isFinite(r.minThicknessMm) ? { code: 'thicker', min: r.minThicknessMm, now: r.thicknessMm } : { code: 'thickerNoHelp' })
   }

@@ -74,6 +74,8 @@ export interface ContactSupport {
   y1: number
   /** Shelf pins: point supports here instead of the contact line */
   pins?: { x: number; z: number }[]
+  /** A joint that is a wall fixing (services/static-sim wallSupport, decision 0091): only marks its nodes apart (held 3) */
+  wall?: true
 }
 
 /**
@@ -95,7 +97,7 @@ export interface StaticField {
   w: Float32Array
   /** Standing boards: in-plane displacement along `a`, mm */
   da?: Float32Array
-  /** Node rests on a support in the final contact state: 1 on a contact, 2 on a joint */
+  /** Node rests on a support in the final contact state: 1 on a contact, 2 on a joint, 3 on a wall fixing only */
   held: Uint8Array
 }
 
@@ -355,11 +357,12 @@ const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'fastenedArea', 'clampe
 /** An unbraced stretch shorter than this many thicknesses does not buckle as a column. */
 const BRACED_GAP = 2
 
-/** The held nodes, marked 2 where they hold on a joint (for the support markers). */
+/** The held nodes, marked 2 where they hold on a joint, 3 where only a wall fixing holds them (for the support markers). */
 function markJoints(held: Uint8Array, cover: number[][], supports: ContactSupport[]): Uint8Array {
   const out = held.slice()
   for (let n = 0; n < out.length; n++) {
-    if (out[n] && cover[n].some((si) => supports[si].kind === 'joint')) out[n] = 2
+    const joints = out[n] ? cover[n].filter((si) => supports[si].kind === 'joint') : []
+    if (joints.length) out[n] = joints.every((si) => supports[si].wall) ? 3 : 2
   }
   return out
 }

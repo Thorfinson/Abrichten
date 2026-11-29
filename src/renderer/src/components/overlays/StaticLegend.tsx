@@ -3,19 +3,22 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
-import { UTILISATION_GRADIENT_CSS, UTILISATION_STOPS, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR } from '../../services/static-calc'
-import { MAX_LOAD_KG } from '../../utils/validateProject'
+import { UTILISATION_GRADIENT_CSS, UTILISATION_STOPS, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR, WALL_COLOR } from '../../services/static-calc'
+import { MAX_LOAD_KG, MAX_MM } from '../../utils/validateProject'
+import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../../utils/stability'
 import { Icon } from '../layout/Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 
-/** Number field for a kg value that applies every valid entry while typing; empty reports undefined, Esc restores the value it had on focus. */
-export function KgInput({ value, onChange, placeholder, ariaLabel, className }: {
+/** Number field for a kg value that applies every valid entry while typing; empty reports undefined, Esc restores the value it had on focus.
+ *  `max`: the highest value taken (MAX_LOAD_KG for a weight; a height in mm takes MAX_MM). */
+export function KgInput({ value, onChange, placeholder, ariaLabel, className, max = MAX_LOAD_KG }: {
   value: number | undefined
   onChange: (kg: number | undefined) => void
   placeholder?: string
   ariaLabel: string
   className?: string
+  max?: number
 }) {
   const shown = value === undefined ? '' : String(value)
   const [draft, setDraft] = useState(shown)
@@ -26,7 +29,7 @@ export function KgInput({ value, onChange, placeholder, ariaLabel, className }: 
     <input
       type="number"
       min={0}
-      max={MAX_LOAD_KG}
+      max={max}
       step={1}
       inputMode="decimal"
       value={draft}
@@ -38,7 +41,7 @@ export function KgInput({ value, onChange, placeholder, ariaLabel, className }: 
         const text = e.target.value.trim()
         const kg = numberFieldValue(text) ?? NaN
         if (text === '') onChange(undefined)
-        else if (Number.isFinite(kg) && kg >= 0) onChange(Math.min(MAX_LOAD_KG, kg))
+        else if (Number.isFinite(kg) && kg >= 0) onChange(Math.min(max, kg))
       }}
       onBlur={() => { setEditing(false); setDraft(shown) }}
       onKeyDown={(e) => {
@@ -102,7 +105,28 @@ function LegendCard() {
     payloadTimer.current = setTimeout(() => { payloadTimer.current = null; setStaticLoadKg(kg) }, PAYLOAD_DELAY_MS)
   }
   useEffect(() => () => { if (payloadTimer.current) clearTimeout(payloadTimer.current) }, [])
-  const notChecked = [...sim.results.values()].filter((r) => r.status === 'notChecked').length
+  // the outside load of the stability check (utils/stability), applied as the payload is, once typing pauses
+  const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
+  const setStaticOutsideLoad = useUIStore((s) => s.setStaticOutsideLoad)
+  const outsideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const outsidePending = useRef<Partial<OutsideLoad>>({})
+  const setOutsideSoon = (load: Partial<OutsideLoad>): void => {
+    outsidePending.current = { ...outsidePending.current, ...load }
+    if (outsideTimer.current) clearTimeout(outsideTimer.current)
+    outsideTimer.current = setTimeout(() => {
+      outsideTimer.current = null
+      const next = outsidePending.current
+      outsidePending.current = {}
+      setStaticOutsideLoad(next)
+    }, PAYLOAD_DELAY_MS)
+  }
+  useEffect(() => () => { if (outsideTimer.current) clearTimeout(outsideTimer.current) }, [])
+  const [outsideOpen, setOutsideOpen] = useState(false)
+  const hasWall = [...sim.results.values()].some((r) => r.wallLoad)
+  const fmtNum = (v: number): string => v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
+  const outsideDefault = outsideLoad.verticalKg === DEFAULT_OUTSIDE_LOAD.verticalKg && outsideLoad.horizontalKg === DEFAULT_OUTSIDE_LOAD.horizontalKg &&
+    outsideLoad.heightMm === DEFAULT_OUTSIDE_LOAD.heightMm
+  const notChecked =[...sim.results.values()].filter((r) => r.status === 'notChecked').length
   const modelMax = modelFieldMax(sim, resultType)
   const types: { id: StaticResultType; label: string }[] = [
     { id: 'stress', label: t('sim.resultStress') },
@@ -249,6 +273,13 @@ function LegendCard() {
             <span className="inline-block w-2 h-2" style={{ background: JOINT_COLOR }} />
             {t('sim.jointsLegend')}
           </span>
+          {/* only where a wall fixing holds a part (decision 0091): the legend stays as small as the model allows */}
+          {hasWall && (
+            <span className="flex items-center gap-1" data-testid="static-legend-wall">
+              <span className="inline-block w-1 h-2.5" style={{ background: WALL_COLOR }} />
+              {t('sim.wallLegend')}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: UNSUPPORTED_COLOR }} />
             {t('sim.unsupported')}
@@ -286,8 +317,9 @@ function LegendCard() {
         </div>
 
         {/* Placing loads: a click on the top of a lying board puts placeKg there */}
-        {!locked && (
-          <div className="flex items-center justify-between gap-3 mt-2 pt-2 border-t border-chrome-border">
+        {/* and, in both workspaces, the outside load of the stability check: it is a setting of the window, not the design */}
+        <div className="relative flex items-center justify-between gap-3 mt-2 pt-2 border-t border-chrome-border">
+          {!locked && (
             <button
               data-testid="static-place-load"
               aria-pressed={placing}
@@ -298,6 +330,62 @@ function LegendCard() {
             >
               ↓ {t('sim.placeLoad')}
             </button>
+          )}
+          {/* someone leaning on the piece (utils/stability): a button beside the payload, the fields above it, so the legend
+              covers no more of the model */}
+          <button
+            type="button"
+            data-testid="static-outside-load-open"
+            aria-expanded={outsideOpen}
+            onClick={() => setOutsideOpen(!outsideOpen)}
+            title={t('sim.outsideLoad.hint', { v: DEFAULT_OUTSIDE_LOAD.verticalKg, h: DEFAULT_OUTSIDE_LOAD.horizontalKg, at: DEFAULT_OUTSIDE_LOAD.heightMm })}
+            className={`h-6 px-2 rounded text-[11px] border transition-colors tabular-nums ${outsideOpen ? 'border-action text-chrome-text' : 'border-chrome-border text-chrome-secondary hover:bg-chrome-hover'}`}
+          >
+            {t('sim.outsideLoad.button', { v: fmtNum(outsideLoad.verticalKg), h: fmtNum(outsideLoad.horizontalKg) })}
+          </button>
+          {outsideOpen && (
+            <div
+              data-testid="static-outside-load"
+              role="group"
+              aria-label={t('sim.outsideLoad.label')}
+              className="absolute bottom-full right-0 mb-2 w-[300px] rounded-lg border border-chrome-border bg-chrome-bg px-3 py-2 shadow-2xl text-chrome-secondary space-y-1.5"
+            >
+              <div className="font-semibold text-chrome-text">{t('sim.outsideLoad.label')}</div>
+              <label className="flex items-center justify-between gap-2">
+                {t('sim.outsideLoad.vertical')}
+                <span className="flex items-center gap-1">
+                  <KgInput value={outsideLoad.verticalKg} onChange={(kg) => { if (kg !== undefined) setOutsideSoon({ verticalKg: kg }) }} ariaLabel={t('sim.outsideLoad.verticalAria')} />
+                  <span className="text-chrome-muted">kg</span>
+                </span>
+              </label>
+              <label className="flex items-center justify-between gap-2">
+                {t('sim.outsideLoad.horizontal')}
+                <span className="flex items-center gap-1">
+                  <KgInput value={outsideLoad.horizontalKg} onChange={(kg) => { if (kg !== undefined) setOutsideSoon({ horizontalKg: kg }) }} ariaLabel={t('sim.outsideLoad.horizontalAria')} />
+                  <span className="text-chrome-muted">kg</span>
+                </span>
+              </label>
+              <label className="flex items-center justify-between gap-2">
+                {t('sim.outsideLoad.height')}
+                <span className="flex items-center gap-1">
+                  <KgInput value={outsideLoad.heightMm} max={MAX_MM} onChange={(mm) => { if (mm !== undefined) setOutsideSoon({ heightMm: mm }) }} ariaLabel={t('sim.outsideLoad.heightAria')} />
+                  <span className="text-chrome-muted">mm</span>
+                </span>
+              </label>
+              <p className="text-[10px] text-chrome-muted">{t('sim.outsideLoad.hint', { v: fmtNum(DEFAULT_OUTSIDE_LOAD.verticalKg), h: fmtNum(DEFAULT_OUTSIDE_LOAD.horizontalKg), at: DEFAULT_OUTSIDE_LOAD.heightMm })}</p>
+              {!outsideDefault && (
+                <button
+                  type="button"
+                  data-testid="static-outside-load-reset"
+                  onClick={() => { outsidePending.current = {}; if (outsideTimer.current) clearTimeout(outsideTimer.current); setStaticOutsideLoad(DEFAULT_OUTSIDE_LOAD) }}
+                  className="h-5 px-1.5 rounded border border-chrome-border text-[10px] text-chrome-muted hover:bg-chrome-hover"
+                >
+                  {t('sim.outsideLoad.reset')}
+                </button>
+              )}
+            </div>
+          )}
+          {!locked && (
             <label className="flex items-center gap-1.5 text-chrome-secondary">
               {t('sim.placeKg')}
               <KgInput
@@ -307,8 +395,8 @@ function LegendCard() {
               />
               <span className="text-chrome-muted">kg</span>
             </label>
-          </div>
-        )}
+          )}
+        </div>
         {placing && (
           <div data-testid="static-place-hint" className="mt-1 text-chrome-secondary">{t('sim.placeLoadHint', { kg: placeKg })}</div>
         )}
