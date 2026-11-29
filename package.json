@@ -11,6 +11,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build && node scripts/build-stamp.mjs write",
     "preview": "electron-vite preview",
+    "start": "electron .",
     "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "screenshot": "node scripts/screenshot.mjs",
     "test": "playwright test",

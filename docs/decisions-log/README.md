@@ -119,6 +119,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 | [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
 | [0220](0220-a-part-may-say-that-it-carries-nothing.md) | A part may say that it carries nothing (a facing, a cladding); the statics never takes it as a support, and says what lies on it | statics, model |
+| [0221](0221-the-app-opens-the-file-it-is-started-with.md) | The app opens the project file it is started with (an argument, a double click), through the window's guarded open; never over unsaved work | files |
 
 ## When to write one
 
