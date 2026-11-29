@@ -28,6 +28,8 @@ scripts/*
 !scripts/export-documents.mjs
 !scripts/lib/
 *.abrichten.json
+# Private material beside the code (real projects, notes): never committed
+/private/
 *.entwurf.json
 
 # OS
