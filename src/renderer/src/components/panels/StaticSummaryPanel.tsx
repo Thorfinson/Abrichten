@@ -14,7 +14,7 @@ import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
-import { adviceFor, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type StaticCounts } from '../../utils/staticLevels'
+import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type StaticCounts } from '../../utils/staticLevels'
 import { wallFixingLines } from '../../utils/assemblyInstructions'
 
 const CONTACT_TEXT: Record<ContactClass, string> = {
@@ -255,26 +255,6 @@ function useStaticWords(sim: StaticSimulation) {
 }
 type Words = ReturnType<typeof useStaticWords>
 
-/** The sentence of level 1: does the piece hold, never a plain "holds" where something is not known */
-function answerText(sim: StaticSimulation, w: Words): string {
-  const a = staticAnswer(sim)
-  const fail = a.fails.map((f) => (f.kind === 'critical' && f.u !== undefined
-    ? w.t('sim.level.fail.criticalU', { count: f.count, u: f.u })
-    : w.t(`sim.level.fail.${f.kind}`, { count: f.count })))
-  const doubt = a.doubts.map((d) => w.t(`sim.level.doubt.${d.kind}`, { count: d.count }))
-  if (a.verdict === 'none') return w.t('sim.level.answer.none')
-  // whether a free-standing piece tips (utils/stability): said with the answer, so "holds" is never all that is said of a piece that tips
-  const st = stabilityCounts(sim)
-  const stability = [
-    ...(st.tips ? [w.t('sim.level.stability.tips', { count: st.tips })] : []),
-    ...(st.unsure ? [w.t('sim.level.stability.unsure', { count: st.unsure })] : [])
-  ].map((x) => ` ${x}`).join('')
-  if (a.verdict === 'fails') return `${w.t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${w.t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}${stability}`
-  if (a.verdict === 'unsure') return `${w.t('sim.level.answer.unsure', { list: doubt.join(', ') })}${stability}`
-  if (a.verdict === 'warnings') return `${w.t('sim.level.answer.warnings', { count: a.warnings })}${stability}`
-  return `${w.t('sim.level.answer.holds')}${stability}`
-}
-
 /** The breadcrumbs between the levels; a level beyond the one shown needs a part */
 function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | null; w: Words }) {
   const items: { n: StaticLevel; text: string }[] = [
@@ -326,7 +306,8 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
 
   const counts: StaticCounts = useMemo(() => staticCounts(sim), [sim])
   const stab = useMemo(() => stabilityCounts(sim), [sim])
-  const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  // the one format of a weight, the same as in the answer (utils/staticLevels kgText)
+  const kgOfN = (N: number): string => kgText(N / GRAVITY, lang)
   const lost = sim.balance.droppedN + sim.balance.stuckN
 
   const close = (): void => setShowStaticSummary(false)
@@ -398,7 +379,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
         <div className="px-4 py-2 border-b border-chrome-border shrink-0">
           <p data-testid="static-answer" data-verdict={verdict}
             className={`text-sm ${verdict === 'fails' ? 'text-danger-text font-semibold' : verdict === 'unsure' ? 'text-amber-400' : 'text-chrome-text'}`}>
-            {answerText(sim, w)}
+            {answerText(sim, tr, lang)}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs" data-testid="static-counts">
             {RATING_CHIPS.map(chipButton)}
@@ -422,11 +403,11 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
         {/* self-check of the whole run: where the load ends up (services/static-sim StaticBalance) */}
         <div
           data-testid="static-balance"
-          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${lost > 0.5 * GRAVITY ? 'text-amber-400' : 'text-chrome-secondary'}`}
+          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${lost > BALANCE_SLACK_N ? 'text-amber-400' : 'text-chrome-secondary'}`}
         >
-          {lost > 0.5 * GRAVITY
-            ? t('sim.balanceUnsure', { lost: kgText(lost), total: kgText(sim.balance.inN), loop: kgText(sim.balance.droppedN), stuck: kgText(sim.balance.stuckN) })
-            : t('sim.balanceOk', { total: kgText(sim.balance.inN) })}
+          {lost > BALANCE_SLACK_N
+            ? t('sim.balanceUnsure', { lost: kgOfN(lost), total: kgOfN(sim.balance.inN), loop: kgOfN(sim.balance.droppedN), stuck: kgOfN(sim.balance.stuckN) })
+            : t('sim.balanceOk', { total: kgOfN(sim.balance.inN) })}
           {sim.balance.unknownWeight > 0 && (
             <span className="text-amber-400" data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
           )}
@@ -484,7 +465,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                         {w.notes(r)}
                       </td>
                       <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
-                      <td className={`${td} text-right font-mono`}>{num(r.totalLoadN / GRAVITY)}</td>
+                      <td className={`${td} text-right font-mono`}>{kgOfN(r.totalLoadN)}</td>
                       <td className={`${td} text-right font-mono`}>
                         {spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'}
                       </td>
@@ -622,7 +603,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
 /** Level 3: why at this part, and what to do — its numbers, where its load goes, what is said about it, the advice */
 function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Words }) {
   const { t, lang, tr, title, mmText } = w
-  const kg = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const kg = (v: number): string => kgText(v, lang)
   const rated = r.status !== 'unsupported' && r.status !== 'notChecked'
   const to = useMemo(() => loadChain(sim, r.boardId).links[0]?.to ?? [], [sim, r.boardId])
   const contacts = w.contactsOf.get(r.boardId) ?? []

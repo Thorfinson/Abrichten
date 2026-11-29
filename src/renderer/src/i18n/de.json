@@ -2402,7 +2402,7 @@
         "notChecked_other": "{{count}} Teile nicht geprüft",
         "unsure_one": "{{count}} Teil unsicher",
         "unsure_other": "{{count}} Teile unsicher",
-        "balance": "{{count}} kg kommen nicht am Boden an",
+        "balance": "{{kg}} kg kommen nicht am Boden an",
         "unknownWeight_one": "das Gewicht von {{count}} Teil ist unbekannt",
         "unknownWeight_other": "das Gewicht von {{count}} Teilen ist unbekannt"
       },
