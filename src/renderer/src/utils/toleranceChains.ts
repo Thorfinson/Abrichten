@@ -161,8 +161,23 @@ function cheapest(edges: Edge[][], from: number, to: number): Edge[] | null {
 
 type ChainProject = Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps' | 'language' | 'tolerances' | 'measured'>>
 
-/** The chain of every key dimension of the project (the stated ones and the niche sizes), in their order */
-export function toleranceChains(project: ChainProject, checks: KeyDimCheck[] = keyDimensionChecks(project)): ToleranceChain[] {
+const chainsCache = new WeakMap<object, ToleranceChain[]>()
+
+/**
+ * The chain of every key dimension of the project (the stated ones and the niche sizes), in their order. `checks`:
+ * the key dimensions' checks, when already worked out; without them the chains are worked out once per version of the
+ * project (the properties card asks at every look at a part).
+ */
+export function toleranceChains(project: ChainProject, checks?: KeyDimCheck[]): ToleranceChain[] {
+  if (checks) return chainsOf(project, checks)
+  const hit = chainsCache.get(project)
+  if (hit) return hit
+  const out = chainsOf(project, keyDimensionChecks(project))
+  chainsCache.set(project, out)
+  return out
+}
+
+function chainsOf(project: ChainProject, checks: KeyDimCheck[]): ToleranceChain[] {
   const parts = activeAssemblies(project).flatMap((a) => a.boards).filter(squareToRoom)
   const boxes = parts.map(boardBox)
   const at = new Map(parts.map((p, i) => [p.id, i]))
