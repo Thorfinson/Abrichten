@@ -235,6 +235,8 @@ const WORDS_DE: Record<string, string> = {
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
   // modelling (decisions 0131–0137)
   front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
+  // the statics' deflection limit of a part (decision 0163)
+  deflectionLimit: 'Durchbiegungsgrenze (Statik)',
   materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
@@ -273,6 +275,8 @@ const WORDS_EN: Record<string, string> = {
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
   // modelling (decisions 0131–0137)
   front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
+  // the statics' deflection limit of a part (decision 0163)
+  deflectionLimit: 'deflection limit (statics)',
   materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
   finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',

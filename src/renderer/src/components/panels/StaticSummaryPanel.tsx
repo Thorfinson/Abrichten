@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -616,6 +616,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
     ...(rated && r.spanMm > 0 ? [[t('sim.colSpan'), `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}`] as [string, string]] : []),
     ...(rated ? [[t('sim.colUtilisation'), `${Math.round(r.uMax * 100)} %${r.governing === 'buckling' ? ` (${t('sim.level.buckling')})` : ''}`] as [string, string]] : []),
     ...(rated && r.allowableDeflectionMm > 0 ? [[t('sim.colDeflection'), `${mmText(r.deflectionMm)} / ${mmText(r.allowableDeflectionMm)}`] as [string, string]] : []),
+    ...(rated ? [[t('sim.deflectionLimit'), deflectionLimitText(r, tr)] as [string, string]] : []),
     [t('sim.colMinThickness'), `${r.minThicknessMm === null ? '—' : Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')} / ${Math.round(r.thicknessMm)}`]
   ]
   const advice = adviceFor(r, contacts)

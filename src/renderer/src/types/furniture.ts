@@ -249,6 +249,11 @@ export interface Board {
   loads?: PlacedLoad[]
   /** Weight of this part in kg (an appliance from its datasheet); missing = volume × material density */
   weightKg?: number
+  /**
+   * Its deflection limit in the statics (decision 0163): a case (DeflectionCase), or its own span divisor for a warning
+   * (span/N, 50 to 2000; critical at N / 1.5). Missing: by its material, span/300, or span/720 for stone and what carries it
+   */
+  deflectionLimit?: DeflectionCase | number
   /** How the part is fixed to a wall (WallFixing, decision 0091); missing: not fixed to any wall */
   wallFixings?: WallFixing[]
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
@@ -347,6 +352,17 @@ export interface StockForm {
  */
 export const PART_ORIGINS = ['stock', 'purchase', 'supplier', 'survey', 'ready'] as const
 export type PartOrigin = (typeof PART_ORIGINS)[number]
+
+/**
+ * The deflection limit a part is checked against in the statics (decision 0163; the limits and their sources in
+ * services/static-calc DEFLECTION_CASES):
+ *  general  span/300 warns, span/200 critical: the furniture limit
+ *  shelf    a shelf under load for years (books, crockery): span/400, the sag after creep the eye notices
+ *  tile     ceramic tiles bonded on it: span/360
+ *  stone    natural stone on it, or a stone part: span/720 (also chosen by itself for stone and what carries it)
+ */
+export const DEFLECTION_CASES = ['general', 'shelf', 'tile', 'stone'] as const
+export type DeflectionCase = (typeof DEFLECTION_CASES)[number]
 
 export interface Material {
   id: string
