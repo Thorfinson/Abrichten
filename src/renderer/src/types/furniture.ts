@@ -820,6 +820,33 @@ export interface WorkshopTolerances {
 }
 
 /**
+ * The workshop's settings for the sheet layout and the bar plan (decision 0265): one set, kept in the project and read by
+ * every output that lays out sheets or bars — the sheet layout, the cut list's bar plan, the order list, the workshop
+ * binder and a script's documents (utils/workshopSettings). Every value is optional; a missing one is the start value
+ * (WORKSHOP_DEFAULTS: a sheet of 2800 × 2070 mm, kerf 3 mm, no rotation, the grain along the width; bars of 4000 mm,
+ * kerf 5 mm, 10 mm trimmed at each end). A material's own sheet size or bar length (Project.materialStock) still comes
+ * first. A release holds them (decision 0265): changing them after a release makes the outputs a draft again. An
+ * older build keeps the field unread and lays out with its panels' own fields.
+ */
+export interface WorkshopSettings {
+  /** The sheet the parts are laid out on, mm */
+  sheetWidthMm?: number
+  sheetHeightMm?: number
+  /** The saw cut between two parts on a sheet, mm */
+  sheetKerfMm?: number
+  /** Parts without a grain the structural check relies on may be turned by 90° */
+  allowRotation?: boolean
+  /** Which sheet dimension carries the sheet's grain */
+  sheetGrain?: 'width' | 'height'
+  /** The length of one stock bar, mm */
+  barStockMm?: number
+  /** The saw cut between two pieces on a bar, mm */
+  barKerfMm?: number
+  /** Cut off at each end of a bar before use, mm */
+  barTrimMm?: number
+}
+
+/**
  * The sizes of a part as measured after machining, mm (decision 0226), by the names of its sizes in the model. A record
  * of the workpiece, not the design: the part and every output keep the model's sizes; the tolerance chains of the key
  * dimensions take a measured size as it is (utils/toleranceChains). A size not measured is left out.
@@ -923,6 +950,9 @@ export interface Project {
   /** How exactly the workshop holds a cut size, a thickness and a position (WorkshopTolerances, decision 0226). Missing:
    *  not stated; the tolerance chains then give no worst case. */
   tolerances?: WorkshopTolerances
+  /** The sheet size, kerf, rotation and grain of the sheet layout and the bar length, kerf and trim of the bar plan, for
+   *  every output (WorkshopSettings, decision 0265). Missing: the start values, as before. */
+  workshopSettings?: WorkshopSettings
   /** The sizes measured after machining, by part id (MeasuredSizes, decision 0226): records beside the design — a part
    *  that is copied does not take them along, and a part that is gone keeps its record unread. Missing: none measured. */
   measured?: Record<string, MeasuredSizes>

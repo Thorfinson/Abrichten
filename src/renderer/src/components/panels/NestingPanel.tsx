@@ -6,22 +6,15 @@ import { useUIStore } from '../../store/useUIStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
-import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup, type SheetGrain } from '../../utils/nesting'
-import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
-import { useNumberField, type NumberField } from '../../hooks/useNumberField'
-import { numberFieldValue } from '../../utils/units'
+import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
+import { Dialog, Button } from '../ui/Dialog'
+import { workshopOf } from '../../utils/workshopSettings'
+import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { nestingFileName, nestingLayout, nestingSheetSvg, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 
-const SHEET_PRESETS = [
-  { label: 'standard', w: 2800, h: 2070 },
-  { label: 'euro',     w: 2440, h: 1220 },
-  { label: 'small',   w: 1220, h: 610  }
-]
-
-const CUSTOM_SIZE_KEY = 'abrichten-nesting-custom-size'
 /** Inputs settle for this long before the layout is recomputed */
 const RECOMPUTE_DEBOUNCE_MS = 300
 
@@ -38,21 +31,15 @@ function efficiencyBar(pct: number): string {
 }
 
 export function NestingPanel() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const project = useProjectStore((s) => s.project)
   const showNestingPanel = useUIStore((s) => s.showNestingPanel)
   const setShowNestingPanel = useUIStore((s) => s.setShowNestingPanel)
 
-  // the fields as typed: an empty or zero sheet size, or an empty kerf, lays out nothing (never a silent 0)
-  const sheetWField = useNumberField(2800)
-  const sheetHField = useNumberField(2070)
-  const kerfField = useNumberField(3)
-  const sheetW = sheetWField.value ?? 0, sheetH = sheetHField.value ?? 0, kerf = kerfField.value ?? 0
-  const fieldsOk = sheetW > 0 && sheetH > 0 && kerfField.value !== null && kerf >= 0
-  const setSheetW = sheetWField.set, setSheetH = sheetHField.set
-  const [allowRotation, setAllowRotation] = useState(false)
-  // which sheet dimension carries the sheet's grain: the parts with a grain direction follow it
-  const [sheetGrain, setSheetGrain] = useState<SheetGrain>('width')
+  // the sheet size, kerf, rotation and grain are the project's workshop settings (decision 0265): edited here, read by
+  // the order list, the binder and a script's documents alike (utils/workshopSettings)
+  const { widthMm: sheetW, heightMm: sheetH, kerfMm: kerf, allowRotation, grain: sheetGrain } = workshopOf(project).sheet
+  const fieldsOk = sheetW > 0 && sheetH > 0 && kerf >= 0
   const [result, setResult] = useState<NestingResult | null>(null)
   const [pending, setPending] = useState(false)
   const [activeGroup, setActiveGroup] = useState(0)
@@ -80,25 +67,6 @@ export function NestingPanel() {
     }, delay)
     return () => clearTimeout(timer)
   }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project])
-
-  const isPreset = SHEET_PRESETS.some((p) => p.w === sheetW && p.h === sheetH)
-
-  const handleSetCustom = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CUSTOM_SIZE_KEY) ?? 'null')
-      if (saved?.w && saved?.h) { setSheetW(saved.w); setSheetH(saved.h) }
-    } catch { /* ignore */ }
-  }
-
-  /** A typed sheet size; a usable pair is remembered as the custom size */
-  const handleSheetChange = (field: NumberField, e: { target: { value: string } }) => {
-    field.onChange(e)
-    const v = numberFieldValue(e.target.value)
-    const w = field === sheetWField ? v : sheetWField.value, h = field === sheetHField ? v : sheetHField.value
-    if (w && h && w > 0 && h > 0) {
-      try { localStorage.setItem(CUSTOM_SIZE_KEY, JSON.stringify({ w, h })) } catch { /* ignore */ }
-    }
-  }
 
   if (!showNestingPanel) return null
 
@@ -135,66 +103,8 @@ export function NestingPanel() {
       </>}
     >
       <ReleaseMark mark={release} />
-      {/* Settings */}
-      <div className="flex shrink-0 flex-wrap items-end gap-4 border-b border-chrome-border px-4 py-3">
-        <div>
-          <span className={LABEL_CLASS}>{t('dlg.sheetPreset')}</span>
-          <div className="flex gap-1">
-            {SHEET_PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                aria-pressed={sheetW === p.w && sheetH === p.h}
-                onClick={() => { setSheetW(p.w); setSheetH(p.h) }}
-                className={segmentClass(sheetW === p.w && sheetH === p.h)}
-              >
-                {t(`nesting.presets.${p.label}`)}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-pressed={!isPreset}
-              onClick={handleSetCustom}
-              className={segmentClass(!isPreset)}
-              title={i18n.language === 'de' ? 'Zuletzt verwendete benutzerdefinierte Größe' : 'Last used custom size'}
-            >
-              {i18n.language === 'de' ? 'Eigen' : 'Custom'}
-            </button>
-          </div>
-        </div>
-        <label>
-          <span className={LABEL_CLASS}>{t('nesting.sheetWidth')}</span>
-          <input type="number" min={1} value={sheetWField.text} onChange={(e) => handleSheetChange(sheetWField, e)} aria-invalid={!(sheetW > 0) || undefined}
-            className={`${FIELD_CLASS} w-24 text-right`} />
-        </label>
-        <label>
-          <span className={LABEL_CLASS}>{t('nesting.sheetHeight')}</span>
-          <input type="number" min={1} value={sheetHField.text} onChange={(e) => handleSheetChange(sheetHField, e)} aria-invalid={!(sheetH > 0) || undefined}
-            className={`${FIELD_CLASS} w-24 text-right`} />
-        </label>
-        <label>
-          <span className={LABEL_CLASS}>{t('nesting.sawKerf')}</span>
-          <input type="number" min={0} value={kerfField.text} onChange={kerfField.onChange} aria-invalid={!fieldsOk && (kerfField.value === null || kerf < 0) || undefined}
-            className={`${FIELD_CLASS} w-16 text-right`} />
-        </label>
-        <label className="flex cursor-pointer items-center gap-1.5 pb-1.5 text-xs text-chrome-secondary" title={t('nesting.allowRotationTitle')}>
-          <input
-            type="checkbox"
-            checked={allowRotation}
-            onChange={(e) => setAllowRotation(e.target.checked)}
-            className={CHECK_CLASS}
-          />
-          {i18n.language === 'de' ? '90° Drehung erlauben' : 'Allow 90° rotation'}
-        </label>
-        <div title={t('nesting.sheetGrainTitle')}>
-          {/* label and select side by side, so the options' words do not become part of the label */}
-          <label htmlFor="nesting-sheet-grain" className={LABEL_CLASS}>{t('nesting.sheetGrain')}</label>
-          <select id="nesting-sheet-grain" value={sheetGrain} onChange={(e) => setSheetGrain(e.target.value as SheetGrain)} className={FIELD_CLASS} disabled={allowRotation && !anyRequired}>
-            <option value="width">{t('nesting.sheetGrainWidth')}</option>
-            <option value="height">{t('nesting.sheetGrainHeight')}</option>
-          </select>
-        </div>
-      </div>
+      {/* The workshop settings, kept in the project (decision 0265): edited here, shown as a line where they are read */}
+      <WorkshopSettingsFields rotationDisablesGrain={allowRotation && !anyRequired} />
 
       <div className="flex min-h-0 flex-1">
         {/* Left nav: groups + sheets */}

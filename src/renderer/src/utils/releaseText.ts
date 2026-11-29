@@ -39,6 +39,7 @@ export function releaseChangeText(c: ReleaseChange, t: Translate, labelOf: (id: 
     case 'materials':
     case 'hardware':
     case 'keyDimensions':
+    case 'workshopSettings':
       return t(`release.change.${c.what}`)
     case 'joint': {
       const key = c.kind === 'added' ? 'jointAdded' : c.kind === 'removed' ? 'jointRemoved' : 'jointChanged'

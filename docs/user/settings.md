@@ -32,7 +32,7 @@ A table of the main shortcuts. The full list is in [shortcuts](shortcuts.md) and
 
 - **Display unit**: "Unit" in the status bar, mm, cm or m. It is saved in the project file and sets how lengths are shown, e.g. in the cutting list and the measurements. It can also be changed in the assembly workspace.
 - **Snapping and grid**: "Snap" with the grid size (1, 5, 10, 25, 50 or 100 mm) and "Grid" in the status bar, or `S` and `Alt+G`. Not saved; snapping is off at each start.
-- **Remembered layout**: the open sections of the properties card, the folded shortcut card (ContextHUD), the folded load-simulation legend and your own sheet size in the sheet layout are remembered on this computer.
+- **Remembered layout**: the open sections of the properties card, the folded shortcut card (ContextHUD), and the folded load-simulation legend are remembered on this computer. The sheet size and the bar length are no longer remembered here: they are the project's workshop settings, saved with the project ([decision 0265](../decisions-log/0265-one-set-of-workshop-settings-kept-in-the-project.md)).
 
 ## AI assistant from a `.env` file
 

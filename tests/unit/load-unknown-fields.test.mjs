@@ -82,6 +82,8 @@ const full = () => ({
   ],
   // the workshop's tolerances and a measured size (utils/toleranceChains)
   tolerances: { cutMm: 0.5, thicknessMm: 0.2, positionMm: 0.5 }, measured: { b1: { width: 18.2 } },
+  // the workshop's settings of the sheet layout and the bar plan (decision 0265, utils/workshopSettings)
+  workshopSettings: { sheetWidthMm: 2500, sheetHeightMm: 1250, sheetKerfMm: 4, allowRotation: true, sheetGrain: 'height', barStockMm: 3000, barKerfMm: 4, barTrimMm: 15 },
   // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
   keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1, limit: 'atMost',
     source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],

@@ -49,8 +49,9 @@ export interface BinderOptions {
   sections: BinderSection[]
   /** the day the binder is made */
   date: Date
-  /** the sheet layout: sheet size and saw kerf (mm), which sheet size carries the grain */
-  sheet: { widthMm: number; heightMm: number; kerfMm: number; grain?: SheetGrain }
+  /** the sheet layout: sheet size and kerf (mm), whether parts may turn, which sheet size carries the grain — the project's
+   *  workshop settings (utils/workshopSettings workshopOf, decision 0265) unless a script names others */
+  sheet: { widthMm: number; heightMm: number; kerfMm: number; allowRotation?: boolean; grain?: SheetGrain }
   /** the bar cut plan */
   bars: BarSettings
   /** the drillings and machining from the one list (utils/machiningOutput workshopOutput) */
@@ -191,7 +192,7 @@ ${fasteners.length ? `<h2>${e(t('cutting.fasteners'))}</h2><table><thead><tr><th
     nesting: () => {
       const s = opts.sheet
       if (!(s.widthMm > 0 && s.heightMm > 0 && s.kerfMm >= 0)) return `<p class="muted">${e(t('nesting.fieldEmpty'))}</p>`
-      const result = nestBoards(counting.map((p) => p.board), s.widthMm, s.heightMm, s.kerfMm, false, project.customMaterials, { sheetGrain: s.grain, stock: project.materialStock })
+      const result = nestBoards(counting.map((p) => p.board), s.widthMm, s.heightMm, s.kerfMm, s.allowRotation ?? false, project.customMaterials, { sheetGrain: s.grain, stock: project.materialStock })
       const scale = 680 / Math.max(s.widthMm, s.heightMm)
       const groups = result.groups.map((g) => {
         const notes = g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: g.unplaced.map((u) => name(u.boardId)).join(', ') })] : []

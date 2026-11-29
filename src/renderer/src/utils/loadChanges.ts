@@ -281,6 +281,9 @@ const WORDS_DE: Record<string, string> = {
   limit: 'einseitige Grenze',
   // the workshop's tolerances and the measured sizes (decision 0226)
   tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
+  // the workshop's settings of the sheet layout and the bar plan (decision 0265)
+  workshopSettings: 'Werkstatt-Einstellungen', sheetWidthMm: 'Plattenbreite', sheetHeightMm: 'Plattenhöhe', sheetKerfMm: 'Schnittfuge der Platten',
+  allowRotation: '90° drehen erlaubt', sheetGrain: 'Faser der Platte', barStockMm: 'Stablänge', barKerfMm: 'Schnittfuge der Stäbe', barTrimMm: 'Kappzugabe je Stabende',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
   // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)
@@ -341,6 +344,9 @@ const WORDS_EN: Record<string, string> = {
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',
   limit: 'limit on one side',
   tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
+  // the workshop's settings of the sheet layout and the bar plan (decision 0265)
+  workshopSettings: 'workshop settings', sheetWidthMm: 'sheet width', sheetHeightMm: 'sheet height', sheetKerfMm: 'kerf of the sheets',
+  allowRotation: '90° rotation allowed', sheetGrain: 'grain of the sheet', barStockMm: 'bar length', barKerfMm: 'kerf of the bars', barTrimMm: 'trim per bar end',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints', roomHash: 'fingerprint of the room',
   // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)

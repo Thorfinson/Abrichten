@@ -96,9 +96,13 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowNestingPanel')
     const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
     await expect(nesting.getByTestId('nesting-preview').locator('svg')).toBeVisible()
-    // an empty sheet width used to be a 0 mm sheet on which no part fits
-    await nesting.getByLabel(/Plattenbreite|Sheet Width/i).fill('')
-    await expect(nesting.getByText(/Plattengröße oder Sägeblattbreite fehlt|Sheet size or saw kerf missing/).first()).toBeVisible()
+    // an empty sheet width used to be a 0 mm sheet on which no part fits; the width is a workshop setting of the project
+    // now (decision 0265): an empty field is not taken, and the width that holds shows again
+    const width = nesting.getByLabel(/Plattenbreite|Sheet Width/i)
+    await width.fill('')
+    await width.press('Tab')
+    await expect(width).toHaveValue('2800')
+    expect(await page.evaluate(() => window.__projectStore.getState().project.workshopSettings)).toBeUndefined()
     await expect(nesting.getByText(/passt nicht auf die Platte|does not fit the sheet/)).toHaveCount(0)
     await page.keyboard.press('Escape')
 
@@ -180,6 +184,7 @@ test.describe('Workshop output', () => {
     await expect(nesting.getByLabel(/Faser der Platte entlang|Sheet grain along/)).toHaveValue('width')
     // too low for the 684 mm back panel: it used to be counted only
     await nesting.getByLabel(/Plattenhöhe|Sheet Height/i).fill('500')
+    await nesting.getByLabel(/Plattenhöhe|Sheet Height/i).press('Enter')
     await expect(nesting.getByTestId('nesting-unplaced').first()).toContainText('Wandschrank 6 Rückwand')
     // and the exported sheet says so too
     const hdf = nesting.getByRole('navigation').getByRole('button', { name: /HDF/ })

@@ -1,6 +1,6 @@
 # 0104. One workshop binder from the outputs' own functions, and one release function for every workshop document
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0265](0265-one-set-of-workshop-settings-kept-in-the-project.md): the binder lays out with the project's workshop settings and has no sheet or bar fields of its own.
 - **Code:** `utils/binder.ts` (`binderHtml`), `utils/binderDrawings.ts` (`partDrawingsSection`, `shopDrawingsHtml`), `utils/releaseText.ts` (`releaseMarkOf`, `withReleaseMark`, `markSvgText`), `components/panels/BinderPanel.tsx`
 - **Guard:** `tests/unit/binder.test.mjs`, `tests/e2e/95-binder.spec.ts`
 

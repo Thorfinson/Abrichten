@@ -648,20 +648,20 @@
     "mixed": "(verschieden)"
   },
   "cutting": {
-    "barPlan": "Zuschnitt Stangenware",
-    "barStock": "Stangenlänge",
+    "barPlan": "Stabplan",
+    "barStock": "Stablänge",
     "barKerf": "Schnittfuge",
     "barTrim": "Kappzugabe je Ende",
     "barHint": "Vollholz bis {{width}} cm breit (Latten, Leisten, Kanthölzer), längste Stücke zuerst",
     "barSummary_one": "{{count}} Stück, {{total}} m · {{bars}} à {{stock}} m",
     "barSummary_other": "{{count}} Stück, {{total}} m · {{bars}} à {{stock}} m",
-    "barBars_one": "{{count}} Stange",
-    "barBars_other": "{{count}} Stangen",
-    "barNr": "Stange",
+    "barBars_one": "{{count}} Stab",
+    "barBars_other": "{{count}} Stäbe",
+    "barNr": "Stab",
     "barPieces": "Stücke ({{unit}})",
     "barRest": "Rest ({{unit}})",
     "barParts": "Teile",
-    "barTooLong": "Länger als eine Stange: {{parts}}",
+    "barTooLong": "Länger als ein Stab: {{parts}}",
     "barRaw": "roh {{width}} × {{thickness}} mm (Hobelzugabe {{mm}} mm)",
     "barRawLength": "je Stück {{mm}} mm länger abgelängt",
     "barOneOff": "Einzelstück: es gibt keinen zweiten Stab",
@@ -1127,7 +1127,7 @@
     "title": "Plattenbelegung",
     "sheetWidth": "Plattenbreite (mm)",
     "sheetHeight": "Plattenh\u00f6he (mm)",
-    "sawKerf": "S\u00e4geblattbreite (mm)",
+    "sawKerf": "Schnittfuge (mm)",
     "optimize": "Optimieren",
     "export": "SVG exportieren",
     "waste": "Verschnitt",
@@ -1135,11 +1135,12 @@
     "sheets": "Platten",
     "sheet": "Platte",
     "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
-    "fieldEmpty": "Plattengröße oder Sägeblattbreite fehlt: keine Belegung, bis sie ausgefüllt sind.",
+    "fieldEmpty": "Plattengröße oder Schnittfuge fehlt: keine Belegung, bis sie ausgefüllt sind.",
     "sheetGrain": "Faser der Platte entlang",
     "sheetGrainWidth": "der Plattenbreite (1. Maß)",
     "sheetGrainHeight": "der Plattenhöhe (2. Maß)",
     "sheetGrainTitle": "Teile mit Faserrichtung legen ihre Faser in diese Richtung der Platte. Eine Platte 1250 × 2500 mit der Faser längs: „der Plattenhöhe“.",
+    "allowRotation": "90° Drehung erlauben",
     "allowRotationTitle": "Teile mit Faserrichtung dürfen gedreht werden, außer denen, auf deren Faser sich die Statik stützt („Pflicht“ in der Zuschnittliste): sie legen ihre Faser immer entlang der Faser der Platte.",
     "unplacedSvg_one": "Nicht platziert ({{count}} Teil, passt auf keine Platte): {{parts}}",
     "unplacedSvg_other": "Nicht platziert ({{count}} Teile, passen auf keine Platte): {{parts}}",
@@ -1149,8 +1150,8 @@
     "leftOut": {
       "notSawn_one": "{{count}} Teil nicht gesägt (Einbaugerät, Kaufteil), nicht auf Platten",
       "notSawn_other": "{{count}} Teile nicht gesägt (Einbaugeräte, Kaufteile), nicht auf Platten",
-      "barStock_one": "{{count}} Teil aus Stangenware, im Stangenplan der Zuschnittliste",
-      "barStock_other": "{{count}} Teile aus Stangenware, im Stangenplan der Zuschnittliste",
+      "barStock_one": "{{count}} Teil aus Stabware, im Stabplan der Zuschnittliste",
+      "barStock_other": "{{count}} Teile aus Stabware, im Stabplan der Zuschnittliste",
       "supplierCut_one": "{{count}} Teil vom Lieferanten zugeschnitten (Bestellliste), nicht auf Platten",
       "supplierCut_other": "{{count}} Teile vom Lieferanten zugeschnitten (Bestellliste), nicht auf Platten",
       "piece_one": "{{count}} Teil als Stückware, nicht auf Platten",
@@ -1164,7 +1165,28 @@
     "presets": {
       "standard": "Standard (2800\u00d72070)",
       "euro": "Euro (2440\u00d71220)",
-      "small": "Klein (1220\u00d7610)"
+      "small": "Klein (1220\u00d7610)",
+      "custom": "Eigen"
+    }
+  },
+  "workshop": {
+    "title": "Werkstatt-Einstellungen",
+    "sheet": "Platte",
+    "bars": "Stäbe",
+    "kerf": "Schnittfuge (mm)",
+    "barStock": "Stablänge (mm)",
+    "barTrim": "Kappzugabe je Ende (mm)",
+    "saved": "Im Projekt gespeichert. Plattenbelegung, Stabplan, Bestellliste und Werkstattmappe rechnen damit; eine Freigabe hält sie fest. Ein Werkstoff mit eigenem Plattenformat oder eigener Stablänge nimmt seines.",
+    "change": "ändern",
+    "changeTitle": "Die Werkstatt-Einstellungen werden in der Plattenbelegung geändert",
+    "summaryLabel": "Werkstatt-Einstellungen",
+    "summary": {
+      "sheet": "Platte {{w}} × {{h}} mm",
+      "kerf": "Schnittfuge {{kerf}} mm",
+      "rotation": "90° drehbar",
+      "grainHeight": "Faser entlang der Plattenhöhe",
+      "bar": "Stab {{len}} mm",
+      "trim": "je Ende {{trim}} mm"
     }
   },
   "cost": {
@@ -1220,7 +1242,7 @@
     "rounded": "aufgerundet von {{exact}}",
     "totalKnown": "Summe der Zeilen mit Preis",
     "barLength": "Stablänge",
-    "settingsHint": "Plattenformat, Schnittfuge und Stablänge wie im Plattenzuschnitt und in der Zuschnittliste; die Mengen sind deren Platten und Stäbe.",
+    "settingsHint": "Plattenformat, Schnittfuge und Stablänge sind die Werkstatt-Einstellungen des Projekts, wie in der Plattenbelegung und im Stabplan; die Mengen sind deren Platten und Stäbe.",
     "settingsLine": "Platten {{w}} × {{h}} mm, Schnittfuge {{kerf}} mm; Stäbe {{bar}} mm",
     "empty": "Nichts zu bestellen: keine Teile, Beschläge oder Verbindungen in den gezählten Baugruppen.",
     "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stabware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenzuschnitt).", "tooLong": "Teile länger als ein Stab sind nicht gezählt (siehe Stabplan der Zuschnittliste).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder.", "supplierCut": "Zuschnitt beim Lieferanten: je Teil das Fertigmaß, ohne Preis; nichts davon liegt im Plattenzuschnitt.", "survey": "Nach Aufmaß: die Maße sind geplant, nicht bestellreif – erst vor Ort messen.", "stock": "Aus dem Lager: zugeschnitten, aber nicht bestellt und nicht in der Summe.", "rough": "Stabware mit Hobelzugabe: bestellt wird der rohe Querschnitt, das Fertigmaß steht dabei; die Längenzugabe je Stück ist im Stabplan eingerechnet.", "stockCut": "Aus dem Lager, sonst Zuschnitt beim Lieferanten (Stein, Glas, Metall): der Werkstoff wird nicht bestellt; der Zuschnitt auf das Fertigmaß steht in keiner Bestellung und bleibt zu erledigen.", "areaPrice": "Ware nach m² = Preis je m² × Fläche der Teile, auf 0,01 m² aufgerundet, ohne Verschnitt.", "onHand": "Der Lagerbestand ist gegen den Bedarf gerechnet: die Menge ist der Rest, der zu bestellen bleibt; eine Zeile mit 0 deckt das Lager.", "stockShort": "Als aus Lager gefertigt ist mehr markiert, als auf Lager liegt: was fehlt, steht in keiner Bestellung. Nachkaufen oder die Herkunft der Teile ändern.", "state": "Stand: „bestellreif“ heißt, dass die Liste an der Zeile nichts Offenes kennt: kein Teil wartet auf ein Aufmaß, jedes Teil ist gezählt, der Artikel ist bekannt, der Lagerbestand reicht, und kein Eintrag des Entwurfsmoduls zu einem ihrer Teile ist offen. Es ist keine Prüfung des Entwurfs: Kollisionen, Statik und Montage stehen in der Liste der Befunde, und die ganze Liste ist ein Entwurf, bis sie freigegeben ist.", "oneOff": "Einzelstück: Der Werkstoff ist nicht nachkaufbar, bei einem Fehlschnitt gibt es kein zweites Stück. Erst bestellen und zuschneiden, wenn die Zeile bestellreif ist, und jeden Schnitt vor dem Sägen prüfen.", "roughSheet": "Platten mit Hobelzugabe: bestellt wird die Rohdicke, die Fertigdicke steht daneben; die Zugabe je Teil steckt im Plattenzuschnitt, der die Rohteile auslegt."}
@@ -3481,7 +3503,8 @@
       "jointChanged": "Verbindung {{a}} – {{b}} geändert",
       "materials": "eigene Werkstoffe",
       "hardware": "eigene Beschläge",
-      "keyDimensions": "Schlüsselmaße"
+      "keyDimensions": "Schlüsselmaße",
+      "workshopSettings": "Werkstatt-Einstellungen (Platte, Stab)"
     },
     "group": {
       "name": "Nummer, Name, Baugruppe",
@@ -3495,7 +3518,7 @@
       "wallFixings": "Wandbefestigung"
     },
     "covers": "Die Freigabe gilt für Zuschnittliste, Plattenbelegung, Bohrliste, Werkstattzeichnungen, Plansatz, Werkstattmappe, DXF und Bestellliste. Sie hält fest, was diese von den zählenden Teilen lesen: {{parts}} Teile mit ihren Wandbefestigungen, {{joints}} Verbindungen mit den Lagen ihrer Verbindungsmittel, die Schlüsselmaße, die eigenen Werkstoffe und Beschläge. Ändert sich daran etwas, gilt sie nicht mehr, und jede Ausgabe sagt, was sich geändert hat.",
-    "notFrozen": "Nicht festgehalten, weil das Projekt sie nicht enthält: die Einstellungen der Fenster (Plattenformat und Schnittfuge der Plattenbelegung, Lochreihen der Bohrliste, Stablänge). Nicht berührt: Preise, Lasten der Statik, Raum, Montageplan, die Liste der gedruckten Plansätze.",
+    "notFrozen": "Festgehalten sind auch die Werkstatt-Einstellungen (Plattenformat, Schnittfuge, Stablänge), sobald sie vom Start abweichen. Nicht festgehalten, weil das Projekt sie nicht enthält: die Lochreihen der Bohrliste. Nicht berührt: Preise, Lasten der Statik, Raum, Montageplan, die Liste der gedruckten Plansätze.",
     "noCheck": "Freigeben prüft nichts: was Statik, Raum und Kollisionen melden, gilt weiter.",
     "start": "Zum Zuschnitt freigeben …",
     "again": "Neu freigeben …",
