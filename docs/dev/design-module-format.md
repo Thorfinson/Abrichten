@@ -12,7 +12,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 - **Written:** by the window (a new entry, its fields, links, relations, a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions-log/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
 - **Read:** by the main process next to the project file the window holds (`src/main/designFile.ts` `readDesignFile`, IPC `design:read`), when the window takes another project file, on window focus and every 2.5 s (`design/designSync.ts`); an unchanged file (same SHA-256) is not read again.
 - **Checked** as it is (`design/designModel.ts` `readDesign`); nothing is repaired or dropped. A file with a problem is shown with its problems and is never written, by the window or the script, until it is corrected by hand. Unknown fields are kept, written back and named.
-- **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out.
+- **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out. The one exception is the example published on purpose, `projects/example-kitchen/`, whose entries file is written [without provenance](#without-provenance).
 
 ## Top level
 
@@ -135,6 +135,8 @@ The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "p
 ## Without provenance
 
 What counts as provenance is one rule: `design/designModel.ts` `withoutProvenance(design)` takes an entries file as read and returns it without its provenance. The decisions log's switch is that function followed by the same page; a script that writes an entries file to publish calls the same function and writes its result (`designFileContent`). The file given is not touched, and the result reads as a valid entries file.
+
+`scripts/publish-example.mjs` is that script ([decision 0241](../decisions-log/0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md)): it writes the example project's entries file through this function, and `scripts/build-pages.mjs` publishes an example only when its entries are what the function returns for them.
 
 | | Fields |
 |---|---|
