@@ -30,15 +30,15 @@ import { useSteps } from '../../store/useCheckRuns'
 import { runInBackground } from '../../services/checkWorker'
 import { stepsProject } from '../../services/checkJobs'
 import { COMPUTING_DOT } from '../overlays/hudLight'
-import { AssemblyHandgrip, AssemblyOverview, HoldPoint, LevelCrumbs } from './AssemblyLevels'
+import { AssemblyHandgrip, AssemblyOverview, BTN, HoldPoint, LABEL, LevelCrumbs } from './AssemblyLevels'
 import { StepViewPicker } from './StepViewPicker'
 import { WorkshopTips } from './WorkshopTips'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
-const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
-const LABEL = 'text-[9px] font-bold text-white/35 uppercase tracking-widest'
 /** The heading of a phase of the step's fixed form (before, do, check, after): above the labels of its blocks */
-const PHASE = 'text-[10px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
+const PHASE = 'text-[11px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
+/** What a check says it does not cover, under its lines: 11 px, readable on the chrome (9 px at white/35 before, 3.2:1) */
+const LIMITS = 'text-[11px] text-chrome-muted'
 const UNPLANNED = '__unplanned'
 
 /** Text field that commits once, on blur or Enter (Esc puts the stored value back): one undo step per edit. */
@@ -350,7 +350,7 @@ export function AssemblyModePanel() {
                 </button>
               </div>
               {keysGone.length > 0 && (
-                <p className={`text-[10px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
+                <p className={`text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
               )}
             </div>
 
@@ -431,7 +431,7 @@ export function AssemblyModePanel() {
                     : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
                   {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
                 </ul>
-                <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
+                <p className={`mt-1 ${LIMITS}`}>{t('montage.insert.limits')}</p>
               </section>
             )}
 
@@ -457,14 +457,14 @@ export function AssemblyModePanel() {
               {/* what the tool cannot reach at this step: a part installed before is in its path */}
               {blocked.length > 0 && (
                 <div className="mt-1.5" data-testid="assembly-step-reach">
-                  <h4 className={`text-[9px] font-bold uppercase tracking-widest ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
-                  <ul className="space-y-0.5 text-[10px]">
+                  <h4 className={`text-[11px] font-bold uppercase tracking-wider ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
+                  <ul className="space-y-0.5 text-[11px]">
                     {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
                   </ul>
                 </div>
               )}
               {fasteners.length > 0 && (
-                <p className="mt-1 text-[9px] text-white/35">{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
+                <p className={`mt-1 ${LIMITS}`}>{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
               )}
             </section>
 
@@ -530,7 +530,7 @@ export function AssemblyModePanel() {
             {afterLines.length > 0 && (
               <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
-            <p className="text-[9px] text-white/35">{t('montage.state.limits')}</p>
+            <p className={LIMITS}>{t('montage.state.limits')}</p>
 
 
             <div className="border-t border-white/10" />
