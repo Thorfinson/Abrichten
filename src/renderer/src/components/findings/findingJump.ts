@@ -79,6 +79,8 @@ export function openFindingDetail(f: Finding): void {
       ui.setShowReleasePanel(true)
       return
     case 'crossChecks':
+      // the cross-checks sit with the outputs they compare, in the manufacturing workspace (decision 0182)
+      ui.setWorkspace('manufacturing')
       showFindingPart(f)
       return
   }

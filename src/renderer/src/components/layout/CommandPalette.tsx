@@ -217,6 +217,12 @@ export function CommandPalette() {
       description: t('workspace.designDesc'),
       keywords: ['entwurf', 'design', 'modell', 'model', 'arbeitsbereich', 'workspace'],
       action: () => { setShow(false); ui().setWorkspace('design') } },
+    // the workshop outputs, the release and the cross-checks together; the design read only (decision 0182)
+    { id: 'workspace-manufacturing', category: 'view',
+      label: `${t('workspace.label')}: ${t('workspace.manufacturing')}`,
+      description: t('workspace.manufacturingDesc'),
+      keywords: ['fertigung', 'manufacturing', 'werkstatt', 'workshop', 'produktion', 'production', 'arbeitsbereich', 'workspace', 'zuschnitt', 'dxf'],
+      action: () => { setShow(false); ui().setWorkspace('manufacturing') } },
     // every check in one list (decision 0180), docked beside the model in every workspace
     { id: 'findings', category: 'analyse',
       label: t('findings.title'),

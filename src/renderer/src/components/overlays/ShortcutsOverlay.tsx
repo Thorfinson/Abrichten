@@ -107,6 +107,7 @@ export function ShortcutsOverlay() {
             <ShortcutRow keys={keyCombo('4', ['alt'])} label={t('views.3d')} />
             <ShortcutRow keys={keyCombo('1', ['cmd'])} label={`${t('workspace.label')}: ${t('workspace.design')}`} />
             <ShortcutRow keys={keyCombo('2', ['cmd'])} label={`${t('workspace.label')}: ${t('workspace.assembly')}`} />
+            <ShortcutRow keys={keyCombo('3', ['cmd'])} label={`${t('workspace.label')}: ${t('workspace.manufacturing')}`} />
 
             <GroupHeader label={de ? 'Maus' : 'Mouse'} />
             <ShortcutRow keys={de ? 'Rad' : 'Wheel'}        label="Zoom" />
