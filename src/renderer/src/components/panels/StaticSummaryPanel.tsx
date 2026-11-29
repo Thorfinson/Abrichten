@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, notCheckedText, pieceName, pullText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -190,6 +190,12 @@ function useStaticWords(sim: StaticSimulation) {
       {r.wallLoad && (
         <div className={`text-[10px] font-normal whitespace-normal ${r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-wall-load">
           {wallLoadText(r, tr, mmText)}
+        </div>
+      )}
+      {/* what its runner pair carries (decision 0121; services/contactText runnerText) */}
+      {r.runner && (
+        <div className={`text-[10px] font-normal whitespace-normal ${r.runner.capacityKg !== undefined && (r.runner.kg ?? 0) > r.runner.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-runner">
+          {runnerText(r, tr, title, mmText)}
         </div>
       )}
       {unsureNotes(r)}

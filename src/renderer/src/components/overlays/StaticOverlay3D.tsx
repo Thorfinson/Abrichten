@@ -90,7 +90,7 @@ function contactClasses(r: BoardStatic): Set<ContactClass> {
 }
 
 /** Which unsure reason a label names first: what most likely changes the result */
-const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'zug', 'eingespannt', 'einspannung', 'wand', 'kippen', 'bett', 'schief']
+const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'zug', 'eingespannt', 'einspannung', 'wand', 'schiene', 'spalt', 'kippen', 'bett', 'schief']
 
 /**
  * Label text of a board, or null when it gets none (ok, not selected, nothing to point at). After the rating, the

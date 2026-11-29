@@ -1259,6 +1259,12 @@
     "airNote": "Luft {{mm}} mm zu {{parts}} – kein Auflager",
     "airPins": "Luft {{mm}} mm an der Stirnseite zu {{parts}}: die Bodenträger tragen erst, wenn ihr Spiel eingetragen ist (Beschläge-Katalog › Überbrückt Spalt)",
     "pinLoadNote": "Bodenträger: der am stärksten belastete trägt {{kg}} kg, einer hält {{cap}} kg (Katalogwert)",
+    "runnerCarried": "Auszugspaar: trägt den Schubkasten ({{count}} Teil(e)) an {{sides}}, über {{gaps}} mm; {{kg}} kg von {{cap}} kg, die es trägt (wie eingetragen oder im Katalog; seine Befestigung in den Seiten wird nicht geprüft)",
+    "runnerCarriedUnknown": "Auszugspaar: trägt den Schubkasten ({{count}} Teil(e)) an {{sides}}, über {{gaps}} mm; {{kg}} kg, was es trägt, ist nicht eingetragen, also nicht geprüft",
+    "runnerNoSide": "Auszug: neben dem Schubkasten steht {{where}} kein Teil im Spalt, den er überbrückt ({{range}}); er trägt nichts",
+    "runnerNoAxis": "Auszug: das Teil, das ihn trägt, ist so gedreht, dass sein Weg nicht waagrecht ist; er trägt nichts",
+    "runnerSides": { "left": "links", "right": "rechts", "front": "vorn", "back": "hinten", "both": "auf beiden Seiten" },
+    "runnerRangeOpen": "Bereich nicht angegeben, bis {{mm}} mm",
     "pinLoadShort": "Bodenträger überlastet · {{kg}} kg (max. {{cap}})",
     "jointAirShort": "{{type}} über {{mm}} mm Luft",
     "jointAir": "{{type}} über {{mm}} mm Luft zu {{part}} – verbindet nicht: Spalt schließen oder den Beschlag eintragen, der ihn überbrückt",
@@ -1326,7 +1332,9 @@
       "einspannung": "unsicher: {{part}} hängt als Kragarm daran; dieses Moment ist in seiner Rechnung nicht enthalten, ob es kippt, wird nicht geprüft",
       "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)",
       "wand": "unsicher: hängt an seiner Wandbefestigung ({{count}} Stück, {{kg}} kg), deren Tragkraft nicht eingetragen ist: Befestigung und Wand werden nicht geprüft",
-      "zug": "unsicher: seine Verbindung zu {{part}} müsste ziehen, aber nichts hält {{part}} unten (es höbe ab); gerechnet, als drücke die Verbindung nur"
+      "zug": "unsicher: seine Verbindung zu {{part}} müsste ziehen, aber nichts hält {{part}} unten (es höbe ab); gerechnet, als drücke die Verbindung nur",
+      "schiene": "unsicher: trägt einen Schubkasten auf seinem Auszugspaar ({{kg}} kg), dessen Tragkraft nicht eingetragen ist: der Auszug wird nicht geprüft",
+      "spalt": "unsicher: sein Auszugspaar sitzt über {{kg}} mm, und der Auszug gibt keinen Bereich für den Spalt an, den er überbrückt: ob er passt, wird nicht geprüft"
 
     },
     "countNotChecked": "{{count}} nicht geprüft",
@@ -1338,7 +1346,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",

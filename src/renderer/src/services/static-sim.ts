@@ -1,7 +1,7 @@
 import type { Board, BoardRole, CustomHardwareItem, Fastener, GrainDirection, Joint, JointType, Material, PlacedLoad, WallFixing } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
 import { grainUse, type GrainUse } from '../utils/grainUse'
-import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount } from '../data/hardware'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
@@ -186,6 +186,8 @@ interface Support extends ContactSupport {
   gap?: number
   /** What explains the gap (always set with gap) */
   because?: GapReason
+  /** A runner pair carries the board here (bindRunners, decision 0121): the runner's hardware id */
+  runner?: string
 }
 
 /** What explains a gap between two boards, so a support or joint counts across it. */
@@ -248,10 +250,26 @@ interface Member {
    * reported (BoardStatic.unproven). axis: the end's axis; null for a butt joint that is no end contact.
    */
   unproven: { by: number; kind: UnprovenKind; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
+  /** A runner on this board: the drawer it carries and what it is bound to (bindRunners, decision 0121) */
+  runner?: RunnerPair
+}
+
+/** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
+interface RunnerPair {
+  hardwareId: string
+  item: AnyHardwareItem | undefined
+  quantity: number
+  /** The parts of the drawer box (members' indices): the board with the runner and its box parts */
+  unit: number[]
+  state: RunnerStatic['state']
+  axis?: HAxis
+  /** Per side across the travel, low then high: the parts it is mounted on (indices) and the gap to them (mm) */
+  sides: [number[], number[]]
+  gaps: [number | null, number | null]
 }
 
 /** A force handed down to a supporting board (world point of its centre, N); to null: the floor, or the wall when `wall` */
-export interface StaticReaction { x: number; y: number; z: number; F: number; to: string | null; wall?: true }
+export interface StaticReaction { x: number; y: number; z: number; F: number; to: string | null; wall?: true; /** handed through a runner pair (decision 0121) */ runner?: true }
 
 /**
  * A support counted across a gap that something explains: a glued joint (the glue bed, up
@@ -457,6 +475,8 @@ export interface BoardStatic {
    * part is critical. The wall itself (plugs, its material) is not checked.
    */
   wallLoad?: { kg: number; quantity: number; capacityKg?: number }
+  /** A runner on this part: the drawer it carries, the parts it is mounted on, and its load against its capacity (decision 0121) */
+  runner?: RunnerStatic
   /**
    * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
    * which have no support or no way on down. Missing when the load path reaches the floor.
@@ -480,6 +500,33 @@ export interface BoardStatic {
   unsure?: StaticUnsure[]
 }
 
+/**
+ * A runner pair on a part (BoardStatic.runner, decision 0121). It binds the drawer box (the part with the runner and the
+ * parts of the box) to the parts beside it across its travel, on both sides, across the gap the runner bridges, and
+ * carries the box there.
+ *  carried  bound on both sides: the box hangs on it; kg is what reaches it, against what it carries (capacityKg:
+ *           quantity × the item's load capacity; missing: not given, the part is unsure 'schiene')
+ *  noSide   on one side or both no part stands beside the box within the gap (sides: null there): it carries nothing
+ *  noAxis   the part carrying it is turned so that its travel is not level along x or z: it carries nothing
+ */
+export interface RunnerStatic {
+  hardwareId: string
+  state: 'carried' | 'noSide' | 'noAxis'
+  /** The room axis it runs along */
+  axis?: 'x' | 'z'
+  /** The parts it is mounted on, on the low side and the high side across the travel (null: none found) */
+  sides?: [string[] | null, string[] | null]
+  /** The gap to them (mm, to 0.1), and the range the runner bridges (missing: not given, the part is unsure 'spalt') */
+  gapsMm?: [number | null, number | null]
+  bridgesMm?: [number, number]
+  /** The parts of the drawer box it carries */
+  parts: string[]
+  /** What reaches it (kg), how many it is (sets as counted on the part), and what they carry together */
+  kg?: number
+  quantity: number
+  capacityKg?: number
+}
+
 /** One way a part without a usable grain direction was computed (BoardStatic.notChecked, reason grain) */
 export interface GrainWay {
   /** The part's own dimension the grain was taken along */
@@ -501,8 +548,10 @@ export interface GrainWay {
  *  wand     held by its wall fixings, whose capacity is not given (count: how many; kg what they carry): not checked
  *  zug      its joint to withId would have to pull, but nothing holds withId down (it would lift): computed with that
  *           joint pressing only (decision 0122)
+ *  schiene  carries a drawer on its runner pair (kg what reaches it), whose load capacity is not given: not checked (decision 0121)
+ *  spalt    its runner pair is bound across a gap (kg: the larger, mm) the runner gives no range for: whether it bridges it is not checked
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
@@ -1157,7 +1206,7 @@ function holdsAt(m: Member, supports: Support[], loads: { rect: Rect; F: number 
   return true
 }
 
-interface Transfer { toId: string; load: Omit<EnteringLoad, 'from'> }
+interface Transfer { toId: string; load: Omit<EnteringLoad, 'from'>; runner?: true }
 
 interface Outcome {
   result: BoardStatic | null
@@ -1275,8 +1324,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     const s = m.supports[r.support]
     const to = s.by >= 0 ? members[s.by].raw.id : null
     const point = { x: (r.rect.x0 + r.rect.x1) / 2, y: r.y, z: (r.rect.z0 + r.rect.z1) / 2 }
-    reactions.push({ ...point, F: r.F, to, ...(s.by === WALL ? { wall: true as const } : {}) })
-    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F } })
+    reactions.push({ ...point, F: r.F, to, ...(s.by === WALL ? { wall: true as const } : {}), ...(s.runner ? { runner: true as const } : {}) })
+    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F }, ...(s.runner ? { runner: true as const } : {}) })
     if (s.by === WALL) wallN += r.F
     const key = s.by === WALL ? WALL_PULL : to
     pull.set(key, (pull.get(key) ?? 0) - r.F)
@@ -1340,20 +1389,21 @@ function rigidTransfers(m: Member, totalN: number, members: Member[]): Transfer[
   const area = m.supports.reduce((sum, s) => sum + s.area, 0)
   return m.supports.map((s) => ({
     toId: members[s.by].raw.id,
-    load: { rect: s.rect, y: s.kind === 'end' || s.kind === 'joint' ? (s.y0 + s.y1) / 2 : m.box.y0, F: area > 0 ? (totalN * s.area) / area : totalN / m.supports.length }
+    load: { rect: s.rect, y: s.kind === 'end' || s.kind === 'joint' ? (s.y0 + s.y1) / 2 : m.box.y0, F: area > 0 ? (totalN * s.area) / area : totalN / m.supports.length },
+    ...(s.runner ? { runner: true as const } : {})
   }))
 }
 
 /** Loads handed down by a rigid board, as its reactions. */
 function asReactions(transfers: Transfer[]): StaticReaction[] {
-  return transfers.map((t) => ({ x: (t.load.rect.x0 + t.load.rect.x1) / 2, y: t.load.y, z: (t.load.rect.z0 + t.load.rect.z1) / 2, F: t.load.F, to: t.toId }))
+  return transfers.map((t) => ({ x: (t.load.rect.x0 + t.load.rect.x1) / 2, y: t.load.y, z: (t.load.rect.z0 + t.load.rect.z1) / 2, F: t.load.F, to: t.toId, ...(t.runner ? { runner: true as const } : {}) }))
 }
 
 /** Everything a member's solution depends on, as a cache key. */
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
     m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
-    m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null]),
+    m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
@@ -1742,7 +1792,10 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   }
   const runs = new Map([...extraFor].map(([id, extra]) => [id, simulateOnce(boards, { ...options, joints: [...(options.joints ?? []), ...extra] }, false).results]))
   const joinedFor = (id: string): Map<string, BoardStatic> => runs.get(id) ?? new Map<string, BoardStatic>()
-  const unitBy = (p: Pair): MovesBy | null => (moving.get(p.ids[0]) && moving.get(p.ids[1]) ? (isBox(moving.get(p.ids[0])) ? moving.get(p.ids[0])! : moving.get(p.ids[1])!) : null)
+  // the parts of a drawer box its runner pair carries (decision 0121): inside it a contact is judged like a fixed one
+  const onRunner = new Set([...sim.results.values()].flatMap((r) => (r.runner?.state === 'carried' ? r.runner.parts : [])))
+  const unitBy = (p: Pair): MovesBy | null => (moving.get(p.ids[0]) && moving.get(p.ids[1]) && !(onRunner.has(p.ids[0]) && onRunner.has(p.ids[1]))
+    ? (isBox(moving.get(p.ids[0])) ? moving.get(p.ids[0])! : moving.get(p.ids[1])!) : null)
 
   const contacts: StaticContact[] = []
   for (const [key, p] of pairs) {
@@ -1935,6 +1988,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const pairs = pairJoints(all, members)
   const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
+  bindRunners(members, pairs, options)
   applyJoints(members, pairs, explain)
   reportLooseJoints(members, pairs)
   canonicalLists(members)
@@ -2127,6 +2181,21 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
   }
 
+  // what each runner pair carries, against its capacity (decision 0121)
+  for (const m of members) {
+    const pair = m.runner
+    const r = pair ? results.get(m.raw.id) : undefined
+    if (!pair || !r) continue
+    const runner = runnerStatic(pair, members, results)
+    let next: BoardStatic = { ...r, runner }
+    if (runner.state === 'carried' && runner.capacityKg !== undefined && (runner.kg ?? 0) > runner.capacityKg && (RANK[next.status] ?? NOT_RATED_RANK) < RANK.critical!) next = { ...next, status: 'critical' }
+    const notes: StaticUnsure[] = []
+    if (runner.state === 'carried' && runner.capacityKg === undefined) notes.push({ reason: 'schiene', withId: '', kg: runner.kg ?? 0, count: runner.quantity })
+    if (runner.state === 'carried' && !runner.bridgesMm) notes.push({ reason: 'spalt', withId: '', kg: Math.max(...(runner.gapsMm ?? []).map((g) => g ?? 0)) })
+    if (notes.length) next = { ...next, unsure: [...(next.unsure ?? []), ...notes] }
+    results.set(m.raw.id, next)
+  }
+
   // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
   const ends = loadPathEnds(members, results, final.flows, final.down)
   for (const [id, endsIn] of ends) {
@@ -2197,6 +2266,114 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
   return { parts, links }
 }
 
+
+/** A runner bridges no more than this to a part beside the drawer when it gives no range (mm): beyond, it is no runner gap */
+const MAX_RUNNER_GAP_MM = 30
+/** Gaps within this of the nearest (mm) belong to the same side: two posts the runner is screwed to, say */
+const RUNNER_SIDE_TOL_MM = 0.5
+
+/**
+ * A runner pair carries its drawer (decision 0121). For each part with a runner (hardware of the category slides) the
+ * drawer box is that part and the parts of its box: those stored in the same assembly with the role drawer box (without
+ * the assemblies, the drawer-box parts touching it). The box runs along the depth axis of the part with the runner
+ * (decision 0051); across it, on each side, the parts standing beside the whole box within the gap the runner bridges
+ * (its bridgesMm range; without a range up to MAX_RUNNER_GAP_MM, then the part is unsure 'spalt') are what it is mounted
+ * on, overlapping the box along its travel and in height. Bound on both sides, the box's parts at its outer faces rest on
+ * the runner along their lower edge, over their length beside each such part, across the gap: a support that presses
+ * (the runner gives no hold-down the model knows). A pair a joint of the model already connects is left as the joint
+ * has it. A runner without a part on each side, or turned off the level, carries nothing (RunnerStatic noSide, noAxis).
+ * The parts of a box hold each other only by their joints, as everywhere (decision 0013).
+ */
+function bindRunners(members: Member[], joints: Map<string, PairJoints>, options: SimulationOptions): void {
+  const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
+  const carriers = members.filter((m) => runnerOf(m.raw, options.customHardware))
+  if (!carriers.length) return
+  // the drawer box of each runner
+  const unitOf = (c: Member): number[] => {
+    const asm = options.assemblyOf
+    const inBox = (m: Member): boolean => m === c || (m.raw.role === 'drawer' && (asm ? !!asm[c.raw.id] && asm[m.raw.id] === asm[c.raw.id] : true))
+    if (asm?.[c.raw.id]) return members.filter(inBox).map((m) => m.index).sort((p, q) => p - q)
+    // no assemblies known: the drawer-box parts touching it, and those touching them
+    const seen = new Set([c.index]), queue = [c]
+    for (let k = 0; k < queue.length; k++) {
+      for (const m of members) if (!seen.has(m.index) && inBox(m) && separation(queue[k].box, m.box) <= GAP_SHOWN_MM + GAP_EPS_MM) { seen.add(m.index); queue.push(m) }
+    }
+    return [...seen].sort((p, q) => p - q)
+  }
+  const pairsFound = carriers.map((c) => ({ c, unit: unitOf(c), ...runnerOf(c.raw, options.customHardware)! }))
+  const moving = new Set(pairsFound.flatMap((p) => p.unit))
+  for (const { c, unit, hardwareId, item, quantity } of pairsFound) {
+    const base = { hardwareId, item, quantity, unit, sides: [[], []] as [number[], number[]], gaps: [null, null] as [number | null, number | null] }
+    const d = dimDirection(c.raw, 'depth')
+    const axis: HAxis | null = Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.x) - 1) < 1e-9 ? 'x' : Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.z) - 1) < 1e-9 ? 'z' : null
+    if (!axis) { c.runner = { ...base, state: 'noAxis' }; continue }
+    const across = other(axis)
+    const parts = unit.map((i) => members[i])
+    const U = parts.reduce((u, m) => ({ x0: Math.min(u.x0, m.box.x0), x1: Math.max(u.x1, m.box.x1), y0: Math.min(u.y0, m.box.y0), y1: Math.max(u.y1, m.box.y1), z0: Math.min(u.z0, m.box.z0), z1: Math.max(u.z1, m.box.z1) }),
+      { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity } as StaticBox)
+    const range = bridgesOf(hardwareId, ranges)
+    const fits = (gap: number): boolean => (range ? gap >= range[0] - 1e-6 && gap <= range[1] + 1e-6 : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
+    const sideAt = (low: boolean): { at: number[]; gap: number | null } => {
+      const found = members.flatMap((s) => {
+        if (moving.has(s.index) || s.lying) return []
+        if (overlap(lo(U, axis), hi(U, axis), lo(s.box, axis), hi(s.box, axis)) <= MIN_OVERLAP_MM) return []
+        if (overlap(U.y0, U.y1, s.box.y0, s.box.y1) <= MIN_OVERLAP_MM) return []
+        const gap = low ? lo(U, across) - hi(s.box, across) : lo(s.box, across) - hi(U, across)
+        return fits(gap) ? [{ i: s.index, gap }] : []
+      })
+      if (!found.length) return { at: [], gap: null }
+      const near = Math.min(...found.map((f) => f.gap))
+      return { at: found.filter((f) => f.gap <= near + RUNNER_SIDE_TOL_MM).map((f) => f.i).sort((p, q) => p - q), gap: near }
+    }
+    const lowSide = sideAt(true), highSide = sideAt(false)
+    const pair: RunnerPair = { ...base, axis, sides: [lowSide.at, highSide.at], gaps: [lowSide.gap, highSide.gap], state: lowSide.at.length && highSide.at.length ? 'carried' : 'noSide' }
+    c.runner = pair
+    if (pair.state !== 'carried') continue
+    // the box's parts at its outer face on each side rest on the runner along their lower edge, beside each part it is on
+    for (const [low, side] of [[true, lowSide], [false, highSide]] as const) {
+      const face = parts.filter((m) => Math.abs((low ? lo(m.box, across) : hi(m.box, across)) - (low ? lo(U, across) : hi(U, across))) <= GAP_SHOWN_MM + GAP_EPS_MM)
+      for (const m of face) {
+        for (const si of side.at) {
+          const s = members[si]
+          // a joint of the pair connects them as the model has it
+          if (joints.get(idPair(m.raw.id, s.raw.id))?.holds) continue
+          const a0 = Math.max(lo(m.box, axis), lo(s.box, axis)), a1 = Math.min(hi(m.box, axis), hi(s.box, axis))
+          if (a1 - a0 <= MIN_OVERLAP_MM) continue
+          const y = Math.max(m.box.y0, s.box.y0)
+          if (y >= m.box.y1 - MIN_OVERLAP_MM) continue
+          const edge = low ? lo(m.box, across) : hi(m.box, across)
+          const rect = make(axis, a0, a1, edge, edge)
+          const gap = side.gap ?? 0
+          const why: GapReason | undefined = isAir(gap) ? { because: 'hardware', hardwareId } : undefined
+          m.supports.push({ kind: m.lying ? 'end' : 'below', by: si, rect, area: (a1 - a0) * Math.max(1, m.lying ? m.face.thickness : 1), y0: m.lying ? m.box.y0 : y, y1: m.lying ? m.box.y1 : y, runner: hardwareId, ...(why ? { gap, because: why } : {}) })
+        }
+      }
+    }
+  }
+}
+
+/** The runner on a board: the first fitted item of the category slides (data/hardware hardwareById: the project's own first), or null */
+function runnerOf(b: Board, customHardware?: CustomHardwareItem[]): { hardwareId: string; item: AnyHardwareItem | undefined; quantity: number } | null {
+  const h = (b.hardware ?? []).find((x) => x.quantity > 0 && hardwareById(x.hardwareId, customHardware)?.category === 'slides')
+  return h ? { hardwareId: h.hardwareId, item: hardwareById(h.hardwareId, customHardware), quantity: h.quantity } : null
+}
+
+/** A runner pair as the result shows it (BoardStatic.runner): what reaches it from the box, against its capacity */
+function runnerStatic(p: RunnerPair, members: Member[], results: Map<string, BoardStatic>): RunnerStatic {
+  const ids = (is: number[]): string[] => is.map((i) => members[i].raw.id).sort()
+  const range = p.item?.bridgesMm
+  const capacity = typeof p.item?.loadCapacityKg === 'number' && p.item.loadCapacityKg > 0 ? p.quantity * p.item.loadCapacityKg : undefined
+  const base: RunnerStatic = { hardwareId: p.hardwareId, state: p.state, parts: ids(p.unit), quantity: p.quantity }
+  if (p.state === 'noAxis') return base
+  const round = (v: number | null): number | null => (v === null ? null : Math.round(v * 10) / 10)
+  const out: RunnerStatic = {
+    ...base, axis: p.axis, sides: [p.sides[0].length ? ids(p.sides[0]) : null, p.sides[1].length ? ids(p.sides[1]) : null], gapsMm: [round(p.gaps[0]), round(p.gaps[1])],
+    ...(range ? { bridgesMm: range } : {})
+  }
+  if (p.state !== 'carried') return out
+  const N = p.unit.reduce((sum, i) => sum + (results.get(members[i].raw.id)?.reactions ?? []).filter((x) => x.runner).reduce((a, x) => a + x.F, 0), 0)
+  return { ...out, kg: Math.round((N / GRAVITY) * 10) / 10, ...(capacity !== undefined ? { capacityKg: capacity } : {}) }
+}
 
 /**
  * The one rule what explains air between two boards:
