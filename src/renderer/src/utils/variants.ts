@@ -86,7 +86,7 @@ export function summarizeVariant(project: Project, payloadKg: number, lang: 'de'
   const keys = keyDimensionChecks(project)
   return {
     parts, materials: [...byMat.values()].sort((x, y) => x.name.localeCompare(y.name) || x.thickness - y.thickness),
-    cost: { material: cents(material), hardware: cents(hardware), total: cents(cents(material) + cents(hardware)), noPrice, missingHardware: hw.some((r) => r.missing) },
+    cost: { material: cents(material), hardware: cents(hardware), total: cents(cents(material) + cents(hardware)), noPrice: noPrice || hw.some((r) => r.noPrice), missingHardware: hw.some((r) => r.missing) },
     weightKg: Math.round(weightKg * 10) / 10, unknownWeight, statics, collisions: projectCollisions(project).length,
     keyDims: { ok: keys.filter((k) => k.state === 'ok').length, out: keys.filter((k) => k.state === 'out').length, other: keys.filter((k) => k.state !== 'ok' && k.state !== 'out').length },
     sameMaterial: openFindings(sameMaterialFindings(project)).length

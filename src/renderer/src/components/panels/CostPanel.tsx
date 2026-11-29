@@ -7,26 +7,19 @@ import { getMaterialById, materials } from '../../data/materials'
 import { resolvePrice, type PriceSource } from '../../data/defaultPrices'
 import { faceAreaSqm } from '../../utils/boardFace'
 import { csvCell, escapeHtml } from '../../utils/textSafety'
-import { cents, costCsvRows, costPrintParts, NO_PRICE, type CostLine, type CostMaterialRow, type CostTable, type CostTableText } from '../../utils/costExport'
+import { cents, costComplete, costCsvRows, costGaps, costPrintParts, NO_PRICE, type CostGaps, type CostLine, type CostMaterialRow, type CostTable, type CostTableText } from '../../utils/costExport'
 import { printHtml } from '../../utils/printHtml'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { groupByRole, roleKey, type RoleGroup } from '../../utils/boardRole'
 import type { BoardRole } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { formatCurrency, numberFieldValue } from '../../utils/units'
+import { STATE_CLASSES, STATE_COLORS, knownClass } from '../../utils/stateColors'
 import { hardwareCostRows } from '../../utils/usage'
 import { exportFile } from '../../services/exportFile'
 import { isSawn } from '../../utils/cuttingDims'
 import { partLabels, partTitle } from '../../utils/partLabel'
-
-/** Format a number as currency, locale-aware */
-function formatCurrency(value: number, lang: 'de' | 'en'): string {
-  return value.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })
-}
 
 /** Format area (m²) locale-aware */
 function formatArea(value: number, lang: 'de' | 'en'): string {
@@ -48,9 +41,16 @@ const sumCost = (rows: { cost: number }[]): number => cents(rows.reduce((s, r) =
 function PriceTag({ source }: { source: PriceSource }) {
   const { t } = useTranslation()
   if (source === 'none') return null
+  // a guide price is an estimate: the colour of "with care" (decision 0218), not the craft accent
   return source === 'default'
-    ? <span className="ml-1.5 rounded bg-accent-dim/60 px-1 py-px text-[10px] font-medium text-accent-text" title={t('dlg.guidePriceTitle')}>{t('dlg.guidePrice')}</span>
-    : <span className="ml-1.5 rounded bg-chrome-surface px-1 py-px text-[10px] font-medium text-chrome-secondary">{t('dlg.ownPrice')}</span>
+    ? <span className={`ml-1.5 rounded px-1 py-px text-[11px] font-medium ${STATE_CLASSES.warning.bg} ${knownClass('estimated')}`} title={t('dlg.guidePriceTitle')}>{t('dlg.guidePrice')}</span>
+    : <span className="ml-1.5 rounded bg-chrome-surface px-1 py-px text-[11px] font-medium text-chrome-secondary">{t('dlg.ownPrice')}</span>
+}
+
+/** "Kein Preis" in a price cell, in the colour of what is not known: the line adds nothing to the total */
+function NoPrice({ title }: { title: string }) {
+  const { t } = useTranslation()
+  return <span className={`italic ${STATE_CLASSES.unknown.soft}`} title={title}>{t('cost.noPrice')}</span>
 }
 
 /** Section row above a role's lines: its name and what its lines add up to */
@@ -145,6 +145,8 @@ export function CostPanel() {
   // An unknown item (deleted, or an older file) stays in the list, marked missing (utils/usage.ts)
   const hwRows = hardwareCostRows(active, project.customHardware, { byRole, lang }).map((r) => ({ ...r, cost: cents(r.cost) }))
   const missingHw = hwRows.some((r) => r.missing)
+  // a hardware item without a price (none given, or missing): "no price", out of the total, and said so
+  const hwUnpriced = hwRows.some((r) => r.noPrice)
   // a missing item says what is missing and on which parts, so it can be put back or replaced there
   const carriers = (hardwareId: string): string[] => active.flatMap((a) => a.boards.filter((b) => b.hardware?.some((h) => h.hardwareId === hardwareId)).map((b) => partTitle(labels.get(b.id), b.name)))
   const totalHardwareCost = sumCost(hwRows)
@@ -163,61 +165,78 @@ export function CostPanel() {
   const grandTotal = cents(baseForOverhead + overheadAmount)
 
   const hasData = matRows.length > 0 || hwRows.length > 0
+  const locale = lang === 'de' ? 'de-DE' : 'en-US'
+  const pct = (v: number): string => `${(v * 100).toLocaleString(locale, { maximumFractionDigits: 2 })} %`
   const breakdown = [
-    { label: t('cost.materialCost'), value: totalMaterialCost, show: matRows.length > 0 },
-    { label: t('cost.hardwareCost'), value: totalHardwareCost, show: totalHardwareCost > 0 },
-    { label: lang === 'de' ? 'Arbeit' : 'Labor', value: laborSubtotal, show: laborSubtotal > 0 },
-    { label: `Overhead (${(overheadPct * 100).toFixed(0)} %)`, value: overheadAmount, show: overheadAmount > 0 }
+    { label: t('cost.materialCost'), value: totalMaterialCost, show: matRows.length > 0, incomplete: unpriced },
+    { label: t('cost.hardwareCost'), value: totalHardwareCost, show: totalHardwareCost > 0 || hwUnpriced, incomplete: hwUnpriced },
+    { label: t('cost.labor'), value: laborSubtotal, show: laborSubtotal > 0 },
+    { label: `${t('cost.overhead')} (${pct(overheadPct)})`, value: overheadAmount, show: overheadAmount > 0 }
   ].filter((r) => r.show)
   const money = (v: number) => `${cur}${formatCurrency(v, lang)}`
+  /** A subtotal: "mind. …" when one of its lines has no price */
+  const sumText = (v: number, incomplete: boolean): string => (incomplete ? t('cost.totalAtLeast', { amount: money(v) }) : money(v))
 
   // print and CSV: one table, the same cells and notes in both (utils/costExport.ts)
   const table: CostTable = {
     byRole,
     groups: lineGroups,
     extras: [
-      ...(laborSubtotal > 0 ? [{ label: lang === 'de' ? 'Arbeit' : 'Labor', detail: `${laborHours}h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
-      ...(overheadAmount > 0 ? [{ label: 'Overhead', detail: `${(overheadPct * 100).toFixed(0)}%`, amount: overheadAmount }] : [])
+      ...(laborSubtotal > 0 ? [{ label: t('cost.labor'), detail: `${laborHours.toLocaleString(locale)} h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
+      ...(overheadAmount > 0 ? [{ label: t('cost.overhead'), detail: pct(overheadPct), amount: overheadAmount }] : [])
     ],
     total: grandTotal,
     extraNotes: itemsNote ? [itemsNote] : []
   }
+  // what has no price: named in the notes, counted in the total (decision 0272)
+  const gaps = costGaps(table)
+  const complete = costComplete(gaps)
+  const gapWords = (g: CostGaps): string => [
+    ...(g.materials.length ? [t('cost.gapMaterials', { count: g.materials.length })] : []),
+    ...(g.hardware.length ? [t('cost.gapHardware', { count: g.hardware.length })] : [])
+  ].join(', ')
+  const unpricedHardwareNames = [...new Set(hwRows.filter((r) => r.noPrice && !r.missing).map((r) => r.name))]
+  const unpricedMaterialNames = [...new Set(matRows.filter((r) => noPrice(r.materialId)).map((r) => r.name))]
+  const materialNoPriceNote = t('cost.materialNoPriceNote', { count: unpricedMaterialNames.length, names: unpricedMaterialNames.join(', ') })
+  const hardwareNoPriceNote = t('cost.hardwareNoPriceNote', { count: unpricedHardwareNames.length, names: unpricedHardwareNames.join(', ') })
   const text: CostTableText = {
     money,
     area: (v) => `${formatArea(v, lang)} m²`,
     roleLabel,
-    type: { material: 'Material', hardware: lang === 'de' ? 'Beschlag' : 'Hardware' },
+    type: { material: t('cost.typeMaterial'), hardware: t('cost.typeHardware') },
     missing: t('cost.hardwareMissing'),
     guidePrice: t('dlg.guidePrice'),
     noPrice: t('cost.noPrice'),
-    notes: { guide: t('dlg.guidePriceNote'), missing: t('cost.hardwareMissingNote'), noPrice: t('cost.materialNoPriceNote') },
-    extrasHeading: lang === 'de' ? 'Arbeitskosten & Overhead' : 'Labor & Overhead'
+    notes: { guide: t('dlg.guidePriceNote'), missing: t('cost.hardwareMissingNote'), noPrice: materialNoPriceNote, hardwareNoPrice: hardwareNoPriceNote },
+    incompleteTotal: (amount, g) => `${t('cost.totalAtLeast', { amount })} – ${t('cost.totalIncomplete', { what: gapWords(g) })}`,
+    extrasHeading: t('cost.laborOverhead')
   }
 
   const handlePrint = () => {
-    const { body, notes } = costPrintParts(table, text)
+    const { body, notes, total, complete: printedComplete } = costPrintParts(table, text)
+    // an incomplete total in the print colour of "not known", as on screen
+    const totalStyle = printedComplete ? '' : ` style="color:${STATE_COLORS.unknown.print}"`
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} - ${lang === 'de' ? 'Kosten' : 'Cost'}</title>
+<title>${escapeHtml(project.name)} - ${escapeHtml(t('cost.printTitle'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
 th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${lang === 'de' ? 'Kostenkalkulation' : 'Cost Summary'}</h1>
+<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('cost.docTitle'))}</h1>
 <table><thead><tr>
-<th>${lang === 'de' ? 'Typ' : 'Type'}</th>
-<th>${lang === 'de' ? 'Name' : 'Name'}</th>
-<th>${lang === 'de' ? 'Menge' : 'Quantity'}</th>
-<th>${lang === 'de' ? 'Kosten' : 'Cost'}</th>
+<th>${escapeHtml(t('cost.col.type'))}</th>
+<th>${escapeHtml(t('cost.col.name'))}</th>
+<th>${escapeHtml(t('cost.col.qty'))}</th>
+<th>${escapeHtml(t('cost.col.cost'))}</th>
 </tr></thead><tbody>${body}</tbody>
-<tfoot><tr><td colspan="3">${lang === 'de' ? 'Gesamt' : 'Total'}</td><td>${escapeHtml(money(grandTotal))}</td></tr></tfoot>
+<tfoot><tr><td colspan="3">${escapeHtml(t('cost.total'))}</td><td data-complete="${printedComplete}"${totalStyle}>${escapeHtml(total)}</td></tr></tfoot>
 </table>${notes}</body></html>`
     printHtml(html)
   }
 
   const handleExportCsv = () => {
-    const rows = costCsvRows(table, text, lang === 'de'
-      ? { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: t('role.label') }
-      : { type: 'Type', name: 'Name', qty: 'Quantity', unit: 'Unit Price', total: 'Total', role: t('role.label') })
+    const rows = costCsvRows(table, text,
+      { type: t('cost.col.type'), name: t('cost.col.name'), qty: t('cost.col.qty'), unit: t('cost.col.unit'), total: t('cost.col.total'), role: t('role.label') })
     const sep = getCsvDelimiter()
     const csv = rows.map((r) => r.map(csvCell).join(sep)).join('\n')
     const filename = `${project.name}_cost.csv`
@@ -239,12 +258,18 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
         </Button>
       }
       footer={<>
-        <div className="mr-auto flex items-baseline gap-3">
-          <span className="text-sm font-semibold text-chrome-secondary">{t('cost.totalCost')}</span>
-          <span className="font-mono text-xl font-bold tabular-nums text-chrome-text" data-testid="cost-total">{money(grandTotal)}</span>
+        {/* a sum with a missing price is a lower bound and says so, in the colour of what is not known (decision 0272) */}
+        <div className="mr-auto flex min-w-0 flex-col" data-testid="cost-total-block" data-complete={complete}>
+          <div className="flex items-baseline gap-3">
+            <span className="text-sm font-semibold text-chrome-secondary">{t('cost.totalCost')}</span>
+            <span className={`font-mono text-xl font-bold tabular-nums ${complete ? 'text-chrome-text' : STATE_CLASSES.unknown.text}`} data-testid="cost-total">
+              {complete ? money(grandTotal) : t('cost.totalAtLeast', { amount: money(grandTotal) })}
+            </span>
+          </div>
+          {!complete && <span className={`text-xs ${STATE_CLASSES.unknown.soft}`} data-testid="cost-total-incomplete">{t('cost.totalIncomplete', { what: gapWords(gaps) })}</span>}
         </div>
         <Button onClick={handleExportCsv} disabled={!hasData}>{t('cutting.export')}</Button>
-        <Button variant="primary" onClick={handlePrint} disabled={!hasData}>{lang === 'de' ? 'PDF drucken' : 'Print PDF'}</Button>
+        <Button variant="primary" onClick={handlePrint} disabled={!hasData}>{t('cost.printPdf')}</Button>
         <Button onClick={() => setShowCostPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
@@ -255,7 +280,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
             <div className="mb-2 flex items-baseline justify-between gap-3">
               <h3 className={SECTION_LABEL_CLASS}>{t('cost.pricePerSqm')} ({cur})</h3>
               <span className="text-[11px] text-chrome-hint">
-                <span className="text-accent">{t('dlg.guidePrice')}</span> · {t('dlg.priceEditorHint')}
+                <span className={knownClass('estimated')}>{t('dlg.guidePrice')}</span> · {t('dlg.priceEditorHint')}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
@@ -264,8 +289,8 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                 return (
                   <label key={mat.id} className="flex items-center gap-2">
                     <span className={`flex-1 truncate text-xs ${usedMaterials.has(mat.id) ? 'text-chrome-text' : 'text-chrome-muted'}`}>{mat.name}</span>
-                    {/* guide values in accent, own prices tagged: the editor stays quiet for the common case */}
-                    {p.source === 'project' && <span className="text-[10px] text-chrome-hint">{t('dlg.ownPrice')}</span>}
+                    {/* guide values in the colour of an estimate, own prices tagged: the editor stays quiet for the common case */}
+                    {p.source === 'project' && <span className="text-[11px] text-chrome-hint">{t('dlg.ownPrice')}</span>}
                     <input
                       type="number"
                       min={0}
@@ -282,7 +307,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
                       disabled={locked}
                       title={locked ? readOnly : p.source === 'default' ? t('dlg.guidePriceTitle') : undefined}
-                      className={`${numInput} ${p.source === 'default' ? 'text-accent!' : ''}`}
+                      className={`${numInput} ${p.source === 'default' ? `${knownClass('estimated')}!` : ''}`}
                     />
                   </label>
                 )
@@ -316,7 +341,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               </thead>
               {matGroups.map((g) => (
                 <tbody key={g.role ?? 'none'}>
-                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={money(sumCost(g.items))} />}
+                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={sumText(sumCost(g.items), g.items.some((r) => noPrice(r.materialId)))} />}
                   {g.items.map((v) => {
                     const p = priceOf(v.materialId)
                     const none = noPrice(v.materialId)
@@ -328,7 +353,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                           {/* an own price of 0 is the user's choice and shown; only a missing one reads "no price" */}
                           {!none
                             ? <><span className="font-mono tabular-nums">{money(p.price)}</span><PriceTag source={p.source} /></>
-                            : <span className="italic text-danger-text" title={t('cost.noPriceFix')}>{t('cost.noPrice')}</span>}
+                            : <NoPrice title={t('cost.noPriceFix')} />}
                         </td>
                         <td className={`${num} font-medium`}>{none ? NO_PRICE : money(v.cost)}</td>
                       </tr>
@@ -339,7 +364,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               <tfoot>
                 <tr className="font-semibold">
                   <td className="px-2 py-1.5" colSpan={3}>{t('cost.materialCost')}</td>
-                  <td className="px-2 py-1.5 text-right font-mono tabular-nums">{money(totalMaterialCost)}</td>
+                  <td className={`px-2 py-1.5 text-right font-mono tabular-nums ${unpriced ? STATE_CLASSES.unknown.soft : ''}`}>{sumText(totalMaterialCost, unpriced)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -347,9 +372,15 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               <p className="mt-1.5 text-[11px] text-chrome-muted">{t('dlg.guidePriceNote')}</p>
             )}
             {unpriced && (
-              <p className="mt-1.5 text-[11px] text-danger-text" data-testid="cost-no-price-note">{t('cost.materialNoPriceNote')}</p>
+              <p className={`mt-1.5 text-[11px] ${STATE_CLASSES.unknown.soft}`} data-testid="cost-no-price-note">{materialNoPriceNote}</p>
             )}
-            {itemsNote && <p className="mt-1.5 text-[11px] text-accent-text" data-testid="cost-items-note">{itemsNote}</p>}
+            {/* bought parts and appliances: one line, the parts when it is opened (they are no sheet material and have no price here) */}
+            {itemsNote && (
+              <details className="mt-1.5 text-[11px] text-chrome-muted" data-testid="cost-items-note">
+                <summary className="cursor-pointer select-none hover:text-chrome-text">{t('cost.itemsSummary', { count: items.length })}</summary>
+                <p className="mt-1 whitespace-normal">{itemsNote}</p>
+              </details>
+            )}
           </section>
         )}
 
@@ -368,9 +399,9 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               </thead>
               {hwGroups.map((g) => (
                 <tbody key={g.role ?? 'none'}>
-                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={money(sumCost(g.items))} />}
+                  {byRole && <RoleHeaderRow label={roleLabel(g.role)} total={sumText(sumCost(g.items), g.items.some((r) => r.noPrice))} />}
                   {g.items.map((v) => (
-                    <tr key={v.hardwareId} className="hover:bg-chrome-surface/40" data-testid={v.missing ? 'cost-hw-missing' : undefined}>
+                    <tr key={v.hardwareId} className="hover:bg-chrome-surface/40" data-testid={v.missing ? 'cost-hw-missing' : v.noPrice ? 'cost-hw-no-price' : undefined}>
                       <td className={TD_CLASS}>
                         {v.name}
                         {v.missing && <span className="ml-1.5 rounded bg-danger-dim/60 px-1 py-px text-[10px] font-medium text-danger-text" title={t('cost.hardwareMissingTitle')}>{t('cost.hardwareMissing')}</span>}
@@ -384,8 +415,8 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                         })()}
                       </td>
                       <td className={num}>{v.qty}</td>
-                      <td className={num}>{v.missing ? NO_PRICE : money(v.unitPrice)}</td>
-                      <td className={`${num} font-medium`}>{v.missing ? NO_PRICE : money(v.cost)}</td>
+                      <td className={num}>{v.missing ? NO_PRICE : v.noPrice ? <NoPrice title={t('cost.hardwareNoPriceFix')} /> : money(v.unitPrice)}</td>
+                      <td className={`${num} font-medium`}>{v.noPrice ? NO_PRICE : money(v.cost)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -393,24 +424,25 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               <tfoot>
                 <tr className="font-semibold">
                   <td className="px-2 py-1.5" colSpan={3}>{t('cost.hardwareCost')}</td>
-                  <td className="px-2 py-1.5 text-right font-mono tabular-nums">{money(totalHardwareCost)}</td>
+                  <td className={`px-2 py-1.5 text-right font-mono tabular-nums ${hwUnpriced ? STATE_CLASSES.unknown.soft : ''}`}>{sumText(totalHardwareCost, hwUnpriced)}</td>
                 </tr>
               </tfoot>
             </table>
             {missingHw && (
               <p className="mt-1.5 text-[11px] text-danger-text" data-testid="cost-hw-missing-note">{t('cost.hardwareMissingNote')}</p>
             )}
+            {unpricedHardwareNames.length > 0 && (
+              <p className={`mt-1.5 text-[11px] ${STATE_CLASSES.unknown.soft}`} data-testid="cost-hw-no-price-note">{hardwareNoPriceNote}</p>
+            )}
           </section>
         )}
 
         {/* Labor & overhead */}
         <section>
-          <h3 className={`${SECTION_LABEL_CLASS} mb-2`}>
-            {lang === 'de' ? 'Arbeitskosten & Overhead' : 'Labor & Overhead'}
-          </h3>
+          <h3 className={`${SECTION_LABEL_CLASS} mb-2`}>{t('cost.laborOverhead')}</h3>
           <div className="grid grid-cols-3 gap-x-5 gap-y-2 text-xs">
             <label className="flex items-center gap-2">
-              <span className="flex-1 text-chrome-secondary">{lang === 'de' ? 'Arbeitsstunden' : 'Labor hours'}</span>
+              <span className="flex-1 text-chrome-secondary">{t('cost.laborHours')}</span>
               <input
                 type="number"
                 min="0"
@@ -424,7 +456,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               <span className="text-chrome-hint">h</span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="flex-1 text-chrome-secondary">{lang === 'de' ? 'Stundensatz' : 'Hourly rate'}</span>
+              <span className="flex-1 text-chrome-secondary">{t('cost.hourlyRate')}</span>
               <input
                 type="number"
                 min="0"
@@ -438,7 +470,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
               <span className="text-chrome-hint">{cur}/h</span>
             </label>
             <label className="flex items-center gap-2">
-              <span className="flex-1 text-chrome-secondary">{lang === 'de' ? 'Aufschlag' : 'Markup'}</span>
+              <span className="flex-1 text-chrome-secondary">{t('cost.markup')}</span>
               <input
                 type="number"
                 min="0"
@@ -461,7 +493,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
             {breakdown.map((r) => (
               <div key={r.label} className="flex justify-between py-0.5 text-chrome-secondary">
                 <span>{r.label}</span>
-                <span className="font-mono tabular-nums text-chrome-text">{money(r.value)}</span>
+                <span className={`font-mono tabular-nums ${r.incomplete ? STATE_CLASSES.unknown.soft : 'text-chrome-text'}`}>{r.incomplete ? t('cost.totalAtLeast', { amount: money(r.value) }) : money(r.value)}</span>
               </div>
             ))}
           </section>
