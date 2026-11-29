@@ -297,7 +297,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
     const grain = grainText(board)
     // its surface finish, its own or its role's (decision 0136), and the glued joints on a face that takes no glue
-    const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}))
+    const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}), board)
     const glue = glueAll.filter((p) => p.boardId === board.id).map((p) => glueProblemText(p, (k, v) => t(k, v ?? {}), workshop.name))
     // the check list and "not OK yet" of the optional design module (utils/partNotes): only with an entries file
     const design = noteLines(ctx, board.id)

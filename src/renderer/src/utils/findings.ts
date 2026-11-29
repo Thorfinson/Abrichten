@@ -9,7 +9,7 @@ import { drillingNoteText } from './drillingText'
 import type { DrillingPlan, DrillingNote } from './drillings'
 import { describeMachining, jointMachining } from './machining'
 import { cutoutWarnings } from './geometry'
-import { glueProblemText, glueProblems } from './surfaceFinish'
+import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
 import { insertionLines } from './assemblyInstructions'
 import type { PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
@@ -273,6 +273,11 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   }
   for (const g of glueProblems(project)) {
     add({ key: `glue:${g.jointId}:${g.boardId}`, kind: 'glue', severity: 'critical', partIds: [g.boardId, g.partnerId], text: glueProblemText(g, t, w.part), detail: { view: 'card' } })
+  }
+
+  // the cut edges of a board that came coated, neither banded nor sealed (decision 0228): a film face's is to look at
+  for (const o of openCutEdges(project)) {
+    add({ key: `openEdges:${o.boardId}`, kind: 'machining', severity: isOpenEdgeWarning(o) ? 'warning' : 'info', partIds: [o.boardId], text: `${w.part(o.boardId)}: ${openCutEdgesText(o, t)}`, detail: { view: 'card' } })
   }
 
   // the assembly steps: putting a part in, the reach of a fastener, the build state (each step as built)

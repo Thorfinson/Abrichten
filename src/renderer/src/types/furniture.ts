@@ -199,6 +199,11 @@ export type SurfaceFinishKind = (typeof SURFACE_FINISHES)[number]
 export interface SurfaceFinish {
   /** The finish of its faces */
   kind: SurfaceFinishKind
+  /** The finish of one face where it differs from `kind` (decision 0228): 'min' the face at the start of the part's
+   *  thickness axis, 'max' the far one, as machining names them (the outputs name them in the room: "unten"). On a
+   *  part's own finish only — which face is which differs from part to part, so a role's finish names none. Missing:
+   *  both faces as `kind`. An older build keeps the field unread and takes both faces as `kind`. */
+  faces?: { min?: SurfaceFinishKind; max?: SurfaceFinishKind }
   /** Its cut edges are sealed too (lacquer, edge sealant): they take no glue either. Missing: the edges are not sealed */
   sealedEdges?: boolean
   /** The finish as bought or done ("Hartwachsöl, 2 Schichten"), one line */

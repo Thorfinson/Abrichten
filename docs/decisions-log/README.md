@@ -126,6 +126,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0225](0225-the-gaps-there-are-are-reported-and-a-limit-may-be-one-sided.md) | The gaps there are between facing parts are reported, never judged; a gap becomes a rule as a key dimension, whose limit may be on one side only ("at least 3") | model |
 | [0226](0226-a-key-dimension-has-a-chain-and-a-measured-size-is-a-record.md) | A key dimension has a tolerance chain found from the parts that touch, judged worst case against stated tolerances and its compensating part; a measured size is a record beside the design | model |
 | [0227](0227-the-layers-of-one-build-up-are-not-compared.md) | The layers of one build-up (face on face over nearly their whole area) are not compared by "same function, same material", and the result says how many were left out | model |
+| [0228](0228-a-face-may-have-its-own-finish-and-cut-edges-of-a-coated-board-are-checked.md) | A face may have its own finish, and glue is judged by the face it lies on; the cut edges of a board that came coated are open until banded or sealed | model |
 
 ## When to write one
 

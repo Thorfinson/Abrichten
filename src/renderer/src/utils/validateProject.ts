@@ -81,7 +81,7 @@ export const KNOWN_FIELDS = {
   // how exactly the workshop holds a size (decision 0226, utils/toleranceChains cleanTolerances); Project.measured is a map by part id
   tolerances: fieldsOf<WorkshopTolerances>()(['cutMm', 'thicknessMm', 'positionMm']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
-  finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
+  finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note', 'faces']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
   installation: fieldsOf<ApplianceInstallation>()(['source', 'niche', 'gaps', 'connections', 'fixings']),
   niche: fieldsOf<NonNullable<ApplianceInstallation['niche']>>()(['width', 'height', 'depth']),
@@ -292,7 +292,7 @@ export function validateBoard(b: unknown, path: string): Board {
     role: isBoardRole(b.role) ? b.role : undefined,
     front: isPartFront(b.front) ? b.front : undefined,
     origin: isPartOrigin(b.origin) ? b.origin : undefined,
-    finish: cleanFinish(b.finish),
+    finish: cleanFinish(b.finish, true),
     installation: cleanInstallation(b.installation),
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,

@@ -186,7 +186,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
-  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}))}` : '' }
+  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}), b)}` : '' }
   const labels = partLabels(project.assemblies)
   const words = partNoteWords(t)
 
