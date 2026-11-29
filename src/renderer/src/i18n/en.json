@@ -2045,6 +2045,8 @@
     "partFindings_one": "{{count}} finding about this part",
     "partFindings_other": "{{count}} findings about this part",
     "openList": "In the list of findings",
+    "insertSuggestedBlocked": "{{part}} cannot be put in along the suggested order: {{by}} close every straight way. No steps are planned yet; plan them in the assembly workspace to see where it must go in earlier.",
+    "insertSuggestedUnknown": "{{part}}: whether it can be put in along the suggested order is not known ({{by}} stand at an angle in its way). No steps are planned yet.",
     "crossFailed": "Cross-checks failed: {{why}}"
   },
   "manufacturing": {

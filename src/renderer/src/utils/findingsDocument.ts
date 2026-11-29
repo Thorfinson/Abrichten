@@ -6,6 +6,7 @@ import { collectDrillings, type RowSettings } from './drillings'
 import { buildStates } from './buildStates'
 import { insertionPaths } from './insertionPaths'
 import { reachProblems } from './drillingReach'
+import { insertionBySuggestedOrder } from './insertionSuggested'
 import { partLabels, partTitle } from './partLabel'
 import { collectFindings, findingsPrintHtml, type DesignFinding, type Finding, type FindingList, type FindingSources, type FindingWords, type T } from './findings'
 import { markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
@@ -21,7 +22,8 @@ import { readCrossChecks } from '../components/findings/crossCheckSource'
  *
  * The window works the checks out in stages, a moment after the last change (components/findings/useFindings); a
  * script has no stages, so findingSources runs them all at once: the statics for a payload per shelf, the drilling
- * list, the checks of every assembly step, and the cross-checks of the outputs. What the design module says comes
+ * list, the checks of every assembly step (without planned steps: whether every part can be put in along the suggested
+ * order), and the cross-checks of the outputs. What the design module says comes
  * from the caller, as the list's own type.
  */
 
@@ -53,6 +55,8 @@ export function findingSources(project: Project, t: T, lang: 'de' | 'en', s: Fin
     drillings: s.rows ? collectDrillings(project, s.rows) : collectDrillings(project),
     steps: hasSteps ? { states: buildStates(project), insertion: insertionPaths(project), reach: reachProblems(project) } : null,
     crossChecks: readCrossChecks(project, t, lang),
+    // no steps planned: the suggested order is asked whether every part can be put in
+    suggested: hasSteps ? null : insertionBySuggestedOrder(project)?.problems ?? null,
     design
   }
 }

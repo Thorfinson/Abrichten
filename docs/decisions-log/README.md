@@ -124,6 +124,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0203](0203-stock-on-hand-is-a-quantity-set-against-the-need.md) | Stock on hand is a quantity of sheets, bars or m², set against what the plan needs; the rest is ordered | manufacturing output |
 | [0204](0204-an-order-line-says-whether-it-is-ready-and-a-one-off-says-so.md) | Every order line says whether it is ready to order and what it waits for; a material that cannot be bought again says so where it is ordered and cut | manufacturing output |
 | [0205](0205-a-glued-sheet-is-planed-to-thickness-and-its-parts-cut-out-oversize.md) | A sheet form may state a planing allowance on the thickness and an allowance per part: the layout lays the rough parts out, the order names raw and finished | manufacturing output |
+| [0206](0206-without-planned-steps-the-suggested-order-is-asked.md) | Without planned steps the suggested order is asked whether each part can be put in; a block is a warning in the list of findings | manufacturing output |
 
 ## When to write one
 

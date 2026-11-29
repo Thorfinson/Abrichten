@@ -2043,6 +2043,8 @@
     "partFindings_one": "{{count}} Befund zu diesem Teil",
     "partFindings_other": "{{count}} Befunde zu diesem Teil",
     "openList": "In der Befundliste",
+    "insertSuggestedBlocked": "{{part}} lässt sich in der vorgeschlagenen Reihenfolge nicht einsetzen: {{by}} schließen jeden geraden Weg. Es sind noch keine Schritte geplant; im Arbeitsbereich Montage planen, um zu sehen, wo das Teil früher hineinmuss.",
+    "insertSuggestedUnknown": "{{part}}: ob es sich in der vorgeschlagenen Reihenfolge einsetzen lässt, ist nicht bekannt ({{by}} stehen schräg im Weg). Es sind noch keine Schritte geplant.",
     "crossFailed": "Querprüfungen fehlgeschlagen: {{why}}"
   },
   "manufacturing": {
