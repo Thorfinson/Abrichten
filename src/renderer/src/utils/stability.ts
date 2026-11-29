@@ -103,6 +103,22 @@ export interface PieceStability {
   directions: TipResult[]
   /** Why the result is uncertain; empty when nothing is known against it */
   uncertain: StabilityDoubt[]
+  /** Racking, per vertical plane: braced by a fastened panel or diagonal in that plane, or not checked (never "ok") */
+  racking: RackingPlane[]
+}
+
+/**
+ * Whether a piece is braced against racking in one vertical plane (a first indicator, decision 0094): the front plane
+ * (x–y: the piece leaning sideways) and the side plane (z–y: leaning forward or back). Braced: a sheet panel in that plane
+ * (its thickness across it) that spans at least half the piece's width and height there and is held by joints that hold
+ * to two other parts or more, or a diagonal (a part turned at an angle in that plane) held so. Its strength, its fastening
+ * and the stiffness of the frame are not checked. Otherwise: not checked, never "ok".
+ */
+export interface RackingPlane {
+  plane: 'front' | 'side'
+  status: 'braced' | 'notChecked'
+  /** The panels and diagonals that brace it */
+  by: string[]
 }
 
 export interface StabilityResult {
@@ -126,6 +142,11 @@ export interface StabilityPart {
   /** Held by a wall fixing that carries it (services/static-sim WALL) */
   onWall: boolean
   turned: boolean
+  /** The world axis of its thickness (the plane it lies in is across it); a diagonal: the plane it is turned in */
+  thickness: 'x' | 'y' | 'z'
+  diagonal?: 'front' | 'side'
+  /** The parts a joint of its that holds connects it to */
+  heldTo: string[]
   wallFixings: WallFixing[]
 }
 
@@ -247,6 +268,27 @@ function onePiece(ids: string[], attached: string[], byId: Map<string, Stability
     ids, weightKg: Math.round(empty.kg * 10) / 10, loadedKg: Math.round(loaded.kg * 10) / 10,
     centre: round(empty.c), centreLoaded: round(loaded.c), footprint, topMm,
     alone: directions.some((d) => d.alone === 'tips') ? 'tips' : directions.some((d) => d.alone === 'held') ? 'held' : 'stands',
-    directions, uncertain
+    directions, uncertain, racking: racking(parts)
   }
+}
+
+/** A brace must span this share of the piece's width and height in its plane */
+const BRACE_SPAN = 0.5
+/** …and be held by joints that hold to this many other parts of the piece */
+const BRACE_HELD_TO = 2
+
+/** Racking per vertical plane (RackingPlane): what braces the piece there, or not checked. */
+function racking(parts: StabilityPart[]): RackingPlane[] {
+  const ids = new Set(parts.map((p) => p.id))
+  const ext = (k: 'x' | 'y' | 'z'): number => Math.max(...parts.map((p) => p.box[`${k}1`])) - Math.min(...parts.map((p) => p.box[`${k}0`]))
+  return (['front', 'side'] as const).map((plane) => {
+    // the front plane lies across z (a back panel), the side plane across x (a side panel)
+    const across = plane === 'front' ? 'z' : 'x', along = plane === 'front' ? 'x' : 'z'
+    const by = parts.filter((p) => {
+      const inPlane = p.diagonal ? p.diagonal === plane : !p.turned && p.thickness === across
+      const spans = p.diagonal || ((p.box[`${along}1`] - p.box[`${along}0`]) >= BRACE_SPAN * ext(along) && (p.box.y1 - p.box.y0) >= BRACE_SPAN * ext('y'))
+      return inPlane && spans && new Set(p.heldTo.filter((x) => x !== p.id && ids.has(x))).size >= BRACE_HELD_TO
+    }).map((p) => p.id).sort()
+    return { plane, status: by.length ? 'braced' : 'notChecked', by }
+  })
 }

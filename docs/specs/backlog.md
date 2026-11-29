@@ -213,7 +213,7 @@ Source: wish list; fork review.
 
 **Racking.**
 Say whether the piece stays square without a given back or partition.
-Today: not modelled; a standing panel is assumed to be held by the carcass (`services/static-sim.ts:1127-1128`).
+Today: a first indicator ([decision 0094](../decisions/0094-racking-is-braced-or-not-checked.md)): per free-standing piece and vertical plane, "braced by" a fastened sheet panel or diagonal, else "not checked" (`utils/stability.ts` `racking`). Not modelled: the stiffness of joints, a brace's strength; a standing panel is still assumed to be held by the carcass.
 Size: L, uncertain; the wish list defers it.
 Source: wish list.
 

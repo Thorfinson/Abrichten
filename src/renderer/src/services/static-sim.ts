@@ -2133,19 +2133,27 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
  */
 function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, options: SimulationOptions): StabilityInput {
   const index = new Map(members.map((m) => [m.raw.id, m]))
+  // joints that hold and connect; a joint across air that nothing explains connects nothing (applyJoints)
+  const held = [...pairs.values()].filter((p) => p.holds && index.has(p.a) && index.has(p.b) && !index.get(p.a)!.air.some((x) => x.kind === 'joint' && members[x.by].raw.id === p.b))
+  const heldTo = new Map<string, string[]>()
+  for (const p of held) { heldTo.set(p.a, [...(heldTo.get(p.a) ?? []), p.b]); heldTo.set(p.b, [...(heldTo.get(p.b) ?? []), p.a]) }
+  // a part turned at an angle in one vertical plane only: a diagonal there (about z: the front plane, about x: the side)
+  const right = (deg: number): boolean => Math.abs(deg / 90 - Math.round(deg / 90)) < 1e-9
+  const diagonal = (r: Board['rotation']): 'front' | 'side' | undefined =>
+    right(r.x) && right(r.y) && !right(r.z) ? 'front' : right(r.y) && right(r.z) && !right(r.x) ? 'side' : undefined
   const parts = members.map((m) => {
     const own = ownLoads(m, Math.max(0, options.payloadKg))
+    const turned = turnedOffGrid(m.raw)
+    const d = turned ? diagonal(m.raw.rotation) : undefined
     return {
       id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightKnown(m),
       floor: m.supports.some((s) => s.kind === 'floor') ? footprint(m.box) : null,
-      onWall: m.supports.some((s) => s.by === WALL), turned: turnedOffGrid(m.raw), wallFixings: m.raw.wallFixings ?? []
+      onWall: m.supports.some((s) => s.by === WALL), turned, wallFixings: m.raw.wallFixings ?? [],
+      thickness: WORLD_AXIS[m.face.thicknessAxis], ...(d ? { diagonal: d } : {}), heldTo: heldTo.get(m.raw.id) ?? []
     }
   })
   const links: [string, string][] = members.flatMap((m) => m.supports.filter((s) => s.by >= 0).map((s): [string, string] => [m.raw.id, members[s.by].raw.id]))
-  for (const p of pairs.values()) {
-    // a joint across air that nothing explains connects nothing (applyJoints)
-    if (p.holds && !index.get(p.a)?.air.some((x) => x.kind === 'joint' && members[x.by].raw.id === p.b)) links.push([p.a, p.b])
-  }
+  for (const p of held) links.push([p.a, p.b])
   return { parts, links }
 }
 

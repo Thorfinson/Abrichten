@@ -1102,6 +1102,7 @@
         "onWall": "Unsicher: {{parts}} hängen an einer Wandbefestigung; ihr Gewicht zählt, als stünde es auf dem Boden."
       },
       "onWall": "{{name}} hängt allein an der Wand: kein frei stehendes Möbel; was es hält, ist seine Wandbefestigung.",
+      "racking": {"front": "Frontebene", "side": "Seitenebene", "braced": "Aussteifung, {{plane}}: ausgesteift durch {{parts}} (eine befestigte Platte oder Diagonale; ihre Festigkeit und Befestigung werden nicht geprüft)", "notChecked": "Aussteifung, {{plane}}: keine befestigte Platte oder Diagonale steift aus, nicht geprüft"},
       "none": "Kein frei stehendes Möbel.",
       "limits": "Abgeschätzt über die vier Seiten dessen, was auf dem Boden steht, das Gewicht jedes Teils in der Mitte seines Quaders. Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen, Rutschen, Stöße, der Boden."
     },

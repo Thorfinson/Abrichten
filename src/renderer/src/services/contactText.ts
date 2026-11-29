@@ -113,6 +113,10 @@ export function stabilityLines(
     const o = s.outsideLoad
     out.push(`${t('sim.stability.load', { v: num(o.verticalKg, 1), h: num(o.horizontalKg, 1), at: num(Math.min(o.heightMm, p.topMm)), req: num(STABILITY_REQUIRED, 2) })} ${dirs.join(', ')}`)
     for (const u of p.uncertain) out.push(t(`sim.stability.uncertain.${u.reason}`, { parts: u.ids.map(titleOf).join(', ') }))
+    // racking, a first indicator per vertical plane: braced by what, or not checked (never "ok")
+    for (const r of p.racking) {
+      out.push(t(`sim.stability.racking.${r.status}`, { plane: t(`sim.stability.racking.${r.plane}`), parts: r.by.map(titleOf).join(', ') }))
+    }
   }
   for (const ids of s.onWall) out.push(t('sim.stability.onWall', { name: name(ids) }))
   out.push(t('sim.stability.limits'))
