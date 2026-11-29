@@ -82,3 +82,36 @@ test('the store records the reason in one undo step; a file keeps it and loading
   store().setMaterialReason('a', ['s4'], '')
   assert.equal(store().project.assemblies[0].boards[3].materialReason, undefined, "'' removes it")
 })
+
+// The layers of one build-up (decision 0227). Before: a carrier board, a separating layer and a covering of one role and
+// size, lying flat on each other on purpose, were one "same size" group, and the rule raised a finding between them.
+// Known answers on an invented worktop build-up 1200 × 600: a 19 mm carrier, a 3 mm cork layer on it, a 12 mm covering
+// on that, all of the role "worktop":
+//  - no finding, no group, and the three are named as left out;
+//  - two parts of one size that only stand side by side are compared as before, and so is a part beside the build-up;
+//  - a small block glued flat onto a panel is no layer (it covers little of the panel), neither are two parts of the
+//    same size 5 mm apart, nor parts of different roles lying on each other.
+test('the layers of one build-up are not compared, and the result says how many were left out', async () => {
+  const top = (id, y, h, materialId, extra = {}) => ({ ...part(id, 1200, h, 600, 0, 0, { role: 'worktop', materialId, ...extra }), position: { x: 0, y, z: 0 } })
+  const buildUp = [top('traeger', 860, 19, 'multiplex-birke'), top('kork', 879, 3, 'mdf'), top('belag', 882, 12, 'eiche')]
+  const r = sameMaterialFindings(run(buildUp))
+  assert.deepEqual(r.findings, [])
+  assert.equal(r.groups, 0)
+  assert.deepEqual(r.layered, ['traeger', 'kork', 'belag'])
+
+  // beside the build-up, two more tops of the same size but not on each other: compared, one differs
+  const beside = [...buildUp, { ...top('t2', 860, 19, 'multiplex-birke'), position: { x: 1300, y: 860, z: 0 } }, { ...top('t3', 860, 19, 'eiche'), position: { x: 2600, y: 860, z: 0 } }]
+  const b = sameMaterialFindings(run(beside))
+  assert.deepEqual(b.layered, ['traeger', 'kork', 'belag'])
+  assert.equal(b.groups, 1)
+  assert.deepEqual(b.findings.map((f) => [f.kind, f.group, f.tie]), [['size', ['t2', 't3'], true]])
+
+  // not layers: 5 mm apart; a small block on a panel; another role lying on it
+  const apart = [top('a', 860, 19, 'multiplex-birke'), top('b', 884, 19, 'eiche')]
+  assert.deepEqual(sameMaterialFindings(run(apart)).layered, [])
+  assert.equal(sameMaterialFindings(run(apart)).findings.length, 1)
+  const block = [top('platte', 860, 19, 'multiplex-birke'), { ...part('klotz', 100, 19, 100, 0, 0, { role: 'worktop', materialId: 'eiche' }), position: { x: 0, y: 879, z: 0 } }]
+  assert.deepEqual(sameMaterialFindings(run(block)).layered, [])
+  const roles = [top('platte', 860, 19, 'multiplex-birke'), top('matte', 879, 3, 'mdf', { role: 'carcass' })]
+  assert.deepEqual(sameMaterialFindings(run(roles)).layered, [])
+})

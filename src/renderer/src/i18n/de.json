@@ -3031,6 +3031,8 @@
       "none": "Keine Abweichung gefunden.",
       "noRole_one": "{{count}} Teil ohne Bauteilart wird nicht verglichen",
       "noRole_other": "{{count}} Teile ohne Bauteilart werden nicht verglichen",
+      "layered_one": "{{count}} Teil ist Lage eines Aufbaus (flächig aufeinander, fast über die ganze Fläche) und wird nicht verglichen: {{parts}}",
+      "layered_other": "{{count}} Teile sind Lagen eines Aufbaus (flächig aufeinander, fast über die ganze Fläche) und werden nicht verglichen: {{parts}}",
       "summary": "{{open}} offen von {{total}} Befunden · {{groups}} Gruppen verglichen"
     },
     "variants": {
