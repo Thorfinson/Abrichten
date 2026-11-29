@@ -20,6 +20,7 @@ import { isBuilt, partMachining, type JointMachining, type MiterMark } from './m
 import type { workshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
+import { markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 
 /**
  * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
@@ -49,8 +50,8 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
  *  `drillings`: its drillings from the one list (utils/drillings), numbered as in the drilling list;
  *  `joints`: the machining its joints ask for (a dado's groove, a miter), with its own steps;
  *  `keys`: the key dimensions that name the part (utils/keyDims), drawn as toleranced dimensions where they lie
- *  along its face; `draft`: the release mark of the title block ('' when released) */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], draft = ''): string {
+ *  along its face; `mark`: the release mark of the title block (utils/releaseText, decision 0080), whatever its state */
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], mark?: ReleaseMark): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -212,7 +213,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   <text x="4" y="${tbY + 30}" font-size="6" fill="#1e3a5f">${escapeHtml(fitText(projectName, colA, 6))}</text>
   <text x="4" y="${tbY + 39}" font-size="6" fill="#666">${escapeHtml(fitText(matLine, colA, 6))}</text>
   <text x="${svgW * 0.75 + 4}" y="${tbY + 30}" font-size="6" fill="#666">${dateStr}</text>
-  ${draft ? `<text x="${svgW * 0.75 + 4}" y="${tbY + 39}" font-size="4.5" font-weight="bold" fill="#b91c1c" data-draft>${escapeHtml(fitText(draft, colB, 4.5))}</text>` : ''}
+  ${mark ? markSvgText(mark, svgW * 0.75 + 4, tbY + 39, 4.5, (text) => fitText(text, colB, 4.5)) : ''}
 </svg>`
 }
 
@@ -228,12 +229,13 @@ function hingeSideText(board: Board, project: Project, t: TFunction): string {
 }
 
 /** What the part drawings need besides the project: the language, the words, the drillings and machining from the one
- *  list (utils/machiningOutput workshopOutput), and the release mark ('' when released, utils/binderRelease). */
+ *  list (utils/machiningOutput workshopOutput), and the release mark of the project (utils/releaseText releaseMarkOf):
+ *  the one release state every workshop output reads (decisions 0080, 0104). */
 export interface DrawingContext {
   lang: 'de' | 'en'
   t: TFunction | T
   workshop: WorkshopOutput
-  draft: string
+  release: ReleaseMark
 }
 
 /**
@@ -242,7 +244,7 @@ export interface DrawingContext {
  * string is escaped; the fragment needs no scripts or external resources (printHtml, preview iframe).
  */
 export function partDrawingsSection(project: Project, ctx: DrawingContext): string {
-  const { lang, workshop, draft } = ctx
+  const { lang, workshop, release } = ctx
   const t = ctx.t as TFunction
   // what a cutout is for, with the room element it frees (spec 07)
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
@@ -260,7 +262,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext): stri
   return allBoards.map(({ board, assemblyName }) => {
     const drillings = workshop.plan.byBoard.get(board.id) ?? []
     const keys = keyDimensionsOf(keyChecks, board.id).map((check) => ({ check, text: `K${check.n} ${toleranceText(check.dim, t, lang)}` }))
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, draft)
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release)
     // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
     const machining = workshop.machiningText(board.id)
     const drillLines = drillings.map((d) => drillingLine(board, d, t, lang, workshop.name))
@@ -332,7 +334,8 @@ export const DRAWING_STYLE = `
 
 /**
  * The printable shop drawings: one drawing per part, then the cutting list
- * (length × width × thickness, utils/cuttingDims). Every user string is escaped;
+ * (length × width × thickness, utils/cuttingDims), with the release mark on top, at the foot of every printed page
+ * and in each drawing's title block (utils/releaseText). Every user string is escaped;
  * the page needs no scripts or external resources (printHtml, preview iframe).
  */
 export function shopDrawingsHtml(project: Project, ctx: DrawingContext): string {
@@ -341,7 +344,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext): string 
   // two assemblies with the same short word: their labels are not unique, said on top
   const doubled = doubledWords(activeAssemblies(project))
 
-  return `<!DOCTYPE html>
+  return withReleaseMark(`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -355,7 +358,6 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext): string 
 </head>
 <body>
 <h1>${escapeHtml(project.name)}</h1>
-${ctx.draft ? `<p style="color:#b91c1c;font-weight:bold" data-draft>${escapeHtml(ctx.draft)}</p>` : ''}
 <p style="color:#666;font-size:9px">${new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}</p>
 ${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 <h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
@@ -365,6 +367,6 @@ ${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${esc
 <h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
 ${partsListSection(project, ctx)}
 </body>
-</html>`
+</html>`, ctx.release)
 }
 

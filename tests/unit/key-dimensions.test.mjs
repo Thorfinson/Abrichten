@@ -83,12 +83,15 @@ test('on the shop drawing: a toleranced dimension where it runs along the part\'
   const seg = keyDimensionOnDrawing(side, checks[1])
   assert.ok(seg)
   assert.equal(Math.abs(seg.x2 - seg.x1) + Math.abs(seg.y2 - seg.y1), 300)
-  const html = shopDrawingsHtml(p, { lang: 'de', t, workshop: workshopOutput(p, t, 'de'), draft: 'Entwurf – nicht freigegeben' })
+  const html = shopDrawingsHtml(p, { lang: 'de', t, workshop: workshopOutput(p, t, 'de'),
+    release: { state: 'draft', title: 'Entwurf – nicht freigegeben', changes: [], line: 'Entwurf – nicht freigegeben' } })
   assert.equal((html.match(/data-key-dimension="2"/g) ?? []).length, 2, 'drawn on the side and the shelf')
   assert.equal((html.match(/<div[^>]*data-key-dimension>/g) ?? []).length, 4, 'listed under bottom and shelf (K1), shelf and side (K2)')
   assert.match(html, /K2 300 \+0 \/ −0/)
   assert.match(html, /stroke-dasharray="2 1\.2"[^>]*\/><line/, 'to be marked: dashed')
-  assert.match(html, /data-draft>Entwurf – nicht freigegeben</)
+  // the release mark on top, as on every workshop output (utils/releaseText withReleaseMark), and in the title blocks
+  assert.match(html, /<div class="release-mark" data-release="draft"[^>]*>Entwurf – nicht freigegeben/)
+  assert.match(html, /data-release="draft" data-draft>Entwurf – nicht f/)
 })
 
 test('loading: kept with every field, known; entries that are none dropped and said; limits that are none dropped', () => {

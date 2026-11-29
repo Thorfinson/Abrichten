@@ -6,6 +6,7 @@ import { roomAxisOfDim } from './machiningFace'
 import { getMaterialById } from '../data/materials'
 import { partLabels } from './partLabel'
 import { escapeHtml } from './textSafety'
+import { markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { RoomAxis } from './cutoutPlace'
 
 /**
@@ -154,8 +155,8 @@ export interface SheetWords {
   title: string
   /** the revision line (utils/planSetLog revisionLine) */
   revision: string
-  /** "Entwurf – nicht freigegeben", '' when released */
-  draft: string
+  /** The release mark of the project (utils/releaseText releaseMarkOf), in the title block whatever its state */
+  release: ReleaseMark
   projectName: string
   /** "M 1:20 (bei 100 % Druck)" */
   scale: (n: number) => string
@@ -174,7 +175,7 @@ const CHAIN_GAP = 22
 /**
  * One sheet as SVG: the parts in their material's tone (far first, nearer ones covering them), every outline once more
  * dashed and thin on top so hidden edges show, cut faces hatched, part labels thin where they fit, dimension chains
- * below and on the left, a title block with the project, the sheet, the scale, the revision line and the draft mark.
+ * below and on the left, a title block with the project, the sheet, the scale, the revision line and the release mark.
  */
 export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMaterials'>, spec: PlanSheetSpec, words: SheetWords): string {
   const f = VIEW_FRAME[spec.view]
@@ -193,7 +194,7 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
     <text x="8" y="${H + 31}" font-size="11" fill="#333">${e(words.title)}</text>
     <text x="8" y="${H + 45}" font-size="8.5" fill="#555" data-revision>${e(words.revision)}</text>
     <text x="${W * 0.62 + 8}" y="${H + 16}" font-size="10" fill="#333">${e(scaleText)}</text>
-    ${words.draft ? `<text x="${W * 0.62 + 8}" y="${H + 33}" font-size="11" font-weight="bold" fill="#b91c1c" data-draft>${e(words.draft)}</text>` : ''}
+    ${markSvgText(words.release, W * 0.62 + 8, H + 33, 11)}
   </g>`
   if (parts.length === 0) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${total.w}" height="${total.h}" viewBox="0 0 ${total.w} ${total.h}" data-plan-sheet="${spec.view}${spec.section === undefined ? '' : '-section'}">
@@ -314,8 +315,8 @@ export function sheetTitle(spec: PlanSheetSpec, t: T, lang: string): string {
 export interface PlanSetContext {
   t: T
   lang: string
-  /** the release mark, '' once released (utils/binderRelease) */
-  draft: string
+  /** the release mark of the project (utils/releaseText releaseMarkOf): the one release state of every workshop output */
+  release: ReleaseMark
   /** the revision line of this set (utils/planSetLog revisionLine) */
   revision: string
 }
@@ -324,7 +325,7 @@ export interface PlanSetContext {
 export function planSetSection(project: Pick<Project, 'name' | 'assemblies' | 'customMaterials'>, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
   const { t, lang } = ctx
   return specs.map((spec) => `<div class="plan-sheet">${planSheetSvg(project, spec, {
-    title: sheetTitle(spec, t, lang), revision: ctx.revision, draft: ctx.draft, projectName: project.name, lang,
+    title: sheetTitle(spec, t, lang), revision: ctx.revision, release: ctx.release, projectName: project.name, lang,
     scale: (n) => t('planSet.scale', { n }), empty: t('planSet.empty'),
     chainNames: { overall: t('planSet.chain.overall'), bays: t('planSet.chain.bays'), parts: t('planSet.chain.parts') }
   })}</div>`).join('')
@@ -337,11 +338,14 @@ export const PLAN_SET_STYLE = `
   .plan-sheet svg{display:block;width:100%;height:auto;max-height:180mm}
   @page landscape{size:A4 landscape}`
 
-/** The whole plan set as a printable document (utils/printHtml): no scripts, nothing from outside, every text escaped. */
+/**
+ * The whole plan set as a printable document (utils/printHtml): no scripts, nothing from outside, every text escaped;
+ * the release mark on top, in every sheet's title block and at the foot of every printed page (utils/releaseText).
+ */
 export function planSetHtml(project: Pick<Project, 'name' | 'assemblies' | 'customMaterials'>, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
+  return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} – ${escapeHtml(ctx.t('planSet.title'))}</title>
 <style>body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#111}${PLAN_SET_STYLE}
 @page{size:A4 landscape;margin:10mm}</style></head>
-<body>${planSetSection(project, specs, ctx)}</body></html>`
+<body>${planSetSection(project, specs, ctx)}</body></html>`, ctx.release)
 }

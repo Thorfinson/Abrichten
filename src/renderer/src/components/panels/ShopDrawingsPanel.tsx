@@ -13,9 +13,8 @@ import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
 import { shopDrawingsHtml } from '../../utils/binderDrawings'
-import { releaseState, releaseText } from '../../utils/binderRelease'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { markDxf, markFileName, withReleaseMark } from '../../utils/releaseText'
+import { markDxf, markFileName } from '../../utils/releaseText'
 
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
@@ -33,8 +32,8 @@ export function ShopDrawingsPanel() {
   // the part drawings: sawn parts only (utils/cuttingDims isSawn)
   const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
-  // until the plan is released every drawing says it is a draft (utils/binderRelease)
-  const html = withReleaseMark(shopDrawingsHtml(project, { lang, t, workshop, draft: releaseText(releaseState(project), t) }), release)
+  // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
+  const html = shopDrawingsHtml(project, { lang, t, workshop, release })
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)

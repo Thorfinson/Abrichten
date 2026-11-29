@@ -562,10 +562,8 @@
     }
   },
   "binder": {
-    "draft": "Draft – not released",
     "title": "Workshop binder",
     "desc": "Cover, cut list, sheet layout, bar plan, part drawings, drilling list, assembly instruction, plan set, labels – one print",
-    "released": "Released",
     "page": "Page",
     "of": "of",
     "section": {
@@ -583,7 +581,6 @@
     "parts": "Parts",
     "partCount_one": "{{count}} part ({{sawn}} sawn, {{items}} appliance or bought part)",
     "partCount_other": "{{count}} parts ({{sawn}} sawn, {{items}} appliances or bought parts)",
-    "release": "Release",
     "fingerprint": "Model (fingerprint)",
     "lastPlanSet": "Last printed plan set",
     "contents": "Contents",
@@ -2142,7 +2139,8 @@
       "jointRemoved": "joint {{a}} – {{b}} removed",
       "jointChanged": "joint {{a}} – {{b}} changed",
       "materials": "custom materials",
-      "hardware": "custom hardware"
+      "hardware": "custom hardware",
+      "keyDimensions": "key dimensions"
     },
     "group": {
       "name": "number, name, assembly",
@@ -2152,10 +2150,11 @@
       "edges": "edges",
       "cutouts": "cutouts",
       "machining": "machining",
-      "hardware": "hardware"
+      "hardware": "hardware",
+      "wallFixings": "wall fixings"
     },
-    "covers": "The release holds for the cut list, sheet layout, drilling list, shop drawings, DXF and order list. It keeps what these read of the parts that count: {{parts}} parts, {{joints}} joints, the custom materials and hardware. When any of it changes, the release no longer holds, and every output says what changed.",
-    "notFrozen": "Not kept, as the project does not hold them: the settings of the panels (sheet format and saw kerf of the sheet layout, the drilling rows, the bar length). Not touched: prices, statics loads, the room, the assembly plan.",
+    "covers": "The release holds for the cut list, sheet layout, drilling list, shop drawings, plan set, workshop binder, DXF and order list. It keeps what these read of the parts that count: {{parts}} parts with their wall fixings, {{joints}} joints with the places of their fasteners, the key dimensions, the custom materials and hardware. When any of it changes, the release no longer holds, and every output says what changed.",
+    "notFrozen": "Not kept, as the project does not hold them: the settings of the panels (sheet format and saw kerf of the sheet layout, the drilling rows, the bar length). Not touched: prices, statics loads, the room, the assembly plan, the list of printed plan sets.",
     "noCheck": "Releasing checks nothing: what the statics, the room and the collisions report still stands.",
     "start": "Release for cutting …",
     "again": "Release again …",

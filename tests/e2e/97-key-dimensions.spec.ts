@@ -53,7 +53,8 @@ test.describe('Key dimensions', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
     const drawing = page.frameLocator('iframe[title]')
     await expect(drawing.locator('[data-key-dimension]').filter({ hasText: /^K1 Lichte Höhe: / })).toHaveCount(2)
-    await expect(drawing.locator('[data-draft]').first()).toHaveText('Entwurf – nicht freigegeben')
+    // the release mark on top, as on every workshop output (utils/releaseText; the title blocks shorten it to fit)
+    await expect(drawing.locator('.release-mark')).toHaveText('Entwurf – nicht freigegeben')
     await page.keyboard.press('Escape')
 
     // the assembly workspace: shown at step 1 as the check of that step, not at step 2; the panel reads only

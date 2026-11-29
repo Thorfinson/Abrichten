@@ -562,10 +562,8 @@
     }
   },
   "binder": {
-    "draft": "Entwurf – nicht freigegeben",
     "title": "Werkstattmappe",
     "desc": "Deckblatt, Zuschnittliste, Plattenbelegung, Stabplan, Teilzeichnungen, Bohrliste, Montageanleitung, Plansatz, Etiketten – ein Druck",
-    "released": "Freigegeben",
     "page": "Seite",
     "of": "von",
     "section": {
@@ -583,7 +581,6 @@
     "parts": "Teile",
     "partCount_one": "{{count}} Teil ({{sawn}} gesägt, {{items}} Gerät oder Kaufteil)",
     "partCount_other": "{{count}} Teile ({{sawn}} gesägt, {{items}} Geräte oder Kaufteile)",
-    "release": "Freigabe",
     "fingerprint": "Modell (Fingerabdruck)",
     "lastPlanSet": "Letzter gedruckter Plansatz",
     "contents": "Inhalt",
@@ -2140,7 +2137,8 @@
       "jointRemoved": "Verbindung {{a}} – {{b}} entfernt",
       "jointChanged": "Verbindung {{a}} – {{b}} geändert",
       "materials": "eigene Werkstoffe",
-      "hardware": "eigene Beschläge"
+      "hardware": "eigene Beschläge",
+      "keyDimensions": "Schlüsselmaße"
     },
     "group": {
       "name": "Nummer, Name, Baugruppe",
@@ -2150,10 +2148,11 @@
       "edges": "Kanten",
       "cutouts": "Ausschnitte",
       "machining": "Bearbeitung",
-      "hardware": "Beschläge"
+      "hardware": "Beschläge",
+      "wallFixings": "Wandbefestigung"
     },
-    "covers": "Die Freigabe gilt für Zuschnittliste, Plattenbelegung, Bohrliste, Werkstattzeichnungen, DXF und Bestellliste. Sie hält fest, was diese von den zählenden Teilen lesen: {{parts}} Teile, {{joints}} Verbindungen, die eigenen Werkstoffe und Beschläge. Ändert sich daran etwas, gilt sie nicht mehr, und jede Ausgabe sagt, was sich geändert hat.",
-    "notFrozen": "Nicht festgehalten, weil das Projekt sie nicht enthält: die Einstellungen der Fenster (Plattenformat und Schnittfuge der Plattenbelegung, Lochreihen der Bohrliste, Stablänge). Nicht berührt: Preise, Lasten der Statik, Raum, Montageplan.",
+    "covers": "Die Freigabe gilt für Zuschnittliste, Plattenbelegung, Bohrliste, Werkstattzeichnungen, Plansatz, Werkstattmappe, DXF und Bestellliste. Sie hält fest, was diese von den zählenden Teilen lesen: {{parts}} Teile mit ihren Wandbefestigungen, {{joints}} Verbindungen mit den Lagen ihrer Verbindungsmittel, die Schlüsselmaße, die eigenen Werkstoffe und Beschläge. Ändert sich daran etwas, gilt sie nicht mehr, und jede Ausgabe sagt, was sich geändert hat.",
+    "notFrozen": "Nicht festgehalten, weil das Projekt sie nicht enthält: die Einstellungen der Fenster (Plattenformat und Schnittfuge der Plattenbelegung, Lochreihen der Bohrliste, Stablänge). Nicht berührt: Preise, Lasten der Statik, Raum, Montageplan, die Liste der gedruckten Plansätze.",
     "noCheck": "Freigeben prüft nichts: was Statik, Raum und Kollisionen melden, gilt weiter.",
     "start": "Zum Zuschnitt freigeben …",
     "again": "Neu freigeben …",

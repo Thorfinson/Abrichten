@@ -124,6 +124,44 @@ test('what the outputs do not read changes nothing: loads, prices, the room, the
   assert.equal(releaseState(store().project).state, 'released')
 })
 
+// What a release holds besides the parts (decision 0085): the outputs that change with a field void the release.
+test('key dimensions, wall fixings, fastener positions and machining void a release, each named; undone it holds again', () => {
+  const keyDim = { id: 'k1', name: 'Lichte Höhe', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'links', face: '+y' }, target: 682, minus: 0, plus: 1 }
+  store().setReleased(true)
+  store().setKeyDimension(keyDim)
+  assert.equal(releaseState(store().project).state, 'void')
+  assert.deepEqual(releaseMarkOf(store().project, de, 'de').changes, ['Schlüsselmaße'])
+  store().setReleased(true)
+  store().setKeyDimension({ ...keyDim, plus: 2 })
+  assert.deepEqual(releaseMarkOf(store().project, de, 'de').changes, ['Schlüsselmaße'], 'a changed limit too')
+  store().removeKeyDimension('k1')
+  store().setReleased(true)
+
+  store().updateBoard('regal', 'links', { wallFixings: [{ id: 'w1', kind: 'antiTip', quantity: 1, capacityKg: 50 }] })
+  assert.deepEqual(releaseMarkOf(store().project, de, 'de').changes, ['Regal 1 Seite links (Wandbefestigung)'])
+  undo()
+  assert.equal(releaseState(store().project).state, 'released', 'undone, the release holds again')
+
+  const fastener = store().project.assemblies[0].joints[0].fasteners[0]
+  store().updateJoint('regal', 'j1', { fasteners: [{ ...fastener, positions: [40, 220], positionsFrom: 'min' }] })
+  assert.deepEqual(releaseMarkOf(store().project, de, 'de').changes, ['Verbindung Regal 3 – Regal 1 geändert'], 'stated fastener places move drillings')
+  undo()
+  store().updateBoard('regal', 'boden', { machining: [{ id: 'm1', kind: 'groove', face: 'top', edge: 'e1', offset: 20, size: 8, depth: 6 }] })
+  assert.deepEqual(releaseMarkOf(store().project, de, 'de').changes, ['Regal 3 Boden (Bearbeitung)'])
+})
+
+test('recording a printed plan set keeps the release; a release from before key dimensions and wall fixings still holds', () => {
+  store().setReleased(true)
+  const before = store().project.release.fingerprint
+  assert.ok(store().recordPlanSet() >= 1)
+  assert.equal(releaseState(store().project).state, 'released', 'printing the plan set of a released design keeps it released')
+  // a project without key dimensions and wall fixings: no hash for them, so the fingerprint is the one it had before they existed
+  const snap = releaseSnapshot(store().project)
+  assert.equal(snap.fingerprint, before)
+  assert.equal('keyDimensions' in snap.data, false)
+  assert.ok(Object.values(snap.parts).every((p) => !('wallFixings' in p.groups)))
+})
+
 test('the fingerprint does not depend on the order of keys, and survives a save and a load', () => {
   const p = store().project
   const shuffled = { ...p, assemblies: p.assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => Object.fromEntries(Object.entries(b).reverse())) })) }
