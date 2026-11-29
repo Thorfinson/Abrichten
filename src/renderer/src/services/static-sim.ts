@@ -1,4 +1,4 @@
-import type { Board, BoardRole, CustomHardwareItem, Fastener, GrainDirection, Joint, JointType, Material, PlacedLoad, WallFixing } from '../types/furniture'
+import type { Board, BoardRole, CustomHardwareItem, DeflectionCase, Fastener, GrainDirection, Joint, JointType, Material, PlacedLoad, WallFixing } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
 import { grainUse, type GrainUse } from '../utils/grainUse'
 import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, readByStatics, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
@@ -8,7 +8,7 @@ import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
 import { pieceStability, type OutsideLoad, type StabilityInput, type StabilityResult } from '../utils/stability'
 import { fastenerPath, pathReached, passesThrough } from '../utils/fastenerPath'
-import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
+import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, deflectionLimitsOf, isDeflectionLimit, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
@@ -477,8 +477,15 @@ export interface BoardStatic {
   /** Largest deflection against span/200 (1 = critical) and where it is */
   sagMax: number
   sagAt: { x: number; y: number; z: number }
-  /** Its deflection limit as a span divisor for a warning: 300, for stone and what carries stone 720 (critical 200 / 480) */
+  /** Its deflection limit as a span divisor for a warning: 300, for stone and what carries stone 720 (critical 200 / 480), or
+   *  what the part names (decision 0163) */
   deflectionLimit: number
+  /** …and for critical */
+  deflectionCritical: number
+  /** Which limit: a case (static-calc DEFLECTION_CASES) or the part's own span divisor ('own'), and where it comes from: the
+   *  default, stone (the part is stone or carries it), or the part's own Board.deflectionLimit */
+  deflectionCase: DeflectionCase | 'own'
+  deflectionFrom: 'default' | 'stone' | 'part'
   /** Free span (between supports, or a cantilever's length) where the deflection is worst; 0 if none */
   spanMm: number
   cantilever: boolean
@@ -1321,6 +1328,12 @@ function centreTop(box: StaticBox): { x: number; y: number; z: number } {
   return { x: (box.x0 + box.x1) / 2, y: box.y1, z: (box.z0 + box.z1) / 2 }
 }
 
+/** A result's deflection limits (BoardStatic.deflectionLimit, deflectionCritical, deflectionCase, deflectionFrom) */
+function deflectionFields(m: Member, members: Member[]): Pick<BoardStatic, 'deflectionLimit' | 'deflectionCritical' | 'deflectionCase' | 'deflectionFrom'> {
+  const d = deflectionLimits(m, members)
+  return { deflectionLimit: d.limits.warning, deflectionCritical: d.limits.critical, deflectionCase: d.case, deflectionFrom: d.from }
+}
+
 function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: OwnLoads, members: Member[]): BoardStatic {
   const box = m.box
   const axes: StaticField['axes'] = m.lying ? ['x', 'z'] : m.face.thicknessAxis === 'depth' ? ['x', 'y'] : ['z', 'y']
@@ -1335,7 +1348,7 @@ function baseResult(m: Member, status: StaticStatus, totalLoadN: number, own: Ow
     totalLoadN,
     payloadKg: own.payloadKg,
     ownKg: own.selfN / GRAVITY,
-    deflectionLimit: deflectionLimits(m, members).warning,
+    ...deflectionFields(m, members),
     placedKg: own.placedKg,
     field: restingField(box, axes),
     uMax: 0,
@@ -1393,18 +1406,25 @@ function pushingOnly(reactions: FeOutcome['reactions'], totalN: number): FeOutco
   })
 }
 
-/** The limits for a warning divisor (BoardStatic.deflectionLimit) */
-const limitsOf = (warning: number): DeflectionLimits => (warning === STONE_DEFLECTION_LIMITS.warning ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS)
+/** The limits a result was rated with (BoardStatic.deflectionLimit, deflectionCritical) */
+const limitsOf = (r: Pick<BoardStatic, 'deflectionLimit' | 'deflectionCritical'>): DeflectionLimits => ({ warning: r.deflectionLimit, critical: r.deflectionCritical })
 
 /**
- * The deflection limits of a board: stone's (STONE_DEFLECTION_LIMITS) for a stone part, a board a stone layer bends
- * with, and a board a stone part rests on or hangs on; else span/300 and span/200.
+ * The deflection limits of a board (decision 0163): what the part names (Board.deflectionLimit: a case of
+ * static-calc DEFLECTION_CASES, or its own span divisor); else stone's (STONE_DEFLECTION_LIMITS) for a stone part, a board a
+ * stone layer bends with, and a board a stone part rests on or hangs on, and span/300 and span/200 for the rest. A part
+ * that is stone or carries it keeps at least stone's limit, whatever it names: stone cracks before its carrier looks bent.
  */
-function deflectionLimits(m: Member, members: Member[]): DeflectionLimits {
+function deflectionLimits(m: Member, members: Member[]): { limits: DeflectionLimits; case: DeflectionCase | 'own'; from: 'default' | 'stone' | 'part' } {
   const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
   const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
   const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
-  return carriesStone ? STONE_DEFLECTION_LIMITS : DEFLECTION_LIMITS
+  const named = m.raw.deflectionLimit
+  if (isDeflectionLimit(named)) {
+    const limits = deflectionLimitsOf(named)
+    if (!carriesStone || limits.warning >= STONE_DEFLECTION_LIMITS.warning) return { limits, case: typeof named === 'number' ? 'own' : named, from: 'part' }
+  }
+  return carriesStone ? { limits: STONE_DEFLECTION_LIMITS, case: 'stone', from: 'stone' } : { limits: DEFLECTION_LIMITS, case: 'general', from: 'default' }
 }
 
 /** BoardStatic and the loads handed down from a finite-element solution. */
@@ -1451,7 +1471,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     result: {
       ...base,
       model: m.lying ? 'plate' : 'plane',
-      status: overloaded ? 'critical' : rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base.deflectionLimit)),
+      status: overloaded ? 'critical' : rateMember(fe.uMax, fe.ratio, gammaM, limitsOf(base)),
       field: f,
       uMax: fe.uMax,
       governing: fe.uBuckling > fe.uStress ? 'buckling' : 'stress',
@@ -1504,7 +1524,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
 /** Everything a member's solution depends on, as a cache key. */
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
+    m.raw.id, m.raw.deflectionLimit ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
@@ -1583,7 +1603,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     })
     return grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
-        limits: limitsOf(base.deflectionLimit),
+        limits: limitsOf(base),
         box: m.box,
         material: m.longTerm!,
         grain,
@@ -1612,7 +1632,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
     : []
   const input = {
-    limits: limitsOf(base.deflectionLimit),
+    limits: limitsOf(base),
     box: m.box,
     along,
     material: m.longTerm!,
@@ -1704,7 +1724,7 @@ function layerOn(r: BoardStatic, k: Member, host: FeOutcome, lf: ReturnType<type
   return {
     ...r,
     model: 'plate',
-    status: rateMember(lf.uMax, host.ratio, r.gammaM, limitsOf(r.deflectionLimit)),
+    status: rateMember(lf.uMax, host.ratio, r.gammaM, limitsOf(r)),
     field: lf.field,
     uMax: lf.uMax,
     maxAt: at(lf.uNode),

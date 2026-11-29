@@ -54,7 +54,7 @@ const full = () => ({
         // the machining of spec 08: a stopped groove and a chamfer
         machining: [{ id: 'g1', kind: 'groove', edge: 'e1', face: 'min', offset: 10, width: 8, depth: 6, length: 200, start: 50, startFrom: 'max' },
           { id: 'k1', kind: 'chamfer', edge: 'e2', face: 'max', size: 2 }],
-        hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5,
+        hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5, deflectionLimit: 'shelf',
         // a wall fixing (decision 0091)
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },

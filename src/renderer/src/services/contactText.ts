@@ -203,3 +203,12 @@ export function carriedByLines(r: Pick<BoardStatic, 'carriedBy'>, t: Translate, 
     proof: t(`sim.proof.status.${c.proof}`, { basis: t(`sim.proof.basis.${c.basis}`), kg: kg(c.comparedKg ?? 0), cap: kg(c.capacityKg ?? 0), what: c.comparedKg === undefined ? '' : t(`sim.proof.compared.${c.by}`) })
   }))
 }
+
+/**
+ * The deflection limit a part is checked against (services/static-sim BoardStatic.deflectionLimit, decision 0163), in
+ * words: "span/400 (shelf under load for years, set on the part)". The window's level 3.
+ */
+export function deflectionLimitText(r: Pick<BoardStatic, 'deflectionLimit' | 'deflectionCase' | 'deflectionFrom'>, t: Translate): string {
+  const name = t(`sim.deflectionCaseName.${r.deflectionCase}`)
+  return t('sim.deflectionLimitIs', { n: Math.round(r.deflectionLimit), case: r.deflectionFrom === 'part' ? `${name}, ${t('sim.deflectionFromPart')}` : name })
+}
