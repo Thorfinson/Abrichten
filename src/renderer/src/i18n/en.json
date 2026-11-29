@@ -1201,6 +1201,9 @@
   "shopDrawings": {
     "title": "Shop Drawings",
     "part": "Part",
+    "partSheets": "Part sheets",
+    "onePerPage": "one part per page",
+    "partSheetsHint": "Part sheets: every part alone on its page at a larger scale, with its cutouts, drillings, machining and key dimensions. One part chosen is drawn as its sheet anyway.",
     "allParts": "All parts"
   },
   "korpus": {
