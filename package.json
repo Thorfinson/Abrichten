@@ -25,7 +25,8 @@
     "hooks:install": "node scripts/install-hooks.mjs",
     "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall",
     "trust-map": "node scripts/trust-map.mjs",
-    "check-project": "node scripts/check-project.mjs"
+    "check-project": "node scripts/check-project.mjs",
+    "evaluate-project": "node scripts/evaluate-project.mjs"
   },
   "keywords": [
     "woodworking",

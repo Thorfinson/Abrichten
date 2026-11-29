@@ -122,6 +122,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0221](0221-the-app-opens-the-file-it-is-started-with.md) | The app opens the project file it is started with (an argument, a double click), through the window's guarded open; never over unsaved work | files |
 | [0222](0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md) | An appliance's niche follows its front; a cut-out frees a connection zone; niche sizes are key dimensions under one limits rule | model |
 | [0223](0223-plates-that-are-one-piece-say-so.md) | Plates that are one piece say so (an angle, a channel): one part with its section, rigid in the statics; the lists say which rows are one piece | model |
+| [0224](0224-outside-evaluations-come-through-one-interface-with-a-contract.md) | Outside evaluations come through one interface with a contract: scope and code version named, "unsure" handed on | tooling |
 
 ## When to write one
 
