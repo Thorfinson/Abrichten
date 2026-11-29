@@ -126,6 +126,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0215](0215-a-step-has-a-fixed-form-before-do-check-after.md) | A step has a fixed form (before, do, check, after) in the window, the instruction and the binder; a slab of stone or glass and a part cut to measure get a hold point like glue, and it is printed; the check list says where there is play | assembly |
 | [0216](0216-a-finding-says-how-sure-it-is-apart-from-how-bad.md) | A finding says how sure it is (decided, unsure, open) apart from how bad; the severity stays the result's; a part shows its findings' numbers on hover while the list is open | findings |
 | [0217](0217-a-steps-picture-marks-what-is-out-of-reach-and-shows-hidden-edges.md) | A step's picture marks where a fastener out of reach goes in and shows the hidden edges of its own parts dashed, in the 3D and the line pictures alike; the step panel has a map of where the step works | assembly |
+| [0218](0218-how-a-value-is-known-has-one-key.md) | How a value is known (known, estimated, open) has one key in the palette's colours; the room list, the drawer calculators and the release gate take their colours from the palette | colours |
 
 ## When to write one
 

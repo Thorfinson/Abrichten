@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -53,7 +54,7 @@ export function DrawerTravelCheck() {
     <div className="space-y-0.5" data-testid={testId}>
       {c.closed.map((h) => <p key={`c${h.movingId}${h.otherId}`} className="text-danger-text">{t('drawer.travel.closed', { moving: nameOf(h.movingId), other: nameOf(h.otherId) })}</p>)}
       {c.hits.map((h) => <p key={`h${h.movingId}${h.otherId}`} className="text-danger-text">{hitLine(h)}</p>)}
-      {c.closed.length === 0 && c.hits.length === 0 && <p className="text-success-text">{free}</p>}
+      {c.closed.length === 0 && c.hits.length === 0 && <p className={STATE_CLASSES.ok.soft}>{free}</p>}
     </div>
   )
 

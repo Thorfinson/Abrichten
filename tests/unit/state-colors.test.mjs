@@ -11,7 +11,8 @@ import { join } from 'node:path'
 import { srcPath, relative } from './src-paths.mjs'
 
 const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
-const { STATE_COLORS, STATE_CLASSES, SAME_MEANING, UI_STATES, worstState } = await import('../../src/renderer/src/utils/stateColors.ts')
+const { STATE_COLORS, STATE_CLASSES, SAME_MEANING, UI_STATES, worstState, KNOWN_KINDS, KNOWN_STATE, knownKind, knownClass } = await import('../../src/renderer/src/utils/stateColors.ts')
+const { ROOM_VALUE_STATUSES, ROOM_VALUE_LIVES } = await import('../../src/renderer/src/types/furniture.ts')
 
 async function sources(dir) {
   const out = []
@@ -60,6 +61,21 @@ test('a light shows the worst state it counts, ok only when it counts nothing to
   assert.equal(worstState({}), 'ok')
 })
 
+test('how a value is known has one key: it takes the palette\'s colours and adds none; every status of a room value has its place', () => {
+  // decision 0218: known in the text's own colour, estimated as "with care", open as "not known"
+  assert.deepEqual([...KNOWN_KINDS], ['known', 'estimated', 'open'])
+  assert.deepEqual(KNOWN_STATE, { known: null, estimated: 'warning', open: 'unknown' })
+  for (const k of KNOWN_KINDS) assert.equal(knownClass(k), KNOWN_STATE[k] ? STATE_CLASSES[KNOWN_STATE[k]].soft : '')
+  const kinds = Object.fromEntries(ROOM_VALUE_STATUSES.map((s) => [s, knownKind(s)]))
+  assert.deepEqual(kinds, { measured: 'known', photo: 'estimated', estimated: 'estimated', computed: 'known', assumed: 'estimated', open: 'open' })
+  // a value's life counts too, the less sure of the two: a measured value to check again is "with care", a superseded one open
+  assert.deepEqual(ROOM_VALUE_LIVES.map((l) => knownKind('measured', l)), ['known', 'estimated', 'open'])
+  assert.equal(knownKind('open', 'toCheck'), 'open')
+  // a status the key does not know is never shown as known
+  assert.equal(knownKind('guessed'), 'open')
+  assert.equal(knownKind(undefined), 'open')
+})
+
 /** Tailwind utilities in the hues of the states, the green of a success, and the hexes of the palette or of Tailwind's state hues */
 const PALETTE_HEX = new Set(UI_STATES.flatMap((s) => [STATE_COLORS[s].screen, STATE_COLORS[s].print])
   .filter((h) => !['#a1a1aa', '#52525b', '#94a3b8', '#64748b'].includes(h)))   // the greys of ok and not checked are chrome greys too
@@ -100,10 +116,6 @@ const KNOWN_LEFT = {
   'components/panels/CuttingList.tsx': 'not yet migrated (workshop outputs)',
   'components/panels/NestingPanel.tsx': 'not yet migrated (workshop outputs)',
   'components/panels/KeyDimensionsPanel.tsx': 'not yet migrated (workshop outputs)',
-  'components/panels/RoomPanel.tsx': 'not yet migrated (room area)',
-  'components/panels/DrawerCalcPanel.tsx': 'not yet migrated (calculators)',
-  'components/panels/DrawerTravelCheck.tsx': 'not yet migrated (calculators)',
-  'components/release/ReleasePanel.tsx': 'not yet migrated (release gate)',
   'components/ai/ChatPanel.tsx': 'not yet migrated',
   'design/DesignEntryForm.tsx': 'the design module: not yet migrated',
   'design/DesignHudPill.tsx': 'the design module: not yet migrated',
@@ -137,7 +149,10 @@ test('the HUD, the 3D overlays, the layout, the findings, the workspaces and the
   const covered = ['components/overlays/ContextHUD.tsx', 'components/overlays/RoomHudPill.tsx', 'components/overlays/hudLight.ts',
     'components/overlays/CollisionOverlay3D.tsx', 'components/overlays/KeyDimensions3D.tsx', 'components/overlays/StaticOverlay3D.tsx',
     'components/overlays/StaticLegend.tsx', 'components/release/ReleaseMark.tsx', 'utils/releaseText.ts',
-    'components/findings/FindingsPanel.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts']
+    'components/findings/FindingsPanel.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts',
+    // since decision 0218: the room's list, the drawer calculators and the release gate
+    'components/panels/RoomPanel.tsx', 'components/panels/DrawerCalcPanel.tsx', 'components/panels/DrawerTravelCheck.tsx', 'components/release/ReleasePanel.tsx',
+    'components/findings/FindingHover3D.tsx', 'utils/stepPictureMarks.ts', 'components/ui/KnownKey.tsx']
   for (const rel of covered) {
     assert.ok(!(rel in KNOWN_LEFT), `${rel} is meant to be covered`)
     const text = await readFile(join(ROOT, rel), 'utf8')

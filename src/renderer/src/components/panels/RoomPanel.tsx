@@ -6,12 +6,14 @@ import { Dialog, Button } from '../ui/Dialog'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { elementBox, keepFreeBox, knownBox, openOf, roomValues } from '../../utils/roomModel'
-import { isCutoutProblem, roomReport } from '../../utils/roomChecks'
+import { isCutoutProblem, isCutoutUnknown, roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText, roomFieldWord, roomFindingText, roomValueText } from '../../utils/roomText'
 import { formatValue } from '../../utils/units'
 import type { RoomElement } from '../../types/furniture'
 import { RoomElementEditor } from '../room/RoomElementEditor'
 import { RoomImport } from '../room/RoomImport'
+import { STATE_CLASSES, knownClass, knownKind } from '../../utils/stateColors'
+import { KnownKey } from '../ui/KnownKey'
 
 /**
  * The room list (spec 07): the room as it was measured — every value exactly as the file holds it, with how
@@ -103,8 +105,8 @@ function RoomDialog() {
                 sides: Object.entries(e.toleranceSides).map(([side, v]) => `${side} ± ${formatValue(v ?? 0, unit, i18n.language)}`).join(', ')
               })}</span>}
               {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((z, i) => z.name ?? t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
-              {open.length > 0 && <span className="text-amber-400" data-testid="room-not-drawn">{t('room.panel.notDrawn', { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>}
-              {zoneOpen && open.length === 0 && <span className="text-amber-400">{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
+              {open.length > 0 && <span className={knownClass('open')} data-testid="room-not-drawn">{t('room.panel.notDrawn', { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>}
+              {zoneOpen && open.length === 0 && <span className={knownClass('open')}>{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
               <span className="ml-auto flex gap-1">
                 <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-edit"
                   onClick={() => { setMessage(null); setMode({ kind: 'edit', element: e }) }}>{t('room.edit.edit')}</Button>
@@ -117,7 +119,7 @@ function RoomDialog() {
               {roomValues(e).map(({ field, value }) => (
                 <div key={field} className="contents" data-testid="room-value" data-field={field} data-status={value.status}>
                   <span className="text-chrome-muted">{roomFieldWord(field, words.t)}</span>
-                  <span className={value.status === 'open' || (value.life && value.life !== 'valid') ? 'text-amber-400' : ''}>
+                  <span className={knownClass(knownKind(value.status, value.life))} data-known={knownKind(value.status, value.life)}>
                     {roomValueText(value, words, field)}
                     {value.source && <span className="text-chrome-muted"> · {t('room.panel.source', { source: value.source })}</span>}
                     {value.reason && <span className="text-chrome-muted"> · {t('room.panel.reason', { reason: value.reason })}</span>}
@@ -138,10 +140,13 @@ function RoomDialog() {
         )
       })}
 
+      {/* how the values above are known: one key, the same colours in every view (decision 0218) */}
+      {elements.length > 0 && <KnownKey className="mt-2" />}
+
       <div className={heading}>{t('room.panel.findings')}</div>
       {findings.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
       {findings.map((f) => (
-        <div key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`} className={`text-xs ${f.state === 'conflict' ? 'text-danger' : 'text-amber-400'}`} data-testid="room-finding" data-state={f.state}>
+        <div key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`} className={`text-xs ${STATE_CLASSES[f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'].soft}`} data-testid="room-finding" data-state={f.state}>
           {roomFindingText(f, words)}
         </div>
       ))}
@@ -149,7 +154,7 @@ function RoomDialog() {
       <div className={heading}>{t('room.panel.purposes')}</div>
       {answers.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
       {answers.map((c) => (
-        <div key={`${c.boardId}-${c.n}`} className={`text-xs ${isCutoutProblem(c) ? 'text-danger' : c.state === 'clear' ? '' : 'text-amber-400'}`} data-testid="room-cutout" data-state={c.state}>
+        <div key={`${c.boardId}-${c.n}`} className={`text-xs ${isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? '' : isCutoutUnknown(c) ? STATE_CLASSES.unknown.soft : STATE_CLASSES.warning.soft}`} data-testid="room-cutout" data-state={c.state}>
           {cutoutCheckText(c, words)}
         </div>
       ))}

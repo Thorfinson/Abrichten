@@ -1950,6 +1950,12 @@
     "manufacturing": "Fertigung",
     "manufacturingDesc": "Die Werkstattunterlagen, die Freigabe und die Querprüfungen beisammen; der Entwurf wird nur gelesen"
   },
+  "known": {
+    "key": "Wie ein Wert bekannt ist:",
+    "known": "gemessen, entschieden oder daraus berechnet",
+    "estimated": "geschätzt, angenommen, vom Foto oder neu zu prüfen",
+    "open": "offen oder ersetzt"
+  },
   "findings": {
     "certainty": {
       "decided": "entschieden",
