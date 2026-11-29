@@ -121,6 +121,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0195](0195-the-bearing-on-a-top-edge-is-all-a-part-hands-there-over-its-whole-contact.md) | The bearing on a standing board's top is all a part hands there, over its whole contact, not one node's piece (S52) | statics |
 | [0196](0196-a-hand-check-case-is-checked-in-itself-and-against-the-app.md) | A hand check case is checked in itself and against the app; what the app cannot give is "not comparable", never "ok" | statics, scripts |
 | [0197](0197-a-fastener-of-no-size-is-none.md) | A fastener whose length or diameter is zero is none in the structural check; the file is not changed (S53) | statics |
+| [0198](0198-a-standing-part-whose-foot-joint-is-across-air-stands-on-nothing.md) | A standing part whose foot joint goes across air, with nothing else at its foot, stands on nothing: "no adequate support", with the reason (S49) | statics |
 
 ## When to write one
 

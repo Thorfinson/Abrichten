@@ -527,7 +527,8 @@ export interface BoardStatic {
   /**
    * Why it has no adequate support (status unsupported; decision 0164): nothing holds it ('nothing'), the centre of its
    * load lies beside its supports ('offCentre'), they cover less than a tenth of its length ('narrow'), or no state is
-   * found in which its supports only push ('noState')
+   * found in which its supports only push ('noState'); or it is a standing part whose foot joint goes across air while
+   * nothing else holds its foot ('footInAir', decision 0198): only its other joints hold it
    */
   unsupported?: UnsupportedWhy
   /** Supports counted across a gap that something explains; missing when none */
@@ -613,7 +614,7 @@ export interface CarriedBy {
 }
 
 /** Why a part has no adequate support (BoardStatic.unsupported) */
-export type UnsupportedWhy = 'nothing' | 'offCentre' | 'narrow' | 'noState'
+export type UnsupportedWhy = 'nothing' | 'offCentre' | 'narrow' | 'noState' | 'footInAir'
 
 /** One way a part without a usable grain direction was computed (BoardStatic.notChecked, reason grain) */
 export interface GrainWay {
@@ -2363,6 +2364,15 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (carriedBy.length) results.set(m.raw.id, { ...r, carriedBy })
   }
 
+  // a standing part with air under it, whose joint to the part below connects nothing, and nothing else at its foot: it
+  // stands on nothing. Its other joints make it hang on what it was to carry (a post on the rail and the top screwed to
+  // it), which read as "ok"; the cause is said here, on the part (decision 0198)
+  for (const m of members) {
+    const r = results.get(m.raw.id)
+    if (!r || r.status === 'unsupported' || !footInAir(m, members)) continue
+    results.set(m.raw.id, { ...r, status: 'unsupported', unsupported: 'footInAir' })
+  }
+
   // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
   const ends = loadPathEnds(members, results, final.flows, final.down)
   for (const [id, path] of ends) {
@@ -2400,6 +2410,22 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     contacts: [], contactCounts: noContacts(), unprovenCount: 0,
     stability: pieceStability(stabilityInput, results, options.outsideLoad), stabilityInput
   }
+}
+
+/**
+ * A standing part (its height is its largest size) whose foot is in the air (decision 0198): a joint of its goes across
+ * air nothing explains to a part that lies under it (the joint that was to stand it on that part), and it has no support
+ * at its foot: not the floor, nothing it rests on, no joint or end held within reach of its lower end.
+ */
+function footInAir(m: Member, members: Member[]): boolean {
+  if (!m.vertical) return false
+  const under = m.air.some((a) => {
+    if (a.kind !== 'joint') return false
+    const o = members[a.by].box
+    return o.y1 <= m.box.y0 + GAP_EPS_MM && overlap(m.box.x0, m.box.x1, o.x0, o.x1) > MIN_OVERLAP_MM && overlap(m.box.z0, m.box.z1, o.z0, o.z1) > MIN_OVERLAP_MM
+  })
+  if (!under) return false
+  return !m.supports.some((s) => s.kind === 'floor' || s.kind === 'below' || s.y0 <= m.box.y0 + CONTACT_MM + GAP_EPS_MM)
 }
 
 /**

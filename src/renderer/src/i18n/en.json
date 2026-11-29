@@ -1682,6 +1682,7 @@
       "offCentre": "the centre of the load of {{part}} lies beside its supports",
       "narrow": "the supports of {{part}} cover less than a tenth of its length",
       "noState": "for {{part}} no state is found in which its supports only push",
+      "footInAir": "{{part}} stands on nothing: the joint at its foot goes across air, and only its other joints hold it",
       "noWay": "{{part}} has a support, but nothing on from it reaches the floor"
     },
     "proof": {
