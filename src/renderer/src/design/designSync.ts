@@ -2,6 +2,7 @@ import i18n from '../i18n'
 import { useUIStore } from '../store/useUIStore'
 import { useProjectStore } from '../store/useProjectStore'
 import { isDesignLocked } from '../store/designLock'
+import { IS_WEB_PAGE } from '../services/webPage'
 import { conflictOf, ipcErrorReason, refusalOf } from '../utils/changedFile'
 import { designFileContent, type DesignObservation } from '../../../shared/designFile'
 import { applyDesignAction, DesignRefusal, emptyDesign, readDesignText, todayText, type DesignActionName, type DesignContext } from './designModel'
@@ -17,6 +18,9 @@ import { OFF, useDesignStore } from './useDesignStore'
  * refused, read again, and said. Without a project file or without an entries file nothing happens and
  * nothing is shown. The one write that makes an entries file is the first acceptance of a finding (writeInWindow
  * with `create`, decision 0233): beside a project file the window holds, where there is none yet.
+ * On the web page (services/webPage.ts, decision 0240) the entries of the published example are shown and none is
+ * ever written: the page keeps nothing. That is said before a person types anything (writesNoEntries), not only when
+ * a write is refused.
  */
 
 const ui = useUIStore.getState
@@ -100,9 +104,20 @@ export function startDesignSync(): () => void {
   }
 }
 
+/**
+ * Where this window never writes entries, in words; null where it may. The web page keeps nothing (services/webPage.ts
+ * IS_WEB_PAGE, the one rule for "is this the web page"): it shows the entries published beside an example and has no
+ * file to write one to. One sentence for the entries panel, for accepting a finding (components/findings/
+ * designFindings useAcceptBlocked) and for a write that is asked all the same (services/webFiles.ts designWrite).
+ */
+export const writesNoEntries = (): string | null => (IS_WEB_PAGE ? t('webPage.entriesNotWritten') : null)
+
 /** Why the window does not change the entries file now; null: it may. `create`: also where the held project file has
  *  no entries file beside it yet (the write then makes it) */
 export function notWritable(create = false): string | null {
+  // the web page: never, whatever the file's state, and said first
+  const never = writesNoEntries()
+  if (never) return never
   const s = ds()
   if (s.status === 'invalid') return t('design.panel.readOnlyProblems')
   if (s.newer) return t('design.panel.readOnlyNewer')

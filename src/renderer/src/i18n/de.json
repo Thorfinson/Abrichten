@@ -1496,7 +1496,7 @@
     "openExampleNamed": "Das Beispiel, das mit dieser Seite veröffentlicht ist ({{name}}), mit den Entscheidungen dahinter",
     "exampleNotPublished": "das Beispiel „{{name}}“ ist auf dieser Seite nicht veröffentlicht",
     "exampleMissing": "das Beispiel „{{name}}“ ließ sich von dieser Seite nicht lesen",
-    "entriesNotWritten": "die Webseite schreibt keine Eintragsdatei; das kann die Desktop-App"
+    "entriesNotWritten": "die Webseite zeigt Einträge und kann keine schreiben, weil sie nichts aufbewahrt; das kann die Desktop-App"
   },
   "crossCheck": {
     "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },

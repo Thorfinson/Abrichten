@@ -6,7 +6,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useDesignStore } from '../../design/useDesignStore'
 import { designReport } from '../../design/designChecks'
 import { modelIndex } from '../../design/designRefs'
-import { acceptFindingInWindow, notWritable } from '../../design/designSync'
+import { acceptFindingInWindow, notWritable, writesNoEntries } from '../../design/designSync'
 import type { Translate } from '../../services/contactText'
 import type { DesignFinding, FindingAcceptance, FindingList } from '../../utils/findings'
 import { findingsNow, type FindingsNow } from '../../utils/findingStates'
@@ -68,7 +68,9 @@ export function openDesignEntry(entryId: string): void {
 
 /**
  * Why the window cannot accept a finding now, in words, or null: an acceptance is an entry in the entries file beside
- * the project file, so it needs a project file the window holds, entries it may write, and the design workspace.
+ * the project file, so it needs a project file the window holds, entries it may write, and the design workspace. On
+ * the web page no entry is ever written (design/designSync writesNoEntries): that is said first — "save the project as
+ * a file first" would not help there — and before the person types a reason.
  */
 export function useAcceptBlocked(): string | null {
   const { t } = useTranslation()
@@ -78,6 +80,8 @@ export function useAcceptBlocked(): string | null {
   const reason = useDesignStore((s) => s.reason)
   useDesignStore((s) => s.newer)
   const held = useUIStore((s) => s.projectFile)
+  const never = writesNoEntries()
+  if (never) return never
   if (!held || status === 'off' || !window.electronAPI?.designWrite) return t('findings.accept.noFile')
   if (status === 'unavailable') return t('design.panel.unavailable', { name: name ?? '', reason: reason ?? '' })
   return notWritable(true)
