@@ -207,6 +207,10 @@ export interface Board {
   /** Where the part's front faces (PartFront, decision 0131). Missing: as its assembly says (Assembly.front, up the
    *  tree), else '+z' as before. Read through utils/partFront, never directly. */
   front?: PartFront
+  /** Where the part comes from (PartOrigin, decision 0135): stock on hand, bought material, cut by the supplier,
+   *  made to measure after a site survey, bought ready. Missing: from bought material by its material's stock form
+   *  (utils/stockForms partSupply), as before. An older build keeps the field unread. */
+  origin?: PartOrigin
   /**
    * Part number within its assembly (1, 2, 3 …), fixed once given. With the
    * assembly's short word it is the part's label in every list and print:
@@ -288,6 +292,39 @@ export interface Fastener {
    *  build keeps the field unread and drills the pieces as through-screws. */
   fastenFrom?: 'a' | 'b' | 'each'
 }
+
+/**
+ * How a material is bought (decision 0134), stored in the project per material (Project.materialStock), for catalogue
+ * and project materials alike:
+ *  sheet        sheets of a size (lengthMm along the sheet's grain × widthMm); parts are nested on them
+ *  bar          bars of a length (lengthMm); parts up to 100 mm wide are planned on bars (battens, profiles)
+ *  piece        by the piece: each part is counted (shims, blocks)
+ *  area         by the m²: the parts' face area is summed (tiles, cork)
+ *  supplierCut  cut by the supplier to the finished size (stone, glass): a cut order per supplier, nothing nested
+ * A size not given takes the panel's. An older build keeps the field unread and lays every material out as sheets.
+ */
+export const STOCK_KINDS = ['sheet', 'bar', 'piece', 'area', 'supplierCut'] as const
+export type StockKind = (typeof STOCK_KINDS)[number]
+export interface StockForm {
+  kind: StockKind
+  /** sheet: its size along the grain; bar: its length (mm). Missing: the panel's size */
+  lengthMm?: number
+  /** sheet: its size across the grain (mm). Missing: the panel's size */
+  widthMm?: number
+  /** Who sells or cuts it, one line (the cut order groups by it). Missing: not named */
+  supplier?: string
+}
+
+/**
+ * Where a part comes from (decision 0135):
+ *  stock     made from stock on hand: laid out and cut, not ordered
+ *  purchase  made from bought material (a sheet, a bar), as before
+ *  supplier  cut by the supplier to its finished size: in the supplier's cut order, not nested
+ *  survey    made to measure after a site survey: listed apart with its planned size, ordered later
+ *  ready     bought ready: not sawn, listed as an item (as the role "bought")
+ */
+export const PART_ORIGINS = ['stock', 'purchase', 'supplier', 'survey', 'ready'] as const
+export type PartOrigin = (typeof PART_ORIGINS)[number]
 
 export interface Material {
   id: string
@@ -620,6 +657,9 @@ export interface Project {
   updatedAt: string
   parameters?: Record<string, number>
   materialPrices?: Record<string, number>  // price per m² in currency
+  /** How each material is bought, by material id, catalogue and project materials alike (StockForm, decision 0134):
+   *  its forms in order. Missing for a material: by its category (utils/stockForms defaultStockForms). */
+  materialStock?: Record<string, StockForm[]>
   customMaterials?: Material[]
   customHardware?: CustomHardwareItem[]
   /**

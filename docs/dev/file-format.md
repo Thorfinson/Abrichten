@@ -111,6 +111,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `updatedAt` | string | – | The store sets it on every change | filled | Now, unless a non-empty string |
 | `parameters` | object name → number | mm | Named sizes used in formulas | no | Entries dropped unless the name matches `^[A-Za-z_]\w*$` (ASCII letters, digits, `_`) and the value is a finite number |
 | `materialPrices` | object material id → number | per m² | Price per material. Missing: guide prices in `data/defaultPrices.ts` | no | Entries with a non-finite value dropped; no range check |
+| `materialStock` | object material id → array of StockForm | – | How each material is bought, catalogue and project materials alike ([decision 0134](../decisions/0134-each-material-says-how-it-is-bought.md)): its forms in order. See [Stock form](#stock-form). Missing for a material: by its category (`data/materials.ts` `DEFAULT_STOCK`: solid wood bars and sheets, panels sheets, stone, glass and metal cut by the supplier). An older build keeps it unread and lays every material out as sheets. | no | Not an object: dropped (reported); per material: not a list, or no usable form left: dropped (reported); at most 10 forms |
 | `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
 | `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
@@ -165,6 +166,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `thicknessAxis` | `"width"`, `"height"`, `"depth"` | – | The dimension that is the sheet thickness. Missing: the smallest ([decision 0028](../decisions/0028-a-part-may-name-its-thickness.md)). An older build ignores it. | no | Dropped (reported) |
 | `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
 | `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the part's front faces in the room ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)): the names of its edges and faces ("E4 vorne"), how its drawing lies and the front edge a runner's holes are measured from follow it; left and right as seen from in front. Missing: as its assembly says (`Assembly.front`), else `"+z"`, as before. An older build keeps the field unread. | no | Dropped (reported) |
+| `origin` | `"stock"`, `"purchase"`, `"supplier"`, `"survey"`, `"ready"` | – | Where the part comes from ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): stock on hand (laid out in groups of its own and not ordered), bought material (as before), cut by the supplier (in the supplier's cut order with its finished size, not nested), made to measure after a site survey (listed with its planned size, not nested), bought ready (not sawn, like the role `bought`). The order list can group by it. Missing: bought material, by the material's stock form. An older build keeps the field unread. | no | Dropped (reported) |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
@@ -304,6 +306,17 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
 | `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
 | `fastenFrom` | `"a"`, `"b"`, `"each"` | – | How this screw or nail is driven ([decision 0130](../decisions/0130-a-bracket-screw-goes-into-one-part.md)): `"a"`/`"b"` through that board first into the other, before the joint's `fastenFrom`; `"each"` fixed into each part on its own from outside the joint — an angle bracket's or a plate's own screws: half of the pieces into each part (stated `positions` alternately A, B), on the bracket's leg, a pilot hole as long as the screw that must not come out of the part's other face; never a through-screw, so never "too short". The drilling list, the DXF and the reach check (from inside the corner) read it. Missing: as the joint says, as before. An older build keeps the field unread and drills the pieces as through-screws. | no | Dropped (reported) |
+
+## Stock form
+
+How a material is bought (`Project.materialStock`, [decision 0134](../decisions/0134-each-material-says-how-it-is-bought.md)); read by `utils/stockForms.ts` `cleanMaterialStock`, applied by `partSupply`: a part goes on bars when its material comes as bars and the part is up to 100 mm wide (solid wood also at least 20 mm thick, as before) or the material has no sheets; from sheets when it comes as sheets; else by the piece, by the m², or cut by the supplier.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `kind` | `"sheet"`, `"bar"`, `"piece"`, `"area"`, `"supplierCut"` | – | Sheets (nested at their size), bars (planned at their length), by the piece (counted per finished size), by the m² (summed, priced per m²), cut by the supplier (a cut order with finished sizes) | **yes** | Entry dropped (reported) |
+| `lengthMm` | number | mm | A sheet's size along its grain (sheet X), a bar's length. Missing: the sheet layout's or the bar plan's | no | Dropped (reported) unless above 0 and at most 100,000; on another kind dropped |
+| `widthMm` | number | mm | A sheet's size across the grain. Missing: the sheet layout's | no | As `lengthMm`; only on a sheet |
+| `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
 
 ## Custom material
 
@@ -596,6 +609,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
+| `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
+| `Board.origin` | Made from bought material, by its material's stock form |
 | `Project.laborHours`, `laborRate`, `overheadPct` | 0 in the cost panel |
 | Auto-save entry `unsaved` | Saved (older versions, `services/storage.ts`) |
 

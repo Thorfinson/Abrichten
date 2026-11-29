@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
-import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront } from '../types/furniture'
+import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm } from '../types/furniture'
 import { isPartFront } from '../utils/partFront'
+import { cleanStockForm } from '../utils/stockForms'
 import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
@@ -214,6 +215,9 @@ interface ProjectState {
 
   // Material prices
   setMaterialPrice: (materialId: string, pricePerSqm: number) => void
+  /** How a material is bought (decision 0134): its stock forms in order, cleaned as on loading
+   *  (utils/stockForms cleanStockForm); none or undefined: by its category again. */
+  setMaterialStock: (materialId: string, forms: StockForm[] | undefined | null) => void
 
   // Custom materials
   addCustomMaterial: (mat: Omit<Material, 'id'>) => string
@@ -697,6 +701,16 @@ export const useProjectStore = create<ProjectState>()(
             materialPrices: { ...(s.project.materialPrices ?? {}), [materialId]: pricePerSqm }
           }
         })),
+
+      setMaterialStock: (materialId, forms) => set((s) => {
+        if (!materialId) return s
+        const kept = (forms ?? []).flatMap(cleanStockForm).slice(0, 10)
+        const { [materialId]: _old, ...others } = s.project.materialStock ?? {}
+        const next = kept.length ? { ...others, [materialId]: kept } : others
+        if (sameJson(next, s.project.materialStock ?? {})) return s
+        const { materialStock: _all, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { materialStock: next } : {}) } }
+      }),
 
       addCustomMaterial: (mat) => {
         const id = uid()

@@ -103,7 +103,7 @@ Source: the fork's check scripts.
 
 **Where a part comes from.**
 One field per part: made from stock on hand, made from a bought sheet, cut by the supplier, made to measure after a site survey, or bought ready. The order list, the workshop help and the assembly all read it. It is also the way to keep an appliance's weight in the statics without nesting it as sheet material ([W5](../known-defects.md)).
-Today: no such field (`types/furniture.ts:78-109`).
+Today: **built** ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): `Board.origin` (`stock`, `purchase`, `supplier`, `survey`, `ready`), "Comes from" in the properties card. Stock on hand is laid out apart and listed as not ordered; a supplier's part goes into the supplier's cut order with its finished size; a survey part is listed with its planned size and not nested; a part bought ready is not sawn. The order list groups by it on request (`utils/orderList.ts` `groupBy: 'origin'`, `orderSections`). Still open: the workshop help and the assembly do not read it; stock on hand as quantities set against the need.
 Source: wish list.
 
 **Material grades and consumables.**
@@ -283,10 +283,11 @@ Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md]
   2. sheet cutting after a checked assembly;
   3. made-to-measure after measuring on the standing frame.
 Today:
-- One stock bar length for all materials, kept only while the panel is open (`utils/barCutting.ts:24`, `components/panels/CuttingList.tsx:109`).
-- One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`).
+- One stock bar length for all materials, kept only while the panel is open (`utils/barCutting.ts:24`, `components/panels/CuttingList.tsx:109`) — now the default for materials that state no bar length of their own.
+- One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`) — now the default for materials that state no sheet size of their own.
 - Cost is face area times a price per m², without waste ([W25](../known-defects.md); `components/panels/CostPanel.tsx:100-114`).
-- **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`). Still open from this item: stock length, sheet format and allowance per material stored in the project, stock on hand, supplier cuts, survey parts, waves, order readiness and a model version.
+- **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`).
+- **Built since** (decisions [0134](../decisions/0134-each-material-says-how-it-is-bought.md), [0135](../decisions/0135-where-a-part-comes-from.md)): stock forms per material stored in the project (`Project.materialStock`: sheets of their own size, bars of their own length, by the piece, by the m², cut by a supplier), for catalogue and project materials; the sheet layout nests only sheet material at its own size; supplier cuts listed per supplier with finished sizes (stone, glass and metal by default); pieces counted, m² summed; parts after a site survey in a group of their own with their planned sizes; parts from stock on hand laid out apart and not ordered; the list grouped by where the parts come from on request. Still open from this item: the planing allowance per material, stock on hand set against the need (quantities), waves, order readiness, a model version, one-off lines and the gates.
 
 Size: M. The cutting kernels exist; the open part is the data per material.
 Source: wish list; the fork's requirement notes (draft).

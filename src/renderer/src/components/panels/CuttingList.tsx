@@ -16,7 +16,7 @@ import { formatNumber } from '../../utils/units'
 import { planBars, DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
 import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './BarCutPlan'
 import { groupByRole, roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type FastenerMaterial, type HeadType, type PartOrigin } from '../../types/furniture'
 import { cutoutPurposeText } from '../../utils/roomText'
 import { fastenerSummary } from '../../utils/usage'
 import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from '../../utils/partLabel'
@@ -55,6 +55,8 @@ interface Row {
   materialId: string
   material: string
   role?: BoardRole
+  /** Where the part comes from (Board.origin): the bar plan leaves supplier cuts and survey parts out */
+  origin?: PartOrigin
   /** Longer face side, shorter face side, thickness (utils/cuttingDims) */
   length: number
   width: number
@@ -161,6 +163,7 @@ export function CuttingList() {
           materialId: board.materialId,
           material: mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId,
           role: board.role,
+          origin: board.origin,
           length: dims.length,
           width: dims.width,
           thickness: dims.thickness,
@@ -284,7 +287,8 @@ export function CuttingList() {
   })), [project.assemblies])
 
   // Battens, rails, square timber (solid wood bar stock) packed onto stock bars
-  const barGroups = useMemo(() => planBars(filtered, barSettings, project.customMaterials), [filtered, barSettings, project.customMaterials])
+  // on the material's own bar length where the project states one (Project.materialStock, decision 0134)
+  const barGroups = useMemo(() => planBars(filtered, barSettings, project.customMaterials, project.materialStock), [filtered, barSettings, project.customMaterials, project.materialStock])
 
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).

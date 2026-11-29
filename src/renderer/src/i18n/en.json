@@ -91,6 +91,36 @@
     "hint_appliance": "Placeholder for a built-in appliance",
     "hint_bought": "bought ready-made, not sawn (glass shelf, steel frame …)"
   },
+  "stock": {
+    "kind": {"sheet": "sheets", "bar": "bars", "piece": "by the piece", "area": "by the m²", "supplierCut": "cut by the supplier"},
+    "stated": "Stock form: {{forms}}",
+    "byCategory": "Stock form by category: {{forms}}",
+    "edit": "Stock form…",
+    "kindOf": "Stock form {{n}}",
+    "sheetLength": "Sheet length (along the grain) of stock form {{n}}",
+    "sheetWidth": "Sheet width of stock form {{n}}",
+    "barLength": "Bar length of stock form {{n}}",
+    "panelSize": "as in the panel",
+    "supplier": "Supplier",
+    "supplierOf": "Supplier of stock form {{n}}",
+    "remove": "Remove stock form {{n}}",
+    "add": "Stock form",
+    "reset": "by category",
+    "cancel": "Cancel",
+    "save": "Save",
+    "hint": "Sheets are nested at their size (length along the grain), bars planned at their length; pieces are counted, m² summed, a supplier's cut ordered with finished sizes. Empty: the size from the sheet layout or the cut list.",
+    "badSize": "A size is a number above 0 up to {{max}} mm, or empty."
+  },
+  "origin": {
+    "label": "Comes from",
+    "auto": "bought material (by the material’s stock form)",
+    "stock": "stock on hand",
+    "purchase": "bought material",
+    "supplier": "cut by the supplier",
+    "survey": "made to measure after a site survey",
+    "ready": "bought ready",
+    "hint": "The order list groups by it; stock is not ordered, supplier cuts and survey parts are not laid on sheets, parts bought ready are not sawn."
+  },
   "front": {
     "part": "Front of the part faces",
     "assembly": "Front of the assembly “{{name}}” faces",
@@ -769,7 +799,15 @@
       "notSawn_one": "{{count}} part not sawn (appliance, bought part), not on sheets",
       "notSawn_other": "{{count}} parts not sawn (appliances, bought parts), not on sheets",
       "barStock_one": "{{count}} part from bar stock, in the cut list's bar plan",
-      "barStock_other": "{{count}} parts from bar stock, in the cut list's bar plan"
+      "barStock_other": "{{count}} parts from bar stock, in the cut list's bar plan",
+      "supplierCut_one": "{{count}} part cut by the supplier (order list), not on sheets",
+      "supplierCut_other": "{{count}} parts cut by the supplier (order list), not on sheets",
+      "piece_one": "{{count}} part bought by the piece, not on sheets",
+      "piece_other": "{{count}} parts bought by the piece, not on sheets",
+      "area_one": "{{count}} part bought by the m², not on sheets",
+      "area_other": "{{count}} parts bought by the m², not on sheets",
+      "survey_one": "{{count}} part after a site survey, cut later",
+      "survey_other": "{{count}} parts after a site survey, cut later"
     },
     "result": "Result",
     "presets": {
@@ -803,8 +841,14 @@
   },
   "order": {
     "title": "Order List",
-    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "item": "Bought parts and appliances"},
-    "unit": {"piece": "piece", "sheet": "sheet {{w}} × {{h}} × {{t}} mm", "bar": "bar {{l}} × {{w}} × {{t}} mm"},
+    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "item": "Bought parts and appliances", "piece": "By the piece", "area": "By the m²", "supplier": "Cut by the supplier (finished sizes)", "survey": "After a site survey (planned sizes)", "stock": "From stock on hand (not ordered)"},
+    "unit": {"piece": "piece", "sheet": "sheet {{w}} × {{h}} × {{t}} mm", "bar": "bar {{l}} × {{w}} × {{t}} mm", "area": "m², {{t}} mm thick", "cut": "part {{l}} × {{w}} × {{t}} mm"},
+    "supplier": "supplier {{name}}",
+    "supplierNone": "supplier not named",
+    "fromStock": "from stock",
+    "groupBy": "Group by",
+    "groupByKind": "kind of stock",
+    "groupByOrigin": "where the parts come from",
     "col": {"group": "Group", "qty": "Quantity", "unit": "Unit", "unitPrice": "Unit price"},
     "forItems": "accessory of {{names}}",
     "alsoNames": "also: {{names}}",
@@ -816,7 +860,7 @@
     "settingsHint": "Sheet size, kerf and bar length as in the sheet layout and the cut list; the quantities are their sheets and bars.",
     "settingsLine": "Sheets {{w}} × {{h}} mm, kerf {{kerf}} mm; bars {{bar}} mm",
     "empty": "Nothing to order: no parts, hardware or joints in the assemblies that count.",
-    "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling."}
+    "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling.", "supplierCut": "Cut by the supplier: the finished size of each part, without a price; none of it is in the sheet layout.", "survey": "After a site survey: the sizes are planned, not ready to order – measure on site first.", "stock": "From stock on hand: cut, but not ordered and not in the total.", "areaPrice": "By the m² = price per m² × the parts’ area, rounded up to 0.01 m², without waste."}
   },
   "ai": {
     "title": "AI Assistant",
