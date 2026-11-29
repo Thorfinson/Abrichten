@@ -186,6 +186,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0280](0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md) | Every setting applies at once and the settings close with one "Close"; the shortcuts have one place, the overview, which is a dialog like every other | UI |
 | [0281](0281-the-panel-hub-names-each-panel-as-its-dialog-does.md) | The panel hub names each panel by its dialog's own title key, gives each item its own icon and shows the release gate first under Production with its state | UI |
 | [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
+| [0293](0293-the-statics-overview-says-its-answer-first-and-fits-its-table.md) | The statics overview says its answer and counts first; payload, limits, load balance and stability are one closed disclosure, a piece that tips one line that opens it; the table fits its dialog with the rating after the part, a part's notes a row under it; the palette's colours, one weight format, the shared dialog, crumbs only once reachable (supersedes 0082 in part) | statics |
 
 ## When to write one
 

@@ -2,7 +2,7 @@ import type { JointType } from '../types/furniture'
 import type { BoardStatic, StaticContact, StaticSimulation } from '../services/static-sim'
 import { jointAir } from '../services/static-sim'
 import { GRAVITY, type StaticStatus } from '../services/static-calc'
-import { needsLook } from '../services/contactText'
+import { needsLook, type Translate } from '../services/contactText'
 
 /**
  * The statics view in three levels (components/panels/StaticSummaryPanel.tsx), read from one simulation and never
@@ -95,6 +95,41 @@ export function staticAnswer(sim: StaticSimulation): StaticAnswer {
   ]
   const verdict = sim.results.size === 0 ? 'none' : fails.length ? 'fails' : doubts.length ? 'unsure' : c.warning ? 'warnings' : 'holds'
   return { verdict, fails, doubts, warnings: c.warning }
+}
+
+/**
+ * A weight in kg as the language writes it, to a tenth: "55,2" in German, "55.2" in English. The one format of every
+ * weight the statics view writes itself (the answer, the load balance, the table, level 3), so the answer never says
+ * "55.2 kg" above a paragraph that says "55,2 kg".
+ */
+export function kgText(kg: number, lang: string): string {
+  // || 0: no "-0,0"
+  return (Math.round(kg * 10) / 10 || 0).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}
+
+/**
+ * The sentence of level 1 in words: does the piece hold, never a plain "holds" where something is not known. A weight in
+ * it is formatted before it is put in (kgText). Whether a free-standing piece tips (utils/stability) is said with the
+ * answer, so "holds" is never all that is said of a piece that tips.
+ */
+export function answerText(sim: StaticSimulation, t: Translate, lang: string): string {
+  const a = staticAnswer(sim)
+  if (a.verdict === 'none') return t('sim.level.answer.none')
+  const fail = a.fails.map((f) => (f.kind === 'critical' && f.u !== undefined
+    ? t('sim.level.fail.criticalU', { count: f.count, u: f.u })
+    : t(`sim.level.fail.${f.kind}`, { count: f.count })))
+  const doubt = a.doubts.map((d) => (d.kind === 'balance'
+    ? t('sim.level.doubt.balance', { kg: kgText(d.count, lang) })
+    : t(`sim.level.doubt.${d.kind}`, { count: d.count })))
+  const st = stabilityCounts(sim)
+  const stability = [
+    ...(st.tips ? [t('sim.level.stability.tips', { count: st.tips })] : []),
+    ...(st.unsure ? [t('sim.level.stability.unsure', { count: st.unsure })] : [])
+  ].map((x) => ` ${x}`).join('')
+  if (a.verdict === 'fails') return `${t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}${stability}`
+  if (a.verdict === 'unsure') return `${t('sim.level.answer.unsure', { list: doubt.join(', ') })}${stability}`
+  if (a.verdict === 'warnings') return `${t('sim.level.answer.warnings', { count: a.warnings })}${stability}`
+  return `${t('sim.level.answer.holds')}${stability}`
 }
 
 /** One part of a load chain: where its load goes (parts by id, the floor as null), in kg, downward positive */
