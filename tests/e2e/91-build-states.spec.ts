@@ -38,7 +38,8 @@ test('the step panel says what stands after each step, what to check, and when t
   await expect(state).toContainText(/Kippt für sich, abstützen: .*Seite links.*Boden.* \(nach rechts\)|Tips on its own, prop it/)
   const checks = panel.getByTestId('assembly-step-checks')
   await expect(checks).toContainText(/Lot: .*Seite links|Plumb: .*Seite links/)
-  await expect(checks).toContainText(/Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2|Later steps fasten to the parts of this step: step 2/)
+  // what follows the step stands under "after" since the step has its fixed form (decision 0215)
+  await expect(panel.getByTestId('assembly-step-after')).toContainText(/Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2|Later steps fasten to the parts of this step: step 2/)
 
   // the key dimension is checked at step 2, not here
   await expect(panel.getByTestId('assembly-step-keydims')).toHaveCount(0)
@@ -51,6 +52,7 @@ test('the step panel says what stands after each step, what to check, and when t
 
   // the granite slab weighs more than one person lifts: the step says so, and the step list marks it
   await panel.getByRole('button', { name: /Nächster|Next/ }).click()
-  await expect(checks).toContainText(/Zwei Personen: .*Platte wiegt|Two people: .*Platte weighs/)
+  // (who does the step stands under "before" in its fixed form, decision 0215)
+  await expect(panel.getByTestId('assembly-step-before')).toContainText(/Zwei Personen: .*Platte wiegt|Two people: .*Platte weighs/)
   await expect(page.getByTestId('assembly-step-list').getByTestId('assembly-two-people')).toHaveCount(1)
 })

@@ -1,9 +1,9 @@
-import type { Board, Project } from '../types/furniture'
-import { boardWeightKg, simulateStatics, takesPayload, type StaticSimulation } from '../services/static-sim'
+import type { Board, Compensation, Project } from '../types/furniture'
+import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
-import { finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { builtStatics, finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -51,15 +51,6 @@ export interface BuildState {
   temporarySupport: boolean
 }
 
-/** What the statics reads of the project, the joints only between `ids` (all: the finished piece) */
-function inputs(project: Project, ids?: Set<string>): { boards: Board[]; options: Parameters<typeof simulateStatics>[1] } {
-  const { boards, options } = staticInputs(project)
-  const keep = ids ? boards.filter((b) => ids.has(b.id)) : boards
-  const joints = ids ? options.joints.filter((j) => ids.has(j.boardA) && ids.has(j.boardB)) : options.joints
-  // empty, as it is built; what carries what is all that is asked, so no contact reports
-  return { boards: keep, options: { ...options, joints, payloadKg: 0, contacts: false } }
-}
-
 /** The finished piece as the build states compare with it: every part that counts, empty; the same run the suggested
  *  order reads its support graph from (utils/assemblySteps finishedStatics) */
 export function finishedState(project: Project): StaticSimulation {
@@ -76,8 +67,7 @@ export function installedUpTo(project: Project, index: number): Set<string> {
 /** The build state after step `index`, against the finished piece (finishedState; computed when not given). */
 export function buildState(project: Project, index: number, finished: StaticSimulation = finishedState(project)): BuildState {
   const ids = installedUpTo(project, index)
-  const { boards, options } = inputs(project, ids)
-  const now = simulateStatics(boards, options)
+  const now = builtStatics(project, ids)
   const installed = [...ids].sort()
   const needSupport = installed.flatMap((id) => {
     const n = now.results.get(id)?.status, f = finished.results.get(id)?.status
@@ -139,6 +129,17 @@ export function buildStates(project: Project): BuildState[] {
  *  support  a temporary support or a prop is needed (BuildState), until a later step
  *  noLoad   parts things are put on that are not carried yet as in the finished piece: do not load them before a later step
  *  later    later steps fasten to parts installed here: what they depend on
+ *  earlier  what must hold before: the earlier steps whose parts are joined in this step (decision 0212)
+ *  placed   parts of this step that are only placed here: every joint of theirs is made in a later step (`at`: the first)
+ *  propFree parts that needed a temporary support or a prop after the step before and no longer do: it can go now
+ *  brittle  parts of stone or glass set here (their material's category) — in a bed or glued in this step, or too
+ *           heavy for one person (TWO_PERSON_KG; an unknown weight counts): a slab set down is not lifted off again
+ *           without risking a break (decision 0215). A light pane or shelf that is only laid in is not named
+ *  toMeasure parts made to measure after a site survey (Board.origin 'survey'): their size in the model is the planned
+ *           one, they are cut after measuring on site, and a cut cannot be undone
+ *  play     parts of this step that can still be shifted: every joint of theirs made here only presses (laid in loose,
+ *           an elastic bed)
+ *  adjust   parts of this step that take up a tolerance (Board.compensation, decision 0153): set here
  */
 export type CheckItem =
   | { kind: 'joints'; joints: number; fasteners: number }
@@ -150,6 +151,13 @@ export type CheckItem =
   | { kind: 'support'; ids: string[]; until?: number; tips: boolean }
   | { kind: 'noLoad'; ids: string[]; until?: number }
   | { kind: 'later'; steps: number[] }
+  | { kind: 'earlier'; steps: number[] }
+  | { kind: 'placed'; ids: string[]; at: number }
+  | { kind: 'propFree'; ids: string[] }
+  | { kind: 'brittle'; ids: string[] }
+  | { kind: 'toMeasure'; ids: string[] }
+  | { kind: 'play'; ids: string[] }
+  | { kind: 'adjust'; parts: { id: string; compensation: Compensation }[] }
 
 export interface StepChecks {
   items: CheckItem[]
@@ -161,8 +169,18 @@ export interface StepChecks {
   weightUnknown: string[]
 }
 
-/** The check list and the crew of step `index` of `plan` (utils/assemblySteps planAssembly). `state`: its build state, if computed. */
-export function stepChecks(project: Project, plan: AssemblyPlan, index: number, state?: BuildState): StepChecks {
+/** The material categories of a slab that breaks rather than bends: set once (decision 0215) */
+const BRITTLE: ReadonlySet<string> = new Set(['stone', 'glass'])
+
+/** The parts a build state asks a temporary support or a prop for: without support, their load path open, or in a piece that tips */
+export const proppedIds = (s: BuildState): string[] => [...new Set([...s.needSupport.map((n) => n.id), ...s.pathBroken, ...s.tips.flatMap((t) => t.ids)])].sort()
+
+/**
+ * The check list and the crew of step `index` of `plan` (utils/assemblySteps planAssembly). `state`: its build state, if
+ * computed; `before`: the build state of the step before it, if computed — then the list says which temporary supports
+ * can go after this step.
+ */
+export function stepChecks(project: Project, plan: AssemblyPlan, index: number, state?: BuildState, before?: BuildState): StepChecks {
   const step = plan.steps[index]
   const items: CheckItem[] = []
   if (!step) return { items, heaviestKg: 0, weightUnknown: [] }
@@ -171,6 +189,18 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners })
   const glued = step.joints.filter((j) => j.type === 'glued').length
   if (glued) items.push({ kind: 'glue', joints: glued })
+  // more that cannot be undone (decision 0215): a slab of stone or glass set here, a part cut to measure on site
+  // set, not just laid: in a bed or glued in this step, or too heavy for one person to lift off again (unknown weight counts)
+  const brittle = boards.filter((b) => {
+    const material = getMaterialById(b.materialId, project.customMaterials)
+    if (!BRITTLE.has(material?.category ?? '')) return false
+    const bedded = step.joints.some((j) => (j.boardA === b.id || j.boardB === b.id) && (j.type === 'bed' || j.type === 'glued'))
+    const weighed = typeof b.weightKg === 'number' || (!!material && material.density > 0)
+    return bedded || !weighed || boardWeightKg(b, material) >= TWO_PERSON_KG
+  }).map((b) => b.id)
+  if (brittle.length) items.push({ kind: 'brittle', ids: brittle })
+  const toMeasure = boards.filter((b) => b.origin === 'survey').map((b) => b.id)
+  if (toMeasure.length) items.push({ kind: 'toMeasure', ids: toMeasure })
   const aligned = boards.map((b) => ({ b, w: worldAligned(b) }))
   const standing = aligned.filter(({ w }) => w.height >= Math.max(w.width, w.depth)).map(({ b }) => b.id)
   const lying = aligned.filter(({ w }) => w.height < Math.min(w.width, w.depth)).map(({ b }) => b.id)
@@ -189,8 +219,16 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   }
   const fixings = boards.flatMap((b) => b.wallFixings ?? [])
   if (fixings.length) items.push({ kind: 'wall', pieces: fixings.reduce((s, f) => s + f.quantity, 0), unknownCapacity: fixings.filter((f) => f.capacityKg === undefined).reduce((s, f) => s + f.quantity, 0) })
+  // where there is play: parts whose joints made here only press, and parts that take up a tolerance
+  const play = boards.filter((b) => {
+    const made = step.joints.filter((j) => j.boardA === b.id || j.boardB === b.id)
+    return made.length > 0 && made.every((j) => j.type === 'loose' || j.type === 'bed')
+  }).map((b) => b.id)
+  if (play.length) items.push({ kind: 'play', ids: play })
+  const adjust = boards.flatMap((b) => (b.compensation ? [{ id: b.id, compensation: b.compensation }] : []))
+  if (adjust.length) items.push({ kind: 'adjust', parts: adjust })
   if (state?.temporarySupport) {
-    const ids = [...new Set([...state.needSupport.map((n) => n.id), ...state.pathBroken, ...state.tips.flatMap((t) => t.ids)])].sort()
+    const ids = proppedIds(state)
     const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
     items.push({ kind: 'support', ids, ...(until !== undefined ? { until } : {}), tips: state.tips.length > 0 })
   }
@@ -203,6 +241,21 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   const here = new Set(boards.map((b) => b.id))
   const later = plan.steps.filter((s) => s.index > index && s.joints.some((j) => here.has(j.boardA) || here.has(j.boardB))).map((s) => s.index)
   if (later.length) items.push({ kind: 'later', steps: later })
+  // what must hold before (decision 0212): the earlier steps whose parts are joined in this step
+  const at = stepIndexOf(project.assemblySteps)
+  const earlier = [...new Set(step.joints.flatMap((j) => [at.get(j.boardA), at.get(j.boardB)]).filter((i): i is number => i !== undefined && i < index))].sort((a, b) => a - b)
+  if (earlier.length) items.push({ kind: 'earlier', steps: earlier })
+  // parts only placed here: they have joints, and every one of them is made in a later step
+  const madeAt = new Map<string, number[]>()
+  for (const s of plan.steps) for (const j of s.joints) for (const id of [j.boardA, j.boardB]) if (here.has(id)) madeAt.set(id, [...(madeAt.get(id) ?? []), s.index])
+  const placed = boards.filter((b) => madeAt.has(b.id) && madeAt.get(b.id)!.every((i) => i > index)).map((b) => b.id)
+  if (placed.length) items.push({ kind: 'placed', ids: placed, at: Math.min(...placed.flatMap((id) => madeAt.get(id)!)) })
+  // a temporary support that can go: needed after the step before, no longer after this one
+  if (state && before) {
+    const now = new Set(proppedIds(state))
+    const free = proppedIds(before).filter((id) => !now.has(id))
+    if (free.length) items.push({ kind: 'propFree', ids: free })
+  }
 
   // two people: the heaviest part by weight, else the longest by size
   let heaviest: { id: string; kg: number } | null = null

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
@@ -37,7 +38,7 @@ function ReleaseDialog() {
   const withdraw = (): void => {
     if (!locked) setReleased(false)
   }
-  const color = mark.state === 'released' ? 'text-success-text' : 'text-danger-text'
+  const color = STATE_CLASSES[mark.state === 'released' ? 'released' : 'draft'].soft
 
   return (
     <Dialog
@@ -71,7 +72,7 @@ function ReleaseDialog() {
         <p className="text-chrome-secondary">{t('release.covers', { parts, joints })}</p>
         <p className="text-chrome-muted">{t('release.notFrozen')}</p>
         <p className="text-chrome-muted">{t('release.noCheck')}</p>
-        {locked && <p className="text-amber-400" data-testid="release-locked">{readOnly}</p>}
+        {locked && <p className={STATE_CLASSES.warning.soft} data-testid="release-locked">{readOnly}</p>}
         {asking && <p role="alert" className="rounded border border-action/50 bg-action/10 px-2 py-1.5 text-chrome-text" data-testid="release-asking">{t('release.confirmText')}</p>}
       </div>
     </Dialog>

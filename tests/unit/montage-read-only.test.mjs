@@ -152,7 +152,9 @@ const PLAN_ACTIONS = {
   setDisplayUnit: ['cm'],
   setLanguage: ['en'],
   // the record of a printed plan set is about the documents (decision 0103)
-  recordPlanSet: []
+  recordPlanSet: [],
+  // a note on a finding is about the checks' results: it changes no part and no output (decision 0211)
+  setFindingNote: ['collision:a1:b1', { state: 'accepted', kind: 'collision', severity: 'critical', reason: 'Nut wird vor Ort gefräst' }]
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']
