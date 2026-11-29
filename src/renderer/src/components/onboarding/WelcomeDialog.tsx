@@ -6,6 +6,7 @@ import { Dialog, Button } from '../ui/Dialog'
 import sampleProject from '../../assets/sample-project.json'
 import type { Project } from '../../types/furniture'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { ALT_KEY } from '../../utils/canvasInput'
 import { webPage } from '../../services/webPage'
 import { openExample } from '../../services/projectFile'
 
@@ -114,6 +115,8 @@ export function WelcomeDialog() {
     >
       <div className="space-y-5">
         <p className="text-base text-chrome-secondary">{t('dlg.welcomeTagline')}</p>
+        {/* how the views move: the one mouse layout (decision 0256), in the words of the shortcut overview */}
+        <p className="text-xs leading-relaxed text-chrome-muted" data-testid="welcome-navigation">{t('dlg.welcomeNavigation', { alt: ALT_KEY })}</p>
 
         {/* Feature cards */}
         <ul className="space-y-2">

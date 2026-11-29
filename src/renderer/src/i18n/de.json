@@ -1247,7 +1247,7 @@
     "inputMouse": "Maus",
     "inputTrackpad": "Trackpad",
     "inputHintAuto": "Erkennt bei jeder Geste, ob ein Mausrad oder ein Trackpad sie sendet: das Mausrad zoomt wie bisher, zwei Finger schieben, Pinch zoomt.",
-    "inputHintMouse": "Wie bisher: Mausrad zoomt, mittlere Taste dreht in 3D (2D: schiebt), rechte Taste schiebt.",
+    "inputHintMouse": "Das Mausrad zoomt immer zum Zeiger; nichts wird als Trackpad gedeutet. Die Tasten sind für jedes Gerät gleich: rechts ziehen dreht in 3D (2D: schiebt), ⇧ + rechts ziehen schiebt.",
     "inputHintTrackpad": "Zwei Finger schieben, Pinch zoomt zum Zeiger, {{alt}} + zwei Finger oder {{alt}} + Ziehen dreht in 3D, ⇧{{alt}} + Ziehen schiebt."
   },
   "input": {
@@ -1259,6 +1259,12 @@
     "orbit3d": "3D drehen",
     "drag": "Ziehen",
     "orbit3dPan2d": "3D drehen (2D: schieben)",
+    "wheel": "Rad",
+    "rightDrag": "Rechts ziehen",
+    "shiftRightDrag": "⇧ + rechts ziehen",
+    "rightClick": "Rechtsklick",
+    "contextMenu": "Kontextmenü eines Teils",
+    "noMiddle": "Keine Geste braucht die mittlere Taste. F passt das Modell ein.",
     "settingHint": "Maus oder Trackpad: Einstellungen → Allgemein"
   },
   "actions": {
@@ -1659,7 +1665,8 @@
     "welcomeTagline": "Möbel und Küchen planen – vom Entwurf bis zur Zuschnittliste.",
     "welcomeEmpty": "Leeres Projekt",
     "welcomeShortcuts": "Tastenkürzel",
-    "welcomePaletteHint": "{{shortcut}} öffnet jederzeit die Befehlspalette."
+    "welcomePaletteHint": "{{shortcut}} öffnet jederzeit die Befehlspalette.",
+    "welcomeNavigation": "In den Ansichten: rechts ziehen dreht die 3D-Ansicht um das Teil unter dem Zeiger (2D: schiebt), ⇧ + rechts ziehen schiebt, das Rad zoomt zum Zeiger, F passt das Modell ein. Am Trackpad: zwei Finger schieben, Pinch zoomt, {{alt}} + Ziehen dreht."
   },
   "layout": {
     "toolbar": {
@@ -2443,6 +2450,8 @@
       "reason": "Grund: {{reason}}",
       "before": "vorher: {{value}}",
       "notDrawn": "nicht gezeichnet – offen: {{open}}",
+      "drawnSurface": "bis über das Modell gezeichnet – offen: {{open}}",
+      "drawnMarker": "flach gezeichnet, wo bekannt – offen: {{open}}",
       "count_one": "{{count}} Raumelement",
       "count_other": "{{count}} Raumelemente"
     },
@@ -2455,6 +2464,19 @@
       "print": "für {{what}}"
     },
     "hubDesc": "Wände, Dosen, Freiräume: Liste, bearbeiten, aus JSON lesen",
+    "view": {
+      "surfaceOpen": "{{name}} – offen: {{open}} · bis über das Modell gezeichnet",
+      "markerOpen": "{{name}} – offen: {{open}} · flach gezeichnet"
+    },
+    "corner": {
+      "start": "Mit einer Ecke beginnen",
+      "title": "Legt eine Rückwand, eine linke Wand und den Boden an, die sich in der Raumecke treffen (x = 0, y = 0, z = 0); ihre Maße bleiben offen, gezeichnet werden sie bis über das Modell",
+      "back": "Wand hinten",
+      "left": "Wand links",
+      "floor": "Boden",
+      "source": "Raumecke im Ursprung",
+      "added": "Wand hinten, Wand links und Boden in der Raumecke angelegt. Ihre Maße sind offen; einen Wert unter „Bearbeiten“ eintragen, sobald er gemessen ist."
+    },
     "edit": {
       "add": "Element hinzufügen",
       "edit": "Bearbeiten",

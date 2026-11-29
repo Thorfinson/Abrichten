@@ -324,3 +324,24 @@ export function roomValues(e: RoomElement): { field: string; value: RoomValue }[
 export function roomElementsById(room: Room | undefined): Map<string, RoomElement> {
   return new Map((room?.elements ?? []).map((e) => [e.id, e]))
 }
+
+/**
+ * A new room started from its corner (decision 0257): the back wall, the left wall and the floor, their finished
+ * surfaces on the planes z = 0, x = 0 and y = 0 that meet at the origin (decision 0040). Those coordinates are the
+ * corner by how the axes are laid, not a measurement: they are "assumed", with `source` saying so; every size
+ * (length, height, thickness) is open until it is measured. Drawn past the model (utils/roomDrawing). `taken`: ids
+ * the room has already; a name a new element would take gets a fresh id.
+ */
+export function cornerRoomElements(names: { back: string; left: string; floor: string }, source: string, taken: ReadonlySet<string> = new Set()): RoomElement[] {
+  const at0 = (at?: 'max'): RoomValue => ({ value: 0, status: 'assumed', source, ...(at ? { at } : {}) })
+  const open = (): RoomValue => ({ status: 'open' })
+  const id = (want: string): string => (taken.has(want) ? crypto.randomUUID() : want)
+  return [
+    { id: id('wall-back'), kind: 'wall', name: names.back, facing: '+z',
+      position: { x: at0(), y: at0(), z: at0('max') }, width: open(), height: open(), depth: open() },
+    { id: id('wall-left'), kind: 'wall', name: names.left, facing: '+x',
+      position: { x: at0('max'), y: at0(), z: at0() }, width: open(), height: open(), depth: open() },
+    { id: id('floor'), kind: 'floor', name: names.floor, facing: '+y',
+      position: { x: at0(), y: at0('max'), z: at0() }, width: open(), height: open(), depth: open() }
+  ]
+}

@@ -5,7 +5,8 @@ import { topModal, useUIStore } from '../../store/useUIStore'
 import { Dialog, Button } from '../ui/Dialog'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { elementBox, keepFreeBox, knownBox, openOf, roomValues } from '../../utils/roomModel'
+import { cornerRoomElements, elementBox, keepFreeBox, knownBox, openOf, roomValues } from '../../utils/roomModel'
+import { partsExtent, roomDrawing } from '../../utils/roomDrawing'
 import { isCutoutProblem, isCutoutUnknown, roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText, roomFieldWord, roomFindingText, roomValueText } from '../../utils/roomText'
 import { formatValue } from '../../utils/units'
@@ -36,6 +37,8 @@ function RoomDialog() {
   const unit = useProjectStore((s) => s.project.displayUnit)
   const report = useProjectStore((s) => roomReport(s.project))
   const removeRoomElement = useProjectStore((s) => s.removeRoomElement)
+  const setRoom = useProjectStore((s) => s.setRoom)
+  const assemblies = useProjectStore((s) => s.project.assemblies)
   const setShow = useUIStore((s) => s.setShowRoomPanel)
   const words = useRoomWords()
   const locked = useDesignLocked()
@@ -45,6 +48,17 @@ function RoomDialog() {
   const [message, setMessage] = useState<string | null>(null)
   const close = (): void => setShow(false)
   const elements = room?.elements ?? []
+  // what the views draw of an element with an open value (utils/roomDrawing, decision 0255)
+  const drawn = new Map(roomDrawing(room, partsExtent(assemblies)).map((d) => [d.element.id, d.shape]))
+  // a new room starts from its corner: the back wall, the left wall and the floor (decision 0257), while it has none
+  const canStartCorner = !elements.some((e) => e.kind === 'wall' || e.kind === 'floor')
+  const startCorner = (): void => {
+    if (locked) return
+    const corner = cornerRoomElements({ back: t('room.corner.back'), left: t('room.corner.left'), floor: t('room.corner.floor') },
+      t('room.corner.source'), new Set(elements.map((e) => e.id)))
+    setRoom({ ...(room ?? {}), elements: [...elements, ...corner] })
+    setMessage(t('room.corner.added'))
+  }
   // what asks for a look first, the unknown after it
   const rank = (later: boolean): number => (later ? 1 : 0)
   const findings = [...report.findings].sort((a, b) => rank(a.state === 'unknown') - rank(b.state === 'unknown'))
@@ -74,6 +88,7 @@ function RoomDialog() {
       className={mode.kind === 'list' ? 'w-[640px]' : 'w-[900px]'}
       footer={mode.kind === 'list' ? <>
         <span className="mr-auto text-xs text-chrome-muted">{t('room.panel.count', { count: elements.length })}</span>
+        {canStartCorner && <Button onClick={startCorner} disabled={locked} title={locked ? readOnly : t('room.corner.title')} data-testid="room-corner-start">{t('room.corner.start')}</Button>}
         <Button onClick={() => { setMessage(null); setMode({ kind: 'import' }) }} disabled={locked} title={locked ? readOnly : undefined} data-testid="room-import-open">{t('room.import.open')}</Button>
         <Button onClick={() => { setMessage(null); setMode({ kind: 'edit', element: null }) }} disabled={locked} title={locked ? readOnly : undefined} data-testid="room-add">{t('room.edit.add')}</Button>
         <Button onClick={close}>{t('ui.close')}</Button>
@@ -105,7 +120,13 @@ function RoomDialog() {
                 sides: Object.entries(e.toleranceSides).map(([side, v]) => `${side} ± ${formatValue(v ?? 0, unit, i18n.language)}`).join(', ')
               })}</span>}
               {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((z, i) => z.name ?? t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
-              {open.length > 0 && <span className={knownClass('open')} data-testid="room-not-drawn">{t('room.panel.notDrawn', { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>}
+              {open.length > 0 && (() => {
+                // drawn past the model (a wall, a floor), flat where known (a marker), or not drawn
+                const shape = drawn.get(e.id)
+                const key = shape === 'surface' ? 'drawnSurface' : shape === 'marker' ? 'drawnMarker' : 'notDrawn'
+                return <span className={knownClass('open')} data-testid={shape ? 'room-drawn-open' : 'room-not-drawn'} data-shape={shape}>
+                  {t(`room.panel.${key}`, { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>
+              })()}
               {zoneOpen && open.length === 0 && <span className={knownClass('open')}>{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
               <span className="ml-auto flex gap-1">
                 <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-edit"

@@ -4,10 +4,19 @@ import {
   getCameraInfo, wheelOverCanvas
 } from './helpers'
 
-// Blender-style camera controls:
-//   - Ortho views: middle-click drag = pan, right-click drag = pan,
+// Camera controls (decision 0256, utils/canvasInput cameraDragFor):
+//   - Ortho views: right-click drag = pan, middle-click drag = pan (a fallback),
 //     wheel = zoom toward cursor
-//   - 3D view: OrbitControls. Middle = rotate, right = pan, left = picking
+//   - 3D view: right drag = orbit, ⇧ + right drag = pan, left = picking.
+//     Until decision 0256 the middle button orbited and the right button panned in 3D;
+//     the two 3D tests below were changed with it.
+
+/** The direction the active camera looks in */
+const viewDir = (page: import('@playwright/test').Page) => page.evaluate(() => {
+  const r = window.__r3f
+  const d = r.camera.getWorldDirection(new r.THREE.Vector3())
+  return { x: d.x, y: d.y, z: d.z }
+})
 
 test.describe('Camera pan and zoom — continuous, never self-terminates', () => {
   test('FRONT view: middle-click pan moves camera continuously', async ({ page }) => {
@@ -133,7 +142,7 @@ test.describe('Camera pan and zoom — continuous, never self-terminates', () =>
 })
 
 test.describe('3D view OrbitControls', () => {
-  test('3D view: middle-click rotates the perspective camera', async ({ page }) => {
+  test('3D view: right-click drag orbits the perspective camera', async ({ page }) => {
     await bootWithSample(page)
     await setView(page, '3d')
     await fitView(page)
@@ -146,17 +155,20 @@ test.describe('3D view OrbitControls', () => {
     const before = await getCameraInfo(page)
     expect(before.type).toBe('PerspectiveCamera')
 
-    await dragCanvas(page, { x: cx, y: cy }, { x: cx + 250, y: cy + 100 }, 30, 'middle')
+    const dirBefore = await viewDir(page)
+    await dragCanvas(page, { x: cx, y: cy }, { x: cx + 250, y: cy + 100 }, 30, 'right')
 
     const after = await getCameraInfo(page)
-    // OrbitControls rotation changes the camera's world position.
+    // An orbit changes the camera's world position and the angle it looks at the model from.
     const dx = Math.abs(after.position.x - before.position.x)
     const dy = Math.abs(after.position.y - before.position.y)
     const dz = Math.abs(after.position.z - before.position.z)
     expect(dx + dy + dz).toBeGreaterThan(20)
+    const dirAfter = await viewDir(page)
+    expect(Math.hypot(dirAfter.x - dirBefore.x, dirAfter.y - dirBefore.y, dirAfter.z - dirBefore.z)).toBeGreaterThan(0.3)
   })
 
-  test('3D view: right-click pans the perspective camera', async ({ page }) => {
+  test('3D view: ⇧ + right-click drag pans the perspective camera', async ({ page }) => {
     await bootWithSample(page)
     await setView(page, '3d')
     await fitView(page)
@@ -167,12 +179,18 @@ test.describe('3D view OrbitControls', () => {
     const cy = rect.y + rect.height / 2
 
     const before = await getCameraInfo(page)
+    const dirBefore = await viewDir(page)
+    await page.keyboard.down('Shift')
     await dragCanvas(page, { x: cx, y: cy }, { x: cx + 200, y: cy + 100 }, 25, 'right')
+    await page.keyboard.up('Shift')
 
     const after = await getCameraInfo(page)
     const moved = Math.abs(after.position.x - before.position.x)
                 + Math.abs(after.position.y - before.position.y)
                 + Math.abs(after.position.z - before.position.z)
     expect(moved).toBeGreaterThan(10)
+    // a pan keeps the angle
+    const dirAfter = await viewDir(page)
+    expect(Math.hypot(dirAfter.x - dirBefore.x, dirAfter.y - dirBefore.y, dirAfter.z - dirBefore.z)).toBeLessThan(1e-6)
   })
 })

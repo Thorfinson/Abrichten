@@ -1,15 +1,15 @@
 // Mouse vs. trackpad on the canvas.
 //
-// A mouse wheel zooms (2D: step towards the cursor, 3D: OrbitControls dolly).
+// A mouse wheel zooms towards the cursor, in the 2D views and in 3D (CameraController).
 // A trackpad sends the same `wheel` events for very different gestures, so
 // they are told apart here:
 //   two-finger scroll        → pan          (wheel, no modifier)
 //   pinch                    → zoom         (wheel with ctrlKey — Chromium sets it for a pinch)
 //   ⌘ + two-finger scroll    → zoom
 //   ⌥ + two-finger scroll    → orbit in 3D  (2D: pan)
-// and the left button with Option moves the camera like the middle button:
-//   ⌥ + drag                 → orbit in 3D  (2D: pan)
-//   ⇧ + ⌥ + drag             → pan
+// The mouse buttons (cameraDragFor, decision 0256) are one layout for mouse and trackpad, and need no middle
+// button: a right drag orbits in 3D (pans in 2D), ⇧ + right drag pans, ⌥ + left drag does the same for a
+// trackpad or a one-button mouse; a right press that does not move opens the context menu (RightPress).
 //
 // The "auto" device decides per scroll gesture whether a mouse wheel or a
 // trackpad sent it: a mouse wheel notch is a line/page delta, a delta of a
@@ -124,19 +124,90 @@ export function wheelPixels(e: Pick<WheelLike, 'deltaX' | 'deltaY' | 'deltaMode'
 
 export type CameraDrag = 'orbit' | 'pan'
 
+/** The fields of a pointer press cameraDragFor reads (also lets unit tests pass plain objects). */
+export type PressLike = Pick<PointerEvent, 'button' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>
+
 /**
- * A left-button drag that moves the camera instead of selecting or moving a
- * board (the mouse's middle / right button for a trackpad): ⌥ orbits in 3D
- * and pans in 2D, ⇧⌥ pans. Off for the "mouse" device, which keeps ⌥-drag
- * as it was (marquee on empty canvas).
+ * What a press of a mouse button does to the camera when it drags (decision 0256), the same for every input
+ * device. No gesture needs the middle button.
+ *
+ * | Press                 | 3D view                                   | 2D views |
+ * |-----------------------|-------------------------------------------|----------|
+ * | right drag            | orbit, round the point under the pointer  | pan      |
+ * | ⇧ + right drag        | pan                                       | pan      |
+ * | ⌥ + left drag         | orbit (trackpad, one-button mouse)        | pan      |
+ * | ⇧⌥ + left drag        | pan                                       | pan      |
+ * | middle drag           | pan (a fallback; nothing needs it)        | pan      |
+ * | left, Ctrl/⌘ + left   | null: select, marquee, gizmos, moving a part           |
+ *
+ * A right press that does not move is the context menu's (RightPress); ⌥ + left on a part in a 2D view stays
+ * "move it without snapping" (the board takes the press before the camera does).
  */
-export function cameraDragFor(
-  e: Pick<PointerEvent, 'button' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>,
-  view: ViewMode,
-  device: InputDevice
-): CameraDrag | null {
-  if (device === 'mouse') return null
+export function cameraDragFor(e: PressLike, view: ViewMode): CameraDrag | null {
+  if (e.button === 2) return view === '3d' && !e.shiftKey ? 'orbit' : 'pan'
+  if (e.button === 1) return 'pan'
   if (e.button !== 0 || !e.altKey || e.ctrlKey || e.metaKey) return null
-  if (view !== '3d') return 'pan'
-  return e.shiftKey ? 'pan' : 'orbit'
+  return view === '3d' && !e.shiftKey ? 'orbit' : 'pan'
+}
+
+/** How far (px) a right press may move and still be a click that opens the context menu */
+export const RIGHT_CLICK_MAX_PX = 4
+/** After a right release, how long (ms) a request for the menu still belongs to that press */
+export const RIGHT_CLICK_LATE_MS = 1000
+
+/**
+ * A right press is the camera's once it moves and the context menu's only when it does not (decision 0256).
+ * Platforms send `contextmenu` at different times — Windows when the button is released, macOS and Linux when
+ * it is pressed — so a menu asked for while the button is still down waits for the release, and none opens
+ * after the pointer travelled more than RIGHT_CLICK_MAX_PX from where it was pressed (also when it came back).
+ * A menu asked for without a right press of its own — the menu key, Ctrl + click on macOS, or long after the last
+ * release (RIGHT_CLICK_LATE_MS) — opens at once.
+ */
+export class RightPress {
+  private press: { x: number; y: number; travel: number; down: boolean; open: (() => void) | null; endedAt: number } | null = null
+
+  down(x: number, y: number): void { this.press = { x, y, travel: 0, down: true, open: null, endedAt: 0 } }
+
+  /** Another button was pressed: the right press before it is no longer the menu's */
+  reset(): void { this.press = null }
+
+  move(x: number, y: number): void {
+    const p = this.press
+    if (p?.down) p.travel = Math.max(p.travel, Math.hypot(x - p.x, y - p.y))
+  }
+
+  up(x: number, y: number, now = Date.now()): void {
+    const p = this.press
+    if (!p?.down) return
+    this.move(x, y)
+    p.down = false
+    p.endedAt = now
+    const open = p.open
+    p.open = null
+    if (open && p.travel <= RIGHT_CLICK_MAX_PX) open()
+  }
+
+  /** The context menu asked for: opened now, at the release, or not at all after a drag. Without a right press
+   *  (the menu key, Shift+F10) it opens now. */
+  whenClick(open: () => void, now = Date.now()): void {
+    const p = this.press
+    if (!p || (!p.down && now - p.endedAt > RIGHT_CLICK_LATE_MS)) { open(); return }
+    if (p.travel > RIGHT_CLICK_MAX_PX) return
+    if (p.down) p.open = open
+    else open()
+  }
+}
+
+/** The window's right presses, for every canvas (listened to once, in the capture phase, by installRightPress) */
+export const rightPress = new RightPress()
+let rightPressInstalled = false
+
+/** Follows the right button on the whole window, so a press captured by a canvas is followed outside it too */
+export function installRightPress(win: Window): void {
+  if (rightPressInstalled) return
+  rightPressInstalled = true
+  win.addEventListener('pointerdown', (e) => { if (e.button === 2) rightPress.down(e.clientX, e.clientY); else rightPress.reset() }, true)
+  win.addEventListener('pointermove', (e) => rightPress.move(e.clientX, e.clientY), true)
+  win.addEventListener('pointerup', (e) => { if (e.button === 2) rightPress.up(e.clientX, e.clientY) }, true)
+  win.addEventListener('pointercancel', (e) => { if (e.button === 2) rightPress.up(Infinity, Infinity) }, true)
 }

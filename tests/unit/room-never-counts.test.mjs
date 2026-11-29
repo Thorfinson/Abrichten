@@ -109,6 +109,7 @@ const ALLOWED = {
   'store/useProjectStore.ts': 'its store actions',
   'hooks/useRoomWords.ts': 'words for it in the window',
   'components/views3d/RoomGeometry3D.tsx': 'draws it',
+  'utils/roomDrawing.ts': 'what the views draw of it: a wall or floor whose extent is open past the model, an element whose size is open flat where known (decision 0255); counts nothing',
   'components/views3d/RoomFindings3D.tsx': 'draws what the check finds',
   'components/views3d/RoomGap3D.tsx': 'draws the gap of the selected part to the walls',
   'components/overlays/RoomHudPill.tsx': 'its switch and its findings in the HUD',
