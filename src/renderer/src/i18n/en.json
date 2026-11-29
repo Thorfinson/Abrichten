@@ -2404,7 +2404,7 @@
         "notChecked_other": "{{count}} parts not checked",
         "unsure_one": "{{count}} part unsure",
         "unsure_other": "{{count}} parts unsure",
-        "balance": "{{count}} kg do not arrive at the floor",
+        "balance": "{{kg}} kg do not arrive at the floor",
         "unknownWeight_one": "the weight of {{count}} part is not known",
         "unknownWeight_other": "the weight of {{count}} parts is not known"
       },
