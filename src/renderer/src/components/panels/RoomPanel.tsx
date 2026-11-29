@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore } from '../../store/useUIStore'
-import { Dialog, Button } from '../ui/Dialog'
+import { Dialog, Button, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { cornerRoomElements, elementBox, keepFreeBox, knownBox, openOf, roomValues } from '../../utils/roomModel'
@@ -15,14 +15,17 @@ import { RoomElementEditor } from '../room/RoomElementEditor'
 import { RoomImport } from '../room/RoomImport'
 import { STATE_CLASSES, knownClass, knownKind } from '../../utils/stateColors'
 import { KnownKey } from '../ui/KnownKey'
+import { Icon } from '../layout/Icon'
+import { roomSummary } from '../../utils/roomSummary'
 
 /**
  * The room list (spec 07): the room as it was measured — every value exactly as the file holds it, with how
  * it is known and where it comes from, an open value as "open" — and what the check finds against it: the
  * parts that reach into an element or its keep-free zone, the cutouts and what lies behind them, and every
- * check that is unknown. The room is edited here too: an element added, changed or removed
- * (components/room/RoomElementEditor), or a room read from a JSON description (components/room/RoomImport);
- * in the assembly workspace the list is read only (the design lock).
+ * check that is unknown. It says first what it finds — a line of counts, the findings, the cutouts — and then the
+ * elements, each folded to its header and its open values until clicked (decision 0282). The room is edited here
+ * too: an element added, changed or removed (components/room/RoomElementEditor), or a room read from a JSON
+ * description (components/room/RoomImport); in the assembly workspace the list is read only (the design lock).
  */
 export function RoomPanel() {
   const show = useUIStore((s) => s.showRoomPanel)
@@ -63,7 +66,15 @@ function RoomDialog() {
   const rank = (later: boolean): number => (later ? 1 : 0)
   const findings = [...report.findings].sort((a, b) => rank(a.state === 'unknown') - rank(b.state === 'unknown'))
   const answers = [...report.purposes].sort((a, b) => rank(!isCutoutProblem(a)) - rank(!isCutoutProblem(b)))
-  const heading = 'text-[11px] font-semibold uppercase tracking-wide text-chrome-muted mt-3 mb-1'
+  const summary = roomSummary(report)
+  // one section style for every list (components/ui/Dialog SECTION_LABEL_CLASS)
+  const heading = `${SECTION_LABEL_CLASS} mt-3 mb-1`
+  // the cards unfolded by a click, and the values whose history is shown
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [histories, setHistories] = useState<Set<string>>(() => new Set())
+  const flip = (set: Set<string>, id: string): Set<string> => { const next = new Set(set); if (next.has(id)) next.delete(id); else next.add(id); return next }
+  const toggle = (id: string): void => setExpanded((s) => flip(s, id))
+  const toggleHistory = (key: string): void => setHistories((s) => flip(s, key))
   const remove = (id: string): void => {
     setRemoving(null)
     if (!locked) removeRoomElement(id)
@@ -95,23 +106,67 @@ function RoomDialog() {
       </> : undefined}
     >
       {mode.kind === 'edit' && (
-        <RoomElementEditor element={mode.element} onDone={(id) => { if (id) setMessage(t('room.edit.saved')); setMode({ kind: 'list' }) }} />
+        <RoomElementEditor element={mode.element} onDone={(id) => {
+          // an element just saved is shown unfolded, so what changed can be read at once
+          if (id) { setMessage(t('room.edit.saved')); setExpanded((s) => new Set(s).add(id)) }
+          setMode({ kind: 'list' })
+        }} />
       )}
       {mode.kind === 'import' && <RoomImport onDone={(m) => { setMessage(m); setMode({ kind: 'list' }) }} />}
       {mode.kind === 'list' && <>
       <p className="text-xs text-chrome-muted" data-testid="room-never-counts">{t('room.neverCounts')}</p>
+      {/* how the values below are known: one key, the same colours in every view (decision 0218), read before the values */}
+      {elements.length > 0 && <KnownKey className="mt-1" />}
       {message && <p role="status" className="mt-1 text-xs text-chrome-secondary" data-testid="room-message">{message}</p>}
 
-      <div className={heading}>{t('room.panel.elements')}</div>
+      {/* what the room check finds comes first: "does it fit?" is why the list is opened (decision 0282) */}
+      {elements.length > 0 && (
+        <p className="mt-3 text-xs font-medium" aria-label={t('room.panel.summaryLabel')} data-testid="room-summary"
+          data-conflicts={summary.conflicts} data-tolerance={summary.tolerance} data-unknown={summary.unknown}>
+          <span className={summary.conflicts ? STATE_CLASSES.critical.soft : 'text-chrome-secondary'}>{t('room.panel.summaryConflicts', { count: summary.conflicts })}</span>
+          <span className="text-chrome-hint"> · </span>
+          <span className={summary.tolerance ? STATE_CLASSES.warning.soft : 'text-chrome-secondary'}>{t('room.panel.summaryTolerance', { count: summary.tolerance })}</span>
+          <span className="text-chrome-hint"> · </span>
+          <span className={summary.unknown ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'}>{t('room.panel.summaryUnknown', { count: summary.unknown })}</span>
+        </p>
+      )}
+
+      <h3 className={heading}>{t('room.panel.findings')}</h3>
+      {findings.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
+      {findings.map((f) => (
+        <div key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`} className={`text-xs ${STATE_CLASSES[f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'].soft}`} data-testid="room-finding" data-state={f.state}>
+          {roomFindingText(f, words)}
+        </div>
+      ))}
+
+      <h3 className={heading}>{t('room.panel.purposes')}</h3>
+      {answers.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
+      {answers.map((c) => (
+        <div key={`${c.boardId}-${c.n}`} className={`text-xs ${isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? '' : isCutoutUnknown(c) ? STATE_CLASSES.unknown.soft : STATE_CLASSES.warning.soft}`} data-testid="room-cutout" data-state={c.state}>
+          {cutoutCheckText(c, words)}
+        </div>
+      ))}
+
+      <h3 className={heading}>{t('room.panel.elements')}</h3>
       {elements.length === 0 && <div className="text-xs text-chrome-muted" data-testid="room-empty">{t('room.edit.empty')}</div>}
       {elements.map((e) => {
         const open = openOf(elementBox(e))
         const zone = keepFreeBox(e)
         const zoneOpen = zone ? !knownBox(zone) : false
+        // folded, a card shows its header and the values still open; a click on its name shows the rest
+        const unfolded = expanded.has(e.id)
+        const values = roomValues(e)
+        const isOpen = (v: (typeof values)[number]): boolean => knownKind(v.value.status, v.value.life) === 'open'
+        const shown = unfolded ? values : values.filter(isOpen)
+        const hidden = values.length - shown.length
         return (
-          <div key={e.id} className="mb-2 rounded border border-chrome-border px-2 py-1.5 text-xs" data-testid="room-element" data-id={e.id}>
+          <div key={e.id} className="mb-2 rounded border border-chrome-border px-2 py-1.5 text-xs" data-testid="room-element" data-id={e.id} data-expanded={unfolded}>
             <div className="flex flex-wrap items-center gap-x-2">
-              <span className="font-semibold">{e.name}</span>
+              <button type="button" onClick={() => toggle(e.id)} aria-expanded={unfolded} aria-label={t('room.panel.toggle', { name: e.name })}
+                data-testid="room-element-toggle" className="-ml-1 flex items-center gap-1 rounded px-1 outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-action">
+                <Icon name={unfolded ? 'chevronDown' : 'chevronRight'} className="h-3 w-3 text-chrome-muted" />
+                <span className="font-semibold">{e.name}</span>
+              </button>
               <span className="text-chrome-muted">{t(`room.kind.${e.kind}`)}</span>
               {e.facing && <span className="text-chrome-muted">{t('room.field.facing')}: {t(`room.facing.${e.facing}`)}</span>}
               {e.tolerance !== undefined && <span className="text-chrome-muted">{t('room.panel.tolerance', { tol: formatValue(e.tolerance, unit, i18n.language) })}</span>}
@@ -136,49 +191,56 @@ function RoomDialog() {
                   : <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-remove" onClick={() => setRemoving(e.id)}>{t('room.edit.remove')}</Button>}
               </span>
             </div>
-            <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
-              {roomValues(e).map(({ field, value }) => (
-                <div key={field} className="contents" data-testid="room-value" data-field={field} data-status={value.status}>
-                  <span className="text-chrome-muted">{roomFieldWord(field, words.t)}</span>
-                  <span className={knownClass(knownKind(value.status, value.life))} data-known={knownKind(value.status, value.life)}>
-                    {roomValueText(value, words, field)}
-                    {value.source && <span className="text-chrome-muted"> · {t('room.panel.source', { source: value.source })}</span>}
-                    {value.reason && <span className="text-chrome-muted"> · {t('room.panel.reason', { reason: value.reason })}</span>}
-                    {/* what it replaced: kept, never used */}
-                    {[...(value.history ?? [])].reverse().map((h, i) => (
-                      <span key={i} className="block text-chrome-muted" data-testid="room-value-before">
-                        {t('room.panel.before', { value: roomValueText(h, words, field) })}
-                        {h.source && ` · ${t('room.panel.source', { source: h.source })}`}
-                        {h.reason && ` · ${t('room.panel.reason', { reason: h.reason })}`}
+            {shown.length > 0 && (
+              <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
+                {shown.map(({ field, value }) => {
+                  const history = [...(value.history ?? [])].reverse()
+                  const historyKey = `${e.id}:${field}`
+                  const historyOpen = histories.has(historyKey)
+                  return (
+                    <div key={field} className="contents" data-testid="room-value" data-field={field} data-status={value.status}>
+                      <span className="text-chrome-muted">{roomFieldWord(field, words.t)}</span>
+                      <span className={knownClass(knownKind(value.status, value.life))} data-known={knownKind(value.status, value.life)}>
+                        {roomValueText(value, words, field)}
+                        {value.source && <span className="text-chrome-muted"> · {t('room.panel.source', { source: value.source })}</span>}
+                        {value.reason && <span className="text-chrome-muted"> · {t('room.panel.reason', { reason: value.reason })}</span>}
+                        {/* what it replaced: kept, never used; behind its own fold */}
+                        {history.length > 0 && <>
+                          {' '}
+                          <button type="button" onClick={() => toggleHistory(historyKey)} aria-expanded={historyOpen} data-testid="room-value-history"
+                            className="rounded px-1 text-chrome-muted underline decoration-chrome-divider underline-offset-2 outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">
+                            {t('room.panel.history', { count: history.length })}
+                          </button>
+                          {historyOpen && history.map((h, i) => (
+                            <span key={i} className="block text-chrome-muted" data-testid="room-value-before">
+                              {t('room.panel.before', { value: roomValueText(h, words, field) })}
+                              {h.source && ` · ${t('room.panel.source', { source: h.source })}`}
+                              {h.reason && ` · ${t('room.panel.reason', { reason: h.reason })}`}
+                            </span>
+                          ))}
+                        </>}
                       </span>
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </div>
-            {e.note && <div className="mt-1 text-chrome-muted whitespace-pre-wrap">{e.note}</div>}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {unfolded && e.note && <div className="mt-1 text-chrome-muted whitespace-pre-wrap">{e.note}</div>}
+            {hidden > 0 && (
+              <button type="button" onClick={() => toggle(e.id)} data-testid="room-element-more"
+                className="mt-1 rounded px-1 text-[11px] text-chrome-muted outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">
+                + {t('room.panel.showValues', { count: hidden })}
+              </button>
+            )}
+            {unfolded && (
+              <button type="button" onClick={() => toggle(e.id)} data-testid="room-element-fold"
+                className="mt-1 rounded px-1 text-[11px] text-chrome-muted outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">
+                {t('room.panel.fold')}
+              </button>
+            )}
           </div>
         )
       })}
-
-      {/* how the values above are known: one key, the same colours in every view (decision 0218) */}
-      {elements.length > 0 && <KnownKey className="mt-2" />}
-
-      <div className={heading}>{t('room.panel.findings')}</div>
-      {findings.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
-      {findings.map((f) => (
-        <div key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`} className={`text-xs ${STATE_CLASSES[f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'].soft}`} data-testid="room-finding" data-state={f.state}>
-          {roomFindingText(f, words)}
-        </div>
-      ))}
-
-      <div className={heading}>{t('room.panel.purposes')}</div>
-      {answers.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
-      {answers.map((c) => (
-        <div key={`${c.boardId}-${c.n}`} className={`text-xs ${isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? '' : isCutoutUnknown(c) ? STATE_CLASSES.unknown.soft : STATE_CLASSES.warning.soft}`} data-testid="room-cutout" data-state={c.state}>
-          {cutoutCheckText(c, words)}
-        </div>
-      ))}
       </>}
     </Dialog>
   )

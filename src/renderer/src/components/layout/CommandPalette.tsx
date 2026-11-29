@@ -8,7 +8,8 @@ import { FORMAT_VERSION } from '../../../../shared/projectFile'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
-import { boardPresets, presetToBoard, type BoardPreset } from '../../data/board-presets'
+import { boardPresets, type BoardPreset } from '../../data/board-presets'
+import { addPresetBoard as addPreset } from '../../services/presetBoard'
 import { getApiKey } from './SettingsDialog'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 import { isDragActive } from '../../utils/transformLock'
@@ -16,10 +17,13 @@ import { isCmdKey, keyName, keyCombo } from '../../utils/shortcutKeys'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
 import { KEY_DIMS_SHOWN } from '../../utils/keyDimView'
+import { orderByCategory, presetSides, type PaletteCategory } from '../../utils/paletteOrder'
+import { formatNumber } from '../../utils/units'
+import { SECTION_LABEL_CLASS } from '../ui/Dialog'
 
 // ── Command definition ────────────────────────────────────────────────────────
 
-type Category = 'board' | 'create' | 'calc' | 'analyse' | 'export' | 'view' | 'file'
+type Category = PaletteCategory
 
 interface Command {
   id: string
@@ -33,15 +37,8 @@ interface Command {
   action: () => void
 }
 
-const CATEGORY_LABELS: Record<Category, { de: string; en: string; color: string }> = {
-  board:   { de: 'Auswahl',     en: 'Selection', color: 'text-blue-300' },
-  create:  { de: 'Erstellen',  en: 'Create',   color: 'text-blue-400' },
-  calc:    { de: 'Rechner',    en: 'Calc',      color: 'text-chrome-secondary' },
-  analyse: { de: 'Analyse',    en: 'Analyse',   color: 'text-chrome-secondary' },
-  export:  { de: 'Exportieren',en: 'Export',    color: 'text-chrome-secondary' },
-  view:    { de: 'Ansicht',    en: 'View',      color: 'text-chrome-secondary' },
-  file:    { de: 'Datei',      en: 'File',      color: 'text-chrome-muted' },
-}
+// The categories' names are text keys (palette.category.<category>), drawn in the one section-label style;
+// their order is utils/paletteOrder CATEGORY_ORDER: the board presets come after every panel and tool
 
 // ── Palette ──────────────────────────────────────────────────────────────────
 
@@ -108,26 +105,12 @@ export function CommandPalette() {
     await saveProjectFile()
   }
 
+  // one board from a preset, as the empty project's "Add a board" adds it (services/presetBoard.ts)
   const addPresetBoard = (presetId: string) => {
     setShow(false)
     const preset = boardPresets.find((p) => p.id === presetId)
     if (!preset) return
-    const proj = useProjectStore.getState()
-    const uiState = useUIStore.getState()
-
-    // Pick target assembly: current selection → first existing → create new
-    let aId = uiState.selectedAssemblyId
-    if (!aId || !proj.project.assemblies.some((a) => a.id === aId)) {
-      aId = proj.project.assemblies[0]?.id ?? null
-    }
-    if (!aId) {
-      aId = proj.addAssembly(t('sidebar.newAssemblyName') + ' 1')
-    }
-
-    const boardData = presetToBoard(preset)
-    boardData.name = t(preset.labelKey)
-    const newId = proj.addBoard(aId, boardData)
-    uiState.selectBoard(aId, newId)
+    addPreset(presetId, { board: t(preset.labelKey), assembly: `${t('sidebar.newAssemblyName')} 1` })
   }
 
   // Every board preset is surfaced as a palette command
@@ -135,29 +118,33 @@ export function CommandPalette() {
   const presetCommands: Command[] = PALETTE_PRESET_IDS
     .map((id) => boardPresets.find((p) => p.id === id))
     .filter((p): p is BoardPreset => !!p)
-    .map((p) => ({
+    .map((p): Command => {
+      // which number is the thickness: the two larger sides, then the thickness (utils/paletteOrder presetSides)
+      const s = presetSides(p)
+      const n = (v: number): string => formatNumber(v, 'mm', lang)
+      return {
       id: `add-${p.id}`,
-      category: 'create' as Category,
+      category: 'preset' as Category,
       design: true,
       label: t(p.labelKey),
-      description: `${p.width} × ${p.height} × ${p.depth} mm`,
+      description: t('palette.presetSize', { a: n(s.a), b: n(s.b), t: n(s.t) }),
       keywords: [p.id, p.labelKey, 'board', 'brett', 'platte', 'add', 'einfügen', 'hinzufügen', 'einzeln'],
       action: () => addPresetBoard(p.id),
-    }))
+    } })
 
   const commands: Command[] = useMemo(() => [
-    // Create — single boards from presets
+    // Create — single boards from presets (listed after every panel and tool: utils/paletteOrder)
     ...presetCommands,
     { id: 'korpus', category: 'create', design: true,
       label: t('korpus.title'),
-      description: lang === 'de' ? 'Korpusschrank aus Außenmaßen generieren' : 'Generate carcass from outer dimensions',
+      description: t('palette.desc.korpus'),
       keywords: ['schrank', 'cabinet', 'korpus', 'carcass', 'box', 'generate'],
       action: () => { setShow(false); ui().setShowKorpusPanel(true) } },
 
     // Calc
     { id: 'drawer', category: 'calc', design: true,
       label: t('drawer.title'),
-      description: lang === 'de' ? 'Kastenmaße aus den Regeln der Führung; Auszug prüfen' : 'Box sizes from the runner rules; pulled-out check',
+      description: t('hub.desc.drawer'),
       keywords: ['schublade', 'drawer', 'blum', 'tandem', 'legrabox', 'slide', 'führung', 'runner', 'auszug'],
       action: () => { setShow(false); ui().setShowDrawerCalcPanel(true) } },
     { id: 'hinge', category: 'calc', design: true,
@@ -167,7 +154,7 @@ export function CommandPalette() {
       action: () => { setShow(false); ui().setShowHingeCalcPanel(true) } },
     { id: 'tolerance', category: 'calc', design: true,
       label: t('tolerance.title'),
-      description: lang === 'de' ? '10 Einstellmaße mit Nudge' : '10 standard clearances with nudge',
+      description: t('hub.desc.tolerance'),
       keywords: ['toleranz', 'tolerance', 'spiel', 'clearance', 'luft', 'gap'],
       action: () => { setShow(false); ui().setShowTolerancePanel(true) } },
 
@@ -186,22 +173,22 @@ export function CommandPalette() {
     // Analyse
     { id: 'cost', category: 'analyse',
       label: t('cost.title'),
-      description: lang === 'de' ? 'Material + Beschläge Kalkulation' : 'Material + hardware cost breakdown',
+      description: t('hub.desc.cost'),
       keywords: ['kosten', 'cost', 'preis', 'price', 'kalkulation', 'budget'],
       action: () => { setShow(false); ui().setShowCostPanel(true) } },
     { id: 'order', category: 'analyse',
       label: t('order.title'),
-      description: lang === 'de' ? 'Beschläge nach Artikelnummer mit Zubehör, Platten und Stäbe' : 'Hardware by article number with accessories, sheets and bars',
+      description: t('hub.desc.order'),
       keywords: ['bestellung', 'bestellliste', 'order', 'einkauf', 'purchase', 'artikelnummer', 'article', 'zubehör', 'accessories'],
       action: () => { setShow(false); ui().setShowOrderListPanel(true) } },
     { id: 'boring', category: 'analyse',
       label: t('boring.title'),
-      description: lang === 'de' ? '32mm Systembohrungen exportieren' : 'Export 32mm system drilling pattern',
+      description: t('palette.desc.boring'),
       keywords: ['bohren', 'boring', 'drilling', '32mm', 'export', 'cnc'],
       action: () => { setShow(false); ui().setShowBoringPanel(true) } },
     { id: 'hardware', category: 'analyse',
       label: t('hardware.title'),
-      description: lang === 'de' ? 'Beschlagskatalog und Mengenermittlung' : 'Hardware catalogue and quantities',
+      description: t('palette.desc.hardware'),
       keywords: ['beschlag', 'hardware', 'fitting', 'catalogue', 'katalog'],
       action: () => { setShow(false); ui().setShowHardwarePanel(true) } },
     // the room (spec 07): its list, editing and import from JSON
@@ -212,19 +199,19 @@ export function CommandPalette() {
       action: () => { setShow(false); ui().setShowRoomPanel(true) } },
     { id: 'parameters', category: 'analyse', design: true,
       label: t('parameters.title'),
-      description: lang === 'de' ? 'Parametrische Maßreferenzen definieren' : 'Define parametric dimension references',
+      description: t('palette.desc.parameters'),
       keywords: ['parameter', 'parametric', 'formel', 'formula', 'variable'],
       action: () => { setShow(false); ui().setShowParametersPanel(true) } },
 
     // Export
     { id: 'cutting', category: 'export',
       label: t('cutting.title'),
-      description: lang === 'de' ? 'Zuschnitteliste aller Bauteile' : 'Cutting list for all parts',
+      description: t('palette.desc.cutting'),
       keywords: ['zuschnitt', 'cutting', 'list', 'liste', 'teile', 'parts'],
       action: () => { setShow(false); ui().setShowCuttingList(true) } },
     { id: 'nesting', category: 'export',
       label: t('nesting.title'),
-      description: lang === 'de' ? 'Teile auf Platten verteilt, mit Verschnitt; SVG-Export' : 'Parts laid out on sheets, with waste; SVG export',
+      description: t('hub.desc.nesting'),
       keywords: ['nesting', 'platte', 'plattenbelegung', 'zuschnittoptimierung', 'sheet', 'layout', 'verschnitt', 'optimize'],
       action: () => { setShow(false); ui().setShowNestingPanel(true) } },
     { id: 'assembly', category: 'export',
@@ -251,7 +238,7 @@ export function CommandPalette() {
       action: () => { setShow(false); ui().setShowFindingsPanel(true) } },
     { id: 'drawings', category: 'export',
       label: t('shopDrawings.title'),
-      description: lang === 'de' ? 'Werkstattzeichnungen (DXF/PDF)' : 'Shop drawings export (DXF/PDF)',
+      description: t('palette.desc.drawings'),
       keywords: ['zeichnung', 'drawing', 'plan', 'werkstatt', 'shop', 'dxf', 'pdf'],
       action: () => { setShow(false); ui().setShowShopDrawingsPanel(true) } },
     // the release gate of the workshop outputs (decision 0080): opens in both workspaces, releasing waits for Design
@@ -283,23 +270,23 @@ export function CommandPalette() {
 
     // View
     { id: 'toggle-static', category: 'view',
-      label: lang === 'de' ? 'Statik-Overlay umschalten' : 'Toggle static overlay',
-      description: lang === 'de' ? 'Lastsimulation (Statik) ein/aus' : 'Load simulation (statics) on/off',
+      label: t('palette.toggleStatic'),
+      description: t('palette.toggleStaticDesc'),
       keywords: ['statik', 'static', 'overlay', 'deflection', 'durchbiegung'],
       action: () => { setShow(false); ui().toggleStaticOverlay() } },
     { id: 'toggle-color-by-role', category: 'view',
-      label: lang === 'de' ? 'Modell nach Bauteilart einfärben umschalten' : 'Toggle colouring the model by role',
-      description: lang === 'de' ? 'Jedes Teil in der Farbe seiner Bauteilart (wie in der Teileliste nach Bauteilart); Teile ohne Bauteilart rot' : 'Every part in the colour of its role (as in the parts drawer by role); parts without a role in red',
+      label: t('palette.toggleRole'),
+      description: t('palette.toggleRoleDesc'),
       keywords: ['bauteilart', 'rolle', 'role', 'farbe', 'colour', 'color', 'einfärben', 'fertigung'],
       action: () => { setShow(false); ui().toggleColorByRole() } },
     { id: 'toggle-collision', category: 'view',
-      label: lang === 'de' ? 'Kollisions-Overlay umschalten' : 'Toggle collision overlay',
-      description: lang === 'de' ? 'Kollisionsvisualisierung ein/aus' : 'Collision visualisation on/off',
+      label: t('palette.toggleCollision'),
+      description: t('palette.toggleCollisionDesc'),
       keywords: ['kollision', 'collision', 'overlap', 'intersect'],
       action: () => { setShow(false); ui().toggleCollisionOverlay() } },
     { id: 'toggle-joints', category: 'view',
-      label: lang === 'de' ? 'Verbindungs-Overlay umschalten' : 'Toggle joint markers',
-      description: lang === 'de' ? 'Verbindungsmarker ein/aus' : 'Joint markers on/off',
+      label: t('palette.toggleJoints'),
+      description: t('palette.toggleJointsDesc'),
       keywords: ['verbindung', 'joint', 'dado', 'rabbet', 'marker'],
       action: () => { setShow(false); ui().toggleJointMarkers() } },
     // what the views draw of the key dimensions (utils/keyDimView, decision 0250), the same three settings as their HUD light
@@ -309,8 +296,8 @@ export function CommandPalette() {
       keywords: ['schlüsselmaß', 'schlüsselmaße', 'maß', 'key', 'dimension', 'beschriftung', 'label', 'ansicht', 'view', shown === 'none' ? 'aus' : shown === 'all' ? 'alle' : 'grenzen'],
       action: () => { setShow(false); ui().setKeyDimsShown(shown) } })),
     { id: 'fit-view', category: 'view',
-      label: lang === 'de' ? 'Ansicht einpassen' : 'Fit view',
-      description: lang === 'de' ? 'Alle Bauteile in den Viewport einpassen' : 'Fit all parts in viewport',
+      label: t('palette.fitView'),
+      description: t('palette.fitViewDesc'),
       keywords: ['fit', 'zoom', 'view', 'ansicht', 'einpassen', 'alle'],
       shortcut: 'F',
       action: () => { setShow(false); ui().triggerFitView() } },
@@ -318,13 +305,13 @@ export function CommandPalette() {
     // File
     { id: 'open', category: 'file',
       label: t('actions.open'),
-      description: lang === 'de' ? 'Projekt öffnen' : 'Open project',
+      description: t('palette.desc.open'),
       keywords: ['open', 'öffnen', 'load', 'laden', 'file', 'datei'],
       shortcut: keyCombo('O', ['cmd']),
       action: handleOpen },
     { id: 'save', category: 'file',
       label: t('actions.save'),
-      description: lang === 'de' ? 'Projekt speichern' : 'Save project',
+      description: t('palette.desc.save'),
       keywords: ['save', 'speichern', 'export', 'file', 'datei'],
       shortcut: keyCombo('S', ['cmd']),
       action: handleSave },
@@ -364,13 +351,13 @@ export function CommandPalette() {
     ...(getApiKey() ? [{
       id: 'ai', category: 'file' as Category, design: true,
       label: t('ai.title'),
-      description: lang === 'de' ? 'KI-Assistent öffnen' : 'Open AI assistant',
+      description: t('palette.desc.ai'),
       keywords: ['ai', 'ki', 'chat', 'assistant', 'claude', 'gpt'],
       action: () => { setShow(false); ui().setShowChatPanel(!ui().showChatPanel) }
     }] : []),
     { id: 'settings', category: 'file',
       label: t('settings.title'),
-      description: lang === 'de' ? 'Sprache, API-Schlüssel, Einstellungen' : 'Language, API key, preferences',
+      description: t('palette.desc.settings'),
       keywords: ['settings', 'einstellungen', 'preferences', 'language', 'sprache', 'api'],
       action: () => { setShow(false); ui().setSettingsOpen(true) } },
   // Rebuilt on every opening so e.g. the AI command appears once an API key is set
@@ -385,8 +372,8 @@ export function CommandPalette() {
     const proj = useProjectStore.getState()
     const cmds: Command[] = [
       { id: 'sel-dup', category: 'board', design: true,
-        label: lang === 'de' ? 'Duplizieren' : 'Duplicate',
-        description: lang === 'de' ? `${bIds.length} Teil(e) duplizieren` : `Duplicate ${bIds.length} part(s)`,
+        label: t('palette.duplicate'),
+        description: t('palette.duplicateDesc', { count: bIds.length }),
         shortcut: 'D',
         action: () => {
           setShow(false)
@@ -394,8 +381,8 @@ export function CommandPalette() {
           else proj.duplicateBoards(aId, bIds)
         } },
       { id: 'sel-del', category: 'board', design: true,
-        label: lang === 'de' ? 'Löschen' : 'Delete',
-        description: lang === 'de' ? `${bIds.length} Teil(e) löschen` : `Delete ${bIds.length} part(s)`,
+        label: t('palette.delete'),
+        description: t('palette.deleteDesc', { count: bIds.length }),
         shortcut: 'Del',
         action: () => {
           setShow(false)
@@ -411,8 +398,8 @@ export function CommandPalette() {
     if (bIds.length === 2) {
       cmds.push({
         id: 'sel-join', category: 'board', design: true,
-        label: lang === 'de' ? 'Verbinden' : 'Join boards',
-        description: lang === 'de' ? 'Verbindung zwischen 2 Teilen erstellen' : 'Create a joint between the 2 selected boards',
+        label: t('palette.join'),
+        description: t('palette.joinDesc'),
         shortcut: 'J',
         action: () => { setShow(false); ui().setShowJointDialog(true) },
       })
@@ -430,12 +417,12 @@ export function CommandPalette() {
   // Filter
   const allCommands = [...boardCommands, ...commands]
   const q = query.toLowerCase().trim()
-  const filtered = q === ''
+  const filtered = orderByCategory(q === ''
     ? allCommands
     : allCommands.filter((c) => {
         const haystack = [c.label, c.description, ...(c.keywords ?? [])].join(' ').toLowerCase()
         return q.split(/\s+/).every((token) => haystack.includes(token))
-      })
+      }))
 
   // Reset active index when results change
   useEffect(() => { setActiveIdx(0) }, [q])
@@ -466,7 +453,7 @@ export function CommandPalette() {
 
   if (!show) return null
 
-  // Group results by category (board commands appear first because allCommands starts with them)
+  // Group results by category, in the order of utils/paletteOrder (filtered is sorted by it)
   const grouped: Partial<Record<Category, Command[]>> = {}
   for (const cmd of filtered) {
     if (!grouped[cmd.category]) grouped[cmd.category] = []
@@ -509,7 +496,7 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={lang === 'de' ? 'Werkzeuge, Rechner, Einstellungen …' : 'Tools, calculators, settings …'}
+            placeholder={t('palette.placeholder')}
             className="flex-1 bg-transparent text-sm text-chrome-text placeholder-chrome-hint outline-none"
           />
           <kbd className="text-[10px] bg-chrome-bg border border-chrome-border px-1.5 py-0.5 rounded text-chrome-muted shrink-0">
@@ -521,15 +508,15 @@ export function CommandPalette() {
         <div ref={listRef} id="command-palette-list" role="listbox" aria-label={t('ui.commandPalette')} className="max-h-[60vh] overflow-y-auto py-1.5">
           {filtered.length === 0 ? (
             <div className="px-4 py-6 text-center text-sm text-chrome-hint">
-              {lang === 'de' ? 'Keine Ergebnisse.' : 'No results.'}
+              {t('palette.noResults')}
             </div>
           ) : (
             Object.entries(grouped).map(([cat, cmds]) => {
-              const meta = CATEGORY_LABELS[cat as Category]
+              const name = t(`palette.category.${cat}`)
               return (
-                <div key={cat} role="group" aria-label={lang === 'de' ? meta.de : meta.en}>
-                  <div aria-hidden="true" className={`px-4 pt-2 pb-0.5 text-[10px] font-bold uppercase tracking-widest ${meta.color} opacity-70`}>
-                    {lang === 'de' ? meta.de : meta.en}
+                <div key={cat} role="group" aria-label={name} data-testid="palette-group" data-category={cat}>
+                  <div aria-hidden="true" className={`px-4 pt-2 pb-0.5 ${SECTION_LABEL_CLASS}`}>
+                    {name}
                   </div>
                   {cmds!.map((cmd) => {
                     const globalIdx = filtered.indexOf(cmd)

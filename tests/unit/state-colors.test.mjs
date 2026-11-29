@@ -112,7 +112,6 @@ const KNOWN_LEFT = {
   'components/views3d/Board3D.tsx': 'the board body: not yet migrated (editing area)',
   'components/views3d/Machining3D.tsx': 'machining inlays: not yet migrated (editing area)',
   'components/panels/StaticSummaryPanel.tsx': 'the statics view: not yet migrated (statics area)',
-  'components/panels/TolerancePanel.tsx': 'a reference table: not yet migrated',
   'components/panels/CuttingList.tsx': 'not yet migrated (workshop outputs)',
   'components/panels/NestingPanel.tsx': 'not yet migrated (workshop outputs)',
   'components/ai/ChatPanel.tsx': 'not yet migrated',

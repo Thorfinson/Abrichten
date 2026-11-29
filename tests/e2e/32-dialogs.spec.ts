@@ -184,7 +184,9 @@ test.describe('Dialogs', () => {
     const params = page.getByRole('dialog', { name: /Parameter/ })
     await expect(params).toContainText('=H-18')
     await expect(params).not.toContainText(/Beschriftungen/)
-    await expect(params.getByPlaceholder(/^z\. B\./)).toBeVisible()
+    await expect(params.getByPlaceholder(/^z\. B\. H/)).toBeVisible()
+    // the value field's placeholder is an example, not a value that reads as typed (spec 223)
+    await expect(params.getByPlaceholder('z. B. 720')).toBeVisible()
     await page.keyboard.press('Escape')
 
     await page.evaluate(() => localStorage.setItem('abrichten-settings', JSON.stringify({ theme: 'dark', apiKey: 'sk-old', csvDelimiter: ',' })))
@@ -193,19 +195,25 @@ test.describe('Dialogs', () => {
     await expect(settings).not.toContainText(/Farbschema|Theme/)
     await settings.getByRole('button', { name: /KI \/ API|AI \/ API/ }).click()
     await expect(settings.locator('input[type="password"]')).toHaveValue('sk-old')
-    await settings.getByRole('button', { name: /Übernehmen|Apply/ }).click()
+    // a setting applies at once (decision 0280): choosing the delimiter writes the settings, without the old fields
+    await settings.getByRole('button', { name: /^Export$/ }).click()
+    await settings.getByRole('button', { name: /Komma ,|Comma ,/ }).click()
+    await settings.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('abrichten-settings') ?? '{}'))
     expect(saved.theme).toBeUndefined()
     expect(saved).toMatchObject({ apiKey: 'sk-old', csvDelimiter: ',' })
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false)
   })
 
-  test('welcome: SVG icons, no dead tips button, shortcuts open the overview', async ({ page }) => {
+  test('welcome: the four questions as text, icons only on buttons, no dead tips button, shortcuts open the overview', async ({ page }) => {
     await page.addInitScript(() => { try { localStorage.removeItem('abrichten-welcomed') } catch { /* */ } })
     await page.goto('/')
     const dialog = page.getByRole('dialog', { name: /Willkommen|Welcome/ })
     await expect(dialog).toBeVisible()
-    expect(await dialog.locator('li svg').count()).toBe(3)
+    // what looks like a button is one (spec 219): the questions are plain text, the icons sit on the buttons
+    await expect(dialog.getByTestId('welcome-questions').locator('dt')).toHaveCount(4)
+    expect(await dialog.getByTestId('welcome-questions').locator('svg').count()).toBe(0)
+    expect(await dialog.locator('button svg').count()).toBeGreaterThan(0)
     await expect(dialog).not.toContainText(/Mit Hinweisen lernen|Learn with Tips/)
     await dialog.getByRole('button', { name: /Tastenkürzel|Shortcuts/ }).click()
     await expect(dialog).toBeHidden()

@@ -488,6 +488,7 @@
     }
   },
   "materials": {
+    "title": "Materials",
     "solid_wood": "Solid Wood",
     "panel": "Panel Products",
     "fromDatasheet": "from the datasheet",
@@ -711,6 +712,14 @@
     "itemSize": "W × H × D ({{unit}})"
   },
   "measurements": {
+    "title": "Measurements",
+    "empty": "No measurements yet.",
+    "clearAll": "Clear all",
+    "csv": "Export CSV",
+    "count_one": "{{count}} measurement",
+    "count_other": "{{count}} measurements",
+    "notSaved": "Measurements last for this session: they are not saved with the project and are gone once it closes. “Export CSV” keeps them.",
+    "start": "Start measuring",
     "delete": "Delete measurement",
     "distance": "Distance",
     "angle": "Angle",
@@ -722,6 +731,11 @@
   },
   "parameters": {
     "title": "Parameters",
+    "valuePlaceholder": "e.g. 720",
+    "boards": "Boards",
+    "usedIn": "Used in {{count}} board(s)",
+    "renameAll": "Double-click a name to rename — all formulas update automatically.",
+    "firstDefine": "First create the parameter a formula names (here H and W).",
     "add": "Add Parameter",
     "name": "Name",
     "value": "Value (mm)",
@@ -755,6 +769,19 @@
     "bridges": "Bridges gap (mm)",
     "bridgesFrom": "from",
     "bridgesTo": "to",
+    "noGap": "no gap",
+    "setGap": "Give a gap …",
+    "addColumn": "Add",
+    "ownCopyColumn": "Own copy",
+    "priceColumn": "Unit price",
+    "noCustom": "No custom hardware items.",
+    "newItem": "New item",
+    "nameDe": "Name",
+    "nameEn": "Name (optional alt.)",
+    "create": "Create",
+    "addCustom": "Add a custom hardware item",
+    "remove": "Delete",
+    "customTab": "Custom",
     "bridgesHint": "The gap this hardware bridges between its part and the neighbour, from–to in mm (e.g. a side-mounted runner 12.5–13). Only then does the statics count a support across that gap.",
     "articleNo": "Article no.",
     "nominalLength": "Nominal length",
@@ -1302,13 +1329,62 @@
     "fetchModels": "Fetch Models",
     "loadingModels": "Loading models...",
     "fetchError": "Failed to load models",
+    "general": "General",
+    "export": "Export",
+    "ai": "AI / API",
+    "appliesAtOnce": "Every setting applies at once.",
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutsHint": "All shortcuts, for the keyboard, the mouse and the trackpad, are kept in one place: the overview that ? also opens.",
+    "shortcutsOpen": "Show the shortcuts",
+    "csvDelimiter": "CSV delimiter",
+    "csvSemicolon": "Semicolon ;",
+    "csvComma": "Comma ,",
+    "csvTab": "Tab ⇥",
+    "csvHint": "For European Excel: semicolon recommended",
+    "testConnection": "Test connection & load models",
+    "connected": "Connected",
+    "error": "Error",
     "inputDevice": "Input device",
     "inputAuto": "Automatic",
     "inputMouse": "Mouse",
     "inputTrackpad": "Trackpad",
-    "inputHintAuto": "Tells for every gesture whether a mouse wheel or a trackpad sent it: the wheel zooms as before, two fingers pan, pinch zooms.",
+    "inputHintAuto": "The app tells for every movement whether a mouse wheel or a trackpad sent it: the wheel zooms to the pointer, two fingers on a trackpad move the view, pinching zooms. Choose Mouse or Trackpad if it guesses wrong.",
     "inputHintMouse": "The wheel always zooms to the pointer; nothing is taken for a trackpad. The buttons are the same for every device: right drag orbits in 3D (2D: pans), ⇧ + right drag pans.",
     "inputHintTrackpad": "Two fingers pan, pinch zooms to the pointer, {{alt}} + two fingers or {{alt}} + drag orbits in 3D, ⇧{{alt}} + drag pans."
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "closeHint": "? or Esc closes",
+    "group": {
+      "general": "General",
+      "file": "File",
+      "selected": "Board selected",
+      "toolsViews": "Tools & Views",
+      "mouse": "Mouse"
+    },
+    "fit": "Fit view",
+    "snap": "Snapping on/off",
+    "grid": "Grid on/off",
+    "tree": "Assembly tree",
+    "palette": "Command palette",
+    "overlay": "This overlay",
+    "deselect": "Deselect / cancel",
+    "open": "Open project",
+    "save": "Save",
+    "undo": "Undo",
+    "redo": "Redo (also {{key}})",
+    "move": "Move (translate)",
+    "rotate": "Rotate",
+    "scale": "Scale (arrows resize)",
+    "nudge1": "Nudge by 1 mm",
+    "nudge10": "Nudge by 10 mm",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "join": "Join (2 boards)",
+    "selectAssembly": "Select the whole assembly",
+    "click": "click",
+    "addToSelection": "Add to selection",
+    "zoom": "Zoom"
   },
   "input": {
     "trackpad": "Trackpad",
@@ -1351,6 +1427,49 @@
     "loadChangesOk": "Got it",
     "confirmOpen": "Unsaved changes will be lost. Open file?"
   },
+  "palette": {
+    "placeholder": "Tools, calculators, settings …",
+    "noResults": "No results.",
+    "presetSize": "{{a}} × {{b}} mm, {{t}} mm thick",
+    "category": {
+      "board": "Selection",
+      "analyse": "Analyse",
+      "calc": "Calc",
+      "create": "Create",
+      "export": "Export",
+      "view": "View",
+      "file": "File",
+      "preset": "Add a single part"
+    },
+    "desc": {
+      "korpus": "Generate a carcass from outer dimensions",
+      "boring": "Drilling list: hardware and 32 mm rows per part; export",
+      "hardware": "Hardware catalogue and quantities",
+      "parameters": "Define dimension parameters for formulas",
+      "cutting": "Cutting list for all parts",
+      "drawings": "Shop drawings export (DXF/PDF)",
+      "open": "Open project",
+      "save": "Save project",
+      "ai": "Open the AI assistant",
+      "settings": "Language, input device, export, API key"
+    },
+    "toggleStatic": "Toggle static overlay",
+    "toggleStaticDesc": "Load simulation (statics) on/off",
+    "toggleRole": "Toggle colouring the model by role",
+    "toggleRoleDesc": "Every part in the colour of its role (as in the parts drawer by role); parts without a role in red",
+    "toggleCollision": "Toggle collision overlay",
+    "toggleCollisionDesc": "Collision visualisation on/off",
+    "toggleJoints": "Toggle joint markers",
+    "toggleJointsDesc": "Joint markers on/off",
+    "fitView": "Fit view",
+    "fitViewDesc": "Fit all parts in the view",
+    "duplicate": "Duplicate",
+    "duplicateDesc": "Duplicate {{count}} part(s)",
+    "delete": "Delete",
+    "deleteDesc": "Delete {{count}} part(s)",
+    "join": "Join boards",
+    "joinDesc": "Create a joint between the 2 selected boards"
+  },
   "presets": {
     "brett": "Board",
     "dachlatte": "Roof Batten",
@@ -1376,7 +1495,59 @@
     "m": "m"
   },
   "tolerance": {
-    "title": "Tolerances"
+    "title": "Tolerance reference",
+    "colDiagram": "Sketch",
+    "colName": "Name",
+    "colValue": "Value (mm)",
+    "colNote": "Note",
+    "preset": {
+      "door_reveal": {
+        "label": "Door reveal (all around)",
+        "note": "Standard EU kitchen, Blum CLIP top"
+      },
+      "door_reveal_3": {
+        "label": "Door reveal (coarse)",
+        "note": "Solid wood, more clearance"
+      },
+      "drawer_side_blum": {
+        "label": "Drawer side (Blum)",
+        "note": "Blum TANDEM / Legrabox per side"
+      },
+      "drawer_side_grass": {
+        "label": "Drawer side (Grass)",
+        "note": "Grass Nova Pro per side"
+      },
+      "drawer_height": {
+        "label": "Drawer height clearance",
+        "note": "Above the drawer box"
+      },
+      "shelf_pin": {
+        "label": "Shelf board setback",
+        "note": "Clearance to the side panel"
+      },
+      "back_panel_groove": {
+        "label": "Back panel groove depth",
+        "note": "Usual groove depth for back panels"
+      },
+      "domino_gap": {
+        "label": "Domino/dowel press fit",
+        "note": "Press-fit tolerance"
+      },
+      "hinge_overlay": {
+        "label": "Hinge overlay",
+        "note": "Blum CLIP top full overlay"
+      },
+      "hinge_overlay_half": {
+        "label": "Hinge half overlay",
+        "note": "Blum CLIP top half overlay"
+      }
+    },
+    "nudge": "Move the selected parts",
+    "nudgeValue": "Value (mm)",
+    "nudgeAxis": "Axis",
+    "nudgeBy": "{{value}} mm along {{axis}}",
+    "pick": "Use {{value}} mm",
+    "selectToNudge": "Select a part to move it by one of these values."
   },
   "shopDrawings": {
     "title": "Shop Drawings",
@@ -1395,8 +1566,8 @@
     "panelThickness": "Panel Thickness (mm)",
     "backPanel": "Back Panel",
     "backNone": "None",
-    "backGroove": "Groove (Standard 8mm)",
-    "backFace": "Face Mounted",
+    "backGroove": "In a groove ({{depth}} deep), {{thickness}}",
+    "backFace": "Face mounted, {{thickness}}",
     "withTop": "Top Panel",
     "withBottom": "Bottom Panel",
     "shelves": "Fixed Shelves (count)",
@@ -1562,7 +1733,8 @@
   },
   "webPage": {
     "label": "About this web page",
-    "title": "Web page.",
+    "notice": "Web page – nothing is kept. “Save” downloads the project.",
+    "exampleNote": "The example is a kitchen being planned: its open points and findings are part of it.",
     "keepsNothing": "Abrichten runs here in your browser only. Nothing is uploaded, and nothing is kept, on a server or in this browser: your work ends with the tab, and “Save” hands you the project as a file.",
     "desktopOnly": "What only the desktop app does",
     "desktopFiles": "It works on a project file on your disk: it saves into the file, keeps an auto-save and notices changes made outside the app. Here “Open” reads a file you choose, inside the browser, and “Save” is a download.",
@@ -1742,16 +1914,71 @@
     "hideAssembly": "Hide assembly",
     "delKey": "Del",
     "welcomeTitle": "Welcome to Abrichten",
-    "welcomeTagline": "Plan furniture and kitchens – from the design to the cutting list.",
+    "emptyTitle": "The project has no part yet",
+    "emptyText": "Start with a carcass from its outer dimensions, put in a single board, or look at an example first.",
+    "emptyKorpus": "Create a carcass",
+    "emptyBoard": "Add a board",
+    "emptySample": "Load the small sample",
+    "welcomeQuestions": "The four questions",
+    "welcomeFit": "Does it fit?",
+    "welcomeFitDesc": "Sizes and collisions, the room’s walls, sockets and pipes, and whether each part can still be put in.",
+    "welcomeHold": "Does it hold?",
+    "welcomeHoldDesc": "The structural check, with its assumptions and what it does not check.",
+    "welcomeBuild": "Can I build it?",
+    "welcomeBuildDesc": "Cut list, sheet layout, drillings, drawings, plan set, order list, and assembly steps that are checked as built.",
+    "welcomeWhy": "Why is it so?",
+    "welcomeWhyDesc": "The decisions and requirements behind the parts.",
+    "welcomeAssistant": "The AI assistant helps to start a design from a sketch or a description; the checks are rules and do without it.",
+    "welcomeKitchenExample": "Open the kitchen example",
+    "welcomeKitchenExampleDesc": "Planned as it is built, with its decisions",
+    "welcomeSample": "Small sample: wall cabinet, 6 parts",
+    "welcomeTagline": "Plan furniture and kitchens, and build them from the plan. For one model, Abrichten answers four questions:",
     "welcomeEmpty": "Empty project",
     "welcomeShortcuts": "Shortcuts",
     "welcomePaletteHint": "{{shortcut}} opens the command palette at any time.",
     "welcomeNavigation": "In the views: right drag orbits the 3D view round the part under the pointer (2D: pans), ⇧ + right drag pans, the wheel zooms to the pointer, F frames the model. On a trackpad: two fingers pan, pinch zooms, {{alt}} + drag orbits."
   },
+  "hub": {
+    "title": "Tools & Panels",
+    "group": {
+      "design": "Design tools",
+      "analysis": "Analysis",
+      "production": "Production",
+      "export": "Export & Reports"
+    },
+    "staticOverlay": "Static Overlay",
+    "collisionOverlay": "Collision Overlay",
+    "desc": {
+      "korpus": "Generate a carcass from outer dimensions",
+      "drawer": "Box sizes from the runner’s rules; pulled-out check",
+      "hinge": "Cup bore positions for hinges",
+      "tolerance": "Usual gaps and clearances; move parts by them",
+      "parameters": "Dimension parameters for formulas such as =H-18",
+      "materials": "Create and edit the project’s materials",
+      "staticSummary": "Deflection, utilisation and rating per part",
+      "staticOverlay": "The statics’ colours in the model on/off",
+      "collisionOverlay": "Show overlaps in 3D",
+      "measurements": "This session’s measurements; they are not saved with the project",
+      "cutting": "Every part with number, sizes, grain and edges; print, CSV, DXF",
+      "nesting": "Parts laid out on sheets, with waste; SVG export",
+      "boring": "Hardware and 32 mm rows per part",
+      "hardware": "Hinges, runners, handles; put on a part",
+      "cost": "Material and hardware costs",
+      "order": "Hardware by article number with accessories, sheets and bars; print, CSV",
+      "shopDrawings": "Print-ready part drawings",
+      "ai": "Start a design from a sketch or a description"
+    }
+  },
   "layout": {
     "toolbar": {
       "drawer": "Assembly tree",
       "drawerTitle": "Show/hide the assembly tree (B)",
+      "renameHint": "Double-click to rename",
+      "projectName": "Project name",
+      "historySteps": "{{count}} steps",
+      "search": "Search …",
+      "searchTitle": "Search tools & panels ({{shortcut}})",
+      "configureKey": "Configure API key",
       "panels": "Calculators, analysis, production & export",
       "panelsShort": "Panels"
     },
@@ -2523,6 +2750,17 @@
       "elements": "Room elements",
       "findings": "Findings",
       "purposes": "Cut-outs with a purpose",
+      "summaryLabel": "What the room check finds",
+      "summaryConflicts_one": "{{count}} conflict",
+      "summaryConflicts_other": "{{count}} conflicts",
+      "summaryTolerance_one": "{{count}} within tolerance",
+      "summaryTolerance_other": "{{count}} within tolerance",
+      "summaryUnknown": "{{count}} unknown",
+      "history": "History ({{count}})",
+      "showValues_one": "{{count}} known value",
+      "showValues_other": "{{count}} known values",
+      "fold": "Show less",
+      "toggle": "{{name}}: show or hide all values",
       "noFindings": "none",
       "tolerance": "tolerance ± {{tol}}",
       "toleranceSides": "per side: {{sides}}",

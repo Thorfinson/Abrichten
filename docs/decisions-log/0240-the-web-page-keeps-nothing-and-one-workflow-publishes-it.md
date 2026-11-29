@@ -1,6 +1,6 @@
 # 0240. The web page keeps nothing, and one workflow publishes it
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0279](0279-the-web-page-says-itself-in-one-line-and-offers-no-assistant.md): the band is one line, a second one while the example is open; the status bar shows its line only while the band is closed; the assistant has no button on the web page.
 - **Code:** `services/webPage.ts` (the mark, `keepNothing`), `services/webFiles.ts` (files as a browser can), `services/storage.ts`, `components/web/WebPageNotice.tsx`, `scripts/build-pages.mjs`, `.github/workflows/pages.yml`
 - **Guard:** `tests/unit/web-page.test.mjs`, `tests/unit/build-pages.test.mjs`, `tests/unit/pages-workflow.test.mjs`, `tests/e2e/180-web-page.spec.ts`
 

@@ -75,7 +75,6 @@ test('Griff loslassen: gerundet wird die gezogene Strecke, nie die Lage', () => 
 // Jede bekannte Ausnahme steht hier mit Grund und gilt nur für Zeilen, auf die ihr Muster passt.
 const AUSNAHMEN = {
   'components/panels/DrawerCalcPanel.tsx': [/setSlideLength\(Number\(e\.target\.value\)\)/, 'Auswahlliste (select) der Schienenlänge'],
-  'components/panels/TolerancePanel.tsx': [/Number\(e\.target\.value\)/, 'Browser-Zahlenfeld (type=number); offen'],
   'components/layout/StatusBar.tsx': [/setSnapSize\(Number\(e\.target\.value\)\)/, 'Auswahl der Rasterweite (select)'],
 }
 // Die Textregel an einem Browser-Zahlenfeld liest „12.125“ als 12125: nur geprüfte Dateien haben beides

@@ -92,6 +92,8 @@ test('a measured value is replaced only with a reason; the old one stays in its 
   expect(e.position.x).toEqual({ value: 400, status: 'photo', source: 'Foto 1' })
   const y = socket.getByTestId('room-value').and(page.locator('[data-field="position.y"]'))
   await expect(y).toContainText('310 mm (gemessen) · Grund: nachgemessen')
+  // the element just saved is shown unfolded; its history behind "Verlauf (1)" (decision 0282)
+  await y.getByTestId('room-value-history').click()
   await expect(y.getByTestId('room-value-before')).toHaveText('vorher: 300 mm (gemessen)')
 })
 

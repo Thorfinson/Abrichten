@@ -115,6 +115,18 @@ export function CameraController({ orbitRef, containerRef }: {
     }
   }, [size, orthoCameras])
 
+  // Every view is framed the first time it is shown after a project load (decision 0278): a load frames the view
+  // that is active, and each other view keeps the project it was last framed for, so its first showing frames it
+  // and a later one finds it as the person left it. A controller that mounts before any load (the start) counts
+  // its views as framed: nothing was loaded to frame; one that mounts after a load (a layout switch) frames on
+  // mount (below) and on each first showing.
+  const framedFor = useRef<Partial<Record<ViewMode, string>> | null>(null)
+  if (framedFor.current === null) {
+    const id = useProjectStore.getState().project.id
+    framedFor.current = useUIStore.getState().fitViewTrigger === 0 ? { front: id, side: id, top: id, '3d': id } : {}
+  }
+  const markFramed = (): void => { framedFor.current![activeView] = useProjectStore.getState().project.id }
+
   // Switch camera when activeView changes
   useEffect(() => {
     if (activeView === '3d') {
@@ -130,7 +142,12 @@ export function CameraController({ orbitRef, containerRef }: {
         set({ camera: cam })
       }
     }
-  }, [activeView, set, orthoCameras])
+    // the first showing of this view since the project was loaded: frame the model, as the load did the view then active
+    if (framedFor.current![activeView] !== useProjectStore.getState().project.id) {
+      framed.current = null
+      frameNow()
+    }
+  }, [activeView, set, orthoCameras]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep ortho camera positioned at target + view offset each frame
   useFrame(() => {
@@ -153,6 +170,7 @@ export function CameraController({ orbitRef, containerRef }: {
   // Fit-to-view: triggered by UIStore.fitViewTrigger increment — by F, the
   // palette and every project load (App). Also runs when this controller
   // mounts after a trigger (layout switch), so a new quadrant starts framed.
+  // A load frames the active view here; the others on their first showing (framedFor above).
   // An empty project frames the first metre from the origin.
   // A frame request (UIStore.frameParts: a row of the statics view) frames only those parts, the same way.
   const framed = useRef<string[] | null>(null)
@@ -211,6 +229,7 @@ export function CameraController({ orbitRef, containerRef }: {
 
   /** Frames what fitBoundsNow gives: the model, or the parts of a frame request */
   function frameNow(): void {
+    markFramed()
     if (activeView === '3d') {
       pendingFit3d.current = !fit3d()
       return
