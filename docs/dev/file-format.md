@@ -358,7 +358,7 @@ Steps are in order. Fasteners are not stored with a step. A joint belongs to the
 
 ## Room
 
-The room the furniture stands in, as reference geometry (spec [07](../specs/07-room-reference.md)): walls, the floor, skirting, sockets, switches, valves, pipes and openings. It is shown in every view and checked against the parts that count, but it is never a part: no list, total, sheet layout, boring list, drawing, statics, weight or assembly step reads it ([decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)). Read by `utils/roomModel.ts` `validateRoom`; checked by `utils/roomChecks.ts`. A script writes it through `scripts/edit-project.mjs` (`setRoom`, `setRoomElement`, `removeRoomElement`); the window does not edit it.
+The room the furniture stands in, as reference geometry (spec [07](../specs/07-room-reference.md)): walls, the floor, skirting, sockets, switches, valves, pipes and openings. It is shown in every view and checked against the parts that count, but it is never a part: no list, total, sheet layout, boring list, drawing, statics, weight or assembly step reads it ([decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)). Read by `utils/roomModel.ts` `validateRoom`; checked by `utils/roomChecks.ts`. A script writes it through `scripts/edit-project.mjs` (`setRoom`, `setRoomElement`, `removeRoomElement`); the window edits it through the same actions, in the room list, and reads a description by the same rule (`utils/roomImport.ts`, [decision 0083](../decisions/0083-the-room-is-edited-in-the-window.md)).
 
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|

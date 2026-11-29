@@ -184,6 +184,12 @@ export function CommandPalette() {
       description: lang === 'de' ? 'Beschlagskatalog und Mengenermittlung' : 'Hardware catalogue and quantities',
       keywords: ['beschlag', 'hardware', 'fitting', 'catalogue', 'katalog'],
       action: () => { setShow(false); ui().setShowHardwarePanel(true) } },
+    // the room (spec 07): its list, editing and import from JSON
+    { id: 'room', category: 'analyse',
+      label: t('room.panel.title'),
+      description: t('room.hubDesc'),
+      keywords: ['raum', 'room', 'wand', 'wall', 'steckdose', 'socket', 'freiraum', 'json', 'import'],
+      action: () => { setShow(false); ui().setShowRoomPanel(true) } },
     { id: 'parameters', category: 'analyse', design: true,
       label: t('parameters.title'),
       description: lang === 'de' ? 'Parametrische Maßreferenzen definieren' : 'Define parametric dimension references',

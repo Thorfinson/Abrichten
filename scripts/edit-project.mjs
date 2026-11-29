@@ -45,7 +45,7 @@ const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('re
 const { isParamName } = await import(src('renderer/src/utils/formulaEval.ts'))
 const { FORMULA_FIELDS } = await import(src('renderer/src/utils/boardFormulas.ts'))
 const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
-const { validateRoom } = await import(src('renderer/src/utils/roomModel.ts'))
+const { roomReadingChanges } = await import(src('renderer/src/utils/roomImport.ts'))
 const { projectFileContent } = await import(src('shared/projectFile.ts'))
 const { contentHash, writeProjectFile, writeTarget } = await import(src('main/safeWrite.ts'))
 const { default: i18next } = await import('i18next')
@@ -209,9 +209,8 @@ function uiCheck(name, args, t) {
 function roomRepairs(name, args, lang) {
   if (name !== 'setRoom' && name !== 'setRoomElement') return []
   if (name === 'setRoom' && args[0] === null) return []
-  const raw = name === 'setRoom' ? { room: args[0] } : { room: { elements: [args[0]] } }
-  const cleaned = { room: validateRoom(structuredClone(raw.room)) }
-  return describeLoadChanges(raw, cleaned).filter(isRepair).map((c) => formatLoadChange(c, lang))
+  // the one rule, shared with the window's room import (utils/roomImport)
+  return roomReadingChanges(name === 'setRoom' ? args[0] : { elements: [args[0]] }, lang)
 }
 
 /** After the action: a refusal the store signals by its return value, in the window's words */
