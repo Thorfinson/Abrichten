@@ -111,7 +111,7 @@ The arrow next to the × folds the legend to its title row; the app remembers th
 Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off.
 
 - The header has the same counts as the legend, and **Issues only** (**Nur Probleme**).
-- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor." (**Lastbilanz: alle … kg kommen am Boden an.**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share. Under it the **Stability** block (see [Stability](#stability)).
+- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor (or a wall fixing)." (**Lastbilanz: alle … kg kommen am Boden an (oder in einer Wandbefestigung).**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share. Under it the **Stability** block (see [Stability](#stability)).
 - One row per part with a result, worst first: Critical, No adequate support, not checked, Warning, OK; within each, the highest utilisation first.
 
 | Column | Shows |
