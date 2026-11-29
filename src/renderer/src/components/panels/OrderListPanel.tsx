@@ -12,8 +12,12 @@ import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
 import { ConsumableFields } from '../modelling/ConsumableFields'
 import { StockOnHandFields } from './StockOnHandFields'
+import { usePartNotes } from '../../design/DesignMarks'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
+/** A line's state in the one palette of states (utils/stateColors): open is a warning, unknown is unknown, an estimate is not checked */
+const STATE_CLASS = { ready: STATE_CLASSES.ok.text, open: STATE_CLASSES.warning.text, unknown: STATE_CLASSES.unknown.text, estimate: STATE_CLASSES.notChecked.text } as const
 
 /**
  * The order list (spec 04, utils/orderList): hardware grouped by article number with its accessories, the sheets
@@ -37,10 +41,12 @@ export function OrderListPanel() {
   const fieldsOk = (sheetW.value ?? 0) > 0 && (sheetH.value ?? 0) > 0 && kerf.value !== null && kerf.value >= 0 && (bar.value ?? 0) > 0
   // the headings: what the lines are, or where the parts come from (decision 0135)
   const [groupBy, setGroupBy] = useState<'kind' | 'origin'>('kind')
+  // what the optional design module says about the parts: a line whose part has an entry not OK yet is not ready (decision 0204)
+  const partNotes = usePartNotes()
   const list = useMemo(() => (show && fieldsOk ? orderList(project, {
     ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: sheetW.value!, sheetHeightMm: sheetH.value!, kerfMm: kerf.value!,
     bars: { ...DEFAULT_ORDER_SETTINGS.bars, stockMm: bar.value! }, groupBy
-  }, lang) : null), [show, fieldsOk, project, sheetW.value, sheetH.value, kerf.value, bar.value, lang, groupBy])
+  }, lang, partNotes ?? undefined) : null), [show, fieldsOk, project, sheetW.value, sheetH.value, kerf.value, bar.value, lang, groupBy, partNotes])
   // draft or released for cutting (decision 0080): on the screen, the print and the CSV
   const release = useReleaseMark(show)
 
@@ -118,12 +124,13 @@ export function OrderListPanel() {
                   <th className={TH_CLASS}>{t('order.col.unit')}</th>
                   <th className={`${TH_CLASS} text-right`}>{t('order.col.unitPrice')}</th>
                   <th className={`${TH_CLASS} text-right`}>{t('cost.total')}</th>
+                  <th className={TH_CLASS}>{t('order.col.state')}</th>
                 </tr>
               </thead>
               {orderSections(list, text).map(({ id, title, lines }) => {
                 return (
                   <tbody key={id} data-testid={`order-section-${id}`}>
-                    <tr className="bg-chrome-surface/60"><th colSpan={6} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold">{title}</th></tr>
+                    <tr className="bg-chrome-surface/60"><th colSpan={7} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold">{title}</th></tr>
                     {lines.map((l) => {
                       const c = orderLineCells(l, text)
                       return (
@@ -134,6 +141,7 @@ export function OrderListPanel() {
                           <td className={TD_CLASS}>{c.unit}</td>
                           <td className={`${NUM} ${l.unitPrice === undefined ? 'italic text-danger-text' : ''}`}>{c.unitPrice}</td>
                           <td className={`${NUM} ${l.total === undefined ? 'italic text-danger-text' : ''}`}>{c.total}</td>
+                          <td className={`${TD_CLASS} ${l.state ? STATE_CLASS[l.state.state] : ''}`} data-testid="order-state" data-state={l.state?.state}>{c.state}</td>
                         </tr>
                       )
                     })}

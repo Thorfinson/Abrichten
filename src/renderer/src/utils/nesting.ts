@@ -42,6 +42,8 @@ export interface NestingGroup {
   ownSize: boolean
   /** Parts made from stock on hand (Board.origin 'stock'): laid out apart, not ordered */
   fromStock: boolean
+  /** The material's sheet form says it cannot be bought again (StockForm.oneOff, decision 0204): no second sheet */
+  oneOff: boolean
   sheets: NestingSheet[]
   unplacedCount: number
   /** The parts that fit on no sheet, by id and name (the panel and the SVG name them) */
@@ -200,7 +202,7 @@ export function nestBoards(
   const sheetGrain = options.sheetGrain ?? 'width'
   const safeKerf = Number.isFinite(kerf) ? Math.max(0, kerf) : 0
   // Group boards: key = "materialId::thickness" (and "::stock" for stock on hand)
-  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean }>()
+  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean; oneOff: boolean }>()
   const leftOut: LeftOutPart[] = []
 
   for (const b of boards) {
@@ -223,7 +225,7 @@ export function nestBoards(
     const thickKey = Math.round(thickness * 2) / 2
     const key = `${b.materialId}::${thickKey}${supply.fromStock ? '::stock' : ''}`
     if (!groupMap.has(key)) {
-      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock })
+      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock, oneOff: !!supply.form.oneOff })
     }
     groupMap.get(key)!.rects.push({ boardId: b.id, name: b.name, ...rect }) // part-name-ok: nestingToSvg adds the label
   }
@@ -240,7 +242,7 @@ export function nestBoards(
 
     groups.push({
       materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness,
-      sheetWidth: g.w, sheetHeight: g.h, ownSize: g.ownSize, fromStock: g.fromStock, sheets, unplacedCount,
+      sheetWidth: g.w, sheetHeight: g.h, ownSize: g.ownSize, fromStock: g.fromStock, oneOff: g.oneOff, sheets, unplacedCount,
       unplaced: unplaced.map((r) => ({ boardId: r.boardId, name: r.name })), // part-name-ok: the panel adds the label
       efficiency, wastePercent
     })

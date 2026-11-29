@@ -42,7 +42,8 @@ export const unplacedNames = (g: NestingGroup, labels: Map<string, string>): str
 export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map<string, string>, t: T, release: ReleaseMark): string | null {
   const sheet = g.sheets[sheetIndex]
   if (!sheet) return null
-  const notes = g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: unplacedNames(g, labels) })] : []
+  // a material that cannot be bought again says so on every sheet of it (StockForm.oneOff, decision 0204)
+  const notes = [...(g.oneOff ? [t('nesting.oneOff')] : []), ...(g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: unplacedNames(g, labels) })] : [])]
   return markSvg(nestingToSvg(sheet, SHEET_SCALE, labels, notes), release)
 }
 

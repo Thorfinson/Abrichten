@@ -122,6 +122,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0201](0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md) | The plan set shows the room, and dimensions run from the room corner, each with how its value is known | manufacturing output |
 | [0202](0202-bars-bought-rough-and-a-list-that-names-its-model.md) | Bars may be bought rough (a planing allowance per material), and the order list names the model it was made from | manufacturing output |
 | [0203](0203-stock-on-hand-is-a-quantity-set-against-the-need.md) | Stock on hand is a quantity of sheets, bars or m², set against what the plan needs; the rest is ordered | manufacturing output |
+| [0204](0204-an-order-line-says-whether-it-is-ready-and-a-one-off-says-so.md) | Every order line says whether it is ready to order and what it waits for; a material that cannot be bought again says so where it is ordered and cut | manufacturing output |
 
 ## When to write one
 
