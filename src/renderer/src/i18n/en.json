@@ -128,6 +128,10 @@
     "zoneFreed": "{{name}}: free – cut-out in {{parts}}",
     "zoneOut": "{{name}}: not free – {{parts}}",
     "fixingOk": "Fixing {{side}}: to {{part}}",
+    "fixingJoined": "Fixing {{side}}: to {{part}}, by a joint",
+    "fixingNoJoint": "Fixing {{side}}: {{part}} is there to fix it to, but no joint yet – the fixing is in no list",
+    "addJoints_one": "Add {{count}} fixing joint",
+    "addJoints_other": "Add {{count}} fixing joints",
     "fixingOut": "Fixing {{side}}: no part to fix it to"
   },
   "finish": {

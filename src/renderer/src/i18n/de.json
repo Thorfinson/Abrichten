@@ -128,6 +128,10 @@
     "zoneFreed": "{{name}}: frei – Ausschnitt in {{parts}}",
     "zoneOut": "{{name}}: nicht frei – {{parts}}",
     "fixingOk": "Befestigung {{side}}: an {{part}}",
+    "fixingJoined": "Befestigung {{side}}: an {{part}}, mit Verbindung",
+    "fixingNoJoint": "Befestigung {{side}}: {{part}} ist zum Befestigen da, aber noch keine Verbindung – die Befestigung steht in keiner Liste",
+    "addJoints_one": "{{count}} Befestigung als Verbindung anlegen",
+    "addJoints_other": "{{count}} Befestigungen als Verbindungen anlegen",
     "fixingOut": "Befestigung {{side}}: kein Teil, an dem es befestigt werden kann"
   },
   "finish": {

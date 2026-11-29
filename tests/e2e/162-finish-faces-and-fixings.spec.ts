@@ -2,8 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample, selectBoard } from './helpers'
 
 /*
- * A finish per face and the cut edges that must be closed (decision 0228), through the window. Invented tall unit
- * "Hochschrank": two sides, a bottom glued to the left side, a shelf, a back panel and an oven as a placeholder part.
+ * A finish per face and the cut edges that must be closed (decision 0228), and the joints an appliance's fixing sides
+ * ask for (decision 0229), through the window. Invented tall unit "Hochschrank": two sides, a bottom glued to the left
+ * side, a shelf, a back panel and an oven as a placeholder part.
  */
 
 async function loadCabinet(page: Page, extra: Record<string, unknown> = {}): Promise<void> {
@@ -42,4 +43,24 @@ test('a film-faced side with its glued face raw is no glue problem; its cut edge
   await finish.getByRole('combobox', { name: 'Oberfläche der Fläche rechts' }).selectOption('')
   await finish.getByRole('combobox', { name: 'Oberfläche der Fläche links' }).selectOption('raw')
   await expect(finish.getByTestId('glue-problem')).toHaveCount(1)
+})
+
+test('an oven fixed to both sides: the card says the joints are missing and adds them in one step', async ({ page }) => {
+  await bootWithSample(page)
+  await loadCabinet(page)
+  await page.evaluate(() => window.__projectStore.getState().updateBoard('a', 'ofen', { installation: { source: 'Einbauanleitung S. 3', fixings: [{ side: '-x' }, { side: '+x' }] } }))
+  await selectBoard(page, 'a', 'ofen')
+  const checks = page.getByTestId('appliance-installation').getByTestId('install-checks')
+  await expect(checks).toContainText('Seite links ist zum Befestigen da, aber noch keine Verbindung')
+  const jointsOfOven = () => page.evaluate(() => window.__projectStore.getState().project.assemblies[0].joints.filter((j) => j.boardA === 'ofen').map((j) => [j.type, j.boardB, j.fasteners.length, j.note]))
+  expect(await jointsOfOven()).toEqual([])
+  await checks.getByTestId('install-add-joints').click()
+  // screwed joints to both sides, no screws invented: they are entered at the joint, from the manual
+  expect(await jointsOfOven()).toEqual([['screw', 'links', 0, 'Einbauanleitung S. 3'], ['screw', 'rechts', 0, 'Einbauanleitung S. 3']])
+  await expect(checks).toContainText('Seite links, mit Verbindung')
+  await expect(checks.getByTestId('install-add-joints')).toHaveCount(0)
+  // one undo step takes both away again
+  await page.evaluate(() => window.__projectStore.temporal.getState().undo())
+  expect(await jointsOfOven()).toEqual([])
+  await expect(checks.getByTestId('install-add-joints')).toBeVisible()
 })

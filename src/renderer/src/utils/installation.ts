@@ -1,5 +1,6 @@
-import { PART_FACES, type ApplianceInstallation, type Board, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project, type SizeRange } from '../types/furniture'
-import { activeAssemblies } from './activeParts'
+import { PART_FACES, type ApplianceInstallation, type Board, type Joint, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project, type SizeRange } from '../types/furniture'
+import { activeAssemblies, countingJoints } from './activeParts'
+import { computeJointPosition } from './geometry'
 import { boardBox, type SnapBox } from './snap'
 import { cleanName } from './validateProject'
 import { partFront } from './partFront'
@@ -55,7 +56,9 @@ export interface NicheCheck {
 export interface GapCheck { side: PartFace; need: number; gap: number | null; partId?: string; state: 'ok' | 'out' }
 /** `parts`: the parts that reach into the zone with material; `freedBy`: those that lie over it with a cut-out there */
 export interface ZoneCheck { name: string; parts: string[]; freedBy?: string[]; state: 'ok' | 'out' }
-export interface FixingCheck { side: PartFace; partId?: string; state: 'ok' | 'out' }
+/** `jointId`: the joint of the model that fixes the appliance to that part (decision 0229); missing with a part there:
+ *  the fixing the manual asks for is in no list yet (`joints` not handed over: not looked for) */
+export interface FixingCheck { side: PartFace; partId?: string; jointId?: string; state: 'ok' | 'out' }
 export interface InstallationCheck {
   boardId: string
   source?: string
@@ -84,8 +87,9 @@ function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: Par
   return best
 }
 
-/** The checks of one appliance against the parts around it */
-export function installationCheck(board: Board, others: Board[]): InstallationCheck | null {
+/** The checks of one appliance against the parts around it; `joints`: the joints that count, to say which fixing side
+ *  has its joint */
+export function installationCheck(board: Board, others: Board[], joints: readonly Joint[] = []): InstallationCheck | null {
   const req = board.installation
   if (!req) return null
   const base = { boardId: board.id, ...(req.source ? { source: req.source } : {}) }
@@ -165,7 +169,9 @@ export function installationCheck(board: Board, others: Board[]): InstallationCh
     const n = nearest(box, parts, f.side)
     const axis = f.side[1] as Axis
     const close = n && Math.abs(n.at - (f.side[0] === '+' ? box.max[axis] : box.min[axis])) <= FIX_GAP_MM
-    return { side: f.side, ...(close ? { partId: n!.id, state: 'ok' as const } : { state: 'out' as const }) }
+    if (!close) return { side: f.side, state: 'out' as const }
+    const joint = joints.find((j) => (j.boardA === board.id && j.boardB === n!.id) || (j.boardB === board.id && j.boardA === n!.id))
+    return { side: f.side, partId: n!.id, ...(joint ? { jointId: joint.id } : {}), state: 'ok' as const }
   })
   return { ...base, niche, gaps, connections, fixings }
 }
@@ -173,7 +179,33 @@ export function installationCheck(board: Board, others: Board[]): InstallationCh
 /** Every appliance with installation requirements among the parts that count, checked against the others */
 export function installationChecks(project: Pick<Project, 'assemblies'>): InstallationCheck[] {
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  return boards.flatMap((b) => { const c = installationCheck(b, boards); return c ? [c] : [] })
+  const joints = countingJoints(project.assemblies)
+  return boards.flatMap((b) => { const c = installationCheck(b, boards, joints); return c ? [c] : [] })
+}
+
+/** A fixing side with a part to fix into and no joint to it: the fixing is in no list yet */
+export const unjoinedFixings = (c: InstallationCheck): FixingCheck[] => c.fixings.filter((f) => f.partId && !f.jointId)
+
+/**
+ * The joints an appliance's fixing sides ask for and the model does not have (decision 0229): per fixing side with a
+ * part to fix into and no joint to it, a screwed joint from the appliance to that part, placed where they meet, with
+ * the fixing's note (else the source of the requirements). It names no screws and no direction: the manual's screws are
+ * entered at the joint, and until then the drilling list and the statics say that it has none — nothing is invented.
+ * One joint per part, also when two fixing sides meet the same part. For the store's `addJoints`.
+ */
+export function fixingJoints(project: Pick<Project, 'assemblies'>, boardId: string): Omit<Joint, 'id'>[] {
+  const boards = activeAssemblies(project).flatMap((a) => a.boards)
+  const board = boards.find((b) => b.id === boardId)
+  const check = board && installationCheck(board, boards, countingJoints(project.assemblies))
+  if (!board || !check) return []
+  const seen = new Set<string>()
+  return unjoinedFixings(check).flatMap((f): Omit<Joint, 'id'>[] => {
+    const part = boards.find((b) => b.id === f.partId)
+    if (!part || seen.has(part.id)) return []
+    seen.add(part.id)
+    const note = board.installation?.fixings?.find((x) => x.side === f.side)?.note ?? board.installation?.source
+    return [{ type: 'screw', boardA: board.id, boardB: part.id, position: computeJointPosition(board, part), fasteners: [], ...(note ? { note } : {}) }]
+  })
 }
 
 /** The names of the derived key dimensions, in the project's language (they are listed beside the stated ones, whose

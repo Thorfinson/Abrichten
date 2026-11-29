@@ -15,7 +15,7 @@ import type { PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
-import { installationChecks, type InstallationCheck } from './installation'
+import { installationChecks, unjoinedFixings, type InstallationCheck } from './installation'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
 import { chainText, isChainProblem, toleranceChains } from './toleranceChains'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
@@ -343,6 +343,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     const { out: notMet, unknown } = installationLines(c, w)
     if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
     if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })
+    // a fixing side with a part to fix into and no joint (decision 0229): the fixing is in no list, step or drilling yet
+    const open = unjoinedFixings(c)
+    if (open.length) add({ key: `installation:joint:${c.boardId}`, kind: 'installation', severity: 'warning', partIds: [c.boardId, ...open.map((f) => f.partId!)],
+      text: `${w.part(c.boardId)}: ${open.map((f) => t('install.fixingNoJoint', { side: t(`install.side.${f.side}`), part: w.part(f.partId!) })).join('; ')}`, detail: { view: 'card' } })
   }
 
   // same function, same material (decision 0152): a group whose parts differ without a reason is to look at; a group
