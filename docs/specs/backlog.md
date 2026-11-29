@@ -235,11 +235,10 @@ Source: wish list; fork review.
 
 The fork produces such sheets outside the app, with a generator that mixes model data with parts and labels written into its code, which went stale.
 Today: **a first version is built** ([decision 0103](../decisions-log/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): the "Plan set" panel draws the parts that count from the front, the right and above, and sections across a chosen plane, with dimension chains (overall, per bay, per part), as SVG in the app and in the workshop binder. Edges in the material's dark tone, hidden edges dashed, labels thin, red only for the draft mark. Every printed set is a revision in the project (`Project.planSets`) with its date, the model's fingerprint and what changed since the last set; the panel shows the changes before printing (`utils/planSet.ts`, `utils/planSetLog.ts`). **The headless command is built:** `scripts/export-documents.mjs --only planSet` writes the set as the window prints it, with the last printed revision while the model is unchanged since, else the next one marked "not printed"; it records no revision ([decision 0110](../decisions-log/0110-every-workshop-document-has-one-builder-for-window-and-script.md)). **The room is on the sheets** ([decision 0201](../decisions-log/0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)): walls and floor beside the piece, room elements as outlines, dimensions from the room corner, each dimension from the room with how its value is known, an open value named instead of drawn, "room changed" in the next set's line. Still open:
-- how the dimensions *of the parts* are known: a part whose place or size rests on an uncertain room value is not marked (no part follows a room value yet, see [07](07-room-reference.md));
-- the decisions used, in the title block (the design module's entries);
-- a sheet that says it shows a proposal, not the model;
-- the file's own checksum in the title block (the export command's manifest has it, the sheet has the model's fingerprint);
-- of the room: keep-free zones and tolerances on the sheet, the wall the sheet looks at.
+- how the dimensions *of the parts* are known: a part whose place or size rests on an uncertain room value is not marked. It waits for parts that follow a room value ([07](07-room-reference.md)): until then no part's size is known to rest on one, and a mark would be a guess;
+- the decisions used, in the title block, and a sheet that says it shows a proposal, not the model. Both need the design module to hand the outputs one more thing beside the check list and "not OK yet" of `utils/partNotes`: per part the entries that name it with their status (decided, proposed). With it the title block lists the decided entries of the sheet's parts, and a sheet with a part whose entry is only proposed says for which parts it shows a proposal. The reader stays the module's own (`design/designOutputs.ts`); the plan set would read the new type, as the order list reads the part notes for its lines' state ([decision 0204](../decisions-log/0204-an-order-line-says-whether-it-is-ready-and-a-one-off-says-so.md));
+- the file's own checksum in the title block (the export command's manifest has it, the sheet has the model's fingerprint). The sheet may name it only where what is drawn is the file's content: the command always, the window only while nothing is unsaved. The window's print and the command's file are compared byte for byte today with a window that holds no file, so that test needs a held file first;
+- of the room: keep-free zones and tolerances on the sheet (`utils/roomModel.ts` `keepFreeBoxes`, `toleranceOf` have them; `utils/planSetRoom.ts` draws the elements only), the wall the sheet looks at.
 
 Size: M (the views, the revisions and the room built).
 Source: `esany/Abrichten#9`; the fork's working notes.
@@ -317,7 +316,10 @@ A third workspace beside design and assembly:
 - the exports.
 
 The fork mocked it up and half built it, then removed it; that code is not published.
-Today: **built as a first form** ([decision 0182](../decisions-log/0182-a-manufacturing-workspace-reads-the-design.md)): the outputs, the release gate, the cross-checks and the findings for the workshop, the design read only. The saw cut is a field of the sheet layout (its kerf), which opens from the workspace. Still open: the model coloured by role, a grain rule per role in the sheet layout (end panels upright, fronts across; today each part states its grain direction), releasing from there (an open decision; it is a design change, decision 0081).
+Today: **built as a first form** ([decision 0182](../decisions-log/0182-a-manufacturing-workspace-reads-the-design.md)): the outputs, the release gate, the cross-checks and the findings for the workshop, the design read only. The saw cut is a field of the sheet layout (its kerf), which opens from the workspace. Still open:
+- the model coloured by role (a choice of the view, beside the X-ray and the heat map);
+- a grain rule per role in the sheet layout (end panels upright, fronts across; today each part states its grain direction). To settle first: the rule gives a part without a direction of its own one from its role and from how it stands, and that direction must reach the statics, the cut list, the layout and the DXF through the one place the parts are read, as an assembly's front reaches its parts ([decision 0131](../decisions-log/0131-the-part-front-names-its-edges.md)); every output then says that the direction comes from the role. A rule only in the layout would cut a part another way than the statics computed it;
+- releasing from there (an open decision; it is a design change, decision 0081; see the question on a release per part or per list above).
 Size: M.
 Source: the fork's workspace mock-ups.
 
@@ -326,7 +328,7 @@ Source: the fork's workspace mock-ups.
 - **Each piece of knowledge** has a statement, a reason, a source and the kind of source.
 - **Three tiers:** a short line at the input, a hint when something happens, an expandable tip.
 - **A part points to the steps it needs.** Assembly moves and the check list per step use the same form.
-Today: **the framework is built** ([decision 0185](../decisions-log/0185-workshop-tips-carry-their-source.md)): tips per kind of step and per part, each with a statement, a reason, a named public source and its kind, in three tiers; five tips. Still open: the moves in order per work step (plane, cut to length, drill, notch), tips at the input fields, more content — each with its source.
+Today: **the framework is built** ([decision 0185](../decisions-log/0185-workshop-tips-carry-their-source.md)): tips per kind of step and per part, each with a statement, a reason, a named public source and its kind, in three tiers; five tips. Still open: the moves in order per work step (plane, cut to length, drill, notch), tips at the input fields, more content — each with its source. No content was added with the manufacturing output: a tip needs a named public source that the person who writes it has at hand ([decision 0185](../decisions-log/0185-workshop-tips-carry-their-source.md)), and a tip written from memory would carry a source nobody checked.
 Size: L; the content is the risk, not the code.
 Source: wish list.
 
