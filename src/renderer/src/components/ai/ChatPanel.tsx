@@ -8,36 +8,16 @@ import { serializeProjectContext } from '../../services/chat'
 import { designAiContext } from '../../design/designAi'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 import { Button } from '../ui/Dialog'
+import { restoreChat, type DisplayMessage } from './chatHistory'
 
 const CHAT_STORAGE_KEY = 'abrichten-chat-history'
 
-interface DisplayMessage {
-  role: 'user' | 'assistant' | 'system'
-  content: string
-  image?: string
-  actions?: BoardAction | null
-  actionsApplied?: boolean
-}
-
-/** Load chat from localStorage, re-parse actions from text to pick up parser fixes */
+/** Load chat from localStorage: proposals read again (parser fixes apply, with the project's own materials), whether
+ *  each was applied kept (components/ai/chatHistory restoreChat, E32) */
 function loadChatHistory(): { messages: DisplayMessage[]; history: ChatMessage[] } {
   try {
     const raw = localStorage.getItem(CHAT_STORAGE_KEY)
-    if (raw) {
-      const data = JSON.parse(raw)
-      const messages: DisplayMessage[] = (data.messages || []).map((m: DisplayMessage) => {
-        // Re-parse actions from assistant message text so parser fixes apply
-        if (m.role === 'assistant' && m.content) {
-          const actions = extractBoardActions(m.content)
-          return { ...m, actions, actionsApplied: false }
-        }
-        return m
-      })
-      return {
-        messages,
-        history: data.history || []
-      }
-    }
+    if (raw) return restoreChat(JSON.parse(raw), useProjectStore.getState().project.customMaterials ?? [])
   } catch { /* ignore */ }
   return { messages: [], history: [] }
 }
@@ -190,8 +170,8 @@ export function ChatPanel() {
         controller.signal
       )
 
-      // Parse board actions from complete response
-      const actions = extractBoardActions(fullText)
+      // Parse board actions from complete response; the project's own materials are words it knows too (E32)
+      const actions = extractBoardActions(fullText, project.customMaterials ?? [])
 
       // Update final assistant message with actions
       setMessages((prev) => {
@@ -483,6 +463,12 @@ function MessageBubble({
         {message.actions?.skipped?.length ? (
           <div className="mt-2 text-xs text-accent">
             {t('store.aiBoardsSkipped', { count: message.actions.skipped.length, reasons: message.actions.skipped.join('; ') })}
+          </div>
+        ) : null}
+        {/* boards given chipboard because their word named no known material, or none: said, not silent (E32) */}
+        {message.actions?.materialNotes?.length ? (
+          <div className="mt-2 text-xs text-accent" data-testid="ai-material-notes">
+            {t('ai.chat.materialNotes', { list: message.actions.materialNotes.map((n) => `${n.board}: ${n.word === null ? t('ai.chat.noMaterial') : `„${n.word}“`}`).join('; ') })}
           </div>
         ) : null}
 

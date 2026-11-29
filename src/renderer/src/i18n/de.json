@@ -1054,6 +1054,8 @@
       "imageUploaded": "Bild hochgeladen",
       "apply": "\u00dcbernehmen",
       "applied": "{{count}} Boards \u00fcbernommen",
+      "materialNotes": "Spanplatte genommen, wo der Werkstoff nichts nennt, was die App oder das Projekt kennt: {{list}} – nach dem Übernehmen ändern",
+      "noMaterial": "kein Werkstoff angegeben",
       "context": "Projekt-Kontext wird mitgesendet",
       "newChat": "Neuer Chat",
       "error": "Fehler bei der Anfrage"

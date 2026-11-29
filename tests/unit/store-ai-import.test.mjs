@@ -128,3 +128,43 @@ test('one import, one undo step: the assembly and its boards together', async ()
     assert.deepEqual(useProjectStore.getState().project.assemblies, [])
   } finally { delete globalThis.localStorage }
 })
+
+// E32: the project's own materials were unknown to the import, a word that named no material became chipboard without
+// a note, and after a restart every earlier proposal showed as not applied again
+test('the import knows the project\'s own materials, and says where a word names none', async () => {
+  const { materials } = await import('../../src/renderer/src/data/materials.ts')
+  const own = [{ ...materials[0], id: 'm-kirsche', name: 'Kirsche massiv', nameEn: 'Solid cherry' }]
+  const { boards, materialNotes } = parseSketchResponse(reply({ name: 'Regal', boards: [
+    { name: 'Seite', width: 18, height: 700, depth: 300, material: 'Kirsche massiv' },
+    { name: 'Boden', width: 564, height: 18, depth: 300, material: 'Zirbe' },
+    { name: 'Rücken', width: 564, height: 700, depth: 8 },
+    { name: 'Fach', width: 564, height: 18, depth: 280, material: 'birch plywood' }
+  ] }), own)
+  assert.deepEqual(boards.map((b) => b.materialId), ['m-kirsche', 'spanplatte', 'spanplatte', 'multiplex-birke'])
+  assert.deepEqual(materialNotes, [{ board: 'Boden', word: 'Zirbe' }, { board: 'Rücken', word: null }])
+  // without the project's materials the word is unknown, and said so
+  assert.deepEqual(parseSketchResponse(reply({ boards: [{ name: 'Seite', width: 18, height: 700, depth: 300, material: 'Kirsche massiv' }] })).materialNotes,
+    [{ board: 'Seite', word: 'Kirsche massiv' }])
+  const action = extractBoardActions(reply({ name: 'R', boards: [{ name: 'Seite', width: 18, height: 700, depth: 300, material: 'Kirsche massiv' }] }), own)
+  assert.equal(action.boards[0].materialId, 'm-kirsche')
+  assert.deepEqual(action.materialNotes, [])
+})
+
+test('after a restart an applied proposal still shows as applied; the others as not applied', async () => {
+  const { restoreChat } = await import('../../src/renderer/src/components/ai/chatHistory.ts')
+  const text = reply({ name: 'R', boards: [{ name: 'Seite', width: 18, height: 700, depth: 300, material: 'eiche' }] })
+  const kept = JSON.parse(JSON.stringify({ messages: [
+    { role: 'user', content: 'ein Regal' },
+    { role: 'assistant', content: text, actionsApplied: true },
+    { role: 'assistant', content: text },
+    { role: 'system', content: '1 Boards übernommen' },
+    { role: 'nobody', content: 'x' }
+  ], history: [{ role: 'user', content: 'ein Regal' }] }))
+  const { messages, history } = restoreChat(kept)
+  assert.equal(messages.length, 4, 'a message of no known role is left out')
+  assert.equal(messages[1].actionsApplied, true)
+  assert.equal(messages[2].actionsApplied, false)
+  assert.equal(messages[1].actions.boards[0].materialId, 'eiche', 'the proposal is read again')
+  assert.equal(history.length, 1)
+  assert.deepEqual(restoreChat(null), { messages: [], history: [] })
+})
