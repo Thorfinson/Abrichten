@@ -1,8 +1,8 @@
 // Guards what a step's picture shows besides its parts (decision 0217): a mark where a fastener of the step is out of
 // reach of the tool, from one computation for the 3D and the line pictures (utils/stepPictureMarks), in the palette's
-// colour; the edges of the step's own parts dashed where they are hidden; and the small map of the step panel — the
-// whole piece grey, the parts of the step in colour (utils/assemblyLinePictures stepMapSvg). The line pictures are
-// checked here as SVG; the 3D pictures read the same marks.
+// colour; the edges of the step's own parts dashed where they are hidden; and the picture of the step panel — since
+// decision 0290 what stands after the step on the dark chrome, the rest of the piece as an outline
+// (utils/assemblyLinePictures stepMapSvg). The line pictures are checked here as SVG; the 3D pictures read the same marks.
 // Invented data: two shelf units "Regal" side by side.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -90,19 +90,41 @@ test('the printed instruction says what the mark in the picture is, where there 
   assert.match(without, /ist im Weg/, 'the words stay without a picture')
 })
 
-test('the map of a step: the whole piece grey, the parts of the step in colour, in one frame for every step', () => {
+test('the picture of a step in the step panel: what stands after it, the rest as an outline, on the chrome, one frame for every step', () => {
   const plan = planAssembly(open)
   const first = stepMapSvg(open, plan, 0, '')
   const second = stepMapSvg(open, plan, 1, '')
-  // every part is drawn in both, also the one a later step installs: three boxes, three faces each
+  // every part is drawn in both, three boxes, three faces each: what stands filled, what a later step installs as an outline
   for (const svg of [first, second]) assert.equal((svg.match(/<polygon /g) ?? []).length, 9)
-  // the step's parts with the dark outline of "this step", the rest light grey
-  const dark = (svg) => (svg.match(/stroke="#111827"/g) ?? []).length
-  assert.equal(dark(first), 6)
-  assert.equal(dark(second), 3)
+  const faces = (svg, state) => (svg.match(new RegExp(`<polygon [^>]*data-state="${state}"`, 'g')) ?? []).length
+  // after step 1 the right unit stands (its two parts this step's), the left one is still to come
+  assert.deepEqual(['current', 'earlier', 'later'].map((s) => faces(first, s)), [6, 0, 3])
+  // after step 2 everything stands: the left unit is this step's, the right one stood before
+  assert.deepEqual(['current', 'earlier', 'later'].map((s) => faces(second, s)), [3, 6, 0])
+  // what is still to come is an outline only, under what stands
+  assert.match(first, /<polygon [^>]*fill="none"[^>]*data-state="later"/)
+  assert.ok(first.indexOf('data-state="later"') < first.indexOf('data-state="current"'))
+  // never the same picture at every step
+  assert.notEqual(first, second)
+  // on the dark chrome: no white ground, none of the print's dark outlines, no caption without a label
+  for (const svg of [first, second]) {
+    assert.doesNotMatch(svg, /<rect |fill="#ffffff"|stroke="#111827"|<text /)
+    assert.match(svg, /data-state="current"/)
+  }
+  assert.match(first, /<polygon [^>]*stroke="#f4f4f5"[^>]*data-state="current"/)
   assert.doesNotMatch(first, /data-arrow|data-mark|data-hidden-edges/)
+  // no picture without the step, nor for a step without parts (rather than the picture of the step before)
   assert.equal(stepMapSvg(open, plan, 7, ''), undefined)
-  // one frame: the same part lies at the same place in both maps
+  const empty = project([['side', 'bottom'], [], ['neighbour']])
+  assert.equal(stepMapSvg(empty, planAssembly(empty), 1, ''), undefined)
+  // one frame: the same part lies at the same place in both pictures
   const points = (svg) => [...svg.matchAll(/points="([^"]+)"/g)].map((m) => m[1]).sort()
   assert.deepEqual(points(first), points(second))
+  // the print keeps its pictures: white ground, the dark outline of "this step", nothing tagged
+  const print = assemblyLinePictureSvgs(open, plan, 'Linienbild')
+  for (const svg of print.steps) {
+    assert.match(svg, /<rect width="900" height="600" fill="#ffffff"\/>/)
+    assert.doesNotMatch(svg, /data-state=/)
+  }
+  assert.match(print.steps[0], /stroke="#111827"/)
 })

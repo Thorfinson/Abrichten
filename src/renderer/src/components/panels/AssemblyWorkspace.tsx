@@ -1,11 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { STATE_CLASSES } from '../../utils/stateColors'
+import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
 import { stepChecks } from '../../utils/buildStates'
 import { stepMarksOf, type StepMarkLevel } from '../../utils/assemblyLevels'
+import { stepNameParts, timelineNumbered } from '../../utils/assemblyFrame'
 import { useSteps } from '../../store/useCheckRuns'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import { SEVERITY_STATE } from '../../utils/findings'
@@ -55,7 +56,27 @@ export function worstMark(marks: readonly StepMarkLevel[]): StepMarkLevel['sever
   return marks.some((m) => m.severity === 'critical') ? 'critical' : marks.some((m) => m.severity === 'warning') ? 'warning' : marks.length ? 'unknown' : null
 }
 
-/** Amber band under the toolbar: the assembly workspace is on, which step is shown, how to leave */
+/** The state a step is shown in where it has marks (utils/stateColors, decision 0181); null without a mark */
+function markState(marks: readonly StepMarkLevel[] | undefined): UiState | null {
+  const worst = marks?.length ? worstMark(marks) : null
+  return worst ? SEVERITY_STATE[worst] : null
+}
+
+/**
+ * A step's name in a narrow row: its head gives way with "…", its end — what tells the steps apart — stays
+ * (utils/assemblyFrame stepNameParts, decision 0291); the whole name is the tooltip.
+ */
+export function StepName({ title, className = '' }: { title: string; className?: string }) {
+  const { head, tail } = stepNameParts(title)
+  return (
+    <span className={`flex min-w-0 gap-[0.3em] ${className}`} title={title} data-step-name={title}>
+      {head && <span className="truncate min-w-[2.5em] shrink-[1000]" data-part="head">{head}</span>}
+      <span className="truncate" data-part="tail">{tail}</span>
+    </span>
+  )
+}
+
+/** Amber band under the toolbar: the assembly workspace is on, which step is shown, how to step through, how to leave */
 export function AssemblyBand() {
   const { t } = useTranslation()
   const on = useUIStore((s) => s.workspace === 'assembly')
@@ -72,16 +93,17 @@ export function AssemblyBand() {
       data-testid="assembly-band"
     >
       <strong className="font-semibold">{t('montage.title')}</strong>
-      <span className="truncate">
-        {total > 0 ? `${t('montage.stepOf', { n: index + 1, total })} · ${plan.steps[index].step.title}` : t('montage.noSteps')}
-      </span>
-      {total > 0 && <span className="ml-auto opacity-80 hidden md:inline">{t('montage.keysHint')}</span>}
+      {total > 0
+        ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={plan.steps[index].step.title} /></span>
+        : <span className="truncate">{t('montage.noSteps')}</span>}
+      {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
+      {total > 0 && <span className="ml-auto shrink-0 opacity-80 hidden md:inline" data-testid="assembly-keys-hint">{t('montage.keysHint')}</span>}
       <button
         type="button"
         onClick={() => setWorkspace('design')}
-        className={`${total > 0 ? '' : 'ml-auto '}h-6 px-2.5 rounded border border-ws-assembly-text/60 font-semibold hover:bg-ws-assembly-text/10`}
+        className={`${total > 0 ? '' : 'ml-auto '}shrink-0 h-6 px-2.5 rounded border border-ws-assembly-text/60 font-semibold hover:bg-ws-assembly-text/10`}
       >
-        {t('montage.leave')}
+        {t('workspace.leave')}
       </button>
     </div>
   )
@@ -111,14 +133,15 @@ export function AssemblyStepList() {
     >
       <div className="flex items-center h-8 px-3 border-b border-chrome-border shrink-0">
         <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{t('montage.steps')}</h3>
-        {computing && total > 0 && <span className={`ml-2 text-[10px] text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-marks-computing" title={t('montage.marksComputing')}>…</span>}
-        <span className="ml-auto font-mono text-[10px] text-chrome-muted tabular-nums">{total}</span>
+        {computing && total > 0 && <span className={`ml-2 text-[11px] text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-marks-computing" title={t('montage.marksComputing')}>…</span>}
+        <span className="ml-auto font-mono text-[11px] text-chrome-muted tabular-nums">{total}</span>
       </div>
       <ol className="flex-1 min-h-0 overflow-y-auto p-2 space-y-0.5">
         {total === 0 && <li className="px-2 py-1 text-xs text-chrome-muted">{t('montage.noStepsHint')}</li>}
         {plan.steps.map((s, i) => {
           const current = i === index
           const done = i < index
+          const state = marks ? markState(marks[i]) : null
           return (
             <li key={s.step.id}>
               <button
@@ -129,23 +152,23 @@ export function AssemblyStepList() {
                   current ? 'bg-ws-assembly/20 text-chrome-text' : done ? 'text-chrome-muted hover:bg-chrome-surface' : 'text-chrome-secondary hover:bg-chrome-surface'
                 }`}
               >
-                <span className={`w-5 h-5 shrink-0 rounded-full grid place-items-center font-mono text-[10px] ${
+                <span className={`w-5 h-5 shrink-0 rounded-full grid place-items-center font-mono text-[11px] ${
                   current ? 'bg-ws-assembly text-ws-assembly-text' : done ? 'bg-chrome-surface text-chrome-secondary' : 'border border-chrome-divider'
                 }`}>{i + 1}</span>
-                <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
-                {marks && marks[i]?.length > 0 && (
+                <StepName title={s.step.title} className="flex-1" />
+                {state && (
                   <span
-                    className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[worstMark(marks[i])!]].bg} ${STATE_CLASSES[SEVERITY_STATE[worstMark(marks[i])!]].soft}`}
-                    title={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
-                    aria-label={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
+                    className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES[state].bg} ${STATE_CLASSES[state].soft}`}
+                    title={t('montage.attentionMark', { what: marks![i].map((m) => markWord(m)).join(', ') })}
+                    aria-label={t('montage.attentionMark', { what: marks![i].map((m) => markWord(m)).join(', ') })}
                     data-testid="assembly-step-mark"
-                    data-marks={marks[i].map((m) => m.kind).join(' ')}
+                    data-marks={marks![i].map((m) => m.kind).join(' ')}
                   >!</span>
                 )}
                 {twoPeople[i] && (
-                  <span className="font-mono text-[9px] px-1 rounded bg-ws-assembly/30 text-chrome-text" title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-testid="assembly-two-people">2×</span>
+                  <span className="shrink-0 font-mono text-[11px] leading-4 px-1 rounded bg-ws-assembly/30 text-chrome-text" title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-testid="assembly-two-people">2×</span>
                 )}
-                <span className="font-mono text-[10px] text-chrome-muted tabular-nums">{s.boards.length}</span>
+                <span className="shrink-0 font-mono text-[11px] text-chrome-muted tabular-nums">{s.boards.length}</span>
               </button>
             </li>
           )
@@ -156,38 +179,79 @@ export function AssemblyStepList() {
   )
 }
 
-/** Step timeline at the bottom of the canvas: one tick per step, ‹ › around it */
+/**
+ * Step timeline at the bottom of the canvas (decision 0291): one pill per step — its number on every pill while they
+ * fit, else on every fifth or tenth, the first, the last and the shown one (utils/assemblyFrame); the shown step taller,
+ * with a ring and its number; a step with a mark in the colour of its worst mark (the step list's marks, decision 0181),
+ * the others neutral, those before the shown one a shade lighter. Wider than the canvas, the strip of pills scrolls and
+ * keeps the shown one in sight; the ‹ › buttons never leave the box.
+ */
 export function AssemblyTimeline() {
   const { t } = useTranslation()
   const on = useUIStore((s) => s.workspace === 'assembly')
   const stepIndex = useUIStore((s) => s.assemblyStep)
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
   const plan = usePlan()
+  const { marks, computing } = useStepMarksRun(on)
+  const strip = useRef<HTMLOListElement>(null)
   const total = plan.steps.length
+  const index = Math.min(stepIndex, Math.max(0, total - 1))
+  // the shown step's pill in sight, in the middle once it comes near an end: the strip scrolls, never the canvas around it
+  useEffect(() => {
+    const box = strip.current
+    const pill = box?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!box || !pill) return
+    const left = pill.offsetLeft, right = left + pill.offsetWidth, margin = 32
+    if (left < box.scrollLeft + margin || right > box.scrollLeft + box.clientWidth - margin) box.scrollLeft = Math.max(0, left - (box.clientWidth - pill.offsetWidth) / 2)
+  }, [index, total, on])
   if (!on || total === 0) return null
-  const index = Math.min(stepIndex, total - 1)
-  const nav = 'w-7 h-7 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover disabled:opacity-30 disabled:pointer-events-none'
+  const markWord = (m: StepMarkLevel): string => (m.kind === 'support' ? t('montage.markSupport') : m.kind === 'reach' ? t('montage.markReach') : t('montage.markInsert'))
+  const nav = 'shrink-0 w-7 h-7 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover disabled:opacity-30 disabled:pointer-events-none'
   return (
     <div
-      className="absolute bottom-14 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-2 py-1.5 rounded-lg border border-chrome-border bg-chrome-bg/90 backdrop-blur"
+      className="absolute bottom-14 inset-x-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-30 flex items-center gap-2 px-2 py-1.5 rounded-lg border border-chrome-border bg-chrome-bg/90 backdrop-blur"
       onPointerDown={(e) => e.stopPropagation()}
       data-testid="assembly-timeline"
+      data-computing={computing || undefined}
     >
-      <button type="button" className={nav} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0} aria-label={t('montage.prev')}>‹</button>
-      <div className="flex items-center gap-1">
-        {plan.steps.map((s, i) => (
-          <button
-            key={s.step.id}
-            type="button"
-            onClick={() => setAssemblyStep(i)}
-            title={`${i + 1} · ${s.step.title}`}
-            aria-label={`${t('montage.step', { n: i + 1 })}: ${s.step.title}`}
-            aria-current={i === index ? 'step' : undefined}
-            className={`h-2.5 rounded-sm transition-colors ${i === index ? 'w-8 bg-ws-assembly' : i < index ? 'w-5 bg-chrome-muted' : 'w-5 bg-chrome-surface hover:bg-chrome-hover'}`}
-          />
-        ))}
-      </div>
-      <button type="button" className={nav} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1} aria-label={t('montage.next')}>›</button>
+      <button type="button" className={nav} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0} aria-label={t('montage.prev')} title={t('montage.prev')} data-testid="assembly-timeline-prev">‹</button>
+      <ol
+        ref={strip}
+        className="relative min-w-0 flex items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:thin]"
+        aria-label={t('montage.steps')}
+        onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}
+        data-testid="assembly-timeline-steps"
+      >
+        {plan.steps.map((s, i) => {
+          const current = i === index
+          const numbered = timelineNumbered(i, total, index)
+          const state = marks ? markState(marks[i]) : null
+          const attention = state ? t('montage.attentionMark', { what: marks![i].map((m) => markWord(m)).join(', ') }) : ''
+          const fill = state ? `${STATE_CLASSES[state].dot} text-chrome-deep`
+            : current ? 'bg-chrome-text text-chrome-deep'
+              : i < index ? 'bg-chrome-hover text-chrome-text' : 'bg-chrome-surface text-chrome-secondary'
+          const label = `${t('montage.step', { n: i + 1 })}: ${s.step.title}${attention ? ` – ${attention}` : ''}`
+          return (
+            <li key={s.step.id} className="shrink-0 flex">
+              <button
+                type="button"
+                onClick={() => setAssemblyStep(i)}
+                title={label}
+                aria-label={label}
+                aria-current={current ? 'step' : undefined}
+                data-testid="assembly-timeline-step"
+                data-state={state ?? undefined}
+                className={`rounded font-mono text-[11px] leading-none tabular-nums grid place-items-center transition-colors ${numbered ? 'min-w-5 px-1' : 'w-2'} ${
+                  current ? 'h-6 font-bold ring-2 ring-chrome-text ring-offset-1 ring-offset-chrome-bg' : 'h-4 hover:brightness-125'} ${fill}`}
+              >
+                {numbered ? i + 1 : ''}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <button type="button" className={nav} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1} aria-label={t('montage.next')} title={t('montage.next')} data-testid="assembly-timeline-next">›</button>
+      {computing && <span className={`shrink-0 text-[11px] text-chrome-muted ${COMPUTING_DOT}`} title={t('montage.marksComputing')} data-testid="assembly-timeline-computing">…</span>}
     </div>
   )
 }
