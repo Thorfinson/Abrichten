@@ -1279,6 +1279,7 @@
     "again": "“{{name}}” has changed once more meanwhile. The app asks again.",
     "stale": "“{{name}}” was not loaded: a newer change was made in the app meanwhile.",
     "openRefused": "“{{name}}” was not loaded: the file changed while it was being opened. The app keeps its state; open the file again.",
+    "startUnsaved": "“{{name}}” was not opened: the app has unsaved changes. Save or discard them, then open the file with “Open”.",
     "conflict_changed": "“{{name}}” was changed outside the app since the app read or saved it. Nothing was written. Load the file, keep the app’s state or save under another name.",
     "conflict_busy": "“{{name}}” is being written by another Abrichten process (a script, say). Nothing was written. Try again in a moment.",
     "conflict_readback": "“{{name}}” was written but reads back different. The project stays unsaved; check the file."

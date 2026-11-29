@@ -9,6 +9,12 @@ const api: ElectronAPI = {
   fileOpen: () => ipcRenderer.invoke('file:open'),
   fileExport: (content, defaultName) => ipcRenderer.invoke('file:export', content, defaultName),
   restoreFile: () => ipcRenderer.invoke('file:restore'),
+  startFile: () => ipcRenderer.invoke('file:start'),
+  onStartFile: (handler) => {
+    const listener = (): void => handler()
+    ipcRenderer.on('file:start', listener)
+    return () => { ipcRenderer.removeListener('file:start', listener) }
+  },
   acceptFile: (token, baseline) => ipcRenderer.invoke('file:accept', token, baseline),
   withdrawFile: (token) => ipcRenderer.invoke('file:withdraw', token),
   keepFile: (token) => ipcRenderer.invoke('file:keep', token),

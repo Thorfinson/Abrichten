@@ -1279,6 +1279,7 @@
     "again": "„{{name}}“ wurde inzwischen noch einmal geändert. Die App fragt neu.",
     "stale": "„{{name}}“ wurde nicht geladen: In der App kam inzwischen eine neuere Änderung dazu.",
     "openRefused": "„{{name}}“ wurde nicht geladen: Die Datei hat sich beim Öffnen geändert. Die App behält ihren Stand; öffne die Datei noch einmal.",
+    "startUnsaved": "„{{name}}“ wurde nicht geöffnet: Die App hat ungespeicherte Änderungen. Speichere oder verwirf sie, dann öffne die Datei über „Öffnen“.",
     "conflict_changed": "„{{name}}“ wurde außerhalb der App geändert, seit die App sie gelesen oder gespeichert hat. Nichts wurde geschrieben. Lade die Datei, behalte den Stand der App oder speichere unter einem anderen Namen.",
     "conflict_busy": "„{{name}}“ wird gerade von einem anderen Abrichten-Vorgang geschrieben (etwa einem Skript). Nichts wurde geschrieben. Versuche es gleich noch einmal.",
     "conflict_readback": "„{{name}}“ wurde geschrieben, enthält beim Nachlesen aber etwas anderes. Das Projekt bleibt ungespeichert; prüfe die Datei."
