@@ -1,4 +1,4 @@
-import type { Board, Project } from '../types/furniture'
+import type { Board, Compensation, Project } from '../types/furniture'
 import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
@@ -132,6 +132,13 @@ export function buildStates(project: Project): BuildState[] {
  *  earlier  what must hold before: the earlier steps whose parts are joined in this step (decision 0212)
  *  placed   parts of this step that are only placed here: every joint of theirs is made in a later step (`at`: the first)
  *  propFree parts that needed a temporary support or a prop after the step before and no longer do: it can go now
+ *  brittle  parts of stone or glass set here (their material's category): a slab set down is not lifted off again
+ *           without risking a break (decision 0215)
+ *  toMeasure parts made to measure after a site survey (Board.origin 'survey'): their size in the model is the planned
+ *           one, they are cut after measuring on site, and a cut cannot be undone
+ *  play     parts of this step that can still be shifted: every joint of theirs made here only presses (laid in loose,
+ *           an elastic bed)
+ *  adjust   parts of this step that take up a tolerance (Board.compensation, decision 0153): set here
  */
 export type CheckItem =
   | { kind: 'joints'; joints: number; fasteners: number }
@@ -146,6 +153,10 @@ export type CheckItem =
   | { kind: 'earlier'; steps: number[] }
   | { kind: 'placed'; ids: string[]; at: number }
   | { kind: 'propFree'; ids: string[] }
+  | { kind: 'brittle'; ids: string[] }
+  | { kind: 'toMeasure'; ids: string[] }
+  | { kind: 'play'; ids: string[] }
+  | { kind: 'adjust'; parts: { id: string; compensation: Compensation }[] }
 
 export interface StepChecks {
   items: CheckItem[]
@@ -156,6 +167,9 @@ export interface StepChecks {
   /** Parts of the step whose weight is not known (their material or its density missing): two people not decided by weight */
   weightUnknown: string[]
 }
+
+/** The material categories of a slab that breaks rather than bends: set once (decision 0215) */
+const BRITTLE: ReadonlySet<string> = new Set(['stone', 'glass'])
 
 /** The parts a build state asks a temporary support or a prop for: without support, their load path open, or in a piece that tips */
 export const proppedIds = (s: BuildState): string[] => [...new Set([...s.needSupport.map((n) => n.id), ...s.pathBroken, ...s.tips.flatMap((t) => t.ids)])].sort()
@@ -174,6 +188,11 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners })
   const glued = step.joints.filter((j) => j.type === 'glued').length
   if (glued) items.push({ kind: 'glue', joints: glued })
+  // more that cannot be undone (decision 0215): a slab of stone or glass set here, a part cut to measure on site
+  const brittle = boards.filter((b) => BRITTLE.has(getMaterialById(b.materialId, project.customMaterials)?.category ?? '')).map((b) => b.id)
+  if (brittle.length) items.push({ kind: 'brittle', ids: brittle })
+  const toMeasure = boards.filter((b) => b.origin === 'survey').map((b) => b.id)
+  if (toMeasure.length) items.push({ kind: 'toMeasure', ids: toMeasure })
   const aligned = boards.map((b) => ({ b, w: worldAligned(b) }))
   const standing = aligned.filter(({ w }) => w.height >= Math.max(w.width, w.depth)).map(({ b }) => b.id)
   const lying = aligned.filter(({ w }) => w.height < Math.min(w.width, w.depth)).map(({ b }) => b.id)
@@ -192,6 +211,14 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   }
   const fixings = boards.flatMap((b) => b.wallFixings ?? [])
   if (fixings.length) items.push({ kind: 'wall', pieces: fixings.reduce((s, f) => s + f.quantity, 0), unknownCapacity: fixings.filter((f) => f.capacityKg === undefined).reduce((s, f) => s + f.quantity, 0) })
+  // where there is play: parts whose joints made here only press, and parts that take up a tolerance
+  const play = boards.filter((b) => {
+    const made = step.joints.filter((j) => j.boardA === b.id || j.boardB === b.id)
+    return made.length > 0 && made.every((j) => j.type === 'loose' || j.type === 'bed')
+  }).map((b) => b.id)
+  if (play.length) items.push({ kind: 'play', ids: play })
+  const adjust = boards.flatMap((b) => (b.compensation ? [{ id: b.id, compensation: b.compensation }] : []))
+  if (adjust.length) items.push({ kind: 'adjust', parts: adjust })
   if (state?.temporarySupport) {
     const ids = proppedIds(state)
     const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)

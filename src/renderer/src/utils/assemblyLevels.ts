@@ -30,7 +30,7 @@ export function stepMarksOf(index: number, states: BuildState[], reach: ReachPro
 export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[], state?: BuildState): StepTrait[] {
   const out = new Set<StepTrait>()
   for (const i of checks.items) {
-    if (i.kind === 'glue') out.add('glue')
+    if (i.kind === 'glue' || i.kind === 'brittle' || i.kind === 'toMeasure') out.add(i.kind)
     if (i.kind === 'square') out.add('square')
     if (i.kind === 'support') out.add('support')
   }
@@ -40,8 +40,10 @@ export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[
   return [...out]
 }
 
-/** A step that cannot be undone: it glues (the check list's "cannot be undone"). It gets a hold point with more help. */
-export const cannotBeUndone = (traits: readonly StepTrait[]): boolean => traits.includes('glue')
+/** What a step does that cannot be undone (decision 0215): it glues, it sets a slab of stone or glass, it installs a
+ *  part that is cut to measure on site. Such a step gets a hold point with more help. */
+export const IRREVERSIBLE = ['glue', 'brittle', 'toMeasure'] as const satisfies readonly StepTrait[]
+export const cannotBeUndone = (traits: readonly StepTrait[]): boolean => IRREVERSIBLE.some((x) => traits.includes(x))
 
 /** The joints of a step a fastener line of it sums up (utils/assemblySteps fastenerLines), with its notes or without */
 export function jointsOfLine(joints: readonly Joint[], line: FastenerLine, withNotes = true): Joint[] {

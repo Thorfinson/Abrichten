@@ -4,7 +4,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard } from '../../utils/assemblySteps'
-import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths } from '../../utils/insertionPaths'
@@ -22,7 +22,7 @@ import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
 import { stepIsEmpty } from '../../utils/assemblySteps'
-import { stepTraits } from '../../utils/assemblyLevels'
+import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
 import { AssemblyHandgrip, AssemblyOverview, HoldPoint, LevelCrumbs } from './AssemblyLevels'
@@ -32,6 +32,8 @@ import { WorkshopTips } from './WorkshopTips'
 const OPTION_DARK = 'bg-gray-800 text-white'
 const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
 const LABEL = 'text-[9px] font-bold text-white/35 uppercase tracking-widest'
+/** The heading of a phase of the step's fixed form (before, do, check, after): above the labels of its blocks */
+const PHASE = 'text-[10px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
 const UNPLANNED = '__unplanned'
 
 /** Text field that commits once, on blur or Enter (Esc puts the stored value back): one undo step per edit. */
@@ -223,6 +225,11 @@ export function AssemblyModePanel() {
   // what the step does, for its hold point and the workshop tips that belong to it (utils/assemblyLevels, utils/workshopTips)
   const traits = current ? stepTraits(stepChecks(project, plan, current.index, state ?? undefined), fasteners, state ?? undefined) : []
   const stepTips = tipsFor({ traits, roles: current?.boards.map((p) => p.board.role) ?? [] })
+  // the check list in the step's fixed form (utils/assemblyInstructions phaseLines, decision 0215), as the print has it;
+  // the compensating parts are the section below the checks (components/modelling CompensationStepSection)
+  const beforeLines = phaseLines(checks, 'before'), doLines = phaseLines(checks, 'do'), afterLines = phaseLines(checks, 'after')
+  const checkLinesShown = phaseLines(checks, 'check').filter((l) => l.kind !== 'adjust')
+  const irreversible = cannotBeUndone(traits)
   // the name of the hand move shown (level 3), for the breadcrumbs
   const gripName = level === 3 && focus && current
     ? focus.kind === 'part' ? partName(focus.id) : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
@@ -283,7 +290,7 @@ export function AssemblyModePanel() {
             </div>
           </div>
         ) : (
-          <>
+          <div className="space-y-3" data-testid="assembly-panel-form">
             {/* Title, note, order */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
@@ -324,13 +331,23 @@ export function AssemblyModePanel() {
               )}
             </div>
 
-            {/* A step that cannot be undone gets a hold point with more help (decision 0183) */}
-            <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
+            {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after */}
+            {(beforeLines.length > 0 || irreversible) && (
+              <>
+                <h3 className={PHASE} data-testid="assembly-phase" data-phase="before">{t('montage.phase.before')}</h3>
+                {beforeLines.length > 0 && (
+                  <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+                )}
+                {/* A step that cannot be undone gets a hold point with more help (decisions 0183, 0215) */}
+                <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
+              </>
+            )}
 
+            <h3 className={PHASE} data-testid="assembly-phase" data-phase="do">{t('montage.phase.do')}</h3>
             {/* Parts of this step */}
             <section>
               <div className="flex items-center justify-between mb-1">
-                <h3 className={LABEL}>{t('montage.parts')}</h3>
+                <h4 className={LABEL}>{t('montage.parts')}</h4>
                 {toAdd.length > 0 && (
                   <button type="button" className={BTN} onClick={() => store().assignBoardsToStep(toAdd, current.step.id)}>
                     {t('montage.addSelection', { count: toAdd.length })}
@@ -374,9 +391,23 @@ export function AssemblyModePanel() {
               )}
             </section>
 
+            {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
+            {current.boards.length > 0 && (
+              <section data-testid="assembly-step-insert">
+                <h4 className={`${LABEL} mb-1`}>{t('montage.insert.title')}</h4>
+                <ul className="space-y-0.5 text-[10px]">
+                  {insertLines.length === 0
+                    ? <li className="text-white/70">{t('montage.insert.free')}</li>
+                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
+                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
+                </ul>
+                <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
+              </section>
+            )}
+
             {/* Fixings of this step, from its joints */}
             <section>
-              <h3 className={`${LABEL} mb-1`}>{t('montage.fasteners')}</h3>
+              <h4 className={`${LABEL} mb-1`}>{t('montage.fasteners')}</h4>
               {fasteners.length === 0 ? (
                 <p className="text-[10px] italic text-white/40">{t('montage.noFasteners')}</p>
               ) : (
@@ -409,7 +440,7 @@ export function AssemblyModePanel() {
 
             {/* Hardware of this step, from its parts (utils/assemblySteps hardwareLines) */}
             <section>
-              <h3 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h3>
+              <h4 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h4>
               {hardware.length === 0 ? (
                 <p className="text-[10px] italic text-white/40">{t('montage.noHardware')}</p>
               ) : (
@@ -429,42 +460,26 @@ export function AssemblyModePanel() {
             {/* Wall fixings made with the parts of this step (decision 0091) */}
             {fixings.length > 0 && (
               <section data-testid="assembly-step-wall">
-                <h3 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h3>
+                <h4 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h4>
                 <ul className="space-y-0.5 text-[10px]">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
               </section>
             )}
 
-            {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
-            <section data-testid="assembly-step-state">
-              <h3 className={`${LABEL} mb-1`}>{t('montage.state.title')}</h3>
-              <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
-              <p className="mt-1 text-[9px] text-white/35">{t('montage.state.limits')}</p>
-            </section>
-
-            {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
-            {current.boards.length > 0 && (
-              <section data-testid="assembly-step-insert">
-                <h3 className={`${LABEL} mb-1`}>{t('montage.insert.title')}</h3>
-                <ul className="space-y-0.5 text-[10px]">
-                  {insertLines.length === 0
-                    ? <li className="text-white/70">{t('montage.insert.free')}</li>
-                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
-                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
-                </ul>
-                <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
-              </section>
+            {doLines.length > 0 && (
+              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
 
-            {/* What must be right at this step, and who does it */}
-            <section data-testid="assembly-step-checks">
-              <h3 className={`${LABEL} mb-1`}>{t('montage.check.title')}</h3>
-              <ul className="space-y-0.5 text-[10px]">{checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
-            </section>
+            <h3 className={PHASE} data-testid="assembly-phase" data-phase="check">{t('montage.phase.check')}</h3>
+            {/* What must be right at this step: the joints, plumb, level, square, the wall, where there is play */}
+            {checkLinesShown.length > 0 && (
+              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+            )}
+
 
             {/* The key dimensions to check at this step: measured here, against their limits */}
             {keyDims.length > 0 && (
               <section data-testid="assembly-step-keydims">
-                <h3 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h3>
+                <h4 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h4>
                 <ul className="space-y-0.5 text-[10px]">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
               </section>
             )}
@@ -472,6 +487,21 @@ export function AssemblyModePanel() {
             {/* where compensation is planned: the compensating parts of this step (decision 0153) */}
             <CompensationStepSection stepId={current.step.id} />
 
+            {/* The design entries that name this step, checked as built after it (only with an entries file) */}
+            <DesignStepSection stepId={current.step.id} />
+
+            <h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3>
+            {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
+            <section data-testid="assembly-step-state">
+              <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+            </section>
+            {afterLines.length > 0 && (
+              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+            )}
+            <p className="text-[9px] text-white/35">{t('montage.state.limits')}</p>
+
+
+            <div className="border-t border-white/10" />
             {/* Workshop tips that belong to this step, each with its source (utils/workshopTips, decision 0185) */}
             {stepTips.length > 0 && (
               <section>
@@ -480,12 +510,9 @@ export function AssemblyModePanel() {
               </section>
             )}
 
-            {/* The design entries that name this step, checked as built after it (only with an entries file) */}
-            <DesignStepSection stepId={current.step.id} />
-
             {/* Where the picture of this step in the instruction and the binder looks from (decision 0184) */}
             <StepViewPicker project={project} plan={plan} index={index} />
-          </>
+          </div>
         )}
 
         {/* Parts in no step */}

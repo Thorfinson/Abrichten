@@ -61,7 +61,8 @@ test('a shelf goes in from the front while the front is open; with the door and 
   const lines = insertionLines(insertionPaths(shut), 2, de, (id) => `Regal ${id}`)
   assert.deepEqual(lines, [{ warn: true, text: 'Regal fb lässt sich nicht mehr einsetzen – von vorn, oben, links, rechts und hinten verstellt; vor Schritt 2 einbauen (dort verstellt den letzten Weg: Regal rueck, Regal tuer)' }])
   const page = stepChecksHtml(shut, planAssembly(shut), 2, { insertion: insertionPaths(shut) }, de, 'de', (id) => `Regal ${id}`)
-  assert.match(page, /<h3 class="warn">Einsetzen<\/h3><ul class="fx"><li class="warn">Regal fb lässt sich nicht mehr einsetzen/)
+  // under "do" in the fixed form of a step (decision 0215), with the warning colour on its label
+  assert.match(page, /<h3 data-phase="do">Tun<\/h3><h4 [^>]*class="warn" data-block="insert">Einsetzen<\/h4><ul class="fx"><li class="warn">Regal fb lässt sich nicht mehr einsetzen/)
 })
 
 test('in one step with the door and the back, the order within the step decides', () => {

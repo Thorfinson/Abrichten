@@ -4,7 +4,7 @@ import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState } from '../../utils/buildStates'
-import { checkLines, fastenerLabel, insertionLines, insertionWayLines, keyDimensionStepLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { checkLines, fastenerLabel, holdPoint, insertionLines, insertionWayLines, keyDimensionStepLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { cannotBeUndone, fastenersOfPart, jointsOfLine, partsOfLine, stepTraits, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
@@ -102,7 +102,9 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
   )
 }
 
-/** The hold point of a step that cannot be undone (it glues): what to do before, who, what to check, what if it does not fit */
+/** The hold point of a step that cannot be undone (it glues, sets a slab of stone or glass, or installs a part cut to
+ *  measure): why, what to do before, who, what to check, what if it does not fit — the words of the print
+ *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step */
 export function HoldPoint({ project, plan, index, state, labelOf }: { project: Project; plan: AssemblyPlan; index: number; state: BuildState | null; labelOf: (id: string) => string }) {
   const { t, i18n } = useTranslation()
   const tr = t as unknown as Translate
@@ -110,27 +112,15 @@ export function HoldPoint({ project, plan, index, state, labelOf }: { project: P
   const step = plan.steps[index]
   if (!step) return null
   const checks = stepChecks(project, plan, index, state ?? undefined)
+  const hold = holdPoint(checks, tr, labelOf, lang)
+  if (!hold) return null
   const traits = stepTraits(checks, fastenerLines(step.joints), state ?? undefined)
-  if (!cannotBeUndone(traits)) return null
-  const name = (id: string): string => labelOf(id)
-  // each line in the check list's own words (utils/assemblyInstructions checkLines): the crew, and single items
-  const crew = checks.twoPeople ? checkLines({ ...checks, items: [], weightUnknown: [] }, tr, name, lang)[0] : undefined
-  const itemLine = (kind: string): StepLine | undefined => {
-    const item = checks.items.find((i) => i.kind === kind)
-    return item ? checkLines({ items: [item], heaviestKg: 0, weightUnknown: [] }, tr, name, lang)[0] : undefined
-  }
-  const support = itemLine('support')
-  const toCheck = ['square', 'plumb', 'level'].map(itemLine).filter((l): l is StepLine => !!l)
   return (
-    <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point">
-      <h3 className={`text-[10px] font-bold uppercase tracking-wider ${STATE_CLASSES.warning.soft}`}>{t('montage.hold.title')}</h3>
-      <p className="text-[10px] text-white/75">{t('montage.hold.intro')}</p>
+    <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
+      <h3 className={`text-[10px] font-bold uppercase tracking-wider ${STATE_CLASSES.warning.soft}`}>{hold.title}</h3>
+      {hold.intro.map((x, i) => <p key={i} className="text-[10px] text-white/75">{x}</p>)}
       <ul className="space-y-0.5 text-[10px] text-white/80">
-        <li>☐ {t('montage.hold.dry')}</li>
-        {crew && <li data-testid="assembly-hold-two">☐ {t('montage.hold.twoPeople', { line: crew.text })}</li>}
-        {support && <li data-testid="assembly-hold-support">☐ {t('montage.hold.support', { line: support.text })}</li>}
-        {toCheck.map((l, i) => <li key={i}>☐ {t('montage.hold.check', { line: l.text })}</li>)}
-        <li>☐ {t('montage.hold.ifNot')}</li>
+        {hold.items.map((x, i) => <li key={i}>☐ {x}</li>)}
       </ul>
       <WorkshopTips tips={tipsFor({ traits })} tier="hint" testId="assembly-hold-tips" />
     </section>

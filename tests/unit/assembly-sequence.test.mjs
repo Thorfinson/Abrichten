@@ -78,9 +78,9 @@ test('the printed instruction says per step whether it stands, what to check, wh
   const lists = plan.steps.map((_, i) => stepChecks(p, plan, i, states[i]))
   const t = translateFrom(de)
   const html = assemblyInstructionHtml(p, plan, { steps: [] }, (k, o) => t(k, o), 'de', [], { states, lists })
-  assert.match(html, /Bauzustand/)
+  // the page has the fixed form of a step (decision 0215): before, do, check, after, in that order
+  assert.match(html, /data-phase="before">Vorher<.*data-phase="do">Tun<.*data-phase="check">Prüfen<.*data-phase="after">Danach</s)
   assert.match(html, /Kippt für sich, abstützen: Regal 1 links, Regal 2 boden \(nach rechts\)/)
-  assert.match(html, /Prüfliste/)
   assert.match(html, /Gegen Kippen abstützen/)
   assert.match(html, /Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2/)
   assert.match(html, /Wandbefestigungen/)

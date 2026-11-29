@@ -53,7 +53,7 @@ test('the suggestion builds bottom-up; split, merge and suggest from here, the c
   await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
   const titles = (await steps(page)).map((s) => s.title)
   expect(titles[0]).toMatch(/^(Sockel|Plinth)$/)
-  expect(titles.slice(1, 4)).toEqual(titles.slice(1, 4).map((_, i) => expect.stringMatching(new RegExp(`(Feld|bay) ${i + 1}$`))))
+  expect(titles.slice(1, 4)).toEqual(titles.slice(1, 4).map((_, i) => expect.stringMatching(new RegExp(`(Feld|bay) ${i + 1}( – .+)?$`))))
   expect(titles).toHaveLength(11)
   // what stands after the plinth stands on its own
   await expect(panel.getByTestId('assembly-step-state')).toContainText(/steht für sich|stands on its own/)

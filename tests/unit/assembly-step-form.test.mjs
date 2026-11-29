@@ -94,7 +94,7 @@ test('the way a part comes in: from above where that is free, else another free 
   assert.deepEqual(insertionWayLines(insertionPaths(under), 2, translateFrom(enWords), name).map((l) => l.text), ['Put in from the front (arrow in the picture): boden'])
   // the printed page of the step says it under "Einsetzen"
   const plan = planAssembly(under)
-  assert.match(stepChecksHtml(under, plan, 2, instructionChecks(under, plan), t, 'de', name), /Einsetzen<\/h3>.*Von vorn einsetzen \(Pfeil im Bild\): boden/s)
+  assert.match(stepChecksHtml(under, plan, 2, instructionChecks(under, plan), t, 'de', name), /Einsetzen<\/h4>.*Von vorn einsetzen \(Pfeil im Bild\): boden/s)
 })
 
 test('the arrow of a part starts outside and ends on its face on that side; many parts with one way share one arrow', () => {
