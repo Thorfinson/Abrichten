@@ -8,6 +8,7 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
+import { Button, CHECK_CLASS, CloseButton, Dialog } from '../ui/Dialog'
 import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
@@ -86,12 +87,13 @@ function StaticView() {
   const { t } = useTranslation()
   const run = useStatics()
   if (!run.result) {
+    const close = (): void => useUIStore.getState().setShowStaticSummary(false)
     return (
-      <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
-        <div role="dialog" aria-modal="true" aria-label={t('sim.summaryTitle')} data-testid="static-summary-pending" className="bg-chrome-bg text-chrome-muted border border-chrome-border rounded-lg shadow-2xl px-4 py-3 text-xs">
+      <Dialog title={t('sim.summaryTitle')} onClose={close} className="w-[420px]" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
+        <p data-testid="static-summary-pending" role="status" className={`text-xs text-chrome-muted ${run.error ? '' : COMPUTING_DOT}`}>
           {run.error ? t('layout.hud.staticsFailed', { why: run.error }) : t('layout.hud.staticsPending')}
-        </div>
-      </div>
+        </p>
+      </Dialog>
     )
   }
   return <StaticViewOf sim={run.result} computing={run.computing} />
@@ -126,7 +128,7 @@ function StaticViewOf({ sim, computing }: { sim: StaticSimulation; computing: bo
     useUIStore.getState().setStaticFocus(focus.level, selected[0])
   }, [selected]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return deep ? <FocusPanel sim={sim} level={focus.level as 2 | 3} boardId={focus.boardId!} /> : <SummaryDialog sim={sim} computing={computing} />
+  return deep ? <FocusPanel sim={sim} level={focus.level as 2 | 3} boardId={focus.boardId!} computing={computing} /> : <SummaryDialog sim={sim} computing={computing} />
 }
 
 /** Chooses a part on a level: selected, the colours on, the camera framed on it, the view kept open */
@@ -237,11 +239,14 @@ function useStaticWords(sim: StaticSimulation) {
 }
 type Words = ReturnType<typeof useStaticWords>
 
-/** The breadcrumbs between the levels; a level beyond the one shown needs a part */
+/**
+ * The breadcrumbs between the levels. A level beyond the first needs a part, so a crumb shows once it can be reached:
+ * at level 1 only "1 Hält es?" (not two crumbs greyed out like a locked wizard), all three once a part is chosen.
+ */
 function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | null; w: Words }) {
   const items: { n: StaticLevel; text: string }[] = [
     { n: 1, text: w.t('sim.level.crumb1') }, { n: 2, text: w.t('sim.level.crumb2') }, { n: 3, text: w.t('sim.level.crumb3') }
-  ]
+  ].filter((c) => c.n === 1 || !!boardId) as { n: StaticLevel; text: string }[]
   return (
     <nav aria-label={w.t('sim.level.crumbs')} className="flex items-center gap-1 text-[11px]" data-testid="static-crumbs">
       {items.map((c, i) => (
@@ -251,9 +256,9 @@ function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | n
             type="button"
             data-testid={`static-crumb-${c.n}`}
             aria-current={c.n === level ? 'step' : undefined}
-            disabled={c.n === level || (c.n > 1 && !boardId)}
+            disabled={c.n === level}
             onClick={() => useUIStore.getState().setStaticFocus(c.n, boardId)}
-            className={`rounded px-1 py-0.5 ${c.n === level ? 'font-semibold text-chrome-text' : 'text-chrome-secondary hover:text-chrome-text hover:bg-chrome-hover disabled:opacity-40 disabled:hover:bg-transparent'}`}
+            className={`rounded px-1 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-action ${c.n === level ? 'font-semibold text-chrome-text' : 'text-chrome-secondary hover:text-chrome-text hover:bg-chrome-hover'}`}
           >
             {c.n} {c.text}
           </button>
@@ -345,24 +350,25 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   )
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="static-summary-title"
-        className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-[960px] max-w-[95vw] max-h-[85vh] overflow-hidden flex flex-col"
-      >
-        {/* Header */}
-        <div className="px-4 py-3 border-b border-chrome-border flex items-center gap-3 shrink-0">
-          <h2 id="static-summary-title" className="text-sm font-semibold">{t('sim.summaryTitle')}</h2>
-          <Crumbs level={1} boardId={null} w={w} />
-          {computing && <span data-testid="static-summary-computing" className={`text-xs text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
-            <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className="accent-[var(--color-action)]" />
-            {t('sim.onlyIssues')}
-          </label>
-          <button onClick={close} aria-label={t('sim.close')} title={t('sim.close')} className="text-chrome-muted hover:text-chrome-text text-lg leading-none">×</button>
-        </div>
+    <Dialog
+      title={t('sim.summaryTitle')}
+      titleId="static-summary-title"
+      onClose={close}
+      className="w-[960px]"
+      bodyClassName="flex flex-col"
+      headerExtra={<>
+        <Crumbs level={1} boardId={null} w={w} />
+        {computing && <span data-testid="static-summary-computing" className={`text-xs text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
+        <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
+          <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className={CHECK_CLASS} />
+          {t('sim.onlyIssues')}
+        </label>
+      </>}
+      footer={<>
+        <span className="mr-auto text-[11px] text-chrome-muted">{t('sim.level.rowHint')}</span>
+        <Button onClick={close}>{t('ui.close')}</Button>
+      </>}
+    >
 
         {/* Level 1: the answer, and the counters (by rating; unsure and not checked apart), each a filter */}
         <div className="px-4 py-2 border-b border-chrome-border shrink-0">
@@ -482,20 +488,12 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-4 py-3 border-t border-chrome-border flex items-center justify-end gap-3 shrink-0">
-          <span className="mr-auto text-[11px] text-chrome-muted">{t('sim.level.rowHint')}</span>
-          <button onClick={close} className="h-7 px-4 rounded text-xs bg-action hover:bg-action-hover text-action-text transition-colors">
-            {t('sim.close')}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }
 
 /** Levels 2 and 3, docked beside the model so the highlighted path and the framed part stay in view */
-function FocusPanel({ sim, level, boardId }: { sim: StaticSimulation; level: 2 | 3; boardId: string }) {
+function FocusPanel({ sim, level, boardId, computing }: { sim: StaticSimulation; level: 2 | 3; boardId: string; computing: boolean }) {
   const w = useStaticWords(sim)
   const { t } = w
   const r = sim.results.get(boardId)!
@@ -512,7 +510,8 @@ function FocusPanel({ sim, level, boardId }: { sim: StaticSimulation; level: 2 |
       <div className="px-3 py-2 border-b border-chrome-border shrink-0">
         <div className="flex items-center gap-2">
           <h2 id="static-focus-title" className="text-sm font-semibold flex-1">{t('sim.summaryTitle')}</h2>
-          <button onClick={close} aria-label={t('sim.close')} title={t('sim.close')} className="text-chrome-muted hover:text-chrome-text text-lg leading-none">×</button>
+          {computing && <span data-testid="static-summary-computing" className={`text-xs text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
+          <CloseButton onClose={close} />
         </div>
         <Crumbs level={level} boardId={boardId} w={w} />
         <div className="mt-1.5 flex items-center gap-2 text-xs font-medium" data-testid="static-focus-part">

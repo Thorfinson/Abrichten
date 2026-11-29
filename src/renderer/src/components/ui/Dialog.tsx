@@ -53,7 +53,6 @@ export function Dialog({
   title, onClose, children, footer, headerExtra, className = 'w-[560px]',
   bodyClassName = 'overflow-y-auto p-4', titleId, role = 'dialog', closeOnBackdrop = true
 }: DialogProps) {
-  const { t } = useTranslation()
   const generatedId = useId()
   const labelId = titleId ?? `dlg-title-${generatedId}`
   const ref = useDialogFocus<HTMLDivElement>(true)
@@ -74,17 +73,7 @@ export function Dialog({
         <div className="flex shrink-0 items-center gap-3 border-b border-chrome-border px-4 py-3">
           <h2 id={labelId} className="flex-1 truncate text-sm font-semibold">{title}</h2>
           {headerExtra}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('ui.close')}
-            title={t('ui.close')}
-            className="-mr-1 flex h-7 w-7 items-center justify-center rounded text-chrome-muted outline-none hover:bg-chrome-hover hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
+          <CloseButton onClose={onClose} />
         </div>
 
         <div className={`min-h-0 flex-1 ${bodyClassName}`}>{children}</div>
@@ -96,6 +85,27 @@ export function Dialog({
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * The × of a dialog's header: a 28 px target with a focus ring. Also the close of a panel docked beside the model that
+ * is no modal (the statics view's levels 2 and 3), so every close looks the same.
+ */
+export function CloseButton({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={t('ui.close')}
+      title={t('ui.close')}
+      className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded text-chrome-muted outline-none hover:bg-chrome-hover hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
+    >
+      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+        <path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    </button>
   )
 }
 
