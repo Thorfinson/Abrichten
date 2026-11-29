@@ -47,7 +47,11 @@ test.describe('Dialogs', () => {
     // side panel 18 × 720 × 300 (grain along the height): 720 × 300 × 18, along; its E1 is the back edge
     // (the edge is named in the room now, it used to read only "E1"). Birch plywood differs along and across its
     // grain, so the structural check relies on the direction and the cut list says it is required (spec 03)
-    expect((await rowCells(page, 'Seitenwand Links')).slice(4, 9)).toEqual(['720', '300', '18', 'längs – Pflicht (Statik)', 'E1 hinten'])
+    // the grain is neutral text with a mark where the statics relies on it (decision 0266), the reason for a screen reader
+    const side = await rowCells(page, 'Seitenwand Links')
+    expect(side.slice(4, 7)).toEqual(['720', '300', '18'])
+    expect(side[7]).toMatch(/^längs •/)
+    expect(side[8]).toBe('E1 hinten')
     // back 564 × 684 × 8: the height is the longer face side
     expect((await rowCells(page, 'Rückwand')).slice(4, 7)).toEqual(['684', '564', '8'])
 
@@ -165,7 +169,9 @@ test.describe('Dialogs', () => {
     await expect(dialog.getByRole('button', { name: /^(Optimieren|Optimize)$/ })).toHaveCount(0)
     // a sheet too low for the 702 × 564 back: recomputed without a click
     await expect(dialog.getByText(/passt nicht auf die Platte|does not fit the sheet/)).toHaveCount(0)
+    // the height is a workshop setting of the project (decision 0265): taken on Enter
     await dialog.getByLabel(/Plattenhöhe|Sheet Height/i).fill('500')
+    await dialog.getByLabel(/Plattenhöhe|Sheet Height/i).press('Enter')
     await expect(dialog.getByText(/1 Teil passt nicht auf die Platte|1 part does not fit the sheet/)).toBeVisible()
   })
 
