@@ -56,8 +56,12 @@ export type WorldAxis = 'x' | 'y' | 'z'
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 export interface StaticBox { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 
-/** A force (N, downward) entering a board over `rect` (world x/z; a line or point when degenerate) at height y. */
-export interface EnteringLoad { rect: Rect; y: number; F: number; from: string }
+/**
+ * A force (N, downward) entering a board over `rect` (world x/z; a line or point when degenerate) at height y.
+ * `contact`: the whole region the giver touches this board in there, where the force is one of the pieces a support of
+ * the giver hands on (its solution puts them at the nodes that carry); missing: the piece is all of it.
+ */
+export interface EnteringLoad { rect: Rect; y: number; F: number; from: string; contact?: Rect }
 
 /** One contact a board rests on. */
 export interface ContactSupport {
@@ -963,10 +967,13 @@ function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: 
 
 /**
  * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
- * it hands down there over the area it bears on (the pieces it hands, each over its share of the contact), in compression
- * against the strength along the board's height. It does not depend on the grid: a beam on 2 mm of a 60 mm post top bears
- * 1495 N on 120 mm², 12.5 N/mm², whatever the cells under it. Point loads (shelf pins in their holes) and lines are no
- * bearing on the edge; pins are compared with their capacity (services/static-sim).
+ * it hands down there, in all, over the area it touches the edge in, in compression against the strength along the board's
+ * height: the bearing a hand calculation takes (decision 0195). It does not depend on a grid, neither this board's nor the
+ * giver's: a beam on 2 mm of a 60 mm post top bears 1495 N on 120 mm², 12.5 N/mm², whatever the cells under it; and a
+ * part whose own solution on rigid supports leans on one corner node of a wider contact, or holds there by a couple (a push
+ * beside a pull), bears with what is left of its pieces over the whole contact (EnteringLoad.contact), not with one piece
+ * over that node's few square millimetres. Point loads (shelf pins in their holes) and lines are no bearing on the edge;
+ * pins are compared with their capacity (services/static-sim).
  */
 function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: number[]): Float64Array {
   const { box, along } = inp
@@ -975,18 +982,30 @@ function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: numb
   const hi = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x1 : r.z1)
   const na = xa.length, top = (xb.length - 1) * na
   const out = new Float64Array(na * xb.length)
-  const byGiver = new Map<string, { F: number; area: number; a0: number; a1: number }>()
+  const byGiver = new Map<string, { F: number; area: number; a0: number; a1: number; seen: Set<string> }>()
+  // the area of a region on the top edge: its length along the board times what of its width lies on the board
+  const onEdge = (r: Rect): number => {
+    const len = hi(r, along) - lo(r, along)
+    const wide = Math.min(hi(r, across), hi(box, across)) - Math.max(lo(r, across), lo(box, across))
+    return len > 0 && wide > 0 ? len * wide : 0
+  }
   for (const l of inp.received) {
-    if (!(l.F > 0) || Math.abs(l.y - box.y1) > TOL) continue
-    const len = hi(l.rect, along) - lo(l.rect, along)
-    const wide = Math.min(hi(l.rect, across), hi(box, across)) - Math.max(lo(l.rect, across), lo(box, across))
-    if (!(len > 0) || !(wide > 0)) continue
-    const g = byGiver.get(l.from) ?? { F: 0, area: 0, a0: Infinity, a1: -Infinity }
-    g.F += l.F; g.area += len * wide
-    g.a0 = Math.min(g.a0, lo(l.rect, along) - lo(box, along)); g.a1 = Math.max(g.a1, hi(l.rect, along) - lo(box, along))
+    // every piece a part hands on the top, pressing or pulling: only what is left of a couple presses the edge
+    if (l.F === 0 || Math.abs(l.y - box.y1) > TOL) continue
+    // the region the giver touches the edge in, counted once however many pieces it hands there; a contact that is a
+    // line or a point (an end, a pin) has no area: then the piece itself
+    const region = l.contact && onEdge(l.contact) > 0 ? l.contact : l.rect
+    const area = onEdge(region)
+    if (!(area > 0)) continue
+    const g = byGiver.get(l.from) ?? { F: 0, area: 0, a0: Infinity, a1: -Infinity, seen: new Set<string>() }
+    g.F += l.F
+    const key = `${region.x0}|${region.x1}|${region.z0}|${region.z1}`
+    if (region === l.rect || !g.seen.has(key)) { g.area += area; g.seen.add(key) }
+    g.a0 = Math.min(g.a0, lo(region, along) - lo(box, along)); g.a1 = Math.max(g.a1, hi(region, along) - lo(box, along))
     byGiver.set(l.from, g)
   }
   for (const g of byGiver.values()) {
+    if (!(g.F > 0)) continue
     const u = utilisationAt(props, 0, -g.F / g.area, 0)
     for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], u)
   }

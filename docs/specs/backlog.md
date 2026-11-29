@@ -29,6 +29,7 @@ Ideas for the app that came out of planning a real piece of fitted furniture wit
 | A cutout knows what it is for and what lies behind it | [07](07-room-reference.md), built (`BoardCutout.purpose`, `roomElementId`; [decision 0043](../decisions-log/0043-a-cutout-names-what-it-frees.md)); [08](08-machining.md) |
 | Grooves, chamfers, rebates, mitres on the part | [08](08-machining.md); built |
 | Entries with provenance and life cycle, typed relations, checks per relation, "not OK yet" in every output, views for people and AI, change propagation | [09](09-design-module.md) |
+| Bracing per bay and top plate; a capacity per joint from its fasteners and the timber; design loads as project settings with a source; the assumptions with every result; hand check cases run against the app | [10](10-bracing-joints-loads.md) |
 | The criteria for "ready for use" | [ready-for-use.md](ready-for-use.md) |
 
 ## Already built
@@ -214,9 +215,7 @@ Source: the fork's requirement notes; the fork's check scripts.
 ### Statics
 
 **Check the joints.**
-Report a screw too short to hold or long enough to come out the other side, and glue on a surface that takes none. Rate how many screws really grip, and where they go into end grain or a panel edge.
-Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)); each fastener may say its own direction, and a bracket's screws go into each part ([decision 0130](../decisions-log/0130-a-bracket-screw-goes-into-one-part.md)). Glue on a surface that takes none is reported where the parts state their finish ([decision 0136](../decisions-log/0136-a-surface-finish-says-whether-glue-holds.md)). How many screws grip, end grain and a panel edge are not checked.
-Size: M.
+Now in [spec 10](10-bracing-joints-loads.md) ("Joints": a capacity per joint from the fastener data and the timber, compared with the force in it; how many screws grip, end grain and a panel edge belong to that capacity). Built before and not part of it: the drilling list says when a screw is too short to reach the second part or would come out of it ([05](05-drillings-from-joints.md), [decision 0130](../decisions-log/0130-a-bracket-screw-goes-into-one-part.md)), and glue on a surface that takes none is reported ([decision 0136](../decisions-log/0136-a-surface-finish-says-whether-glue-holds.md)).
 Source: wish list; the fork's check scripts.
 
 **Contact reports with a proof status.**
@@ -244,13 +243,11 @@ Source: fork review; the fork's working notes.
 
 **Stability at a glance.**
 Show the total weight, the centre of gravity and the tipping edge of a free-standing piece, with and without an outside load, and with the heaviest drawer or door open. Also check sliding.
-Today: built in part ([decision 0092](../decisions-log/0092-stability-of-a-free-standing-piece.md)): per free-standing piece its weight, centre of gravity, footprint and a safety factor per direction against a stated outside load, with wall fixings ([decision 0091](../decisions-log/0091-a-wall-carries-only-through-a-wall-fixing.md)) counted against tipping (`utils/stability.ts`). Still open: the heaviest drawer or door open (open states are not in the model), sliding, tipping over a corner.
+Today: built in part ([decision 0092](../decisions-log/0092-stability-of-a-free-standing-piece.md)): per free-standing piece its weight, centre of gravity, footprint and a safety factor per direction against a stated outside load, with wall fixings ([decision 0091](../decisions-log/0091-a-wall-carries-only-through-a-wall-fixing.md)) counted against tipping (`utils/stability.ts`). Still open: the heaviest drawer or door open (open states are not in the model), sliding, tipping over a corner. The outside load as a project setting with a source is in [spec 10](10-bracing-joints-loads.md) ("Tipping", "Loads").
 Source: wish list; fork review.
 
 **Racking.**
-Say whether the piece stays square without a given back or partition.
-Today: a first indicator ([decision 0094](../decisions-log/0094-racking-is-braced-or-not-checked.md)): per free-standing piece and vertical plane, "braced by" a fastened sheet panel or diagonal, else "not checked" (`utils/stability.ts` `racking`). Not modelled: the stiffness of joints, a brace's strength; a standing panel is still assumed to be held by the carcass.
-Size: L, uncertain; the wish list defers it.
+Now in [spec 10](10-bracing-joints-loads.md) ("Bracing": per connected top plate, the walls that brace it counted with their direction). The first indicator of [decision 0094](../decisions-log/0094-racking-is-braced-or-not-checked.md) stays until then; where it answers too kindly is [S40](../known-defects.md).
 Source: wish list.
 
 **Checks per build state.**

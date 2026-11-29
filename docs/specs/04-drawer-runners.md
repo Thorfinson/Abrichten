@@ -44,6 +44,7 @@ Source: fork review. Not yet acceptance criteria.
 - **Load capacity is compared** with the load the statics puts on the fitting: runners, and shelf pins too ([S6](../known-defects.md)).
 - **Removable parts use the same check.** A panel on a push-on fitting needs the fitting's gap in the model and a free removal path, as a drawer needs its travel. See the backlog item "Insertion and removal paths".
 - **A box that must come out completely**, for cleaning say, lists the couplings it needs as accessories.
+- **The travel follows the front, not the way the part was drawn** (from a piece planned with the app, not from the review; [S50](../known-defects.md)). A drawer on the other leg of an L-shaped run is drawn unturned, with its front toward +x: the part that carries the runner then has its depth across the travel. The structural check and the pulled-out check both take the travel along that part's depth ([decision 0051](../decisions-log/0051-travel-direction-comes-from-the-drawer.md)), so the check finds "no side" and the drawer is without support. Wanted: the travel from where the part's or its assembly's front faces (`Board.front`, `Assembly.front`, [decision 0131](../decisions-log/0131-the-part-front-names-its-edges.md)); only without a front, the part's depth, as today.
 
 ## Open questions
 
