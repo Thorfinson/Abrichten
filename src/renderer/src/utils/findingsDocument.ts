@@ -78,7 +78,7 @@ export function withoutNote(f: Finding): Finding {
  * what a person noted on a finding — seen, accepted with a reason: the window's list comes with those notes laid over
  * it, and they are taken off here, so the window and the export command print the same finding the same way. A note
  * is kept in the project file for now and is to move into the entries file (known defect E42); until then no document
- * carries it.
+ * carries it (decision 0213).
  */
 export function findingsHtml(project: Project, list: FindingList, shown: readonly Finding[], ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark }): string {
   return withReleaseMark(findingsPrintHtml(project.name, list, shown.map(withoutNote), findingWords(project, ctx.t, ctx.lang)), ctx.release)
