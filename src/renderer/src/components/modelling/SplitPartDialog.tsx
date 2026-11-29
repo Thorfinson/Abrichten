@@ -12,6 +12,7 @@ import { boardFace } from '../../utils/boardFace'
 import { roomAxisOfDim } from '../../utils/machiningFace'
 import { boardBox } from '../../utils/snap'
 import type { JointType } from '../../types/furniture'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 const JOIN_TYPES: JointType[] = ['glued', 'butt', 'dowel', 'biscuit', 'screw']
 
@@ -84,20 +85,20 @@ export function SplitPartDialog() {
       </div>
       {box && <p className="mb-2 text-[11px] text-chrome-hint">{t('modelling.split.range', { axis: axisWords[axis], from: mm(box.min[axis]), to: mm(box.max[axis]) })}</p>}
       {!plan ? <p className="text-xs text-danger-text">{t('modelling.fieldEmpty')}</p> : 'problem' in plan ? (
-        <p className="text-xs text-amber-300" data-testid="split-problem">{t(`modelling.split.problem.${plan.problem}`)}</p>
+        <p className={`text-xs ${STATE_CLASSES.warning.soft}`} data-testid="split-problem">{t(`modelling.split.problem.${plan.problem}`)}</p>
       ) : (
         <ul className="space-y-0.5 text-xs" data-testid="split-preview">
           <li>{t('modelling.split.pieces', { first: size(plan.first), second: size(plan.second) })}</li>
-          {plan.cutouts.map((c) => <li key={`c${c.n}`} className={c.warn ? 'text-amber-200' : ''}>{item('cutout', c)}</li>)}
-          {plan.machining.map((m) => <li key={`m${m.n}`} className={m.warn ? 'text-amber-200' : ''}>{item('machining', m)}</li>)}
+          {plan.cutouts.map((c) => <li key={`c${c.n}`} className={c.warn ? STATE_CLASSES.warning.soft : ''}>{item('cutout', c)}</li>)}
+          {plan.machining.map((m) => <li key={`m${m.n}`} className={m.warn ? STATE_CLASSES.warning.soft : ''}>{item('machining', m)}</li>)}
           {plan.joints.map((j) => {
             const joint = project.assemblies.flatMap((a) => a.joints).find((x) => x.id === j.jointId)
             const partner = joint ? (joint.boardA === board.id ? joint.boardB : joint.boardA) : ''
-            return <li key={j.jointId} className={j.to === 'neither' ? 'text-amber-200' : ''}>{t(`modelling.split.joint.${j.to}`, { part: title(partner) })}{j.stated && j.to === 'both' ? ` – ${t('modelling.split.stated')}` : ''}</li>
+            return <li key={j.jointId} className={j.to === 'neither' ? STATE_CLASSES.warning.soft : ''}>{t(`modelling.split.joint.${j.to}`, { part: title(partner) })}{j.stated && j.to === 'both' ? ` – ${t('modelling.split.stated')}` : ''}</li>
           })}
           {plan.firstKeeps.map((k) => <li key={k} className="text-chrome-muted">{t(`modelling.split.keeps.${k}`)}</li>)}
           {plan.keyDims.length > 0 && <li>{t('modelling.split.keyDims', { count: plan.keyDims.length })}</li>}
-          {plan.formulaDropped && <li className="text-amber-200">{t('modelling.plane.formula', { formula: plan.formulaDropped })}</li>}
+          {plan.formulaDropped && <li className={STATE_CLASSES.warning.soft}>{t('modelling.plane.formula', { formula: plan.formulaDropped })}</li>}
         </ul>
       )}
     </ToolDialog>

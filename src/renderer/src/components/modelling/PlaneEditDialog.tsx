@@ -8,6 +8,7 @@ import { useNumberField } from '../../hooks/useNumberField'
 import { Button, FIELD_CLASS, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dialog'
 import { NumField, ToolDialog, useAxisWords, usePartTitle } from './ToolDialog'
 import { planeEditPlan, planChangesNothing, type PartEdit, type PlaneEditOptions } from '../../utils/bulkEdit'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 const mm = (v: number, lang: string): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
 
@@ -96,8 +97,8 @@ export function PlaneEditDialog() {
             {plan.parts.map((p) => (
               <tr key={p.boardId} data-testid={`plane-row-${p.kind}`}>
                 <td className={TD_CLASS}>{title(p.boardId)}</td>
-                <td className={`${TD_CLASS} ${p.kind === 'blocked' ? 'text-amber-300' : ''}`}>{change(p)}</td>
-                <td className={TD_CLASS}>{notes(p).map((n, i) => <div key={i} className="text-amber-200">{n}</div>)}</td>
+                <td className={`${TD_CLASS} ${p.kind === 'blocked' ? STATE_CLASSES.warning.soft : ''}`}>{change(p)}</td>
+                <td className={TD_CLASS}>{notes(p).map((n, i) => <div key={i} className={STATE_CLASSES.warning.soft}>{n}</div>)}</td>
               </tr>
             ))}
           </tbody>
@@ -105,7 +106,7 @@ export function PlaneEditDialog() {
       )}
       {plan && (
         <div className="mt-2 space-y-1 text-[11px] text-chrome-muted" data-testid="plane-summary">
-          {lost.map((j) => <p key={j.jointId} className="text-amber-200">{t('modelling.plane.jointLost', { joint: jointName(j.jointId) })}</p>)}
+          {lost.map((j) => <p key={j.jointId} className={STATE_CLASSES.warning.soft}>{t('modelling.plane.jointLost', { joint: jointName(j.jointId) })}</p>)}
           {stated.map((j) => <p key={j.jointId}>{t('modelling.plane.jointStated', { joint: jointName(j.jointId), from: j.stated!.map((f) => t(`modelling.plane.end.${f}`)).join(', ') })}</p>)}
           {plan.joints.length > 0 && <p>{t('modelling.plane.joints', { count: plan.joints.length })}</p>}
           {plan.keyDims.map((k) => <p key={k.n}>{t('modelling.plane.keyDim', { k: `K${k.n}`, name: k.name, before: k.before === null ? '–' : mm(k.before, lang), after: k.after === null ? '–' : mm(k.after, lang) })}</p>)}

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { compensationAtStep, compensationNoteText, compensationText } from '../../utils/compensation'
 import { usePartTitle } from './ToolDialog'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 /**
  * Where compensation is planned (decision 0153), in the step panel of the assembly workspace: the parts the shown step
@@ -23,7 +24,7 @@ export function CompensationStepSection({ stepId }: { stepId: string }) {
         {parts.map((p) => (
           <li key={p.board.id} className="text-white/70">{t('modelling.comp.atStep', { part: title(p.board.id), range: compensationText(p.board.compensation!, tr, lang) })}</li>
         ))}
-        {warnings.map((n) => <li key={`w-${n.check.dim.id}`} className="text-amber-200" data-warn>{compensationNoteText(n, tr, lang, title)}</li>)}
+        {warnings.map((n) => <li key={`w-${n.check.dim.id}`} className={STATE_CLASSES.warning.soft} data-warn>{compensationNoteText(n, tr, lang, title)}</li>)}
       </ul>
       <p className="mt-1 text-[9px] text-white/35">{t('modelling.comp.stepHint')}</p>
     </section>

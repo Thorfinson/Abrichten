@@ -5,6 +5,7 @@ import { COMPENSATION_KINDS, type Board, type Compensation, type CompensationKin
 import { compensationNoteText, compensationNotes, isCompensationWarning } from '../../utils/compensation'
 import { numberFieldValue } from '../../utils/units'
 import { usePartTitle } from './ToolDialog'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
@@ -53,7 +54,7 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
         </div>
       )}
       {notes.map((n) => (
-        <div key={n.check.dim.id} className={`mt-0.5 text-[9px] ${isCompensationWarning(n) ? 'text-amber-300' : 'text-white/50'}`} data-testid="comp-note">
+        <div key={n.check.dim.id} className={`mt-0.5 text-[9px] ${isCompensationWarning(n) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="comp-note">
           {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title)}
         </div>
       ))}
