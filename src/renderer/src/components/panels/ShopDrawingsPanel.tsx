@@ -1,20 +1,16 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { activeAssemblies } from '../../utils/activeParts'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { exportDxf } from '../../utils/dxf'
 import { printHtml } from '../../utils/printHtml'
-import { isSawn } from '../../utils/cuttingDims'
-import { partLabels } from '../../utils/partLabel'
-import { Dialog, Button } from '../ui/Dialog'
-import { cutoutProblemKey } from '../../utils/geometry'
-import { cutoutPurposeText } from '../../utils/roomText'
+import { Dialog, Button, FIELD_CLASS } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
-import { shopDrawingsHtml } from '../../utils/binderDrawings'
+import { drawnParts, shopDrawingsHtml } from '../../utils/binderDrawings'
+import { partTitle } from '../../utils/partLabel'
+import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { markDxf, markFileName } from '../../utils/releaseText'
 
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
@@ -26,26 +22,22 @@ export function ShopDrawingsPanel() {
   const rowFields = useRowFields()
   // draft or released for cutting (decision 0080): on the screen, in the drawings and the print, in the DXF
   const release = useReleaseMark(showShopDrawingsPanel)
+  // every part, or the drawing of one part (the sheet a script writes per part)
+  const [only, setOnly] = useState('')
 
   if (!showShopDrawingsPanel) return null
 
   // the part drawings: sawn parts only (utils/cuttingDims isSawn)
-  const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
+  const parts = drawnParts(project)
+  const totalBoards = parts.length
+  const part = parts.some((p) => p.id === only) ? only : undefined
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
-  const html = shopDrawingsHtml(project, { lang, t, workshop, release })
+  const html = shopDrawingsHtml(project, { lang, t, workshop, release }, part)
 
   const handleDxf = () => {
-    const boards = activeAssemblies(project).flatMap((a) => a.boards)
-    // the DXF names edges in the room in the UI language ("E1 hinten")
-    const content = exportDxf(boards, partLabels(project.assemblies), {
-      edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-      cutoutWarning: (w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }),
-      cutoutPurpose: (c) => cutoutPurposeText(c, project.room, t),
-      grainRequired: t('dlg.grainRequiredNote')
-    }, { customMaterials: project.customMaterials, workshop: workshopOutput(project, t, lang, currentRowSettings()).dxf })
-    const filename = markFileName(`${project.name}_shop_drawings.dxf`, release, t)
-    void exportFile(markDxf(content, release), filename, 'application/dxf')
+    // the DXF the cut list writes too, with the drilling panel's rows (utils/dxfDocument)
+    void exportFile(dxfDocument(project, { t, lang, release, rows: currentRowSettings() }), dxfFileName(project, 'shopDrawings', { t, release }), 'application/dxf')
   }
 
   return (
@@ -57,6 +49,12 @@ export function ShopDrawingsPanel() {
       bodyClassName="flex flex-col bg-chrome-deep p-3"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('dlg.shopSummary', { count: totalBoards })}</span>
+        {totalBoards > 0 && (
+          <select className={FIELD_CLASS} value={part ?? ''} onChange={(e) => setOnly(e.target.value)} aria-label={t('shopDrawings.part')} data-testid="shop-drawings-part">
+            <option value="">{t('shopDrawings.allParts')}</option>
+            {parts.map((p) => <option key={p.id} value={p.id}>{partTitle(p.label, p.name)}</option>)}
+          </select>
+        )}
         <Button onClick={handleDxf} disabled={totalBoards === 0}>{lang === 'de' ? 'Als DXF exportieren' : 'Export as DXF'}</Button>
         <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{lang === 'de' ? 'PDF drucken' : 'Print PDF'}</Button>
         <Button onClick={() => setShowShopDrawingsPanel(false)}>{t('ui.close')}</Button>

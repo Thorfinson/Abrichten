@@ -6,10 +6,9 @@ import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS } from '../ui/Dia
 import { printHtml } from '../../utils/printHtml'
 import { parseNumber } from '../../utils/units'
 import { BINDER_SECTIONS, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
-import { workshopOutput } from '../../utils/machiningOutput'
 import { rowSettings, useRowFields } from '../../utils/drillingRows'
-import { planSetSpecs } from '../../utils/planSet'
-import { revisionLine, withPrintedSet } from '../../utils/planSetLog'
+import { withPrintedSet } from '../../utils/planSetLog'
+import { binderOptions, revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { DEFAULT_ORDER_SETTINGS } from '../../utils/orderList'
@@ -43,18 +42,14 @@ export function BinderPanel() {
   const [kerf, setKerf] = useState(String(DEFAULT_ORDER_SETTINGS.kerfMm))
   const [stock, setStock] = useState(String(DEFAULT_BAR_SETTINGS.stockMm))
 
-  const options = (p: Project, revision: string): BinderOptions => ({
+  // the binder's options from the fields, as a script makes them from its settings (utils/documentSet binderOptions)
+  const options = (p: Project, revision: string): BinderOptions => binderOptions(p, {
     sections, date: new Date(),
     sheet: { widthMm: num(sheetW), heightMm: num(sheetH), kerfMm: num(kerf) },
     bars: { ...DEFAULT_BAR_SETTINGS, stockMm: num(stock) },
-    workshop: workshopOutput(p, t, lang, rowSettings(rowFields)),
-    planSheets: planSetSpecs(planSections),
-    planRevision: revision
-  })
-  const pendingLine = (p: Project): string => {
-    const r = withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!
-    return `${revisionLine(r, t, lang, r.n === 1)} (${t('planSet.notPrinted')})`
-  }
+    rows: rowSettings(rowFields), planSections, revision
+  }, t, lang)
+  const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, t, lang)
   const html = useMemo(
     () => (show ? binderHtml(project, options(project, pendingLine(project)), { t, lang, release: releaseMarkOf(project, tr, lang) }) : ''),
     [show, project, sections, sheetW, sheetH, kerf, stock, rowFields, planSections, lang] // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,7 +67,7 @@ export function BinderPanel() {
       useProjectStore.getState().recordPlanSet()
       p = useProjectStore.getState().project
       const r = p.planSets?.revisions.at(-1)
-      if (r) revision = revisionLine(r, t, lang, r.n === 1)
+      if (r) revision = revisionText(r, true, t, lang)
     }
     const images = sections.includes('assembly') ? renderAssemblySnapshots(p, planAssembly(p)) : undefined
     // recording the plan set does not void a release (decision 0085): the mark is read from the project as printed

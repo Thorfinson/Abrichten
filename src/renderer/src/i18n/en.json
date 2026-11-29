@@ -97,6 +97,7 @@
     "modeDesc": "Plan assembly steps and print them as instructions",
     "close": "Leave assembly mode",
     "instruction": "Assembly instructions",
+    "linePicture": "Simplified line picture from the model geometry (each part as its box), not a 3D rendering",
     "step": "Step {{n}}",
     "stepOf": "Step {{n}} of {{total}}",
     "prev": "Previous step (←)",
@@ -472,6 +473,7 @@
     "side": "Side",
     "list": "Boring List",
     "export": "Export Boring List",
+    "exportSvg": "Export as SVG",
     "noBoards": "No boards selected.",
     "sideInset": "Side inset (mm)",
     "minHeight": "Min height (mm)",
@@ -899,7 +901,9 @@
     "title": "Tolerances"
   },
   "shopDrawings": {
-    "title": "Shop Drawings"
+    "title": "Shop Drawings",
+    "part": "Part",
+    "allParts": "All parts"
   },
   "korpus": {
     "title": "Cabinet Generator",

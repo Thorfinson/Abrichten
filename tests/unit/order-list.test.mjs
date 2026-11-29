@@ -108,7 +108,12 @@ test('fasteners and parts bought ready are listed; print and CSV read "no price"
 test('guard: the panel prints and exports through orderList, and keeps no rule of its own', async () => {
   const text = await readFile(srcPath('../../src/renderer/src/components/panels/OrderListPanel.tsx', import.meta.url), 'utf8')
   assert.match(text, /orderList\(project,/)
-  assert.match(text, /orderCsvRows\(list, text,/)
-  assert.match(text, /orderPrintParts\(list, text\)/)
+  // print and CSV through the one builder a script calls too (utils/orderListDocument), which takes the cells from orderList
+  assert.match(text, /orderListCsv\(list, fields,/)
+  assert.match(text, /orderListPrintHtml\(project, list, fields,/)
   assert.doesNotMatch(text, /nestBoards|planBars|hardwareById/)
+  const doc = await readFile(srcPath('../../src/renderer/src/utils/orderListDocument.ts', import.meta.url), 'utf8')
+  assert.match(doc, /orderCsvRows\(list, orderText\(/)
+  assert.match(doc, /orderPrintParts\(list, text\)/)
+  assert.doesNotMatch(doc, /nestBoards|planBars|hardwareById/)
 })

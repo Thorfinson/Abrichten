@@ -24,9 +24,22 @@ export interface InstructionImages {
   overview?: string
   /** One per step: the state after the step, its parts highlighted */
   steps: (string | undefined)[]
+  /** Set when the pictures are the line pictures the app draws from the model's geometry (utils/assemblyLinePictures,
+   *  SVG data URLs, accepted only then): the words that say so, written under each picture */
+  lines?: string
 }
 
 const SAFE_IMAGE = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/
+const LINE_IMAGE = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+=*$/
+
+/** A picture of the instruction or the binder: a PNG or JPEG data URL, or one of the app's own line pictures where the
+ *  images say they are those (with the words that say so below it); anything else is left out. */
+export function instructionPicture(src: string | undefined, alt: string, images?: Pick<InstructionImages, 'lines'>): string {
+  if (!src) return ''
+  if (SAFE_IMAGE.test(src)) return `<img src="${src}" alt="${escapeHtml(alt)}">`
+  if (images?.lines && LINE_IMAGE.test(src)) return `<img src="${src}" alt="${escapeHtml(alt)}" data-picture="lines"><p class="muted" data-picture-note>${escapeHtml(images.lines)}</p>`
+  return ''
+}
 const SCREW_TYPES = new Set(['wood_screw', 'confirmat', 'pocket_screw'])
 
 /** "Holzschraube Senkkopf 4 × 40", "Holzdübel 8 × 35", "Verleimt" — without count and note. */
@@ -163,8 +176,7 @@ export function assemblyInstructionHtml(
     const m = getMaterialById(id, project.customMaterials)
     return m ? (lang === 'de' ? m.name : m.nameEn) : id
   }
-  const picture = (src: string | undefined, alt: string): string =>
-    src && SAFE_IMAGE.test(src) ? `<img src="${src}" alt="${e(alt)}">` : ''
+  const picture = (src: string | undefined, alt: string): string => instructionPicture(src, alt, images)
 
   // Part labels ("Regal 2", utils/partLabel): the same as in the cutting list and on the parts
   const boardsOf = (list: { board: Board }[]): Board[] => list.map((p) => p.board)
