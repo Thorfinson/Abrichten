@@ -9,7 +9,9 @@
 //    as not there;
 //  - a material graded "unknown" is not checked in the document's statics, and the window's list reads the same
 //    graded materials (it took the ungraded ones before);
-//  - the page prints no state of a person's own about a finding (seen, accepted): the list holds none;
+//  - the page prints no state of a person's own about a finding (seen, accepted): the command's list holds none, and
+//    the window's list, which comes with the project's notes laid over it, prints as the command's — a finding a
+//    person accepted is on the page like any other, and the print's list is never narrowed by a note;
 //  - the payload of the statics is a setting; one that does not read is refused.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -150,4 +152,36 @@ test('the payload of the statics is a setting; one that does not read is refused
   const r = await exportDocuments(file, out, { only, settings: { findings: { payloadKg: -1 } } })
   assert.equal(r.ok, false)
   assert.equal(r.error.code, 'invalid-settings')
+})
+
+test('a note on a finding is in no document: the window\'s list with its notes prints as the command\'s, the finding still on the page', async (t) => {
+  const { applyNotes, boardsById, noteFor } = await app('renderer/src/utils/findingNotes.ts')
+  const bare = musterregal()
+  const asChecked = findingsOfProject(bare, de, 'de', DEFAULT_FINDINGS_SETTINGS, null)
+  // a person accepts one finding that asks for attention and marks another as seen, as the window writes it
+  const [first, second] = asChecked.findings.filter((f) => f.severity === 'critical' || f.severity === 'warning')
+  assert.ok(first && second, 'the shelf unit has two findings that ask for attention')
+  const at = '2026-03-01T00:00:00.000Z'
+  const project = validateProject({ ...bare, findingNotes: [noteFor(first, 'accepted', 'so gewollt, bleibt', boardsById(bare), at), noteFor(second, 'seen', undefined, boardsById(bare), at)] })
+  assert.deepEqual(project.findingNotes.map((n) => n.state), ['accepted', 'seen'])
+  // the window's list: the notes laid over what the checks find (components/findings/useFindings)
+  const checked = findingsOfProject(project, de, 'de', DEFAULT_FINDINGS_SETTINGS, null)
+  const noted = applyNotes(checked, project.findingNotes, boardsById(project))
+  assert.deepEqual(noted.findings.filter((f) => f.state !== 'open').map((f) => [f.key, f.state]).sort(), [[first.key, 'accepted'], [second.key, 'seen']].sort())
+  const ctx = { t: de, lang: 'de', release: releaseMarkOf(project, de, 'de') }
+  const page = findingsHtml(project, noted, noted.findings, ctx)
+  assert.doesNotMatch(page, /angenommen|gesehen|so gewollt|data-state=/)
+  assert.equal(page, findingsHtml(project, checked, checked.findings, ctx), 'the same bytes as the list without its notes')
+  assert.equal((page.match(/<tr data-severity="/g) ?? []).length, noted.findings.length, 'the accepted finding is on the page like any other')
+  // the export command, for the file that holds the notes: the same page
+  const { file, out } = await place(t, project)
+  const r = await exportDocuments(file, out, { only })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.equal(await readFile(join(out, 'Musterregal_findings_Entwurf.html'), 'utf8'), page)
+  // the window's print hands the builder what the filters of the checks show, never a list a note has narrowed
+  const panel = await readFile(srcPath('../../src/renderer/src/components/findings/FindingsPanel.tsx', import.meta.url), 'utf8')
+  const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// a note on a finding as it is now'))
+  assert.match(print, /const printed = filterFindings\(all, \{/)
+  assert.match(print, /printHtml\(findingsHtml\(project, list, printed, /)
+  assert.doesNotMatch(print, /states:|needsAttention|\bshown\b/)
 })

@@ -93,7 +93,15 @@ export function FindingsPanel() {
     // with the project's release mark, as every workshop document (utils/findingsDocument): the export command's page
     const lang = i18n.language === 'en' ? 'en' : 'de'
     const tr = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
-    printHtml(findingsHtml(project, list, shown, { t: tr, lang, release: releaseMarkOf(project, tr, lang) }))
+    // what the filters of the checks show — check, severity, certainty, part — whatever a person noted on a finding: a
+    // finding marked seen or accepted is printed like any other, so a note never takes a finding off the page (E42)
+    const printed = filterFindings(all, {
+      kinds: kind === 'all' ? undefined : [kind],
+      severities: severity === 'attention' ? ATTENTION : severity === 'all' ? undefined : [severity],
+      certainties: onlyUnsure ? ['unsure'] : undefined,
+      partId
+    })
+    printHtml(findingsHtml(project, list, printed, { t: tr, lang, release: releaseMarkOf(project, tr, lang) }))
   }
   // a note on a finding as it is now (utils/findingNotes noteFor); null takes it away
   const note = (f: Finding, to: 'seen' | 'accepted' | null, reason?: string): void => {
