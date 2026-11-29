@@ -190,3 +190,16 @@ export function contactCountList(sim: Pick<StaticSimulation, 'contactCounts'>, t
 export function needsLook(c: Pick<StaticContact, 'class'>): boolean {
   return c.class !== 'harmless'
 }
+
+/**
+ * What carries a part and how each support's capacity is known (services/static-sim BoardStatic.carriedBy, decision
+ * 0162), one line per support: "on Seite links: 5.6 kg, on shelf pins – proven: the most loaded 1.4 kg of 20 kg". The
+ * window's level 3 and the AI context. `onlyOpen`: only the supports whose capacity is not known or is exceeded.
+ */
+export function carriedByLines(r: Pick<BoardStatic, 'carriedBy'>, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String, onlyOpen = false): string[] {
+  return (r.carriedBy ?? []).filter((c) => !onlyOpen || c.proof === 'unknown' || c.proof === 'exceeded').map((c) => t('sim.proof.line', {
+    to: c.wall ? t('sim.proof.to.wall') : c.to === null ? t('sim.proof.to.floor') : t('sim.proof.to.part', { part: titleOf(c.to) }),
+    kg: kg(c.kg), by: t(`sim.proof.by.${c.by}`),
+    proof: t(`sim.proof.status.${c.proof}`, { basis: t(`sim.proof.basis.${c.basis}`), kg: kg(c.comparedKg ?? 0), cap: kg(c.capacityKg ?? 0), what: c.comparedKg === undefined ? '' : t(`sim.proof.compared.${c.by}`) })
+  }))
+}
