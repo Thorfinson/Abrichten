@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { bootWithSample } from './helpers'
+import { ENTRIES_NAME, entries, startWithEntries } from './design-fixture'
 
 /**
  * The window and the command write the same documents (scripts/export-documents.mjs, utils/documentSet): for the same
@@ -280,5 +281,59 @@ test.describe('The model\'s fields in the documents, without the window', () => 
     expect(orderCsv.text).toContain('Platte 2500 × 1250 × 18 mm')
     same(orderCsv, of('orderList', '.csv')[0], 'order list CSV')
     expect(await print(() => order.getByRole('button', { name: 'PDF drucken' }).click()) === of('orderList', '.html')[0].text, 'order list print: the same bytes').toBe(true)
+  })
+})
+
+test.describe('The design module\'s entries in the documents, without the window', () => {
+  let dir: string
+  test.beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'abrichten-e2e-docs-')) })
+  test.afterEach(async () => { await rm(dir, { recursive: true, force: true }) })
+
+  // with an entries file beside the project (decision 0142), the window's cut list, shop drawings and instruction carry
+  // each part's check list and the entries at a step; the command reads the same file beside the project file it is
+  // given and writes the same bytes
+  test('check lists and step entries: the same bytes from the window and the command', async ({ page }) => {
+    test.setTimeout(90_000)
+    const withStep = entries([{ id: 'E6', kind: 'requirement', statement: 'Fachboden nach Schritt 1 eingebaut', status: 'decided',
+      check: { kind: 'jointType', type: 'butt' }, links: [{ kind: 'step', id: 's1' }, { kind: 'part', id: 'fb' }], history: [{ status: 'decided', agent: 'person' }] }])
+    withStep.lastEntryNo = 6
+    const content = JSON.stringify(withStep, null, 2)
+    await startWithEntries(page, content)
+    await page.evaluate(() => window.__projectStore.getState().setAssemblySteps([{ id: 's1', title: 'Linke Seite', boardIds: ['sl'] }, { id: 's2', title: 'Rest', boardIds: ['sr', 'fb'] }]))
+    const printed = await catchPrints(page)
+    await noNewWebGL(page)
+    let prints = 0
+    const print = async (click: () => Promise<void>): Promise<string> => {
+      await click()
+      await expect.poll(async () => (await printed()).length).toBe(++prints)
+      return (await printed())[prints - 1]
+    }
+    // the project file the window holds, and the entries file beside it, as the command finds them
+    const file = await saveProject(page, dir, 'Musterregal.abrichten.json')
+    await writeFile(join(dir, ENTRIES_NAME), content)
+    const set = await exportSet(dir, file, ['cutList', 'shopDrawings', 'instruction'], 'design')
+    const of = (document: string, ext: string) => set.filter((d) => d.document === document && d.file.endsWith(ext))
+
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
+    const cut = dialog(page, 'Zuschnittliste')
+    await expect(cut.getByTestId('cut-design')).toHaveCount(3)
+    const csv = await download(page, () => cut.getByRole('button', { name: 'Als CSV exportieren' }).click())
+    expect(csv.text).toContain('☐ E2 Fachboden mindestens 18 mm – Modell: ✕ nicht erfüllt (16 mm)')
+    expect(csv.name).toBe(of('cutList', '.csv')[0].file)
+    expect(csv.text === of('cutList', '.csv')[0].text, 'cut list CSV: the same bytes').toBe(true)
+    expect(await print(() => cut.getByRole('button', { name: 'PDF drucken' }).click()) === of('cutList', '.html')[0].text, 'cut list print: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(false))
+
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+    const shop = dialog(page, 'Werkstattzeichnung')
+    const drawings = await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click())
+    expect(drawings).toContain('data-design-note')
+    expect(drawings === of('shopDrawings', '.html')[0].text, 'shop drawings: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(false))
+
+    await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
+    const instruction = await print(() => page.getByTestId('assembly-panel').getByRole('button', { name: 'Anleitung drucken' }).click())
+    expect(instruction).toContain('Entwurf an diesem Schritt')
+    expect(instruction === of('instruction', '.html')[0].text, 'instruction: the same bytes').toBe(true)
   })
 })

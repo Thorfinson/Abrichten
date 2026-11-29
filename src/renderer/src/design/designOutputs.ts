@@ -1,9 +1,10 @@
-import type { PartNote, PartNotes } from '../utils/partNotes'
+import type { PartNote, PartNotes, PartNotesInput } from '../utils/partNotes'
 import type { StepLine } from '../utils/assemblyInstructions'
 import { NOT_OK_KINDS, type DesignReport, type EntryReport, type PartResult } from './designChecks'
 import { atStepText, checkText, reasonText, whyText, type DesignWords } from './designText'
 import { partTitleOf } from './designRefs'
 import { formatValue } from '../utils/units'
+import { designShown, type DesignStatus } from './useDesignStore'
 
 /*
  * What the design module hands to the outputs that list parts (spec 06 item 5, spec 09 part 4), in the outputs' own
@@ -64,4 +65,35 @@ export function stepNoteLines(report: DesignReport, stepId: string, w: DesignWor
     const reasons = r.reasons.map((x) => ({ warn: true, text: `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}` }))
     return [{ warn: r.notOk.length > 0 || r.result === 'notMet' || r.result === 'unknown', text: head }, ...results, ...reasons]
   })
+}
+
+/** What was read of the entries file beside the project file (design/useDesignStore): by the window, or by a script */
+export interface DesignRead {
+  status: DesignStatus
+  /** the entries file's name, for the words */
+  name: string | null
+  /** why it cannot be read (status unavailable) */
+  reason: string | null
+}
+
+/**
+ * What the outputs that list parts get from the module: the notes per part, or — the file is there but has problems or
+ * cannot be read — no notes and a sentence why, said where they would be; null without an entries file, and then
+ * nothing changes. One rule for the window (DesignMarks usePartNotes) and the export command
+ * (scripts/export-documents.mjs), so both write the same lists.
+ */
+export function partNotesInput(read: DesignRead, report: DesignReport | null, w: DesignWords): PartNotesInput | null {
+  if (!designShown(read)) return null
+  if (read.status !== 'loaded' || !report) {
+    const name = read.name ?? ''
+    return { notes: new Map(), problem: read.status === 'invalid' ? w.t('design.list.problems', { name }) : w.t('design.list.unavailable', { name, reason: read.reason ?? '' }) }
+  }
+  return { notes: partNotes(report, w) }
+}
+
+/** The lines a printed step page carries for the entries that name the step (by its id); null without a usable file.
+ *  For the step panel's print (DesignMarks useDesignStepLines) and the export command's instruction alike. */
+export function designStepLines(read: Pick<DesignRead, 'status'>, report: DesignReport | null, w: DesignWords): ((stepId: string) => StepLine[]) | null {
+  if (!designShown(read) || !report) return null
+  return (stepId) => stepNoteLines(report, stepId, w)
 }

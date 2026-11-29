@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PartNotesInput } from '../utils/partNotes'
 import type { StepLine } from '../utils/assemblyInstructions'
-import { partNotes, resultAtStep, stepNoteLines } from './designOutputs'
+import { designStepLines, partNotesInput, resultAtStep } from './designOutputs'
 import { NotOkMarks, StatusChip, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { checkText, reasonText } from './designText'
 import { designShown, useDesignStore } from './useDesignStore'
@@ -23,22 +23,17 @@ export function usePartNotes(): PartNotesInput | null {
   const reason = useDesignStore((s) => s.reason) ?? ''
   const report = useDesignReport()
   const words = useDesignWords()
-  return useMemo(() => {
-    if (!shown) return null
-    if (status !== 'loaded' || !report) {
-      return { notes: new Map(), problem: status === 'invalid' ? t('design.list.problems', { name }) : t('design.list.unavailable', { name, reason }) }
-    }
-    return { notes: partNotes(report, words) }
-  }, [shown, status, name, reason, report, words.lang, words.unit, words.index]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the rule the export command reads the entries file with too (designOutputs partNotesInput)
+  return useMemo(() => partNotesInput({ status, name, reason }, report, words),
+    [shown, status, name, reason, report, words.lang, words.unit, words.index, t]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** The lines a printed step page carries for the entries that name the step (by its id); null: no module */
 export function useDesignStepLines(): ((stepId: string) => StepLine[]) | null {
-  const shown = useDesignStore(designShown)
+  const status = useDesignStore((s) => s.status)
   const report = useDesignReport()
   const words = useDesignWords()
-  if (!shown || !report) return null
-  return (stepId) => stepNoteLines(report, stepId, words)
+  return designStepLines({ status }, report, words)
 }
 
 /** The entries that name the shown step, in the step panel: checked as built after it. Nothing without entries. */
