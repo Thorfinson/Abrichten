@@ -158,7 +158,10 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'store/useProjectStore.ts': 'adds a notch to a part, changes one cutout of the list (notchAround, updateCutout)',
     'utils/bulkEdit.ts': 'says which cutouts of a stretched part keep their place, each read through faceCutout',
     'utils/notchAround.ts': 'checks the new notch with the part\'s others through cutoutProblems',
-    'utils/splitPart.ts': 'shares them out over the two pieces, each read through faceCutout and stored through storedFromFace'
+    'utils/splitPart.ts': 'shares them out over the two pieces, each read through faceCutout and stored through storedFromFace',
+    'components/modelling/CutoutDrawingEditor.tsx': 'edits them on the part drawing: finds the one dragged or typed, places it through faceCutout / cutoutPlace',
+    'components/modelling/PlaneEditDialog.tsx': 'shows the list of what the bulk edit does with the cutouts of a part (utils/bulkEdit); reads none itself',
+    'components/modelling/SplitPartDialog.tsx': 'shows the list of where the split puts the cutouts of a part (utils/splitPart); reads none itself'
   }
   const offenders = []
   for (const file of await sourceFiles(SRC)) {

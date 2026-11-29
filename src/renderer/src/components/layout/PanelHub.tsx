@@ -4,6 +4,7 @@ import { useDialogFocus } from '../../hooks/useKeyboard'
 import { Icon, type IconName } from './Icon'
 import { SwitchTrack } from './Switch'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { useModellingStore } from '../../store/useModellingStore'
 
 interface PanelItem {
   labelDe: string
@@ -121,6 +122,15 @@ export function PanelHub() {
           descDe: 'Eigene Materialien erstellen',
           descEn: 'Create custom materials',
           action: () => open(setShowMaterials)
+        },
+        {
+          // the modelling tools (decisions 0150–0158): bulk edit by a plane, split, notch, joints from contacts, checks, variants
+          icon: 'parameters',
+          labelDe: t('modelling.hub.title', { lng: 'de' }),
+          labelEn: t('modelling.hub.title', { lng: 'en' }),
+          descDe: t('modelling.hub.desc', { lng: 'de' }),
+          descEn: t('modelling.hub.desc', { lng: 'en' }),
+          action: () => open(() => useModellingStore.getState().open('hub'))
         }
       ]
     },

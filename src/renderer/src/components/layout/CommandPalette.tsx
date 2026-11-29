@@ -10,6 +10,7 @@ import { useDialogFocus } from '../../hooks/useKeyboard'
 import { isDragActive } from '../../utils/transformLock'
 import { isCmdKey, keyName, keyCombo } from '../../utils/shortcutKeys'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
 
 // ── Command definition ────────────────────────────────────────────────────────
 
@@ -90,6 +91,8 @@ export function CommandPalette() {
   // Actions read the store when they run: the list is memoized per opening,
   // so a snapshot taken at render time would be stale (e.g. showChatPanel).
   const ui = () => useUIStore.getState()
+  // the modelling tools (decisions 0150–0158) open their own dialogs (store/useModellingStore)
+  const tool = (name: ModellingTool) => { setShow(false); useModellingStore.getState().open(name) }
   const handleOpen = async () => {
     setShow(false)
     if (!confirmDiscardChanges('open')) return
@@ -162,6 +165,18 @@ export function CommandPalette() {
       description: lang === 'de' ? '10 Einstellmaße mit Nudge' : '10 standard clearances with nudge',
       keywords: ['toleranz', 'tolerance', 'spiel', 'clearance', 'luft', 'gap'],
       action: () => { setShow(false); ui().setShowTolerancePanel(true) } },
+
+    // the modelling tools (decisions 0150–0158)
+    { id: 'modelling', category: 'create', design: true, label: t('modelling.hub.title'), description: t('modelling.hub.desc'),
+      keywords: ['modellieren', 'modelling', 'werkzeug', 'tool'], action: () => tool('hub') },
+    { id: 'plane-edit', category: 'create', design: true, label: t('modelling.plane.title'), description: t('modelling.plane.desc'),
+      keywords: ['ebene', 'plane', 'strecken', 'stretch', 'höhe', 'height', 'verschieben', 'move', 'arbeitshöhe', 'worktop'], action: () => tool('plane') },
+    { id: 'contacts', category: 'create', design: true, label: t('modelling.contacts.title'), description: t('modelling.contacts.desc'),
+      keywords: ['verbindung', 'joint', 'kontakt', 'contact', 'berühren', 'touch'], action: () => tool('contacts') },
+    { id: 'same-material', category: 'analyse', label: t('modelling.sameMaterial.title'), description: t('modelling.sameMaterial.desc'),
+      keywords: ['material', 'werkstoff', 'gleich', 'same', 'funktion', 'function', 'bauteilart', 'role'], action: () => tool('sameMaterial') },
+    { id: 'variants', category: 'analyse', label: t('modelling.variants.title'), description: t('modelling.variants.desc'),
+      keywords: ['variante', 'variant', 'vergleich', 'compare'], action: () => tool('variants') },
 
     // Analyse
     { id: 'cost', category: 'analyse',
@@ -328,6 +343,10 @@ export function CommandPalette() {
           useUIStore.getState().deselectAll()
         } },
     ]
+    // the modelling tools on the selection (decision 0151)
+    if (bIds.length === 1) cmds.push({ id: 'sel-split', category: 'board', design: true, label: t('modelling.split.title'), description: t('modelling.split.desc'), action: () => tool('split') })
+    if (bIds.length === 2) cmds.push({ id: 'sel-notch', category: 'board', design: true, label: t('modelling.notch.title'), description: t('modelling.notch.desc'), action: () => tool('notch') })
+    if (bIds.length >= 2) cmds.push({ id: 'sel-contacts', category: 'board', design: true, label: t('modelling.contacts.title'), description: t('modelling.contacts.desc'), action: () => tool('contacts') })
     if (bIds.length === 2) {
       cmds.push({
         id: 'sel-join', category: 'board', design: true,

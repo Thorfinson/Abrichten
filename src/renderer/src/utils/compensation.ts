@@ -107,10 +107,10 @@ export function compensationAtStep(project: Pick<Project, 'assemblies' | 'keyDim
 type T = (key: string, values?: Record<string, unknown>) => string
 const mm = (v: number | undefined, lang: string): string => (v ?? 0).toLocaleString(lang, { maximumFractionDigits: 1 })
 
-/** "Stellfuß, Höhe −10 / +15 mm (Stellfuß 100–125)" */
+/** "Stellfuß, Höhe −10 / +15 mm (Stellfuß 100–125)"; a side it does not give is left out ("+15 mm") */
 export function compensationText(c: Compensation, t: T, lang: string): string {
-  return t('modelling.comp.text', { kind: t(`modelling.comp.kind.${c.kind}`), axis: t(`modelling.comp.axis.${c.axis}`), minus: mm(c.minusMm, lang), plus: mm(c.plusMm, lang) }) +
-    (c.note ? ` (${c.note})` : '')
+  const range = [c.minusMm ? `−${mm(c.minusMm, lang)}` : '', c.plusMm ? `+${mm(c.plusMm, lang)}` : ''].filter(Boolean).join(' / ')
+  return t('modelling.comp.text', { kind: t(`modelling.comp.kind.${c.kind}`), axis: t(`modelling.comp.axis.${c.axis}`), range }) + (c.note ? ` (${c.note})` : '')
 }
 
 /** One note in words, naming the part by `label` */

@@ -8,7 +8,7 @@ import type { HardwareCategory, HardwareItem } from '../../data/hardware'
 import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { parseNumber, numberFieldValue } from '../../utils/units'
-import { confirmRemoval } from '../../services/confirmRemoval'
+import { askRemoval } from '../../services/confirmRemoval'
 import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
 import { HardwareDetailsFields } from './HardwareFields'
@@ -169,7 +169,6 @@ function CustomHardwareSection({
   const customHardwareRaw = useProjectStore((s) => s.project.customHardware)
   const customHardware = customHardwareRaw ?? []
   const addCustomHardware = useProjectStore((s) => s.addCustomHardware)
-  const removeCustomHardware = useProjectStore((s) => s.removeCustomHardware)
   const locked = useDesignLocked()
   const { readOnly } = useDesignHint()
   const lockedTitle = locked ? readOnly : undefined
@@ -270,7 +269,7 @@ function CustomHardwareSection({
                     variant="danger"
                     size="sm"
                     disabled={locked}
-                    onClick={() => confirmRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn) && removeCustomHardware(item.id)}
+                    onClick={() => askRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn)}
                     aria-label={lang === 'de' ? 'Löschen' : 'Delete'}
                     title={lang === 'de' ? 'Löschen' : 'Delete'}
                   >×</Button>
