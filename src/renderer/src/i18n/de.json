@@ -2347,10 +2347,19 @@
   },
   "modelling": {
     "grade": {
-      "unknown": "Festigkeitsklasse unbekannt"
+      "unknown": "Festigkeitsklasse unbekannt",
+      "none": "Sortierklasse: keine (die Werte des Werkstoffs)",
+      "stated": "Sortierklasse: {{grade}} – {{values}}",
+      "values": "Statik rechnet mit f_m {{fm}}, E {{e}}, ρ {{rho}}",
+      "notChecked": "Festigkeit unbekannt: Teile daraus werden nicht geprüft",
+      "edit": "Sortierklasse…",
+      "class": "Festigkeitsklasse",
+      "own": "keine (Werte des Werkstoffs)",
+      "source": "Sortiert von, wie (Händler, visuell nach DIN 4074)",
+      "hint": "Festigkeitsklassen nach EN 338. „Unbekannt“ für Altholz oder unsortierte Ware: die Statik prüft Teile daraus dann nicht, statt still mit C24 zu rechnen."
     },
     "comp": {
-      "text": "{{kind}}, {{axis}} −{{minus}} / +{{plus}} mm",
+      "text": "{{kind}}, {{axis}} {{range}} mm",
       "kind": {
         "shim": "Keil oder Unterlage",
         "foot": "Stellfuß",
@@ -2370,7 +2379,17 @@
         "within": "{{k}} {{name}}: {{deviation}} mm Abweichung im Modell – {{part}} kann sie aufnehmen ({{range}})",
         "beyond": "{{k}} {{name}}: {{deviation}} mm Abweichung im Modell – mehr, als {{part}} aufnehmen kann ({{range}})",
         "planned": "{{k}} {{name}}: Ausgleich durch {{part}} geplant ({{range}})"
-      }
+      },
+      "label": "Ausgleich",
+      "none": "gleicht nichts aus",
+      "hint": "Ein Keil, Stellfuß oder eine Ausgleichsleiste nimmt eine Abweichung auf: wie viel weniger und mehr, in welcher Richtung",
+      "axisLabel": "Richtung",
+      "minus": "weniger um",
+      "plus": "mehr um",
+      "note": "was gemeint ist",
+      "stepTitle": "Ausgleich in diesem Schritt",
+      "atStep": "{{part}} gleicht aus: {{range}}",
+      "stepHint": "Ausgleichsteile zuletzt einstellen, bevor die Teile darauf befestigt werden."
     },
     "consumable": {
       "glue": "Holzleim",
@@ -2399,7 +2418,276 @@
       "unit_cartridge": "Kartuschen",
       "box_one": "{{count}} Paket à {{per}} Stück",
       "box_other": "{{count}} Pakete à {{per}} Stück",
-      "note": "Verbrauchsmaterial ist aus dem Modell geschätzt (Leimfläche, Oberflächen, versiegelte Kanten, Fugen) – ohne Verschnitt, zweite Leimseite oder Grundierung, ohne Preis; Richtwerte sind als solche genannt und unter „Verbrauchsmaterial“ einstellbar."
+      "note": "Verbrauchsmaterial ist aus dem Modell geschätzt (Leimfläche, Oberflächen, versiegelte Kanten, Fugen) – ohne Verschnitt, zweite Leimseite oder Grundierung, ohne Preis; Richtwerte sind als solche genannt und unter „Verbrauchsmaterial“ einstellbar.",
+      "title": "Verbrauchsmaterial",
+      "edit": "Einstellen…",
+      "hint": "Leer: Richtwert. Gilt für die Schätzung in der Bestellliste.",
+      "bad": "{{field}}: eine Zahl von {{lo}} bis {{hi}}",
+      "field": {
+        "glueKgPerSqm": "Leim kg/m²",
+        "finishLPerSqm": "Oberfläche l/m²",
+        "finishCoats": "Schichten",
+        "beadMlPerM": "Fuge ml/m",
+        "piecesPerBox": "Stück je Paket"
+      }
+    },
+    "fieldEmpty": "Ein Feld ist leer oder keine Zahl.",
+    "part": "Teil",
+    "axis": {
+      "x": "Länge (links–rechts, x)",
+      "y": "Höhe (y)",
+      "z": "Tiefe (hinten–vorn, z)"
+    },
+    "hub": {
+      "title": "Modellierwerkzeuge",
+      "desc": "Strecken an einer Ebene, Teilen, Ausklinken, Verbindungen aus Kontakten, Prüfungen, Varianten",
+      "needsOne": "Erst genau ein Teil auswählen",
+      "needsTwo": "Erst genau zwei Teile auswählen"
+    },
+    "plane": {
+      "title": "An einer Ebene strecken oder verschieben",
+      "desc": "Was jenseits einer Ebene liegt, wandert; was sie kreuzt, wird gestreckt",
+      "hint": "Alle Teile, die zählen und jenseits der Ebene liegen, wandern um das Maß; Teile, die die Ebene kreuzen, werden um das Maß länger (oder kürzer), ihre andere Seite bleibt. Ausschnitte, Bearbeitungen und angegebene Verbindungsmittel behalten den Abstand von ihrer Bezugskante; Verbindungen folgen ihren Teilen. Gekaufte Teile und Geräte werden nicht gestreckt.",
+      "axis": "Richtung",
+      "at": "Ebene bei",
+      "by": "um",
+      "side": "jenseits ist",
+      "scope": "Teile",
+      "scopeAll": "Alle Teile, die zählen",
+      "scopeAssembly": "Nur Baugruppe {{name}}",
+      "sidePlus": {
+        "x": "rechts davon",
+        "y": "darüber",
+        "z": "davor"
+      },
+      "sideMinus": {
+        "x": "links davon",
+        "y": "darunter",
+        "z": "dahinter"
+      },
+      "apply": "Ändern",
+      "undo": "Ein Schritt, mit Strg+Z zurück",
+      "nothing": "Kein Teil liegt jenseits der Ebene oder kreuzt sie.",
+      "change": "Änderung",
+      "notes": "Hinweise",
+      "moves": "wandert {{by}} mm ({{axis}})",
+      "stretches": "{{dim}} {{from}} → {{to}} mm",
+      "blocked": {
+        "ready": "bleibt: gekauft oder Gerät, wird nicht gestreckt",
+        "turned": "bleibt: schräg gedreht, Richtung nicht bestimmt",
+        "tooShort": "bleibt: würde zu kurz"
+      },
+      "formula": "Formel „{{formula}}“ entfällt (Maß von Hand gesetzt)",
+      "cutout": {
+        "beyondStays": "Ausschnitt {{n}} liegt jenseits der Ebene, ist aber von der anderen Kante gemessen: er bleibt, wo er ist – prüfen",
+        "beforeMoves": "Ausschnitt {{n}} liegt diesseits, ist aber von der wandernden Kante gemessen: er wandert mit – prüfen",
+        "crosses": "Ausschnitt {{n}} kreuzt die Ebene und behält seine Größe – prüfen",
+        "moves": "Ausschnitt {{n}} wandert mit seiner Bezugskante"
+      },
+      "machining": {
+        "moves": "Bearbeitung {{n}} wandert mit ihrer Kante",
+        "keeps": "Bearbeitung {{n}}: gestoppte Nut behält Beginn und Länge"
+      },
+      "loadsRemoved_one": "{{count}} aufgelegte Last liegt nicht mehr auf dem Teil und entfällt",
+      "loadsRemoved_other": "{{count}} aufgelegte Lasten liegen nicht mehr auf dem Teil und entfallen",
+      "jointLost": "Verbindung {{joint}}: die Teile berühren sich danach nicht mehr – die Ebene in die Teile legen, die gestreckt werden sollen",
+      "jointStated": "Verbindung {{joint}}: angegebene Lagen bleiben gemessen von {{from}}",
+      "end": {
+        "min": "Anfang (links, unten, hinten)",
+        "max": "Ende (rechts, oben, vorn)"
+      },
+      "joints_one": "{{count}} Verbindung folgt ihren Teilen",
+      "joints_other": "{{count}} Verbindungen folgen ihren Teilen",
+      "keyDim": "{{k}} {{name}}: {{before}} → {{after}} mm im Modell",
+      "leftOut_one": "{{count}} Teil einer abgewählten Baugruppe liegt jenseits oder auf der Ebene und bleibt unverändert",
+      "leftOut_other": "{{count}} Teile abgewählter Baugruppen liegen jenseits oder auf der Ebene und bleiben unverändert",
+      "done_one": "{{count}} Teil geändert",
+      "done_other": "{{count}} Teile geändert"
+    },
+    "split": {
+      "title": "Teil teilen",
+      "desc": "Ein Teil quer zu einer Richtung in zwei Stücke, mit Fuge",
+      "menu": "Teil teilen…",
+      "hint": "Das erste Stück behält Kennung, Nummer und Schritt; das zweite kommt direkt dahinter. Ausschnitte, Bearbeitungen, Kanten, Verbindungen und Schlüsselmaße gehen zu dem Stück, auf dem sie liegen.",
+      "axis": "Quer zu",
+      "at": "Schnitt bei",
+      "gap": "Fuge",
+      "join": "Verbindung der Stücke",
+      "joinNone": "keine",
+      "range": "Das Teil reicht {{axis}} von {{from}} bis {{to}} mm.",
+      "apply": "Teilen",
+      "done": "{{part}} geteilt",
+      "pieces": "Erstes Stück {{first}}, zweites Stück {{second}}",
+      "cutout": "Ausschnitt {{n}}",
+      "machining": "Bearbeitung {{n}}",
+      "to": {
+        "first": "auf dem ersten Stück",
+        "second": "auf dem zweiten Stück",
+        "both": "auf beide geteilt",
+        "dropped": "entfällt"
+      },
+      "warn": {
+        "circleCrosses": "rundes Loch über dem Schnitt: bleibt beim Stück mit seiner Mitte und reicht über dessen Rand",
+        "inGap": "liegt ganz in der Fuge",
+        "grooveCrosses": "Nut über dem Schnitt: nicht übertragen"
+      },
+      "joint": {
+        "first": "Verbindung mit {{part}}: beim ersten Stück",
+        "second": "Verbindung mit {{part}}: geht zum zweiten Stück",
+        "both": "Verbindung mit {{part}}: an beiden Stücken, Verbindungsmittel nach Berührlänge geteilt",
+        "neither": "Verbindung mit {{part}}: kein Stück berührt das Teil – bleibt beim ersten"
+      },
+      "stated": "angegebene Lagen bleiben beim ersten Stück, das zweite bekommt seine gleichmäßig verteilt – prüfen",
+      "keeps": {
+        "hardware": "Beschläge ohne Kante (oder an einer Kante längs des Schnitts) bleiben beim ersten Stück",
+        "wallFixings": "Wandbefestigungen bleiben beim ersten Stück"
+      },
+      "keyDims_one": "{{count}} Schlüsselmaß zeigt danach auf das zweite Stück",
+      "keyDims_other": "{{count}} Schlüsselmaße zeigen danach auf das zweite Stück",
+      "problem": {
+        "turned": "Schräg gedreht: nicht teilbar",
+        "ready": "Gekauftes Teil oder Gerät: wird nicht geteilt",
+        "thickness": "Quer zur Dicke wird nicht geteilt – eine Richtung der Fläche wählen",
+        "outside": "Der Schnitt (mit der Fuge) liegt nicht im Teil"
+      }
+    },
+    "notch": {
+      "title": "Um ein Teil ausklinken",
+      "desc": "Eine Ausklinkung in einem Teil um ein anderes, mit Luft",
+      "menu": "Um das andere Teil ausklinken…",
+      "hint": "Durch die ganze Dicke, mit der Luft auf jeder Seite, offen zu einer Kante (gemessen von ihr) oder als Loch.",
+      "host": "Ausklinken in",
+      "clearance": "Luft",
+      "openTo": "offen zu",
+      "nearest": "nächster Kante",
+      "closed": "geschlossen (Loch)",
+      "purpose": "Zweck",
+      "around": "um {{part}}",
+      "apply": "Ausklinken",
+      "done": "Ausklinkung in {{part}}",
+      "openEdge": "offen zu {{edge}}",
+      "hole": "Loch",
+      "place": "{{w}} × {{d}} mm, {{u}} von {{uEdge}}, {{v}} von {{vEdge}}",
+      "problem": {
+        "turned": "Ein Teil ist schräg gedreht",
+        "noOverlap": "Das andere Teil geht nicht durch dieses",
+        "same": "Dasselbe Teil",
+        "splits": "Würde das Teil durchtrennen",
+        "overlaps": "Überschneidet einen anderen Ausschnitt",
+        "closedAtEdge": "Das andere Teil reicht bis an den Rand: kein geschlossenes Loch möglich"
+      }
+    },
+    "contacts": {
+      "title": "Verbindungen aus Kontakten",
+      "desc": "Sich berührende Teile ohne Verbindung finden und verbinden",
+      "menu": "Verbindungen aus Kontakten…",
+      "hint": "Vorgeschlagen werden Teilpaare, die sich berühren und noch keine Verbindung haben. Hinzugefügt wird erst, was angehakt ist.",
+      "scope": "Teile",
+      "scopeAll": "Alle Teile, die zählen",
+      "scopeSelection": "Die {{count}} ausgewählten",
+      "type": "Verbindungsart",
+      "fastener": "Verbindungsmittel",
+      "noFastener": "keine",
+      "diameter": "Ø",
+      "length": "Länge",
+      "spacing": "je",
+      "none": "Keine sich berührenden Teile ohne Verbindung.",
+      "contact": "{{length}} × {{width}} mm, quer zu {{axis}}",
+      "turned_one": "{{count}} Paar mit einem schräg gedrehten Teil nicht geprüft",
+      "turned_other": "{{count}} Paare mit einem schräg gedrehten Teil nicht geprüft",
+      "count": "{{count}} von {{total}} angehakt",
+      "apply_one": "{{count}} Verbindung hinzufügen",
+      "apply_other": "{{count}} Verbindungen hinzufügen",
+      "done_one": "{{count}} Verbindung hinzugefügt",
+      "done_other": "{{count}} Verbindungen hinzugefügt"
+    },
+    "sameMaterial": {
+      "title": "Gleiche Funktion, gleicher Werkstoff",
+      "desc": "Prüft, ob Teile gleicher Bauteilart und Größe denselben Werkstoff haben"
+    },
+    "same": {
+      "hint": "Teile gleicher Bauteilart und etwa gleicher Größe, und Sichtteile in einer Ebene, sollen denselben Werkstoff und dieselbe Dicke haben – oder einen Grund, warum nicht. Ein Grund macht den Befund akzeptiert.",
+      "kind": {
+        "size_one": "{{role}}, gleiche Größe ({{count}} Teil)",
+        "size_other": "{{role}}, gleiche Größe ({{count}} Teile)",
+        "seen_one": "{{role}}, zusammen gesehen ({{count}} Teil)",
+        "seen_other": "{{role}}, zusammen gesehen ({{count}} Teile)"
+      },
+      "accepted": "akzeptiert",
+      "tie": "Keine Mehrheit: so viele Teile so wie anders",
+      "reference": "Die meisten: {{material}} {{t}} mm",
+      "what": {
+        "material": "anderer Werkstoff",
+        "thickness": "andere Dicke",
+        "both": "anderer Werkstoff und andere Dicke"
+      },
+      "reason": "Grund für den abweichenden Werkstoff",
+      "reasonPlaceholder": "Grund (leer: keiner)",
+      "none": "Keine Abweichung gefunden.",
+      "noRole_one": "{{count}} Teil ohne Bauteilart wird nicht verglichen",
+      "noRole_other": "{{count}} Teile ohne Bauteilart werden nicht verglichen",
+      "summary": "{{open}} offen von {{total}} Befunden · {{groups}} Gruppen verglichen"
+    },
+    "variants": {
+      "title": "Varianten vergleichen",
+      "desc": "Zwei Varianten nebeneinander: Teile, Werkstoffe, Kosten, Gewicht, Prüfungen",
+      "hint": "Variante A und B sind das Projekt mit den angehakten Baugruppen – oder B ist eine andere Projektdatei, die nur gelesen wird. Vergleichen ändert nichts.",
+      "a": "Variante A: Baugruppen",
+      "b": "Variante B: Baugruppen",
+      "file": "oder B aus einer Projektdatei:",
+      "fromFile": "Datei {{name}}",
+      "fileError": "Die Datei lässt sich nicht lesen: {{reason}}",
+      "compare": "Vergleichen",
+      "useB": "B übernehmen",
+      "readOnly": "Nur lesen; „B übernehmen“ hakt genau B an (ein Schritt).",
+      "row": {
+        "parts": "Teile",
+        "materials": "Werkstoffe",
+        "cost": "Kosten (Material und Beschläge)",
+        "weight": "Gewicht",
+        "statics": "Statik",
+        "collisions": "Kollisionen",
+        "keyDims": "Schlüsselmaße",
+        "sameMaterial": "Offene Befunde gleicher Werkstoff"
+      },
+      "tooLow": "zu niedrig: ohne Preis",
+      "unknownWeight": "{{count}} ohne bekanntes Gewicht",
+      "statics": "{{critical}} kritisch, {{warning}} Warnung, {{unsupported}} ohne Auflager, {{notChecked}} nicht geprüft, {{unsure}} unsicher",
+      "keyDims": "{{ok}} ok, {{out}} außerhalb, {{other}} nicht geprüft",
+      "onlyA": "Nur in A",
+      "onlyB": "Nur in B",
+      "changed": "{{part}}: {{what}} anders",
+      "what": {
+        "size": "Größe",
+        "material": "Werkstoff"
+      }
+    },
+    "replace": {
+      "titleMaterial": "Werkstoff {{name}} ersetzen und löschen",
+      "titleHardware": "Beschlag {{name}} ersetzen und löschen",
+      "usersMaterial_one": "{{count}} Teil ist aus diesem Werkstoff.",
+      "usersMaterial_other": "{{count}} Teile sind aus diesem Werkstoff.",
+      "usersHardware_one": "{{pieces}} Stück an {{count}} Teil.",
+      "usersHardware_other": "{{pieces}} Stück an {{count}} Teilen.",
+      "notCounting_one": "{{count}} davon in einer abgewählten Baugruppe.",
+      "notCounting_other": "{{count}} davon in abgewählten Baugruppen.",
+      "kept": "Mit ihm gehen auch: {{list}}.",
+      "price": "sein Preis",
+      "stock": "seine Bezugsform",
+      "grade": "seine Sortierklasse",
+      "bridges": "sein überbrückter Spalt",
+      "with": "Ersetzen durch",
+      "takeOff": "von den Teilen nehmen",
+      "apply": "Ersetzen und löschen",
+      "keep": "Behalten",
+      "hint": "Gelöscht wird erst, wenn jedes Teil einen Ersatz hat: ein Teil ohne Werkstoff wöge in der Statik 0 kg. Strg+Z holt alles zurück."
+    },
+    "drawing": {
+      "title": "Teilzeichnung mit Ausschnitten",
+      "toggle": "Ausschnitte auf der Zeichnung bearbeiten",
+      "same": "Die Zeichnung zeigt, was die DXF schneidet.",
+      "hint": "Einen Ausschnitt ziehen, um ihn zu verschieben; darunter die Abstände von seinen Bezugskanten eintippen. Er behält seine Bezugskanten.",
+      "cutout": "Ausschnitt {{n}}:"
     }
   },
   "release": {

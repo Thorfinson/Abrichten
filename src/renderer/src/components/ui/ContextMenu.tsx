@@ -5,6 +5,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { subtreeIds } from '../../utils/assemblyTree'
+import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
 
 /** Gap kept between the menu and the window edge (px) */
 const EDGE_GAP = 4
@@ -164,6 +165,14 @@ export function ContextMenu() {
     useUIStore.getState().setShowJointDialog(true)
   }
 
+  // the modelling tools on the parts the menu acts on (decision 0151): split one part, notch one of two around the other,
+  // joints from the contacts of two or more
+  const handleTool = (tool: ModellingTool) => {
+    if (!isMulti) selectBoard(contextMenu.assemblyId, contextMenu.boardId)
+    setContextMenu(null)
+    useModellingStore.getState().open(tool)
+  }
+
   const handleHideAssembly = () => {
     // the eye, not the tick: hides the assembly and its subgroups in the view only — they
     // still count in every list (the eye also drops them from the selection)
@@ -273,6 +282,21 @@ export function ContextMenu() {
             <button role="menuitem" tabIndex={-1} onClick={handleJoint} className={itemClass}>
               <span>{t('dlg.createJoint')}</span>
               <span className={hintClass}>J</span>
+            </button>
+          )}
+          {!isMulti && (
+            <button role="menuitem" tabIndex={-1} onClick={() => handleTool('split')} className={itemClass} data-testid="context-split">
+              <span>{t('modelling.split.menu')}</span>
+            </button>
+          )}
+          {canJoin && (
+            <button role="menuitem" tabIndex={-1} onClick={() => handleTool('notch')} className={itemClass} data-testid="context-notch">
+              <span>{t('modelling.notch.menu')}</span>
+            </button>
+          )}
+          {isMulti && (
+            <button role="menuitem" tabIndex={-1} onClick={() => handleTool('contacts')} className={itemClass} data-testid="context-contacts">
+              <span>{t('modelling.contacts.menu')}</span>
             </button>
           )}
           <div role="separator" className="my-1 border-t border-chrome-border" />

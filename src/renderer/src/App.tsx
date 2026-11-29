@@ -29,6 +29,7 @@ import { StaticSummaryPanel } from './components/panels/StaticSummaryPanel'
 import { MeasurementPanel } from './components/panels/MeasurementPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
+import { ModellingDialogs } from './components/modelling/ModellingDialogs'
 import { DesignModule } from './design/DesignModule'
 import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
@@ -145,6 +146,8 @@ export default function App() {
       <MeasurementPanel />
       <MaterialsPanel />
       <RoomPanel />
+      {/* the modelling tools: bulk edits, split, notch, joints from contacts, checks, variants, replace before delete */}
+      <ModellingDialogs />
       {/* the optional design module: entries beside the project file (design/), nothing without them */}
       <DesignModule />
       {/* the release gate opens over the output it was asked from (decision 0080) */}

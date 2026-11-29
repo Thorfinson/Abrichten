@@ -1,14 +1,17 @@
 // Deleting a project material or hardware item that boards still use.
 // Before: one click, no question; the boards
 // weighed 0 kg and dropped out of the statics, and the cost list left an unknown hardware item out without a word.
+// Then a question that could still delete it (decision 0012); since decision 0156 an item in use is replaced before it
+// is deleted and is not deleted otherwise (utils/replaceItem, tests/unit/replace-and-cutout-drawing.test.mjs).
 // Known answers:
-//  - the question names how many boards would be left without it, in every assembly, ticked or not;
+//  - the count names how many boards would be left without it, in every assembly, ticked or not;
 //    0 when a built-in item with the same id takes over (then nothing is left without one);
 //  - delete, then undo: everything is back;
 //  - the cost list shows an unknown hardware item as missing (its quantity, no price) instead of leaving it out;
-//  - guard: the panels delete only through confirmRemoval, and CostPanel skips no unknown hardware.
-// The question, and the cost list's print and CSV:
-//  - confirmRemoval asks only when boards use the item, with their number and the name, and returns the answer;
+//  - guard: the panels delete only through askRemoval, and CostPanel skips no unknown hardware.
+// Deleting, and the cost list's print and CSV:
+//  - askRemoval deletes at once what nothing uses or a built-in item takes over; what boards use is not deleted: the
+//    replacement dialog opens with the item;
 //  - print and CSV come from one table (utils/costExport.ts): a missing item has "–" for unit price and total,
 //    like the panel, and both carry the note that the total is too low; labour and overhead are lines in both.
 import { test, beforeEach } from 'node:test'
@@ -16,11 +19,8 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { readFile } from 'node:fs/promises'
 
-// confirmRemoval's i18n (i18next with JSON imports) does not load in node: a stub that says key and values
-const I18N_STUB = 'data:text/javascript,export default { t: (k, o) => JSON.stringify([k, o]) }'
 registerHooks({
   resolve(spec, ctx, next) {
-    if (spec === '../i18n' && ctx.parentURL?.endsWith('/services/confirmRemoval.ts')) return { url: I18N_STUB, shortCircuit: true }
     try { return next(spec, ctx) } catch (e) {
       if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
       throw e
@@ -34,7 +34,8 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 const usage = await import('../../src/renderer/src/utils/usage.ts')
-const { confirmRemoval } = await import('../../src/renderer/src/services/confirmRemoval.ts')
+const { askRemoval } = await import('../../src/renderer/src/services/confirmRemoval.ts')
+const { useModellingStore } = await import('../../src/renderer/src/store/useModellingStore.ts')
 const cost = await import('../../src/renderer/src/utils/costExport.ts')
 
 const store = () => useProjectStore.getState()
@@ -88,50 +89,48 @@ test('a known hardware item costs quantity × unit price and is not missing', ()
   assert.deepEqual({ qty: rows[0].qty, cost: rows[0].cost, missing: rows[0].missing }, { qty: 3, cost: 12, missing: false })
 })
 
-test('guard: the panels delete through confirmRemoval only, and the cost list skips no unknown hardware', async () => {
+test('guard: the panels delete through askRemoval only, and the cost list skips no unknown hardware', async () => {
   const src = (f) => readFile(new URL(`../../src/renderer/src/components/panels/${f}`, import.meta.url), 'utf8')
   const [m, h, c] = await Promise.all([src('MaterialsPanel.tsx'), src('HardwarePanel.tsx'), src('CostPanel.tsx')])
-  for (const [name, text, action] of [['MaterialsPanel', m, 'removeCustomMaterial'], ['HardwarePanel', h, 'removeCustomHardware']]) {
-    const calls = text.match(new RegExp(`${action}\\(`, 'g')) ?? []
-    const guarded = text.match(new RegExp(`confirmRemoval\\([^)]*\\)\\s*&&\\s*${action}\\(`, 'g')) ?? []
-    assert.ok(calls.length > 0 && calls.length === guarded.length, `${name}: every ${action}( goes through confirmRemoval(…) &&`)
+  for (const [name, text, action, kind] of [['MaterialsPanel', m, 'removeCustomMaterial', 'material'], ['HardwarePanel', h, 'removeCustomHardware', 'hardware']]) {
+    assert.doesNotMatch(text, new RegExp(`${action}\\(`), `${name} deletes only through askRemoval, which offers a replacement first`)
+    assert.match(text, new RegExp(`askRemoval\\('${kind}'`), name)
   }
   assert.doesNotMatch(c, /if \(!hw\) continue/, 'CostPanel must not skip unknown hardware')
 })
 
-// ── The question, print and CSV ─────────────────────────────────────────────
+// ── Deleting, print and CSV ─────────────────────────────────────────────────
 
-test('confirmRemoval asks only when boards use the item, names them, and returns the answer', () => {
-  const asked = []
-  let answer = false
-  globalThis.window = { confirm: (m) => { asked.push(JSON.parse(m)); return answer } }
-  try {
-    assert.equal(confirmRemoval('material', 'eigen', 'Eigen'), false)
-    assert.deepEqual(asked.pop(), ['func.confirmRemoveMaterial', { count: 3, name: 'Eigen' }])
-    answer = true
-    assert.equal(confirmRemoval('hardware', 'griff', 'Griff'), true)
-    assert.deepEqual(asked.pop(), ['func.confirmRemoveHardware', { count: 2, name: 'Griff' }])
-    assert.equal(confirmRemoval('material', 'buche', 'Buche'), true, 'a built-in item takes over: no question')
-    assert.equal(asked.length, 0)
-  } finally { delete globalThis.window }
+test('askRemoval deletes at once what nothing uses or a built-in item takes over; what boards use opens the replacement', () => {
+  useModellingStore.getState().close()
+  assert.equal(askRemoval('material', 'eigen', 'Eigen'), false, 'three boards use it: not deleted')
+  assert.ok(store().project.customMaterials.some((m) => m.id === 'eigen'))
+  assert.deepEqual([useModellingStore.getState().tool, useModellingStore.getState().replace], ['replace', { kind: 'material', id: 'eigen', name: 'Eigen' }])
+  useModellingStore.getState().close()
+  assert.equal(askRemoval('hardware', 'griff', 'Griff'), false)
+  assert.equal(useModellingStore.getState().replace.kind, 'hardware')
+  useModellingStore.getState().close()
+  assert.equal(askRemoval('material', 'buche', 'Buche'), true, 'a built-in item takes over: deleted at once')
+  assert.equal(store().project.customMaterials.some((m) => m.id === 'buche'), false)
+  assert.equal(useModellingStore.getState().tool, null)
 })
 
 test('in the assembly workspace nothing is asked and nothing is deleted, materials as hardware (E8)', async () => {
   const lock = await import('../../src/renderer/src/store/designLock.ts')
-  const asked = [], told = []
-  globalThis.window = { confirm: (m) => { asked.push(m); return true } }
+  const told = []
+  useModellingStore.getState().close()
   lock.setDesignLockSource(() => true)
   lock.setDesignLockedNotice((kind) => told.push(kind))
   try {
-    assert.equal(confirmRemoval('material', 'eigen', 'Eigen'), false)
-    assert.equal(confirmRemoval('hardware', 'griff', 'Griff'), false)
-    assert.equal(confirmRemoval('material', 'buche', 'Buche'), false, 'also when nothing uses it')
-    assert.deepEqual(asked, [])
+    assert.equal(askRemoval('material', 'eigen', 'Eigen'), false)
+    assert.equal(askRemoval('hardware', 'griff', 'Griff'), false)
+    assert.equal(askRemoval('material', 'buche', 'Buche'), false, 'also when nothing uses it')
+    assert.equal(store().project.customMaterials.length, 2)
+    assert.equal(useModellingStore.getState().tool, null)
     assert.deepEqual(told, ['change', 'change', 'change'])
   } finally {
     lock.setDesignLockSource(() => false)
     lock.setDesignLockedNotice(() => {})
-    delete globalThis.window
   }
 })
 

@@ -1,20 +1,27 @@
-import i18n from '../i18n'
 import { useProjectStore } from '../store/useProjectStore'
-import { boardsLeftWithoutHardware, boardsLeftWithoutMaterial } from '../utils/usage'
+import { useModellingStore } from '../store/useModellingStore'
+import { hardwareUsers, materialUsers, needsReplacement } from '../utils/replaceItem'
 import { isDesignLocked, tellDesignLocked } from '../store/designLock'
 
 /**
- * Ask before deleting a project material or hardware item that boards still use:
- * the question says how many boards, and that undo brings it back.
- * Not a lock: the user may still delete. True when nothing uses it or the user agrees.
- * In the assembly workspace the design is read-only (store/designLock.ts): nothing is asked, the user is
- * told where it belongs, and the answer is false — for materials as for hardware.
+ * Deleting a project material or hardware item (decision 0156, replacing the question of decision 0012): an item that
+ * nothing uses — or that a built-in item with the same id takes over — is deleted at once; one that parts use is not:
+ * the replacement dialog opens (components/modelling/ReplaceItemDialog), which moves every user to another item first
+ * and deletes it in the same step, or, for hardware, takes it off the parts. Without a replacement it stays — a part is
+ * never left with a material that is gone (S23). True when it was deleted now.
+ * In the assembly workspace the design is read-only (store/designLock.ts): nothing is asked or deleted, the user is
+ * told where it belongs, and the answer is false.
  * The panels delete only through here (guard in tests/unit/delete-in-use.test.mjs).
  */
-export function confirmRemoval(kind: 'material' | 'hardware', id: string, name: string): boolean {
+export function askRemoval(kind: 'material' | 'hardware', id: string, name: string): boolean {
   if (isDesignLocked()) { tellDesignLocked('change'); return false }
-  const project = useProjectStore.getState().project
-  const count = kind === 'material' ? boardsLeftWithoutMaterial(project, id) : boardsLeftWithoutHardware(project, id)
-  if (count === 0) return true
-  return window.confirm(i18n.t(kind === 'material' ? 'func.confirmRemoveMaterial' : 'func.confirmRemoveHardware', { count, name }))
+  const store = useProjectStore.getState()
+  const users = kind === 'material' ? materialUsers(store.project, id) : hardwareUsers(store.project, id)
+  if (!needsReplacement(users)) {
+    if (kind === 'material') store.removeCustomMaterial(id)
+    else store.removeCustomHardware(id)
+    return true
+  }
+  useModellingStore.getState().askReplace({ kind, id, name })
+  return false
 }
