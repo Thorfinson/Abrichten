@@ -236,6 +236,15 @@ export function hardwareById(id: string, customHardware?: CustomHardwareItem[]):
 }
 
 /**
+ * The price of one piece of a hardware item, or undefined when none is given (decision 0272). A price of 0 counts as
+ * none given: the project file cannot tell the two apart (loading turns a missing price into 0, the form saves an
+ * empty field as 0), and a total must not read complete because a price was never typed.
+ */
+export function hardwarePrice(item: Pick<HardwareItem | CustomHardwareItem, 'unitPrice'> | undefined): number | undefined {
+  return item && Number.isFinite(item.unitPrice) && item.unitPrice > 0 ? item.unitPrice : undefined
+}
+
+/**
  * The shelf pins on a board: how many in all, and the smallest load one carries (kg, the catalogue's
  * loadCapacityKg; the project's own pins have none). Read by the statics (services/static-sim), next to hasShelfPins.
  * Items are found as everywhere else (hardwareById: the project's own first).
