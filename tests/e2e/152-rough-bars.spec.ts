@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /**
  * Raw and finished sizes, and stock on hand of a material the supplier cuts (decision 0202, W29): spruce battens get a
@@ -51,6 +51,8 @@ test('battens bought rough are ordered at their raw section; a stone top from st
 
   // the stone top comes from stock on hand
   await selectBoard(page, 'a', 'platte')
+  // not said yet: the field waits under "+ N more" (decision 0251)
+  await showAllCardFields(page)
   await page.getByTestId('part-origin').getByRole('combobox', { name: 'Herkunft' }).selectOption('stock')
 
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))

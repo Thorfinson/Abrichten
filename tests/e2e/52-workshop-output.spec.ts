@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { bootWithSample } from './helpers'
+import { bootWithSample, showAllCardFields } from './helpers'
 
 /**
  * Workshop output that only the dialogs show: the boring list drills every part that carries
@@ -205,6 +205,8 @@ test.describe('Workshop output', () => {
     // an apron 600 wide and 15 high, cut from 18 mm sheet
     const id = await addPart(page, assemblyId, { name: 'Zarge', width: 600, height: 15, depth: 18, position: { x: 0, y: 800, z: 0 } })
     await page.evaluate(({ a, b }) => window.__uiStore.getState().selectBoard(a, b), { a: assemblyId, b: id })
+    // the thickness is the smallest size until the part names another: the field waits under "+ N more" (decision 0251)
+    await showAllCardFields(page)
     const picker = page.getByRole('combobox', { name: /^(Plattendicke|Sheet thickness)$/ })
     if (!(await picker.isVisible())) await page.getByRole('button', { name: /^Material/ }).first().click()
     await expect(picker).toHaveValue('')

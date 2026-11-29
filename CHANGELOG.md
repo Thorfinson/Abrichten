@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Calm interface
+- The views draw, by default, only the key dimensions not within their limits (out of them, to mark, not checked), and always those of a selected part. A label is short — its number, the value in the model and the mark of its state ("K2 284 ✗", "K1 282 ✓", "K3 284 ✎", "K4 584 ?") — and shows the full line of the lists on hover and for a selected part. Each view places its labels once each, inside the view; one that would cover another moves a row or gives way and shows when the pointer comes near its line. A "Key dims" light in the HUD steps through only those not within their limits, all and none, counts those out of their limits and those not checked, and is remembered; the command palette has the same settings. The assembly workspace keeps its rule, those checked at the shown step ([decision 0250](docs/decisions-log/0250-the-views-draw-the-key-dimensions-not-within-their-limits-with-short-labels.md)).
+- The properties card shows the fields that are set and those a check asks about; the fields at their default wait under "+ N more fields" in their section, opened and folded with one click and remembered. A plain batten shows its material, grain and role instead of a column of "not given". One list in `utils/cardFields.ts` says each field's default, guarded both ways ([decision 0251](docs/decisions-log/0251-the-properties-card-shows-the-fields-that-are-set.md)).
+- The README picture shows the example as it now opens, with the short labels; the screenshot script no longer hides them, starts its server without a window and takes another port from `SCREENSHOT_PORT`.
+
 ### Purpose and repository layout
 - One page says what the app is for and what it is not: [docs/intent.md](docs/intent.md). It settles how far the structural check goes (the one place structure is computed, still a planning aid), where the reasons behind a design live (the entries file beside the project file) and who decides (a person; scripts and AI assistants use the app's own commands). Specs are written against it.
 - The app's decision records are now the decisions log, in `docs/decisions-log/` (was `docs/decisions/`). Nothing else about them changed: one record per decision, never edited, superseded by a new record.

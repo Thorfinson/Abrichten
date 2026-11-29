@@ -1,7 +1,8 @@
 // Generates docs/images/screenshot.png for the README.
 // Requires a fresh build (out/renderer): run `npm run build` first.
 // Usage: npm run screenshot [project.abrichten.json] [quad|3d] [board name substring]
-//   without a file the bundled sample project is used.
+//   without a file the bundled sample project is used; SCREENSHOT_PORT=… serves the build on another port.
+// The browser is headless and the server has no window of its own.
 import { spawn } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
@@ -10,7 +11,7 @@ import { chromium } from '@playwright/test'
 
 const __dirname = dirname(fileURLToPath(new URL(import.meta.url)))
 const ROOT = resolve(__dirname, '..')
-const PORT = 4179
+const PORT = Number(process.env.SCREENSHOT_PORT) || 4179
 const OUT_FILE = resolve(ROOT, 'docs', 'images', 'screenshot.png')
 const [, , projectPath, layout = 'quad', boardName] = process.argv
 const project = projectPath ? JSON.parse(await readFile(projectPath, 'utf8')) : null
@@ -29,7 +30,8 @@ async function waitForServer(url, timeoutMs = 10_000) {
 
 const server = spawn('node', [resolve(ROOT, 'tests/e2e/static-server.mjs')], {
   env: { ...process.env, PORT: String(PORT) },
-  stdio: 'ignore'
+  stdio: 'ignore',
+  windowsHide: true
 })
 
 try {
@@ -82,9 +84,8 @@ try {
     if (best) ui.selectBoard(best.assemblyId, best.boardId)
     if (joints.length > 30 && ui.showJointMarkers) ui.toggleJointMarkers()
   }, boardName ?? '')
-  // the labels of the key dimensions have no switch in the design workspace; in a picture of a large model they
-  // cover each other and the model, so the picture leaves them out (the dimensions themselves stay drawn)
-  await page.addStyleTag({ content: '[data-testid="key-dimension-label"] { display: none !important; }' })
+  // the views as a person sees them first (decision 0250): only the key dimensions not within their limits, with
+  // short labels that give way to each other, and those of the selected part in full
   await page.waitForTimeout(500)
 
   await page.screenshot({ path: OUT_FILE })

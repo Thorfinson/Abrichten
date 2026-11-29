@@ -12,6 +12,7 @@ import { Icon } from '../layout/Icon'
 import { isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
+import { KeyDimsHudPill } from './KeyDimsHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
 import { staticSimulation } from '../../store/useStaticStore'
 import { gradedMaterials } from '../../utils/materialGrades'
@@ -270,6 +271,8 @@ export function ContextHUD() {
           title={jointTitle}
           onClick={toggleJointMarkers}
         />
+        {/* what the views draw of the key dimensions (decision 0250); only with key dimensions */}
+        <KeyDimsHudPill />
         {/* the room (spec 07): its own switch, its findings; only with a room */}
         <RoomHudPill />
         {/* the design module's entries: only with an entries file beside the project */}
