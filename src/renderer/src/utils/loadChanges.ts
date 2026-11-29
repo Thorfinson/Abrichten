@@ -243,6 +243,8 @@ const WORDS_DE: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
+  // a key dimension's limit on one side only (decision 0225)
+  limit: 'einseitige Grenze',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
@@ -295,6 +297,7 @@ const WORDS_EN: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',
+  limit: 'limit on one side',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',

@@ -139,9 +139,11 @@ export function mmText(v: number, lang: string): string {
 }
 
 /** "712 +0,5 / −0", the toleranced value; "712 (Grenzen fehlen)" without limits. */
-export function toleranceText(dim: Pick<KeyDimension, 'target' | 'minus' | 'plus'> & { range?: Limits }, t: T, lang: string): string {
+export function toleranceText(dim: Pick<KeyDimension, 'target' | 'minus' | 'plus' | 'limit'> & { range?: Limits }, t: T, lang: string): string {
   // a niche size states a range, which may be open on one side: "560–568", "≥ 550"
   if (dim.range) return limitsText(dim.range, (v) => mmText(v, lang))
+  // a limit on one side only (decision 0225): "≥ 3", "≤ 600"
+  if (dim.limit) return limitsText(toleranceLimits(dim)!, (v) => mmText(v, lang))
   if (dim.minus === undefined || dim.plus === undefined) return `${mmText(dim.target, lang)} (${t('keyDims.noLimitsShort')})`
   return `${mmText(dim.target, lang)} +${mmText(dim.plus, lang)} / −${mmText(dim.minus, lang)}`
 }
@@ -187,14 +189,15 @@ function validateEnd(v: unknown): KeyDimensionEnd | null {
 
 /**
  * One key dimension as a file or a script gives it, or null when it is none: both ends a part's id and a face, a
- * target of 0 up to MAX_MM. Limits that are not such a number are dropped (the check then says they are not given);
+ * target of 0 up to MAX_MM. Limits that are not such a number are dropped (the check then says they are not given), as
+ * is a `limit` that is neither 'atLeast' nor 'atMost' (the dimension is then judged on both sides);
  * texts are one line; unknown fields stay. A part or step it names that is not there is kept: the check says so.
  */
 export function validateKeyDimension(raw: unknown): KeyDimension | null {
   if (!isRecord(raw)) return null
   const a = validateEnd(raw.a), b = validateEnd(raw.b), target = mm(raw.target)
   if (!a || !b || target === undefined) return null
-  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, ...rest } = raw
+  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, limit: _l, ...rest } = raw
   const source = typeof raw.source === 'string' ? cleanName(raw.source, '') : ''
   const minus = mm(raw.minus), plus = mm(raw.plus)
   return {
@@ -204,6 +207,7 @@ export function validateKeyDimension(raw: unknown): KeyDimension | null {
     a, b, target,
     ...(minus !== undefined && { minus }),
     ...(plus !== undefined && { plus }),
+    ...((raw.limit === 'atLeast' || raw.limit === 'atMost') && { limit: raw.limit }),
     ...(source && { source }),
     ...(id(raw.compensatedBy) && { compensatedBy: raw.compensatedBy as string }),
     ...(id(raw.checkStepId) && { checkStepId: raw.checkStepId as string }),

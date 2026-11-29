@@ -743,6 +743,10 @@ export interface KeyDimension {
    *  "limits not given" instead of a result. */
   minus?: number
   plus?: number
+  /** A limit on one side only (decision 0225): 'atLeast' — not smaller than target − minus (minus missing: 0), open
+   *  above ("a gap of at least 3"); 'atMost' — not larger than target + plus (plus missing: 0), open below. Missing: both
+   *  sides, by minus and plus. An older build keeps the field unread and judges both sides, or says "limits not given". */
+  limit?: 'atLeast' | 'atMost'
   /** Where the target comes from (a data sheet, the room), one line. Missing: not said. */
   source?: string
   /** The part that takes up a deviation (a filler strip, levelling feet), by its id. Missing: none named. */

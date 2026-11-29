@@ -933,6 +933,29 @@
     "compensatedShort": "Ausgleich: {{part}}",
     "toleranced": "Schlüsselmaß",
     "stepChecks": "Prüfmaße in diesem Schritt",
+    "limit": {
+      "label": "Grenzen",
+      "both": "beidseitig: kleiner um … und größer um …",
+      "atLeast": "mindestens: nicht kleiner als das Sollmaß abzüglich „kleiner um“, nach oben offen",
+      "atMost": "höchstens: nicht größer als das Sollmaß zuzüglich „größer um“, nach unten offen"
+    },
+    "gaps": {
+      "show": "Fugen zeigen",
+      "hide": "Fugen ausblenden",
+      "allParts": "alle Teile (sonst die Sichtteile)",
+      "hint": "Flächen zweier Teile, die sich mit bis zu 10 mm Abstand gegenüberliegen. Geprüft wird eine Fuge erst als Schlüsselmaß.",
+      "summary": "{{count}} Fugen zwischen {{parts}} Teilen: {{sizes}}.",
+      "noneVisible": "Keine Fuge zwischen den {{parts}} Teilen mit der Bauteilart „Sichtteil“.",
+      "noneAll": "Keine Fuge zwischen den {{parts}} Teilen.",
+      "turned": "Schräg gedreht, nicht gemessen: {{parts}}.",
+      "gap": "Fuge (mm)",
+      "facing": "Gegenüber (mm)",
+      "between": "in der Fuge: {{parts}}",
+      "odd": "weicht von der häufigsten Fuge ab",
+      "take": "als Schlüsselmaß",
+      "name": "Fuge {{a}} – {{b}}",
+      "more": "{{count}} weitere Fugen nicht gezeigt."
+    },
     "face": {
       "+x": "rechte Seite",
       "-x": "linke Seite",
