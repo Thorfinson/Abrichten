@@ -59,6 +59,38 @@ export const STATE_CLASSES: Record<UiState, StateClasses> = {
   released: { text: 'text-state-released', soft: 'text-state-released-soft', dot: 'bg-state-released', bg: 'bg-state-released/15', border: 'border-state-released/60' }
 }
 
+/**
+ * How a value is known, in the same colours in every view (decision 0218). A value's status is not a check's result,
+ * but it is read the same way, so it takes the palette's colours and adds none:
+ *  known      measured or decided, or computed from such values: the text's own colour, nothing to look at;
+ *  estimated  estimated, assumed, read from a photo, or to be checked again: the colour of "with care" (warning);
+ *  open       no value yet, or one that was superseded: the colour of "not known" (unknown), as the checks that need
+ *             it answer "unknown".
+ */
+export const KNOWN_KINDS = ['known', 'estimated', 'open'] as const
+export type KnownKind = (typeof KNOWN_KINDS)[number]
+
+/** The state whose colour a kind is shown in; null: the text's own colour */
+export const KNOWN_STATE: Record<KnownKind, UiState | null> = { known: null, estimated: 'warning', open: 'unknown' }
+
+/** The statuses the app's values have, by kind: a room value's (types/furniture ROOM_VALUE_STATUSES) and its life */
+const KNOWN_BY_STATUS: Record<string, KnownKind> = {
+  measured: 'known', computed: 'known', decided: 'known',
+  photo: 'estimated', estimated: 'estimated', assumed: 'estimated', toCheck: 'estimated',
+  open: 'open', superseded: 'open'
+}
+
+/** How a value with this status (and, for a room value, this life) is known; a status the key does not know is open */
+export function knownKind(status: string | undefined, life?: string): KnownKind {
+  const byLife = life && life !== 'valid' ? KNOWN_BY_STATUS[life] : undefined
+  const byStatus = (status && KNOWN_BY_STATUS[status]) || 'open'
+  // the less sure of the two
+  return byLife === 'open' || byStatus === 'open' ? 'open' : byLife === 'estimated' || byStatus === 'estimated' ? 'estimated' : 'known'
+}
+
+/** The class of a kind for running text on the dark chrome; '' for the text's own colour */
+export const knownClass = (kind: KnownKind): string => { const s = KNOWN_STATE[kind]; return s ? STATE_CLASSES[s].soft : '' }
+
 /** The CSS variable of a state's screen colour (for inline styles that should follow the theme) */
 export const stateVar = (s: UiState): string => `var(--color-state-${s === 'draft' ? 'critical' : s === 'notChecked' ? 'not-checked' : s})`
 

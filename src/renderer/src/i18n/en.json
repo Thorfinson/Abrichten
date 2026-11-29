@@ -1952,6 +1952,12 @@
     "manufacturing": "Manufacturing",
     "manufacturingDesc": "The workshop outputs, the release and the cross-checks together; the design is read only"
   },
+  "known": {
+    "key": "How a value is known:",
+    "known": "measured, decided or computed from such",
+    "estimated": "estimated, assumed, from a photo or to check again",
+    "open": "open or superseded"
+  },
   "findings": {
     "certainty": {
       "decided": "decided",
