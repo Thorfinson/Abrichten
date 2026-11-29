@@ -1341,6 +1341,7 @@
     "countNotChecked": "{{count}} not checked",
     "countUnsure": "{{count}} unsure",
     "countPathBroken": "{{count}} load path broken",
+    "fittingsNotRead": "fittings on it: {{names}} – the statics reads no connection from them; draw the joint they make to the part they hold, with its fastener",
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",
@@ -1365,7 +1366,7 @@
       "recommend": "Recommended: {{list}}.",
       "noFastener": "No screw, bracket or dowel into the fixed part.",
       "class": { "unproven": "load-bearing not proven", "harmless": "harmless contact", "movable": "detachable or moving on purpose", "problem": "structural problem", "unknown": "class unknown" },
-      "kind": { "end": "end contact without a joint, the end face only touches", "butt": "butt joint without fasteners, only presses across the seam", "screwless": "joint of type screw with no screw entered, counts as no connection", "dado": "dado or rabbet the part does not reach into, holds nothing without fasteners", "grooveFault": "dado or rabbet whose groove cannot be cut as drawn (through or outside the first part of the joint, which takes the groove; see the cut list), holds nothing without fasteners", "overlap": "the end reaches into the other part, but no dado or rabbet joint is drawn there: the workshop output has no groove, so it holds nothing", "bed": "elastic bed, presses only and holds no end", "loose": "laid in loose, presses only and holds no end" },
+      "kind": { "end": "end contact without a joint, the end face only touches", "butt": "butt joint without fasteners, only presses across the seam", "screwless": "joint of type screw with no screw entered, counts as no connection", "dado": "dado or rabbet the part does not reach into, holds nothing without fasteners", "grooveFault": "dado or rabbet whose groove cannot be cut as drawn (through or outside the first part of the joint, which takes the groove; see the cut list), holds nothing without fasteners", "overlap": "the end reaches into the other part, but no dado or rabbet joint is drawn there: the workshop output has no groove, so it holds nothing", "bed": "elastic bed, presses only and holds no end", "loose": "laid in loose, presses only and holds no end", "face": "touches face to face or at an edge, and no joint is drawn between them: nothing connects them" },
       "why": {
         "carried": "both parts are carried without this contact, the load path does not depend on it",
         "elsewhere": "{{part}} has a finding of its own or rests on a part with one, a connection here does not change that",

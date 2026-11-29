@@ -73,6 +73,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0121](0121-a-runner-pair-carries-its-drawer.md) | A runner pair carries its drawer across the gap it bridges, and its load is compared with its capacity | statics |
 | [0122](0122-a-pull-is-handed-on-only-where-it-is-held.md) | A pull is handed on only where something holds it | statics |
 | [0123](0123-a-fastener-may-go-through-a-third-part.md) | A fastener may go through a third part: the statics and the drilling list follow the same path | statics, workshop documents |
+| [0124](0124-a-part-nothing-holds-says-what-is-missing.md) | A part nothing holds says what is missing: the parts it only touches, and the fittings the statics reads no connection from | statics |
 
 ## When to write one
 
