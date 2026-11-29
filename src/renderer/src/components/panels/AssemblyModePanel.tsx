@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, instructionChecks, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { assemblyInstructionDocument } from '../../utils/instructionDocument'
+import { releaseMarkOf } from '../../utils/releaseText'
 import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
@@ -128,8 +130,9 @@ export function AssemblyModePanel() {
   }
   const print = (): void => {
     const images = renderAssemblySnapshots(project, plan)
-    // every step's build state, check list and key dimensions on its page: the checks the binder prints too
-    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, instructionChecks(project, plan)))
+    // every step's build state, check list and key dimensions on its page (the checks the binder prints too), and the
+    // release mark of the project, as on every workshop document: the document a script writes too (utils/instructionDocument)
+    printHtml(assemblyInstructionDocument(project, { t: tr, lang, release: releaseMarkOf(project, tr, lang), images }))
   }
 
   const stepOptions = (

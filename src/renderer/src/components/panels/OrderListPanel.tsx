@@ -4,14 +4,12 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
 import { useNumberField } from '../../hooks/useNumberField'
-import { orderCsvRows, orderLineCells, orderList, orderNotes, orderPrintParts, DEFAULT_ORDER_SETTINGS, type OrderGroup, type OrderText } from '../../utils/orderList'
-import { csvCell, escapeHtml } from '../../utils/textSafety'
+import { orderLineCells, orderList, orderNotes, DEFAULT_ORDER_SETTINGS, type OrderGroup } from '../../utils/orderList'
 import { printHtml } from '../../utils/printHtml'
 import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import type { FastenerRow } from '../../utils/usage'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { markCsv, markFileName, withReleaseMark } from '../../utils/releaseText'
+import { orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
 
 const GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'fastener', 'item']
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
@@ -45,57 +43,19 @@ export function OrderListPanel() {
 
   if (!show) return null
 
-  const cur = t('cost.currency')
-  const money = (v: number): string => `${cur}${v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
-  const fastener = (f: FastenerRow): string => [
-    t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter)} × ${mm(f.length)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''
-  ].filter(Boolean).join(' ')
-  const text: OrderText = {
-    group: { hardware: t('order.group.hardware'), sheet: t('order.group.sheet'), bar: t('order.group.bar'), fastener: t('order.group.fastener'), item: t('order.group.item') },
-    unit: (u) => u.kind === 'piece' ? t('order.unit.piece')
-      : u.kind === 'sheet' ? t('order.unit.sheet', { w: mm(u.widthMm), h: mm(u.heightMm), t: mm(u.thicknessMm) })
-        : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
-    money,
-    noPrice: t('cost.noPrice'),
-    missing: t('cost.hardwareMissing'),
-    guide: t('dlg.guidePrice'),
-    forItems: (names) => t('order.forItems', { names }),
-    alsoNames: (names) => t('order.alsoNames', { names }),
-    notCounted: (n) => t('order.notCounted', { count: n }),
-    rounded: (exact) => t('order.rounded', { exact: exact.toLocaleString(lang) }),
-    fastener,
-    notes: {
-      noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
-      sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
-      rounded: t('order.note.rounded'), notListed: t('order.note.notListed')
-    }
-  }
-  const settingsLine = t('order.settingsLine', { w: sheetW.text, h: sheetH.text, kerf: kerf.text, bar: bar.text })
+  // the words, the CSV and the print: one builder for the window and a script (utils/orderListDocument)
+  const text = orderText(t, lang)
+  const money = text.money
+  const fields: OrderFields = { sheetW: sheetW.text, sheetH: sheetH.text, kerf: kerf.text, bar: bar.text }
+  const ctx = (): OrderContext => ({ t, lang, release, csvDelimiter: getCsvDelimiter() })
 
   const handleCsv = (): void => {
     if (!list) return
-    const rows = orderCsvRows(list, text, {
-      group: t('order.col.group'), articleNo: t('hardware.articleNo'), name: t('hardware.name'), qty: t('order.col.qty'),
-      unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total')
-    }, t('order.totalKnown'))
-    const sep = getCsvDelimiter()
-    const csv = markCsv([...rows, [settingsLine]].map((r) => r.map(csvCell).join(sep)).join('\n'), release)
-    void exportFile(csv, markFileName(`${project.name}_order.csv`, release, t), 'text/csv')
+    void exportFile(orderListCsv(list, fields, ctx()), orderListFileName(project, 'csv', { t, release }), 'text/csv')
   }
   const handlePrint = (): void => {
     if (!list) return
-    const { body, notes } = orderPrintParts(list, text)
-    printHtml(withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
-<style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
-table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
-th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
-@media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(settingsLine)}</p>
-<table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
-<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th></tr></thead>
-<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(money(list.total))}</td></tr></tfoot></table>${notes}</body></html>`, release))
+    printHtml(orderListPrintHtml(project, list, fields, ctx()))
   }
 
   const field = (label: string, f: typeof sheetW, unit: string) => (

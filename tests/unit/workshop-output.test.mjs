@@ -103,9 +103,13 @@ test('one rule decides what is sawn, and every sheet output asks it', async () =
   const { exportDxf } = await import('../../src/renderer/src/utils/dxf.ts')
   const oven = { id: 'o', name: 'Backofen', width: 595, height: 595, depth: 560, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'stahl', color: '#888', role: 'appliance' }
   assert.doesNotMatch(exportDxf([oven]), /Backofen/)
-  for (const f of ['components/panels/CuttingList.tsx', 'components/panels/CostPanel.tsx', 'components/panels/ShopDrawingsPanel.tsx', 'utils/nesting.ts', 'utils/dxf.ts']) {
+  // the cut list and the shop drawings are built for the window and a script in one place each (utils/cutListDocument,
+  // utils/binderDrawings), which ask isSawn; the panels list what those give
+  for (const f of ['utils/cutListDocument.ts', 'components/panels/CostPanel.tsx', 'utils/binderDrawings.ts', 'utils/nesting.ts', 'utils/dxf.ts']) {
     assert.match(await readFile(join(ROOT, f), 'utf8'), /\bisSawn\b/, `${f} asks isSawn`)
   }
+  assert.match(await readFile(join(ROOT, 'components/panels/CuttingList.tsx'), 'utf8'), /\bcutList\(project,/, 'the cut list panel lists what utils/cutListDocument gives')
+  assert.match(await readFile(join(ROOT, 'components/panels/ShopDrawingsPanel.tsx'), 'utf8'), /\bdrawnParts\(project\)/, 'the shop drawings panel counts the parts utils/binderDrawings draws')
   // the role list names the role, so a script or the AI can set it
   const { BOARD_ROLES } = await import('../../src/renderer/src/types/furniture.ts')
   assert.ok(BOARD_ROLES.includes('bought'))
