@@ -2,7 +2,7 @@ import type { Board, Joint } from '../types/furniture'
 import { FASTENER_RULES } from '../data/fasteners'
 import { boardFace } from './boardFace'
 import { boardBox } from './snap'
-import { jointContact, jointDrillings } from './drillings'
+import { bracketCorner, jointContact, jointDrillings } from './drillings'
 import { roomAxisOfDim } from './machiningFace'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -50,13 +50,10 @@ export function fastenerBodies(joint: Joint, a: Board, b: Board): BodyBox[] {
     const faceIsA = contact.faceA && !contact.faceB, faceIsB = contact.faceB && !contact.faceA
     const body = FASTENER_RULES[f.type].body
     if (body === 'bracket' && (faceIsA || faceIsB)) {
-      const E = faceIsA ? b : a
-      const boxF = faceIsA ? A : B, boxE = faceIsA ? B : A
+      const E = faceIsA ? b : a, F = faceIsA ? a : b
       const sideE = faceIsA ? contact.sideB : contact.sideA
-      const tE = roomAxisOfDim(E, boardFace(E).thicknessAxis).room
-      const midF = (boxF.min[tE] + boxF.max[tE]) / 2, midE = (boxE.min[tE] + boxE.max[tE]) / 2
-      const up = midF >= midE ? 1 : -1
-      const faceE = up > 0 ? boxE.max[tE] : boxE.min[tE]
+      // the inner corner, as the bracket's own screws are placed (utils/drillings bracketCorner)
+      const { tE, up, faceE } = bracketCorner(E, F)
       const r1 = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
       const r2 = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
       // leg on the face part: flat on the contact plane, standing off the edge part's face

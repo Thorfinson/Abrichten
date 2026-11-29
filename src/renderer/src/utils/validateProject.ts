@@ -69,7 +69,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -294,7 +294,8 @@ function validateFastener(f: unknown): Fastener[] {
   if (!isBounded(f.diameter) || !isBounded(f.length) || !isQuantity(f.quantity)) return []
   // positions stated along the joint (spec 05): each a distance of 0 up to MAX_MM from the named end, at most
   // MAX_POSITIONS; an entry that is none is dropped, and the pieces are as many as the positions (reported)
-  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  // its own direction (a bracket's screws into each part): one of 'a', 'b', 'each', else dropped (reported)
+  const { positions: _p, positionsFrom: _pf, fastenFrom: _ff, ...rest } = f
   const positions = cleanPositions(f.positions)
   return [{
     ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
@@ -306,7 +307,8 @@ function validateFastener(f: unknown): Fastener[] {
     headType: HEAD_TYPES.includes(f.headType as HeadType) ? (f.headType as HeadType) : 'countersunk',
     material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel',
     ...(positions && { positions }),
-    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom })
+    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom }),
+    ...((f.fastenFrom === 'a' || f.fastenFrom === 'b' || f.fastenFrom === 'each') && { fastenFrom: f.fastenFrom })
   }]
 }
 

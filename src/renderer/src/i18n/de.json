@@ -327,6 +327,12 @@
     "fastenFrom": "Eingedreht von",
     "fastenFromAuto": "aus der Lage: durch das Teil, das mit der Fläche anliegt",
     "fastenFromHint": "Durch welches Teil Schrauben und Nägel zuerst gehen. Bei Fläche an Fläche muss es angegeben sein, sonst wird nicht gebohrt.",
+    "fastenerFrom": "Richtung je Verbindungsmittel",
+    "fastenerFromMode": "Richtung von Verbindungsmittel {{n}}",
+    "fastenerFromJoint": "wie die Verbindung",
+    "fastenerFromThrough": "durch {{part}} ins andere Teil",
+    "fastenerFromEach": "in jedes Teil (Schrauben eines Winkels oder einer Platte)",
+    "fastenerFromHint": "Die Schrauben eines Winkels gehen von der Winkelseite in jedes Teil, nicht durch ein Teil ins andere: die Hälfte in jedes Teil, angegebene Stellen abwechselnd A, B.",
     "positions": "Lage entlang der Verbindung",
     "positionsEven": "gleichmäßig verteilt",
     "positionsFrom": "Abstände von {{end}}",
@@ -558,7 +564,12 @@
       "tooShort": "zu kurz: reicht nicht durch das erste Teil ins zweite – nicht gesetzt",
       "comesThrough": "zu lang: käme auf der anderen Seite des zweiten Teils heraus – nicht gesetzt",
       "tooLong": "länger als die beiden Bohrungen, die die Teile aufnehmen – nicht gesetzt",
-      "camNeedsEdge": "ein Exzenterverbinder verbindet eine Fläche mit einer Kante – keine Bohrungen"
+      "camNeedsEdge": "ein Exzenterverbinder verbindet eine Fläche mit einer Kante – keine Bohrungen",
+      "eachFaceToFace": "in jedes Teil geschraubt, aber die Teile liegen Fläche an Fläche: wo der Winkel sitzt, ist nicht bekannt – keine Bohrungen",
+      "eachGuidePlace": "in jedes Teil geschraubt, kein Winkel und keine Platte an der Verbindung: {{mm}} mm neben der Fuge gesetzt (Richtwert)",
+      "eachOdd": "{{count}} Stück in jedes Teil: ungerade, das eine mehr geht in Teil A",
+      "eachComesThrough": "zu lang: käme auf der anderen Seite des Teils heraus ({{mm}} mm dick) – nicht gesetzt",
+      "bracketScrews": "an der Verbindung sitzt ein Winkel oder eine Platte: sind das ihre Schrauben, im Verbindungsmittel „in jedes Teil“ wählen"
     }
   },
   "binder": {
