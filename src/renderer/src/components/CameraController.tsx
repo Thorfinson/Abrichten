@@ -149,11 +149,14 @@ export function CameraController({ orbitRef, containerRef }: {
   // palette and every project load (App). Also runs when this controller
   // mounts after a trigger (layout switch), so a new quadrant starts framed.
   // An empty project frames the first metre from the origin.
-  const fitBoundsNow = () => fitBounds(
-    useProjectStore.getState().project.assemblies
-      .filter(assemblyCounts)
-      .flatMap((a) => a.boards)
-  )
+  // A frame request (UIStore.frameParts: a row of the statics view) frames only those parts, the same way.
+  const framed = useRef<string[] | null>(null)
+  const fitBoundsNow = () => {
+    const boards = useProjectStore.getState().project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
+    const only = framed.current ? new Set(framed.current) : null
+    const chosen = only ? boards.filter((b) => only.has(b.id)) : boards
+    return fitBounds(chosen.length ? chosen : boards)
+  }
 
   /** Frames the model with the orbit camera; false while OrbitControls don't drive it yet. */
   const fit3d = (): boolean => {
@@ -186,7 +189,23 @@ export function CameraController({ orbitRef, containerRef }: {
 
   useEffect(() => {
     if (fitViewTrigger === 0) return
+    framed.current = null
+    frameNow()
+  }, [fitViewTrigger]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Framing the parts a row of the statics view asks for (S31): in every view, as F frames the model
+  // (a request made before this view existed is not repeated: a new quadrant starts with the whole model)
+  const frameRequest = useUIStore((s) => s.frameRequest)
+  const frameSeen = useRef(frameRequest.n)
+  useEffect(() => {
+    if (frameRequest.n === frameSeen.current) return
+    frameSeen.current = frameRequest.n
+    framed.current = frameRequest.ids
+    frameNow()
+  }, [frameRequest.n]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Frames what fitBoundsNow gives: the model, or the parts of a frame request */
+  function frameNow(): void {
     if (activeView === '3d') {
       pendingFit3d.current = !fit3d()
       return
@@ -224,7 +243,7 @@ export function CameraController({ orbitRef, containerRef }: {
       cam.zoom = newZoom
       cam.updateProjectionMatrix()
     }
-  }, [fitViewTrigger]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   /** NDC of a client position on this canvas */
   const toNdc = (clientX: number, clientY: number): THREE.Vector2 => {

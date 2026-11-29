@@ -1,31 +1,46 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
-import { useUIStore } from '../../store/useUIStore'
+import { topModal, useUIStore } from '../../store/useUIStore'
 import { Dialog, Button } from '../ui/Dialog'
 import { useRoomWords } from '../../hooks/useRoomWords'
+import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { elementBox, keepFreeBox, knownBox, openOf, roomValues } from '../../utils/roomModel'
 import { isCutoutProblem, roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText, roomFieldWord, roomFindingText, roomValueText } from '../../utils/roomText'
 import { formatValue } from '../../utils/units'
+import type { RoomElement } from '../../types/furniture'
+import { RoomElementEditor } from '../room/RoomElementEditor'
+import { RoomImport } from '../room/RoomImport'
 
 /**
  * The room list (spec 07): the room as it was measured — every value exactly as the file holds it, with how
  * it is known and where it comes from, an open value as "open" — and what the check finds against it: the
  * parts that reach into an element or its keep-free zone, the cutouts and what lies behind them, and every
- * check that is unknown. Read only: the room is written through the headless path (scripts/edit-project.mjs).
+ * check that is unknown. The room is edited here too: an element added, changed or removed
+ * (components/room/RoomElementEditor), or a room read from a JSON description (components/room/RoomImport);
+ * in the assembly workspace the list is read only (the design lock).
  */
 export function RoomPanel() {
   const show = useUIStore((s) => s.showRoomPanel)
   return show ? <RoomDialog /> : null
 }
 
+type Mode = { kind: 'list' } | { kind: 'edit'; element: RoomElement | null } | { kind: 'import' }
+
 function RoomDialog() {
   const { t, i18n } = useTranslation()
   const room = useProjectStore((s) => s.project.room)
   const unit = useProjectStore((s) => s.project.displayUnit)
   const report = useProjectStore((s) => roomReport(s.project))
+  const removeRoomElement = useProjectStore((s) => s.removeRoomElement)
   const setShow = useUIStore((s) => s.setShowRoomPanel)
   const words = useRoomWords()
+  const locked = useDesignLocked()
+  const { readOnly } = useDesignHint()
+  const [mode, setMode] = useState<Mode>({ kind: 'list' })
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
   const close = (): void => setShow(false)
   const elements = room?.elements ?? []
   // what asks for a look first, the unknown after it
@@ -33,34 +48,65 @@ function RoomDialog() {
   const findings = [...report.findings].sort((a, b) => rank(a.state === 'unknown') - rank(b.state === 'unknown'))
   const answers = [...report.purposes].sort((a, b) => rank(!isCutoutProblem(a)) - rank(!isCutoutProblem(b)))
   const heading = 'text-[11px] font-semibold uppercase tracking-wide text-chrome-muted mt-3 mb-1'
+  const remove = (id: string): void => {
+    setRemoving(null)
+    if (!locked) removeRoomElement(id)
+  }
+  // Esc while an element is edited or a room is read goes back to the list (the draft is dropped), not out of the room
+  useEffect(() => {
+    if (mode.kind === 'list') return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented || topModal(useUIStore.getState()) !== 'showRoomPanel') return
+      e.preventDefault()
+      setMode({ kind: 'list' })
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [mode.kind])
 
   return (
     <Dialog
       title={t('room.panel.title')}
       titleId="room-panel-title"
       onClose={close}
-      className="w-[640px]"
-      footer={<>
+      className={mode.kind === 'list' ? 'w-[640px]' : 'w-[900px]'}
+      footer={mode.kind === 'list' ? <>
         <span className="mr-auto text-xs text-chrome-muted">{t('room.panel.count', { count: elements.length })}</span>
+        <Button onClick={() => { setMessage(null); setMode({ kind: 'import' }) }} disabled={locked} title={locked ? readOnly : undefined} data-testid="room-import-open">{t('room.import.open')}</Button>
+        <Button onClick={() => { setMessage(null); setMode({ kind: 'edit', element: null }) }} disabled={locked} title={locked ? readOnly : undefined} data-testid="room-add">{t('room.edit.add')}</Button>
         <Button onClick={close}>{t('ui.close')}</Button>
-      </>}
+      </> : undefined}
     >
+      {mode.kind === 'edit' && (
+        <RoomElementEditor element={mode.element} onDone={(id) => { if (id) setMessage(t('room.edit.saved')); setMode({ kind: 'list' }) }} />
+      )}
+      {mode.kind === 'import' && <RoomImport onDone={(m) => { setMessage(m); setMode({ kind: 'list' }) }} />}
+      {mode.kind === 'list' && <>
       <p className="text-xs text-chrome-muted" data-testid="room-never-counts">{t('room.neverCounts')}</p>
+      {message && <p role="status" className="mt-1 text-xs text-chrome-secondary" data-testid="room-message">{message}</p>}
 
       <div className={heading}>{t('room.panel.elements')}</div>
+      {elements.length === 0 && <div className="text-xs text-chrome-muted" data-testid="room-empty">{t('room.edit.empty')}</div>}
       {elements.map((e) => {
         const open = openOf(elementBox(e))
         const zone = keepFreeBox(e)
         const zoneOpen = zone ? !knownBox(zone) : false
         return (
           <div key={e.id} className="mb-2 rounded border border-chrome-border px-2 py-1.5 text-xs" data-testid="room-element" data-id={e.id}>
-            <div className="flex flex-wrap gap-x-2">
+            <div className="flex flex-wrap items-center gap-x-2">
               <span className="font-semibold">{e.name}</span>
               <span className="text-chrome-muted">{t(`room.kind.${e.kind}`)}</span>
               {e.facing && <span className="text-chrome-muted">{t('room.field.facing')}: {t(`room.facing.${e.facing}`)}</span>}
               {e.tolerance !== undefined && <span className="text-chrome-muted">{t('room.panel.tolerance', { tol: formatValue(e.tolerance, unit, i18n.language) })}</span>}
               {open.length > 0 && <span className="text-amber-400" data-testid="room-not-drawn">{t('room.panel.notDrawn', { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>}
               {zoneOpen && open.length === 0 && <span className="text-amber-400">{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
+              <span className="ml-auto flex gap-1">
+                <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-edit"
+                  onClick={() => { setMessage(null); setMode({ kind: 'edit', element: e }) }}>{t('room.edit.edit')}</Button>
+                {removing === e.id
+                  ? <Button variant="danger" size="sm" data-testid="room-element-remove-confirm" onClick={() => remove(e.id)}>{t('room.edit.removeConfirm')}</Button>
+                  : <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-remove" onClick={() => setRemoving(e.id)}>{t('room.edit.remove')}</Button>}
+              </span>
             </div>
             <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
               {roomValues(e).map(({ field, value }) => (
@@ -102,6 +148,7 @@ function RoomDialog() {
           {cutoutCheckText(c, words)}
         </div>
       ))}
+      </>}
     </Dialog>
   )
 }

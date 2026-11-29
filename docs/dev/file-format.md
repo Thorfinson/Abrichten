@@ -77,11 +77,15 @@ Project
 │   └── drawerBox          DrawerBoxRules
 ├── hardwareBridges        { hardwareId: [from, to] }
 ├── assemblySteps[]        AssemblyStep
-└── room                   Room (reference geometry, never counted)
-    └── elements[]         RoomElement
-        ├── position       { x, y, z } of RoomValue
-        ├── width, height, depth   RoomValue
-        └── keepFree       { depth, margin } of RoomValue
+├── room                   Room (reference geometry, never counted)
+│   └── elements[]         RoomElement
+│       ├── position       { x, y, z } of RoomValue
+│       ├── width, height, depth   RoomValue
+│       └── keepFree       { depth, margin } of RoomValue
+└── release                ProjectRelease (the outputs released for cutting)
+    ├── parts              { partId: { label, name, groups } }
+    ├── joints             { jointId: { a, b, hash } }
+    └── data               { materials, hardware }
 ```
 
 Assemblies are one flat list. Nesting is given by `parentId`, not by containment.
@@ -115,6 +119,19 @@ The last column says what loading does with a missing or invalid value. All rule
 | `laborRate` | number | per h | Hourly rate | no | Dropped unless finite |
 | `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
 | `room` | Room | – | The room as reference geometry: shown and checked against the parts, never counted (spec 07). Missing: no room, as before. An older build keeps it as an unknown field and names it. | no | Not an object: dropped (reported). See [Room](#room) |
+| `release` | ProjectRelease | – | The workshop outputs released for cutting: what the parts that count were then, as hashes ([decision 0080](../decisions/0080-outputs-are-a-draft-until-released.md)). Missing: a draft, never released, as before. An older build keeps it as an unknown field and marks no output. | no | No time or no fingerprint: dropped (reported), the outputs are a draft. See [Release](#release) |
+
+## Release
+
+Written by the store's `setReleased` (the release dialog, or `scripts/edit-project.mjs`), read by `utils/release.ts` `releaseState`: the outputs read as released exactly while the parts that count give the same `fingerprint`, and after a change they name what changed, from the hashes below. The hashes are short change detectors over the fields (`hashText`, cyrb53, over a canonical JSON with sorted keys), not a seal. Read by `utils/release.ts` `cleanRelease`; unknown fields stay.
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `at` | string | When it was released, ISO 8601 | **yes** (for the release) | Missing or empty: the release is dropped (reported) |
+| `fingerprint` | string, hex | One hash over `parts`, `joints` and `data` | **yes** (for the release) | Not hex: the release is dropped (reported) |
+| `parts` | object part id → `{ label, name, groups }` | Per part that counted: its label and name then, and per group (`name`, `size`, `place`, `material`, `edges`, `cutouts`, `machining`, `hardware`) a hex hash of those fields | filled | Not an object: `{}`. An entry without label, name or groups dropped, a hash that is not hex dropped (reported): the release can then only be void |
+| `joints` | object joint id → `{ a, b, hash }` | Per joint that counted: its two parts and a hash of its type, parts, place, fasteners, side driven from and note | filled | As `parts` |
+| `data` | object → hex string | `materials`, `hardware`: hashes of the project's own materials and hardware | filled | Not an object: `{}`; a value that is not hex dropped |
 
 ## Assembly
 
@@ -342,7 +359,7 @@ Steps are in order. Fasteners are not stored with a step. A joint belongs to the
 
 ## Room
 
-The room the furniture stands in, as reference geometry (spec [07](../specs/07-room-reference.md)): walls, the floor, skirting, sockets, switches, valves, pipes and openings. It is shown in every view and checked against the parts that count, but it is never a part: no list, total, sheet layout, boring list, drawing, statics, weight or assembly step reads it ([decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)). Read by `utils/roomModel.ts` `validateRoom`; checked by `utils/roomChecks.ts`. A script writes it through `scripts/edit-project.mjs` (`setRoom`, `setRoomElement`, `removeRoomElement`); the window does not edit it.
+The room the furniture stands in, as reference geometry (spec [07](../specs/07-room-reference.md)): walls, the floor, skirting, sockets, switches, valves, pipes and openings. It is shown in every view and checked against the parts that count, but it is never a part: no list, total, sheet layout, boring list, drawing, statics, weight or assembly step reads it ([decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)). Read by `utils/roomModel.ts` `validateRoom`; checked by `utils/roomChecks.ts`. A script writes it through `scripts/edit-project.mjs` (`setRoom`, `setRoomElement`, `removeRoomElement`); the window edits it through the same actions, in the room list, and reads a description by the same rule (`utils/roomImport.ts`, [decision 0083](../decisions/0083-the-room-is-edited-in-the-window.md)).
 
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|

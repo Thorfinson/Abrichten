@@ -45,6 +45,7 @@ export function PanelHub() {
   const setShowParameters     = useUIStore((s) => s.setShowParametersPanel)
   const setShowStaticSummary  = useUIStore((s) => s.setShowStaticSummary)
   const setShowMeasurement    = useUIStore((s) => s.setShowMeasurementPanel)
+  const setShowRoomPanel      = useUIStore((s) => s.setShowRoomPanel)
   const setShowCuttingList    = useUIStore((s) => s.setShowCuttingList)
   const setShowNesting        = useUIStore((s) => s.setShowNestingPanel)
   const setShowBoring         = useUIStore((s) => s.setShowBoringPanel)
@@ -53,6 +54,7 @@ export function PanelHub() {
   const setShowCost           = useUIStore((s) => s.setShowCostPanel)
   const setShowOrderList      = useUIStore((s) => s.setShowOrderListPanel)
   const setShowShopDrawings   = useUIStore((s) => s.setShowShopDrawingsPanel)
+  const setShowRelease        = useUIStore((s) => s.setShowReleasePanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
   const locked                = useDesignLocked()
@@ -165,6 +167,15 @@ export function PanelHub() {
           descDe: 'Alle Messungen verwalten',
           descEn: 'Manage all measurements',
           action: () => open(setShowMeasurement)
+        },
+        {
+          // the room (spec 07): its list, and in the design workspace its editing and import
+          icon: 'table',
+          labelDe: t('room.panel.title', { lng: 'de' }),
+          labelEn: t('room.panel.title', { lng: 'en' }),
+          descDe: t('room.hubDesc', { lng: 'de' }),
+          descEn: t('room.hubDesc', { lng: 'en' }),
+          action: () => open(setShowRoomPanel)
         }
       ]
     },
@@ -203,6 +214,15 @@ export function PanelHub() {
           descDe: 'Scharniere, Schubladen, Griffe',
           descEn: 'Hinges, slides, handles',
           action: () => open(setShowHardware)
+        },
+        {
+          // the release gate of the workshop outputs (decision 0080); releasing itself is locked in the assembly workspace
+          icon: 'table',
+          labelDe: t('release.title', { lng: 'de' }),
+          labelEn: t('release.title', { lng: 'en' }),
+          descDe: t('release.hubDesc', { lng: 'de' }),
+          descEn: t('release.hubDesc', { lng: 'en' }),
+          action: () => open(setShowRelease)
         }
       ]
     },

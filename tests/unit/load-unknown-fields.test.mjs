@@ -37,6 +37,10 @@ const full = () => ({
       width: { value: 80, status: 'estimated' }, height: { value: 80, status: 'assumed' }, depth: { status: 'open' },
       facing: '+z', tolerance: 2, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } }, note: 'unter Putz' }
   ] },
+  // the release for cutting (decision 0080): a time, a fingerprint, and per part, joint and data a hash
+  release: { at: '2026-01-02T10:00:00.000Z', fingerprint: '0a1b2c3d4e5f60',
+    parts: { b1: { label: 'Regal 1', name: 'Seite', groups: { name: '0a0a0a0a', size: '1b1b1b1b' } } },
+    joints: { j1: { a: 'b2', b: 'b1', hash: '2c2c2c2c' } }, data: { materials: '3d3d3d3d', hardware: '4e4e4e4e' } },
   assemblies: [
     { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },

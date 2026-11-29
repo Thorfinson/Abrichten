@@ -239,6 +239,7 @@ The fork drew a clickable mock-up, which was never agreed:
 
 Breadcrumbs connect the levels, Esc goes back one, and the uncertainty of the calculation is kept separate. The proposed acceptance is a look at the largest real model: no label may hide another, and the critical finding is named first.
 Today: one overlay with a label per board, and a summary table that selects a part and closes ([S30, S31](../known-defects.md); `components/overlays/StaticOverlay3D.tsx:85-92`, `components/panels/StaticSummaryPanel.tsx:127-131`). The load-path data exists (`services/static-sim.ts:1461`).
+Built ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)): the three levels with breadcrumbs and Esc back one level; level 1 an answer line ("Hält nicht: 1 Teil ohne Auflager"), counts by rating with unsure and not checked apart, each a filter, ok grey; level 2 docked beside the model, the row's part framed, its chain down to the floor listed and outlined on the model, the other places worst first; level 3 the part's numbers, where its load goes, its notes and what to do (`utils/staticLevels.ts`, `components/panels/StaticSummaryPanel.tsx`). Labels: only what fails loud, each label once in the four-view layout. Not built: the uncertainty of the calculation as a band of its own beside the result (it stays in the answer's "Nicht sicher" and the notes), and the acceptance look at the largest real model.
 Size: L.
 Source: the fork's analysis of the views.
 
@@ -262,6 +263,7 @@ Source: `esany/Abrichten#9`; the fork's working notes.
 - **Check state per line.** Every line of a list says whether it is backed by a check or not checked, and names what it rests on.
 - **Readable by machines.** The marks can be read by a script, because the app's main reader may be a script or an AI assistant that must know what holds and what does not.
 Today: no release state anywhere in `src/`. The cut-list print header holds the project name and the title only (`components/panels/CuttingList.tsx:324-334`).
+Built ([decisions 0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)): **draft by default** on every workshop output (cut list, sheet layout, drilling list, shop drawings, DXF, order list; screen, print, CSV, SVG) until the designer releases them with a question; the release keeps a fingerprint of the parts that count (`Project.release`), and after any change the outputs say it no longer holds and name what changed — **a released part that changes gives the warning**, on every output. **Readable by machines:** `utils/release.ts` `releaseState(project)`, and `setReleased` on the fixed list of `scripts/edit-project.mjs`. Not built: a release per part or per list, the check state per line.
 Size: M.
 Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md](ready-for-use.md)).
 
@@ -433,6 +435,7 @@ Source: fork review.
 **"Missing" in the cost list says what to do.**
 A row for an item that no longer exists says what is missing, why, and how to fix it. An unpriced material is marked in print and CSV as well ([W25](../known-defects.md)).
 Today: the row is marked missing and priced 0, with one general note (`utils/usage.ts:29-30, 54`).
+Built: the missing row says which item is missing (its id, neither in the catalogue nor in the project), on which parts by their labels, and how to fix it; the note under the table, in print and CSV too, says what to do; "No price" says where to enter one; an unpriced material reads "Kein Preis" in print and CSV with the note (W25) (`components/panels/CostPanel.tsx`).
 Size: S.
 Source: defect survey; reliability card.
 

@@ -1,0 +1,52 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useProjectStore } from '../../store/useProjectStore'
+import { useUIStore } from '../../store/useUIStore'
+import { releaseMarkOf, type ReleaseMark as Mark } from '../../utils/releaseText'
+
+/**
+ * The release state of the workshop outputs in the window's words (utils/releaseText releaseMarkOf), for the
+ * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same.
+ */
+export function useReleaseMark(active = true): Mark {
+  const { t, i18n } = useTranslation()
+  // a panel that is closed reads nothing (a drag changes the project at every step)
+  const project = useProjectStore((s) => (active ? s.project : null))
+  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), i18n.language) : CLOSED), [project, t, i18n.language])
+}
+/** What a closed panel holds: never shown, never printed */
+const CLOSED: Mark = { state: 'draft', title: '', changes: [], line: '' }
+
+const LOOK: Record<Mark['state'], string> = {
+  draft: 'border-danger/60 bg-danger-dim/30 text-danger-text',
+  void: 'border-danger/60 bg-danger-dim/30 text-danger-text',
+  released: 'border-chrome-border bg-chrome-deep/60 text-chrome-secondary'
+}
+
+/**
+ * The mark on top of every workshop output (cut list, nesting, drilling list, shop drawings, order list; the DXF
+ * is exported from two of them): "Entwurf – nicht freigegeben" until the outputs are released, and when a release
+ * no longer holds, what changed since. Loud only when not released. Its button opens the release gate.
+ */
+export function ReleaseMark({ mark: given, className = '' }: { mark?: Mark; className?: string }) {
+  const { t } = useTranslation()
+  const own = useReleaseMark(!given)
+  const mark = given ?? own
+  const open = useUIStore((s) => s.setShowReleasePanel)
+  return (
+    <div data-testid="release-mark" data-state={mark.state} className={`flex shrink-0 items-start gap-3 border-b px-4 py-1.5 text-xs ${LOOK[mark.state]} ${className}`}>
+      <div className="min-w-0 flex-1">
+        <span className={mark.state === 'released' ? '' : 'font-semibold'}>{mark.title}</span>
+        {mark.changes.length > 0 && (
+          <div className="mt-0.5 text-[11px]" data-testid="release-changes">
+            {t('release.changedSince', { list: mark.changes.join('; ') })}
+          </div>
+        )}
+      </div>
+      <button type="button" onClick={() => open(true)} data-testid="release-open"
+        className="shrink-0 rounded px-2 py-0.5 text-[11px] font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-action outline-none">
+        {mark.state === 'released' ? t('release.manage') : t('release.toGate')}
+      </button>
+    </div>
+  )
+}

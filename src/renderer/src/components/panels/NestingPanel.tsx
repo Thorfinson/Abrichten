@@ -13,6 +13,8 @@ import { useNumberField, type NumberField } from '../../hooks/useNumberField'
 import { numberFieldValue } from '../../utils/units'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { markFileName, markSvg } from '../../utils/releaseText'
 
 const SHEET_PRESETS = [
   { label: 'standard', w: 2800, h: 2070 },
@@ -61,6 +63,8 @@ export function NestingPanel() {
   // parts whose grain the structural check relies on keep it also with rotation allowed (utils/nesting sheetRect)
   const anyRequired = useMemo(() => allBoards.some((b) => cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)).grainRequired), [allBoards, project.customMaterials])
   const labels = usePartLabels()
+  // draft or released for cutting (decision 0080): on the screen and on the exported sheet
+  const release = useReleaseMark(showNestingPanel)
 
   // Optimise on open (at once) and whenever an input or the project changes
   // (debounced, so typing a sheet size does not recompute on every key)
@@ -106,11 +110,11 @@ export function NestingPanel() {
   // the parts of this group that fit on no sheet, by label: in the panel and written into the exported sheet
   const unplacedNames = (g: NestingGroup): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
   const svgNotes = group && group.unplaced.length ? [t('nesting.unplacedSvg', { count: group.unplaced.length, parts: unplacedNames(group) })] : []
-  const svgContent = currentSheet ? nestingToSvg(currentSheet, 0.12, labels, svgNotes) : null
+  const svgContent = currentSheet ? markSvg(nestingToSvg(currentSheet, 0.12, labels, svgNotes), release) : null
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
-    const filename = `${project.name}_nesting_${group.materialName}_${group.thickness}mm_sheet${sheetIdx + 1}.svg`
+    const filename = markFileName(`${project.name}_nesting_${group.materialName}_${group.thickness}mm_sheet${sheetIdx + 1}.svg`, release, t)
     void exportFile(svgContent, filename, 'image/svg+xml')
   }
 
@@ -131,6 +135,7 @@ export function NestingPanel() {
         <Button onClick={() => setShowNestingPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} />
       {/* Settings */}
       <div className="flex shrink-0 flex-wrap items-end gap-4 border-b border-chrome-border px-4 py-3">
         <div>

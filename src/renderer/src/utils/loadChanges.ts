@@ -225,7 +225,9 @@ const WORDS_DE: Record<string, string> = {
   bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open',
   // kind: 'Art' above, for a room element and a machining step alike
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
-  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von'
+  startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
+  // the release for cutting (decision 0080)
+  release: 'Freigabe zum Zuschnitt', fingerprint: 'Fingerabdruck', parts: 'Teil der Freigabe', groups: 'Feldgruppe', hash: 'Prüfwert', data: 'Projektdaten'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -243,7 +245,9 @@ const WORDS_EN: Record<string, string> = {
   bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap',
   // kind: 'kind' above, for a room element and a machining step alike
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
-  startFrom: 'start measured from', fastenFrom: 'fasteners driven from'
+  startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
+  // the release for cutting (decision 0080)
+  release: 'release for cutting', fingerprint: 'fingerprint', parts: 'released part', groups: 'field group', hash: 'check value', data: 'project data'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

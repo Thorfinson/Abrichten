@@ -10,6 +10,8 @@ import { printHtml } from '../../utils/printHtml'
 import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import type { FastenerRow } from '../../utils/usage'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { markCsv, markFileName, withReleaseMark } from '../../utils/releaseText'
 
 const GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'fastener', 'item']
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
@@ -38,6 +40,8 @@ export function OrderListPanel() {
     ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: sheetW.value!, sheetHeightMm: sheetH.value!, kerfMm: kerf.value!,
     bars: { ...DEFAULT_ORDER_SETTINGS.bars, stockMm: bar.value! }
   }, lang) : null), [show, fieldsOk, project, sheetW.value, sheetH.value, kerf.value, bar.value, lang])
+  // draft or released for cutting (decision 0080): on the screen, the print and the CSV
+  const release = useReleaseMark(show)
 
   if (!show) return null
 
@@ -76,13 +80,13 @@ export function OrderListPanel() {
       unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total')
     }, t('order.totalKnown'))
     const sep = getCsvDelimiter()
-    const csv = [...rows, [settingsLine]].map((r) => r.map(csvCell).join(sep)).join('\n')
-    void exportFile(csv, `${project.name}_order.csv`, 'text/csv')
+    const csv = markCsv([...rows, [settingsLine]].map((r) => r.map(csvCell).join(sep)).join('\n'), release)
+    void exportFile(csv, markFileName(`${project.name}_order.csv`, release, t), 'text/csv')
   }
   const handlePrint = (): void => {
     if (!list) return
     const { body, notes } = orderPrintParts(list, text)
-    printHtml(`<!DOCTYPE html><html><head><meta charset="utf-8">
+    printHtml(withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
@@ -91,7 +95,7 @@ th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}tr.g td{font-weig
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(settingsLine)}</p>
 <table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
 <th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th></tr></thead>
-<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(money(list.total))}</td></tr></tfoot></table>${notes}</body></html>`)
+<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(money(list.total))}</td></tr></tfoot></table>${notes}</body></html>`, release))
   }
 
   const field = (label: string, f: typeof sheetW, unit: string) => (
@@ -120,6 +124,7 @@ th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}tr.g td{font-weig
         <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-4 rounded border border-chrome-border bg-chrome-deep/60 p-3">
           {field(t('nesting.sheetWidth'), sheetW, 'mm')}

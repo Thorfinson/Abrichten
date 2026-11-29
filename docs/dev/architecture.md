@@ -99,6 +99,9 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | An entry points by id and keeps fingerprints, never values; what changed since it was written or checked | `design/designRefs.ts` ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)) |
 | The four kinds of "not OK yet", the criteria (met, not met, unknown), open, to check, missing; superseded is never used | `design/designChecks.ts` `designReport` ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)) |
 | What an AI assistant gets of the entries: an id and its neighbours, why each is shown, what is left out | `design/designView.ts` ([decision 0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md)) |
+| Whether the workshop outputs are released for cutting, and what changed since; the words of the mark on every output, print and export | `utils/release.ts` `releaseState`, `utils/releaseText.ts` `releaseMarkOf` (decisions [0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)) |
+| What the three levels of the statics view say: the answer, the counts, the load chain, the places, the advice — read from the one simulation | `utils/staticLevels.ts` ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)) |
+| How a room description is read in the window and by a script, and what is refused | `utils/roomImport.ts` `roomReadingChanges` ([decision 0083](../decisions/0083-the-room-is-edited-in-the-window.md)) |
 
 ## Model sheets and decisions
 

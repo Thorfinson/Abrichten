@@ -418,6 +418,27 @@ export interface Room {
   elements: RoomElement[]
 }
 
+/**
+ * The release of the workshop outputs for cutting (utils/release, decision 0080): what the parts that count
+ * (utils/activeParts) were when the designer released them. The outputs read as released while the parts are
+ * the same, else as a draft, and name what changed since. Short hashes of the fields, never the fields
+ * themselves: the file stays small, and a script can still compare (`fingerprint`). Missing: never released
+ * (a draft). An older build keeps the field unread (unknown field) and marks no output.
+ */
+export interface ProjectRelease {
+  /** When it was released, ISO time */
+  at: string
+  /** One hash over everything below: equal exactly when nothing that counts changed */
+  fingerprint: string
+  /** Per part that counted, by its id: its label and name then, and a hash per group of its fields
+   *  (utils/release RELEASE_GROUPS: name, size, place, material, edges, cutouts, machining, hardware) */
+  parts: Record<string, { label: string; name: string; groups: Record<string, string> }>
+  /** Per joint that counted, by its id: its two parts and a hash of its fields */
+  joints: Record<string, { a: string; b: string; hash: string }>
+  /** A hash of the project's own materials and of its own hardware (what the outputs read of them) */
+  data: Record<string, string>
+}
+
 export interface Project {
   id: string
   name: string
@@ -443,4 +464,6 @@ export interface Project {
   overheadPct?: number  // 0–1
   /** The room as reference geometry: shown and checked, never counted (spec 07). Missing: no room. */
   room?: Room
+  /** The workshop outputs released for cutting (utils/release, decision 0080). Missing: a draft, never released. */
+  release?: ProjectRelease
 }

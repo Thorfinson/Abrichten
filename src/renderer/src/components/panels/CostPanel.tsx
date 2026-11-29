@@ -145,6 +145,8 @@ export function CostPanel() {
   // An unknown item (deleted, or an older file) stays in the list, marked missing (utils/usage.ts)
   const hwRows = hardwareCostRows(active, project.customHardware, { byRole, lang }).map((r) => ({ ...r, cost: cents(r.cost) }))
   const missingHw = hwRows.some((r) => r.missing)
+  // a missing item says what is missing and on which parts, so it can be put back or replaced there
+  const carriers = (hardwareId: string): string[] => active.flatMap((a) => a.boards.filter((b) => b.hardware?.some((h) => h.hardwareId === hardwareId)).map((b) => partTitle(labels.get(b.id), b.name)))
   const totalHardwareCost = sumCost(hwRows)
   const matGroups = groupsOf(matRows, byRole)
   const hwGroups = groupsOf(hwRows, byRole)
@@ -326,7 +328,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                           {/* an own price of 0 is the user's choice and shown; only a missing one reads "no price" */}
                           {!none
                             ? <><span className="font-mono tabular-nums">{money(p.price)}</span><PriceTag source={p.source} /></>
-                            : <span className="italic text-danger-text">{t('cost.noPrice')}</span>}
+                            : <span className="italic text-danger-text" title={t('cost.noPriceFix')}>{t('cost.noPrice')}</span>}
                         </td>
                         <td className={`${num} font-medium`}>{none ? NO_PRICE : money(v.cost)}</td>
                       </tr>
@@ -372,6 +374,14 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                       <td className={TD_CLASS}>
                         {v.name}
                         {v.missing && <span className="ml-1.5 rounded bg-danger-dim/60 px-1 py-px text-[10px] font-medium text-danger-text" title={t('cost.hardwareMissingTitle')}>{t('cost.hardwareMissing')}</span>}
+                        {v.missing && (() => {
+                          const parts = carriers(v.hardwareId)
+                          return (
+                            <div className="mt-0.5 whitespace-normal text-[11px] text-danger-text" data-testid="cost-hw-missing-what">
+                              {t('cost.hardwareMissingWhat', { id: v.hardwareId, count: parts.length, parts: parts.join(', ') })} {t('cost.hardwareMissingFix')}
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className={num}>{v.qty}</td>
                       <td className={num}>{v.missing ? NO_PRICE : money(v.unitPrice)}</td>

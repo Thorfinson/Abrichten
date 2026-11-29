@@ -13,7 +13,9 @@ const PANEL_SETTERS = [
   'setShowBoringPanel', 'setShowParametersPanel', 'setShowTolerancePanel', 'setShowShopDrawingsPanel',
   'setShowKorpusPanel', 'setShowDrawerCalcPanel', 'setShowHingeCalcPanel', 'setShowPanelHub',
   'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
-  'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen'
+  'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen',
+  // the release gate of the workshop outputs (decision 0080)
+  'setShowReleasePanel'
 ]
 /** Opened from a selected joint, not by a toggle alone */
 const NOT_A_TOGGLE = ['setShowJointDialog']
