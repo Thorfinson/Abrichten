@@ -1,4 +1,5 @@
-import type { ConsumableSettings, FastenerType, Project, SurfaceFinishKind } from '../types/furniture'
+import type { Board, ConsumableSettings, FastenerType, Joint, MaterialCategory, Project, SurfaceFinishKind } from '../types/furniture'
+import { getMaterialById } from '../data/materials'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { boardFace } from './boardFace'
 import { isSawn } from './cuttingDims'
@@ -8,8 +9,9 @@ import { finishOf, GLUED_JOINTS } from './surfaceFinish'
 import type { RoomAxis } from './cutoutPlace'
 
 /**
- * Consumables estimated from the model for the order list (decision 0155): glue by the area of the glued joints that
- * count, oil, wax, lacquer, paint and sealer by the area of the finished parts and the coats, edge sealant by the
+ * Consumables estimated from the model for the order list (decision 0155): wood glue by the area of the glued joints
+ * that count whose two parts are both wood-based (WOOD_BASED) — a glued joint of stone, tile, glass or metal takes
+ * another adhesive, which is not estimated and named as not in the list (gluedOtherwise) —, oil, wax, lacquer, paint and sealer by the area of the finished parts and the coats, edge sealant by the
  * sealed edges, silicone by the length of the bed joints, and screws and nails by the box. Every rate is a guide value
  * unless the project states its own (Project.consumables); each line says what it is estimated from and whether a guide
  * value was used, and none carries a price. An estimate, never an exact need: waste, a second glue face, a primer or a
@@ -31,6 +33,27 @@ export const CARTRIDGE_ML = 310
 export const BOXED: ReadonlySet<FastenerType> = new Set<FastenerType>(['wood_screw', 'confirmat', 'pocket_screw', 'nail'])
 /** The finishes that are bought and applied (a film face, melamine or a raw part need nothing) */
 export const APPLIED_FINISHES: readonly SurfaceFinishKind[] = ['oiled', 'waxed', 'lacquered', 'painted', 'sealed']
+
+/** The materials wood glue holds on: solid wood and wood-based panels. Stone, glass and metal take an adhesive of their own. */
+export const WOOD_BASED: ReadonlySet<MaterialCategory> = new Set<MaterialCategory>(['solid_wood', 'panel'])
+
+type GlueProject = Pick<Project, 'assemblies'> & Partial<Pick<Project, 'customMaterials'>>
+
+/** The glued joints that count with both their parts, and whether wood glue holds them: both parts wood-based. A
+ *  material that is not known is not known to be wood: no wood glue is counted for it. */
+function gluedJoints(project: GlueProject): { joint: Joint; a: Board; b: Board; wood: boolean }[] {
+  const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const wood = (b: Board): boolean => { const m = getMaterialById(b.materialId, project.customMaterials); return !!m && WOOD_BASED.has(m.category) }
+  return countingJoints(project.assemblies).flatMap((joint) => {
+    if (!GLUED_JOINTS.has(joint.type)) return []
+    const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
+    return a && b ? [{ joint, a, b, wood: wood(a) && wood(b) }] : []
+  })
+}
+
+/** How many glued joints that count are bonded otherwise than with wood glue (a part of stone, tile, glass or metal,
+ *  or of a material not known): their adhesive is not estimated, and the order list names it as not in the list */
+export const gluedOtherwise = (project: GlueProject): number => gluedJoints(project).filter((j) => !j.wood).length
 
 export type ConsumableKind = 'glue' | 'finish' | 'edgeSealant' | 'silicone'
 export type ConsumableUnit = 'kg' | 'l' | 'cartridge'
@@ -98,18 +121,17 @@ const up = (v: number, step: number): number => Math.ceil(v / step - 1e-9) * ste
 const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 10 ** digits
 
 /** The consumables of the parts and joints that count, estimated (see above); none: an empty list */
-export function consumables(project: Pick<Project, 'assemblies' | 'roleFinishes' | 'consumables'>): Consumable[] {
+export function consumables(project: Pick<Project, 'assemblies' | 'roleFinishes' | 'consumables'> & Partial<Pick<Project, 'customMaterials'>>): Consumable[] {
   const { rates, guide } = consumableRates(project)
   const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
   const joints = countingJoints(project.assemblies)
   const out: Consumable[] = []
 
-  // glue: the contact area of every glued joint (one face spread)
+  // wood glue: the contact area of every glued joint of two wood-based parts (one face spread); what is bonded
+  // otherwise takes no wood glue and is not counted here (gluedOtherwise)
   let glued = 0, gluedCount = 0, gluedUnknown = 0
-  for (const j of joints) {
-    if (!GLUED_JOINTS.has(j.type)) continue
-    const a = boards.get(j.boardA), b = boards.get(j.boardB)
-    if (!a || !b) continue
+  for (const { a, b, wood } of gluedJoints(project)) {
+    if (!wood) continue
     const area = contactAreaSqm(a, b)
     if (area === null) { gluedUnknown++; continue }
     glued += area

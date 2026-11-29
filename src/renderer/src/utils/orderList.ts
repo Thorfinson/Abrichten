@@ -1,4 +1,4 @@
-import { PART_ORIGINS, type Board, type PartOrigin, type Project } from '../types/furniture'
+import { PART_ORIGINS, type Board, type MaterialGrade, type PartOrigin, type Project } from '../types/furniture'
 import { boardSupply, stockKey, type StockId } from './stockForms'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { hardwareById } from '../data/hardware'
@@ -10,9 +10,10 @@ import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
-import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUnit } from './consumables'
+import { boxesOf, consumableQty, consumables, gluedOtherwise, type Consumable, type ConsumableUnit } from './consumables'
 import { releaseSnapshot } from './release'
 import { partNoteWarn, type PartNotesInput } from './partNotes'
+import { gradeApplies } from './materialGrades'
 
 /**
  * The order list (spec 04): what must be bought for the assemblies that count (the tick, utils/activeParts), one
@@ -33,6 +34,8 @@ import { partNoteWarn, type PartNotesInput } from './partNotes'
  *    0135). What is made from stock on hand is listed apart and not counted in the total: sheets, bars, pieces, m²,
  *    and a part of a material the supplier cuts whose material is on hand (its finished size, with the note that
  *    cutting it is not in the list).
+ *  - A graded solid wood (Project.materialGrades, decision 0154) is ordered as graded: every line of that material
+ *    names its strength class and the source of the grading (`grade`).
  *  - Stock on hand as quantities (Project.stockOnHand, decision 0203): whole sheets, whole bars or m² of a material
  *    are set against what the plan needs. The parts marked as from stock take from it first; what is left is set
  *    against the bought line, which then orders the rest and says its need and what is on hand. More parts marked as
@@ -164,14 +167,24 @@ export interface OrderLine {
   state?: OrderState
   /** Its material cannot be bought again (StockForm.oneOff, decision 0204): there is no second piece */
   oneOff?: boolean
+  /** Its material is a graded solid wood (Project.materialGrades, decision 0154): the class and the source of the
+   *  grading, to be ordered as graded */
+  grade?: MaterialGrade
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
   | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough' | 'onHand' | 'stockShort' | 'state' | 'oneOff'
 
+/** What the list does not hold, named in its foot note — only what really is not in it: edge banding and drilling
+ *  always (the list has no such lines), glue and finishes only while no consumable line estimates them, and the
+ *  adhesive of the glued joints that take no wood glue (`count` of them, utils/consumables gluedOtherwise) */
+export interface NotListed { what: 'edgeBanding' | 'glue' | 'finish' | 'drilling' | 'otherAdhesive'; count?: number }
+
 export interface OrderList {
   lines: OrderLine[]
   notes: OrderNote[]
+  /** What the foot note "not in the list" names */
+  notListed: NotListed[]
   /** The sum of the lines that have a price */
   total: number
   settings: OrderSettings
@@ -251,6 +264,11 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const m = getMaterialById(id, project.customMaterials)
     return { name: m ? (lang === 'de' ? m.name : m.nameEn) : id, known: !!m }
   }
+  // a graded solid wood is ordered as graded: its class and source on every line of the material (decision 0154)
+  const gradeOf = (id: string): { grade?: MaterialGrade } => {
+    const g = project.materialGrades?.[id]
+    return g && gradeApplies(getMaterialById(id, project.customMaterials)) ? { grade: g } : {}
+  }
 
   // ── sheet material: the sheets of the layout, each material on its own size (decision 0134) ──
   const { sheetWidthMm: sw, sheetHeightMm: sh } = settings
@@ -262,7 +280,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       if (g.unplacedCount > 0) notes.add('unplaced')
       const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness }
       const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}),
-        stockId: { kind: 'sheet' as const, materialId: g.materialId, thicknessMm: g.thickness },
+        stockId: { kind: 'sheet' as const, materialId: g.materialId, thicknessMm: g.thickness }, ...gradeOf(g.materialId),
         partIds: [...g.sheets.flatMap((s) => s.placed.map((p) => p.boardId)), ...g.unplaced.map((p) => p.boardId)], ...(g.oneOff ? { oneOff: true } : {}) }
       // from stock on hand: what the layout takes, not ordered
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:sheet:${g.materialId}:${g.thickness}`, ...base, origin: 'stock' }); continue }
@@ -294,7 +312,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
         name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: raw.width, thicknessMm: raw.thickness }, qty: g.bars.length,
         ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {}),
         ...(rough ? { rough: { widthMm: g.width, thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.lengthAllowanceMm } } : {}),
-        stockId: { kind: 'bar' as const, materialId: g.materialId, thicknessMm: g.thickness, widthMm: g.width },
+        stockId: { kind: 'bar' as const, materialId: g.materialId, thicknessMm: g.thickness, widthMm: g.width }, ...gradeOf(g.materialId),
         partIds: [...g.bars.flatMap((b) => b.pieces), ...g.tooLong].flatMap((p) => (p.id ? [p.id] : [])), ...(g.oneOff ? { oneOff: true } : {})
       }
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'stock' }); continue }
@@ -315,7 +333,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const label = partTitle(labels.get(b.id), b.name)
     const fromStock = (supply.kind === 'piece' || supply.kind === 'area') && supply.fromStock
     const add = (key: string, line: () => OrderLine & { exactArea?: number }, area = 0): void => {
-      const l = byKey.get(key) ?? line()
+      const l = byKey.get(key) ?? { ...line(), ...gradeOf(b.materialId) }
       l.qty++
       if (area) l.exactArea = (l.exactArea ?? 0) + area
       if (supply.kind !== 'area') l.parts = [...(l.parts ?? []), label]
@@ -425,7 +443,14 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   const order = (l: OrderLine): string =>
     `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
   lines.sort((a, b) => order(a).localeCompare(order(b)))
-  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings, model: releaseSnapshot(project).fingerprint }
+  // the foot note names only what really is not in the list
+  const estimated = (kind: Consumable['kind']): boolean => lines.some((l) => l.consumable?.kind === kind)
+  const otherwise = gluedOtherwise(project)
+  const notListed: NotListed[] = [
+    { what: 'edgeBanding' }, ...(estimated('glue') ? [] : [{ what: 'glue' as const }]), ...(estimated('finish') ? [] : [{ what: 'finish' as const }]),
+    { what: 'drilling' }, ...(otherwise ? [{ what: 'otherAdhesive' as const, count: otherwise }] : [])
+  ]
+  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint }
 }
 
 /**
@@ -493,6 +518,10 @@ export interface OrderText {
   state?: (s: OrderState) => string
   /** "Einzelstück: nicht nachkaufbar" after a line of a one-off material; missing: not said */
   oneOff?: string
+  /** "Sortierklasse: C24 (visuell sortiert, Händler)" after the name of a graded solid wood; missing: not said */
+  grade?: (g: MaterialGrade) => string
+  /** the foot note "Nicht in der Liste: Kantenband, Bohrbilder" from what the list does not hold; missing: `notes.notListed` */
+  notListed?: (items: NotListed[]) => string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
@@ -516,7 +545,8 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
   // a supplier's cut order names its supplier, or says that none is named
   const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''
   const what = l.fastener ? x.fastener(l.fastener) : l.consumable && x.consumable ? x.consumable(l.consumable) : l.name
-  const name = what + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
+  const grade = l.grade && x.grade ? `, ${x.grade(l.grade)}` : ''
+  const name = what + grade + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
   const none = l.group === 'stock' ? x.fromStock ?? x.noPrice : x.noPrice
   return {
     group: x.group[l.group], articleNo: l.articleNo ?? '', name, qty: l.qty, unit: x.unit(l.unit),
@@ -540,7 +570,7 @@ export function orderSections(list: OrderList, x: OrderText): { id: string; titl
 }
 
 /** The notes under the list, worded */
-export const orderNotes = (list: OrderList, x: OrderText): string[] => list.notes.map((n) => x.notes[n])
+export const orderNotes = (list: OrderList, x: OrderText): string[] => list.notes.map((n) => (n === 'notListed' && x.notListed ? x.notListed(list.notListed) : x.notes[n]))
 
 /** CSV rows: header, the lines, the total, the notes */
 export function orderCsvRows(list: OrderList, x: OrderText, header: Record<keyof OrderCells, string>, totalLabel: string): (string | number)[][] {
