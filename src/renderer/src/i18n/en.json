@@ -1125,7 +1125,12 @@
   },
   "store": {
     "restoreFailed": "The auto-save could not be restored: {{reason}}",
-    "restoreFailedBackup": "The auto-save could not be restored ({{reason}}). It is kept as “{{backup}}” in the app database.",
+    "restoreFailedBackup": "The auto-save could not be restored ({{reason}}). It is kept as “{{backup}}” in the app database; “Save the set-aside auto-save as a file” (command palette) gives it back as a file.",
+    "setAsideCommand": "Save the set-aside auto-save as a file …",
+    "setAsideCommandDesc": "The auto-save that no longer loaded at a start, as a file to mend",
+    "setAsideNone": "There is no set-aside auto-save.",
+    "setAsideSaved": "Set-aside auto-save of {{at}} saved: {{path}}. It did not load: {{reason}} Mend that in the file, then open it.",
+    "setAsideLoadsNow": "(this version of the app loads it again).",
     "aiBoardsSkipped": "{{count}} board(s) skipped: {{reasons}}",
     "paramExists": "A parameter “{{name}}” already exists.",
     "paramInvalidName": "Names start with a letter or _ and contain only letters, digits and _.",

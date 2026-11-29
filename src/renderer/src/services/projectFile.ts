@@ -1,7 +1,7 @@
 import i18n from '../i18n'
 import { useProjectStore, isProjectDirty } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
-import { loadProjectFromDB, backupAutoSave, saveProjectToDB, setAutoSaveBinding } from './storage'
+import { loadProjectFromDB, backupAutoSave, saveProjectToDB, setAutoSaveBinding, setAsideAutoSaves } from './storage'
 import { validateProject } from '../utils/validateProject'
 import { checkChangedFile, checkFileContent, conflictOf, currentFileOf, fileNameOf, ipcErrorReason, refusalOf, safeFileName, type ChangedProjectFile } from '../utils/changedFile'
 import { fileFormatLine, formatLoadChange, type LoadChange } from '../utils/loadChanges'
@@ -553,6 +553,36 @@ function readOnlyText(value: unknown): string {
 
 /** The project is of a newer or an unreadable file format: the window shows it read only and never saves it */
 export const isReadOnlyProject = (p: Pick<Project, 'formatVersion'>): boolean => isReadOnlyFormat(p.formatVersion)
+
+/**
+ * "Zurückgelegte Sicherung als Datei speichern" (E14): the newest auto-save that was set aside at a start because it no
+ * longer loaded, written as it was (unchecked) through the export dialog, so it can be mended in an editor and opened;
+ * the status bar says why it did not load. The app's own project and file stay as they are.
+ */
+export async function exportSetAsideAutoSave(): Promise<boolean> {
+  const [entry] = await setAsideAutoSaves().catch(() => [])
+  if (!entry) { say(i18n.t('store.setAsideNone')); return false }
+  let reason = ''
+  try { validateProject(structuredClone(entry.data)) } catch (err) { reason = err instanceof Error ? err.message : String(err) }
+  const name = safeFileName(`${(entry.data as { name?: unknown })?.name ?? 'Projekt'} (Sicherung ${entry.at.slice(0, 10)}).abrichten.json`)
+  const content = JSON.stringify(entry.data, null, 2)
+  try {
+    let where = name
+    const api = window.electronAPI
+    if (api?.fileExport) {
+      const path = await api.fileExport(content, name)
+      if (!path) return false
+      where = path
+    } else {
+      downloadFile(content, name)
+    }
+    say(i18n.t('store.setAsideSaved', { path: where, at: entry.at, reason: reason || i18n.t('store.setAsideLoadsNow') }))
+    return true
+  } catch (err) {
+    say(i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
+    return false
+  }
+}
 
 /**
  * "Für eine ältere App speichern": the project as a file for an app of an older format (utils/fileFormat

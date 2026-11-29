@@ -1125,7 +1125,12 @@
   },
   "store": {
     "restoreFailed": "Automatische Sicherung konnte nicht geladen werden: {{reason}}",
-    "restoreFailedBackup": "Automatische Sicherung konnte nicht geladen werden ({{reason}}). Sie bleibt als „{{backup}}“ in der App-Datenbank erhalten.",
+    "restoreFailedBackup": "Automatische Sicherung konnte nicht geladen werden ({{reason}}). Sie bleibt als „{{backup}}“ in der App-Datenbank erhalten; „Zurückgelegte Sicherung als Datei speichern“ (Befehlspalette) gibt sie als Datei heraus.",
+    "setAsideCommand": "Zurückgelegte Sicherung als Datei speichern …",
+    "setAsideCommandDesc": "Die automatische Sicherung, die beim Start nicht mehr ladbar war, als Datei zum Ausbessern",
+    "setAsideNone": "Es gibt keine zurückgelegte automatische Sicherung.",
+    "setAsideSaved": "Zurückgelegte Sicherung vom {{at}} gespeichert: {{path}}. Sie ließ sich nicht laden: {{reason}} Bessere das in der Datei aus und öffne sie dann.",
+    "setAsideLoadsNow": "(diese Version der App lädt sie wieder).",
     "aiBoardsSkipped": "{{count}} Bauteil(e) übersprungen: {{reasons}}",
     "paramExists": "Ein Parameter „{{name}}“ existiert bereits.",
     "paramInvalidName": "Name muss mit Buchstabe oder _ beginnen und darf nur Buchstaben, Ziffern und _ enthalten.",
