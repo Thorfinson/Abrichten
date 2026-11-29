@@ -55,8 +55,9 @@ src/
         ├── hooks/          # useKeyboard, useAutoSave, useUnsavedChanges, measurement hooks
         ├── i18n/           # de.json, en.json
         ├── services/       # Statics, boring, OpenRouter client, IndexedDB storage, project file, undo history;
-        │                   # webPage (the web page's mark, and that it keeps nothing), webFiles (files as a browser can)
-        ├── store/          # useProjectStore, useUIStore, useStaticStore (Zustand); designLock
+        │                   # webPage (the web page's mark, and that it keeps nothing), webFiles (files as a browser can);
+        │                   # checkJobs, checks.worker, checkWorker: the checks that cost a run, in workers (Performance)
+        ├── store/          # useProjectStore, useUIStore, useStaticStore (Zustand); designLock; useCheckRuns (the background runs)
         ├── types/          # TypeScript interfaces (Board, Assembly, Joint, …)
         └── utils/          # Units, board face/thickness, collision, snap, DXF, nesting, projection,
                             # printing, project validation, text escaping; fe/ = finite-element solver
@@ -108,6 +109,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | A layer carries no moment at its own ends; a joint's area presses at its nodes; a beam turns into a plate in proportion | `services/static-fe.ts` (`layerShare`, `hostMoments`, `isLine`, `acrossShare`) ([decision 0120](../decisions-log/0120-small-changes-give-small-changes.md)) |
 | Whether a free-standing piece tips, and racking per plane; its words | `utils/stability.ts` `pieceStability`, `services/contactText.ts` `stabilityLines` (decisions [0092](../decisions-log/0092-stability-of-a-free-standing-piece.md), [0094](../decisions-log/0094-racking-is-braced-or-not-checked.md)) |
 | Each assembly step as built, its check list and crew | `utils/buildStates.ts` (`buildState`, `stepChecks`), words in `utils/assemblyInstructions.ts` ([decision 0093](../decisions-log/0093-each-step-is-checked-as-built.md)) |
+| Where the checks that cost a run are worked out: as jobs in two workers, once per version of what they read, the checks of the steps only while something shows them; what the window shows until a result is there; the statics the design module's criterion "stands" reads, never on the window's thread | `services/checkJobs.ts` (`runCheckJob`), `services/checkWorker.ts`, `store/useCheckRuns.ts` (`useStatics`, `useSteps`, `useStepsWanted`), `components/findings/designStatics.ts`, `design/designChecks.ts` `StaticsSource` ([decision 0260](../decisions-log/0260-the-checks-that-cost-a-run-are-worked-out-in-workers-once-per-version-and-only-while-shown.md), [Performance](#performance)) |
 | What carries what in the finished piece, and the suggested order bottom-up along it; split, merge, suggest from here | `utils/assemblySteps.ts` (`supportGraph`, `suggestSteps`, `splitStep`, `mergeWithNext`, `carryStepIds`) ([decision 0140](../decisions-log/0140-the-suggested-order-follows-what-carries-what.md)) |
 | The path a tool needs to drive a fastener and the parts in it, without the steps: read by the reach check per step and by the suggested order, which puts a part in the way after the joint where an order can | `utils/toolPath.ts` (`toolBlocks`, `reachBlocks`), `utils/drillingReach.ts` `reachProblems`, `utils/assemblySteps.ts` `reachOrder` (decisions [0031](../decisions-log/0031-a-fastener-needs-a-free-tool-path.md), [0210](../decisions-log/0210-the-suggested-order-reads-the-reach-of-the-tool.md)) |
 | The ways a part can come in past what is installed before it, without the steps: read by the insertion check per step and by the suggested order, which puts a shut-in part before what closes its way; whether what stands so far tips, for the build state and for the suggested order; how a step joins its parts, for its suggested title | `utils/insertionWays.ts` `insertionOf`, `utils/assemblySteps.ts` (`insertionOrder`, `builtStatics`, `joiningOf`) ([decision 0214](../decisions-log/0214-the-suggested-order-reads-the-insertion-check-and-tipping.md)) |
@@ -201,6 +203,41 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | Where a step's picture looks from, for the 3D and the line pictures | `utils/stepView.ts` `cleanStepView`, `stepViewDirection` ([decision 0184](../decisions-log/0184-a-step-may-choose-its-picture-view.md)) |
 | Workshop tips: where each shows, its source; no tip without one | `utils/workshopTips.ts` ([decision 0185](../decisions-log/0185-workshop-tips-carry-their-source.md), `tests/unit/workshop-tips.test.mjs`) |
 | What the step view shows of the parts in no step: hidden, but faint while the shown step is empty | `utils/assemblySteps.ts` `boardStepState`, `stepHiddenIds` ([decision 0186](../decisions-log/0186-an-empty-step-shows-the-parts-not-planned.md)) |
+
+## Performance
+
+The window answers a click, a selection, a drag, a camera move or a key at once: the budget is under 50 ms of work on the window's thread for one of them, on a project of the size the app is made for (the example project: 161 parts, 305 joints, 75 assembly steps), and a step change in the assembly workspace under 100 ms. A check that takes longer runs where it does not block, and its light says it is computing until the result is there ([decision 0260](../decisions-log/0260-the-checks-that-cost-a-run-are-worked-out-in-workers-once-per-version-and-only-while-shown.md)).
+
+**What runs where.**
+
+| Work | Where | When |
+|---|---|---|
+| The statics as the window shows them (payload per shelf, outside load) | worker `statics` (`services/checks.worker.ts`) | 150 ms after the last change of what they read, never during a drag; always (the HUD's light counts them) |
+| The finished piece's statics, empty, for the design module's criterion "stands" | worker `statics` | when an entry needs them |
+| Every step's build state, the insertion and the reach check (without planned steps: the insertion check along the suggested order) | worker `steps` | while the assembly or manufacturing workspace, the list of findings or the assistant shows them, or an entry is checked at a step |
+| The suggested order | worker `steps` | on the click; taken if the parts and the steps are still those it was worked out for |
+| The list of findings from the results, the design module's report against it, the drilling list, the cross-checks of the outputs, the tolerance chains, the step panel's check list, map and marks | window, once per version of the model (kept by the identity of what they read) | a moment after a change; a step change reads them |
+| Rendering: four views, the parts, the room, the labels | window | every frame (the canvas draws continuously): on the example about 1.5 ms of the window's thread a frame with a graphics card, no frame over 34 ms while orbiting; a headless browser's software renderer takes 50 to 150 ms |
+
+A job (`services/checkJobs.ts`) is the call a script makes; the scripts call the functions directly. The result of a job is kept for the same job asked again (an undo). Inside the statics, every board's finite-element solution is kept on its inputs (`services/static-sim.ts`), so a change re-solves only the boards it reaches.
+
+**Measured** on the example project, on the machine the work was done on: the computations in Node 24, the code before and after run alternately in fresh processes (the quietest of three rounds); the window as the built web page in headless Chromium with the graphics card, the longest task on the window's thread from the Performance API. The results are the same before and after, every one of them compared.
+
+| | Before | After |
+|---|---|---|
+| Statics, first run (Node) | 1608 ms | 1159 ms |
+| Statics, the same input again (Node; the window's worker keeps the result: none) | 932 ms | 476 ms |
+| Statics after a 1 mm nudge of one part (Node) | 1304 ms | 788 ms |
+| Build states of every step (Node) | 5705 ms | 4287 ms, in a worker |
+| Window: first frame with the project | 2.2 s | 0.5 s |
+| Window: longest task while loading (15 s) | 4714 ms (11 tasks, 20 s in all) | 93 ms |
+| Window: longest task after a selection click | 54 ms | 65 ms |
+| Window: longest task after a 1 mm nudge | 4509 ms (9 tasks, 24 s in all) | 76 ms |
+| Window: opening the assembly workspace | 4335 ms twice | 104 ms |
+| Window: a step change in the assembly workspace (late in the order) | 232 ms | under 12 ms |
+| Window: suggesting an order | six tasks of over 4 s | 172 ms |
+
+`tests/e2e/200-no-long-tasks.spec.ts` holds this on an invented model of the same size: no task over 400 ms after a selection click, a 1 mm nudge, opening the assembly workspace and stepping through it, and a step shown within 250 ms of its key. The limits are wider than the budget because a headless browser draws with its software renderer (50 to 150 ms a frame). On that model, in that renderer, the longest task after a 1 mm nudge was 1393 ms before and is 89 ms now, opening the assembly workspace 965 ms and none over 50 ms, suggesting an order 728 ms and 126 ms.
 
 ## Model sheets and decisions
 

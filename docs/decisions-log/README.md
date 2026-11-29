@@ -170,6 +170,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0255](0255-walls-and-the-floor-are-drawn-by-their-plane-while-their-extent-is-open.md) | A wall or floor whose finished surface is known is drawn while its length, height or thickness is open, past the model and labelled with what is open; an element whose position is known is drawn flat where its size is open; a wall seen from behind fades; the checks never read the drawing (extends 0042; the plan set keeps 0201) | room |
 | [0256](0256-one-mouse-layout-without-the-middle-button.md) | One mouse layout for every device, without the middle button: a right drag orbits round the part under the pointer, ⇧ + right drag pans, ⌥ + left drag does the same, a right click that does not move opens the menu, the wheel zooms towards the cursor in every view | ui |
 | [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
+| [0260](0260-the-checks-that-cost-a-run-are-worked-out-in-workers-once-per-version-and-only-while-shown.md) | The checks that cost a run (statics, the checks of every assembly step, the suggested order) are worked out in workers, once per version of what they read, and the checks of the steps only while something shows them; the last result stays, said as computing; one implementation, called directly by the scripts | performance |
 
 ## When to write one
 
