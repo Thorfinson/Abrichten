@@ -183,7 +183,8 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const nest = make.nestingLayout(project, { widthMm: o.sheetWidthMm, heightMm: o.sheetHeightMm, kerfMm: o.kerfMm, allowRotation: o.allowRotation, grain: o.sheetGrain })
   const nested = new Map<string, { kind: 'sheet'; face: [number, number]; thickness: number } | { kind: 'unplaced'; thickness: number } | { kind: 'left'; reason: string }>()
   for (const g of nest?.groups ?? []) {
-    for (const s of g.sheets) for (const p of s.placed) nested.set(p.boardId, { kind: 'sheet', face: face(p.w, p.h), thickness: g.thickness })
+    // a part laid out rough (a glued sheet, decision 0205) is its finished size and the group's allowance all round
+    for (const s of g.sheets) for (const p of s.placed) nested.set(p.boardId, { kind: 'sheet', face: face(p.w - g.trimMm, p.h - g.trimMm), thickness: g.thickness })
     for (const p of g.unplaced) nested.set(p.boardId, { kind: 'unplaced', thickness: g.thickness })
   }
   for (const p of nest?.leftOut ?? []) nested.set(p.boardId, { kind: 'left', reason: p.reason })

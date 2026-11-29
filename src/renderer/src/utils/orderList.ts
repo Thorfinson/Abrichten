@@ -23,7 +23,8 @@ import { gradeApplies } from './materialGrades'
  *    Accessories count per piece of their item (HardwareAccessory.quantity), and a share is rounded up.
  *  - Sheet material: the sheets of the sheet layout (utils/nesting nestBoards) at the material's own sheet size
  *    (Project.materialStock) or the size given, per material and thickness, priced as price per m² × sheet area where
- *    the material has a price.
+ *    the material has a price. A sheet form with a planing allowance (a glued sheet of solid wood, decision 0205) is
+ *    ordered at its raw thickness, and the line names the finished one and what each part is cut out larger by.
  *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section, at the
  *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price". A material
  *    with a planing allowance (StockForm.allowanceMm, decision 0202) is ordered at its raw section, and the line
@@ -151,8 +152,10 @@ export interface OrderLine {
   supplier?: string
   /** A sheet or bar of the material's own size (Project.materialStock) */
   ownSize?: boolean
-  /** A bar bought rough (decision 0202): the unit is the raw section; this is the finished one and the allowances */
-  rough?: { widthMm: number; thicknessMm: number; allowanceMm: number; lengthAllowanceMm: number }
+  /** A bar bought rough (decision 0202): the unit is the raw section; this is the finished one and the allowances.
+   *  A sheet planed to thickness (decision 0205): the unit's thickness is the raw one; this is the finished thickness,
+   *  the allowance on it, and what each part is cut out longer and wider by (no `widthMm`: a sheet has no section) */
+  rough?: { widthMm?: number; thicknessMm: number; allowanceMm: number; lengthAllowanceMm: number }
   /** A line of sheets, bars or m²: what a quantity on hand would be of (utils/stockForms stockKey, decision 0203) */
   stockId?: StockId
   /** A bought line with stock on hand set against it: what the plan takes (`qty` is then what is left to order) */
@@ -173,7 +176,7 @@ export interface OrderLine {
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough' | 'onHand' | 'stockShort' | 'state' | 'oneOff'
+  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough' | 'roughSheet' | 'onHand' | 'stockShort' | 'state' | 'oneOff'
 
 /** What the list does not hold, named in its foot note — only what really is not in it: edge banding and drilling
  *  always (the list has no such lines), glue and finishes only while no consumable line estimates them, and the
@@ -278,8 +281,12 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     for (const g of nest.groups) {
       const m = materialName(g.materialId)
       if (g.unplacedCount > 0) notes.add('unplaced')
-      const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness }
-      const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}),
+      // planed to thickness (decision 0205): the raw thickness is what is ordered, the finished one is named
+      const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness + g.allowanceMm }
+      const roughSheet = g.allowanceMm || g.trimMm
+      if (roughSheet) notes.add('roughSheet')
+      const base = { name: m.name, unit, qty: g.sheets.length,
+        ...(roughSheet ? { rough: { thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.trimMm } } : {}), ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}),
         stockId: { kind: 'sheet' as const, materialId: g.materialId, thicknessMm: g.thickness }, ...gradeOf(g.materialId),
         partIds: [...g.sheets.flatMap((s) => s.placed.map((p) => p.boardId)), ...g.unplaced.map((p) => p.boardId)], ...(g.oneOff ? { oneOff: true } : {}) }
       // from stock on hand: what the layout takes, not ordered
@@ -471,7 +478,7 @@ export function lineState(l: OrderLine, partNotes?: PartNotesInput): OrderState 
   if (partNotes?.problem && l.partIds?.length) return { state: 'unknown', why: [], problem: partNotes.problem }
   return { state: 'ready', why: [] }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'onHand', 'stockShort', 'oneOff', 'rough', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'onHand', 'stockShort', 'oneOff', 'rough', 'roughSheet', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 

@@ -351,10 +351,14 @@ export interface StockForm {
   lengthMm?: number
   /** bar: the planing allowance on the section (mm, decision 0202): the bar is bought rough, this much wider and
    *  thicker than the finished part, and planed to size. The order list orders the raw section, the bar plan names
-   *  it. Missing: bought at the finished section, as before. An older build keeps the field unread. */
+   *  it. Missing: bought at the finished section, as before. An older build keeps the field unread.
+   *  sheet: the planing allowance on the thickness (decision 0205): a glued sheet of solid wood is bought or glued up
+   *  this much thicker than the finished board and planed to thickness; the order list orders the raw thickness. */
   allowanceMm?: number
   /** bar: the allowance in length per piece (mm): each piece is cut from the bar this much longer and trimmed to
-   *  length after planing; the bar plan fits fewer pieces on a bar by it. Missing: none. */
+   *  length after planing; the bar plan fits fewer pieces on a bar by it. Missing: none.
+   *  sheet: each part is cut out this much longer and wider (decision 0205) and trimmed to size after planing; the
+   *  sheet layout lays the rough parts out, so fewer fit on a sheet. */
   lengthAllowanceMm?: number
   /** sheet: its size across the grain (mm). Missing: the panel's size */
   widthMm?: number

@@ -175,8 +175,10 @@ test('bars bought rough: the raw section is ordered, each piece takes its allowa
   assert.deepEqual([cells.unit, cells.name], ['50x50', 'Fichte (fertig 45x45)'])
   const before = orderList(project(battens, { materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000 }] } }), DEFAULT_ORDER_SETTINGS, 'de')
   assert.deepEqual([lines(before, 'bar')[0].qty, lines(before, 'bar')[0].unit.widthMm, lines(before, 'bar')[0].rough, before.notes.includes('rough')], [2, 45, undefined, false])
-  // an allowance is a bar's: on a sheet it is dropped, and one out of range too
-  assert.deepEqual(cleanStockForm({ kind: 'sheet', lengthMm: 2500, allowanceMm: 5, lengthAllowanceMm: 30 }), [{ kind: 'sheet', lengthMm: 2500 }])
+  // an allowance is a bar's or a sheet's (a glued sheet planed to thickness, decision 0205): on another kind it is
+  // dropped, and one out of range too
+  assert.deepEqual(cleanStockForm({ kind: 'sheet', lengthMm: 2500, allowanceMm: 5, lengthAllowanceMm: 30 }), [{ kind: 'sheet', lengthMm: 2500, allowanceMm: 5, lengthAllowanceMm: 30 }])
+  assert.deepEqual(cleanStockForm({ kind: 'piece', allowanceMm: 5, lengthAllowanceMm: 30 }), [{ kind: 'piece' }])
   assert.deepEqual(cleanStockForm({ kind: 'bar', allowanceMm: 0, lengthAllowanceMm: 5000 }), [{ kind: 'bar' }])
   assert.deepEqual(cleanStockForm({ kind: 'bar', allowanceMm: 4, lengthAllowanceMm: 50 }), [{ kind: 'bar', allowanceMm: 4, lengthAllowanceMm: 50 }])
   const raw = project(battens, { materialStock: { fichte: [{ kind: 'bar', allowanceMm: -3 }] } })

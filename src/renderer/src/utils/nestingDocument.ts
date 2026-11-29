@@ -38,12 +38,23 @@ export function nestingLayout(project: Project, s: NestingSettings): NestingResu
 /** The parts of a group that fit on no sheet, by label */
 export const unplacedNames = (g: NestingGroup, labels: Map<string, string>): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
 
+/** What a group of sheets says about its material, on every sheet of it and in the binder: that it cannot be bought
+ *  again (StockForm.oneOff, decision 0204), and that it is cut rough (a glued sheet planed to thickness, each part cut
+ *  out longer and wider, decision 0205) */
+export function sheetGroupNotes(g: Pick<NestingGroup, 'oneOff' | 'allowanceMm' | 'trimMm' | 'thickness'>, t: T): string[] {
+  return [
+    ...(g.oneOff ? [t('nesting.oneOff')] : []),
+    ...(g.allowanceMm ? [t('nesting.roughThickness', { raw: g.thickness + g.allowanceMm, finished: g.thickness, mm: g.allowanceMm })] : []),
+    ...(g.trimMm ? [t('nesting.roughTrim', { mm: g.trimMm })] : [])
+  ]
+}
+
 /** One sheet of a group as SVG, with the parts of its group that fit on no sheet below it and the release mark */
 export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map<string, string>, t: T, release: ReleaseMark): string | null {
   const sheet = g.sheets[sheetIndex]
   if (!sheet) return null
-  // a material that cannot be bought again says so on every sheet of it (StockForm.oneOff, decision 0204)
-  const notes = [...(g.oneOff ? [t('nesting.oneOff')] : []), ...(g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: unplacedNames(g, labels) })] : [])]
+  // what the group says about its material (one-off, cut rough) stands on every sheet of it
+  const notes = [...sheetGroupNotes(g, t), ...(g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: unplacedNames(g, labels) })] : [])]
   return markSvg(nestingToSvg(sheet, SHEET_SCALE, labels, notes), release)
 }
 

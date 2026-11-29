@@ -100,8 +100,9 @@ const isAllowance = (v: unknown, max: number): v is number => typeof v === 'numb
 
 /**
  * One stock form as a file or the store gives it: a known kind (else dropped); a length and a width above 0 (only a
- * sheet has a width, only a sheet and a bar a length); a planing allowance on the section (up to MAX_ALLOWANCE_MM) and
- * in length per piece (up to MAX_LENGTH_ALLOWANCE_MM), only on a bar; a supplier one line; one-off only as true. Unknown fields stay. The
+ * sheet has a width, only a sheet and a bar a length); a planing allowance (a bar: on the section; a sheet: on the
+ * thickness, decision 0205; up to MAX_ALLOWANCE_MM) and an allowance per piece (a bar: in length; a sheet: in length
+ * and width; up to MAX_LENGTH_ALLOWANCE_MM), only on a bar and a sheet; a supplier one line; one-off only as true. Unknown fields stay. The
  * one rule for loading and the store (setMaterialStock).
  */
 export function cleanStockForm(v: unknown): StockForm[] {
@@ -113,8 +114,8 @@ export function cleanStockForm(v: unknown): StockForm[] {
     kind,
     ...((kind === 'sheet' || kind === 'bar') && isSize(lengthMm) ? { lengthMm } : {}),
     ...(kind === 'sheet' && isSize(widthMm) ? { widthMm } : {}),
-    ...(kind === 'bar' && isAllowance(allowanceMm, MAX_ALLOWANCE_MM) ? { allowanceMm } : {}),
-    ...(kind === 'bar' && isAllowance(lengthAllowanceMm, MAX_LENGTH_ALLOWANCE_MM) ? { lengthAllowanceMm } : {}),
+    ...((kind === 'bar' || kind === 'sheet') && isAllowance(allowanceMm, MAX_ALLOWANCE_MM) ? { allowanceMm } : {}),
+    ...((kind === 'bar' || kind === 'sheet') && isAllowance(lengthAllowanceMm, MAX_LENGTH_ALLOWANCE_MM) ? { lengthAllowanceMm } : {}),
     ...(name ? { supplier: name } : {}),
     ...(oneOff === true ? { oneOff: true } : {})
   }]

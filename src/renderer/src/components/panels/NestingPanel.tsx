@@ -13,7 +13,7 @@ import { numberFieldValue } from '../../utils/units'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { nestingFileName, nestingLayout, nestingSheetSvg, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { nestingFileName, nestingLayout, nestingSheetSvg, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 
 const SHEET_PRESETS = [
   { label: 'standard', w: 2800, h: 2070 },
@@ -223,6 +223,9 @@ export function NestingPanel() {
                   <div className={`h-full rounded-full ${efficiencyBar(g.efficiency)}`} style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
                 </div>
                 {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
+                {(g.allowanceMm > 0 || g.trimMm > 0) && (
+                  <div className="mt-0.5" data-testid="nesting-rough">{sheetGroupNotes({ ...g, oneOff: false }, t).join(' ')}</div>
+                )}
                 {g.unplacedCount > 0 && (
                   <div className="mt-0.5 text-danger" data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
                 )}

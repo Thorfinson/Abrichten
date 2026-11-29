@@ -33,8 +33,9 @@ export function StockFormFields({ material }: { material: Material }) {
     t(`stock.kind.${f.kind}`),
     f.kind === 'sheet' && (f.lengthMm || f.widthMm) ? `${f.lengthMm ?? '…'} × ${f.widthMm ?? '…'} mm` : '',
     f.kind === 'bar' && f.lengthMm ? `${f.lengthMm} mm` : '',
-    f.kind === 'bar' && f.allowanceMm ? t('stock.allowanceShort', { mm: f.allowanceMm }) : '',
+    f.allowanceMm ? t('stock.allowanceShort', { mm: f.allowanceMm }) : '',
     f.kind === 'bar' && f.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: f.lengthAllowanceMm }) : '',
+    f.kind === 'sheet' && f.lengthAllowanceMm ? t('stock.trimShort', { mm: f.lengthAllowanceMm }) : '',
     f.supplier ?? '',
     f.oneOff ? `(${t('stock.oneOff')})` : ''
   ].filter(Boolean).join(' ')
@@ -51,8 +52,10 @@ export function StockFormFields({ material }: { material: Material }) {
       }
       const length = size(r.length), width = size(r.width)
       if (length === null || width === null) { setError(t('stock.badSize', { max: MAX_STOCK_MM })); return }
-      const allowance = r.kind === 'bar' ? size(r.allowance, MAX_ALLOWANCE_MM) : undefined
-      const lengthAllowance = r.kind === 'bar' ? size(r.lengthAllowance, MAX_LENGTH_ALLOWANCE_MM) : undefined
+      // a bar bought rough (decision 0202), a glued sheet planed to thickness (decision 0205)
+      const rough = r.kind === 'bar' || r.kind === 'sheet'
+      const allowance = rough ? size(r.allowance, MAX_ALLOWANCE_MM) : undefined
+      const lengthAllowance = rough ? size(r.lengthAllowance, MAX_LENGTH_ALLOWANCE_MM) : undefined
       if (allowance === null || lengthAllowance === null) { setError(t('stock.badAllowance', { max: MAX_ALLOWANCE_MM, maxLength: MAX_LENGTH_ALLOWANCE_MM })); return }
       out.push({ kind: r.kind, ...(length !== undefined && (r.kind === 'sheet' || r.kind === 'bar') ? { lengthMm: length } : {}),
         ...(width !== undefined && r.kind === 'sheet' ? { widthMm: width } : {}),
@@ -85,12 +88,13 @@ export function StockFormFields({ material }: { material: Material }) {
                 <input value={r.width} onChange={(e) => set(i, { width: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
                   placeholder={t('stock.panelSize')} aria-label={t('stock.sheetWidth', { n: i + 1 })} />
               )}
-              {r.kind === 'bar' && (
+              {(r.kind === 'bar' || r.kind === 'sheet') && (
                 <>
                   <input value={r.allowance} onChange={(e) => set(i, { allowance: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
-                    placeholder={t('stock.allowance')} title={t('stock.allowanceTitle')} aria-label={t('stock.allowanceOf', { n: i + 1 })} />
+                    placeholder={t('stock.allowance')} title={t(r.kind === 'bar' ? 'stock.allowanceTitle' : 'stock.sheetAllowanceTitle')} aria-label={t('stock.allowanceOf', { n: i + 1 })} />
                   <input value={r.lengthAllowance} onChange={(e) => set(i, { lengthAllowance: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
-                    placeholder={t('stock.lengthAllowance')} title={t('stock.lengthAllowanceTitle')} aria-label={t('stock.lengthAllowanceOf', { n: i + 1 })} />
+                    placeholder={t(r.kind === 'bar' ? 'stock.lengthAllowance' : 'stock.trim')} title={t(r.kind === 'bar' ? 'stock.lengthAllowanceTitle' : 'stock.trimTitle')}
+                    aria-label={t(r.kind === 'bar' ? 'stock.lengthAllowanceOf' : 'stock.trimOf', { n: i + 1 })} />
                 </>
               )}
               <input value={r.supplier} onChange={(e) => set(i, { supplier: e.target.value })} className={`${FIELD_CLASS} w-32`}
