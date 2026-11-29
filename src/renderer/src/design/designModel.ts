@@ -56,7 +56,8 @@ const JOINT_TYPE_SET: Record<JointType, true> = {
 export const JOINT_TYPES = Object.keys(JOINT_TYPE_SET) as JointType[]
 
 export interface DesignProvenance {
-  /** Where it comes from, one line (a measuring sheet, a maker's data sheet, a conversation) */
+  /** Where it comes from or is recorded, one line (a measuring sheet, a maker's data sheet, a conversation, the note
+   *  that holds the person's wording) */
   source?: string
   sourceKind?: SourceKind
   /** The state it was read from: a file's hash, a document's version, a date */
@@ -115,7 +116,9 @@ export interface DesignEntry {
   id: string
   kind: EntryKind
   statement: string
-  /** The decision's own wording, or where it is kept */
+  /** Why it is so, in words about the piece (decision 0192): apart from what it says, and from who said it */
+  reason?: string
+  /** The person's own words. Where they are recorded is the provenance's `source`, not part of the wording */
   wording?: string
   /** The date of the wording or decision, YYYY-MM-DD */
   date?: string
@@ -246,7 +249,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
   }
 }
 
-const ENTRY_FIELDS = ['id', 'kind', 'statement', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
+const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
   'check', 'checked', 'toCheck', 'groups', 'history'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
@@ -256,6 +259,7 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
   c.fields(e, ENTRY_FIELDS, where)
   c.word(e, 'kind', ENTRY_KINDS, where, true)
   c.text(e, 'statement', where, true)
+  c.text(e, 'reason', where)
   c.text(e, 'wording', where)
   c.date(e, 'date', where)
   c.word(e, 'status', ENTRY_STATUSES, where, true)
@@ -402,7 +406,7 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
  * `sourceKind`, `version`) and the wording (`wording`) — in the entry, in its provenance, in every record of its
  * history, in its `checked` mark and in a bundle's `released` mark.
  *
- * Kept: id, kind, status, statement, how it is known, variants, links with their fingerprints, relations, criterion,
+ * Kept: id, kind, status, statement, reason, how it is known, variants, links with their fingerprints, relations, criterion,
  * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
  * Kept too is the kind of agent (`agent`: person, AI, tool): it names nobody, and without it a decision an AI took
  * would read as a person's. A mark stays as a mark: `checked` and `released` stay, without who and when (empty if
@@ -473,7 +477,7 @@ export const DESIGN_ACTIONS = Object.freeze({
 export type DesignActionName = keyof typeof DESIGN_ACTIONS
 
 /** What updateEntry may change; status, links, relations, checks and history have actions of their own */
-const EDITABLE = ['kind', 'statement', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
+const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
 
 const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}) })
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -578,7 +582,7 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     return { design: { ...d, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), entries: [...d.entries, entry] }, returned: id }
   },
 
-  /** Statement, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
+  /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
   updateEntry(d, [id, patch], _ctx) {
     const e = entryOf(d, id)
     if (!isObj(patch)) throw new DesignRefusal('invalid', { where: e.id, field: '', value: show(patch) })

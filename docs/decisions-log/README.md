@@ -119,6 +119,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 | [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
 | [0191](0191-a-projects-decisions-log-is-a-page-built-from-its-entries.md) | A project's decisions log is a page built from its entries by one builder, for the window and the export; superseded entries stay, marked; one rule says what provenance is and leaves it out | design module |
+| [0192](0192-an-entry-gives-its-reason-apart-from-statement-wording-and-source.md) | An entry gives its reason in a field of its own, apart from statement, wording and source; the format version stays 1 | design module |
 
 ## When to write one
 

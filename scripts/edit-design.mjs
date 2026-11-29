@@ -15,7 +15,8 @@
  *     "agent": "person" | "ai" | "tool",           // who writes: an AI's decision never reads as a person's
  *     "by": "<who>",                                // optional
  *     "at": "YYYY-MM-DD",                           // optional, the date stamped; default today
- *     "actions": [ { "action": "addEntry", "args": [{ "kind": "decision", "statement": "…",
+ *     "actions": [ { "action": "addEntry", "args": [{ "kind": "decision", "statement": "…", "reason": "<why, about the piece>",
+ *                    "wording": "<the person's own words>", "provenance": { "source": "<where it is recorded>" },
  *                    "links": [{ "kind": "part", "id": "<board id>" }] }] } ]
  *   }
  * The actions are those of the window (src/renderer/src/design/designModel.ts DESIGN_ACTIONS). --show prints

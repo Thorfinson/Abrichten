@@ -4,7 +4,7 @@ import { withoutProvenance, type DesignFile, type DesignStamp } from './designMo
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
- * written, with its id, kind, status and statement, who decided it and when, who entered it and from which source,
+ * written, with its id, kind, status, statement and reason, who decided it and when, who entered it and from which source,
  * how it is known, what it points at in the model (by the parts' labels, no values), the variants considered, what it
  * supersedes and what superseded it, and what is not OK yet about it. A superseded entry stays in the log, marked and
  * struck through, and never reads as valid. One builder for the window (DesignPanel) and scripts/export-documents.mjs,
@@ -47,6 +47,7 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
     ].filter(Boolean).join(' ')} – ${t('design.log.notValid')}`)
     item(t('design.log.superseded'), whoText(record, w))
   }
+  if (e.reason?.trim()) items.push(`- ${t('design.panel.reason', { reason: md(e.reason) })}`)
   const decided = decidedRecord(e)
   if (decided || e.status === 'decided' || e.status === 'inModel') item(t('design.log.decided'), whoText(decided, w) || t('design.log.decidedUnknown'))
   const p = e.provenance

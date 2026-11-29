@@ -16,7 +16,7 @@ import type { DesignFile, RelationKind } from './designModel'
 export interface DesignViewQuery {
   /** the parts asked about (the selection) */
   partIds?: string[]
-  /** a word looked for in statements, wordings and groups */
+  /** a word looked for in statements, reasons, wordings and groups */
   topic?: string
 }
 
@@ -25,6 +25,8 @@ export interface DesignViewEntry {
   kind: string
   status: string
   statement: string
+  /** why it is so, in words about the piece, when the entry gives one */
+  reason?: string
   /** why it is in the view: "betrifft Regal 2 Boden", "hängt ab von E3" */
   path: string
   /** what it points at in the model, with the values it reads */
@@ -62,7 +64,7 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
     }
   } else if (topic) {
     for (const r of report.entries) {
-      const text = [r.entry.statement, r.entry.wording ?? '', ...(r.entry.groups ?? []), r.entry.id].join(' ').toLowerCase()
+      const text = [r.entry.statement, r.entry.reason ?? '', r.entry.wording ?? '', ...(r.entry.groups ?? []), r.entry.id].join(' ').toLowerCase()
       if (text.includes(topic)) paths.set(r.entry.id, t('design.ai.pathTopic', { topic: query.topic!.trim() }))
     }
   } else {
@@ -113,6 +115,7 @@ function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntr
     kind: t(`design.kind.${e.kind}`),
     status: t(`design.status.${e.status}`),
     statement: e.statement,
+    ...(e.reason?.trim() ? { reason: e.reason.trim() } : {}),
     path,
     points: r.links.map((l) => [linkTitle(l.link, w), linkValueText(l.link, w)].filter(Boolean).join(': ')),
     relations: (e.relations ?? []).map((rel) => `${t(`design.relation.${rel.kind as RelationKind}`)} ${rel.to}`),
@@ -128,6 +131,7 @@ export function designViewText(view: DesignView, t: Translate, fileName: string)
   if (!view.entries.length) lines.push(t('design.ai.noEntries'))
   for (const e of view.entries) {
     lines.push(`- ${e.id} [${e.kind}, ${e.status}] ${e.statement} (${t('design.ai.path', { path: e.path })})`)
+    if (e.reason) lines.push(`  ${t('design.panel.reason', { reason: e.reason })}`)
     if (e.points.length) lines.push(`  ${t('design.ai.points')}: ${e.points.join('; ')}`)
     if (e.relations.length) lines.push(`  ${t('design.ai.relations')}: ${e.relations.join('; ')}`)
     if (e.criterion) lines.push(`  ${t('design.check.label')}: ${e.criterion}${e.results.length ? ` → ${e.results.join('; ')}` : ''}`)
