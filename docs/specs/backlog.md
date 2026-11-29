@@ -503,9 +503,10 @@ Source: the fork's working notes.
 ### Tooling
 
 **Named scope and a stable interface for outside evaluations: what is left.**
-Built (see "Already built"): one supported interface for the statics and the list of findings, its contract and the contract test, the scope and the code version in every result, "unsure" handed on as a verdict, the app started with a project file, and spatial questions through the same interface (the parts in a region, at a plane, at one plane and not another: the fork's scripts 14 and 15). Still open:
+Built (see "Already built"): one supported interface for the statics and the list of findings, its contract and the contract test, the scope and the code version in every result, "unsure" handed on as a verdict, the app started with a project file, spatial questions through the same interface (the parts in a region, at a plane, at one plane and not another: the fork's scripts 14 and 15), the entries file beside the project read for the findings, and one door through which a script runs the structural check, used by the runner of hand check cases ([decision 0232](../decisions-log/0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md)). Still open:
 - **Texts that cannot be imported.** The answer sentence of level 1 is composed in the statics panel (`components/panels/StaticSummaryPanel.tsx`), the per-part notes for the AI in `services/chat.ts`; the interface gives the verdict and the counts as data instead.
-- **The checks it does not run:** the assembly steps' checks (build state, putting in, reach) and the drilling list are named as pending in its result.
+- **The checks it does not run:** the assembly steps' checks (build state, putting in, reach), without planned steps the put-in check along the suggested order, and the drilling list are named as pending in its result; the cross-checks of the outputs as absent.
+- **How sure a finding is.** A finding of a result has its key, kind, severity, parts and text; its certainty ([decision 0216](../decisions-log/0216-a-finding-says-how-sure-it-is-apart-from-how-bad.md)) is not handed on, so an unsure finding reads like a decided one of its severity. A new field is a new version of the contract.
 - **The gap report and the tolerance chains** of a file through the interface (today in the window, and as modules: `utils/gapReport.ts`, `utils/toleranceChains.ts`).
 Belongs with [01](01-headless-editing.md).
 Source: reliability card; fork review.
