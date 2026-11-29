@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { contactCountList, contactText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -656,6 +656,16 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
             <div key={i} data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
           ))}
         </div>
+        {/* how each support's capacity is known: proven, exceeded, assumed, not known (decision 0162; services/contactText) */}
+        {(r.carriedBy?.length ?? 0) > 0 && (
+          <ul className="mt-1 space-y-0.5 text-[11px] text-chrome-secondary" data-testid="static-proof" aria-label={t('sim.proof.title')}>
+            {(r.carriedBy ?? []).map((c, i) => (
+              <li key={i} data-proof={c.proof} className={c.proof === 'exceeded' ? 'text-danger-text' : c.proof === 'unknown' ? 'text-amber-400' : ''}>
+                {carriedByLines({ carriedBy: [c] }, tr, title, mmText)[0]}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {/* the part's wall fixings and what they carry (decision 0091): the only way a wall carries anything */}
       {(fixings.length > 0 || r.wallLoad) && (

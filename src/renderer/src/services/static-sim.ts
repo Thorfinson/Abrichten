@@ -505,6 +505,11 @@ export interface BoardStatic {
   /** A runner on this part: the drawer it carries, the parts it is mounted on, and its load against its capacity (decision 0121) */
   runner?: RunnerStatic
   /**
+   * What carries it, and how that is known (decision 0162): one entry per part (or the floor, a wall) it hands load to,
+   * with how it holds there and the proof status of that support's capacity. Missing when it hands nothing on.
+   */
+  carriedBy?: CarriedBy[]
+  /**
    * Its load does not reach the floor (shown apart from its own rating, which can be ok): it ends in these boards,
    * which have no support or no way on down. `chain`: the parts its load goes through to the first of them, that one
    * last (the shortest way; decision 0164), and `why` that part's own reason: why it has no adequate support
@@ -568,6 +573,33 @@ export interface RunnerStatic {
   /** What reaches it (kg), how many it is (sets as counted on the part), and what they carry together */
   kg?: number
   quantity: number
+  capacityKg?: number
+}
+
+/**
+ * How the capacity of a support is known (CarriedBy.proof, decision 0162):
+ *  proven    compared with a capacity entered for it (catalogue shelf pins, a runner pair, wall fixings) and within it
+ *  exceeded  compared, and over it (the part is critical)
+ *  assumed   counted as carrying without a capacity to compare: the floor taken as rigid, a resting contact (the pressure
+ *            across it is not checked), a joint (its strength is not checked)
+ *  unknown   a fitting whose capacity is what carries, and none is entered (the project's own shelf pins, a runner pair or a
+ *            wall fixing without one)
+ */
+export type ProofStatus = 'proven' | 'exceeded' | 'assumed' | 'unknown'
+/** One support of a part (BoardStatic.carriedBy) */
+export interface CarriedBy {
+  /** The part it hands load to; null: the floor, or the wall where `wall` */
+  to: string | null
+  wall?: true
+  /** How it holds there: stands on the floor, rests on it, its end held, a joint, a groove alone, shelf pins, a runner pair, wall fixings */
+  by: 'floor' | 'rests' | 'end' | 'joint' | 'groove' | 'pins' | 'runner' | 'wall'
+  /** What it hands there, kg (what presses; a pull is in BoardStatic.pulls) */
+  kg: number
+  proof: ProofStatus
+  /** What the proof rests on: a capacity compared, the floor taken as rigid, the bearing not checked, the joint's strength not checked, no capacity entered */
+  basis: 'capacity' | 'rigid' | 'bearing' | 'joint' | 'noCapacity'
+  /** Compared (proof proven or exceeded): what is compared (the most loaded pin, the pair, the fixings together) and what it holds, kg */
+  comparedKg?: number
   capacityKg?: number
 }
 
@@ -2300,6 +2332,14 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     results.set(m.raw.id, next)
   }
 
+  // what carries each part, and how that support's capacity is known (decision 0162)
+  for (const m of members) {
+    const r = results.get(m.raw.id)
+    if (!r || !r.reactions.length) continue
+    const carriedBy = carriedByOf(m, r, members, pairs)
+    if (carriedBy.length) results.set(m.raw.id, { ...r, carriedBy })
+  }
+
   // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
   const ends = loadPathEnds(members, results, final.flows, final.down)
   for (const [id, path] of ends) {
@@ -2370,6 +2410,46 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
   return { parts, links }
 }
 
+
+/**
+ * What carries part m and how each support's capacity is known (BoardStatic.carriedBy, decision 0162): per part it hands
+ * load to (the floor, a wall), what presses there, how it holds (the strongest kind of its supports there: a runner pair,
+ * shelf pins, a joint, a groove alone, an end held, resting on it, the floor), and whether that is proven against a
+ * capacity entered, exceeded, assumed or not known. The app checks parts, not connections: only a fitting with a capacity
+ * is ever proven.
+ */
+function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<string, PairJoints>): CarriedBy[] {
+  const groups = new Map<string, { to: string | null; wall: boolean; N: number }>()
+  for (const x of r.reactions) {
+    if (!(x.F > 0)) continue
+    const key = x.wall ? '@wall' : x.to ?? '@floor'
+    const g = groups.get(key) ?? { to: x.wall ? null : x.to, wall: !!x.wall, N: 0 }
+    g.N += x.F
+    groups.set(key, g)
+  }
+  const RANKED: CarriedBy['by'][] = ['runner', 'pins', 'wall', 'joint', 'groove', 'end', 'rests', 'floor']
+  const out: CarriedBy[] = []
+  for (const g of [...groups.values()].sort((p, q) => byKey(p, q, (x) => (x.wall ? '\u0001' : x.to ?? '\u0000')))) {
+    const kg = Math.round((g.N / GRAVITY) * 10) / 10
+    if (kg < PULL_SHOWN_KG) continue
+    const at = g.wall ? m.supports.filter((s) => s.by === WALL) : g.to === null ? m.supports.filter((s) => s.kind === 'floor')
+      : m.supports.filter((s) => s.by >= 0 && members[s.by].raw.id === g.to)
+    const pair = g.to ? pairs.get(idPair(m.raw.id, g.to)) : undefined
+    const kinds = at.map((s): CarriedBy['by'] => s.by === WALL ? 'wall' : s.kind === 'floor' ? 'floor' : s.runner ? 'runner' : s.pins ? 'pins'
+      : s.kind === 'joint' ? (pair?.holds && !pair.pullsAcross ? 'groove' : 'joint') : s.kind === 'end' ? 'end' : 'rests')
+    const by = RANKED.find((k) => kinds.includes(k)) ?? (g.wall ? 'wall' : g.to === null ? 'floor' : 'rests')
+    const compared = (c: number | undefined, against: number): Pick<CarriedBy, 'proof' | 'basis' | 'comparedKg' | 'capacityKg'> =>
+      c === undefined ? { proof: 'unknown', basis: 'noCapacity' } : { proof: against > c ? 'exceeded' : 'proven', basis: 'capacity', comparedKg: against, capacityKg: c }
+    const proof = by === 'pins' ? (r.pinLoad ? compared(r.pinLoad.capacityKg, r.pinLoad.kg) : compared(undefined, 0))
+      : by === 'runner' ? (r.runner?.state === 'carried' ? compared(r.runner.capacityKg, r.runner.kg ?? 0) : compared(undefined, 0))
+        : by === 'wall' ? compared(r.wallLoad?.capacityKg, r.wallLoad?.kg ?? 0)
+          : by === 'floor' ? { proof: 'assumed' as const, basis: 'rigid' as const }
+            : by === 'joint' || by === 'groove' ? { proof: 'assumed' as const, basis: 'joint' as const }
+              : { proof: 'assumed' as const, basis: 'bearing' as const }
+    out.push({ to: g.to, ...(g.wall ? { wall: true as const } : {}), by, kg, ...proof })
+  }
+  return out
+}
 
 /** A runner bridges no more than this to a part beside the drawer when it gives no range (mm): beyond, it is no runner gap */
 const MAX_RUNNER_GAP_MM = CONTACT_LIMITS.runnerMm

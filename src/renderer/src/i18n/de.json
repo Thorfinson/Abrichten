@@ -1492,6 +1492,26 @@
       "noState": "für {{part}} findet sich kein Zustand, in dem die Auflager nur drücken",
       "noWay": "{{part}} hat ein Auflager, aber von dort erreicht nichts den Boden"
     },
+    "proof": {
+      "title": "Wie jedes Auflager belegt ist",
+      "line": "{{to}}: {{kg}} kg, {{by}} – {{proof}}",
+      "to": { "floor": "auf dem Boden", "wall": "an der Wand", "part": "an {{part}}" },
+      "by": { "floor": "stehend", "rests": "aufliegend", "end": "an der Stirnseite", "joint": "durch eine Verbindung", "groove": "in einer Nut", "pins": "auf Bodenträgern", "runner": "auf dem Auszugspaar", "wall": "durch die Wandbefestigung" },
+      "compared": { "pins": "der am stärksten belastete Träger", "runner": "das Paar", "wall": "die Befestigungen zusammen" },
+      "status": {
+        "proven": "nachgewiesen: {{what}} {{kg}} kg von {{cap}} kg, die er hält",
+        "exceeded": "überschritten: {{what}} {{kg}} kg, er hält {{cap}} kg",
+        "assumed": "angenommen: {{basis}}",
+        "unknown": "nicht bekannt: {{basis}}"
+      },
+      "basis": {
+        "capacity": "mit der Tragkraft verglichen",
+        "rigid": "der Boden gilt als starr",
+        "bearing": "die Pressung in der Auflagefläche wird nicht geprüft",
+        "joint": "die Festigkeit der Verbindung wird nicht geprüft",
+        "noCapacity": "die Tragkraft ist nicht eingetragen"
+      }
+    },
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",

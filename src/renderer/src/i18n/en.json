@@ -1492,6 +1492,26 @@
       "noState": "for {{part}} no state is found in which its supports only push",
       "noWay": "{{part}} has a support, but nothing on from it reaches the floor"
     },
+    "proof": {
+      "title": "How each support is known",
+      "line": "{{to}}: {{kg}} kg, {{by}} – {{proof}}",
+      "to": { "floor": "on the floor", "wall": "on the wall", "part": "to {{part}}" },
+      "by": { "floor": "standing", "rests": "resting", "end": "at its end", "joint": "by a joint", "groove": "in a groove", "pins": "on shelf pins", "runner": "on its runner pair", "wall": "by its wall fixings" },
+      "compared": { "pins": "the most loaded pin", "runner": "the pair", "wall": "the fixings together" },
+      "status": {
+        "proven": "proven: {{what}} {{kg}} kg of {{cap}} kg it holds",
+        "exceeded": "exceeded: {{what}} {{kg}} kg, it holds {{cap}} kg",
+        "assumed": "assumed: {{basis}}",
+        "unknown": "not known: {{basis}}"
+      },
+      "basis": {
+        "capacity": "compared with its capacity",
+        "rigid": "the floor is taken as rigid",
+        "bearing": "the pressure across the contact is not checked",
+        "joint": "the joint's strength is not checked",
+        "noCapacity": "its capacity is not entered"
+      }
+    },
     "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",
     "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",

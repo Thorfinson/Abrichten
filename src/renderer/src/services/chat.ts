@@ -6,7 +6,7 @@ import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
-import { contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
+import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -58,6 +58,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
     ...(r.fittingsNotRead ? [fittingsText(r, t, hardwareOf)!] : []),
     ...(r.loadPath ? [loadPathText(r, t, nameOf)!] : []),
     ...(unsupportedText(r, t, nameOf) ? [unsupportedText(r, t, nameOf)!] : []),
+    ...carriedByLines(r, t, nameOf, kg, true),
     ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
   ]
   if (r.status === 'unsupported') {
