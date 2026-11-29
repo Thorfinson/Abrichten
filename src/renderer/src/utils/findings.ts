@@ -216,6 +216,17 @@ export function findingKindOfKey(key: string): FindingKind | undefined {
   return Object.hasOwn(KEY_KINDS, head) ? KEY_KINDS[head] : undefined
 }
 
+/**
+ * The parts a finding's key names, read from the key alone: of its segments after the first word (split at ":" and at
+ * ",", without the "#n" of a finding counted by its place), those that are ids of parts (`isPart`), each once, in the
+ * key's order. The keys made below hold a part's id as a whole segment; the other segments (a joint, a key dimension, a
+ * step, a kind of contact) are no part and are left out. For a page that names a finding without its check worked out.
+ */
+export function findingKeyParts(key: string, isPart: (id: string) => boolean): string[] {
+  const segments = key.replace(/#\d+$/, '').split(':').slice(1).flatMap((s) => s.split(','))
+  return [...new Set(segments.filter((s) => s !== '' && isPart(s)))]
+}
+
 const kindAt = new Map<FindingKind, number>(FINDING_KINDS.map((k, i) => [k, i]))
 /** Worst first, then by check, step and words */
 const byRank = (a: Finding, b: Finding): number =>

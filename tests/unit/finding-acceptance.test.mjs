@@ -339,8 +339,9 @@ test('the export command and the evaluation interface read an entry against the 
   assert.doesNotMatch(held.page, /E1: /)
   assert.deepEqual(held.evaluation.findings.list.filter((f) => f.kind === 'design'), [])
   assert.ok(held.evaluation.findings.list.some((f) => f.key === KEY), 'the finding itself is listed as its check gives it')
-  // the log is a function of the two files: the finding by its key, none of its words, and no mark about it
-  assert.match(held.log, /- Zeigt im Modell auf: Befund collision:fb:sl\n/)
+  // the log is a function of the two files: the finding by its kind of check and the parts its key names, with the key,
+  // none of its words, and no mark about it
+  assert.match(held.log, /- Zeigt im Modell auf: Befund „Kollisionen“ zu Regal 5 fb, Regal 1 sl \(`collision:fb:sl`\)\n/)
   assert.doesNotMatch(held.log, /8 ?mm|Noch nicht OK/)
 
   // the finding is gone: the entry says that it is no longer needed, in the findings document and in the evaluation

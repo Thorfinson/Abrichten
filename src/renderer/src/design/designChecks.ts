@@ -201,13 +201,22 @@ function evaluateFinished(check: DesignCheck, board: Board, index: ModelIndex, a
   }
 }
 
-/** The record that decided an entry: the last one that set it to decided, else to "in the model"; none while it never was */
+/**
+ * The record that decided an entry: the last one that set it to decided; none while it never was. Putting an entry into
+ * the model is no decision (decision 0245): a script or a tool that moves a person's decision there did not take it, so
+ * that record is never read as the one that decided (inModelRecord says who put it there).
+ */
 export function decidedRecord(e: DesignEntry): DesignHistoryRecord | undefined {
-  const history = e.history ?? []
-  return [...history].reverse().find((h) => h.status === 'decided') ?? [...history].reverse().find((h) => h.status === 'inModel')
+  return [...(e.history ?? [])].reverse().find((h) => h.status === 'decided')
 }
 
-/** The agent that decided an entry: who set it to decided (or straight to "in the model"), else who wrote it */
+/** The record that put an entry into the model: the last one that set it to "in the model"; none while it never was */
+export function inModelRecord(e: DesignEntry): DesignHistoryRecord | undefined {
+  return [...(e.history ?? [])].reverse().find((h) => h.status === 'inModel')
+}
+
+/** The agent that decided an entry: who set it to decided, else who wrote it (its provenance); never who put it into the
+ *  model (decision 0245) */
 export function decidedBy(e: DesignEntry): Agent | undefined {
   return decidedRecord(e)?.agent ?? e.provenance?.agent
 }

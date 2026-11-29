@@ -1,7 +1,10 @@
 // A part's rating does not move with the order its parts are stored or processed in, nor with parts that share no load
 // path with it (decision 0009), and what bears on the top of a standing board is its whole load there over the whole
-// contact, not one node's piece (decision 0195, S52). Invented: a plinth frame of battens on edge under a sill, a cross
-// batten, a post and a tall panel ("Sockelrahmen"), and a shelf unit "Regal" standing apart.
+// contact, not one node's piece (decision 0195, S52). A mark "carries nothing" on a part (decision 0220) changes nothing
+// with the storage order, nor anything of a piece the part shares no load path with; where the loop of a frame has two
+// states, it can move the worse onto the battens beside it (S58, open: todo test). Invented: a plinth frame of battens on
+// edge under a sill, a cross batten, a post and a tall panel ("Sockelrahmen"), the same with a cladding strip in front,
+// and a shelf unit "Regal" standing apart.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -84,6 +87,79 @@ test('the same parts stored in another order give the same ratings, numbers and 
   assert.deepEqual(ratings(run([...boards].reverse(), [...joints].reverse()), ids), forward)
   // …and with the two parts of every joint swapped
   assert.deepEqual(ratings(run(boards, joints.map((j) => ({ ...j, boardA: j.boardB, boardB: j.boardA }))), ids), forward)
+})
+
+/**
+ * The frame above as a bay that carries an appliance (the panel 120 kg, entered as its weight), with two more shims under
+ * its front batten, and a cladding strip 1400 × 110 × 12 standing on the floor in front of the sill and the front batten,
+ * screwed to both, up to the sill's top: the panel's foot reaches over it. `mark`: the strip says that it carries nothing
+ * (Board.carriesNothing, decision 0220).
+ */
+function claddedFrame({ mark, rename = (id) => id } = {}) {
+  const { boards, joints } = plinthFrame({ rename })
+  const r = rename
+  const shim = (id, x) => board(r(id), 60, 10, 40, [x, 0, 500], { materialId: 'hdf', role: 'plinth' })
+  const strip = board(r('strip'), 1400, 110, 12, [600, 0, 540], { materialId: 'mdf', role: 'plinth', ...(mark ? { carriesNothing: true } : {}) })
+  return {
+    boards: [...boards.map((b) => (b.id === r('panel') ? { ...b, weightKg: 120 } : b)), shim('shimF2', 1100), shim('shimF3', 40), strip],
+    joints: [...joints, joint(r('strip'), r('sill')), joint(r('strip'), r('ringFront'))]
+  }
+}
+const BATTENS = ['ringFront', 'ringSide', 'sill']
+/** Parts (of `ids`, else all) whose two processing orders differ by more than a factor of two where one of them is critical */
+const flips = (s, ids) => [...s.results.values()].flatMap((r) => {
+  const other = (r.unsure ?? []).find((u) => u.reason === 'wahl')
+  if (ids && !ids.includes(r.boardId)) return []
+  return other && r.uMax >= 1 && other.uOther <= 0.5 * r.uMax ? [`${r.boardId}: ${Math.round(r.uMax * 100)} % one way, ${Math.round(other.uOther * 100)} % the other`] : []
+})
+
+test('S58 control: without the mark, the battens of the cladded frame hold in both processing orders of the loop', () => {
+  const s = run(...Object.values(claddedFrame({ mark: false })))
+  for (const id of BATTENS) {
+    const r = s.results.get(id)
+    const other = (r.unsure ?? []).find((u) => u.reason === 'wahl')
+    // today the front batten 85 % (the other order 29 %), the side batten 5 % (3 %), the sill 74 % (25 %)
+    assert.ok(r.uMax < 1 && r.status !== 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
+    assert.ok(!other || other.uOther < 1, `${id}: the other order ${Math.round(other.uOther * 100)} %`)
+  }
+  // the cross batten itself, inside the loop, already reads 196 % one way and 0 % the other without the mark: the two
+  // states of the loop (decision 0025) are there before the mark, the mark carries them into the battens (next test)
+  assert.deepEqual(flips(s, BATTENS), [])
+})
+
+test('S58: with the strip marked "carries nothing", no part is critical in one processing order of the loop and far below it in the other', { todo: 'open, S58: two states of a loop, the worse shown (decision 0025)' }, () => {
+  // Today: the side batten 328 % with 3,984 N (the other order 3 %), the sill 136 % (3 %), the front batten 193 % (30 %),
+  // and the cross batten 194 % (0 %), as without the mark.
+  // In one order the rule for pulls (decision 0122) makes the cross batten's joint to the panel press only, and the loop
+  // settles where the cross batten pulls the sill up beside the panel by some 6,400 N while the panel presses it down by
+  // some 7,600 N, five times what the frame weighs; in the other order it makes the panel's joint to the post press only,
+  // and the loop settles at about 1,200 N. Unmarked, the sill is held at its front edge by its joint to the strip, which
+  // takes that couple where it enters; marked, the sill is held on the middle line of the front batten only, and hands the
+  // couple along itself to the 20 mm it lies on the side batten with
+  const s = run(...Object.values(claddedFrame({ mark: true })))
+  assert.deepEqual(flips(s), [])
+})
+
+test('S58: with the strip marked, the same parts stored in another order give the same ratings, numbers and loads', () => {
+  const { boards, joints } = claddedFrame({ mark: true })
+  const ids = boards.map((b) => b.id)
+  const forward = ratings(run(boards, joints), ids)
+  assert.deepEqual(ratings(run([...boards].reverse(), [...joints].reverse()), ids), forward)
+  assert.deepEqual(ratings(run(boards, joints.map((j) => ({ ...j, boardA: j.boardB, boardB: j.boardA }))), ids), forward)
+})
+
+test('S58: setting or removing the mark on a part that shares no load path with the frame changes none of its ratings', () => {
+  const { boards, joints } = claddedFrame({ mark: true })
+  const ids = boards.map((b) => b.id)
+  const alone = ratings(run(boards, joints, 20), ids)
+  // a shelf unit "Regal" three metres away with a plinth facing standing on the floor in front of it, screwed to its sides
+  const regal = (mark) => [
+    board('links', 18, 1800, 300, [5000, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height' }), board('rechts', 18, 1800, 300, [5582, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height' }),
+    board('boden', 564, 18, 300, [5018, 100, 0], { materialId: 'multiplex-birke', grainDirection: 'width' }), board('deckel', 564, 18, 300, [5018, 1782, 0], { materialId: 'multiplex-birke', grainDirection: 'width' }),
+    board('blende', 600, 100, 12, [5000, 0, 300], { materialId: 'mdf', role: 'plinth', ...(mark ? { carriesNothing: true } : {}) })
+  ]
+  const rj = [joint('boden', 'links'), joint('boden', 'rechts'), joint('deckel', 'links'), joint('deckel', 'rechts'), joint('blende', 'links'), joint('blende', 'rechts')]
+  for (const mark of [false, true]) assert.deepEqual(ratings(run([...regal(mark), ...boards], [...rj, ...joints], 20), ids), alone, `facing marked: ${mark}`)
 })
 
 test('parts that share no load path with a piece leave its ratings, numbers and loads as they are', () => {

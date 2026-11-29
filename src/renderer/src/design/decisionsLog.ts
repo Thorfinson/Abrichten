@@ -1,7 +1,8 @@
-import { decidedRecord, designReport, type EntryReport } from './designChecks'
+import { decidedRecord, designReport, inModelRecord, type EntryReport } from './designChecks'
 import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type DesignWords } from './designText'
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
-import { modelIndex } from './designRefs'
+import { modelIndex, partTitleOf } from './designRefs'
+import { findingKeyParts, findingKindOfKey } from '../utils/findings'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
@@ -16,8 +17,8 @@ import { modelIndex } from './designRefs'
  *
  * The page names what an entry points at without a value, and it is a function of the two files alone. So it is built
  * without the findings of the checks (they depend on what was worked out, and for which payload): a pointer at a
- * finding is named by the finding's key, and whether that finding changed or is gone is said in the window's lists,
- * not here.
+ * finding is named from its key alone, by the kind of check in the words of the list of findings and the parts the key
+ * names, with the key at the end; and whether that finding changed or is gone is said in the window's lists, not here.
  */
 
 export interface DecisionsLogOptions {
@@ -39,6 +40,21 @@ function whoText(s: DesignStamp | undefined, w: DesignWords): string {
   return [[who, s.at ? w.t('design.panel.at', { at: s.at }) : ''].filter(Boolean).join(' '), viaWord(s, w.t)].filter(Boolean).join(', ')
 }
 
+/**
+ * A finding an entry points at, from its key alone: "Befund „Gleiches Material“ zu Regal 3 Fachboden, Regal 1 Seite links
+ * (`sameMaterial:size:carcass:fb,sl`)", the kind of check in the words the list of findings uses for it and the parts
+ * the key names by their labels, the key at the end in code form. A key that cannot be read back so (an old key, a kind
+ * without words, no part of the model in it) is named as before: "Befund sameMaterial:…"
+ */
+function findingText(key: string, w: DesignWords): string {
+  const kind = findingKindOfKey(key)
+  const word = kind ? w.t(`findings.kind.${kind}`) : ''
+  const parts = findingKeyParts(key, (id) => w.index.boards.has(id))
+  if (!kind || !word || word === `findings.kind.${kind}` || !parts.length) return md(w.t('design.log.finding', { id: key }))
+  const code = key.includes('`') ? md(key) : `\`${key}\``
+  return `${md(w.t('design.log.findingOf', { kind: word, parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') }))} (${code})`
+}
+
 /** One entry: its heading, its statement, what is recorded about it as a list, and its wording as a quote */
 function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   const t = w.t
@@ -56,9 +72,16 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
     item(t('design.log.superseded'), whoText(record, w))
   }
   if (e.reason?.trim()) items.push(`- ${t('design.panel.reason', { reason: md(e.reason) })}`)
+  // who decided: the record that set it to decided, else who wrote it, by name and kind only (when and through which door
+  // it was written is not when or how it was decided); never who put it into the model, which is a line of its own
+  // (decision 0245)
   const decided = decidedRecord(e)
-  if (decided || e.status === 'decided' || e.status === 'inModel') item(t('design.log.decided'), whoText(decided, w) || t('design.log.decidedUnknown'))
+  const inModel = inModelRecord(e)
   const p = e.provenance
+  if (decided || inModel || e.status === 'decided' || e.status === 'inModel') {
+    item(t('design.log.decided'), whoText(decided ?? (p ? { by: p.by, agent: p.agent } : undefined), w) || t('design.log.decidedUnknown'))
+  }
+  if (inModel && (e.status === 'inModel' || e.status === 'superseded')) item(t('design.log.inModel'), whoText(inModel, w) || t('design.log.decidedUnknown'))
   if (p) {
     item(t('design.log.entered'), [
       whoText(p, w),
@@ -69,7 +92,7 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   if (!r.superseded) items.push(`- ${doorText(r.door, e, t)}`)
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
-  item(t('design.panel.points'), r.links.map((l) => md(l.link.kind === 'finding' ? t('design.log.finding', { id: l.link.id }) : linkTitle(l.link, w)) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
+  item(t('design.panel.points'), r.links.map((l) => (l.link.kind === 'finding' ? findingText(l.link.id, w) : md(linkTitle(l.link, w))) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
   item(t('design.panel.variants'), (e.variants ?? []).map((v) =>
     `${md(v.text)} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(v.reason) })}` : ''})`).join('; '))
   const relations = e.relations ?? []

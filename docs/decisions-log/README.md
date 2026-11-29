@@ -164,6 +164,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0237](0237-on-the-web-page-the-entries-are-read-only-and-that-is-said-before-anything-is-typed.md) | On the web page the entries are read only, and that is said before anything is typed: one rule for "this is the web page", asked by the entries in one place; no action on an entry and no accepting of a finding is offered there (supersedes 0240 in how the refusal is said) | web page, design module |
 | [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md) | The web page is the same build, marked; it keeps nothing, on a server or in the browser, and one workflow, deliberately the only automation, publishes it | web page |
 | [0241](0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md) | The example project is one folder of four files, written only by a script: the project file as it is, the entries and the decisions log without provenance; the script reports and never changes | web page |
+| [0245](0245-who-decided-an-entry-is-never-who-put-it-into-the-model.md) | Who decided an entry is read from the record that set it to decided, else from who wrote it, never from who put it into the model; that is a line of its own in the decisions log, and the mark "decided by an AI or a tool" reads the same | design module |
 
 ## When to write one
 
