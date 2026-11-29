@@ -42,6 +42,12 @@ const { fileFormatOf } = await app('renderer/src/utils/fileFormat.ts')
 const { contentHash } = await app('main/safeWrite.ts')
 const { queryParts, isSpatialQuery } = await app('renderer/src/utils/spatialQuery.ts')
 const { activeAssemblies } = await app('renderer/src/utils/activeParts.ts')
+// the design module's entries file beside the project file, read as the window and the export command read it
+const { readDesignFile } = await app('main/designFile.ts')
+const { readDesignText } = await app('renderer/src/design/designModel.ts')
+const { designReport } = await app('renderer/src/design/designChecks.ts')
+const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
 
 /** The payload per shelf the window starts with, kg (the statics legend's start value) */
 export const DEFAULT_PAYLOAD_KG = 20
@@ -142,6 +148,20 @@ export async function queryProject(file, query, { lang = 'de', all = false } = {
   return result
 }
 
+/**
+ * The entries not OK yet of the entries file beside the project file, as the list of findings reads them: through the
+ * one reader the window's list and the export command ask (components/findings/designFindingList designFindingsOf).
+ * `findings` null: no entries file, the check is not there. `unread`: a file is there and cannot be used, so its check
+ * was not worked out — never "not there". The file is read, never written.
+ */
+async function designEntries(file, project, t, lang) {
+  const obs = await readDesignFile(file)
+  if (obs.kind !== 'file' && obs.kind !== 'unavailable') return { findings: null, unread: false }
+  const design = obs.kind === 'file' ? readDesignText(obs.content).design : null
+  if (!design) return { findings: null, unread: true }
+  return { findings: designFindingsOf(designReport(design, project), { t, lang, unit: project.displayUnit, index: modelIndex(project) }), unread: false }
+}
+
 /** What a problem kind means for the part: to look at, or not known */
 const UNKNOWN_KINDS = new Set(['notChecked', 'unsure'])
 
@@ -198,10 +218,13 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
   result.statics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
 
   // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none
-  const found = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: null, crossChecks: null })
+  const entries = await designEntries(resolve(file), project, t, lang)
+  const found = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: entries.findings, crossChecks: null })
   result.findings = {
     list: found.findings.map((f) => ({ key: f.key, kind: f.kind, severity: f.severity, partIds: f.partIds, text: f.text })),
-    pending: found.pending, absent: found.absent
+    // an entries file that is there and cannot be read: its check was not worked out, which is not "there is none"
+    pending: entries.unread ? [...found.pending, 'design'] : found.pending,
+    absent: entries.unread ? found.absent.filter((k) => k !== 'design') : found.absent
   }
   const open = result.findings.list.filter((f) => f.severity !== 'info')
   // the head line is data, not a sentence: the window's answer sentence is composed in its panel and not exported

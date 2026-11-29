@@ -12,6 +12,8 @@
 //  - a part rated ok whose numbers are unsure has the verdict 'unknown', never 'ok', and is among the problems;
 //  - the problems are the window's filter, in its order and its words; the findings are the one list, with what this
 //    run did not work out named as pending;
+//  - with an entries file of the design module beside the project, its entries not OK yet are in the findings (read
+//    through the list's one reader) and "design" is not absent; a file that cannot be read is pending, never absent;
 //  - the command line gives the same result as the module and exit code 1 while something needs a look; a file that
 //    does not load is an error in the result, not a throw.
 import { test } from 'node:test'
@@ -193,4 +195,37 @@ test('spatial questions: the parts in a region, at a plane, at one plane and not
   assert.equal((await run('--parts', file)).code, 2)
   assert.equal((await run('--parts', '--at', 'q=1', file)).code, 2)
   assert.equal((await run('--parts', '--region', '0,0,0', file)).code, 2)
+})
+
+test('an entries file beside the project is read: its entries not OK yet are findings, and one that does not read is pending', async (t) => {
+  const { designFileContent } = await app('shared/designFile.ts')
+  const model = await app('renderer/src/design/designModel.ts')
+  const { designReport } = await app('renderer/src/design/designChecks.ts')
+  const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+  const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
+  const here = await mkdtemp(join(tmpdir(), 'abrichten-evaluate-entries-'))
+  t.after(() => rm(here, { recursive: true, force: true }))
+  const path = join(here, 'Musterregal.abrichten.json')
+  await writeFile(path, JSON.stringify(musterregal, null, 2))
+  // no entries file: the check is not there
+  assert.ok((await evaluateProject(path)).findings.absent.includes('design'))
+  // a decision about the bottom that a script entered in a person's name: not OK yet until she confirms it
+  const project = validateProject(structuredClone(musterregal))
+  const ctx = { project, at: '2026-03-02', agent: 'person', by: 'Planerin', via: 'script' }
+  const design = model.applyDesignAction(model.emptyDesign(project.id), 'addEntry', [{ kind: 'decision', statement: 'Boden 18 mm', status: 'decided', links: [{ kind: 'part', id: 'boden' }] }], ctx).design
+  await writeFile(join(here, 'Musterregal.abrichten.entwurf.json'), designFileContent(design))
+  const r = await evaluateProject(path)
+  assert.ok(!r.findings.absent.includes('design') && !r.findings.pending.includes('design'))
+  const said = r.findings.list.filter((f) => f.kind === 'design')
+  const de = await translator('de')
+  const expected = designFindingsOf(designReport(design, project), { t: de, lang: 'de', unit: 'mm', index: modelIndex(project) })
+  assert.ok(expected.length === 1 && expected[0].partIds.includes('boden'))
+  assert.deepEqual(said.map((f) => [f.key, f.partIds, f.text]), expected.map((d) => [`design:${d.entryId}`, d.partIds, d.text]), 'the words and parts of the one reader')
+  for (const f of said) assert.deepEqual(keys(f), sorted(INTERFACE.finding))
+  assert.equal(r.ok, false, 'an entry not OK yet is open: never ok')
+  // an entries file that does not read: the check was not worked out
+  await writeFile(join(here, 'Musterregal.abrichten.entwurf.json'), '{ kein JSON')
+  const broken = await evaluateProject(path)
+  assert.ok(broken.findings.pending.includes('design') && !broken.findings.absent.includes('design'))
+  assert.equal(broken.findings.list.some((f) => f.kind === 'design'), false)
 })
