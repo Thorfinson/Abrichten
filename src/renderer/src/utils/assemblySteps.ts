@@ -2,7 +2,8 @@ import type {
   Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Project
 } from '../types/furniture'
 import { hardwareById } from '../data/hardware'
-import { activeAssemblies, activeJoints } from './activeParts'
+import { simulateStatics, type StaticSimulation } from '../services/static-sim'
+import { activeAssemblies, activeJoints, staticInputs } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { boardFace } from './boardFace'
 import { cuttingDims } from './cuttingDims'
@@ -80,6 +81,70 @@ export function cleanSteps(steps: AssemblyStep[], boardIds: ReadonlySet<string>)
     return { ...s, boardIds: ids }
   })
   return changed ? out : steps
+}
+
+// ── Editing the steps: split, merge, keep the ids others name ───────────────────
+
+/**
+ * The step `stepId` split in two: `boardIds` (those of them in the step) go into a new step `added` right after it,
+ * the rest stays, each in its order. Unchanged (the same array) when none or all of the step's parts would move.
+ */
+export function splitStep(steps: AssemblyStep[], stepId: string, boardIds: string[], added: { id: string; title: string }): AssemblyStep[] {
+  const i = steps.findIndex((s) => s.id === stepId)
+  if (i < 0) return steps
+  const move = new Set(boardIds.filter((id) => steps[i].boardIds.includes(id)))
+  if (move.size === 0 || move.size === steps[i].boardIds.length) return steps
+  const stay: AssemblyStep = { ...steps[i], boardIds: steps[i].boardIds.filter((id) => !move.has(id)) }
+  const next: AssemblyStep = { id: added.id, title: added.title, boardIds: steps[i].boardIds.filter((id) => move.has(id)) }
+  return [...steps.slice(0, i), stay, next, ...steps.slice(i + 1)]
+}
+
+/**
+ * The step `stepId` and the one after it as one step: the parts of both in order, the first one's title, both notes.
+ * It keeps the first one's id, or the second one's when only that is named elsewhere (`named`: the step ids a key
+ * dimension checks at, utils/keyDims), so the dimension stays at the step. Unchanged when there is no next step.
+ */
+export function mergeWithNext(steps: AssemblyStep[], stepId: string, named: ReadonlySet<string> = new Set()): AssemblyStep[] {
+  const i = steps.findIndex((s) => s.id === stepId)
+  if (i < 0 || i + 1 >= steps.length) return steps
+  const [a, b] = [steps[i], steps[i + 1]]
+  const note = [a.note, b.note].filter((n) => n?.trim()).join('\n')
+  const merged: AssemblyStep = {
+    ...a,
+    id: named.has(b.id) && !named.has(a.id) ? b.id : a.id,
+    boardIds: [...a.boardIds, ...b.boardIds.filter((id) => !a.boardIds.includes(id))]
+  }
+  if (note) merged.note = note
+  else delete merged.note
+  return [...steps.slice(0, i), merged, ...steps.slice(i + 2)]
+}
+
+/**
+ * New steps for old ones (a suggestion, "suggest from here"), with the ids others name kept where they can be: a named
+ * step id (`named`, utils/keyDims checkStepId) that is gone goes to the new step that installs most of that step's
+ * parts, if one does and it takes no named id already. What cannot be kept is left out, and the checks say the step
+ * is missing.
+ */
+export function carryStepIds(before: AssemblyStep[], after: AssemblyStep[], named: ReadonlySet<string>): AssemblyStep[] {
+  const present = new Set(after.map((s) => s.id))
+  const taken = new Set(after.filter((s) => named.has(s.id)).map((s) => s.id))
+  const out = after.map((s) => ({ ...s }))
+  const fresh = new Set(after.filter((s) => !before.some((o) => o.id === s.id)).map((s) => s.id))
+  for (const old of before) {
+    if (!named.has(old.id) || present.has(old.id)) continue
+    const parts = new Set(old.boardIds)
+    let best: AssemblyStep | null = null, most = 0
+    for (const s of out) {
+      if (!fresh.has(s.id) || taken.has(s.id)) continue
+      const n = s.boardIds.filter((id) => parts.has(id)).length
+      if (n > most) { best = s; most = n }
+    }
+    if (!best) continue
+    fresh.delete(best.id)
+    best.id = old.id
+    taken.add(old.id)
+  }
+  return out
 }
 
 export interface PlacedBoard {
@@ -265,53 +330,147 @@ export function substructureBays(boards: Board[]): string[][] {
   return bays
 }
 
+// ── The suggested order: bottom-up, from the support graph ──────────────────────
+
 /**
- * A first order of steps from the part roles, the way a kitchen goes up. A back panel
- * is always fixed to something already built: with a substructure (frame construction)
- * it is substructure, back panels, then the carcass of each assembly (in tree order);
- * without one, the carcasses first and the back panels onto them. Then end panels and
- * covers, worktop, appliances, drawer boxes, fronts, plinth. A visible part facing forward
- * (thin along the depth) counts as a front, any other as an end panel or cover.
- * Parts without a role follow at the end, one step per assembly. Empty steps are left out.
- * The substructure is one step while it is small and in one assembly; else one step per assembly, and a large one
- * bay by bay (substructureBays), so a frame goes up in the order it can stand.
+ * What carries what in the finished piece (the support graph), from the statics that computes it (services/static-sim
+ * simulateStatics, empty, as utils/buildStates finishedState computes it): per part the parts it rests on or hangs from
+ * — every part it hands a force to, pushing or pulling. A part the statics finds no support for (a front on hinges, a
+ * drawer box on runners: decision 0052) or cannot rate hangs on the parts it is joined to. The floor and a wall are no
+ * part: what stands on the floor or hangs on a wall needs nothing installed before it.
+ */
+export interface SupportGraph {
+  /** Per part that counts: the parts it rests on or hangs from (never itself) */
+  carriers: Map<string, Set<string>>
+}
+
+/** The finished piece as the support graph reads it: every part that counts, empty, no contact reports */
+export function finishedStatics(project: Project): StaticSimulation {
+  const { boards, options } = staticInputs(project)
+  return simulateStatics(boards, { ...options, payloadKg: 0, contacts: false })
+}
+
+/** The support graph of the finished piece; `finished`: its statics, when already computed (finishedStatics) */
+export function supportGraph(project: Project, finished: StaticSimulation = finishedStatics(project)): SupportGraph {
+  const statics = new Map<string, Set<string>>()
+  const joined = new Map<string, Set<string>>()
+  const link = (m: Map<string, Set<string>>, a: string, b: string): void => { if (a !== b) m.set(a, (m.get(a) ?? new Set()).add(b)) }
+  for (const { joint } of activeJoints(project)) { link(joined, joint.boardA, joint.boardB); link(joined, joint.boardB, joint.boardA) }
+  const ids = activeAssemblies(project).flatMap((a) => a.boards.map((b) => b.id))
+  const free = new Set<string>()
+  for (const id of ids) {
+    const r = finished.results.get(id)
+    const on = new Set<string>()
+    for (const x of r?.reactions ?? []) if (x.to !== null && x.to !== id && Math.abs(x.F) > 1e-9) on.add(x.to)
+    for (const x of r?.pulls ?? []) if (x.to !== null && x.to !== id) on.add(x.to)
+    statics.set(id, on)
+    if (!on.size && !(r?.reactions ?? []).some((x) => x.to === null && Math.abs(x.F) > 1e-9)) free.add(id)
+  }
+  // nothing carries it in the statics: it hangs on what it is joined to, unless that one hangs on it (two parts held only
+  // by each other, a drawer box and its front: neither needs the other first)
+  const carriers = new Map<string, Set<string>>()
+  for (const id of ids) {
+    const on = new Set(statics.get(id))
+    if (free.has(id)) for (const c of joined.get(id) ?? []) if (!statics.get(c)?.has(id) && !free.has(c)) on.add(c)
+    carriers.set(id, on)
+  }
+  return { carriers }
+}
+
+/** What the suggestion keeps and what it reads (suggestSteps) */
+export interface SuggestOptions {
+  /** The first `keep` steps stay as they are; the parts in them count as installed ("suggest from here") */
+  keep?: number
+  /** The finished piece's statics, when already computed (finishedStatics) */
+  finished?: StaticSimulation
+}
+
+/**
+ * A first order of steps, the way a piece goes up: bottom-up along the support graph (supportGraph) — a step
+ * installs only parts whose every carrier is installed before or with it, so what stands on the floor goes first
+ * (the plinth or levelling base, then the frame bay by bay), then what rests on or hangs from what is already there.
+ * Among the parts that can go in, the part roles decide (a tie-breaker only): plinth, substructure, back panels, the
+ * carcass of each assembly (in tree order) — without a substructure the carcasses before the back panels, which are
+ * fixed to them —, then end panels and covers, worktop, appliances, drawer boxes, fronts, and parts without a role,
+ * one step per assembly. A visible part facing forward (thin along the depth) counts as a front, any other as an end
+ * panel or cover. The substructure is one step while it is small and in one assembly; else one step per assembly, and
+ * a large one bay by bay (substructureBays). A group whose parts cannot all go in yet is split: what can go in now,
+ * the rest when its carriers are there. Where carriers wait on each other in a loop the first group takes what it
+ * needs, so nothing is installed before what carries it. Empty steps are left out. `keep`: the steps before are kept,
+ * their parts count as installed.
  */
 export function suggestSteps(
   project: Project,
   title: (kind: SuggestedStepKind, assemblyPath?: string, bay?: number) => string,
-  newId: () => string = () => crypto.randomUUID()
+  newId: () => string = () => crypto.randomUUID(),
+  { keep = 0, finished }: SuggestOptions = {}
 ): AssemblyStep[] {
+  const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
+  const placed = new Set(kept.flatMap((s) => s.boardIds))
   const assemblies = treeOrder(activeAssemblies(project))
   const single = new Map<SuggestedStepKind, string[]>()
   const perAssembly = { carcass: new Map<string, string[]>(), other: new Map<string, string[]>(), substructure: new Map<string, Board[]>() }
   const add = (map: Map<string, string[]>, key: string, id: string): void => { map.set(key, [...(map.get(key) ?? []), id]) }
   for (const a of assemblies) {
     for (const b of a.boards) {
+      if (placed.has(b.id)) continue
       const kind = kindOf(b)
       if (kind === 'carcass' || kind === 'other') add(perAssembly[kind], a.id, b.id)
       else if (kind === 'substructure') perAssembly.substructure.set(a.id, [...(perAssembly.substructure.get(a.id) ?? []), b])
       else add(single as Map<string, string[]>, kind, b.id)
     }
   }
-  const step = (kind: SuggestedStepKind, boardIds: string[], path?: string, bay?: number): AssemblyStep =>
-    ({ id: newId(), title: title(kind, path, bay), boardIds })
-  const singles = (kinds: SuggestedStepKind[]): AssemblyStep[] =>
-    kinds.flatMap((k) => (single.get(k)?.length ? [step(k, single.get(k)!)] : []))
-  const grouped = (kind: 'carcass' | 'other'): AssemblyStep[] =>
-    [...perAssembly[kind]].map(([id, boardIds]) => step(kind, boardIds, assemblyPath(project.assemblies, id)))
-  // the substructure: one step while it is small and in one assembly; else per assembly, a large one bay by bay
+  // the groups, in the order of the roles (the tie-breaker)
+  interface Group { kind: SuggestedStepKind; ids: string[]; path?: string; bay?: number }
+  const singles = (kinds: SuggestedStepKind[]): Group[] => kinds.flatMap((k) => (single.get(k)?.length ? [{ kind: k, ids: single.get(k)! }] : []))
+  const grouped = (kind: 'carcass' | 'other'): Group[] => [...perAssembly[kind]].map(([id, ids]) => ({ kind, ids, path: assemblyPath(project.assemblies, id) }))
+  // the substructure: one group while it is small and in one assembly; else per assembly, a large one bay by bay
   const frames = [...perAssembly.substructure].map(([id, boards]) => ({ path: assemblyPath(project.assemblies, id), bays: substructureBays(boards) }))
-  const substructure: AssemblyStep[] = frames.length === 1 && frames[0].bays.length === 1
-    ? [step('substructure', frames[0].bays[0])]
-    : frames.flatMap((f) => (f.bays.length === 1 ? [step('substructureOf', f.bays[0], f.path)] : f.bays.map((ids, k) => step('substructureBay', ids, f.path, k + 1))))
-  const frame = substructure.length > 0
-  return [
-    ...(frame
-      ? [...substructure, ...singles(['back']), ...grouped('carcass')]
-      : [...grouped('carcass'), ...singles(['back'])]),
-    ...singles(['endPanels', 'worktop', 'appliance', 'drawer', 'fronts', 'plinth']),
+  const substructure: Group[] = frames.length === 1 && frames[0].bays.length === 1
+    ? [{ kind: 'substructure', ids: frames[0].bays[0] }]
+    : frames.flatMap((f): Group[] => (f.bays.length === 1 ? [{ kind: 'substructureOf', ids: f.bays[0], path: f.path }] : f.bays.map((ids, k) => ({ kind: 'substructureBay', ids, path: f.path, bay: k + 1 }))))
+  // a frame construction: a substructure anywhere in the piece (also in the kept steps)
+  const frame = assemblies.some((a) => a.boards.some((b) => kindOf(b) === 'substructure'))
+  const groups: Group[] = [
+    ...singles(['plinth']),
+    ...(frame ? [...substructure, ...singles(['back']), ...grouped('carcass')] : [...grouped('carcass'), ...singles(['back'])]),
+    ...singles(['endPanels', 'worktop', 'appliance', 'drawer', 'fronts']),
     ...grouped('other')
   ]
+
+  const { carriers } = supportGraph(project, finished)
+  const counted = new Set(carriers.keys())
+  const left = new Set(groups.flatMap((g) => g.ids))
+  // the largest part of `ids` that can go in now: every carrier installed, or in it (parts that carry each other go together)
+  const canGo = (ids: string[]): string[] => {
+    let now = ids.filter((id) => left.has(id))
+    for (let changed = true; changed; ) {
+      const set = new Set(now)
+      const next = now.filter((id) => [...(carriers.get(id) ?? [])].every((c) => placed.has(c) || set.has(c) || !counted.has(c)))
+      changed = next.length !== now.length
+      now = next
+    }
+    return now
+  }
+  const out: AssemblyStep[] = []
+  const emit = (g: Group, ids: string[]): void => {
+    const idSet = new Set(ids)
+    // in the order the parts are listed (assembly tree, then the assembly's own order)
+    const ordered = groups.flatMap((x) => x.ids).filter((id) => idSet.has(id))
+    for (const id of ordered) { placed.add(id); left.delete(id) }
+    out.push({ id: newId(), title: title(g.kind, g.path, g.bay), boardIds: ordered })
+  }
+  while (left.size) {
+    const ready = groups.find((g) => canGo(g.ids).length > 0)
+    if (ready) { emit(ready, canGo(ready.ids)); continue }
+    // carriers that wait on each other across groups: the first group takes every part it needs with it
+    const g = groups.find((x) => x.ids.some((id) => left.has(id)))!
+    const need = new Set(g.ids.filter((id) => left.has(id)))
+    const queue = [...need]
+    while (queue.length) for (const c of carriers.get(queue.pop()!) ?? []) if (left.has(c) && !need.has(c)) { need.add(c); queue.push(c) }
+    emit(g, [...need])
+  }
+  return [...kept, ...out]
 }
 
 function kindOf(b: Board): SuggestedStepKind {
