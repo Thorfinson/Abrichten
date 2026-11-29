@@ -67,10 +67,15 @@ const COMMAND_READS = {
 }
 
 test('the export command reads the module through the builders the window calls, each named', async () => {
-  const command = await readFile(join(SRC, '../scripts/export-documents.mjs'), 'utf8')
-  const read = [...command.matchAll(/const \{ ([^}]+) \} = await app\('(renderer\/src\/(?:design|components)\/[^']+)'\)/g)].map((m) => [m[2], m[1].split(',').map((n) => n.trim())])
+  const reads = async (script) => [...(await readFile(join(SRC, '../scripts', script), 'utf8'))
+    .matchAll(/const \{ ([^}]+) \} = await app\('(renderer\/src\/(?:design|components)\/[^']+)'\)/g)].map((m) => [m[2], m[1].split(',').map((n) => n.trim())])
+  const read = await reads('export-documents.mjs')
   assert.deepEqual(read.map(([file]) => file).sort(), Object.keys(COMMAND_READS).sort(), 'the command reads another file of the module: say here which builder, and where the window calls it')
-  for (const [file, names] of read) {
+  // the interface for outside evaluations reads the entries for its findings through the same builders, and nothing else
+  const evaluation = await reads('evaluate-project.mjs')
+  assert.deepEqual(evaluation.map(([file]) => file).sort(), ['renderer/src/components/findings/designFindingList.ts', 'renderer/src/design/designChecks.ts',
+    'renderer/src/design/designModel.ts', 'renderer/src/design/designRefs.ts'])
+  for (const [file, names] of [...read, ...evaluation]) {
     const [builder, windowFile] = COMMAND_READS[file]
     assert.ok(names.includes(builder), `the command takes ${builder} from ${file}`)
     const window = await readFile(join(ROOT, windowFile), 'utf8')
