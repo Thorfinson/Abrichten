@@ -1,0 +1,48 @@
+import { useTranslation } from 'react-i18next'
+import { PART_FRONTS, type Assembly, type Board, type PartFront } from '../../types/furniture'
+import { useProjectStore } from '../../store/useProjectStore'
+import { boardWithFront, partFront } from '../../utils/partFront'
+
+const OPTION_DARK = 'bg-gray-900 text-white'
+const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+
+/**
+ * Where the selected part's front faces, and its assembly's (decision 0131): the names of its edges and faces, the
+ * way its drawing is laid out and the front edge a runner is measured from follow it. The part's own choice, or as
+ * its assembly says; the assembly's, or as its parent says (+z at the top).
+ */
+// design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
+export function PartFrontFields({ assembly, board, assemblies }: { assembly: Assembly; board: Board; assemblies: Assembly[] }) {
+  const { t } = useTranslation()
+  const updateBoard = useProjectStore((s) => s.updateBoard)
+  const setAssemblyFront = useProjectStore((s) => s.setAssemblyFront)
+  // what the part's front is when it states none: its assembly's, up the tree
+  const inherited = partFront(boardWithFront(assemblies, { ...board, front: undefined }))
+  const name = (f: PartFront): string => t(`front.dir.${f}`)
+  return (
+    <div data-testid="part-front">
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.part')}</div>
+      <select
+        value={board.front ?? ''}
+        onChange={(e) => updateBoard(assembly.id, board.id, { front: (e.target.value || undefined) as PartFront | undefined })}
+        className={SELECT}
+        aria-label={t('front.part')}
+        title={t('front.hint')}
+      >
+        <option value="" className={OPTION_DARK}>{t('front.asAssembly', { dir: name(inherited) })}</option>
+        {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}
+      </select>
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.assembly', { name: assembly.name })}</div>
+      <select
+        value={assembly.front ?? ''}
+        onChange={(e) => setAssemblyFront(assembly.id, (e.target.value || undefined) as PartFront | undefined)}
+        className={SELECT}
+        aria-label={t('front.assembly', { name: assembly.name })}
+      >
+        <option value="" className={OPTION_DARK}>{t('front.asParent')}</option>
+        {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}
+      </select>
+      <div className="text-[9px] text-white/40 mt-0.5">{t('front.hint')}</div>
+    </div>
+  )
+}

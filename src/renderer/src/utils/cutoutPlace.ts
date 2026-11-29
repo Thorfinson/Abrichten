@@ -2,6 +2,7 @@ import type { Board, BoardCutout } from '../types/furniture'
 import { boardFace, type BoardAxis } from './boardFace'
 import { dimDirection } from './projection'
 import { clampCutouts, cutoutLayout, faceCutout, isNotch } from './geometry'
+import { partFront, roomEnds } from './partFront'
 
 /**
  * Where a cutout sits — in ONE reference system, the room: x from the left wall, y from
@@ -12,9 +13,9 @@ import { clampCutouts, cutoutLayout, faceCutout, isNotch } from './geometry'
  * nowhere else.
  */
 export type RoomAxis = 'x' | 'y' | 'z'
-/** The room's names for the two ends of each axis */
+/** The names for the two ends of each axis, as seen from in front of the part (utils/partFront roomEnds: its front
+ *  faces +z unless it or its assembly says otherwise) */
 export type EdgeName = 'left' | 'right' | 'bottom' | 'top' | 'back' | 'front'
-const ROOM_ENDS: Record<RoomAxis, [EdgeName, EdgeName]> = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] }
 
 export interface FaceAxisInRoom {
   /** The board dimension the face axis runs along */
@@ -35,12 +36,14 @@ function roomAxisOf(board: Board, dim: BoardAxis): { room: RoomAxis; sign: 1 | -
   return { room, sign: v < 0 ? -1 : 1 }
 }
 
-/** The two face axes of a board (u, v) in the room: which way they run, how their edges are called. */
+/** The two face axes of a board (u, v) in the room: which way they run, how their edges are called (from the
+ *  part's front, utils/partFront). */
 export function faceAxesInRoom(board: Board): { u: FaceAxisInRoom; v: FaceAxisInRoom } {
   const face = boardFace(board)
+  const ends = roomEnds(partFront(board))
   const axis = (dim: BoardAxis, length: number): FaceAxisInRoom => {
     const { room, sign } = roomAxisOf(board, dim)
-    const [lo, hi] = ROOM_ENDS[room]
+    const [lo, hi] = ends[room]
     return { dim, length, room, minEdge: sign > 0 ? lo : hi, maxEdge: sign > 0 ? hi : lo }
   }
   return { u: axis(face.uAxis, face.u), v: axis(face.vAxis, face.v) }

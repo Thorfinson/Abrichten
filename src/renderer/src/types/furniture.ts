@@ -178,6 +178,16 @@ export interface PlacedLoad {
   d: number   // mm along the depth axis
 }
 
+/**
+ * Where the front of a part (or of an assembly's parts) faces, in the room's axes (decision 0131): '+z' toward the
+ * room's front, the back wall behind it (as every part was taken before); '-z' toward the back wall; '+x' to the right
+ * (a run along the left wall); '-x' to the left (along the right wall). The names of a part's edges and faces (E1–E4
+ * "vorne", "links" …), how its drawing is laid out, and the front edge a runner is measured from follow it: left and
+ * right as seen from in front of it. An older build keeps the field unread and names everything as for '+z'.
+ */
+export const PART_FRONTS = ['+z', '-z', '+x', '-x'] as const
+export type PartFront = (typeof PART_FRONTS)[number]
+
 export interface Board {
   id: string
   name: string
@@ -194,6 +204,9 @@ export interface Board {
   thicknessAxis?: GrainDirection
   /** Part role (Bauteilart) for lists and costing; missing = not assigned */
   role?: BoardRole
+  /** Where the part's front faces (PartFront, decision 0131). Missing: as its assembly says (Assembly.front, up the
+   *  tree), else '+z' as before. Read through utils/partFront, never directly. */
+  front?: PartFront
   /**
    * Part number within its assembly (1, 2, 3 …), fixed once given. With the
    * assembly's short word it is the part's label in every list and print:
@@ -230,6 +243,9 @@ export interface Assembly {
    *  next one, so the number of a deleted part is not given again (utils/partLabel numberParts).
    *  Missing: the highest number in use (older files). */
   lastPartNo?: number
+  /** Where the front of its parts faces (PartFront, decision 0131), for its parts and those of its sub-assemblies that
+   *  state none. Missing: as its parent says, else '+z' as before. */
+  front?: PartFront
   boards: Board[]
   joints: Joint[]
 }

@@ -3,6 +3,7 @@ import { assemblyCounts } from './activeParts'
 import { board3DAABB, boardHitsBox, overlapDepth, TOUCH_MM, type AABB3D } from './collision'
 import { cutoutInRoom, faceAxesInRoom, insideCutout, type EdgeName } from './cutoutPlace'
 import { numberedCutouts } from './geometry'
+import { boardWithFront, partFront, roomEnds } from './partFront'
 import {
   elementBox, facingAxis, facingOf, grownBox, isSolid, isSurface, keepFreeBox, knownBox, openOf, ROOM_AXES, roomElementsById,
   type RoomAxis, type RoomBox, type Span
@@ -262,19 +263,19 @@ function cutoutCheck(board: Board, n: number, cut: BoardCutout, boards: Board[],
 
 // ── For one part ──────────────────────────────────────────────────────────────
 
-/** The part's side that faces a surface facing `sign` along `axis` */
-const SIDE_TOWARDS: Record<RoomAxis, [EdgeName, EdgeName]> = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] }
-
 /**
  * The gap of the part to every wall surface it stands in front of (a wall, a ceiling, the floor), nearest
  * first; a gap that is not known comes last. Measured from the wall's finished surface, the side of its box
- * that faces the room (decision 0040), to the part's side facing it; with the wall's tolerance. A wall the
- * part does not stand in front of (it lies beside it, as far as the known values tell) is left out.
+ * that faces the room (decision 0040), to the part's side facing it (named from where the part's front faces,
+ * utils/partFront); with the wall's tolerance on the side facing the room. A wall the part does not stand in front
+ * of (it lies beside it, as far as the known values tell) is left out.
  */
-export function wallGaps(project: Pick<Project, 'room'>, board: Board): WallGap[] {
+export function wallGaps(project: Pick<Project, 'room'> & Partial<Pick<Project, 'assemblies'>>, board: Board): WallGap[] {
   const room = project.room
   if (!room) return []
   const part = board3DAABB(board)
+  // the part's side that faces a surface facing `sign` along `axis`, by the part's own names
+  const sideNames = roomEnds(partFront(project.assemblies ? boardWithFront(project.assemblies, board) : board))
   const out: WallGap[] = []
   for (const e of room.elements) {
     if (!isSurface(e.kind)) continue
@@ -289,7 +290,7 @@ export function wallGaps(project: Pick<Project, 'room'>, board: Board): WallGap[
     // wholly behind it
     const s = box[axis]
     if (sign > 0 ? s.lo !== null && hi(part, axis) <= s.lo + TOUCH_MM : s.hi !== null && lo(part, axis) >= s.hi - TOUCH_MM) continue
-    const side = SIDE_TOWARDS[axis][sign > 0 ? 0 : 1]
+    const side: EdgeName = sideNames[axis][sign > 0 ? 0 : 1]
     const plane = sign > 0 ? s.hi : s.lo
     if (plane === null) { out.push({ elementId: e.id, side, gap: null, tolerance: tol, state: 'unknown', open: s.open }); continue }
     const face = sign > 0 ? lo(part, axis) : hi(part, axis)

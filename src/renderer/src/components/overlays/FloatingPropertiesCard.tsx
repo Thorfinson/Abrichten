@@ -23,6 +23,8 @@ import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
 import { DesignPartSection } from '../../design/DesignPartSection'
 import { MachiningEditor } from './MachiningEditor'
+import { PartFrontFields } from './PartFrontFields'
+import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
@@ -377,6 +379,8 @@ export function FloatingPropertiesCard() {
 
   // ── Single board view ─────────────────────────────────────────────────────
   const board = selectedBoards[0]
+  // the part as the outputs name its edges: with its assembly's front when it states none (utils/partFront)
+  const shown = boardWithFront(assemblies, board)
   const mat = getMaterialById(board.materialId, project.customMaterials)
   const customMaterials = project.customMaterials ?? []
   const categories: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
@@ -537,6 +541,8 @@ export function FloatingPropertiesCard() {
               onChange={(rot) => handleUpdate({ rotation: rot })}
             />
           </div>
+          {/* where its front faces: the names of its edges and faces follow it (decision 0131) */}
+          <PartFrontFields assembly={assembly} board={board} assemblies={assemblies} />
         </Section>
 
         {/* Material + grain + part role */}
@@ -618,7 +624,7 @@ export function FloatingPropertiesCard() {
           title={t('board.edgeBanding')}
           summary={edgeCount > 0 ? t('func.edgesSummary', { count: edgeCount }) : t('board.grainNone')}
         >
-          <EdgeBandingPicker board={board} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
+          <EdgeBandingPicker board={shown} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
         </Section>
 
         {/* Cutouts */}
@@ -627,7 +633,7 @@ export function FloatingPropertiesCard() {
           title={t('board.cutouts')}
           summary={cutouts.length > 0 ? String(cutouts.length) : undefined}
         >
-          <CutoutEditor board={board} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
+          <CutoutEditor board={shown} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
         </Section>
 
         {/* Machining: grooves, rebates, chamfers, rounds (and what the joints ask for, read-only) */}
@@ -637,7 +643,7 @@ export function FloatingPropertiesCard() {
           summary={machCount > 0 ? String(machCount) : undefined}
         >
           <MachiningEditor
-            board={board}
+            board={shown}
             joints={jointSteps}
             label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
             onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}

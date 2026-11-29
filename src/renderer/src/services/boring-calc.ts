@@ -20,10 +20,11 @@ const sheetOf = (board: Board): { x: number; y: number } => {
 
 /**
  * The side of a standing part, as drawn, where its front edge is: 'left' or 'right', or null when
- * the part lies or its front cannot be told. The front is the room's front (+z, where the front
- * view looks from) when the part's horizontal face axis runs front to back; on a part turned
- * sideways (the axis runs left to right in the room) it is the far end of the part's own depth,
- * the model's front, which turns with the cabinet. A runner is screwed on from this edge.
+ * the part lies or its front cannot be told. The front is where the part's front faces (+z, where
+ * the front view looks from, unless the part or its assembly says otherwise: utils/partFront) when
+ * the part's horizontal face axis runs front to back; on a part turned sideways (the axis runs left
+ * to right) it is the far end of the part's own depth, the model's front, which turns with the
+ * cabinet. A runner is screwed on from this edge.
  */
 export function frontSideAsDrawn(board: Board): 'left' | 'right' | null {
   const d = faceDrawing(board)
@@ -31,7 +32,7 @@ export function frontSideAsDrawn(board: Board): 'left' | 'right' | null {
   if (u.room !== 'y' && v.room !== 'y') return null   // lying: no front edge in the drawing's width
   const acrossU = d.sheetAxis.u === 'x'
   const axis = acrossU ? u : v
-  const frontAtMax = axis.room === 'z' ? axis.maxEdge === 'front' : axis.dim === 'depth' ? true : null
+  const frontAtMax = axis.maxEdge === 'front' ? true : axis.minEdge === 'front' ? false : axis.dim === 'depth' ? true : null
   if (frontAtMax === null) return null
   const at = frontAtMax ? axis.length : 0
   const p = acrossU ? d.rect(at, 0, 0, 0) : d.rect(0, at, 0, 0)
