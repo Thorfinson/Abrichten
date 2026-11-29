@@ -137,7 +137,8 @@ test('no view writes a state colour of its own outside the palette; the list of 
 test('the HUD, the 3D overlays, the layout, the findings, the workspaces and the release mark take their state colours from the palette', async () => {
   const covered = ['components/overlays/ContextHUD.tsx', 'components/overlays/RoomHudPill.tsx', 'components/overlays/hudLight.ts',
     'components/overlays/CollisionOverlay3D.tsx', 'components/overlays/KeyDimensions3D.tsx', 'components/overlays/StaticOverlay3D.tsx',
-    'components/overlays/StaticLegend.tsx', 'components/release/ReleaseMark.tsx', 'utils/releaseText.ts']
+    'components/overlays/StaticLegend.tsx', 'components/release/ReleaseMark.tsx', 'utils/releaseText.ts',
+    'components/findings/FindingsPanel.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts']
   for (const rel of covered) {
     assert.ok(!(rel in KNOWN_LEFT), `${rel} is meant to be covered`)
     const text = await readFile(join(ROOT, rel), 'utf8')

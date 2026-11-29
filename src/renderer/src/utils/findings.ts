@@ -1,0 +1,388 @@
+import type { Project, Unit } from '../types/furniture'
+import type { StaticSimulation } from '../services/static-sim'
+import { notCheckedText, pieceName } from '../services/contactText'
+import { problemPlaces } from './staticLevels'
+import { overlapDepth, projectCollisionUnknowns, projectCollisions } from './collision'
+import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
+import { cutoutCheckText, roomFindingText } from './roomText'
+import { drillingNoteText } from './drillingText'
+import type { DrillingPlan, DrillingNote } from './drillings'
+import { describeMachining, jointMachining } from './machining'
+import { cutoutWarnings } from './geometry'
+import { glueProblemText, glueProblems } from './surfaceFinish'
+import { insertionLines } from './assemblyInstructions'
+import type { PartInsertion } from './insertionPaths'
+import type { ReachProblem } from './drillingReach'
+import type { BuildState } from './buildStates'
+import { keyDimensionChecks, keyDimensionLine } from './keyDims'
+import { installationChecks, type InstallationCheck } from './installation'
+import { releaseMarkOf } from './releaseText'
+import { activeAssemblies } from './activeParts'
+import { formatValue } from './units'
+import { STATE_COLORS, type UiState } from './stateColors'
+import { escapeHtml } from './textSafety'
+
+/**
+ * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
+ * overlaps not judged, the room, the drilling list's notes, machining and cut-outs that are not built, glue on a face
+ * that takes none, the assembly steps (putting a part in, reach, the build state), key dimensions, an appliance's
+ * installation requirements, the design entries not OK yet, the release, and the cross-checks of the outputs where
+ * they are there. It reads the results the checks already give, in their own words (the same sentences as their
+ * views), and adds nothing of its own: a check it does not run here says so (`pending`), never "nothing found".
+ *
+ * Each finding has a severity (the states of utils/stateColors), the parts it is about, a short reason and where its
+ * detail is: the view of its check. The views of the checks stay as they are; this only gathers them.
+ */
+
+export const FINDING_KINDS = ['statics', 'stability', 'collision', 'room', 'drilling', 'machining', 'cutout', 'glue', 'insertion',
+  'reach', 'buildState', 'keyDimension', 'installation', 'design', 'release', 'crossCheck'] as const
+export type FindingKind = (typeof FINDING_KINDS)[number]
+
+/** How bad: the states of the palette (utils/stateColors), and info for the record (a draft, a dimension to mark) */
+export const SEVERITIES = ['critical', 'warning', 'unknown', 'notChecked', 'info'] as const
+export type Severity = (typeof SEVERITIES)[number]
+/** What needs attention: everything but info. The list and the light show these by default. */
+export const ATTENTION: readonly Severity[] = ['critical', 'warning', 'unknown', 'notChecked']
+/** The colour of a severity: its state (info is calm, like ok) */
+export const SEVERITY_STATE: Record<Severity, UiState> = { critical: 'critical', warning: 'warning', unknown: 'unknown', notChecked: 'notChecked', info: 'ok' }
+
+/** Where a finding's detail is: the view of its check */
+export type FindingDetail =
+  | { view: 'statics'; boardId: string }
+  | { view: 'stability' }
+  | { view: 'collision' }
+  | { view: 'room' }
+  | { view: 'drillings' }
+  | { view: 'card' }
+  | { view: 'step'; step: number }
+  | { view: 'keyDimensions' }
+  | { view: 'design'; entryId: string }
+  | { view: 'release' }
+  | { view: 'crossChecks' }
+
+export interface Finding {
+  /** Stable while the finding is the same: its kind and what it is about */
+  key: string
+  kind: FindingKind
+  severity: Severity
+  /** The parts it is about (may be none: the whole model, the release) */
+  partIds: string[]
+  /** The short reason, in the words of its check */
+  text: string
+  /** The assembly step it belongs to (0-based), for findings of a step */
+  step?: number
+  detail: FindingDetail
+}
+
+/** A design entry that is not OK yet, as the design module gives it (components/findings/designFindings): its own type,
+ *  so this list never reads the module (decision 0070) */
+export interface DesignFinding {
+  entryId: string
+  /** The kinds of "not OK yet" (design/designChecks NotOkKind): unchecked, uncertain, outdated, contradictory */
+  kinds: string[]
+  partIds: string[]
+  text: string
+}
+
+/** A cross-check of the outputs, as the cross-checks give it (components/findings/crossCheckSource): differs, unknown or ok */
+export interface CrossCheckFinding {
+  key: string
+  state: 'ok' | 'differs' | 'unknown'
+  partIds: string[]
+  text: string
+}
+
+/** What the assembly checks give, for every step (utils/buildStates, utils/insertionPaths, utils/drillingReach) */
+export interface StepResults {
+  states: BuildState[]
+  insertion: PartInsertion[]
+  reach: ReachProblem[]
+}
+
+export type T = (key: string, values?: Record<string, unknown>) => string
+
+export interface FindingWords {
+  t: T
+  lang: 'de' | 'en'
+  unit: Unit
+  /** A part as the app names it: its label and name (utils/partLabel partTitle) */
+  part: (id: string) => string
+}
+
+/**
+ * The results a caller has worked out (they cost a run): missing (undefined) means not worked out yet, and the list
+ * names the kinds as pending; null means not there at all (no entries file, no cross-checks in this build).
+ */
+export interface FindingSources {
+  statics?: StaticSimulation | null
+  steps?: StepResults | null
+  drillings?: DrillingPlan | null
+  design?: DesignFinding[] | null
+  crossChecks?: CrossCheckFinding[] | null
+}
+
+export interface FindingList {
+  findings: Finding[]
+  /** The kinds whose check was not worked out (yet): never read as "nothing found" */
+  pending: FindingKind[]
+  /** The kinds whose check is not there (no design entries, no cross-checks) */
+  absent: FindingKind[]
+}
+
+const RANK: Record<Severity, number> = { critical: 0, warning: 1, unknown: 2, notChecked: 3, info: 4 }
+
+/** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
+const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'handleNotPlaced', 'camLockNotPlaced'])
+/** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
+const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough'])
+
+const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
+
+const rangeText = (r: { min?: number; max?: number }): string =>
+  (r.min !== undefined && r.max !== undefined ? `${r.min}–${r.max}` : r.min !== undefined ? `≥ ${r.min}` : `≤ ${r.max}`)
+
+/** What an appliance's installation requirements are not met by, and what is not known, in the card's words */
+function installationLines(c: InstallationCheck, w: FindingWords): { out: string[]; unknown: string[] } {
+  const { t } = w
+  const side = (s: string): string => t(`install.side.${s}`)
+  const out: string[] = [], unknown: string[] = []
+  if (c.turned) unknown.push(t('install.turned'))
+  for (const n of c.niche) {
+    if (n.state === 'out') out.push(t('install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: rangeText(n.range) }))
+    else if (n.state === 'unknown') unknown.push(t('install.nicheUnknown', { dim: t(`install.niche.${n.dim}`), why: t(`install.why.${n.why}`) }))
+  }
+  for (const g of c.gaps) if (g.state === 'out' && g.gap !== null) out.push(t('install.gapOut', { side: side(g.side), need: g.need, mm: g.gap, part: w.part(g.partId!) }))
+  for (const z of c.connections) if (z.state === 'out') out.push(t('install.zoneOut', { name: z.name, parts: z.parts.map(w.part).join(', ') }))
+  for (const f of c.fixings) if (f.state === 'out') out.push(t('install.fixingOut', { side: side(f.side) }))
+  return { out, unknown }
+}
+
+/** The kinds of "not OK yet" of a design entry, as a severity: contradictory is critical, outdated a warning, the rest not known */
+function designSeverity(kinds: string[]): Severity {
+  if (kinds.includes('contradictory')) return 'critical'
+  if (kinds.includes('outdated')) return 'warning'
+  return 'unknown'
+}
+
+/** Every finding of the project, worst first; see FindingSources for what the caller hands over */
+export function collectFindings(project: Project, w: FindingWords, sources: FindingSources = {}): FindingList {
+  const { t, lang } = w
+  const out: Finding[] = []
+  const pending: FindingKind[] = []
+  const absent: FindingKind[] = []
+  const add = (f: Finding): void => { out.push(f) }
+
+  // the statics and the stability (one simulation: store/useStaticStore staticSimulation)
+  const sim = sources.statics
+  if (sim === undefined) pending.push('statics', 'stability')
+  else if (sim) {
+    const placed = new Set<string>()
+    for (const p of problemPlaces(sim)) {
+      const r = sim.results.get(p.id)
+      placed.add(p.id)
+      const severity: Severity = p.kind === 'critical' || p.kind === 'unsupported' || p.kind === 'pathBroken' ? 'critical'
+        : p.kind === 'jointAir' || p.kind === 'contact' ? 'warning' : p.kind === 'notChecked' ? 'notChecked' : 'unknown'
+      const word = t(`sim.level.place.${p.kind}`)
+      const more = p.kind === 'critical' && r ? ` · ${t('findings.text.utilisation', { u: Math.round(r.uMax * 100) })}`
+        : p.kind === 'notChecked' && r ? ` · ${notCheckedText(r, t)}` : ''
+      add({ key: `statics:${p.id}`, kind: 'statics', severity, partIds: [p.id], text: `${w.part(p.id)}: ${word}${more}`, detail: { view: 'statics', boardId: p.id } })
+    }
+    for (const r of sim.results.values()) {
+      if (r.status !== 'warning' || placed.has(r.boardId)) continue
+      add({ key: `statics:${r.boardId}`, kind: 'statics', severity: 'warning', partIds: [r.boardId],
+        text: `${w.part(r.boardId)}: ${t('findings.text.warningRated', { u: Math.round(r.uMax * 100) })}`, detail: { view: 'statics', boardId: r.boardId } })
+    }
+    const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / 9.81
+    if (lostKg > 0.5) {
+      add({ key: 'statics:balance', kind: 'statics', severity: 'unknown', partIds: [],
+        text: t('sim.balanceShort', { lost: lostKg.toLocaleString(lang, { maximumFractionDigits: 1 }), total: (sim.balance.inN / 9.81).toLocaleString(lang, { maximumFractionDigits: 0 }) }),
+        detail: { view: 'stability' } })
+    }
+    for (const piece of sim.stability.pieces) {
+      const name = pieceName(piece.ids, w.part)
+      const dirs = (status: string): string => piece.directions.filter((d) => d.status === status).map((d) => t(`sim.stability.dir.${d.dir}`)).join(', ')
+      const key = `stability:${piece.ids.join(',')}`
+      if (piece.alone === 'tips' || piece.directions.some((d) => d.status === 'tips')) {
+        add({ key, kind: 'stability', severity: 'critical', partIds: piece.ids, text: t('findings.text.tips', { piece: name, dirs: dirs('tips') || t('findings.text.alone') }), detail: { view: 'stability' } })
+      } else if (piece.directions.some((d) => d.status === 'marginal')) {
+        add({ key, kind: 'stability', severity: 'warning', partIds: piece.ids, text: t('findings.text.marginal', { piece: name, dirs: dirs('marginal') }), detail: { view: 'stability' } })
+      } else if (piece.alone === 'held' || piece.directions.some((d) => d.status === 'held' || d.status === 'uncertain') || piece.uncertain.length) {
+        add({ key, kind: 'stability', severity: 'unknown', partIds: piece.ids, text: t('findings.text.stabilityUnknown', { piece: name }), detail: { view: 'stability' } })
+      }
+      const open = piece.racking.filter((r) => r.status === 'notChecked')
+      if (open.length) {
+        add({ key: `racking:${piece.ids.join(',')}`, kind: 'stability', severity: 'notChecked', partIds: piece.ids,
+          text: t('findings.text.racking', { piece: name, planes: open.map((r) => t(`sim.stability.racking.${r.plane}`)).join(', ') }), detail: { view: 'stability' } })
+      }
+    }
+  }
+
+  // collisions, and the overlaps whose groove is not known: neither a collision nor clear (decision 0100)
+  for (const c of projectCollisions(project)) {
+    add({ key: `collision:${c.boardIdA}:${c.boardIdB}`, kind: 'collision', severity: 'critical', partIds: [c.boardIdA, c.boardIdB],
+      text: t('layout.hud.collisionPair', { a: w.part(c.boardIdA), b: w.part(c.boardIdB), depth: formatValue(overlapDepth(c.overlapAABB), w.unit, lang) }), detail: { view: 'collision' } })
+  }
+  for (const u of projectCollisionUnknowns(project)) {
+    const other = u.hostId === u.boardIdA ? u.boardIdB : u.boardIdA
+    add({ key: `collision?:${u.jointId}`, kind: 'collision', severity: 'unknown', partIds: [u.hostId, other],
+      text: t(`layout.hud.unknown_${u.reason}`, { a: w.part(u.hostId), b: w.part(other) }), detail: { view: 'collision' } })
+  }
+
+  // the room (spec 07): reference geometry, checked against the parts that count
+  if (project.room) {
+    const report = roomReport(project)
+    const words = { t, unit: w.unit, lang, part: w.part, room: project.room }
+    report.findings.forEach((f, i) => {
+      const severity: Severity = f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'
+      add({ key: `room:${f.boardId}:${f.elementId}:${f.kind}:${f.zone ?? ''}:${i}`, kind: 'room', severity, partIds: [f.boardId], text: roomFindingText(f, words), detail: { view: 'room' } })
+    })
+    for (const c of report.purposes) {
+      const severity: Severity | null = isCutoutUnknown(c) ? 'unknown' : !isCutoutProblem(c) ? null : c.state === 'blocked' ? 'critical' : 'warning'
+      if (severity) add({ key: `room-cutout:${c.boardId}:${c.n}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(c, words), detail: { view: 'room' } })
+    }
+  }
+
+  // the drilling list's notes: what is not drilled, and why (utils/drillings collectDrillings)
+  const drillings = sources.drillings
+  if (drillings === undefined) pending.push('drilling')
+  else if (drillings) {
+    drillings.notes.forEach((n, i) => {
+      add({ key: `drilling:${n.boardId}:${n.jointId ?? n.hardwareId ?? n.source}:${n.reason}:${i}`, kind: 'drilling', severity: drillingSeverity(n),
+        partIds: n.partnerId ? [n.boardId, n.partnerId] : [n.boardId], text: `${w.part(n.boardId)}: ${drillingNoteText(n, t, lang, w.part)}`, detail: { view: 'drillings' } })
+    })
+  }
+
+  // machining and cut-outs that are not built as entered, glue on a face that takes none
+  const joints = jointMachining(project)
+  for (const board of activeAssemblies(project).flatMap((a) => a.boards)) {
+    for (const m of describeMachining(board, joints, t, w.part)) {
+      if (m.warn) add({ key: `machining:${board.id}:${m.n}`, kind: 'machining', severity: 'warning', partIds: [board.id], text: `${w.part(board.id)}: M${m.n} ${m.text}`, detail: { view: 'card' } })
+    }
+    for (const c of cutoutWarnings(board)) {
+      const key = c.problem === 'splits' && c.other ? 'splitsWith' : c.problem
+      add({ key: `cutout:${board.id}:${c.n}:${c.problem}`, kind: 'cutout', severity: 'warning', partIds: [board.id],
+        text: `${w.part(board.id)}: ${t('findings.text.cutout', { n: c.n })} ${t(`cutout.problem.${key}`, { n: c.other })}`, detail: { view: 'card' } })
+    }
+  }
+  for (const g of glueProblems(project)) {
+    add({ key: `glue:${g.jointId}:${g.boardId}`, kind: 'glue', severity: 'critical', partIds: [g.boardId, g.partnerId], text: glueProblemText(g, t, w.part), detail: { view: 'card' } })
+  }
+
+  // the assembly steps: putting a part in, the reach of a fastener, the build state (each step as built)
+  const hasSteps = (project.assemblySteps?.length ?? 0) > 0
+  const steps = sources.steps
+  if (hasSteps && steps === undefined) pending.push('insertion', 'reach', 'buildState')
+  else if (hasSteps && steps) {
+    for (const p of steps.insertion) {
+      if (p.state === 'free') continue
+      for (const line of insertionLines([p], p.step, t, w.part)) {
+        add({ key: `insertion:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'critical' : 'unknown', partIds: [p.id], text: line.text, step: p.step, detail: { view: 'step', step: p.step } })
+      }
+    }
+    steps.reach.forEach((r, i) => {
+      add({ key: `reach:${r.jointId}:${r.fastenerType}:${r.throughId}:${r.blockerId}:${i}`, kind: 'reach', severity: r.sameStep ? 'warning' : 'critical', partIds: [r.throughId, r.blockerId],
+        text: t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', { fastener: t(`joints.f_${r.fastenerType}`), part: w.part(r.throughId), blocker: w.part(r.blockerId), step: r.blockerStep + 1, count: r.count }),
+        step: r.step, detail: { view: 'step', step: r.step } })
+    })
+    const names = (ids: string[]): string => ids.map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+    for (const s of steps.states) {
+      const at = { step: s.step, detail: { view: 'step' as const, step: s.step } }
+      for (const n of s.needSupport) {
+        add({ key: `build:${s.step}:support:${n.id}`, kind: 'buildState', severity: 'warning', partIds: [n.id], ...at,
+          text: t('montage.state.needSupport', { parts: w.part(n.id) }) + (n.until !== undefined ? t('montage.state.until', { step: n.until + 1 }) : '') })
+      }
+      if (s.pathBroken.length) add({ key: `build:${s.step}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
+      s.tips.forEach((x, i) => add({ key: `build:${s.step}:tips:${i}`, kind: 'buildState', severity: 'warning', partIds: x.ids, ...at,
+        text: t('montage.state.tips', { parts: names(x.ids), dirs: x.dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }) }))
+      s.held.forEach((ids, i) => add({ key: `build:${s.step}:held:${i}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: t('montage.state.held', { parts: names(ids) }) }))
+      if (s.notChecked.length) add({ key: `build:${s.step}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
+    }
+  }
+
+  // key dimensions (decision 0102): out of its limits, not checked (with the reason), to mark
+  for (const c of keyDimensionChecks(project)) {
+    const severity: Severity | null = c.state === 'out' ? 'critical' : c.state === 'unknown' ? 'unknown' : c.state === 'mark' ? 'info' : null
+    if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, lang, w.part), detail: { view: 'keyDimensions' } })
+  }
+
+  // an appliance's installation requirements against the furniture around it (decision 0137)
+  for (const c of installationChecks(project)) {
+    const { out: notMet, unknown } = installationLines(c, w)
+    if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
+    if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })
+  }
+
+  // the design entries not OK yet (only with an entries file beside the project)
+  if (sources.design === null || sources.design === undefined) absent.push('design')
+  else {
+    for (const d of sources.design) {
+      add({ key: `design:${d.entryId}`, kind: 'design', severity: designSeverity(d.kinds), partIds: d.partIds, text: d.text, detail: { view: 'design', entryId: d.entryId } })
+    }
+  }
+
+  // the release for cutting (decision 0080): a draft is for the record, a release that no longer holds a warning
+  const mark = releaseMarkOf(project, t, lang)
+  if (mark.state === 'draft') add({ key: 'release', kind: 'release', severity: 'info', partIds: [], text: mark.title, detail: { view: 'release' } })
+  else if (mark.state === 'void') add({ key: 'release', kind: 'release', severity: 'warning', partIds: [], text: mark.line, detail: { view: 'release' } })
+
+  // the cross-checks of the outputs, where this build has them (components/findings/crossCheckSource)
+  if (!sources.crossChecks) absent.push('crossCheck')
+  else {
+    for (const c of sources.crossChecks) {
+      if (c.state === 'ok') continue
+      add({ key: `crossCheck:${c.key}`, kind: 'crossCheck', severity: c.state === 'differs' ? 'critical' : 'unknown', partIds: c.partIds, text: c.text, detail: { view: 'crossChecks' } })
+    }
+  }
+
+  const kindAt = new Map(FINDING_KINDS.map((k, i) => [k, i]))
+  out.sort((a, b) => RANK[a.severity] - RANK[b.severity] || kindAt.get(a.kind)! - kindAt.get(b.kind)! || (a.step ?? -1) - (b.step ?? -1) || a.text.localeCompare(b.text, undefined, { numeric: true }))
+  return { findings: out, pending, absent }
+}
+
+/** How many of each severity */
+export function findingCounts(list: readonly Finding[]): Record<Severity, number> {
+  const counts = Object.fromEntries(SEVERITIES.map((s) => [s, 0])) as Record<Severity, number>
+  for (const f of list) counts[f.severity]++
+  return counts
+}
+
+export interface FindingFilter {
+  kinds?: readonly FindingKind[]
+  severities?: readonly Severity[]
+  /** Only findings about this part */
+  partId?: string | null
+}
+
+/** The findings a filter lets through; an empty or missing list of kinds or severities lets all through */
+export function filterFindings(list: readonly Finding[], f: FindingFilter): Finding[] {
+  const kinds = f.kinds?.length ? new Set(f.kinds) : null
+  const severities = f.severities?.length ? new Set(f.severities) : null
+  return list.filter((x) => (!kinds || kinds.has(x.kind)) && (!severities || severities.has(x.severity)) && (!f.partId || x.partIds.includes(f.partId)))
+}
+
+/** The findings about one part (the properties card's way back to the list) */
+export const findingsOf = (list: readonly Finding[], partId: string): Finding[] => list.filter((f) => f.partIds.includes(partId))
+
+/**
+ * The list as a page to print: each finding with its severity in the print colour of its state (utils/stateColors), its
+ * check, its parts, its step and its reason; what was not worked out or is not there; the limits. Every text escaped.
+ */
+export function findingsPrintHtml(projectName: string, list: FindingList, shown: readonly Finding[], w: FindingWords): string {
+  const { t } = w
+  const e = (v: string): string => escapeHtml(v)
+  const rows = shown.map((f) => `<tr data-severity="${f.severity}"><td style="color:${STATE_COLORS[SEVERITY_STATE[f.severity]].print};font-weight:bold">${e(t(`findings.severity.${f.severity}`))}</td>`
+    + `<td>${e(t(`findings.kind.${f.kind}`))}</td><td>${e(f.partIds.length ? f.partIds.map(w.part).join(', ') : t('findings.wholeModel'))}</td>`
+    + `<td>${f.step !== undefined ? e(t('findings.step', { n: f.step + 1 })) : ''}</td><td>${e(f.text)}</td></tr>`).join('')
+  const notes = [
+    ...(list.pending.length ? [t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') })] : []),
+    ...(list.absent.length ? [t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') })] : []),
+    t('findings.limits')
+  ]
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${e(t('findings.printTitle', { project: projectName }))}</title>
+<style>body{font:11px sans-serif;color:#111;margin:16mm}h1{font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f3f4f6}p{color:#444}</style>
+</head><body><h1>${e(t('findings.printTitle', { project: projectName }))}</h1>
+<p>${e(t('findings.shownOf', { shown: shown.length, total: list.findings.length }))}</p>
+<table><thead><tr><th>${e(t('findings.severityLabel'))}</th><th>${e(t('findings.kindLabel'))}</th><th></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
+${notes.map((n) => `<p>${e(n)}</p>`).join('')}
+</body></html>`
+}

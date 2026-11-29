@@ -31,7 +31,9 @@ const MOUNTS = {
   'components/ai/ChatPanel.tsx': 'the entries in the AI context, only when the module is there',
   'components/panels/CuttingList.tsx': 'the check list per part and the "not OK yet" marks, handed to the list as utils/partNotes',
   'components/panels/ShopDrawingsPanel.tsx': 'the same notes, handed to the drawings\' builder (utils/binderDrawings DrawingContext.notes)',
-  'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print'
+  'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print',
+  // the one list of findings reads the entries not OK yet as its own type (utils/findings DesignFinding, decision 0180)
+  'components/findings/designFindings.ts': 'the entries not OK yet in the list of findings, handed over as the list\'s own type'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
