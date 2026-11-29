@@ -4,7 +4,8 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { printHtml } from '../../utils/printHtml'
-import { BINDER_SECTIONS, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
+import { BINDER_SECTIONS, BINDER_SECTION_TITLE, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { rowSettings, useRowFields } from '../../utils/drillingRows'
 import { withPrintedSet } from '../../utils/planSetLog'
 import { binderOptions, revisionText } from '../../utils/documentSet'
@@ -34,6 +35,8 @@ export function BinderPanel() {
   const rowFields = useRowFields()
   const planSections = usePlanSetSections((s) => s.sections)
   const [sections, setSections] = useState<BinderSection[]>(DEFAULT_SECTIONS)
+  // draft or released (decision 0080): in the dialog's bar and on every page, one reading for both
+  const release = useReleaseMark(show)
 
   // the binder's options from the fields, as a script makes them from its settings (utils/documentSet binderOptions)
   const options = (p: Project, revision: string): BinderOptions => binderOptions(p, {
@@ -44,8 +47,8 @@ export function BinderPanel() {
   }, t, lang)
   const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, t, lang)
   const html = useMemo(
-    () => (show ? binderHtml(project, options(project, pendingLine(project)), { t, lang, release: releaseMarkOf(project, tr, lang) }) : ''),
-    [show, project, sections, rowFields, planSections, lang] // eslint-disable-line react-hooks/exhaustive-deps
+    () => (show ? binderHtml(project, options(project, pendingLine(project)), { t, lang, release }) : ''),
+    [show, project, sections, rowFields, planSections, lang, release] // eslint-disable-line react-hooks/exhaustive-deps
   )
   if (!show) return null
 
@@ -72,27 +75,34 @@ export function BinderPanel() {
       titleId="binder-title"
       onClose={() => setShow(false)}
       className="h-[88vh] w-[1100px]"
-      bodyClassName="flex min-h-0 gap-3 bg-chrome-deep p-3"
+      bodyClassName="flex min-h-0 flex-col bg-chrome-deep p-3"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('binder.picturesNote')}</span>
         <Button variant="primary" onClick={print} disabled={sections.length === 0}>{t('binder.print')}</Button>
         <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
+      {/* draft or released for cutting (decision 0080), with the way to the release gate, as every output dialog has it */}
+      <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
+      <div className="flex min-h-0 flex-1 gap-3">
       <div className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto text-xs" data-testid="binder-options">
         <fieldset>
           <legend className={LABEL_CLASS}>{t('binder.sections')}</legend>
           {BINDER_SECTIONS.map((s) => (
-            <div key={s} className="flex items-center gap-1.5 py-0.5">
+            <div key={s} className="group flex items-center gap-1.5 py-0.5">
               <label className="flex flex-1 items-center gap-1.5">
                 <input type="checkbox" className={CHECK_CLASS} checked={sections.includes(s)} onChange={() => toggle(s)} />
-                {t(`binder.section.${s}`)}
+                {t(BINDER_SECTION_TITLE[s])}
               </label>
-              <button type="button" className="text-[10px] text-chrome-muted hover:text-chrome-text" onClick={() => setSections([s])}
-                aria-label={`${t(`binder.section.${s}`)}: ${t('binder.only')}`}>{t('binder.only')}</button>
+              {/* a real button, quiet until the row is pointed at or focused */}
+              <Button size="sm" variant="ghost" className="opacity-60 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setSections([s])}
+                aria-label={`${t(BINDER_SECTION_TITLE[s])}: ${t('binder.only')}`}>{t('binder.only')}</Button>
             </div>
           ))}
-          <button type="button" className="mt-1 text-[11px] text-chrome-muted hover:text-chrome-text" onClick={() => setSections([...BINDER_SECTIONS])}>{t('binder.all')}</button>
+          <div className="mt-1 flex gap-1">
+            <Button size="sm" onClick={() => setSections([...BINDER_SECTIONS])}>{t('binder.all')}</Button>
+            <Button size="sm" onClick={() => setSections([])}>{t('binder.none')}</Button>
+          </div>
         </fieldset>
         <WorkshopSettingsLine onLeave={() => setShow(false)} />
         <p className="text-chrome-muted">{t('binder.pages')}</p>
@@ -100,6 +110,7 @@ export function BinderPanel() {
       {/* sandbox="" : no scripts, no same-origin access; tabIndex -1 keeps focus in the dialog */}
       <iframe title={t('binder.preview')} sandbox="" srcDoc={html} tabIndex={-1}
         className="min-h-0 min-w-0 flex-1 rounded border border-chrome-border bg-white" />
+      </div>
     </Dialog>
   )
 }

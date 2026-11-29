@@ -40,7 +40,7 @@ test.describe('Fastener positions per joint', () => {
 
     // the drilling list: the left side panel, drawn with its back on the left, gets the two holes 40 and 120 from the front
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     const rows = boring.locator('tbody tr[data-source="joint"]')
       .filter({ has: page.locator('td:nth-child(3)', { hasText: /^Seitenwand Links$/ }) })
       .filter({ has: page.locator('td[data-col="source"]', { hasText: /Wandschrank 3 Boden/ }) })

@@ -24,7 +24,7 @@ test.describe('Workshop output', () => {
     await addPart(page, assemblyId, { name: 'Tür', width: 564, height: 700, depth: 19, position: { x: 18, y: 10, z: 300 }, hardware: [{ hardwareId: ownHinge, quantity: 2 }] })
     await addPart(page, assemblyId, { name: 'Schubkastenboden', width: 500, height: 16, depth: 450, position: { x: 50, y: 100, z: 20 }, hardware: [{ hardwareId: 'blum-tandem-450', quantity: 2 }] })
     await open(page, 'setShowBoringPanel')
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     // the door is no side panel, and its hinge is the project's own: before, neither gave a bore
     const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)
@@ -52,7 +52,7 @@ test.describe('Workshop output', () => {
     expect(hardware).toEqual([{ hardwareId: 'blum-clip-top-110', quantity: 2, edge: 'e4' }])
 
     await open(page, 'setShowBoringPanel')
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' })
     await expect(cups).toHaveCount(2)
     // 22 mm from the right edge of the 564 mm wide door
@@ -80,7 +80,7 @@ test.describe('Workshop output', () => {
   test('an empty number field is not 0: boring list, sheet layout and hinge calculator wait for it', async ({ page }) => {
     await bootWithSample(page)
     await open(page, 'setShowBoringPanel')
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
     const rows = boring.locator('tbody tr[data-source="row"]')
     await expect(rows.first()).toBeVisible()

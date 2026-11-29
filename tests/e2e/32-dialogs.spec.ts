@@ -124,7 +124,7 @@ test.describe('Dialogs', () => {
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowBoringPanel')
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     // the sample's loose shelf rests on four shelf pins (S7): the rows come by themselves in the two side panels beside it
     const rows = boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })
     await expect(rows).toHaveValue('pins')
@@ -153,7 +153,7 @@ test.describe('Dialogs', () => {
     }), assemblyId)
     await page.evaluate((a) => window.__projectStore.getState().updateBoard(a, 'b-einlegeboden', { hardware: [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }] }), assemblyId)
     await open(page, 'setShowBoringPanel')
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toHaveValue('pins')
     await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
     const names = new Set((await boring.locator('tbody tr[data-source="row"] td:nth-child(3)').allInnerTexts()).map((s) => s.trim()))
@@ -182,7 +182,8 @@ test.describe('Dialogs', () => {
     const frame = dialog.locator('iframe')
     await expect(frame).toHaveAttribute('sandbox', '')
     expect(await frame.getAttribute('srcdoc')).toContain('Seitenwand Links')
-    await expect(page.frameLocator('iframe[title]').getByText('Bauteilzeichnungen')).toBeVisible()
+    // one name for the shop drawings (decision 0269): it was "Bauteilzeichnungen" in the preview
+    await expect(page.frameLocator('iframe[title]').getByRole('heading', { name: 'Werkstattzeichnungen' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: /PDF drucken|Print PDF/ })).toBeVisible()
     await expect(dialog.getByRole('button', { name: /DXF/ })).toBeVisible()
   })

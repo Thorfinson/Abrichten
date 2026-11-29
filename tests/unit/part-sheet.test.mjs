@@ -59,7 +59,8 @@ test('all parts are cards as before; with sheets asked for, every part has its o
   const p = musterregal()
   const cards = shopDrawingsHtml(p, ctx(p))
   assert.equal(count(cards, /data-part-sheet/g), 0)
-  assert.match(cards, /<h2>Bauteilzeichnungen<\/h2>/)
+  // one name for the shop drawings in the dialog, the binder and here (decision 0269); it was "Bauteilzeichnungen"
+  assert.match(cards, /<h2>Werkstattzeichnungen<\/h2>/)
   assert.match(cards, />1:4</)
   assert.ok(svgWidth(cards) < 300)
   const sheets = shopDrawingsHtml(p, ctx(p, { sheets: true }))

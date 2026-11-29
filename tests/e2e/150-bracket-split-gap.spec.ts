@@ -25,7 +25,7 @@ async function loadRegal(page: Page): Promise<void> {
   }, [part('seite', 'Seite', 0, 0, 0, 18, 720, 300), part('boden', 'Boden', 28, 0, 0, 564, 18, 300)])
 }
 
-const drillingRows = (page: Page) => page.getByRole('dialog', { name: /32mm/ }).locator('tbody tr[data-source="joint"]')
+const drillingRows = (page: Page) => page.getByRole('dialog', { name: /Bohrliste|Drilling list/ }).locator('tbody tr[data-source="joint"]')
 const intoA = (page: Page) => page.evaluate(() => window.__projectStore.getState().project.assemblies[0].joints[0].fasteners[1].intoA)
 /** How many of the joint's drillings each part of the list has, by the part's label in the row */
 const rowsOf = async (page: Page, label: string): Promise<number> =>
@@ -37,7 +37,7 @@ test('a bracket across a gap is drilled, and its screws are split as stated', as
 
   // the parts are 10 mm apart: the bracket bridges the gap, three screws into each part, and the list says so
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-  const boring = page.getByRole('dialog', { name: /32mm/ })
+  const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
   await expect(boring).toContainText(/10 mm auseinander: der Winkel überbrückt den Spalt/)
   await expect(boring).not.toContainText(/berühren sich nicht/)
   await expect(drillingRows(page)).toHaveCount(6)

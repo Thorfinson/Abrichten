@@ -780,7 +780,7 @@
     "detailsTitle": "Article number, nominal length, load capacity, accessories, box rules"
   },
   "boring": {
-    "title": "32mm Grid",
+    "title": "Drilling list",
     "show": "Show Grid",
     "spacing": "Grid Spacing (mm)",
     "startOffset": "Start Offset (mm)",
@@ -890,7 +890,7 @@
   },
   "binder": {
     "title": "Workshop binder",
-    "desc": "Cover, cut list, sheet layout, bar plan, part drawings, drilling list, assembly instruction, plan set, labels – one print",
+    "desc": "Cover, cutting list, sheet layout, bar plan, shop drawings, drilling list, assembly instruction, plan set, labels – one print",
     "page": "Page",
     "of": "of",
     "section": {
@@ -921,6 +921,7 @@
     "nothing": "No section chosen.",
     "sections": "Sections",
     "all": "All",
+    "none": "None",
     "only": "only this",
     "print": "Print binder",
     "preview": "Preview of the workshop binder",
@@ -1389,7 +1390,7 @@
     "title": "Tolerances"
   },
   "shopDrawings": {
-    "title": "Shop Drawings",
+    "title": "Shop drawings",
     "part": "Part",
     "partSheets": "Part sheets",
     "onePerPage": "one part per page",
@@ -1725,9 +1726,9 @@
     "sheetPreset": "Sheet size",
     "unplaced_one": "{{count}} part does not fit the sheet",
     "unplaced_other": "{{count}} parts do not fit the sheet",
-    "shopPreview": "Shop drawings preview",
-    "shopSummary_one": "{{count}} part drawing + cutting list",
-    "shopSummary_other": "{{count}} part drawings + cutting list",
+    "shopPreview": "Preview of the shop drawings",
+    "shopSummary_one": "{{count}} part drawn, with the cutting list",
+    "shopSummary_other": "{{count}} parts drawn, with the cutting list",
     "hardwareTarget": "+ adds the item to the selected board",
     "hardwareSelectBoard": "Select one board to add hardware",
     "toleranceNudgeTarget_one": "Nudges {{count}} selected board",
