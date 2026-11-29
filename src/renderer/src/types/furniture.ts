@@ -454,6 +454,21 @@ export interface RoomKeepFree {
 }
 
 /**
+ * One more zone that must stay free at a room element (decision 0133), besides `keepFree`: room for a plug in
+ * front of a socket and a strip below it for the cable are two zones. From the element's facing side out to
+ * `depth`; across, the element's extent moved out on each side by `sides` (by the side, '-y' down: a strip to the
+ * floor; below 0 it stays inside the element's extent), a side not named by `margin`, else 0. An older build keeps the
+ * field unread and checks only `keepFree`.
+ */
+export interface RoomKeepFreeZone {
+  /** What it is for, one line ("Stecker", "Kabel"). Missing: not said. */
+  name?: string
+  depth: RoomValue
+  margin?: RoomValue
+  sides?: Partial<Record<RoomFacing, RoomValue>>
+}
+
+/**
  * A piece of the room as reference geometry (spec 07): shown and checked against the parts, never counted
  * as a part (in no list, total, nesting, boring list, drawing, statics, weight or assembly step). A box along
  * the project's axes, placed like an unrotated board: `position` its min corner, `width` along x, `height`
@@ -472,7 +487,13 @@ export interface RoomElement {
   /** How far the real surfaces may lie from the stated ones, ± mm (a wall that is not plane, how well it
    *  was measured). A part within it is reported as "within the tolerance", not as clear. Missing: exact. */
   tolerance?: number
+  /** The tolerance per side of the box (decision 0133), ± mm by the side it moves ('+z' the side toward the room of
+   *  a box on the back wall: how far it may stand out more): a side named here takes this, one not named
+   *  `tolerance`. A finding is judged on the side the part is on. Missing: `tolerance` on every side, as before. */
+  toleranceSides?: Partial<Record<RoomFacing, number>>
   keepFree?: RoomKeepFree
+  /** Further zones to keep free (RoomKeepFreeZone), checked like `keepFree`. Missing: none. */
+  keepFreeZones?: RoomKeepFreeZone[]
   /** A note, one line or more */
   note?: string
 }

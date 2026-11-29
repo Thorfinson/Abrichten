@@ -1,6 +1,6 @@
 import {
   ROOM_ELEMENT_KINDS, ROOM_FACINGS, ROOM_VALUE_LIVES, ROOM_VALUE_STATUSES,
-  type Room, type RoomElement, type RoomElementKind, type RoomFacing, type RoomKeepFree, type RoomValue, type RoomValueLife,
+  type Room, type RoomElement, type RoomElementKind, type RoomFacing, type RoomKeepFree, type RoomKeepFreeZone, type RoomValue, type RoomValueLife,
   type RoomValueRecord, type RoomValueStatus
 } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
@@ -68,9 +68,11 @@ function cleanRecord(v: Record<string, unknown>, usable: (n: number) => boolean,
 /** One room element from a file or a script; null when it is not an object (it is dropped). */
 export function validateRoomElement(raw: unknown): RoomElement | null {
   if (!isRecord(raw)) return null
-  const { id, kind, name, position, width, height, depth, facing, tolerance, keepFree, note, ...rest } = raw
+  const { id, kind, name, position, width, height, depth, facing, tolerance, toleranceSides, keepFree, keepFreeZones, note, ...rest } = raw
   const pos = isRecord(position) ? position : {}
   const { x, y, z, ...posRest } = pos
+  const sides = cleanToleranceSides(toleranceSides)
+  const zones = Array.isArray(keepFreeZones) ? keepFreeZones.filter(isRecord).map(cleanZone) : undefined
   return {
     ...rest,
     id: typeof id === 'string' && id ? id : crypto.randomUUID(),
@@ -82,15 +84,37 @@ export function validateRoomElement(raw: unknown): RoomElement | null {
     height: cleanRoomValue(height, isSize),
     depth: cleanRoomValue(depth, isSize),
     ...(isRoomFacing(facing) ? { facing } : {}),
-    ...(isFiniteNum(tolerance) && tolerance >= 0 && tolerance <= MAX_ROOM_TOLERANCE_MM ? { tolerance } : {}),
+    ...(isTolerance(tolerance) ? { tolerance } : {}),
+    ...(sides ? { toleranceSides: sides } : {}),
     ...(isRecord(keepFree) ? { keepFree: cleanKeepFree(keepFree) } : {}),
+    ...(zones?.length ? { keepFreeZones: zones } : {}),
     ...(typeof note === 'string' ? { note } : {})
   }
+}
+
+const isTolerance = (v: unknown): v is number => isFiniteNum(v) && v >= 0 && v <= MAX_ROOM_TOLERANCE_MM
+
+/** A tolerance per side: the entries whose key is a side and whose value a tolerance; none: undefined (dropped, reported) */
+function cleanToleranceSides(v: unknown): Partial<Record<RoomFacing, number>> | undefined {
+  if (!isRecord(v)) return undefined
+  const out = Object.fromEntries(Object.entries(v).filter(([k, n]) => isRoomFacing(k) && isTolerance(n))) as Partial<Record<RoomFacing, number>>
+  return Object.keys(out).length ? out : undefined
 }
 
 function cleanKeepFree(k: Record<string, unknown>): RoomKeepFree {
   const { depth, margin, ...rest } = k
   return { ...rest, depth: cleanRoomValue(depth, isReach), ...(margin !== undefined && margin !== null ? { margin: cleanRoomValue(margin, isReach) } : {}) }
+}
+
+/** A further zone (types RoomKeepFreeZone): its name one line, its depth and margin as for keepFree, a side's reach
+ *  past the element any distance within ±MAX_MM (below 0: inside its extent); a side that is not one is dropped. */
+function cleanZone(z: Record<string, unknown>): RoomKeepFreeZone {
+  const { name, sides, ...rest } = z
+  const label = cleanName(name, '')
+  const reach = isRecord(sides)
+    ? Object.fromEntries(Object.entries(sides).filter(([k]) => isRoomFacing(k)).map(([k, s]) => [k, cleanRoomValue(s, isCoordinate)])) as Partial<Record<RoomFacing, RoomValue>>
+    : undefined
+  return { ...(label ? { name: label } : {}), ...cleanKeepFree(rest), ...(reach && Object.keys(reach).length ? { sides: reach } : {}) }
 }
 
 /**
@@ -171,7 +195,12 @@ export function withHistory(before: RoomElement | undefined, next: RoomElement):
       ...next.keepFree,
       depth: keep(before.keepFree?.depth, next.keepFree.depth),
       ...(next.keepFree.margin ? { margin: keep(before.keepFree?.margin, next.keepFree.margin) } : {})
-    } } : {})
+    } } : {}),
+    // the further zones, by their place in the list
+    ...(next.keepFreeZones ? { keepFreeZones: next.keepFreeZones.map((z, i) => {
+      const old = before.keepFreeZones?.[i]
+      return { ...z, depth: keep(old?.depth, z.depth), ...(z.margin ? { margin: keep(old?.margin, z.margin) } : {}) }
+    }) } : {})
   }
 }
 
@@ -185,11 +214,25 @@ export function knownBox(box: RoomBox): { minX: number; maxX: number; minY: numb
   return { minX: x.lo, maxX: x.hi, minY: y.lo, maxY: y.hi, minZ: z.lo, maxZ: z.hi }
 }
 
-/** The box grown by `by` mm on every known side (a tolerance) */
-export function grownBox(box: RoomBox, by: number): RoomBox {
-  if (!by) return box
-  const g = (s: Span): Span => ({ lo: s.lo === null ? null : s.lo - by, hi: s.hi === null ? null : s.hi + by, open: s.open })
-  return { x: g(box.x), y: g(box.y), z: g(box.z) }
+/** A tolerance per side of a box: how far each side may lie further out, mm */
+export type SideTolerance = Record<RoomFacing, number>
+
+/** The element's tolerance on each side of its box (decision 0133): the side's own (toleranceSides), else the one
+ *  tolerance, else 0 */
+export function toleranceOf(e: Pick<RoomElement, 'tolerance' | 'toleranceSides'>): SideTolerance {
+  const all = e.tolerance ?? 0
+  return Object.fromEntries(ROOM_FACINGS.map((f) => [f, e.toleranceSides?.[f] ?? all])) as SideTolerance
+}
+
+/** The largest tolerance of any side (what a list shows as "± …" when it names one) */
+export const largestTolerance = (e: Pick<RoomElement, 'tolerance' | 'toleranceSides'>): number => Math.max(0, ...Object.values(toleranceOf(e)))
+
+/** The box grown on every known side: by `by` mm, or each side by its own tolerance */
+export function grownBox(box: RoomBox, by: number | SideTolerance): RoomBox {
+  const t = (f: RoomFacing): number => (typeof by === 'number' ? by : by[f])
+  if (ROOM_FACINGS.every((f) => !t(f))) return box
+  const g = (s: Span, a: RoomAxis): Span => ({ lo: s.lo === null ? null : s.lo - t(`-${a}`), hi: s.hi === null ? null : s.hi + t(`+${a}`), open: s.open })
+  return { x: g(box.x, 'x'), y: g(box.y, 'y'), z: g(box.z, 'z') }
 }
 
 /** The side that faces the room: as given, a floor up when it says none */
@@ -210,15 +253,24 @@ export const isSurface = (kind: RoomElementKind): boolean => kind === 'wall' || 
  * margin round it. Null when the element has none. Without a facing it is not known where the zone lies.
  */
 export function keepFreeBox(e: RoomElement): RoomBox | null {
-  if (!e.keepFree) return null
+  return e.keepFree ? zoneBox(e, e.keepFree, 'keepFree') : null
+}
+
+/** A zone's box in front of the element: `path` names its values in the file ("keepFree", "keepFreeZones[1]") */
+function zoneBox(e: RoomElement, zone: RoomKeepFree & Pick<RoomKeepFreeZone, 'sides'>, path: string): RoomBox {
   const f = facingOf(e)
   const box = elementBox(e)
   if (!f) return { x: { lo: null, hi: null, open: ['facing'] }, y: { lo: null, hi: null, open: ['facing'] }, z: { lo: null, hi: null, open: ['facing'] } }
   const { axis, sign } = facingAxis(f)
-  const d = valueOf(e.keepFree.depth)
-  const m = e.keepFree.margin ? valueOf(e.keepFree.margin) : 0
-  const dOpen = d === null ? ['keepFree.depth'] : []
-  const mOpen = m === null ? ['keepFree.margin'] : []
+  const d = valueOf(zone.depth)
+  const m = zone.margin ? valueOf(zone.margin) : 0
+  const dOpen = d === null ? [`${path}.depth`] : []
+  // how far the zone reaches past the element on one side: its own reach, else the margin
+  const reach = (side: RoomFacing): { by: number | null; open: string[] } => {
+    const own = zone.sides?.[side]
+    if (own) { const v = valueOf(own); return { by: v, open: v === null ? [`${path}.sides.${side}`] : [] } }
+    return { by: m, open: m === null ? [`${path}.margin`] : [] }
+  }
   const out = {} as RoomBox
   for (const a of ROOM_AXES) {
     const s = box[a]
@@ -227,25 +279,44 @@ export function keepFreeBox(e: RoomElement): RoomBox | null {
         ? { lo: s.hi, hi: s.hi !== null && d !== null ? s.hi + d : null, open: [...s.open, ...dOpen] }
         : { lo: s.lo !== null && d !== null ? s.lo - d : null, hi: s.lo, open: [...s.open, ...dOpen] }
     } else {
-      out[a] = { lo: s.lo !== null && m !== null ? s.lo - m : null, hi: s.hi !== null && m !== null ? s.hi + m : null, open: [...s.open, ...mOpen] }
+      const low = reach(`-${a}`), high = reach(`+${a}`)
+      out[a] = {
+        lo: s.lo !== null && low.by !== null ? s.lo - low.by : null, hi: s.hi !== null && high.by !== null ? s.hi + high.by : null,
+        open: [...s.open, ...new Set([...low.open, ...high.open])]
+      }
     }
   }
   return out
+}
+
+/** Every zone to keep free at the element (decision 0133): `keepFree` (zone undefined) and each of `keepFreeZones`
+ *  (zone: its index), with its name */
+export function keepFreeBoxes(e: RoomElement): { zone?: number; name?: string; box: RoomBox }[] {
+  return [
+    ...(e.keepFree ? [{ box: zoneBox(e, e.keepFree, 'keepFree') }] : []),
+    ...(e.keepFreeZones ?? []).map((z, i) => ({ zone: i, ...(z.name ? { name: z.name } : {}), box: zoneBox(e, z, `keepFreeZones[${i}]`) }))
+  ]
 }
 
 /** Every open value of an element, by the name the file uses ("position.x", "depth", "keepFree.margin") */
 export function openValues(e: RoomElement): string[] {
   const box = openOf(elementBox(e))
   const keep = e.keepFree ? [...(valueOf(e.keepFree.depth) === null ? ['keepFree.depth'] : []), ...(e.keepFree.margin && valueOf(e.keepFree.margin) === null ? ['keepFree.margin'] : [])] : []
-  return [...box, ...keep]
+  const zones = roomValues(e).filter(({ field, value }) => field.startsWith('keepFreeZones') && valueOf(value) === null).map(({ field }) => field)
+  return [...box, ...keep, ...zones]
 }
 
 /** All values of an element with the name the file uses, in file order (the check view of the room as measured) */
 export function roomValues(e: RoomElement): { field: string; value: RoomValue }[] {
+  const zone = (z: RoomKeepFree & Pick<RoomKeepFreeZone, 'sides'>, path: string): { field: string; value: RoomValue }[] => [
+    { field: `${path}.depth`, value: z.depth }, ...(z.margin ? [{ field: `${path}.margin`, value: z.margin }] : []),
+    ...Object.entries(z.sides ?? {}).map(([side, value]) => ({ field: `${path}.sides.${side}`, value: value as RoomValue }))
+  ]
   return [
     ...ROOM_AXES.map((a) => ({ field: `position.${a}`, value: e.position[a] })),
     ...ROOM_AXES.map((a) => ({ field: SIZE_OF[a], value: e[SIZE_OF[a]] })),
-    ...(e.keepFree ? [{ field: 'keepFree.depth', value: e.keepFree.depth }, ...(e.keepFree.margin ? [{ field: 'keepFree.margin', value: e.keepFree.margin }] : [])] : [])
+    ...(e.keepFree ? zone(e.keepFree, 'keepFree') : []),
+    ...(e.keepFreeZones ?? []).flatMap((z, i) => zone(z, `keepFreeZones[${i}]`))
   ]
 }
 

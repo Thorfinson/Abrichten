@@ -98,6 +98,11 @@ function RoomDialog() {
               <span className="text-chrome-muted">{t(`room.kind.${e.kind}`)}</span>
               {e.facing && <span className="text-chrome-muted">{t('room.field.facing')}: {t(`room.facing.${e.facing}`)}</span>}
               {e.tolerance !== undefined && <span className="text-chrome-muted">{t('room.panel.tolerance', { tol: formatValue(e.tolerance, unit, i18n.language) })}</span>}
+              {/* a tolerance of its own on some sides (decision 0133) */}
+              {e.toleranceSides && <span className="text-chrome-muted" data-testid="room-tolerance-sides">{t('room.panel.toleranceSides', {
+                sides: Object.entries(e.toleranceSides).map(([side, v]) => `${side} ± ${formatValue(v ?? 0, unit, i18n.language)}`).join(', ')
+              })}</span>}
+              {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((z, i) => z.name ?? t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
               {open.length > 0 && <span className="text-amber-400" data-testid="room-not-drawn">{t('room.panel.notDrawn', { open: open.map((f) => roomFieldWord(f, words.t)).join(', ') })}</span>}
               {zoneOpen && open.length === 0 && <span className="text-amber-400">{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
               <span className="ml-auto flex gap-1">

@@ -405,7 +405,9 @@ A box along the project's axes, placed like an unrotated board ([decision 0040](
 | `width`, `height`, `depth` | RoomValue | mm | Size along x, y, z: above 0, up to 100,000 | filled | Missing or unusable: open |
 | `facing` | `"+x"`, `"-x"`, `"+y"`, `"-y"`, `"+z"`, `"-z"` | – | The side of its box that faces the room: a wall's finished surface, where gaps are measured from; the side a socket stands out to and its keep-free zone lies. Missing: not said (a floor faces up); a wall without it has no gap (unknown) | no | Dropped (reported) |
 | `tolerance` | number | mm | How far the real surfaces may lie from the stated ones, ±. A part that hits the element only within it is reported as "within the tolerance" ([decision 0041](../decisions/0041-room-values-open-and-within-tolerance.md)). Missing: exact | no | Dropped (reported) unless 0 to 1,000 |
+| `toleranceSides` | object side → number | mm | The tolerance of single sides of its box, ± by the side it moves (`"+x"` … `"-z"`): a junction box exact in how far it stands out (`"+z": 1`) but ±10 along the wall. A side named here takes it, the others `tolerance`; a finding is judged on the side the part is on and names that tolerance ([decision 0133](../decisions/0133-room-tolerance-per-side-and-zones-of-several-boxes.md)). The keep-free zones move with it. Missing: `tolerance` on every side, as before. An older build keeps it unread. | no | Entries whose key is no side or whose value is not 0 to 1,000 dropped (reported); none left: dropped |
 | `keepFree` | `{ depth, margin? }` of RoomValue | mm | Space that must stay free in front of it (on its facing side): `depth` out from its face, `margin` round it (missing: none). 0 or more | no | Not an object: dropped (reported); `depth` missing: open |
+| `keepFreeZones` | array of `{ name?, depth, margin?, sides? }` | mm | Further zones to keep free, each checked like `keepFree` and named in its findings ("Steckdose · Kabel"): room for the plug and a strip for the cable are two. `depth` out from the facing side; across, the element's extent moved out on each side by `sides` (side → RoomValue, within ±100,000; below 0 it stays inside the element's extent, `"-y": 300` reaches 300 mm down), a side not named by `margin`, else 0 ([decision 0133](../decisions/0133-room-tolerance-per-side-and-zones-of-several-boxes.md)). An open value makes the zone's check unknown, named by its path (`keepFreeZones[0].sides.-y`). Missing: none. An older build keeps it unread and checks only `keepFree`. | no | Not an array: dropped (reported); entries that are not objects dropped (reported); a `sides` key that is no side dropped (reported); `name` cleaned to one line |
 | `note` | string | – | A note | no | Dropped unless a string |
 
 ### Room value
@@ -585,6 +587,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Project.planSets` | No plan set printed yet: the next is revision 1 |
 | `KeyDimension.minus`, `plus` | Limits not given: the value is shown, not judged |
 | `RoomElement.facing`, `tolerance`, `keepFree` | Not said (a floor faces up); exact; nothing to keep free |
+| `RoomElement.toleranceSides`, `keepFreeZones` | `tolerance` on every side; no further zone |
 | `RoomValue.at`, `life` | The min corner; valid |
 | `Material.kmod`, `kdef` | By category |
 | `Material.eModulAcross`, `bendingStrengthAcross` | Solid wood: E/30 and f/60 across the grain; any other category: the same in every direction |

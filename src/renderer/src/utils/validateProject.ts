@@ -1,7 +1,7 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
-  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
+  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
@@ -80,11 +80,14 @@ export const KNOWN_FIELDS = {
   step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds']),
   // the room (spec 07, utils/roomModel validateRoom)
   room: fieldsOf<Room>()(['elements']),
-  roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'keepFree', 'note']),
+  roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'toleranceSides', 'keepFree',
+    'keepFreeZones', 'note']),
   roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
   roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
   keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
+  // a further zone to keep free (decision 0133); `sides` is a map by side
+  keepFreeZone: fieldsOf<RoomKeepFreeZone>()(['name', 'depth', 'margin', 'sides']),
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
   release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
   // key dimensions (utils/keyDims validateKeyDimension)
@@ -108,11 +111,12 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
   edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {},
   room: { elements: 'roomElement' },
-  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
+  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
+  keepFreeZone: { depth: 'roomValue', margin: 'roomValue' },
   release: {},
   keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
   keyDimensionEnd: {},

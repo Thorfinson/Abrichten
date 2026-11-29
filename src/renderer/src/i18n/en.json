@@ -1630,8 +1630,10 @@
       "depth": "depth",
       "keepDepth": "keep-free depth",
       "keepMargin": "keep-free margin",
-      "facing": "side facing the room"
+      "facing": "side facing the room",
+      "zoneSide": "reach {{side}}"
     },
+    "zone": "keep-free zone {{n}}",
     "facing": {
       "+x": "to the right",
       "-x": "to the left",
@@ -1679,6 +1681,8 @@
       "purposes": "Cut-outs with a purpose",
       "noFindings": "none",
       "tolerance": "tolerance ± {{tol}}",
+      "toleranceSides": "per side: {{sides}}",
+      "zones": "further keep-free zones: {{names}}",
       "keepFree": "keep free in front",
       "source": "source: {{source}}",
       "reason": "reason: {{reason}}",
@@ -1709,6 +1713,10 @@
       "name": "Name",
       "tolerance": "Tolerance ± mm",
       "toleranceNone": "exact",
+      "toleranceSides": "Tolerance per side ± mm:",
+      "toleranceSidesHint": "Empty: the one tolerance. A finding is judged on the side the part is on.",
+      "toleranceOf": "Tolerance of side {{side}}",
+      "badSideTolerance": "Tolerance of side {{side}}: a number from 0 to {{max}} mm, or empty",
       "noFacing": "not given",
       "valuesHint": "Every value in {{unit}} with how it is known and its source. An open value has no number; what needs it is checked as “unknown”. A changed value keeps the old one in its history.",
       "keepFree": "Keep-free zone in front (on the side facing the room)",

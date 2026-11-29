@@ -72,6 +72,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0130](0130-a-bracket-screw-goes-into-one-part.md) | A fastener has its own direction; a bracket's screws go into one part each, never through one into the other | modelling |
 | [0131](0131-the-part-front-names-its-edges.md) | Where a part's or assembly's front faces names its edges and faces, lays out its drawing and gives the front edge | modelling, workshop documents |
 | [0132](0132-cutouts-that-share-an-edge-are-one-shape.md) | Cutouts that share a stretch of edge are one shape; overlapping, slivers and corner points are still refused | modelling, workshop documents |
+| [0133](0133-room-tolerance-per-side-and-zones-of-several-boxes.md) | A room element's tolerance may differ per side, and it may keep several zones free; a finding is judged on the side that matters | room |
 
 ## When to write one
 
