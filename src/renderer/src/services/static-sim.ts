@@ -1031,8 +1031,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     pairs.set(key, { a: lo, b: hi, region, gap, why })
     members[a].joints.push(region)
     members[b].joints.push(region)
-    if (bracesAcross(members[a], members[b])) members[a].braces.push(region)
-    if (bracesAcross(members[b], members[a])) members[b].braces.push(region)
+    if (bracesAcross(members[a], members[b], j)) members[a].braces.push(region)
+    if (bracesAcross(members[b], members[a], j)) members[b].braces.push(region)
   }
   if (pairs.size === 0) return
 
@@ -1120,16 +1120,40 @@ function steadyInPlane(m: Member, on: Support[]): boolean {
 }
 
 /**
- * Whether a joint with `other` holds standing board m sideways, against buckling out of its plane. A board in m's own
- * plane does not: two panels glued edge to edge buckle together (their thickness lies along the same world axis
- * and their thicknesses overlap). A batten or rail on m's face, or a panel across its edge, does.
+ * Whether the joints of a pair (`pair`, which hold) hold standing board m sideways, against buckling out of its plane,
+ * along its thickness (decision 0165):
+ *  - a board in m's own plane does not: two panels glued edge to edge buckle together (their thickness lies along the
+ *    same world axis and their thicknesses overlap);
+ *  - where the two meet across m's thickness (a batten on its face, a shelf's end against it), holding it sideways means
+ *    holding a pull across the seam: fasteners, glue or a form joint do; a groove alone does not hold its host, the part
+ *    let into it comes out of it (a shelf in a side's dado braces the side only with its screws);
+ *  - where they meet across another axis (a top on m's edge, m let into a groove), the sideways force runs along the seam,
+ *    in shear, which every joint that holds takes, a groove by its flanks.
  */
-function bracesAcross(m: Member, other: Member): boolean {
+function bracesAcross(m: Member, other: Member, pair: PairJoints): boolean {
   if (m.lying) return false
-  if (other.lying || other.face.thicknessAxis !== m.face.thicknessAxis) return true
-  const t = m.face.thicknessAxis === 'width' ? 'x' : 'z'
-  const shared = overlap(lo(m.box, t), hi(m.box, t), lo(other.box, t), hi(other.box, t))
-  return shared < 0.5 * Math.min(m.face.thickness, other.face.thickness)
+  const t = WORLD_AXIS[m.face.thicknessAxis]
+  if (!other.lying && other.face.thicknessAxis === m.face.thicknessAxis && t !== 'y') {
+    const k = t as HAxis
+    const shared = overlap(lo(m.box, k), hi(m.box, k), lo(other.box, k), hi(other.box, k))
+    if (shared >= 0.5 * Math.min(m.face.thickness, other.face.thickness)) return false
+  }
+  return meetingAxis(m.box, other.box) !== t || pair.pullsAcross
+}
+
+/**
+ * The axis across which two boxes meet: of the axes along which neither lies within the other (they touch or reach into
+ * each other there), the one with the least overlap; where every axis has one inside the other (parts drawn into each
+ * other), the least overlap. A shelf's end in a side's groove meets it across x, a top on a side's edge across y.
+ */
+function meetingAxis(a: StaticBox, b: StaticBox): 'x' | 'y' | 'z' {
+  const axes = (['x', 'y', 'z'] as const).map((k) => {
+    const a0 = a[`${k}0`], a1 = a[`${k}1`], b0 = b[`${k}0`], b1 = b[`${k}1`]
+    const within = (a0 >= b0 - GAP_EPS_MM && a1 <= b1 + GAP_EPS_MM) || (b0 >= a0 - GAP_EPS_MM && b1 <= a1 + GAP_EPS_MM)
+    return { k, within, o: overlap(a0, a1, b0, b1) }
+  })
+  const partial = axes.filter((x) => !x.within)
+  return (partial.length ? partial : axes).reduce((p, q) => (q.o < p.o ? q : p)).k
 }
 
 /**
@@ -2570,6 +2594,12 @@ interface PairJoints {
   b: string
   /** At least one of its joints holds (jointHolds): a connection, pushing and pulling */
   holds: boolean
+  /**
+   * One of its joints that hold also holds a pull across its seam: by fasteners, glue or its form, not by a groove alone
+   * (a groove holds what is let into it across its flanks, not its host against the part pulling out): it braces a panel
+   * whose thickness runs across the seam (bracesAcross)
+   */
+  pullsAcross: boolean
   /** One of its joints claims to connect (any type but a butt or mitre joint without fasteners): across air it is reported */
   claims: boolean
   /** One of its joints is glued: it explains a gap up to the glue bed */
@@ -2598,8 +2628,9 @@ function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoint
     if (!ba || !bb || j.boardA === j.boardB) continue
     const key = idPair(j.boardA, j.boardB)
     const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
-    const p = out.get(key) ?? { a, b, holds: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
+    const p = out.get(key) ?? { a, b, holds: false, pullsAcross: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
     const holds = jointHolds(j, ba, bb)
+    p.pullsAcross ||= holds && !(GROOVE_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0)
     const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
     const groove = GROOVE_JOINTS.includes(j.type) ? jointGrooveDepth(j, ba, bb) : null
     if (typeof groove === 'number') p.grooveMm = Math.max(p.grooveMm ?? 0, groove)
