@@ -69,6 +69,11 @@ export interface PlaneResult {
   sa: Float64Array
   sb: Float64Array
   tab: Float64Array
+  /**
+   * The same stresses read at the centres of the cells around each node (averaged): where a load enters at a node, its
+   * corner values are those of a concentrated load and grow as the cells there get smaller; the centres do not
+   */
+  centre: { sa: Float64Array; sb: Float64Array; tab: Float64Array }
   /** Upward support reaction per node, N */
   R: Float64Array
   held: Uint8Array
@@ -79,7 +84,7 @@ export interface PlaneResult {
 interface Q6 {
   /** Condensed 8 × 8 stiffness */
   K: Float64Array
-  /** Stress at the four corners per corner DOF: σ = S_k·u (3 × 8 each) */
+  /** Stress at the four corners per corner DOF: σ = S_k·u (3 × 8 each), then at the centre (S[4]) */
   S: Float64Array[]
 }
 
@@ -161,7 +166,7 @@ export function q6Element(a: number, b: number, C: PlaneMaterial, t: number): Q6
       K[r * 8 + c] = s
     }
   }
-  const S = CORNER_XI.map(([x, y]) => {
+  const S = [...CORNER_XI, [0, 0] as [number, number]].map(([x, y]) => {
     const B = strainMatrix(a, b, x, y)
     // total strain per nodal DOF: B_c + B_i·A
     const Bt = new Float64Array(24)
@@ -327,23 +332,32 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
     if (held[n]) R[n] = reaction(n)
   }
   const sa = new Float64Array(nodes), sb = new Float64Array(nodes), tab = new Float64Array(nodes), hits = new Float64Array(nodes)
+  const ca = new Float64Array(nodes), cb = new Float64Array(nodes), ctab = new Float64Array(nodes)
   for (let j = 0; j < nb - 1; j++) {
     for (let i = 0; i < na - 1; i++) {
       if (!cells[j * (na - 1) + i]) continue
       const { S } = element(xa[i + 1] - xa[i], xb[j + 1] - xb[j])
       const dofs = dofsOf(i, j)
       const corner = cellNodes(na, i, j)
-      for (let k = 0; k < 4; k++) {
+      const at = (k: number): [number, number, number] => {
         let x = 0, y = 0, z = 0
         for (let c = 0; c < 8; c++) {
           const d = u[dofs[c]]
           x += S[k][c] * d; y += S[k][8 + c] * d; z += S[k][16 + c] * d
         }
+        return [x, y, z]
+      }
+      const [mx, my, mz] = at(4)
+      for (let k = 0; k < 4; k++) {
+        const [x, y, z] = at(k)
         const n = corner[k]
         sa[n] += x; sb[n] += y; tab[n] += z; hits[n]++
+        ca[n] += mx; cb[n] += my; ctab[n] += mz
       }
     }
   }
-  for (let n = 0; n < nodes; n++) if (hits[n] > 0) { sa[n] /= hits[n]; sb[n] /= hits[n]; tab[n] /= hits[n] }
-  return { ua, v, sa, sb, tab, R, held, nodeActive, passes }
+  for (let n = 0; n < nodes; n++) {
+    if (hits[n] > 0) { sa[n] /= hits[n]; sb[n] /= hits[n]; tab[n] /= hits[n]; ca[n] /= hits[n]; cb[n] /= hits[n]; ctab[n] /= hits[n] }
+  }
+  return { ua, v, sa, sb, tab, centre: { sa: ca, sb: cb, tab: ctab }, R, held, nodeActive, passes }
 }
