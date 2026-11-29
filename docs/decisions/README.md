@@ -88,6 +88,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
+| [0160](0160-two-touching-limits-for-two-questions.md) | Two touching limits for two questions (collision 0.01 mm, statics 0.5 mm and the rest); where they must agree, they do | statics |
 
 ## When to write one
 

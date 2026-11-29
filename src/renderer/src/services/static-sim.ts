@@ -94,6 +94,26 @@ const MAX_PENETRATION_MM = 25
 const GROOVE_MM = 1
 /** Overlaps below this are rounding noise. */
 const MIN_OVERLAP_MM = 0.5
+
+/**
+ * The contact limits of the statics in one place (decision 0160). They answer "does this carry?", which is not the
+ * collision check's question ("would the workshop cut this part too big?", utils/collision TOUCH_MM, 0.01 mm): a drawn
+ * overlap of 0.3 mm is a collision to fix and, in the statics, still a contact. Where both must agree they do, and a test
+ * holds it (tests/unit/contact-limits.test.mjs): an end the collision check reports reaching into another part holds
+ * nothing in the statics unless the groove of a dado or rabbet joint excuses it there; a groove the statics holds by is
+ * excused by the collision check; one the collision check cannot place holds nothing. The drilling list and the path of a
+ * fastener through a third part touch by touchMm too.
+ *  touchMm     air up to this is rounding: the parts touch
+ *  explainedMm air beyond touchMm carries only when glue, a bed or hardware explains it, up to this; a part may sink this
+ *              far into the part below and still rest on it
+ *  grooveMm    a dado or rabbet without fasteners holds where its groove is deeper than this
+ *  lookInMm    how far the check looks for an end that reaches into another part without a groove joint (to report it)
+ *  runnerMm    the most a runner without a gap range is bound across
+ *  floorMm     up to this height a part stands on the floor
+ */
+export const CONTACT_LIMITS = {
+  touchMm: GAP_SHOWN_MM, explainedMm: CONTACT_MM, grooveMm: GROOVE_MM, lookInMm: MAX_PENETRATION_MM, runnerMm: 30, floorMm: FLOOR_Y_MM
+} as const
 /** A top covered this much by boards resting on it gets no payload of its own. */
 const COVERED_TOP = 0.5
 /** The supports must spread over this share of the length, else the board rests on one narrow point. */
@@ -2291,7 +2311,7 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
 
 
 /** A runner bridges no more than this to a part beside the drawer when it gives no range (mm): beyond, it is no runner gap */
-const MAX_RUNNER_GAP_MM = 30
+const MAX_RUNNER_GAP_MM = CONTACT_LIMITS.runnerMm
 /** Gaps within this of the nearest (mm) belong to the same side: two posts the runner is screwed to, say */
 const RUNNER_SIDE_TOL_MM = 0.5
 /** A runner without a range is mounted across the gap its box rule takes off each side, to within this (mm) */
