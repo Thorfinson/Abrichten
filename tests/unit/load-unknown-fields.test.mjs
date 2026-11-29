@@ -19,7 +19,7 @@ registerHooks({
 const { validateProject, KNOWN_FIELDS, FIELD_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
-const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each' })
+const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each', intoA: 1 })
 const full = () => ({
   // the file's format (decision 0170): this app's, so not kept in the project and not reported
   formatVersion: 2,
@@ -30,6 +30,8 @@ const full = () => ({
   // a material's grade and how consumables are estimated (decisions 0154, 0155)
   materialGrades: { fichte: { strengthClass: 'C16', source: 'Händler, visuell' } },
   consumables: { glueKgPerSqm: 0.2, finishLPerSqm: 0.06, finishCoats: 3, beadMlPerM: 25, piecesPerBox: 100 },
+  // what of the materials is on hand, as quantities (decision 0203)
+  stockOnHand: [{ kind: 'bar', materialId: 'm1', thicknessMm: 45, widthMm: 45, qty: 3 }],
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
@@ -82,7 +84,7 @@ const full = () => ({
     source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],
   // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
   planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],
-    parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef' }
+    parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef', roomHash: '0123abcd' }
 })
 
 /** Every key in the checked project, by the kind of object it sits in. */

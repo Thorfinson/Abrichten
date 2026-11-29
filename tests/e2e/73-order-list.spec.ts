@@ -61,6 +61,7 @@ test('the order list groups the runner by article number with its couplings, lis
   const csv = await readFile((await (await download).path())!, 'utf8')
   const line = csv.split('\n').find((l) => l.includes('MS-450'))
   const sep = line!.includes(';') ? ';' : ','
-  expect(line!.split(sep)).toEqual(['"Beschläge und Zubehör"', '"MS-450"', '"Musterschiene"', '2', '"Stück"', '"€20,00"', '"€40,00"'])
+  // the last cell is the line's state (decision 0204)
+  expect(line!.split(sep)).toEqual(['"Beschläge und Zubehör"', '"MS-450"', '"Musterschiene"', '2', '"Stück"', '"€20,00"', '"€40,00"', '"bestellreif"'])
   expect(csv).toContain('"Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig."')
 })

@@ -22,6 +22,8 @@ import { assemblyLinePictures } from './assemblyLinePictures'
 import type { InstructionImages, StepLine } from './assemblyInstructions'
 import { safeFileName } from './changedFile'
 import type { SheetGrain } from './nesting'
+import type { DesignFinding } from './findings'
+import { DEFAULT_FINDINGS_SETTINGS, findingsFileName, findingsHtml, findingsOfProject, type FindingsSettings } from './findingsDocument'
 
 type SheetGrainSetting = SheetGrain
 const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
@@ -29,14 +31,20 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
 /**
  * A project's whole set of workshop documents, without the window (scripts/export-documents.mjs): the cut list, the bar
  * plan, the sheet layout (a sheet each), the drilling list and a drilling diagram per part, the shop drawings (all and
- * a sheet per part), the DXF, the order list, the assembly instruction, the plan set and the workshop binder — each
+ * a sheet per part), the DXF, the order list, the assembly instruction, the plan set, the workshop binder and the list
+ * of findings of every check — each
  * from the same builder the window's panel calls, so the window and the script give the same bytes for the same
  * settings, and each with the project's release mark (utils/releaseText). The settings (sheet size, kerf, bar length,
  * drilling rows, plan sections, the day) are the panels' fields; missing ones take the panels' start values.
  */
 
 /** The documents a set holds, as `--only` names them */
-export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder', 'decisionsLog'] as const
+export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder',
+  // the one list of findings of every check (utils/findingsDocument, decision 0180)
+  'findings',
+  // the project's decisions log, a page of the design module and no workshop document (decision 0191)
+  'decisionsLog'
+] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 /** The instruction's pictures: the window's 3D pictures (drawn for the set by a script that has WebGL, and handed in as
@@ -67,6 +75,8 @@ export interface DocumentSettings {
   order: { groupBy: 'kind' | 'origin' }
   /** the decisions log: with who, when, source and wording (the entries panel's start), or without, for a log that may be published */
   decisionsLog: { provenance: boolean }
+  /** the list of findings: the payload per shelf its statics are run for (the statics view's start value) */
+  findings: FindingsSettings
 }
 
 /** The panels' start values; the day is the one of the project's last change (so the same file gives the same set) */
@@ -82,7 +92,8 @@ export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): Do
     pictures: 'auto',
     cutList: { ...DEFAULT_CUT_LIST_VIEW },
     order: { groupBy: 'kind' },
-    decisionsLog: { provenance: true }
+    decisionsLog: { provenance: true },
+    findings: { ...DEFAULT_FINDINGS_SETTINGS }
   }
 }
 
@@ -188,6 +199,9 @@ export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updat
   sub('decisionsLog', (v, s) => {
     if (v.provenance !== undefined) { if (typeof v.provenance !== 'boolean') problems.push('"decisionsLog.provenance" is true or false'); else s.provenance = v.provenance }
   })
+  sub('findings', (v, s) => {
+    num('findings.payloadKg', v.payloadKg, 0, (n) => { s.payloadKg = n })
+  })
   return { settings, problems }
 }
 
@@ -262,6 +276,8 @@ export interface DocumentSetContext {
   /** The project's decisions log as the optional design module builds it from the entries file beside the project
    *  (design/decisionsLog, the builder the entries panel calls), under its fixed name; or why there is none to write */
   decisionsLog?: { file: string; content: string } | { none: string }
+  /** The entries not OK yet, for the list of findings (utils/findings DesignFinding); null or missing: no entries file */
+  designFindings?: DesignFinding[] | null
 }
 
 export interface DocumentSet {
@@ -334,11 +350,17 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   if (want('orderList')) {
     const s = settings.sheet
-    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang)
+    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang, ctx.notes)
     const fields: OrderFields = { sheetW: String(s.widthMm), sheetH: String(s.heightMm), kerf: String(s.kerfMm), bar: String(settings.bars.stockMm) }
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })
     add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, c) })
+  }
+
+  if (want('findings')) {
+    // every check worked out for the project as it is; every finding, whatever its severity
+    const list = findingsOfProject(project, t, lang, settings.findings, ctx.designFindings ?? null)
+    add({ file: findingsFileName(project, named), document: 'findings', format: 'html', content: findingsHtml(project, list, list.findings, base) })
   }
 
   const lines = (): InstructionImages => assemblyLinePictures(project, planAssembly(project), t('montage.linePicture'))

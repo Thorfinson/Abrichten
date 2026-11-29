@@ -30,6 +30,9 @@ export interface UIState {
   panY: number
   measurements: Measurement[]
   showStaticOverlay: boolean
+  /** The 3D view colours every part by its role instead of its own colour (utils/boardGroups roleColorOf, decision
+   *  0208): a view of the model for the workshop, it changes nothing in the project */
+  colorByRole: boolean
   showJointMarkers: boolean
   showCollisionOverlay: boolean
   settingsOpen: boolean
@@ -108,6 +111,7 @@ export interface UIState {
   clearMeasurements: () => void
   removeMeasurement: (idx: number) => void
   toggleStaticOverlay: () => void
+  toggleColorByRole: () => void
   toggleJointMarkers: () => void
   toggleCollisionOverlay: () => void
   setSettingsOpen: (open: boolean) => void
@@ -327,6 +331,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   panY: 0,
   measurements: [],
   showStaticOverlay: false,
+  colorByRole: false,
   // Off by default: in real projects the joint badges cover the model
   showJointMarkers: false,
   showCollisionOverlay: false,
@@ -492,6 +497,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     measurements: s.measurements.filter((_, i) => i !== idx)
   })),
   toggleStaticOverlay: () => set((s) => ({ showStaticOverlay: !s.showStaticOverlay })),
+  toggleColorByRole: () => set((s) => ({ colorByRole: !s.colorByRole })),
   toggleJointMarkers: () => set((s) => ({ showJointMarkers: !s.showJointMarkers })),
   toggleCollisionOverlay: () => set((s) => ({ showCollisionOverlay: !s.showCollisionOverlay })),
   setSettingsOpen: (open) => set({ settingsOpen: open }),

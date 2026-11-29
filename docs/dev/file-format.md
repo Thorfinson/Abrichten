@@ -117,6 +117,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `materialGrades` | object material id → `{ strengthClass, source? }` | – | The grade of a solid wood, catalogue or project alike ([decision 0154](../decisions-log/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md)): see [Material grade](#material-grade). The statics computes the material with its class's values; `"unknown"`: its parts are not checked. Missing for a material: its own values, as before. An older build keeps it unread. | no | Not an object: dropped (reported); an entry whose class is none or whose key is empty: dropped (reported) |
 | `consumables` | ConsumableSettings | – | How the order list estimates the consumables ([decision 0155](../decisions-log/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md)): see [Consumables](#consumables). Missing: the guide values. An older build keeps it unread. | no | Not an object: dropped (reported); a value out of its bounds: dropped (reported); none left: dropped |
 | `materialStock` | object material id → array of StockForm | – | How each material is bought, catalogue and project materials alike ([decision 0134](../decisions-log/0134-each-material-says-how-it-is-bought.md)): its forms in order. See [Stock form](#stock-form). Missing for a material: by its category (`data/materials.ts` `DEFAULT_STOCK`: solid wood bars and sheets, panels sheets, stone, glass and metal cut by the supplier). An older build keeps it unread and lays every material out as sheets. | no | Not an object: dropped (reported); per material: not a list, or no usable form left: dropped (reported); at most 10 forms |
+| `stockOnHand` | array of StockOnHand | – | What of the materials is on hand, as quantities the order list sets against the need ([decision 0203](../decisions-log/0203-stock-on-hand-is-a-quantity-set-against-the-need.md)). See [Stock on hand](#stock-on-hand). Missing: nothing stated. An older build keeps it unread and orders the whole need. | no | Not a list: dropped (reported); an entry that is not usable, or a second one for the same thing: dropped (reported); none left: dropped; at most 200 |
 | `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
 | `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
@@ -332,6 +333,7 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions-log/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
 | `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
 | `fastenFrom` | `"a"`, `"b"`, `"each"` | – | How this screw or nail is driven ([decision 0130](../decisions-log/0130-a-bracket-screw-goes-into-one-part.md)): `"a"`/`"b"` through that board first into the other, before the joint's `fastenFrom`; `"each"` fixed into each part on its own from outside the joint — an angle bracket's or a plate's own screws: half of the pieces into each part (stated `positions` alternately A, B), on the bracket's leg, a pilot hole as long as the screw that must not come out of the part's other face; never a through-screw, so never "too short". The drilling list, the DXF and the reach check (from inside the corner) read it. Missing: as the joint says, as before. An older build keeps the field unread and drills the pieces as through-screws. | no | Dropped (reported) |
+| `intoA` | whole number | pieces | Of a fastener fixed into each part (`fastenFrom` `"each"`): how many of its pieces go into `boardA`; the rest go into `boardB` ([decision 0200](../decisions-log/0200-a-bracket-states-its-split-and-reaches-over-a-gap.md)). Of stated `positions` the first `intoA` are part A's. Screws of two sizes for the two legs are two rows, each with all its pieces in one part (0, or the quantity). Missing: half into each part, as before. An older build keeps the field unread and splits half and half. | no | Not a whole number from 0 to `quantity`, or on a fastener that is not fixed into each part: dropped (reported) |
 
 ## Stock form
 
@@ -342,7 +344,22 @@ How a material is bought (`Project.materialStock`, [decision 0134](../decisions-
 | `kind` | `"sheet"`, `"bar"`, `"piece"`, `"area"`, `"supplierCut"` | – | Sheets (nested at their size), bars (planned at their length), by the piece (counted per finished size), by the m² (summed, priced per m²), cut by the supplier (a cut order with finished sizes) | **yes** | Entry dropped (reported) |
 | `lengthMm` | number | mm | A sheet's size along its grain (sheet X), a bar's length. Missing: the sheet layout's or the bar plan's | no | Dropped (reported) unless above 0 and at most 100,000; on another kind dropped |
 | `widthMm` | number | mm | A sheet's size across the grain. Missing: the sheet layout's | no | As `lengthMm`; only on a sheet |
+| `allowanceMm` | number | mm | A bar's planing allowance on the section: it is bought rough, this much wider and thicker than the finished part ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)). The order list orders the raw section and names the finished one. Missing: bought at the finished section. An older build keeps the field unread | no | Dropped (reported) unless above 0 and at most 100; only on a bar or a sheet. On a sheet it is the allowance on the thickness: a glued sheet planed to thickness, ordered at the raw thickness ([decision 0205](../decisions-log/0205-a-glued-sheet-is-planed-to-thickness-and-its-parts-cut-out-oversize.md)) |
+| `lengthAllowanceMm` | number | mm | A bar's allowance in length per piece: each piece takes this much more of its bar in the bar plan. Missing: none | no | Dropped (reported) unless above 0 and at most 1000; only on a bar or a sheet. On a sheet each part is cut out this much longer and wider, and the sheet layout lays the rough parts out ([decision 0205](../decisions-log/0205-a-glued-sheet-is-planed-to-thickness-and-its-parts-cut-out-oversize.md)) |
 | `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
+| `oneOff` | `true` | – | The material cannot be bought again in this form ([decision 0204](../decisions-log/0204-an-order-line-says-whether-it-is-ready-and-a-one-off-says-so.md)): its order line, its sheets in the layout and its bars in the bar plan say so. An older build keeps the field unread | no | Anything but `true`: dropped (reported) |
+
+## Stock on hand
+
+A quantity of a material that lies in the workshop (`Project.stockOnHand`, [decision 0203](../decisions-log/0203-stock-on-hand-is-a-quantity-set-against-the-need.md)); read by `utils/stockForms.ts` `cleanStockOnHand`, set against the need by `utils/orderList.ts`. The parts marked as from stock on hand (`Board.origin`) take from it first; what is left is set against the bought line of the same material and thickness. Unknown fields stay.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `kind` | `"sheet"`, `"bar"`, `"area"` | – | What the quantity counts: whole sheets, whole bars, or m² | **yes** | Entry dropped (reported) |
+| `materialId` | string | – | The material, catalogue or project | **yes** | Entry dropped (reported) |
+| `thicknessMm` | number | mm | The finished thickness of the parts it is for, as the sheet layout and the bar plan group them | **yes** | Entry dropped (reported) unless above 0 and at most 100,000 |
+| `widthMm` | number | mm | A bar: the finished width of its section | bars | A bar without it: entry dropped (reported); on another kind dropped |
+| `qty` | number | sheets, bars or m² | How many are on hand: whole for sheets and bars | **yes** | Entry dropped (reported) unless above 0 and at most 100,000, and whole for sheets and bars |
 
 ## Material grade
 
@@ -537,9 +554,10 @@ What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decis
 
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|
-| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints", label, what? }`, `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
+| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints" \| "room", label, what? }` (`"room"`: the room the sheets show changed, decision 0201; an older build drops such a change, reported), `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
 | `parts` | object part id → `{ l, s, p, r, m, o }` | Each part that counted at the last set: its label and name, size `w×h×d`, place `x,y,z`, turn `x,y,z`, material id, and a hash of its cutouts, machining, edges, hardware, grain and role | filled | Not an object: `{}`; an entry without all six strings dropped (reported) |
 | `jointsHash` | string | A hash of the joints and key dimensions that counted at the last set | filled | `""` |
+| `roomHash` | string | A hash of the room as the sheets of the last set showed it, `""` without a room ([decision 0201](../decisions-log/0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)); the next set says "room changed" from it. The room is in no fingerprint of the model | filled when a set is printed | Missing: not known, no change of the room is said until the next set; not a string: dropped (reported) |
 
 ## IDs and references
 
@@ -671,6 +689,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
 | `Fastener.positions`, `positionsFrom` | `quantity` pieces spread evenly between the end distances; measured from the start of the contact |
 | `Fastener.fastenFrom` | As the joint says (`Joint.fastenFrom`, else from the boards) |
+| `Fastener.intoA` | Half of the pieces into each part (the one more of an odd count into part A; stated positions alternately) |
+
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
@@ -690,6 +710,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
 | `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
+| `Project.stockOnHand` | Nothing on hand stated: the whole need is ordered, but for the parts marked as from stock |
 | `Board.origin` | Made from bought material, by its material's stock form |
 | `Board.finish`, `Project.roleFinishes` | The role's finish, else not given: shown nowhere, no glue check |
 | `Board.installation` | No installation requirements: nothing checked |

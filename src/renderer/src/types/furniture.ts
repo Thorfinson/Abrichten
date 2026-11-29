@@ -340,6 +340,13 @@ export interface Fastener {
    *  positions: alternately A, B), never through one part into the other. Missing: as the joint says. An older
    *  build keeps the field unread and drills the pieces as through-screws. */
   fastenFrom?: 'a' | 'b' | 'each'
+  /** Of a fastener fixed into each part (`fastenFrom` 'each'): how many of its pieces go into part A (`Joint.boardA`);
+   *  the rest go into part B (decision 0200). A bracket with two screws in one leg and four in the other, or a row of
+   *  screws that all go into one part (0, or the quantity) beside a row of another size for the other part. Of stated
+   *  positions the first `intoA` are part A's. Missing: half into each part (stated positions alternately), as
+   *  before. An older build keeps the field unread and splits the pieces half and half. */
+  intoA?: number
+
 }
 
 /**
@@ -358,10 +365,25 @@ export interface StockForm {
   kind: StockKind
   /** sheet: its size along the grain; bar: its length (mm). Missing: the panel's size */
   lengthMm?: number
+  /** bar: the planing allowance on the section (mm, decision 0202): the bar is bought rough, this much wider and
+   *  thicker than the finished part, and planed to size. The order list orders the raw section, the bar plan names
+   *  it. Missing: bought at the finished section, as before. An older build keeps the field unread.
+   *  sheet: the planing allowance on the thickness (decision 0205): a glued sheet of solid wood is bought or glued up
+   *  this much thicker than the finished board and planed to thickness; the order list orders the raw thickness. */
+  allowanceMm?: number
+  /** bar: the allowance in length per piece (mm): each piece is cut from the bar this much longer and trimmed to
+   *  length after planing; the bar plan fits fewer pieces on a bar by it. Missing: none.
+   *  sheet: each part is cut out this much longer and wider (decision 0205) and trimmed to size after planing; the
+   *  sheet layout lays the rough parts out, so fewer fit on a sheet. */
+  lengthAllowanceMm?: number
   /** sheet: its size across the grain (mm). Missing: the panel's size */
   widthMm?: number
   /** Who sells or cuts it, one line (the cut order groups by it). Missing: not named */
   supplier?: string
+  /** The material cannot be bought again in this form (decision 0204): a slab, a batch of veneered sheets, old timber.
+   *  Its line in the order list, its sheets in the layout and its bars in the bar plan say so: there is no second
+   *  piece if a cut goes wrong. Only `true` is kept. An older build keeps the field unread. */
+  oneOff?: boolean
 }
 
 /**
@@ -374,6 +396,26 @@ export interface StockForm {
  */
 export const PART_ORIGINS = ['stock', 'purchase', 'supplier', 'survey', 'ready'] as const
 export type PartOrigin = (typeof PART_ORIGINS)[number]
+
+/**
+ * Stock on hand as a quantity (decision 0203): whole sheets or whole bars, or m², of a material at a thickness (bars: at
+ * a finished section) that lie in the workshop. The order list sets them against what the plan needs and orders the
+ * rest: first the parts marked as made from stock on hand (Board.origin 'stock') take from it, what is left is set
+ * against the bought material. It is a fact about the workshop, not about the design: no cut changes with it.
+ * An older build keeps the field unread and orders the whole need.
+ */
+export const STOCK_ON_HAND_KINDS = ['sheet', 'bar', 'area'] as const
+export interface StockOnHand {
+  /** What the quantity counts: whole sheets, whole bars, or m² */
+  kind: (typeof STOCK_ON_HAND_KINDS)[number]
+  materialId: string
+  /** The finished thickness of the parts it is for, mm (as the sheet layout and the bar plan group them) */
+  thicknessMm: number
+  /** bar: the finished width of the section, mm */
+  widthMm?: number
+  /** How many sheets or bars (whole), or how many m² */
+  qty: number
+}
 
 /**
  * The deflection limit a part is checked against in the statics (decision 0163; the limits and their sources in
@@ -798,10 +840,11 @@ export interface PlanSetPart {
   o: string
 }
 
-/** One change between two printed plan sets: a part added, removed or changed (and in what), or the joints. */
+/** One change between two printed plan sets: a part added, removed or changed (and in what), the joints, or the room
+ *  the sheets show (decision 0201; an older build drops a change of this kind, reported). */
 export interface PlanSetChange {
-  kind: 'added' | 'removed' | 'changed' | 'joints'
-  /** the part's label and name when the change was found ('' for the joints) */
+  kind: 'added' | 'removed' | 'changed' | 'joints' | 'room'
+  /** the part's label and name when the change was found ('' for the joints and the room) */
   label: string
   what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
 }
@@ -825,6 +868,9 @@ export interface PlanSetLog {
   parts: Record<string, PlanSetPart>
   /** a hash of the joints and key dimensions then */
   jointsHash: string
+  /** a hash of the room as the sheets showed it then (utils/planSetRoom roomPrint, decision 0201); '' without a room.
+   *  Missing (a set printed by an older build): not known, so no change of the room is said until the next set. */
+  roomHash?: string
 }
 
 export interface Project {
@@ -844,6 +890,9 @@ export interface Project {
   /** How each material is bought, by material id, catalogue and project materials alike (StockForm, decision 0134):
    *  its forms in order. Missing for a material: by its category (utils/stockForms defaultStockForms). */
   materialStock?: Record<string, StockForm[]>
+  /** What of the materials is on hand, as quantities the order list sets against the need (StockOnHand, decision 0203).
+   *  Missing: nothing stated; only the parts marked as from stock on hand are not ordered, as before. */
+  stockOnHand?: StockOnHand[]
   /** The finish of every part of a role that states none of its own (SurfaceFinish, decision 0136). Missing: none. */
   roleFinishes?: Partial<Record<BoardRole, SurfaceFinish>>
   /** The grade of each graded material, by material id (MaterialGrade, decision 0154). Missing for a material: its own values. */

@@ -69,6 +69,8 @@ export type JointNoteReason =
   | 'eachGuidePlace'    // fixed into each part, no bracket or plate on the joint: placed at the guide distance from the seam
   | 'eachOdd'           // fixed into each part, an odd number of pieces: the one more goes into part A
   | 'eachComesThrough'  // fixed into each part: as long as the part is thick there, it would come out of its other face
+  | 'eachBridged'       // fixed into each part, the parts apart: the bracket or plate bridges the gap; for the record
+  | 'eachGapWide'       // fixed into each part, the parts apart by more than the bracket's leg can bridge: not drilled
   | 'bracketScrews'     // a through-screw on a joint with a bracket: if they are the bracket's screws, "into each part"
   | FastenerProblem
 
@@ -143,15 +145,16 @@ export interface Contact {
 
 const sideOf = (box: SnapBox, axis: RoomAxis, plane: number): 1 | -1 => ((box.min[axis] + box.max[axis]) / 2 >= plane ? 1 : -1)
 
-/** Where two parts touch: the plane between them, the line it runs along, which of them touches with its face. */
-export function jointContact(a: Board, b: Board): Contact | 'noContact' | 'turned' {
+/** Where two parts meet across one room axis, touching or apart: the plane between them (the middle of a gap), the
+ *  line it runs along, which of them meets with its face, and how far apart they are (0 when they touch). */
+function meeting(a: Board, b: Board): (Contact & { gap: number }) | 'noContact' | 'turned' {
   if (!squareToRoom(a) || !squareToRoom(b)) return 'turned'
   const A = boardBox(a), B = boardBox(b)
   const overlap = (k: RoomAxis): number => Math.min(A.max[k], B.max[k]) - Math.max(A.min[k], B.min[k])
   const o = { x: overlap('x'), y: overlap('y'), z: overlap('z') }
   const normal = AXES.reduce((m, k) => (o[k] < o[m] ? k : m), 'x' as RoomAxis)
   const others = AXES.filter((k) => k !== normal)
-  if (o[normal] < -TOUCH_MM || others.some((k) => o[k] <= TOUCH_MM)) return 'noContact'
+  if (others.some((k) => o[k] <= TOUCH_MM)) return 'noContact'
   const plane = (Math.max(A.min[normal], B.min[normal]) + Math.min(A.max[normal], B.max[normal])) / 2
   const [p, q] = others
   const [line, cross] = o[p] >= o[q] ? [p, q] : [q, p]
@@ -161,8 +164,48 @@ export function jointContact(a: Board, b: Board): Contact | 'noContact' | 'turne
   return {
     normal, plane, line, cross, lineRange: range(line), crossMid: (c0 + c1) / 2,
     sideA: sideOf(A, normal, plane), sideB: sideOf(B, normal, plane),
-    faceA: thick(a) === normal, faceB: thick(b) === normal
+    faceA: thick(a) === normal, faceB: thick(b) === normal,
+    gap: o[normal] < -TOUCH_MM ? -o[normal] : 0
   }
+}
+
+/** Where two parts touch: the plane between them, the line it runs along, which of them touches with its face. */
+export function jointContact(a: Board, b: Board): Contact | 'noContact' | 'turned' {
+  const m = meeting(a, b)
+  if (typeof m === 'string') return m
+  if (m.gap > 0) return 'noContact'
+  const { gap: _gap, ...contact } = m
+  return contact
+}
+
+/** Whether a fastener is fixed into each part on its own from outside the joint (Fastener.fastenFrom 'each'): a
+ *  bracket's or a plate's own screws or nails. */
+export function fixedIntoEach(f: Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom'>>): boolean {
+  const rule = fastenerRule(f)
+  return !!rule && rule.driven && f.fastenFrom === 'each' && (!!rule.intoEach || rule.drilling === 'none')
+}
+
+/** A leg must lie on a part at least this far (mm) for a screw to sit in it: a guide value, said in the drilling list. */
+export const EACH_MIN_ON_PART_MM = 15
+
+/**
+ * A bracket or plate with its own screws across a gap (decision 0200): two parts that do not touch, apart along one
+ * room axis and overlapping across it, on a joint with fasteners fixed into each part. The bracket's corner stays on
+ * the part that meets with its face, and its other leg reaches over the gap onto the part that meets with its edge; a
+ * plate lies half on each. `leg`: the length of one leg (a plate: half its length; without a bracket or plate on the
+ * joint the guide bracket, twice EACH_GUIDE_MM). `onPart`: how far the leg lies on a part that meets with its edge;
+ * `bridges`: at least EACH_MIN_ON_PART_MM. Null: the parts touch, are turned, do not face each other, or the joint has
+ * no such fastener. One rule for the drillings (jointDrillings) and the bracket's body in 3D (utils/drillingBodies).
+ */
+export function bridgedGap(joint: Pick<Joint, 'fasteners'>, a: Board, b: Board): { contact: Contact; gap: number; leg: number; onPart: number; bridges: boolean } | null {
+  if (!joint.fasteners.some((f) => f.quantity > 0 && fixedIntoEach(f))) return null
+  const m = meeting(a, b)
+  if (typeof m === 'string' || m.gap === 0) return null
+  const { gap, ...contact } = m
+  const leg = eachLeg(joint)
+  const seam = !contact.faceA && !contact.faceB
+  const onPart = leg - (seam ? gap / 2 : gap)
+  return { contact, gap, leg, onPart, bridges: onPart >= EACH_MIN_ON_PART_MM - 1e-6 }
 }
 
 /** Positions along a joint of length `len` for `count` fasteners: evenly spread between the end distances
@@ -210,6 +253,15 @@ export function bracketCorner(edgePart: Board, facePart: Board): { tE: RoomAxis;
 /** Without a bracket or plate on the joint, a screw fixed into each part sits this far from the seam (mm): the middle
  *  of the leg of a 40 mm bracket. A guide value, and the drilling list says so. */
 export const EACH_GUIDE_MM = 20
+
+/** The leg a screw fixed into each part sits on: the bracket's leg, half a plate's length, or without a bracket or plate
+ *  on the joint the guide bracket's (twice EACH_GUIDE_MM). The first bracket or plate of the joint is taken. */
+function eachLeg(joint: Pick<Joint, 'fasteners'>): number {
+  const body = joint.fasteners.find((x) => x.quantity > 0 && fastenerRule(x)?.body)
+  if (!body) return 2 * EACH_GUIDE_MM
+  const len = Math.max(10, body.length)
+  return fastenerRule(body)!.body === 'plate' ? len / 2 : len
+}
 
 /** The largest distance between two neighbouring pieces (0 for one or none). */
 const largestGap = (at: number[]): number => {
@@ -269,6 +321,8 @@ function overCutout(board: Board, p: Vec3, radius: number): boolean {
  * A screw fixed into each part (Fastener.fastenFrom 'each': an angle bracket's or a plate's own screws) goes into one
  * part only, on the bracket's leg (bracketCorner), half of the pieces into each part: a pilot hole as long as the
  * screw, which must not come out of the part's other face; it is never a through-screw, so never "too short".
+ * How many of the pieces go into part A may be stated (Fastener.intoA; the rest into part B), and such screws are
+ * also drilled where the parts are apart and the bracket's leg reaches over the gap (bridgedGap, decision 0200).
  * Two parts that do not touch, with one part between them (`others`, utils/fastenerPath): through that part
  * (throughDrillings, decision 0123).
  */
@@ -284,12 +338,32 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     if (NEEDS_FASTENER.has(joint.type)) note('jointNoFastener')
     return { drillings, notes, places }
   }
-  const contact = jointContact(a, b)
-  const path = contact === 'noContact' && others ? fastenerPath(a, b, others) : null
-  if (path && squareToRoom(path.via)) return throughDrillings(joint, a, b, path)
-  if (contact === 'noContact' || contact === 'turned') {
-    note(contact)
+  const touching = jointContact(a, b)
+  // apart, with screws fixed into each part: their bracket or plate may reach over the gap
+  const bridged = touching === 'noContact' ? bridgedGap(joint, a, b) : null
+  const found = touching === 'noContact' && others ? fastenerPath(a, b, others) : null
+  const path = found && squareToRoom(found.via) ? found : null
+  // a part between the two and no leg that reaches over it: the way through that part, as before (decision 0123)
+  if (path && !bridged?.bridges) return throughDrillings(joint, a, b, path)
+  if (!bridged && (touching === 'noContact' || touching === 'turned')) {
+    note(touching)
     return { drillings, notes, places }
+  }
+  const contact = bridged ? bridged.contact : (touching as Contact)
+  const apartMm = bridged?.gap ?? 0
+  if (path) {
+    // the screws through the part between; the bracket and its own screws are placed here, over the gap
+    const through = throughDrillings(joint, a, b, path, (f) => fixedIntoEach(f) || !!fastenerRule(f)?.body)
+    drillings.push(...through.drillings); notes.push(...through.notes); places.push(...through.places)
+  }
+  if (bridged) {
+    const fx = { mm: r1(apartMm), count: r1(bridged.leg) }
+    if (bridged.bridges) note('eachBridged', fx)
+    else {
+      note('eachGapWide', fx)
+      if (fasteners.some((f) => !fixedIntoEach(f) && !fastenerRule(f)?.body)) note('noContact')
+      return { drillings, notes, places }
+    }
   }
   const boxes = { [a.id]: boardBox(a), [b.id]: boardBox(b) }
   const along = (bd: Board): number => boxes[bd.id].max[contact.normal] - boxes[bd.id].min[contact.normal]
@@ -305,10 +379,11 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     return p
   }
 
-  // a bracket or plate on the joint: the screws fixed into each part sit on its legs
+  // a bracket or plate on the joint: the screws fixed into each part sit on its legs, in the middle of the piece of
+  // leg that lies on the part. Over a gap the leg starts at the face part, so on the edge part that middle is still
+  // half a leg from the middle of the gap; a plate across a seam lies half on each part
   const body = joint.fasteners.find((x) => x.quantity > 0 && fastenerRule(x)?.body)
-  const bodyLeg = body ? Math.max(10, body.length) : 0
-  const eachOffset = !body ? EACH_GUIDE_MM : fastenerRule(body)!.body === 'plate' ? bodyLeg / 4 : bodyLeg / 2
+  const eachOffset = eachLeg(joint) / 2
 
   /** A fastener fixed into each part on its own from outside the joint (Fastener.fastenFrom 'each'). */
   const intoEach = (f: Fastener, rule: NonNullable<ReturnType<typeof fastenerRule>>): void => {
@@ -318,8 +393,11 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     if (!faceIsA && !faceIsB && !seam) { note('eachFaceToFace', fx); return }
     if (!body) note('eachGuidePlace', { ...fx, mm: EACH_GUIDE_MM })
     const len = l1 - l0
-    // the pieces: stated positions alternately into A and B, else half (the one more of an odd count into A)
-    // spread along the contact in each part
+    // the pieces: as many into part A as stated (Fastener.intoA), the rest into part B: of stated positions the first
+    // ones, else each part's pieces spread along the contact. Not stated: stated positions alternately into A and B,
+    // else half (the one more of an odd count into A)
+    const pieces = f.positions?.length ? f.positions.length : Math.max(1, Math.min(100, Math.round(f.quantity)))
+    const statedA = typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? Math.max(0, Math.min(pieces, Math.round(f.intoA))) : null
     const into: { bd: Board; s: number }[] = []
     if (f.positions?.length) {
       const outside: number[] = [], nearEnd: number[] = []
@@ -327,15 +405,16 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
         const s = f.positionsFrom === 'max' ? len - pos : pos
         if (s < -1e-6 || s > len + 1e-6) { outside.push(pos); return }
         if (Math.min(s, len - s) < Math.min(rule.endMm, len / 2) - 1e-6) nearEnd.push(pos)
-        into.push({ bd: i % 2 === 0 ? a : b, s: Math.max(0, Math.min(len, s)) })
+        into.push({ bd: (statedA === null ? i % 2 === 0 : i < statedA) ? a : b, s: Math.max(0, Math.min(len, s)) })
       })
       if (outside.length) note('positionOutside', { ...fx, mm: r1(len), positions: outside.map(r1) })
       if (nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: nearEnd.map(r1) })
     } else {
-      const n = Math.max(1, Math.min(100, Math.round(f.quantity)))
-      if (n % 2) note('eachOdd', { ...fx, count: n })
-      const nA = Math.ceil(n / 2), nB = n - nA
-      const sA = spreadAlong(len, nA, rule.endMm), sB = nB ? spreadAlong(len, nB, rule.endMm) : { at: [], endShort: false }
+      const n = pieces
+      if (statedA === null && n % 2) note('eachOdd', { ...fx, count: n })
+      const nA = statedA ?? Math.ceil(n / 2), nB = n - nA
+      const none = { at: [] as number[], endShort: false }
+      const sA = nA ? spreadAlong(len, nA, rule.endMm) : none, sB = nB ? spreadAlong(len, nB, rule.endMm) : none
       if (sA.endShort || sB.endShort) note('endDistance', { ...fx, mm: rule.endMm })
       into.push(...sA.at.map((s) => ({ bd: a, s })), ...sB.at.map((s) => ({ bd: b, s })))
     }
@@ -356,14 +435,14 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       if (seam) {
         // both touch with an edge (a plate across the seam): into each part's face beside the seam; which face the
         // plate is on is not known
-        p[contact.normal] = contact.plane + sideOfPart(bd) * eachOffset
+        p[contact.normal] = contact.plane + sideOfPart(bd) * (eachOffset + apartMm / 4)
         faceName = null
       } else if (isFace(bd)) {
         // the face part: into its face at the seam, on the bracket's leg beside the edge part
         const c = bracketCorner(other, bd)
         p[c.tE] = c.faceE + c.up * eachOffset
         faceName = faceAt(bd, sideOfPart(bd), true)
-        tool = { axis: contact.normal, from: contact.plane, dir: sideOfPart(other) }
+        tool = { axis: contact.normal, from: contact.plane + sideOfPart(bd) * apartMm / 2, dir: sideOfPart(other) }
       } else {
         // the edge part: into its face toward the face part, on the bracket's other leg
         const c = bracketCorner(bd, other)
@@ -410,7 +489,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     if (!rule) { note('noDrillingData', fx); continue }
     // fixed into each part from outside the joint (a bracket's screws, a nail through a plate): never through one
     // part into the other
-    if (rule.driven && f.fastenFrom === 'each' && (rule.intoEach || rule.drilling === 'none')) { intoEach(f, rule); continue }
+    if (fixedIntoEach(f)) { intoEach(f, rule); continue }
+    // the parts are apart, the bracket reaches over the gap: the bracket itself is placed for the record; a fastener
+    // of another kind has no contact to be drilled along (through a part between: throughDrillings, above)
+    if (apartMm > 0 && !rule.body) {
+      if (!path) note('noContact', fx)
+      continue
+    }
     // which part it goes through first: the face part, into the other's edge; face to face as the fastener or the
     // joint says
     let first = a, second = b
@@ -509,7 +594,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
  * with its face while the other touches it with an edge; else it is not drilled and said. A fastener that cannot go
  * through a part (a dowel, a biscuit, a bracket, a screw fixed into each part on its own) is said, not drilled.
  */
-function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath): { drillings: Omit<Drilling, 'n'>[]; notes: DrillingNote[]; places: FastenerPlace[] } {
+function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, placedElsewhere?: (f: Fastener) => boolean): { drillings: Omit<Drilling, 'n'>[]; notes: DrillingNote[]; places: FastenerPlace[] } {
   const drillings: Omit<Drilling, 'n'>[] = []
   const notes: DrillingNote[] = []
   const places: FastenerPlace[] = []
@@ -532,6 +617,8 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath):
     const rule = fastenerRule(f)
     const fx = { fastenerType: f.type }
     if (!rule) { note('noDrillingData', fx); continue }
+    // a bracket over the gap and its own screws (bridgedGap): placed by jointDrillings
+    if (placedElsewhere?.(f)) continue
     if (!passesThrough(f)) { note('throughPart', { ...fx, partnerId: b.id }); continue }
     // the fastener's own direction before the joint's (decision 0130), as where the parts touch
     const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : joint.fastenFrom

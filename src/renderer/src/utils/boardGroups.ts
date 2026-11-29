@@ -21,6 +21,10 @@ export const ROLE_COLORS: Readonly<Record<BoardRole, string>> = Object.freeze({
 /** Parts without a role in the role view */
 export const NO_ROLE_COLOR = '#E5484D'
 
+/** A part's colour in the role view of the drawer and of the 3D model (decision 0208): its role's, or the colour of a
+ *  part without a role, which so stands out as one still to be sorted */
+export const roleColorOf = (b: Pick<Board, 'role'>): string => (b.role ? ROLE_COLORS[b.role] : NO_ROLE_COLOR)
+
 export interface GroupedBoard { assemblyId: string; board: Board }
 export interface BoardGroup {
   /** Stable key: the role, 'none', or "<materialId>|<thickness>" */

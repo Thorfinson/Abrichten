@@ -1,16 +1,19 @@
-import { PART_ORIGINS, type Board, type PartOrigin, type Project } from '../types/furniture'
-import { boardSupply } from './stockForms'
+import { PART_ORIGINS, type Board, type MaterialGrade, type PartOrigin, type Project } from '../types/furniture'
+import { boardSupply, stockKey, type StockId } from './stockForms'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { hardwareById } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
 import { resolvePrice } from '../data/defaultPrices'
 import { nestBoards, type SheetGrain } from './nesting'
-import { planBars, DEFAULT_BAR_SETTINGS, type BarPart, type BarSettings } from './barCutting'
+import { planBars, rawSection, DEFAULT_BAR_SETTINGS, type BarPart, type BarSettings } from './barCutting'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
-import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUnit } from './consumables'
+import { boxesOf, consumableQty, consumables, gluedOtherwise, type Consumable, type ConsumableUnit } from './consumables'
+import { releaseSnapshot } from './release'
+import { partNoteWarn, type PartNotesInput } from './partNotes'
+import { gradeApplies } from './materialGrades'
 
 /**
  * The order list (spec 04): what must be bought for the assemblies that count (the tick, utils/activeParts), one
@@ -20,18 +23,35 @@ import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUn
  *    Accessories count per piece of their item (HardwareAccessory.quantity), and a share is rounded up.
  *  - Sheet material: the sheets of the sheet layout (utils/nesting nestBoards) at the material's own sheet size
  *    (Project.materialStock) or the size given, per material and thickness, priced as price per m² × sheet area where
- *    the material has a price.
+ *    the material has a price. A sheet form with a planing allowance (a glued sheet of solid wood, decision 0205) is
+ *    ordered at its raw thickness, and the line names the finished one and what each part is cut out larger by.
  *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section, at the
- *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price".
+ *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price". A material
+ *    with a planing allowance (StockForm.allowanceMm, decision 0202) is ordered at its raw section, and the line
+ *    names the finished one.
  *  - By the piece (counted per material and finished size) and by the m² (per material and thickness, priced per m²),
  *    a cut order per supplier with the finished sizes (stone, glass, metal, or a part cut by the supplier), and the
  *    parts made to measure after a site survey, with their planned size (utils/stockForms partSupply, decisions 0134,
- *    0135). What is made from stock on hand is listed apart and not counted in the total.
+ *    0135). What is made from stock on hand is listed apart and not counted in the total: sheets, bars, pieces, m²,
+ *    and a part of a material the supplier cuts whose material is on hand (its finished size, with the note that
+ *    cutting it is not in the list).
+ *  - A graded solid wood (Project.materialGrades, decision 0154) is ordered as graded: every line of that material
+ *    names its strength class and the source of the grading (`grade`).
+ *  - Stock on hand as quantities (Project.stockOnHand, decision 0203): whole sheets, whole bars or m² of a material
+ *    are set against what the plan needs. The parts marked as from stock take from it first; what is left is set
+ *    against the bought line, which then orders the rest and says its need and what is on hand. More parts marked as
+ *    from stock than is on hand is said on the stock line (`short`), never ordered silently.
  *  - Fasteners from the joints, as the cut list sums them (utils/usage fastenerSummary), and parts that are not sawn
  *    (appliances, bought parts, parts bought ready) as items; neither has a price.
  * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
  * A price the app does not have is never 0: the line reads "no price" and the total says it is too low. Print and
  * CSV come from the same cells (orderLineCells), as in the cost list.
+ * Every line says its state (`state`, decision 0204): ready to order, open with what it waits for (a site survey, parts
+ * in no count, an item not known, stock on hand that is short, an entry of the design module on its parts that is not OK
+ * yet), an estimate (consumables), or unknown where the entries cannot be read. A line of a material that cannot be
+ * bought again says so (`oneOff`, StockForm.oneOff).
+ * The list states the model it was made from (`model`, decision 0202): the fingerprint a release of this state would
+ * keep (utils/release), so a printed list can be held against the binder's cover, the manifest or a release.
  */
 
 export interface OrderSettings {
@@ -63,6 +83,34 @@ export type OrderUnit =
   | { kind: 'cut'; lengthMm: number; widthMm: number; thicknessMm: number }
   /** an amount of a consumable (utils/consumables, decision 0155): kg of glue, litres of oil, cartridges of silicone */
   | { kind: 'amount'; unit: ConsumableUnit }
+
+/** What a line that is not ready to order waits for (decision 0204) */
+export type OrderOpen =
+  /** its parts are made to measure after a site survey: the sizes are planned */
+  | 'survey'
+  /** parts of it are in no count: they fit on no sheet, or are longer than a bar */
+  | 'notCounted'
+  /** the item or the material is neither the project's nor the catalogue's */
+  | 'missing'
+  /** more is marked as made from stock on hand than is on hand */
+  | 'stockShort'
+  /** an entry of the design module that names one of its parts is not OK yet, or a requirement on it is not met */
+  | 'entries'
+
+/**
+ * Whether a line can be ordered as it stands (decision 0204): `ready` when the app knows of nothing open on it, `open`
+ * with what it waits for, `estimate` for an amount estimated from guide values, `unknown` when what the design module
+ * says about its parts cannot be read. Ready is no check of the design: it says that no size, kind or quantity of the
+ * line waits for something the list knows of.
+ */
+export interface OrderState {
+  state: 'ready' | 'open' | 'estimate' | 'unknown'
+  why: OrderOpen[]
+  /** `entries`: what the design module says, in its words ("Nicht OK – ungeprüft: E3") */
+  entries?: string[]
+  /** `unknown`: why the entries cannot be read */
+  problem?: string
+}
 
 export interface OrderLine {
   group: OrderGroup
@@ -104,17 +152,48 @@ export interface OrderLine {
   supplier?: string
   /** A sheet or bar of the material's own size (Project.materialStock) */
   ownSize?: boolean
+  /** A bar bought rough (decision 0202): the unit is the raw section; this is the finished one and the allowances.
+   *  A sheet planed to thickness (decision 0205): the unit's thickness is the raw one; this is the finished thickness,
+   *  the allowance on it, and what each part is cut out longer and wider by (no `widthMm`: a sheet has no section) */
+  rough?: { widthMm?: number; thicknessMm: number; allowanceMm: number; lengthAllowanceMm: number }
+  /** A line of sheets, bars or m²: what a quantity on hand would be of (utils/stockForms stockKey, decision 0203) */
+  stockId?: StockId
+  /** A bought line with stock on hand set against it: what the plan takes (`qty` is then what is left to order) */
+  need?: number
+  /** The quantity on hand: on a bought line what is set against its need, on a stock line all that is stated */
+  onHand?: number
+  /** A stock line: the parts marked as from stock on hand take this much more than is on hand */
+  short?: number
+  /** The parts the line is for, by id (a fastener line: the parts its joints join); read for the line's state */
+  partIds?: string[]
+  /** Whether the line can be ordered as it stands, and what it waits for (decision 0204); set on every line */
+  state?: OrderState
+  /** Its material cannot be bought again (StockForm.oneOff, decision 0204): there is no second piece */
+  oneOff?: boolean
+  /** Its material is a graded solid wood (Project.materialGrades, decision 0154): the class and the source of the
+   *  grading, to be ordered as graded */
+  grade?: MaterialGrade
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'areaPrice' | 'consumable'
+  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough' | 'roughSheet' | 'onHand' | 'stockShort' | 'state' | 'oneOff'
+
+/** What the list does not hold, named in its foot note — only what really is not in it: edge banding and drilling
+ *  always (the list has no such lines), glue and finishes only while no consumable line estimates them, and the
+ *  adhesive of the glued joints that take no wood glue (`count` of them, utils/consumables gluedOtherwise) */
+export interface NotListed { what: 'edgeBanding' | 'glue' | 'finish' | 'drilling' | 'otherAdhesive'; count?: number }
 
 export interface OrderList {
   lines: OrderLine[]
   notes: OrderNote[]
+  /** What the foot note "not in the list" names */
+  notListed: NotListed[]
   /** The sum of the lines that have a price */
   total: number
   settings: OrderSettings
+  /** The model state the list was made from: the fingerprint of the parts that count and what they are made of
+   *  (utils/release releaseSnapshot). Another fingerprint: the model changed, the list no longer holds. */
+  model: string
 }
 
 const EPS = 1e-9
@@ -125,7 +204,9 @@ const GROUPS = ORDER_GROUPS
 /** One contribution to a hardware line: an item or an accessory of one item */
 interface Part { group: 'item' | 'accessory'; qty: number; unitPrice?: number; name: string; forItem?: string; manufacturer?: string; missing?: boolean }
 
-export function orderList(project: Project, settings: OrderSettings, lang: 'de' | 'en'): OrderList {
+/** `partNotes`: what the optional design module says per part (utils/partNotes), for the lines' state; without it no
+ *  line waits for an entry */
+export function orderList(project: Project, settings: OrderSettings, lang: 'de' | 'en', partNotes?: PartNotesInput): OrderList {
   const active = activeAssemblies(project)
   const boards = active.flatMap((a) => a.boards)
   const lines: OrderLine[] = []
@@ -140,14 +221,23 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
   const counts = new Map<string, number>()
   for (const b of boards) for (const h of b.hardware ?? []) if (h.quantity > 0) counts.set(h.hardwareId, (counts.get(h.hardwareId) ?? 0) + h.quantity)
+  // the parts each hardware line is for: the parts that carry the item (an accessory: its item's parts)
+  const hwParts = new Map<string, Set<string>>()
+  const carriers = (hardwareId: string, key: string): void => {
+    const ids = hwParts.get(key) ?? new Set<string>()
+    for (const b of boards) if ((b.hardware ?? []).some((h) => h.hardwareId === hardwareId && h.quantity > 0)) ids.add(b.id)
+    hwParts.set(key, ids)
+  }
   for (const [id, qty] of counts) {
     const item = hardwareById(id, project.customHardware)
     const name = item ? (lang === 'de' ? item.name : item.nameEn) : id
     const art = item?.articleNo?.trim()
     add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: item?.unitPrice, name, manufacturer: item?.manufacturer, missing: !item })
+    carriers(id, art ? `art:${art}` : `hw:${id}`)
     for (const a of item?.accessories ?? []) {
       const aArt = a.articleNo?.trim()
       add(aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: a.unitPrice, name: a.name, forItem: name })
+      carriers(id, aArt ? `art:${aArt}` : `acc:${id}:${a.name}`)
     }
   }
   for (const [key, e] of hw) {
@@ -169,13 +259,18 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       unit: { kind: 'piece' }, qty, ...(Math.abs(exact - qty) > EPS ? { exactQty: Math.round(exact * 1000) / 1000 } : {}),
       ...(unitPrice !== undefined ? { unitPrice, total: cents(qty * unitPrice), priceFrom: 'item' as const } : {}),
       ...(e.parts.some((p) => p.missing) ? { missing: true } : {}),
-      origin: 'ready'
+      origin: 'ready', partIds: [...(hwParts.get(key) ?? [])]
     })
   }
 
   const materialName = (id: string): { name: string; known: boolean } => {
     const m = getMaterialById(id, project.customMaterials)
     return { name: m ? (lang === 'de' ? m.name : m.nameEn) : id, known: !!m }
+  }
+  // a graded solid wood is ordered as graded: its class and source on every line of the material (decision 0154)
+  const gradeOf = (id: string): { grade?: MaterialGrade } => {
+    const g = project.materialGrades?.[id]
+    return g && gradeApplies(getMaterialById(id, project.customMaterials)) ? { grade: g } : {}
   }
 
   // ── sheet material: the sheets of the layout, each material on its own size (decision 0134) ──
@@ -186,8 +281,14 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     for (const g of nest.groups) {
       const m = materialName(g.materialId)
       if (g.unplacedCount > 0) notes.add('unplaced')
-      const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness }
-      const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}) }
+      // planed to thickness (decision 0205): the raw thickness is what is ordered, the finished one is named
+      const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness + g.allowanceMm }
+      const roughSheet = g.allowanceMm || g.trimMm
+      if (roughSheet) notes.add('roughSheet')
+      const base = { name: m.name, unit, qty: g.sheets.length,
+        ...(roughSheet ? { rough: { thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.trimMm } } : {}), ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}),
+        stockId: { kind: 'sheet' as const, materialId: g.materialId, thicknessMm: g.thickness }, ...gradeOf(g.materialId),
+        partIds: [...g.sheets.flatMap((s) => s.placed.map((p) => p.boardId)), ...g.unplaced.map((p) => p.boardId)], ...(g.oneOff ? { oneOff: true } : {}) }
       // from stock on hand: what the layout takes, not ordered
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:sheet:${g.materialId}:${g.thickness}`, ...base, origin: 'stock' }); continue }
       const price = m.known ? resolvePrice(g.materialId, project.materialPrices) : { price: 0, source: 'none' as const }
@@ -205,14 +306,21 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   // ── bar stock: the bars of the bar plan, each material on its own length ──
   const labels = partLabels(project.assemblies)
   // part-name-ok: the bar plan groups by material and section; the order list names no part here
-  const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness, role: b.role, origin: b.origin } })
+  const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { id: b.id, name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness, role: b.role, origin: b.origin } })
   if (settings.bars.stockMm > 0) {
     for (const g of planBars(barParts, settings.bars, project.customMaterials, stock)) {
       const m = materialName(g.materialId)
       if (g.tooLong.length) notes.add('tooLong')
+      // bought rough: the raw section is what is ordered (also what is taken from stock), the finished one is named
+      const raw = rawSection(g)
+      const rough = g.allowanceMm || g.lengthAllowanceMm
+      if (rough) notes.add('rough')
       const base = {
-        name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: g.width, thicknessMm: g.thickness }, qty: g.bars.length,
-        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {})
+        name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: raw.width, thicknessMm: raw.thickness }, qty: g.bars.length,
+        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {}),
+        ...(rough ? { rough: { widthMm: g.width, thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.lengthAllowanceMm } } : {}),
+        stockId: { kind: 'bar' as const, materialId: g.materialId, thicknessMm: g.thickness, widthMm: g.width }, ...gradeOf(g.materialId),
+        partIds: [...g.bars.flatMap((b) => b.pieces), ...g.tooLong].flatMap((p) => (p.id ? [p.id] : [])), ...(g.oneOff ? { oneOff: true } : {})
       }
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'stock' }); continue }
       notes.add('barNoPrice')
@@ -232,17 +340,25 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const label = partTitle(labels.get(b.id), b.name)
     const fromStock = (supply.kind === 'piece' || supply.kind === 'area') && supply.fromStock
     const add = (key: string, line: () => OrderLine & { exactArea?: number }, area = 0): void => {
-      const l = byKey.get(key) ?? line()
+      const l = byKey.get(key) ?? { ...line(), ...gradeOf(b.materialId) }
       l.qty++
       if (area) l.exactArea = (l.exactArea ?? 0) + area
       if (supply.kind !== 'area') l.parts = [...(l.parts ?? []), label]
+      l.partIds = [...(l.partIds ?? []), b.id]
+      // a material that cannot be bought again (StockForm.oneOff) says so on its line, whatever its form
+      if (supply.kind !== 'survey' && supply.oneOff) l.oneOff = true
       byKey.set(key, l)
     }
     if (supply.kind === 'piece') {
       add(`${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, () => ({ group: fromStock ? 'stock' : 'piece', key: `${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }))
     } else if (supply.kind === 'area') {
       const sqm = (d.length * d.width) / 1e6
-      add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }), sqm)
+      add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}),
+        stockId: { kind: 'area', materialId: b.materialId, thicknessMm: d.thickness } }), sqm)
+    } else if (supply.kind === 'supplierCut' && supply.fromStock) {
+      // its material is on hand: not in a supplier's order, listed with the stock on hand at its finished size
+      add(`stock:cut:${b.materialId}:${size}`, () => ({ group: 'stock', key: `stock:cut:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'stock', ...(!m.known ? { missing: true } : {}) }))
+      notes.add('stock'); notes.add('stockCut')
     } else if (supply.kind === 'supplierCut') {
       const who = supply.supplier ?? ''
       add(`cut:${who}:${b.materialId}:${size}`, () => ({ group: 'supplier', key: `cut:${who}:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'supplier', ...(who ? { supplier: who } : {}), ...(!m.known ? { missing: true } : {}) }))
@@ -268,11 +384,20 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
 
   // ── fasteners, and parts bought ready ────────────────────────────────────
+  const fastenerKey = (f: FastenerRow): string => `f:${f.type}:${f.diameter}:${f.length}:${f.headType ?? ''}:${f.material ?? ''}`
+  // the parts a fastener line is for: the two parts of every joint that uses it
+  const joined = new Map<string, Set<string>>()
+  for (const { joint } of activeJoints(project)) for (const f of fastenerSummary([joint])) {
+    const ids = joined.get(fastenerKey(f)) ?? new Set<string>()
+    ids.add(joint.boardA); ids.add(joint.boardB)
+    joined.set(fastenerKey(f), ids)
+  }
   for (const f of fastenerSummary(activeJoints(project).map((j) => j.joint))) {
     // screws and nails by the box as well (decision 0155): the pieces stay what the plan uses
     const box = boxesOf(f.type, Math.ceil(f.qty - EPS), project)
-    lines.push({ group: 'fastener', key: `f:${f.type}:${f.diameter}:${f.length}:${f.headType ?? ''}:${f.material ?? ''}`, name: f.type, unit: { kind: 'piece' },
-      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, ...(box ? { box } : {}), origin: 'ready' })
+    lines.push({ group: 'fastener', key: fastenerKey(f), name: f.type, unit: { kind: 'piece' },
+      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, ...(box ? { box } : {}), origin: 'ready',
+      partIds: [...(joined.get(fastenerKey(f)) ?? [])] })
   }
   // consumables estimated from the model (utils/consumables, decision 0155): no price, said as an estimate
   for (const c of consumables(project)) {
@@ -287,9 +412,36 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const line = items.get(key) ?? { group: 'item' as const, key, name: b.name, unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const } // part-name-ok: the labels are in parts
     line.qty++
     line.parts!.push(partTitle(labels.get(b.id), b.name))
+    line.partIds = [...(line.partIds ?? []), b.id]
     items.set(key, line)
   }
   lines.push(...items.values())
+
+  // ── stock on hand as quantities, set against the need (decision 0203) ────
+  for (const e of project.stockOnHand ?? []) {
+    const key = stockKey(e)
+    const fromStock = lines.find((l) => l.key === `stock:${key}`)
+    const bought = lines.find((l) => l.key === key)
+    // the parts marked as from stock on hand take from it first; more than is on hand is said, not ordered
+    const taken = fromStock?.qty ?? 0
+    if (fromStock) {
+      fromStock.onHand = e.qty
+      if (taken - e.qty > EPS) { fromStock.short = Math.round((taken - e.qty) * 100) / 100; notes.add('stockShort') }
+    }
+    if (!bought) continue
+    const left = Math.max(0, Math.round((e.qty - taken) * 100) / 100)
+    if (left <= 0) continue
+    bought.need = bought.qty
+    bought.onHand = Math.min(left, bought.qty)
+    bought.qty = Math.max(0, Math.round((bought.qty - left) * 100) / 100)
+    if (bought.unitPrice !== undefined) bought.total = cents(bought.unitPrice * bought.qty)
+    notes.add('onHand')
+  }
+
+  // ── every line's state: ready to order, or what it waits for (decision 0204) ──
+  for (const l of lines) l.state = lineState(l, partNotes)
+  if (lines.length) notes.add('state')
+  if (lines.some((l) => l.oneOff)) notes.add('oneOff')
 
   if (lines.some((l) => l.total === undefined && l.group !== 'stock')) notes.add('noPrice')
   const total = cents(lines.reduce((s, l) => s + (l.total ?? 0), 0))
@@ -298,9 +450,35 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   const order = (l: OrderLine): string =>
     `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
   lines.sort((a, b) => order(a).localeCompare(order(b)))
-  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings }
+  // the foot note names only what really is not in the list
+  const estimated = (kind: Consumable['kind']): boolean => lines.some((l) => l.consumable?.kind === kind)
+  const otherwise = gluedOtherwise(project)
+  const notListed: NotListed[] = [
+    { what: 'edgeBanding' }, ...(estimated('glue') ? [] : [{ what: 'glue' as const }]), ...(estimated('finish') ? [] : [{ what: 'finish' as const }]),
+    { what: 'drilling' }, ...(otherwise ? [{ what: 'otherAdhesive' as const, count: otherwise }] : [])
+  ]
+  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
+
+/**
+ * The state of one line (decision 0204). Open: its parts wait for a site survey, some are in no count, the item is not
+ * known, the stock on hand is short, or the design module says of one of its parts that an entry is not OK yet or a
+ * requirement is not met. A consumable is an estimate. Where the entries cannot be read, a line with parts is unknown:
+ * the list cannot tell, and does not say ready.
+ */
+export function lineState(l: OrderLine, partNotes?: PartNotesInput): OrderState {
+  if (l.group === 'consumable') return { state: 'estimate', why: [] }
+  const said = (l.partIds ?? []).flatMap((id) => { const n = partNotes?.notes.get(id); return n && partNoteWarn(n) ? [n] : [] })
+  const entries = [...new Set(said.flatMap((n) => [...n.notOk.map((x) => x.text), ...n.checks.filter((c) => c.result !== 'met').map((c) => `${c.text}: ${c.resultText}`)]))]
+  const why: OrderOpen[] = [
+    ...(l.group === 'survey' ? ['survey' as const] : []), ...(l.notCounted ? ['notCounted' as const] : []), ...(l.missing ? ['missing' as const] : []),
+    ...(l.short ? ['stockShort' as const] : []), ...(entries.length ? ['entries' as const] : [])
+  ]
+  if (why.length) return { state: 'open', why, ...(entries.length ? { entries } : {}) }
+  if (partNotes?.problem && l.partIds?.length) return { state: 'unknown', why: [], problem: partNotes.problem }
+  return { state: 'ready', why: [] }
+}
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'onHand', 'stockShort', 'oneOff', 'rough', 'roughSheet', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 
@@ -337,10 +515,24 @@ export interface OrderText {
   consumable?: (c: Consumable) => string
   /** "2 Pakete à 200" after a fastener line bought by the box; missing: not said */
   box?: (b: { per: number; count: number; guide: boolean }) => string
+  /** "roh; fertig 45 × 45 mm, Hobelzugabe 5 mm" after a bar bought rough; missing: not said */
+  rough?: (r: NonNullable<OrderLine['rough']>) => string
+  /** "Bedarf 5, 2 auf Lager" after a bought line with stock on hand set against it; missing: not said */
+  onHand?: (need: number, onHand: number) => string
+  /** "2 auf Lager" and, when the parts from stock take more, "es fehlt 1" after a stock line; missing: not said */
+  inStock?: (onHand: number, short: number | undefined) => string
+  /** a line's state in words: "bestellreif", "offen: nach Aufmaß; E3 ungeprüft", "Schätzung"; missing: not said */
+  state?: (s: OrderState) => string
+  /** "Einzelstück: nicht nachkaufbar" after a line of a one-off material; missing: not said */
+  oneOff?: string
+  /** "Sortierklasse: C24 (visuell sortiert, Händler)" after the name of a graded solid wood; missing: not said */
+  grade?: (g: MaterialGrade) => string
+  /** the foot note "Nicht in der Liste: Kantenband, Bohrbilder" from what the list does not hold; missing: `notes.notListed` */
+  notListed?: (items: NotListed[]) => string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
-export interface OrderCells { group: string; articleNo: string; name: string; qty: number; unit: string; unitPrice: string; total: string }
+export interface OrderCells { group: string; articleNo: string; name: string; qty: number; unit: string; unitPrice: string; total: string; state: string }
 
 /** The cells of one line, the same in the panel, the print and the CSV */
 export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
@@ -351,17 +543,23 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
     l.parts ? l.parts.join(', ') : '',
     l.notCounted ? x.notCounted(l.notCounted) : '',
     l.exactQty !== undefined ? x.rounded(l.exactQty) : '',
-    l.box && x.box ? x.box(l.box) : ''
+    l.box && x.box ? x.box(l.box) : '',
+    l.rough && x.rough ? x.rough(l.rough) : '',
+    l.need !== undefined && l.onHand !== undefined && x.onHand ? x.onHand(l.need, l.onHand) : '',
+    l.group === 'stock' && l.onHand !== undefined && x.inStock ? x.inStock(l.onHand, l.short) : '',
+    l.oneOff && x.oneOff ? x.oneOff : ''
   ].filter(Boolean)
   // a supplier's cut order names its supplier, or says that none is named
   const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''
   const what = l.fastener ? x.fastener(l.fastener) : l.consumable && x.consumable ? x.consumable(l.consumable) : l.name
-  const name = what + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
+  const grade = l.grade && x.grade ? `, ${x.grade(l.grade)}` : ''
+  const name = what + grade + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
   const none = l.group === 'stock' ? x.fromStock ?? x.noPrice : x.noPrice
   return {
     group: x.group[l.group], articleNo: l.articleNo ?? '', name, qty: l.qty, unit: x.unit(l.unit),
     unitPrice: l.unitPrice !== undefined ? x.money(l.unitPrice) + (l.priceFrom === 'guide' ? ` (${x.guide})` : '') : none,
-    total: l.total !== undefined ? x.money(l.total) : none
+    total: l.total !== undefined ? x.money(l.total) : none,
+    state: l.state && x.state ? x.state(l.state) : ''
   }
 }
 
@@ -379,17 +577,17 @@ export function orderSections(list: OrderList, x: OrderText): { id: string; titl
 }
 
 /** The notes under the list, worded */
-export const orderNotes = (list: OrderList, x: OrderText): string[] => list.notes.map((n) => x.notes[n])
+export const orderNotes = (list: OrderList, x: OrderText): string[] => list.notes.map((n) => (n === 'notListed' && x.notListed ? x.notListed(list.notListed) : x.notes[n]))
 
 /** CSV rows: header, the lines, the total, the notes */
 export function orderCsvRows(list: OrderList, x: OrderText, header: Record<keyof OrderCells, string>, totalLabel: string): (string | number)[][] {
-  const keys: (keyof OrderCells)[] = ['group', 'articleNo', 'name', 'qty', 'unit', 'unitPrice', 'total']
+  const keys: (keyof OrderCells)[] = ['group', 'articleNo', 'name', 'qty', 'unit', 'unitPrice', 'total', 'state']
   // the group column says the section the line stands under: its kind, or where it comes from
   const rows = orderSections(list, x).flatMap((s) => s.lines.map((l) => { const c = { ...orderLineCells(l, x), group: s.title }; return keys.map((k) => c[k]) }))
   return [
     keys.map((k) => header[k]),
     ...rows,
-    ['', '', totalLabel, '', '', '', x.money(list.total)],
+    ['', '', totalLabel, '', '', '', x.money(list.total), ''],
     ...orderNotes(list, x).map((n) => [n])
   ]
 }
@@ -398,9 +596,10 @@ export function orderCsvRows(list: OrderList, x: OrderText, header: Record<keyof
 export function orderPrintParts(list: OrderList, x: OrderText): { body: string; notes: string } {
   const td = (s: string | number, cls = ''): string => `<td${cls ? ` class="${cls}"` : ''}>${escapeHtml(String(s))}</td>`
   const body = orderSections(list, x).map(({ title, lines }) => {
-    return `<tr class="g"><td colspan="6">${escapeHtml(title)}</td></tr>` + lines.map((l) => {
+    return `<tr class="g"><td colspan="7">${escapeHtml(title)}</td></tr>` + lines.map((l) => {
       const c = orderLineCells(l, x)
-      return `<tr>${td(c.articleNo)}${td(c.name)}${td(c.qty, 'r')}${td(c.unit)}${td(c.unitPrice, 'r')}${td(c.total, 'r')}</tr>`
+      // a line that is not ready is marked: the state's own cell, never by colour alone
+      return `<tr>${td(c.articleNo)}${td(c.name)}${td(c.qty, 'r')}${td(c.unit)}${td(c.unitPrice, 'r')}${td(c.total, 'r')}${td(c.state, l.state && l.state.state !== 'ready' ? 'o' : '')}</tr>`
     }).join('')
   }).join('')
   return { body, notes: orderNotes(list, x).map((n) => `<p>${escapeHtml(n)}</p>`).join('') }

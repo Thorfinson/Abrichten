@@ -3,17 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import { STOCK_KINDS, type Material, type StockForm, type StockKind } from '../../types/furniture'
-import { statesStock, stockFormsOf, MAX_STOCK_MM } from '../../utils/stockForms'
+import { statesStock, stockFormsOf, MAX_ALLOWANCE_MM, MAX_LENGTH_ALLOWANCE_MM, MAX_STOCK_MM } from '../../utils/stockForms'
 import { numberFieldValue } from '../../utils/units'
 
 /** One form as typed */
-interface Row { kind: StockKind; length: string; width: string; supplier: string }
-const rowOf = (f: StockForm): Row => ({ kind: f.kind, length: f.lengthMm ? String(f.lengthMm) : '', width: f.widthMm ? String(f.widthMm) : '', supplier: f.supplier ?? '' })
+interface Row { kind: StockKind; length: string; width: string; supplier: string; allowance: string; lengthAllowance: string; oneOff: boolean }
+const rowOf = (f: StockForm): Row => ({ kind: f.kind, length: f.lengthMm ? String(f.lengthMm) : '', width: f.widthMm ? String(f.widthMm) : '', supplier: f.supplier ?? '',
+  allowance: f.allowanceMm ? String(f.allowanceMm) : '', lengthAllowance: f.lengthAllowanceMm ? String(f.lengthAllowanceMm) : '', oneOff: !!f.oneOff })
 
 /**
  * How a material is bought (decision 0134), for catalogue and project materials alike, stored in the project
  * (Project.materialStock): sheets of a size, bars of a length, by the piece, by the m², cut by a supplier. Without one
- * the material is bought as its category says. A size left empty takes the panel's.
+ * the material is bought as its category says. A size left empty takes the panel's. Bars may be bought rough: a
+ * planing allowance on the section and an allowance in length per piece (decision 0202). A form may say that the
+ * material cannot be bought again (one-off, decision 0204).
  */
 // design-lock-ok: shown only inside MaterialsPanel, which the assembly workspace leaves out
 export function StockFormFields({ material }: { material: Material }) {
@@ -30,7 +33,11 @@ export function StockFormFields({ material }: { material: Material }) {
     t(`stock.kind.${f.kind}`),
     f.kind === 'sheet' && (f.lengthMm || f.widthMm) ? `${f.lengthMm ?? '…'} × ${f.widthMm ?? '…'} mm` : '',
     f.kind === 'bar' && f.lengthMm ? `${f.lengthMm} mm` : '',
-    f.supplier ?? ''
+    f.allowanceMm ? t('stock.allowanceShort', { mm: f.allowanceMm }) : '',
+    f.kind === 'bar' && f.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: f.lengthAllowanceMm }) : '',
+    f.kind === 'sheet' && f.lengthAllowanceMm ? t('stock.trimShort', { mm: f.lengthAllowanceMm }) : '',
+    f.supplier ?? '',
+    f.oneOff ? `(${t('stock.oneOff')})` : ''
   ].filter(Boolean).join(' ')
 
   const start = (): void => { setRows(forms.map(rowOf)); setError(''); setOpen(true) }
@@ -38,15 +45,22 @@ export function StockFormFields({ material }: { material: Material }) {
   const save = (): void => {
     const out: StockForm[] = []
     for (const r of rows) {
-      const size = (s: string): number | undefined | null => {
+      const size = (s: string, max = MAX_STOCK_MM): number | undefined | null => {
         if (s.trim() === '') return undefined
         const n = numberFieldValue(s)
-        return n !== null && n > 0 && n <= MAX_STOCK_MM ? n : null
+        return n !== null && n > 0 && n <= max ? n : null
       }
       const length = size(r.length), width = size(r.width)
       if (length === null || width === null) { setError(t('stock.badSize', { max: MAX_STOCK_MM })); return }
+      // a bar bought rough (decision 0202), a glued sheet planed to thickness (decision 0205)
+      const rough = r.kind === 'bar' || r.kind === 'sheet'
+      const allowance = rough ? size(r.allowance, MAX_ALLOWANCE_MM) : undefined
+      const lengthAllowance = rough ? size(r.lengthAllowance, MAX_LENGTH_ALLOWANCE_MM) : undefined
+      if (allowance === null || lengthAllowance === null) { setError(t('stock.badAllowance', { max: MAX_ALLOWANCE_MM, maxLength: MAX_LENGTH_ALLOWANCE_MM })); return }
       out.push({ kind: r.kind, ...(length !== undefined && (r.kind === 'sheet' || r.kind === 'bar') ? { lengthMm: length } : {}),
-        ...(width !== undefined && r.kind === 'sheet' ? { widthMm: width } : {}), ...(r.supplier.trim() ? { supplier: r.supplier.trim() } : {}) })
+        ...(width !== undefined && r.kind === 'sheet' ? { widthMm: width } : {}),
+        ...(allowance !== undefined ? { allowanceMm: allowance } : {}), ...(lengthAllowance !== undefined ? { lengthAllowanceMm: lengthAllowance } : {}),
+        ...(r.supplier.trim() ? { supplier: r.supplier.trim() } : {}), ...(r.oneOff ? { oneOff: true } : {}) })
     }
     setMaterialStock(material.id, out)
     setOpen(false)
@@ -74,15 +88,28 @@ export function StockFormFields({ material }: { material: Material }) {
                 <input value={r.width} onChange={(e) => set(i, { width: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
                   placeholder={t('stock.panelSize')} aria-label={t('stock.sheetWidth', { n: i + 1 })} />
               )}
+              {(r.kind === 'bar' || r.kind === 'sheet') && (
+                <>
+                  <input value={r.allowance} onChange={(e) => set(i, { allowance: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
+                    placeholder={t('stock.allowance')} title={t(r.kind === 'bar' ? 'stock.allowanceTitle' : 'stock.sheetAllowanceTitle')} aria-label={t('stock.allowanceOf', { n: i + 1 })} />
+                  <input value={r.lengthAllowance} onChange={(e) => set(i, { lengthAllowance: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
+                    placeholder={t(r.kind === 'bar' ? 'stock.lengthAllowance' : 'stock.trim')} title={t(r.kind === 'bar' ? 'stock.lengthAllowanceTitle' : 'stock.trimTitle')}
+                    aria-label={t(r.kind === 'bar' ? 'stock.lengthAllowanceOf' : 'stock.trimOf', { n: i + 1 })} />
+                </>
+              )}
               <input value={r.supplier} onChange={(e) => set(i, { supplier: e.target.value })} className={`${FIELD_CLASS} w-32`}
                 placeholder={t('stock.supplier')} aria-label={t('stock.supplierOf', { n: i + 1 })} />
+              <label className="flex items-center gap-1" title={t('stock.oneOffTitle')}>
+                <input type="checkbox" checked={r.oneOff} onChange={(e) => set(i, { oneOff: e.target.checked })} aria-label={t('stock.oneOffOf', { n: i + 1 })} />
+                {t('stock.oneOff')}
+              </label>
               <Button variant="ghost" size="sm" onClick={() => setRows((x) => x.filter((_, k) => k !== i))} aria-label={t('stock.remove', { n: i + 1 })}>×</Button>
             </div>
           ))}
           <p className="text-chrome-hint">{t('stock.hint')}</p>
           {error && <p role="alert" className="text-danger">{error}</p>}
           <div className="flex gap-1">
-            <Button size="sm" onClick={() => setRows((x) => [...x, { kind: 'sheet', length: '', width: '', supplier: '' }])} data-testid="stock-add">+ {t('stock.add')}</Button>
+            <Button size="sm" onClick={() => setRows((x) => [...x, { kind: 'sheet', length: '', width: '', supplier: '', allowance: '', lengthAllowance: '', oneOff: false }])} data-testid="stock-add">+ {t('stock.add')}</Button>
             <Button size="sm" onClick={() => { setMaterialStock(material.id, undefined); setOpen(false) }} data-testid="stock-reset">{t('stock.reset')}</Button>
             <span className="flex-1" />
             <Button size="sm" onClick={() => setOpen(false)}>{t('stock.cancel')}</Button>

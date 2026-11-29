@@ -251,7 +251,7 @@ const WORDS_DE: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'Dateiformat',
   // workshop documents: fastener places stated per joint
-  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von',
+  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', intoA: 'davon in Teil A',
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
@@ -260,7 +260,7 @@ const WORDS_DE: Record<string, string> = {
   // the workshop's tolerances and the measured sizes (decision 0226)
   tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
-  planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen',
+  planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
@@ -281,7 +281,7 @@ const WORDS_DE: Record<string, string> = {
   front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'Durchbiegungsgrenze (Statik)',
-  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
+  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant', allowanceMm: 'Hobelzugabe', lengthAllowanceMm: 'Längenzugabe je Stück',
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', faces: 'Oberfläche je Fläche', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
@@ -293,6 +293,8 @@ const WORDS_DE: Record<string, string> = {
   pieceOf: 'ein Stück mit (Profil aus mehreren Platten)',
   materialGrades: 'Sortierklasse des Werkstoffs', strengthClass: 'Festigkeitsklasse', consumables: 'Verbrauchsmaterial', glueKgPerSqm: 'Leim je m²',
   finishLPerSqm: 'Oberflächenmittel je m² und Schicht', finishCoats: 'Schichten', beadMlPerM: 'Fugenraupe je m', piecesPerBox: 'Stück je Paket',
+  // stock on hand as quantities (decision 0203)
+  stockOnHand: 'Lagerbestand', qty: 'Menge',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -307,14 +309,15 @@ const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'file format',
   // workshop documents: fastener places stated per joint
-  positions: 'place along the joint', positionsFrom: 'places measured from',
+  positions: 'place along the joint', positionsFrom: 'places measured from', intoA: 'pieces into part A',
+
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',
   limit: 'limit on one side',
   tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
-  planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints',
+  planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints', roomHash: 'fingerprint of the room',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',
@@ -335,7 +338,7 @@ const WORDS_EN: Record<string, string> = {
   front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'deflection limit (statics)',
-  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
+  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier', allowanceMm: 'planing allowance', lengthAllowanceMm: 'allowance in length per piece',
   finish: 'surface finish', sealedEdges: 'edges sealed', faces: 'finish per face', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',
@@ -345,6 +348,8 @@ const WORDS_EN: Record<string, string> = {
   pieceOf: 'one piece with (a profile of several plates)',
   materialGrades: 'grade of the material', strengthClass: 'strength class', consumables: 'consumables', glueKgPerSqm: 'glue per m²',
   finishLPerSqm: 'finish per m² and coat', finishCoats: 'coats', beadMlPerM: 'bead per m', piecesPerBox: 'pieces per box',
+  // stock on hand as quantities (decision 0203)
+  stockOnHand: 'stock on hand', qty: 'quantity',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
