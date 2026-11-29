@@ -76,7 +76,15 @@ export interface ContactSupport {
   pins?: { x: number; z: number }[]
   /** A joint that is a wall fixing (services/static-sim wallSupport, decision 0091): only marks its nodes apart (held 3) */
   wall?: true
+  /**
+   * A joint whose other part cannot hold a pull (services/static-sim, decision 0122): it presses like a contact in every
+   * joint mode, never pulls
+   */
+  pushOnly?: true
 }
+
+/** A joint that may pull: the joint modes beyond the contact try it */
+const pulls = (s: ContactSupport): boolean => s.kind === 'joint' && !s.pushOnly
 
 /**
  * The result field over a board: a grid in world coordinates along `axes` (lying
@@ -122,8 +130,23 @@ export interface FeOutcome {
   fastened?: boolean
   /** How its joints held it (JointMode) */
   jointMode?: JointMode
-  /** Lying boards: curvatures per node, for layers resting on it (utils/fe/plate.ts) */
-  curvature?: { kaa: Float64Array; kbb: Float64Array; kab: Float64Array }
+  /**
+   * Lying boards: per layer resting on it (in the order of LyingInput.layers), the common curvature over the cells that
+   * layer covers, and where the layer ends (layerEdges): for the layer's share of the moment (layerField)
+   */
+  layerCurvature?: LayerCurvature[]
+}
+
+/**
+ * The curvature a layer shares with the board it rests on, per node of that board's grid, averaged over the cells the
+ * layer lies on only (0 where it lies on none) and weighted by its share of its rigidity there (static-fe layerShare):
+ * aa, bb the curvatures across a and b with the share across a and b; aaM, bbM, abM with the smaller share (coupling,
+ * twist). The layer's moments are its rigidity times these: Ma = -(Da·aa + D1·bbM), Mb = -(D1·aaM + Db·bb), Mab = -Dab·abM.
+ */
+export interface LayerCurvature {
+  aa: Float64Array; bb: Float64Array; aaM: Float64Array; bbM: Float64Array; abM: Float64Array
+  /** The node lies on a free end of the layer across a, across b: it lies on one side of the node only. Its moment across that end is 0 there, and the board under it carries it */
+  edgeA: Uint8Array; edgeB: Uint8Array
 }
 
 // ── Material ────────────────────────────────────────────────────────────────
@@ -283,6 +306,9 @@ function peakNode(v: ArrayLike<number>): number {
  */
 const SHORT_SPAN_THICKNESSES = 4
 
+/** Below this many thicknesses across, a lying board's bending across is left out entirely (see acrossShare) */
+const BEAM_ACROSS_FROM = 2
+
 /** Reference lengths with spans shorter than `min` left out (see SHORT_SPAN_THICKNESSES). */
 function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
   return refs.map((r) => (r && r.span > 0 && r.span < min ? { ref: 0, span: 0, cantilever: false } : r))
@@ -383,16 +409,23 @@ export function restingField(box: StaticBox, axes: StaticField['axes']): StaticF
   }
 }
 
-/** Reaction pieces of the held nodes, split evenly between the supports covering a node. */
+/**
+ * Reaction pieces of the held nodes, split evenly between the supports covering a node. A node that pulls hands its
+ * pull only to the supports there that can pull (`canPull`: a joint, not a contact beside it), never to a board it only
+ * rests on: a contact that would pass on a pull is load from nowhere in the balance.
+ */
 function collectReactions(
   R: Float64Array, held: Uint8Array, cover: number[][],
-  piece: (n: number, support: number) => { rect: Rect; y: number }
+  piece: (n: number, support: number) => { rect: Rect; y: number },
+  canPull: (support: number) => boolean
 ): FeOutcome['reactions'] {
   const out: FeOutcome['reactions'] = []
   for (let n = 0; n < R.length; n++) {
     if (!held[n] || R[n] === 0 || cover[n].length === 0) continue
-    const share = R[n] / cover[n].length
-    for (const s of cover[n]) out.push({ support: s, ...piece(n, s), F: share })
+    const pulling = R[n] < 0 ? cover[n].filter(canPull) : []
+    const by = pulling.length ? pulling : cover[n]
+    const share = R[n] / by.length
+    for (const s of by) out.push({ support: s, ...piece(n, s), F: share })
   }
   return out
 }
@@ -415,8 +448,11 @@ export interface LyingInput {
   /** Loads placed by the user, world x/z patches */
   placed: { rect: Rect; F: number }[]
   received: EnteringLoad[]
-  /** Lying boards resting on this one over most of their area: they bend with it */
-  layers: { rect: Rect; D: PlateRigidity }[]
+  /**
+   * Lying boards resting on this one over most of their area: they bend with it, each over its overlap `rect` with its
+   * rigidity D, which builds up from its free ends over its thickness t (layerShare)
+   */
+  layers: { rect: Rect; D: PlateRigidity; t: number }[]
   /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
   limits?: DeflectionLimits
 }
@@ -428,7 +464,7 @@ export interface LyingInput {
  * is held by the joints' moment: then its joint lines are clamped.
  */
 export function solveLying(inp: LyingInput): FeOutcome | null {
-  const modes = inp.supports.some((s) => s.kind === 'joint') ? JOINT_MODES : JOINT_MODES.slice(0, 1)
+  const modes = inp.supports.some(pulls) ? JOINT_MODES : JOINT_MODES.slice(0, 1)
   for (const mode of modes) {
     const fe = solveLyingWith(inp, mode)
     if (fe) return { ...fe, jointMode: mode }
@@ -444,6 +480,14 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   inp.cutouts.forEach(feature)
   inp.covers.forEach(feature)
   inp.layers.forEach((l) => feature(l.rect))
+  // where a layer carries its full share again, a transfer length in from each free end (layerShare)
+  for (const l of inp.layers) {
+    const len = LAYER_TRANSFER_THICKNESSES * l.t
+    if (l.rect.x0 > box.x0 + TOL) fa.push(l.rect.x0 + len - box.x0)
+    if (l.rect.x1 < box.x1 - TOL) fa.push(l.rect.x1 - len - box.x0)
+    if (l.rect.z0 > box.z0 + TOL) fb.push(l.rect.z0 + len - box.z0)
+    if (l.rect.z1 < box.z1 - TOL) fb.push(l.rect.z1 - len - box.z0)
+  }
   inp.placed.forEach((p) => feature(p.rect))
   for (const s of inp.supports) {
     if (s.pins) for (const p of s.pins) { fa.push(p.x - box.x0); fb.push(p.z - box.z0) }
@@ -471,13 +515,16 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   }
   // the own weight over the material there is: its total is the board's weight, however the grid cuts the holes
   const selfPressure = solidArea > 0 ? inp.selfN / solidArea : 0
+  // per layer and cell its share of its rigidity across a and across b (0 where it does not lie)
+  const shares = inp.layers.map((l) => layerShare(l, D, box, xa, xb, cells, centreIn))
   for (let j = 0; j < nb - 1; j++) {
     for (let i = 0; i < na - 1; i++) {
       const c = j * (na - 1) + i
       let Dc = D
-      for (const l of inp.layers) {
-        if (centreIn(l.rect, i, j)) Dc = { Da: Dc.Da + l.D.Da, Db: Dc.Db + l.D.Db, D1: Dc.D1 + l.D.D1, Dab: Dc.Dab + l.D.Dab }
-      }
+      inp.layers.forEach((l, li) => {
+        const sa = shares[li].a[c], sb = shares[li].b[c]
+        if (sa > 0 || sb > 0) Dc = addRigidity(Dc, scaleRigidity(l.D, sa, sb))
+      })
       rigidities[c] = Dc
       if (!cells[c]) continue
       pressure[c] = selfPressure
@@ -515,7 +562,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       return
     }
     const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
-    const fastened = s.kind === 'joint' && mode !== 'contact'
+    const fastened = pulls(s) && mode !== 'contact'
     if (fastened && !lineA && !lineB && mode !== 'fastened') {
       // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its middle line
       // the long way (the row of fasteners) also pulls
@@ -567,7 +614,13 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     const s = inp.supports[si]
     if (s.pins) return false
     if (s.kind === 'end') return true
-    return s.kind === 'joint' && !(s.rect.x1 - s.rect.x0 < TOL && s.rect.z1 - s.rect.z0 < TOL) && (mode === 'contact' || fastener[n] === 1)
+    if (s.kind !== 'joint') return false
+    const lineA = s.rect.x1 - s.rect.x0 < TOL, lineB = s.rect.z1 - s.rect.z0 < TOL
+    if (lineA && lineB) return false
+    // pressing (contact mode, or a joint that only presses): a line region is a line, an area holds its nodes as a resting
+    // contact does; holding the slopes over an area would clamp the board in a contact that only presses
+    if (mode === 'contact' || s.pushOnly) return lineA || lineB
+    return fastener[n] === 1
   }
   const group = (line: boolean, joint: boolean): number[] =>
     cover.flatMap((c, n) => (c.length && c.some((si) => isLine(si, n)) === line && (fastener[n] === 1) === joint ? [n] : []))
@@ -591,17 +644,21 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
 
   // Utilisation from this board's own share of the moment (a layer on top takes the rest)
   const props = inPlane(inp.material, inp.grain, 'x', 'z', true)
-  // A board narrower than SHORT_SPAN_THICKNESSES thicknesses (a 40 × 60 timber) is a beam:
-  // only its bending along the length counts; across, it is too deep for plate bending
-  const beamA = Lb < SHORT_SPAN_THICKNESSES * t && La > Lb, beamB = La < SHORT_SPAN_THICKNESSES * t && Lb > La
+  // A board narrower than BEAM_ACROSS_FROM thicknesses (a 40 × 60 timber) is a beam: only its bending along the length
+  // counts; across, it is too deep for plate bending. From there to SHORT_SPAN_THICKNESSES thicknesses the bending across
+  // counts in proportion, so a board a few millimetres wider does not jump from a beam to a plate (decision 0120)
+  const acrossShare = (narrow: number, wide: number): number => (narrow >= wide ? 1
+    : Math.min(1, Math.max(0, (narrow / t - BEAM_ACROSS_FROM) / (SHORT_SPAN_THICKNESSES - BEAM_ACROSS_FROM))))
+  const wa = acrossShare(La, Lb), wb = acrossShare(Lb, La)
   const nodes = na * nb
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0
+  const layerK = inp.layers.length ? shares.map((sh) => layerCurvature(sh, na, nb, cells, res.cornerK)) : null
   for (let n = 0; n < nodes; n++) {
     if (!res.nodeActive[n]) continue
-    const M = plateMoments(D, res.kaa[n], res.kbb[n], res.kab[n])
+    const M = layerK ? hostMoments(n, D, inp.layers, shares, layerK, na, nb, cells, res.cornerK) : plateMoments(D, res.kaa[n], res.kbb[n], res.kab[n])
     const k = 6 / (t * t)
-    u[n] = utilisationAt(props, beamB ? 0 : k * M.Ma, beamA ? 0 : k * M.Mb, beamA || beamB ? 0 : k * M.Mab)
+    u[n] = utilisationAt(props, wa * k * M.Ma, wb * k * M.Mb, Math.min(wa, wb) * k * M.Mab)
     uMax = Math.max(uMax, u[n])
   }
   uNode = Math.max(0, peakNode(u))
@@ -619,27 +676,170 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       rect: { x0: Math.max(x0, r.x0), x1: Math.max(Math.max(x0, r.x0), Math.min(x1, r.x1)), z0: Math.max(z0, r.z0), z1: Math.max(Math.max(z0, r.z0), Math.min(z1, r.z1)) },
       y
     }
-  })
+  }, (si) => pulls(inp.supports[si]))
   return {
     field: { axes: ['x', 'z'], a: ax, b: bz, cells, u, sag: s.sag, w: Float32Array.from(res.w), held },
     uMax, uNode, sagNode: s.node, uStress: uMax, uBuckling: 0,
     ratio: s.ratio, deflectionMm: s.deflectionMm, allowableMm: s.allowableMm, spanMm: s.spanMm, cantilever: s.cantilever,
     reactions,
-    curvature: { kaa: res.kaa, kbb: res.kbb, kab: res.kab }
+    ...(layerK ? { layerCurvature: layerK } : {})
   }
 }
 
+/** The cells around node (i, j) that have material, each with the node's corner index in it (plate.ts cellNodes order) */
+function cellsAround(i: number, j: number, na: number, nb: number, cells: Uint8Array): { cell: number; corner: number }[] {
+  const out: { cell: number; corner: number }[] = []
+  // corner k of cell (ci, cj): 0 (ci, cj), 1 (ci + 1, cj), 2 (ci + 1, cj + 1), 3 (ci, cj + 1)
+  for (const [ci, cj, corner] of [[i, j, 0], [i - 1, j, 1], [i - 1, j - 1, 2], [i, j - 1, 3]] as const) {
+    if (ci < 0 || cj < 0 || ci >= na - 1 || cj >= nb - 1) continue
+    const cell = cj * (na - 1) + ci
+    if (cells[cell]) out.push({ cell, corner })
+  }
+  return out
+}
+
 /**
- * The field of a layer (stone on a carrier board) from the plate it rests on: the
- * common curvature with the layer's own rigidity gives its share of the moment, the
- * carrier's deflection is its deflection.
+ * A layer's moment builds up from a free end over this many of its thicknesses (decision 0120). A stone piece resting on
+ * a carrier carries no moment at its own end: at the joint between two pieces, 0 mm or 3 mm wide, the carrier under it
+ * carries the moment of both, and the layer takes its full share only a transfer length further in. Before, a layer
+ * stiffened every cell its middle lay over, fully, up to its edge: two pieces butted at 0 mm bent as one stone, and with
+ * a 3 mm joint the one cell between them, the carrier alone, bent so much more that the pieces beside it read its
+ * curvature as theirs (a piece from 1 % to several hundred per cent for 3 mm, the same forces and 0.01 mm of sag).
  */
-export function layerField(own: StaticField, layer: { material: Material; grain?: WorldAxis; t: number }, host: FeOutcome): { field: StaticField; uMax: number; uNode: number } | null {
+const LAYER_TRANSFER_THICKNESSES = 1
+
+/**
+ * The share of a layer's rigidity a cell [p0, p1] gets along one axis: the layer's rigidity there rises from 0 at its free
+ * ends e0, e1 to full a transfer length `len` in (g = min(1, (p − e0)/len, (e1 − p)/len), at least 0), and the cell gets
+ * the rigidity that bends as much as the stretch does: the harmonic mean of Dh + g·Dl over it (exact, g is piecewise
+ * linear). So the joint between two pieces bends by its width plus the transfer lengths whatever the grid does with
+ * it: a joint narrower than a cell is in the cell's mean, not lost when grid lines closer than 1.5 mm are merged.
+ */
+function layerShareAlong(p0: number, p1: number, e0: number, e1: number, len: number, Dh: number, Dl: number): number {
+  const g = (p: number): number => Math.max(0, Math.min(1, (p - e0) / len, (e1 - p) / len))
+  if (!(Dl > 0)) return 0
+  if (!(p1 > p0)) return g(p0)
+  const xs = [p0, ...[e0, e0 + len, e1 - len, e1, (e0 + e1) / 2].filter((p) => p > p0 && p < p1).sort((p, q) => p - q), p1]
+  let compliance = 0
+  for (let k = 0; k + 1 < xs.length; k++) {
+    const d = xs[k + 1] - xs[k]
+    if (!(d > 0)) continue
+    const A = Dh + g(xs[k]) * Dl, B = Dh + g(xs[k + 1]) * Dl
+    compliance += Math.abs(B - A) <= 1e-12 * A ? d / A : (d * Math.log(B / A)) / (B - A)
+  }
+  return Math.min(1, Math.max(0, ((p1 - p0) / compliance - Dh) / Dl))
+}
+
+/**
+ * The share of a layer's rigidity per cell of the board it rests on (layerShareAlong): across a (its Da) by its free
+ * ends along a, across b (its Db) by those along b; 0 for a cell its middle does not lie on. An edge of the layer on
+ * the board's own outline is no free end there (both end together).
+ */
+function layerShare(
+  l: LyingInput['layers'][number], D: PlateRigidity, box: StaticBox, xa: number[], xb: number[], cells: Uint8Array,
+  centreIn: (r: Rect, i: number, j: number) => boolean
+): { a: Float64Array; b: Float64Array } {
+  const na = xa.length, nb = xb.length
+  const len = LAYER_TRANSFER_THICKNESSES * l.t
+  const free = (edge: number, outline: number): boolean => Math.abs(edge - outline) > TOL
+  const ex0 = free(l.rect.x0, box.x0) ? l.rect.x0 : -Infinity, ex1 = free(l.rect.x1, box.x1) ? l.rect.x1 : Infinity
+  const ez0 = free(l.rect.z0, box.z0) ? l.rect.z0 : -Infinity, ez1 = free(l.rect.z1, box.z1) ? l.rect.z1 : Infinity
+  const along = Array.from({ length: na - 1 }, (_, i) => layerShareAlong(box.x0 + xa[i], box.x0 + xa[i + 1], ex0, ex1, len, D.Da, l.D.Da))
+  const across = Array.from({ length: nb - 1 }, (_, j) => layerShareAlong(box.z0 + xb[j], box.z0 + xb[j + 1], ez0, ez1, len, D.Db, l.D.Db))
+  const a = new Float64Array((na - 1) * (nb - 1)), b = new Float64Array((na - 1) * (nb - 1))
+  for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+    const c = j * (na - 1) + i
+    if (!cells[c] || !centreIn(l.rect, i, j)) continue
+    a[c] = along[i]; b[c] = across[j]
+  }
+  return { a, b }
+}
+
+/** A rigidity with its part across a taken sa times, across b sb times, coupling and twist the smaller (stays positive) */
+const scaleRigidity = (d: PlateRigidity, sa: number, sb: number): PlateRigidity =>
+  ({ Da: sa * d.Da, Db: sb * d.Db, D1: Math.min(sa, sb) * d.D1, Dab: Math.min(sa, sb) * d.Dab })
+
+/**
+ * The curvature a layer shares with the board under it, per node of that board (LayerCurvature): over the cells the
+ * layer lies on only, each weighted by the layer's share there (layerShare), so its moment is its rigidity times these.
+ */
+function layerCurvature(sh: { a: Float64Array; b: Float64Array }, na: number, nb: number, cells: Uint8Array, cornerK: Float64Array): LayerCurvature {
+  const nodes = na * nb
+  const out: LayerCurvature = {
+    aa: new Float64Array(nodes), bb: new Float64Array(nodes), aaM: new Float64Array(nodes), bbM: new Float64Array(nodes), abM: new Float64Array(nodes),
+    edgeA: new Uint8Array(nodes), edgeB: new Uint8Array(nodes)
+  }
+  const lies = (ci: number, cj: number): boolean => ci >= 0 && cj >= 0 && ci < na - 1 && cj < nb - 1 && (sh.a[cj * (na - 1) + ci] > 0 || sh.b[cj * (na - 1) + ci] > 0)
+  for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+    const n = j * na + i
+    // on one side of the node only, inside the board (its own outline is no free end of the layer)
+    if (i > 0 && i < na - 1 && (lies(i - 1, j - 1) || lies(i - 1, j)) !== (lies(i, j - 1) || lies(i, j))) out.edgeA[n] = 1
+    if (j > 0 && j < nb - 1 && (lies(i - 1, j - 1) || lies(i, j - 1)) !== (lies(i - 1, j) || lies(i, j))) out.edgeB[n] = 1
+    const on = cellsAround(i, j, na, nb, cells).filter(({ cell }) => sh.a[cell] > 0 || sh.b[cell] > 0)
+    for (const { cell, corner } of on) {
+      const at = (cell * 4 + corner) * 3, sa = sh.a[cell], sb = sh.b[cell], m = Math.min(sa, sb)
+      out.aa[n] += sa * cornerK[at]; out.bb[n] += sb * cornerK[at + 1]
+      out.aaM[n] += m * cornerK[at]; out.bbM[n] += m * cornerK[at + 1]; out.abM[n] += m * cornerK[at + 2]
+    }
+    if (on.length) for (const k of ['aa', 'bb', 'aaM', 'bbM', 'abM'] as const) out[k][n] /= on.length
+  }
+  return out
+}
+
+const addRigidity = (p: PlateRigidity, q: PlateRigidity): PlateRigidity => ({ Da: p.Da + q.Da, Db: p.Db + q.Db, D1: p.D1 + q.D1, Dab: p.Dab + q.Dab })
+
+/**
+ * The board's own moments at node n where layers rest on it: in each cell around the node its own rigidity times the
+ * cell's curvature there, and at a free end of a layer (LayerCurvature edgeA, edgeB) also the layer's moment across that
+ * end: the layer carries none there, the board under it all of it (the joint between two stone pieces, 0 mm or 3 mm
+ * wide, the same).
+ */
+function hostMoments(
+  n: number, D: PlateRigidity, layers: LyingInput['layers'], shares: { a: Float64Array; b: Float64Array }[], layerK: LayerCurvature[],
+  na: number, nb: number, cells: Uint8Array, cornerK: Float64Array
+): { Ma: number; Mb: number; Mab: number } {
+  const around = cellsAround(n % na, Math.floor(n / na), na, nb, cells)
+  let Ma = 0, Mb = 0, Mab = 0
+  for (const { cell, corner } of around) {
+    const at = (cell * 4 + corner) * 3
+    const ka = cornerK[at], kb = cornerK[at + 1], kt = cornerK[at + 2]
+    let a = D, b = D, tw = D
+    layerK.forEach((lc, li) => {
+      const sa = shares[li].a[cell], sb = shares[li].b[cell]
+      if (!(sa > 0 || sb > 0) || !(lc.edgeA[n] || lc.edgeB[n])) return
+      const L = scaleRigidity(layers[li].D, sa, sb)
+      if (lc.edgeA[n]) a = addRigidity(a, L)
+      if (lc.edgeB[n]) b = addRigidity(b, L)
+      tw = addRigidity(tw, L)
+    })
+    Ma += -(a.Da * ka + a.D1 * kb)
+    Mb += -(b.D1 * ka + b.Db * kb)
+    Mab += -tw.Dab * kt
+  }
+  const c = around.length || 1
+  return { Ma: Ma / c, Mb: Mb / c, Mab: Mab / c }
+}
+
+/**
+ * The field of a layer (stone on a carrier board) from the plate it rests on: the common curvature over the cells it
+ * lies on (LayerCurvature) with the layer's own rigidity gives its share of the moment, which builds up from its free
+ * ends (layerShare); the carrier's deflection is its deflection. `index`: its place in the carrier's LyingInput.layers.
+ */
+export function layerField(own: StaticField, layer: { material: Material; grain?: WorldAxis; t: number }, host: FeOutcome, index: number): { field: StaticField; uMax: number; uNode: number } | null {
   const hf = host.field
-  if (!host.curvature || hf.axes[1] !== 'z') return null
+  const lc = host.layerCurvature?.[index]
+  if (!lc || hf.axes[1] !== 'z') return null
   const na = hf.a.length
   const D = plateRigidity(layer.material, layer.grain, layer.t)
   const props = inPlane(layer.material, layer.grain, 'x', 'z', true)
+  // the layer's moments at the carrier's nodes, from its share of its rigidity there (none at its own free ends)
+  const nodes = lc.aa.length
+  const Ma = new Float64Array(nodes), Mb = new Float64Array(nodes), Mab = new Float64Array(nodes)
+  for (let n = 0; n < nodes; n++) {
+    Ma[n] = lc.edgeA[n] ? 0 : -(D.Da * lc.aa[n] + D.D1 * lc.bbM[n])
+    Mb[n] = lc.edgeB[n] ? 0 : -(D.D1 * lc.aaM[n] + D.Db * lc.bb[n])
+    Mab[n] = lc.edgeA[n] || lc.edgeB[n] ? 0 : -D.Dab * lc.abM[n]
+  }
   const sample = (arr: ArrayLike<number>, x: number, z: number): number => {
     const i = Math.min(na - 2, Math.max(0, hf.a.findIndex((v, k) => k < na - 1 && x <= hf.a[k + 1])))
     const j = Math.min(hf.b.length - 2, Math.max(0, hf.b.findIndex((v, k) => k < hf.b.length - 1 && z <= hf.b[k + 1])))
@@ -655,9 +855,8 @@ export function layerField(own: StaticField, layer: { material: Material; grain?
     for (let i = 0; i < own.a.length; i++) {
       const k = j * own.a.length + i
       const x = own.a[i], z = own.b[j]
-      const M = plateMoments(D, sample(host.curvature.kaa, x, z), sample(host.curvature.kbb, x, z), sample(host.curvature.kab, x, z))
       const f = 6 / (layer.t * layer.t)
-      u[k] = utilisationAt(props, f * M.Ma, f * M.Mb, f * M.Mab)
+      u[k] = utilisationAt(props, f * sample(Ma, x, z), f * sample(Mb, x, z), f * sample(Mab, x, z))
       w[k] = sample(hf.w, x, z)
       sag[k] = sample(hf.sag, x, z)
       if (u[k] > uMax) { uMax = u[k]; uNode = k }
@@ -699,7 +898,7 @@ export interface StandingInput {
  * screwed at one end) is held in the plane as well, as by the joints' moment.
  */
 export function solveStanding(inp: StandingInput): FeOutcome | null {
-  const modes = inp.supports.some((s) => s.kind === 'joint') ? JOINT_MODES : JOINT_MODES.slice(0, 1)
+  const modes = inp.supports.some(pulls) ? JOINT_MODES : JOINT_MODES.slice(0, 1)
   for (const mode of modes) {
     const fe = solveStandingWith(inp, mode)
     if (fe) return { ...fe, jointMode: mode }
@@ -761,11 +960,11 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       const p0 = lo(s.rect, along) - a0, p1 = hi(s.rect, along) - a0
       const q0 = Math.max(s.y0, box.y0) - box.y0, q1 = Math.min(s.y1, box.y1) - box.y0
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
-      if (mode !== 'fastened') {
+      if (mode !== 'fastened' || s.pushOnly) {
         for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
           if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
         }
-        if (mode === 'contact') return
+        if (mode === 'contact' || s.pushOnly) return
       }
       // fastened: the row of fasteners alone holds, both ways (a hinge, not a clamp inside the region: see
       // solveLyingWith); fastenedArea and clamped: the region pushes and the row also pulls
@@ -864,7 +1063,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       rect: along === 'x' ? { x0: q0, x1: Math.max(q0, q1), z0: c0, z1: c1 } : { x0: c0, x1: c1, z0: q0, z1: Math.max(q0, q1) },
       y: box.y0
     }
-  })
+  }, (si) => inp.fastened === true || pulls(inp.supports[si]))
   return {
     field: {
       axes: along === 'x' ? ['x', 'y'] : ['z', 'y'],

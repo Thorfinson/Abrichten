@@ -254,6 +254,16 @@ export function shelfPinCount(board: Pick<Board, 'hardware'>, customHardware?: C
   return { count, ...(capacityKg !== undefined ? { capacityKg } : {}) }
 }
 
+/**
+ * Whether the statics reads a fitting of this category as what holds a part: shelf pins (a shelf rests on them), slides
+ * (a runner pair carries its drawer, decision 0121), handles (they hold nothing, so they are no missing connection).
+ * Any other fitting on a part nothing holds (a hinge, a cam connector, a push-on fitting of the project's own) is
+ * named as one the statics reads no connection from (services/static-sim BoardStatic.fittingsNotRead).
+ */
+export function readByStatics(category: string | undefined): boolean {
+  return category === 'shelfPins' || category === 'slides' || category === 'handles'
+}
+
 /** True when the board carries hardware of this category (the project's own or the catalogue's, hardwareById). */
 export function carriesHardware(board: Pick<Board, 'hardware'>, category: HardwareCategory, customHardware?: CustomHardwareItem[]): boolean {
   return (board.hardware ?? []).some((h) => h.quantity > 0 && hardwareById(h.hardwareId, customHardware)?.category === category)

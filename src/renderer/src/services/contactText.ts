@@ -74,6 +74,34 @@ export function wallLoadText(r: Pick<BoardStatic, 'wallLoad'>, t: Translate, kg:
     : t('sim.wallLoadNote', { count: w.quantity, kg: kg(w.kg), cap: kg(w.capacityKg) })
 }
 
+/**
+ * What a part's runner pair carries (services/static-sim BoardStatic.runner, decision 0121), in words: the window and the AI
+ * context. Null for a part without a runner. The sides are named in the room across the drawer's travel.
+ */
+export function runnerText(r: Pick<BoardStatic, 'runner'>, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string | null {
+  const p = r.runner
+  if (!p) return null
+  if (p.state === 'noAxis') return t('sim.runnerNoAxis')
+  const [low, high] = p.axis === 'z' ? ['left', 'right'] : ['back', 'front']
+  if (p.state === 'noSide') {
+    const where = !p.sides?.[0] && !p.sides?.[1] ? 'both' : !p.sides?.[0] ? low : high
+    const range = p.bridgesMm ? `${kg(p.bridgesMm[0])}–${kg(p.bridgesMm[1])} mm` : t('sim.runnerRangeOpen', { mm: 30 })
+    return t('sim.runnerNoSide', { where: t(`sim.runnerSides.${where}`), range })
+  }
+  const sides = (p.sides ?? []).map((ids) => (ids ?? []).map(titleOf).join(' + ')).join(' / ')
+  const gaps = (p.gapsMm ?? []).map((g) => (g === null ? '?' : kg(g))).join(' / ')
+  const params = { count: p.parts.length, sides, gaps, kg: kg(p.kg ?? 0) }
+  return p.capacityKg === undefined ? t('sim.runnerCarriedUnknown', params) : t('sim.runnerCarried', { ...params, cap: kg(p.capacityKg) })
+}
+
+/**
+ * The fittings on a part nothing holds that the statics reads no connection from (services/static-sim
+ * BoardStatic.fittingsNotRead), in words: the window and the AI context. Null when there are none. `hardwareOf` names an item.
+ */
+export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Translate, hardwareOf: (id: string) => string = String): string | null {
+  return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked

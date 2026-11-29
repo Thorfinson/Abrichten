@@ -7,7 +7,8 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { contactCountList, contactText, needsLook, notCheckedText, pieceName, pullText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, fittingsText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
@@ -106,7 +107,10 @@ function useStaticWords(sim: StaticSimulation) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const assemblies = useProjectStore((s) => s.project.assemblies)
+  const customHardware = useProjectStore((s) => s.project.customHardware)
   const labels = usePartLabels()
+  // a fitting named in a note, by its name in the language (data/hardware)
+  const hardwareOf = (id: string): string => { const item = hardwareById(id, customHardware); return item ? hardwareName(item, lang) : id }
   // a part named in a note, by its label as everywhere (utils/partLabel)
   const titles = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
   const boards = useMemo(() => new Map(assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assembly: a }] as const))), [assemblies])
@@ -186,10 +190,20 @@ function useStaticWords(sim: StaticSimulation) {
           {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(title).join(', ') })}
         </div>
       )}
+      {/* a part nothing holds, with fittings the statics reads no connection from: the joint they make is missing */}
+      {r.fittingsNotRead && (
+        <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-fittings-not-read">{fittingsText(r, tr, hardwareOf)}</div>
+      )}
       {/* what its wall fixings carry (decision 0091; services/contactText wallLoadText) */}
       {r.wallLoad && (
         <div className={`text-[10px] font-normal whitespace-normal ${r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-wall-load">
           {wallLoadText(r, tr, mmText)}
+        </div>
+      )}
+      {/* what its runner pair carries (decision 0121; services/contactText runnerText) */}
+      {r.runner && (
+        <div className={`text-[10px] font-normal whitespace-normal ${r.runner.capacityKg !== undefined && (r.runner.kg ?? 0) > r.runner.capacityKg ? 'text-danger-text' : 'text-chrome-muted'}`} data-testid="static-runner">
+          {runnerText(r, tr, title, mmText)}
         </div>
       )}
       {unsureNotes(r)}

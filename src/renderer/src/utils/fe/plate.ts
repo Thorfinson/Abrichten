@@ -79,6 +79,12 @@ export interface PlateResult {
   kaa: Float64Array
   kbb: Float64Array
   kab: Float64Array
+  /**
+   * The same three curvatures at each corner of each cell, before averaging: cell c, corner k (counter-clockwise from
+   * (i, j), as cellNodes) at (c·4 + k)·3. A board with layers needs them apart: where a layer's rigidity ends, the
+   * curvature jumps, and an average over both sides is no curvature of either (services/static-fe solveLyingWith).
+   */
+  cornerK: Float64Array
   /** Upward support reaction per node, N */
   R: Float64Array
   /** Node rests on its support in the final contact state */
@@ -388,10 +394,12 @@ export function solvePlate(input: PlateInput): PlateResult | null {
 
   // Curvatures at the cell corners, averaged per node
   const kaa = new Float64Array(nodes), kbb = new Float64Array(nodes), kab = new Float64Array(nodes)
+  const cornerK = new Float64Array((na - 1) * (nb - 1) * 12)
   const hits = new Float64Array(nodes)
   for (let j = 0; j < nb - 1; j++) {
     for (let i = 0; i < na - 1; i++) {
-      if (!cells[j * (na - 1) + i]) continue
+      const cell = j * (na - 1) + i
+      if (!cells[cell]) continue
       const a = xa[i + 1] - xa[i], b = xb[j + 1] - xb[j]
       const T = dofScale(a, b)
       const corner = cellNodes(na, i, j)
@@ -403,13 +411,15 @@ export function solvePlate(input: PlateInput): PlateResult | null {
         let sxx = 0, syy = 0, sxy = 0
         for (let p = 0; p < 12; p++) { sxx += nxx[p] * d[p]; syy += nyy[p] * d[p]; sxy += nxy[p] * d[p] }
         const n = corner[k]
-        kaa[n] += sxx / (a * a); kbb[n] += syy / (b * b); kab[n] += (2 * sxy) / (a * b)
+        const ca = sxx / (a * a), cb = syy / (b * b), cab = (2 * sxy) / (a * b)
+        kaa[n] += ca; kbb[n] += cb; kab[n] += cab
+        cornerK[(cell * 4 + k) * 3] = ca; cornerK[(cell * 4 + k) * 3 + 1] = cb; cornerK[(cell * 4 + k) * 3 + 2] = cab
         hits[n]++
       }
     }
   }
   for (let n = 0; n < nodes; n++) if (hits[n] > 0) { kaa[n] /= hits[n]; kbb[n] /= hits[n]; kab[n] /= hits[n] }
-  return { w, kaa, kbb, kab, R, held, nodeActive, passes }
+  return { w, kaa, kbb, kab, cornerK, R, held, nodeActive, passes }
 }
 
 /**

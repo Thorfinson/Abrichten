@@ -1,6 +1,6 @@
 # 0052. A runner is no support in the statics; it bridges only its gap range, as before
 
-- **Status:** Accepted, 2026-11-28
+- **Status:** Accepted, 2026-11-28. Superseded by [0121](0121-a-runner-pair-carries-its-drawer.md)
 - **Code:** unchanged: `services/static-sim.ts` (`BRIDGE_USE`, moving parts), `data/hardware.ts` (`bridgesOf`, `shelfPinCount`)
 - **Guard:** the statics tests as they are (`tests/unit/sim-supports.test.mjs`, `tests/unit/sim-gaps.test.mjs`); `tests/unit/hardware-data.test.mjs` for the new fields
 

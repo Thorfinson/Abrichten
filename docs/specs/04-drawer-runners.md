@@ -50,7 +50,7 @@ Source: fork review. Not yet acceptance criteria.
 - Whether the box rules belong to the hardware item or to a separate "drawer system" record that several runner lengths share. *Decided: on the item ([0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)).*
 - Direction of travel: derived from the drawer front, or stated on the runner's joint? *Decided: derived from the part that carries the runner ([0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)).*
 - Whether the built-in catalogue should carry real article numbers, which go out of date, or only the project's own items do. *Decided: only the project's own items ([0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)).*
-- Should a runner count as a support in the statics? In the fork this was raised as a general question, and it is not decided. A review answered that no general answer is needed if the bridge is bound to one runner pair with its direction and load data (first point above). *Decided for now: no ([0052](../decisions/0052-a-runner-is-no-support.md)).*
+- Should a runner count as a support in the statics? In the fork this was raised as a general question, and it is not decided. A review answered that no general answer is needed if the bridge is bound to one runner pair with its direction and load data (first point above). *Decided for now: no ([0052](../decisions/0052-a-runner-is-no-support.md)); then yes, as a runner pair bound to its sides, its gap and its capacity ([0121](../decisions/0121-a-runner-pair-carries-its-drawer.md)).*
 
 ## Built
 
@@ -68,9 +68,9 @@ What this repository now does, per point. Paths are under `src/renderer/src/`.
 Acceptance criteria: all five have their tests (the unit tests named above: a box with and without a runner, a collision only when pulled out, an order line with accessories).
 
 Further requirements:
-- **The bridged gap belongs to one runner pair:** not built. The statics reads the gap range as before ([0052](../decisions/0052-a-runner-is-no-support.md)); a runner has no mounting side or pair.
+- **The bridged gap belongs to one runner pair:** built. The statics binds the drawer box (the part with the runner and its box parts) to the parts standing beside it across its travel, on both sides, within the gap the runner bridges, and the box rests on the runner there; a runner without a part on each side, or turned off the level, carries nothing and says so ([0121](../decisions/0121-a-runner-pair-carries-its-drawer.md), `services/static-sim.ts` `bindRunners`, `tests/unit/sim-runners.test.mjs`). A runner is still not counted for a drawer pulled out.
 - **Two checks:** built. In use (every part, pushed in to pulled out) and when put in during assembly (only what is installed up to the drawer's step, only its parts installed by then) ([0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)).
-- **Load capacity is compared:** not built. It is shown and stored; the statics compares only catalogue shelf pins, as before.
+- **Load capacity is compared:** built for runners: what reaches a runner pair is compared with the quantity on the part times the item's load capacity; over it the part with the runner is critical, without a capacity it is unsure ([0121](../decisions/0121-a-runner-pair-carries-its-drawer.md)). Shelf pins of the catalogue are compared as before; the project's own shelf pins are not.
 - **Removable parts use the same check:** not built. `utils/drawerTravel.ts` moves any selected parts along a level axis, but a push-on fitting has no gap or removal path in the model.
 - **A box that must come out completely** lists its couplings: possible as accessories of its runner (quantity per piece); nothing checks that a box meant to come out has them.
 
