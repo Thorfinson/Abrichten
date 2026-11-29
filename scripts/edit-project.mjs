@@ -24,6 +24,10 @@
  * The room (spec 07) is written the same way, as the file holds it (docs/dev/file-format.md#room):
  *   { "action": "setRoom", "args": [{ "elements": [...] }] }, "setRoomElement" for one element by its id,
  *   "removeRoomElement" with an id; a description the app would read differently is refused.
+ * Refused besides: a file of a newer or an unreadable format (decision 0170, code "newer-format"), and a file a running
+ * app holds with unsaved changes, or before it has said whether it has any (its state file, decision 0171, code
+ * "app-unsaved"; --even-if-unsaved edits all the same, the app then asks which version holds). The result names the
+ * file's format (formatVersion) and, when an app holds the file, what it said (appState).
  * The result is one JSON object on stdout. Exit code 0: written (or, with --dry-run, would be written);
  * 1: refused, the file is byte-identical; 2: wrong use of the command.
  *
@@ -35,6 +39,8 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
 import { app, packageVersion, translator } from './lib/app.mjs'
+// what a running app holds (its state file, decision 0171)
+import { appHolding, appStateDir as defaultAppStateDir } from './lib/appState.mjs'
 
 const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
 const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await app('renderer/src/store/designLock.ts')
@@ -45,7 +51,7 @@ const { isParamName } = await app('renderer/src/utils/formulaEval.ts')
 const { FORMULA_FIELDS } = await app('renderer/src/utils/boardFormulas.ts')
 const { partLabels } = await app('renderer/src/utils/partLabel.ts')
 const { roomReadingChanges } = await app('renderer/src/utils/roomImport.ts')
-const { projectFileContent } = await app('shared/projectFile.ts')
+const { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent } = await app('shared/projectFile.ts')
 const { contentHash, writeProjectFile, writeTarget } = await app('main/safeWrite.ts')
 const { setClock, setIdSource } = await app('renderer/src/store/idSource.ts')
 
@@ -435,7 +441,7 @@ function formulaMismatches(raw, loaded) {
  * Never throws for a refused run: the result says { ok: false, error: { code, message, details } }, and
  * the file is byte-identical. `lang`: the language of the messages (the app's texts), default German.
  */
-export async function editProject(file, request, { dryRun = false, lang = 'de' } = {}) {
+export async function editProject(file, request, { dryRun = false, lang = 'de', ignoreAppState = false, appStateDir = defaultAppStateDir() } = {}) {
   const t = await translator(lang)
   const path = resolve(file)
   const result = { ok: false, dryRun, file: path, version: packageVersion }
@@ -460,6 +466,18 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
     if (result.sha256Before !== request.expectedSha256) {
       throw new Refusal('changed', t('fileChanged.conflict_changed', { name: target.split(/[\\/]/).pop() }))
     }
+    // a running app that holds this file (its state file, decision 0171): with unsaved changes there, or while it has not
+    // said yet, an edit here would set the file against the window's work; refused unless told otherwise
+    const held = await appHolding(target, appStateDir).catch(() => null)
+    if (held) {
+      result.appState = { pid: held.pid, unsaved: held.unsaved, lastSave: held.lastSave, readOnly: held.readOnly, hash: held.file?.hash ?? null }
+      if (held.unsaved !== false && !ignoreAppState) {
+        const name = target.split(/[\\/]/).pop()
+        throw new Refusal('app-unsaved', lang === 'de'
+          ? `Abrichten (Prozess ${held.pid}) hält „${name}“ ${held.unsaved === null ? 'und hat noch nicht gesagt, ob es ungespeicherte Änderungen gibt' : 'mit ungespeicherten Änderungen'}. Speichere oder verwirf sie in der App zuerst, oder gib --even-if-unsaved an (die App fragt dann, was gelten soll).`
+          : `Abrichten (process ${held.pid}) holds “${name}” ${held.unsaved === null ? 'and has not said yet whether it has unsaved changes' : 'with unsaved changes'}. Save or discard them in the app first, or pass --even-if-unsaved (the app then asks which version holds).`)
+      }
+    }
     let raw
     try {
       const content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
@@ -467,6 +485,15 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
       raw = JSON.parse(content)
     } catch (err) {
       throw new Refusal('invalid-file', t('actions.invalidProjectFile', { reason: err.message }))
+    }
+    // the file's format (decision 0170): a newer or an unreadable one is never written, what this app does not
+    // know would be changed or lost
+    const format = formatState(raw?.formatVersion)
+    result.formatVersion = { file: format.kind === 'unknown' ? null : format.version, app: FORMAT_VERSION }
+    if (isReadOnlyFormat(raw?.formatVersion)) {
+      throw new Refusal('newer-format', format.kind === 'newer'
+        ? t('fileFormat.saveRefusedNewer', { file: format.version, app: FORMAT_VERSION })
+        : t('fileFormat.saveRefusedUnknown', { value: JSON.stringify(raw.formatVersion), app: FORMAT_VERSION }))
     }
     const ids = checkIds(raw, lang)
     if (ids.length) throw new Refusal('ids', lang === 'de' ? 'Die Datei hat Teile ohne oder mit doppelter Kennung; ein Skript könnte das falsche treffen.' : 'The file has parts without an id or with the same id twice; a script could hit the wrong one.', ids)
@@ -584,7 +611,7 @@ export async function editProject(file, request, { dryRun = false, lang = 'de' }
 }
 
 // ── Command line ────────────────────────────────────────────────────────────
-const USAGE = 'Usage: node scripts/edit-project.mjs [--dry-run] [--lang de|en] FILE REQUEST.json|-'
+const USAGE = 'Usage: node scripts/edit-project.mjs [--dry-run] [--lang de|en] [--even-if-unsaved] [--app-state DIR] FILE REQUEST.json|-'
 
 async function main(argv) {
   const flags = { dryRun: false, lang: 'de' }
@@ -592,6 +619,8 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dry-run') flags.dryRun = true
     else if (argv[i] === '--lang' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) flags.lang = argv[++i]
+    else if (argv[i] === '--even-if-unsaved') flags.ignoreAppState = true
+    else if (argv[i] === '--app-state' && argv[i + 1]) flags.appStateDir = resolve(argv[++i])
     else if (argv[i].startsWith('--')) return usage(`unknown option ${argv[i]}`)
     else rest.push(argv[i])
   }

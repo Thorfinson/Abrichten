@@ -5,13 +5,11 @@
 //  - a joint counts when both its boards count, wherever it is stored;
 //  - deleting an assembly keeps every joint whose two boards live on elsewhere (stored with board A);
 //    a joint with a board in the deleted assembly goes with it; undo brings the whole state back;
-//  - guard: only utils/activeParts.ts decides which joints count; a new reader of Assembly.joints fails here.
+//  - guard: only utils/activeParts.ts decides which joints count; a new reader of Assembly.joints fails in
+//    tests/unit/ts-guards.test.mjs (read through the TypeScript compiler, no longer as text).
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { srcPath, relative } from './src-paths.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -94,42 +92,6 @@ test('deleting a parent assembly keeps the joints that reach into a sibling', ()
   assert.equal(storedIn('j-sw'), 'S')
 })
 
-const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
-async function sources(dir) {
-  const out = []
-  for (const e of await readdir(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) out.push(...await sources(p))
-    else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) out.push(p)
-  }
-  return out
-}
-
-test('guard: which joints count is decided in utils/activeParts.ts only', async () => {
-  // files that touch Assembly.joints for another reason: storing and changing them, reading a file,
-  // editing one joint where it is stored; and files whose ".joints" is something else (steps, statics members)
-  const allowed = new Set([
-    'utils/activeParts.ts', 'store/useProjectStore.ts', 'utils/validateProject.ts', 'components/panels/JointDialog.tsx',
-    'utils/assemblySteps.ts', 'utils/assemblyInstructions.ts', 'components/panels/AssemblyModePanel.tsx',
-    'services/static-sim.ts', 'services/static-fe.ts',
-    // a design entry may point at any joint by its id, wherever it is stored; it counts none (spec 06)
-    'design/designRefs.ts',
-    // the release's own map of joints by id (ProjectRelease.joints); which joints count it takes from countingJoints
-    'utils/release.ts',
-    // the statics' inputs (staticInputs) kept to the parts installed by a step, and a planned step's joints
-    'utils/buildStates.ts',
-    // the modelling tools (decision 0150, 0151) move, re-point or share a part's joints where they are stored, and skip a
-    // pair that has a joint anywhere; which joints count they take from countingJoints
-    'utils/bulkEdit.ts', 'utils/splitPart.ts', 'utils/jointsFromContacts.ts',
-    // their dialogs name a joint the plan lists by its id, wherever it is stored
-    'components/modelling/PlaneEditDialog.tsx', 'components/modelling/SplitPartDialog.tsx'
-  ])
-  const offenders = []
-  for (const file of await sources(ROOT)) {
-    const rel = relative(ROOT, file)
-    if (allowed.has(rel)) continue
-    const code = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
-    if (/\.joints\b/.test(code)) offenders.push(rel)
-  }
-  assert.deepEqual(offenders, [])
-})
+// The guard "which joints count is decided in utils/activeParts.ts only" reads the sources through the TypeScript
+// compiler now (tests/unit/ts-guards.test.mjs, T10): it names exactly the readers of Assembly.joints, where the text scan
+// of ".joints" here had to exempt nine files whose ".joints" was something else.

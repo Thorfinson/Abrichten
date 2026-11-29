@@ -7,7 +7,7 @@ Paths are under `src/renderer/src/` unless they start with `src/`. Everything he
 ## The file
 
 - A JSON text in UTF-8, one `Project` object (`types/furniture.ts`).
-- The app writes it on save with `JSON.stringify(project, null, 2)` (`src/shared/projectFile.ts` `projectFileContent`, used by `services/projectFile.ts` `saveProjectFile` and by `scripts/edit-project.mjs`). Fields that are `undefined` are left out.
+- The app writes it on save with `JSON.stringify(project, null, 2)`, its format first: `"formatVersion": 2` (`src/shared/projectFile.ts` `projectFileContent`, used by `services/projectFile.ts` `saveProjectFile` and by `scripts/edit-project.mjs`; see [Format version](#format-version)). Fields that are `undefined` are left out.
 - The save dialog suggests `<project name>.abrichten.json` (`utils/changedFile.ts` `safeFileName`). The open dialog accepts `.abrichten.json` and `.json` (`src/main/index.ts`).
 - Without Electron (a plain browser, the E2E harness) the same text is handed to the browser as a download.
 
@@ -34,7 +34,8 @@ A project file is written by `writeProjectFile` ([decision 0018](../decisions/00
 | What | Where | Content |
 |---|---|---|
 | Auto-save | IndexedDB database `abrichten-db`, table `projects`, key `current` (`services/storage.ts`) | The project object itself (not JSON text), plus `unsaved` (differs from the last file save), `saved` (that last saved version, or `null`) and `binding` (the file that saved version is: path, resolved target, content hash; `null` for none). Written 3 s after the last change (`hooks/useAutoSave.ts`) and right after every open and save. An entry without `unsaved` (older versions) counts as saved; one without `binding` is matched to the last file once by project id. |
-| Unreadable auto-save | Same table, key `unreadable-<ISO time>` | An auto-save that fails the check at startup is moved here, so the next auto-save cannot overwrite it (`backupAutoSave`). |
+| Unreadable auto-save | Same table, key `unreadable-<ISO time>` | An auto-save that fails the check at startup is moved here, so the next auto-save cannot overwrite it (`backupAutoSave`). „Zurückgelegte Sicherung als Datei speichern“ (command palette) writes the newest as a file, as it was, and says why it did not load (`services/projectFile.ts` `exportSetAsideAutoSave`). |
+| What the app holds | `<userData>/app-state/<process id>.json` (`src/main/appState.ts`), one per running app, removed at quit | `{ app, stateFormat, version, pid, host, startedAt, updatedAt, file, unsaved, lastSave, readOnly }`: the file the window holds (`path`, `target`, `hash` of the version its saved state is, or `null`), unsaved changes (`null` until the window has said), the last save of this run, and a newer file format ([decision 0171](../decisions/0171-the-running-app-says-what-it-holds.md)). Read by `scripts/app-state.mjs` and `scripts/edit-project.mjs`, which refuses a file held with unsaved changes. A file whose process is gone is skipped and removed at the next start. |
 | Design entries | `<project file name>.entwurf.json` beside the project file (`src/main/designFile.ts`), optional | The design module's decisions, requirements and reasons, pointing into the project by id; nothing of them is in the project file ([design-module-format.md](design-module-format.md), [decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)) |
 | Last file | `last-project-file.json` in Electron's `userData` folder (`src/main/lastFile.ts`) | `{ path, hash, target, acknowledged? }`: the file last held, the SHA-256 of its content as read or written, the file the path resolves to, and a newer version the user chose to keep the app's state over. At startup the app holds that file again when the auto-save records the same path, and asks when its content changed since ([decision 0019](../decisions/0019-the-open-file.md)). |
 
@@ -102,6 +103,7 @@ The last column says what loading does with a missing or invalid value. All rule
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
+| `formatVersion` | integer | – | The file format the file is written in ([decision 0170](../decisions/0170-a-project-file-names-its-format.md)); the app writes its own (2) first in every file. Missing: format 1, the format of every build before the field. See [Format version](#format-version). An older build keeps it as an unknown field and names it. | no | 1 or 2: not kept in the project, not reported (the next save writes 2). Above 2, or not a whole number from 1: kept as it is, the project is read only, said first in the load report |
 | `id` | string | – | Identifies the project. The startup question and the file ⌘S suggests depend on it. | filled | New UUID, unless a non-empty string |
 | `name` | string | – | Project name, one line | filled | Control characters become a space, trimmed; empty becomes `Projekt` |
 | `assemblies` | array | – | All assemblies, flat | **yes** | Not an array: file rejected |
@@ -598,6 +600,9 @@ Everything else is repaired. Bad list entries are dropped, bad values get their 
 - **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
 - **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)).
 - **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions/0016-ids-are-unique-and-kept.md)).
+- **format:** the file is of a newer or an unreadable format: read only, said first, e.g. `Projekt: Dateiformat 3 ist neuer als diese App (Format 2) – nur lesen: …`. It changes nothing, so it does not make the project unsaved.
+
+Whenever the report is shown for a file, a line at its head names the file's format: `Dateiformat 1 (ohne Angabe) · diese App liest und schreibt Format 2` (`utils/loadChanges.ts` `fileFormatLine`).
 
 Not reported:
 
@@ -622,12 +627,27 @@ Known wrong reports: none at present (for other defects see [known-defects.md](.
 
 ## Compatibility
 
+### Format version
+
+The file names its format in `formatVersion` ([decision 0170](../decisions/0170-a-project-file-names-its-format.md), `src/shared/projectFile.ts` `FORMAT_VERSION`, `formatState`):
+
+| Format | Files | What this app does with it |
+|---|---|---|
+| 1 | every file without `formatVersion`: written by any build before the field (waves 1 to 4, and older) | reads it as before; the next save writes format 2 |
+| 2 | written by this app or `scripts/edit-project.mjs` | reads and writes it |
+| 3 and above, or not a whole number from 1 | a newer app, or a writer that does not know the field | opens it **read only**: the title says „nur lesen“, the load report says why, ⌘S and `scripts/edit-project.mjs` refuse (`newer-format`), `projectFileContent` throws `ReadOnlyFormatError`. The field stays on the project, also in the auto-save |
+
+**A file for an older app.** „Für eine ältere App speichern (Format 1) …“ (command palette) and `scripts/check-project.mjs --write-for 1 OUT FILE` write a copy for an app of format 1 through the export dialog (never over the file the window holds): every field that format does not know is left out and named in the status bar (or the script's result), a field this app does not know either is kept and named, and format 1 gets no `formatVersion`. What format 1 knows is frozen in `utils/fileFormat.ts` `FORMAT_FIELDS`: the fields of waves 1 to 4. A field added since is format 2 by itself.
+
+**When the format is raised.** When a file of this build could be misread by the build before: a new value of a known field (a joint type, a role), a changed meaning. The fields of the format before are then frozen in `FORMAT_FIELDS` (`tests/unit/file-format-version.test.mjs` fails while one is missing). A new field that an older build keeps as unknown needs no new format. Not done: a new value of a known field is not converted or left out in a copy for an older format.
+
 ### Fields that may be missing
 
 Only the fields marked **yes** in the tables are needed. A file without the others loads, and their absence is not reported. Where the code names the meaning of a missing field:
 
 | Field | Missing means |
 |---|---|
+| `Project.formatVersion` | Format 1: read as before, written as format 2 on the next save |
 | `Assembly.visible` | Counts (older files, `utils/activeParts.ts`) |
 | `Assembly.parentId` | Top level |
 | `Assembly.shortName` | First word of the name |
@@ -740,7 +760,7 @@ A short complete file, a side panel and a bottom joined with three screws:
 }
 ```
 
-Run through `validateProject` and `describeLoadChanges`, it loads with no reported change. The app adds `"partNo": 1` and `"partNo": 2` to the boards and writes them on the next save. The bundled sample, `assets/sample-project.json`, also loads with no reported change.
+Run through `validateProject` and `describeLoadChanges`, it loads with no reported change. The app adds `"partNo": 1` and `"partNo": 2` to the boards and writes them on the next save, with `"formatVersion": 2` first. The bundled sample, `assets/sample-project.json`, also loads with no reported change.
 
 ### Checking a file from Node
 
@@ -783,3 +803,7 @@ No output means the app would load the file unchanged. Node prints a `MODULE_TYP
 - `tests/unit/func-sample.test.mjs`: the bundled sample project.
 - `tests/unit/room-model.test.mjs`, `tests/unit/room-headless.test.mjs`: the room, its values and statuses, and writing it from a script.
 - `tests/unit/hardware-data.test.mjs`: the hardware fields of spec 04 (article number, nominal length, capacity, accessories, box rules).
+- `tests/unit/file-format-version.test.mjs`, `tests/e2e/131-file-format.spec.ts`: the format version, a newer file read only, a copy for format 1.
+- `tests/unit/round-trip.test.mjs`: open, edit, save and reopen without unintended change (ready-for-use A01).
+- `tests/unit/app-state.test.mjs`: the running app's state file, and a script that does not edit over unsaved work.
+- `tests/e2e/133-set-aside-auto-save.spec.ts`: an unreadable auto-save given back as a file.

@@ -24,6 +24,7 @@ src/
 │   ├── index.ts          #   window, file dialogs, IPC
 │   ├── appMenu.ts        #   macOS application menu (Windows and Linux get none)
 │   ├── lastFile.ts       #   the open file (path, target, hash): watched, checked, remembered across restarts
+│   ├── appState.ts       #   what the running app holds, in a state file for outside tools (decision 0171)
 │   ├── designFile.ts     #   the design module's entries file beside the held project file (read, guarded write)
 │   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; guarded project writes
 ├── preload/              # Electron preload: exposes only the file calls (electronAPI)
@@ -58,6 +59,11 @@ scripts/
 ├── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
 ├── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
 ├── export-documents.mjs  # every workshop document without a window, into a folder with a manifest
+├── check-project.mjs     # a file's format, load report, outputs against each other; the impact of a change; a copy for an older format
+├── app-state.mjs         # what a running app holds (its state file)
+├── verify.mjs            # the local checks in order (no CI); install-hooks.mjs: the opt-in pre-commit hook
+├── build-stamp.mjs       # the build's source hash; the test runs refuse an old build
+├── trust-map.mjs         # the trust map per function (docs/dev/trust-map.md); privacy-scan.mjs: what would be published
 └── lib/                  # app.mjs: the one loader of the app's TypeScript for the scripts, and the window's words;
                           # hidden-window.mjs/.cjs: PDF and 3D pictures by Electron in a window that is never shown
 tests/
@@ -140,6 +146,10 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | What uses a material or hardware item, and replacing it everywhere before it is deleted | `utils/replaceItem.ts`, `services/confirmRemoval.ts` `askRemoval` ([decision 0156](../decisions/0156-a-used-item-is-replaced-before-it-is-deleted.md)) |
 | Two variants summed up as the outputs count them | `utils/variants.ts` ([decision 0157](../decisions/0157-variants-are-compared-as-the-outputs-count-them.md)) |
 | A part's drawing as the cut-out editor shows it, and a drag on it as a move on the face | `utils/cutoutDrawing.ts` ([decision 0158](../decisions/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md)) |
+| The file's format: written first in every file, a newer one read only, a copy for an older format without what it does not know | `src/shared/projectFile.ts` (`FORMAT_VERSION`, `projectFileContent`), `utils/fileFormat.ts` ([decision 0170](../decisions/0170-a-project-file-names-its-format.md)) |
+| What the running app holds, for outside tools; a script does not edit over unsaved work | `src/main/appState.ts`, `scripts/lib/appState.mjs` ([decision 0171](../decisions/0171-the-running-app-says-what-it-holds.md)) |
+| The workshop outputs against each other, and the impact of a change on every output and check | `utils/outputCrossCheck.ts`, `utils/impactReport.ts` ([decision 0172](../decisions/0172-the-outputs-are-checked-against-each-other.md)) |
+| Which code reads a declared field or imports a module, for the guard tests | `tests/unit/ts-scan.mjs` (T10, [testing](testing.md#guard-tests)) |
 
 ## Model sheets and decisions
 

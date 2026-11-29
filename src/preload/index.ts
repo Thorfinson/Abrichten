@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ElectronAPI } from '../shared/projectFile'
+import type { ElectronAPI, MenuCommand } from '../shared/projectFile'
 
 export type { ElectronAPI } from '../shared/projectFile'
 
@@ -14,6 +14,8 @@ const api: ElectronAPI = {
   keepFile: (token) => ipcRenderer.invoke('file:keep', token),
   detachFile: () => ipcRenderer.invoke('file:detach'),
   checkFile: () => ipcRenderer.invoke('file:check'),
+  // what the window holds, for outside tools (src/main/appState.ts)
+  reportState: (state) => ipcRenderer.invoke('app:state', state),
   // the design module's entries file beside the held project file (src/shared/designFile.ts DesignAPI)
   designRead: (projectTarget, knownHash) => ipcRenderer.invoke('design:read', projectTarget, knownHash),
   designWrite: (projectTarget, content, expectedHash) => ipcRenderer.invoke('design:write', projectTarget, content, expectedHash),
@@ -23,7 +25,7 @@ const api: ElectronAPI = {
     return () => { ipcRenderer.removeListener('file:notice', listener) }
   },
   onMenuCommand: (handler) => {
-    const listener = (_e: Electron.IpcRendererEvent, command: 'save' | 'undo' | 'redo'): void => handler(command)
+    const listener = (_e: Electron.IpcRendererEvent, command: MenuCommand): void => handler(command)
     ipcRenderer.on('menu:command', listener)
     return () => { ipcRenderer.removeListener('menu:command', listener) }
   }

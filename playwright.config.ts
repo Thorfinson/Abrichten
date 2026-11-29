@@ -6,6 +6,8 @@ const BASE_URL = `http://localhost:${PORT}`
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: /.*\.spec\.ts$/,
+  // the build must be that of the sources (scripts/build-stamp.mjs): an old build is refused, not tested (T8)
+  globalSetup: './tests/build-fresh.ts',
   timeout: 30_000,
   expect: { timeout: 5_000 },
   fullyParallel: false,
@@ -25,7 +27,9 @@ export default defineConfig({
   webServer: {
     command: `node tests/e2e/static-server.mjs`,
     url: BASE_URL,
-    reuseExistingServer: true,
+    // never a server that already runs on the port: it may serve another folder's or an older build (T8);
+    // a busy port is said by Playwright, choose another with PORT=…
+    reuseExistingServer: false,
     timeout: 15_000,
     env: { PORT: String(PORT) }
   }
