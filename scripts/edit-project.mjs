@@ -45,7 +45,7 @@ import { appHolding, appStateDir as defaultAppStateDir } from './lib/appState.mj
 const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
 const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await app('renderer/src/store/designLock.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
-const { describeDifferences, describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
+const { describeDifferences, describeEdit, describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await app('renderer/src/utils/changedFile.ts')
 const { isParamName } = await app('renderer/src/utils/formulaEval.ts')
 const { FORMULA_FIELDS } = await app('renderer/src/utils/boardFormulas.ts')
@@ -574,10 +574,17 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
       throw new Refusal('rule', t('actions.invalidProjectFile', { reason: err.message }))
     }
     if (check.length) throw new Refusal('rule', lang === 'de' ? 'Das Ergebnis würde beim Öffnen geändert:' : 'Opening the result would change it:', check.map((c) => formatLoadChange(c, lang)))
-    // what changed, in the words of the load report (entries by id, as an edit may add and remove them);
-    // the time of the last change is left out
-    result.changes = describeDifferences(loaded, edited).filter((c) => c.field !== 'updatedAt')
+    // what changed, in the words of the load report (entries by id, as an edit may add and remove them): changed,
+    // removed and added — a field set for the first time is a change like any other (utils/loadChanges describeEdit);
+    // the time of the last change is left out. The file is written with a change here (a run that changes nothing was
+    // refused above), so the list is never empty: what the report cannot describe is said as such, never as nothing
+    result.changes = describeEdit(loaded, edited).filter((c) => c.field !== 'updatedAt')
       .map((c) => ({ ...c, text: formatLoadChange(c, lang) }))
+    if (result.changes.length === 0) {
+      result.changes.push({ kind: 'changed', where: lang === 'de' ? 'Projekt' : 'project', field: '',
+        text: lang === 'de' ? 'Projekt: geändert; die Änderung ist hier nicht beschrieben' : 'project: changed; the change is not described here' })
+    }
+    // the additions on their own, as before: the entries and fields of `changes` that are of kind "added"
     result.added = describeDifferences(edited, loaded).filter((c) => c.kind === 'removed').map(({ where, field, before }) => ({ where, field, value: before }))
     result.sha256After = contentHash(Buffer.from(content, 'utf8'))
 

@@ -112,7 +112,9 @@ test('what a run changed is said by id: a part removed and another added; a fiel
   assert.equal(r.ok, true, JSON.stringify(r.error))
   // not "Boden: Kennung „boden“ → …", "Boden: Name „Boden“ → „Fachboden“" (the same count of parts is no proof of the same parts);
   // the new part takes number 4, not the deleted part's 3, and the assembly records it (Assembly.lastPartNo)
-  assert.deepEqual(r.changes.map((c) => c.text), ['Boden: Teil 3 entfernt („Boden“)', 'Regal: zuletzt vergebene Teilenummer 3 → 4'])
+  // the part added is a change too, said after what changed and went (before, `changes` left additions to `added` alone,
+  // and a run that only added something reported no change)
+  assert.deepEqual(r.changes.map((c) => c.text), ['Boden: Teil 3 entfernt („Boden“)', 'Regal: zuletzt vergebene Teilenummer 3 → 4', 'Fachboden: Teil 3 ergänzt („Fachboden“)'])
   assert.deepEqual(r.added.map((a) => a.where), ['Fachboden'])
   assert.equal(JSON.parse(await readFile(file, 'utf8')).assemblies[0].boards[0].kante, 'gefast')
 })

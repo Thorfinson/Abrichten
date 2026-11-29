@@ -58,6 +58,18 @@ export function describeDifferences(before: unknown, after: unknown): LoadChange
   return describe(before, after, false)
 }
 
+/**
+ * What an edit did, from the project before and after it: what it changed and removed (describeDifferences), and what
+ * it added — an entry, or a field that was not there before (a grade, a compensation, a limit set for the first time).
+ * An edit's report reads this, never describeDifferences alone, which sees only what `before` holds: a field set for
+ * the first time would be no change (scripts/edit-project.mjs, utils/impactReport).
+ */
+export function describeEdit(before: unknown, after: unknown): LoadChange[] {
+  const added = describe(after, before, false).filter((c) => c.kind === 'removed')
+    .map((c): LoadChange => ({ kind: 'added', where: c.where, field: c.field, before: undefined, after: c.before }))
+  return [...describe(before, after, false), ...added]
+}
+
 /** `load`: `cleaned` is `raw` as the check on loading made it (which never adds or reorders entries). */
 function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   const out: LoadChange[] = []
