@@ -117,7 +117,8 @@ export function AssemblyModePanel() {
   // "delete step" asks twice (decision 0292): the step whose delete waits for its confirmation
   const [removing, setRemoving] = useState<string | null>(null)
 
-  // where in the piece the shown step works: a small map from the model's geometry (decision 0217), no WebGL
+  // what stands after the shown step, in the frame of the whole piece: a small picture from the model's geometry
+  // (decisions 0217, 0290), no WebGL
   const stepMap = useMemo(() => (on && level === 2 && index < total ? stepMapSvg(project, plan, index, '') : undefined), // eslint-disable-line react-hooks/exhaustive-deps
     [on, level, plan, index, total])
   // the marks of every step, a moment after the last change (shared with the step list on the left)
