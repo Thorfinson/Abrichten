@@ -116,7 +116,8 @@ const ALLOWED = {
   'components/panels/RoomPanel.tsx': 'the room list',
   'components/panels/CuttingList.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
   'components/panels/ShopDrawingsPanel.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
-  'utils/binderDrawings.ts': 'the part drawings of the shop drawings and the binder print what a cutout is for (roomText cutoutPurposeText); counts nothing of the room'
+  'utils/binderDrawings.ts': 'the part drawings of the shop drawings and the binder print what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
+  'utils/binder.ts': 'the cut list of the binder prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/

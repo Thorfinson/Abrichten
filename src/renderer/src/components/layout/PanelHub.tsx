@@ -55,6 +55,7 @@ export function PanelHub() {
   const setShowShopDrawings   = useUIStore((s) => s.setShowShopDrawingsPanel)
   const setShowKeyDimensions  = useUIStore((s) => s.setShowKeyDimensionsPanel)
   const setShowPlanSet        = useUIStore((s) => s.setShowPlanSetPanel)
+  const setShowBinder         = useUIStore((s) => s.setShowBinderPanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
   const locked                = useDesignLocked()
@@ -251,6 +252,14 @@ export function PanelHub() {
           descDe: t('planSet.desc', { lng: 'de' }),
           descEn: t('planSet.desc', { lng: 'en' }),
           action: () => open(setShowPlanSet)
+        },
+        {
+          icon: 'drawings',
+          labelDe: t('binder.title', { lng: 'de' }),
+          labelEn: t('binder.title', { lng: 'en' }),
+          descDe: t('binder.desc', { lng: 'de' }),
+          descEn: t('binder.desc', { lng: 'en' }),
+          action: () => open(setShowBinder)
         },
         {
           icon: 'assembly',

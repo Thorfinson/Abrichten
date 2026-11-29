@@ -261,7 +261,7 @@ Source: `esany/Abrichten#9`; the fork's working notes.
 - **Release per part or per list.** A release freezes the state for cutting, and a released part that changes afterwards gives a warning.
 - **Check state per line.** Every line of a list says whether it is backed by a check or not checked, and names what it rests on.
 - **Readable by machines.** The marks can be read by a script, because the app's main reader may be a script or an AI assistant that must know what holds and what does not.
-Today: no release state anywhere in `src/`. The cut-list print header holds the project name and the title only (`components/panels/CuttingList.tsx:324-334`).
+Today: the workshop binder, the plan set and the shop drawings say "Entwurf – nicht freigegeben" on every page, from one function (`utils/binderRelease.ts`), which answers "not released" until a release state of the project is connected to it; the binder's cover and the plan set name the model's fingerprint. The cut list, cost, order list and DXF carry no mark yet, and there is no release per part or list (`components/panels/CuttingList.tsx:324-334`).
 Size: M.
 Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md](ready-for-use.md)).
 
@@ -298,8 +298,8 @@ One PDF for the workshop, with the same part labels throughout:
 - a print of a story stick, as one physical reference instead of measuring.
 
 A part sheet per part brings its cutouts, drilling plan and key dimensions together.
-Today: nesting exports one SVG per sheet (`components/panels/NestingPanel.tsx:92-97`); the boring list exports CSV (`components/panels/BoringPanel.tsx:147-150`); each panel prints on its own. The printed cut list holds less than the screen ([W16](../known-defects.md)).
-Size: M, in steps that are each usable.
+Today: **the binder is built** ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)): one print with a cover, the cut list, every sheet of the sheet layout, the bar plan, a drawing per part, the drilling list, the assembly instruction with its pictures and step checks, the plan set and optional labels; each section on pages of its own, printable alone; every page with the project's name, page number and draft mark (`utils/binder.ts`, "Workshop binder" panel). Still open: the story stick, and a part sheet with a part's drawing, drilling plan and key dimensions on one page (the part drawing shows all three, but several parts share a page).
+Size: M, in steps that are each usable (the binder built).
 Source: the fork's working notes.
 
 **A manufacturing workspace.**
