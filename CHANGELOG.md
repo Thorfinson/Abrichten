@@ -250,6 +250,7 @@ The file says its format, the running app says what it holds, and the outputs ar
 
 ### Connected — wave 6
 Where the design module, the model, the manufacturing output, the assembly and the statics meet.
+See decisions [0230](docs/decisions-log/0230-what-a-map-by-id-holds-may-be-a-kind-of-object.md), [0231](docs/decisions-log/0231-a-put-in-check-not-asked-yet-is-pending-and-its-hint-is-unsure.md) and [0232](docs/decisions-log/0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md).
 - The interface for outside evaluations reads the entries file beside the project, through the reader the list of findings asks: the entries not OK yet are in its findings, "design" is absent only when there is no entries file, and a file that cannot be read is named as pending.
 - One door for a script that runs the structural check: `scripts/evaluate-project.mjs` `runStatics` (the file check, the scope, the graded inputs, one run). The interface reads it for a file, and the runner of the hand check cases asks the app through it instead of reading the app's inputs a second time (`scripts/check-cases.mjs` `appValuesPerPart`).
 - A piece of several plates holds in the statics beside the rule that a fastener without a size is none: its derived joints are glued and have no fastener, and a drawn screw of no length between two of its plates does not take the piece apart (`tests/unit/pieces.test.mjs`, decisions 0223 and 0197).

@@ -154,6 +154,9 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0227](0227-the-layers-of-one-build-up-are-not-compared.md) | The layers of one build-up (face on face over nearly their whole area) are not compared by "same function, same material", and the result says how many were left out | model |
 | [0228](0228-a-face-may-have-its-own-finish-and-cut-edges-of-a-coated-board-are-checked.md) | A face may have its own finish, and glue is judged by the face it lies on; the cut edges of a board that came coated are open until banded or sealed | model |
 | [0229](0229-an-appliances-fixing-sides-ask-for-joints.md) | An appliance's fixing sides ask for joints: a side with its part and no joint is a finding, and the missing joints are added in one step without inventing screws | model |
+| [0230](0230-what-a-map-by-id-holds-may-be-a-kind-of-object.md) | What a map by id holds may be a kind of object (the stock forms of a material): its fields are known, and a copy for an older format leaves out what that format does not know of it | files |
+| [0231](0231-a-put-in-check-not-asked-yet-is-pending-and-its-hint-is-unsure.md) | Without planned steps the put-in check that was not asked yet is pending, the hint asks the one suggested order, and it is unsure | findings |
+| [0232](0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md) | A script runs the structural check through one door, and the interface for outside evaluations reads the entries file beside the project | tooling |
 
 ## When to write one
 
