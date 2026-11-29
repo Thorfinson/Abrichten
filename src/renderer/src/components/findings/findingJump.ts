@@ -4,6 +4,7 @@ import { stepIndexOf } from '../../utils/assemblySteps'
 import type { Finding } from '../../utils/findings'
 import { openDesignEntry } from './designFindings'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
+import { useModellingStore } from '../../store/useModellingStore'
 
 /**
  * Following a finding (decision 0180): to its part — selected and framed in every view, shown where the eye hid it,
@@ -72,6 +73,10 @@ export function openFindingDetail(f: Finding): void {
       return
     case 'keyDimensions':
       ui.setShowKeyDimensionsPanel(true)
+      return
+    case 'sameMaterial':
+      // the groups, what most of each have and the reasons (components/modelling/SameMaterialDialog, decision 0152)
+      useModellingStore.getState().open('sameMaterial')
       return
     case 'design':
       openDesignEntry(d.entryId)

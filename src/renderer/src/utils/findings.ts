@@ -16,6 +16,9 @@ import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
 import { installationChecks, type InstallationCheck } from './installation'
+import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
+import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
+import { getMaterialById } from '../data/materials'
 import { releaseMarkOf } from './releaseText'
 import { activeAssemblies } from './activeParts'
 import { formatValue } from './units'
@@ -25,8 +28,9 @@ import { escapeHtml } from './textSafety'
 /**
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
  * overlaps not judged, the room, the drilling list's notes, machining and cut-outs that are not built, glue on a face
- * that takes none, the assembly steps (putting a part in, reach, the build state), key dimensions, an appliance's
- * installation requirements, the design entries not OK yet, the release, and the cross-checks of the outputs
+ * that takes none, the assembly steps (putting a part in, reach, the build state), key dimensions and the parts that
+ * compensate them, an appliance's installation requirements, same function same material, the design entries not OK
+ * yet, the release, and the cross-checks of the outputs
  * (utils/outputCrossCheck). It reads the results the checks already give, in their own words (the same sentences as
  * their views), and adds nothing of its own: a check it does not run here says so (`pending`), never "nothing found".
  *
@@ -35,7 +39,7 @@ import { escapeHtml } from './textSafety'
  */
 
 export const FINDING_KINDS = ['statics', 'stability', 'collision', 'room', 'drilling', 'machining', 'cutout', 'glue', 'insertion',
-  'reach', 'buildState', 'keyDimension', 'installation', 'design', 'release', 'crossCheck'] as const
+  'reach', 'buildState', 'keyDimension', 'compensation', 'installation', 'sameMaterial', 'design', 'release', 'crossCheck'] as const
 export type FindingKind = (typeof FINDING_KINDS)[number]
 
 /** How bad: the states of the palette (utils/stateColors), and info for the record (a draft, a dimension to mark) */
@@ -56,6 +60,7 @@ export type FindingDetail =
   | { view: 'card' }
   | { view: 'step'; step: number }
   | { view: 'keyDimensions' }
+  | { view: 'sameMaterial' }
   | { view: 'design'; entryId: string }
   | { view: 'release' }
   | { view: 'crossChecks' }
@@ -301,9 +306,18 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   }
 
   // key dimensions (decision 0102): out of its limits, not checked (with the reason), to mark
-  for (const c of keyDimensionChecks(project)) {
+  const keyChecks = keyDimensionChecks(project)
+  for (const c of keyChecks) {
     const severity: Severity | null = c.state === 'out' ? 'critical' : c.state === 'unknown' ? 'unknown' : c.state === 'mark' ? 'info' : null
     if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, lang, w.part), detail: { view: 'keyDimensions' } })
+  }
+
+  // compensation (decision 0153): a key dimension whose compensating part is missing, does not count, is not marked,
+  // takes up another direction or less than the model is off is to look at; one that takes the deviation up is for the
+  // record, beside the key dimension that is out of its limits
+  for (const n of compensationNotes(project, keyChecks)) {
+    const severity: Severity | null = isCompensationWarning(n) ? 'warning' : n.state === 'within' ? 'info' : null
+    if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part), detail: { view: 'keyDimensions' } })
   }
 
   // an appliance's installation requirements against the furniture around it (decision 0137)
@@ -312,6 +326,16 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
     if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })
   }
+
+  // same function, same material (decision 0152): a group whose parts differ without a reason is to look at; a group
+  // whose differing parts all give their reason is accepted and no finding. Parts without a role are not compared: said
+  const same = sameMaterialFindings(project)
+  const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
+  for (const f of openFindings(same)) {
+    add({ key: `sameMaterial:${f.kind}:${f.role}:${[...f.group].sort().join(',')}`, kind: 'sameMaterial', severity: 'warning', partIds: f.differ.map((d) => d.id),
+      text: sameMaterialText(f, t, w.part, materialName), detail: { view: 'sameMaterial' } })
+  }
+  if (same.noRole > 0) add({ key: 'sameMaterial:noRole', kind: 'sameMaterial', severity: 'info', partIds: [], text: t('modelling.same.noRole', { count: same.noRole }), detail: { view: 'sameMaterial' } })
 
   // the design entries not OK yet (only with an entries file beside the project)
   if (sources.design === null || sources.design === undefined) absent.push('design')
