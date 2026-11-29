@@ -21,46 +21,25 @@
  * As a module: import { editProject, ACTIONS } from './scripts/edit-project.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
-import { registerHooks } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+// the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
+import { app, packageVersion, translator } from './lib/app.mjs'
 
-// the app imports siblings without extension (Vite style); let Node try "<spec>.ts"
-registerHooks({
-  resolve(spec, ctx, next) {
-    try { return next(spec, ctx) } catch (e) {
-      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
-      throw e
-    }
-  }
-})
-
-const src = (p) => new URL(`../src/${p}`, import.meta.url).href
-const { useProjectStore } = await import(src('renderer/src/store/useProjectStore.ts'))
-const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await import(src('renderer/src/store/designLock.ts'))
-const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
-const { describeDifferences, describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
-const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
-const { isParamName } = await import(src('renderer/src/utils/formulaEval.ts'))
-const { FORMULA_FIELDS } = await import(src('renderer/src/utils/boardFormulas.ts'))
-const { partLabels } = await import(src('renderer/src/utils/partLabel.ts'))
-const { roomReadingChanges } = await import(src('renderer/src/utils/roomImport.ts'))
-const { projectFileContent } = await import(src('shared/projectFile.ts'))
-const { contentHash, writeProjectFile, writeTarget } = await import(src('main/safeWrite.ts'))
-const { default: i18next } = await import('i18next')
+const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
+const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await app('renderer/src/store/designLock.ts')
+const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+const { describeDifferences, describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
+const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await app('renderer/src/utils/changedFile.ts')
+const { isParamName } = await app('renderer/src/utils/formulaEval.ts')
+const { FORMULA_FIELDS } = await app('renderer/src/utils/boardFormulas.ts')
+const { partLabels } = await app('renderer/src/utils/partLabel.ts')
+const { roomReadingChanges } = await app('renderer/src/utils/roomImport.ts')
+const { projectFileContent } = await app('shared/projectFile.ts')
+const { contentHash, writeProjectFile, writeTarget } = await app('main/safeWrite.ts')
 
 const store = () => useProjectStore.getState()
-const resources = {}
-for (const lang of ['de', 'en']) {
-  resources[lang] = { translation: JSON.parse(await readFile(new URL(`../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8')) }
-}
-/** The app's own texts, so a refusal reads as it does in the window */
-async function translator(lang) {
-  const i18n = i18next.createInstance()
-  await i18n.init({ resources, lng: lang, fallbackLng: 'de', showSupportNotice: false, interpolation: { escapeValue: false } })
-  return i18n.t.bind(i18n)
-}
 
 // ── The fixed list of actions a script may call ─────────────────────────────
 // The project store's editing actions (store/useProjectStore.ts), with the kinds of their arguments.
@@ -258,8 +237,6 @@ function formulaMismatches(raw, loaded) {
       : []))
   }))
 }
-
-const packageVersion = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version
 
 /**
  * Open `file`, apply `request.actions` through the project store, and write the result through the

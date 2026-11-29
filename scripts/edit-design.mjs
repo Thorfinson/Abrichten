@@ -26,39 +26,28 @@
  * As a module: import { editDesign, showDesign, DESIGN_ACTIONS } from './scripts/edit-design.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
-import { registerHooks } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+// the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
+import { app, packageVersion, WORDS } from './lib/app.mjs'
 
-registerHooks({
-  resolve(spec, ctx, next) {
-    try { return next(spec, ctx) } catch (e) {
-      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
-      throw e
-    }
-  }
-})
-
-const src = (p) => new URL(`../src/${p}`, import.meta.url).href
-const { validateProject } = await import(src('renderer/src/utils/validateProject.ts'))
-const { describeLoadChanges, formatLoadChange } = await import(src('renderer/src/utils/loadChanges.ts'))
-const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await import(src('renderer/src/utils/changedFile.ts'))
-const { translateFrom } = await import(src('renderer/src/services/contactText.ts'))
-const model = await import(src('renderer/src/design/designModel.ts'))
-const { designReport } = await import(src('renderer/src/design/designChecks.ts'))
-const { modelIndex } = await import(src('renderer/src/design/designRefs.ts'))
-const { problemText, reasonText, refusalText } = await import(src('renderer/src/design/designText.ts'))
-const { designView, designViewText } = await import(src('renderer/src/design/designView.ts'))
-const { designFileContent } = await import(src('shared/designFile.ts'))
-const { designPathFor, writeDesignFile } = await import(src('main/designFile.ts'))
-const { contentHash, writeTarget } = await import(src('main/safeWrite.ts'))
+const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+const { describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
+const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await app('renderer/src/utils/changedFile.ts')
+const { translateFrom } = await app('renderer/src/services/contactText.ts')
+const model = await app('renderer/src/design/designModel.ts')
+const { designReport } = await app('renderer/src/design/designChecks.ts')
+const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+const { problemText, reasonText, refusalText } = await app('renderer/src/design/designText.ts')
+const { designView, designViewText } = await app('renderer/src/design/designView.ts')
+const { designFileContent } = await app('shared/designFile.ts')
+const { designPathFor, writeDesignFile } = await app('main/designFile.ts')
+const { contentHash, writeTarget } = await app('main/safeWrite.ts')
 
 export const DESIGN_ACTIONS = model.DESIGN_ACTIONS
 
-const words = {}
-for (const lang of ['de', 'en']) words[lang] = JSON.parse(await readFile(new URL(`../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8'))
-const packageVersion = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version
+const words = WORDS
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStr = (v) => typeof v === 'string'
