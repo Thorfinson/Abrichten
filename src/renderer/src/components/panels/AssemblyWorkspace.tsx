@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
+import { stepChecks } from '../../utils/buildStates'
 
 /*
  * The frame of the assembly workspace around the step panel (AssemblyModePanel):
@@ -54,6 +55,9 @@ export function AssemblyStepList() {
   const stepIndex = useUIStore((s) => s.assemblyStep)
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
   const plan = usePlan()
+  const project = useProjectStore((s) => s.project)
+  // which steps need two people (utils/buildStates stepChecks: by weight or size), marked in the list
+  const twoPeople = useMemo(() => (on ? plan.steps.map((s) => !!stepChecks(project, plan, s.index).twoPeople) : []), [on, plan, project])
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -86,6 +90,9 @@ export function AssemblyStepList() {
                   current ? 'bg-ws-assembly text-ws-assembly-text' : done ? 'bg-chrome-surface text-chrome-secondary' : 'border border-chrome-divider'
                 }`}>{i + 1}</span>
                 <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
+                {twoPeople[i] && (
+                  <span className="font-mono text-[9px] px-1 rounded bg-ws-assembly/30 text-chrome-text" title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-testid="assembly-two-people">2×</span>
+                )}
                 <span className="font-mono text-[10px] text-chrome-muted tabular-nums">{s.boards.length}</span>
               </button>
             </li>

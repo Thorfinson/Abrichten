@@ -565,6 +565,9 @@ export interface SimulationOptions {
   assemblyOf?: Record<string, string>
   /** The outside load of the stability check (a person leaning on the piece); missing: utils/stability DEFAULT_OUTSIDE_LOAD */
   outsideLoad?: OutsideLoad
+  /** false: no contact reports (the runs that classify them are left out, StaticSimulation.contacts is empty); the build
+   *  states (utils/buildStates) need only what carries what */
+  contacts?: boolean
 }
 
 const lo = (r: Rect | StaticBox, a: HAxis): number => (a === 'x' ? r.x0 : r.z0)
@@ -1614,12 +1617,13 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
     results.set(id, { ...shown, unsure: [...(shown.unsure ?? []), { reason: 'wahl', withId: '', kg, uOther: Math.round(other.uMax * 1000) / 1000 }] })
   }
   const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
-  return withContacts({
+  const sim: StaticSimulation = {
     ...a, results, critical: count('critical'), warning: count('warning'), unsupported: count('unsupported'),
     stability: pieceStability(stabilityInput, results, options.outsideLoad),
     durationMs: a.durationMs + b.durationMs, solved: a.solved + b.solved, unsureCount: [...results.values()].filter((r) => r.unsure).length,
     pathBroken: [...results.values()].filter((r) => r.loadPath).length
-  }, boards, options)
+  }
+  return options.contacts === false ? sim : withContacts(sim, boards, options)
 }
 
 /** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
