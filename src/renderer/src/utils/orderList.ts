@@ -206,6 +206,13 @@ export interface OrderList {
 
 const EPS = 1e-9
 const cents = (v: number): number => Math.round(v * 100) / 100
+
+/** A unit price as the list takes it: none for a price not given, and none for 0 or less — a hardware item's price field
+ *  cannot be left empty, so 0 is how an open price is written there, and an article is never free (decision 0267) */
+export const givenPrice = (p: number | undefined): number | undefined => (p !== undefined && Number.isFinite(p) && p > 0 ? p : undefined)
+
+/** The sum leaves out a line that has no price (and is no stock on hand): it is only a lower bound, said so everywhere */
+export const orderTotalIncomplete = (list: Pick<OrderList, 'notes'>): boolean => list.notes.includes('noPrice')
 export const ORDER_GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'piece', 'area', 'supplier', 'survey', 'stock', 'fastener', 'consumable', 'item']
 const GROUPS = ORDER_GROUPS
 
@@ -240,11 +247,12 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const item = hardwareById(id, project.customHardware)
     const name = item ? (lang === 'de' ? item.name : item.nameEn) : id
     const art = item?.articleNo?.trim()
-    add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: item?.unitPrice, name, manufacturer: item?.manufacturer, missing: !item })
+    // a price of 0 is a price not given (the item's field cannot be left empty): never €0,00 (decision 0267)
+    add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: givenPrice(item?.unitPrice), name, manufacturer: item?.manufacturer, missing: !item })
     carriers(id, art ? `art:${art}` : `hw:${id}`)
     for (const a of item?.accessories ?? []) {
       const aArt = a.articleNo?.trim()
-      add(aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: a.unitPrice, name: a.name, forItem: name })
+      add(aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: givenPrice(a.unitPrice), name: a.name, forItem: name })
       carriers(id, aArt ? `art:${aArt}` : `acc:${id}:${a.name}`)
     }
   }
@@ -537,7 +545,13 @@ export interface OrderText {
   grade?: (g: MaterialGrade) => string
   /** the foot note "Nicht in der Liste: Kantenband, Bohrbilder" from what the list does not hold; missing: `notes.notListed` */
   notListed?: (items: NotListed[]) => string
+  /** the sum when a line has no price: "mind. €12,30 – unvollständig"; missing: the sum alone */
+  atLeast?: (money: string) => string
 }
+
+/** The sum as the list says it: the money, or "at least … – incomplete" while a line has no price (decision 0267) */
+export const orderTotalText = (list: Pick<OrderList, 'notes' | 'total'>, x: Pick<OrderText, 'money' | 'atLeast'>): string =>
+  orderTotalIncomplete(list) && x.atLeast ? x.atLeast(x.money(list.total)) : x.money(list.total)
 
 /** qty stays a number, so a spreadsheet reads it as one */
 export interface OrderCells { group: string; articleNo: string; name: string; qty: number; unit: string; unitPrice: string; total: string; state: string }
@@ -595,7 +609,7 @@ export function orderCsvRows(list: OrderList, x: OrderText, header: Record<keyof
   return [
     keys.map((k) => header[k]),
     ...rows,
-    ['', '', totalLabel, '', '', '', x.money(list.total), ''],
+    ['', '', totalLabel, '', '', '', orderTotalText(list, x), ''],
     ...orderNotes(list, x).map((n) => [n])
   ]
 }
