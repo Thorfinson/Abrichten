@@ -38,7 +38,10 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
 export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
-export type PicturesSetting = 'lines' | 'none'
+/** The instruction's pictures: the window's 3D pictures (drawn for the set by a script that has WebGL, and handed in as
+ *  `images`), or line pictures from the geometry where they are not there ('auto'); only the 3D pictures ('render');
+ *  only line pictures ('lines'); or none */
+export type PicturesSetting = 'auto' | 'render' | 'lines' | 'none'
 
 /** What the documents are made for: the fields of the panels, in one object */
 export interface DocumentSettings {
@@ -55,7 +58,7 @@ export interface DocumentSettings {
   planSections: PlanSheetSpec[]
   /** what the binder holds */
   binderSections: BinderSection[]
-  /** the pictures of the instruction and the binder: line pictures from the model's geometry, or none */
+  /** the pictures of the instruction and the binder: line pictures from the model's geometry, the 3D pictures, or none */
   pictures: PicturesSetting
   /** the cut list's sort, filters and grouping (the panel's start: by number, all parts) */
   cutList: CutListView
@@ -71,7 +74,7 @@ export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): Do
     rows: { ...DEFAULT_ROWS },
     planSections: [],
     binderSections: [...DEFAULT_SECTIONS],
-    pictures: 'lines',
+    pictures: 'auto',
     cutList: { ...DEFAULT_CUT_LIST_VIEW }
   }
 }
@@ -159,7 +162,7 @@ export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updat
     else settings.binderSections = BINDER_SECTIONS.filter((x) => (raw.binderSections as string[]).includes(x))
   }
   if (raw.pictures !== undefined) {
-    if (raw.pictures !== 'lines' && raw.pictures !== 'none') problems.push('"pictures" is "lines" or "none"')
+    if (raw.pictures !== 'auto' && raw.pictures !== 'render' && raw.pictures !== 'lines' && raw.pictures !== 'none') problems.push('"pictures" is "auto", "render", "lines" or "none"')
     else settings.pictures = raw.pictures
   }
   sub('cutList', (v, s) => {
@@ -234,6 +237,8 @@ export interface DocumentFile {
 export interface DocumentSetContext {
   t: T
   lang: 'de' | 'en'
+  /** the 3D pictures (utils/assemblySnapshots), when the settings ask for them ("render") */
+  images?: InstructionImages
 }
 
 export interface DocumentSet {
@@ -313,7 +318,9 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, c) })
   }
 
-  const pictures = (): InstructionImages | undefined => settings.pictures === 'lines' ? assemblyLinePictures(project, planAssembly(project), t('montage.linePicture')) : undefined
+  const lines = (): InstructionImages => assemblyLinePictures(project, planAssembly(project), t('montage.linePicture'))
+  const drawn = settings.pictures === 'render' || (settings.pictures === 'auto' && ctx.images)
+  const pictures = (): InstructionImages | undefined => drawn ? ctx.images : settings.pictures === 'none' ? undefined : lines()
   if (want('instruction')) add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, { ...base, images: pictures() }) })
 
   if (want('planSet')) {
@@ -323,8 +330,9 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     const images = settings.binderSections.includes('assembly') ? pictures() : undefined
     add({ file: markFileName(`${project.name}_binder.html`, release, t), document: 'binder', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(settings.binderSections, images), t, lang), base) })
   }
-  if (settings.pictures === 'lines' && (want('instruction') || (want('binder') && settings.binderSections.includes('assembly')))) {
-    notes.push('pictures: line pictures from the model geometry (each part as its box), not the 3D rendering of the window')
+  if (want('instruction') || (want('binder') && settings.binderSections.includes('assembly'))) {
+    if (drawn) notes.push(ctx.images ? 'pictures: the window\'s 3D pictures, drawn with WebGL in a hidden window; they can differ on other graphics hardware' : 'pictures: none (the 3D pictures were not drawn)')
+    else if (settings.pictures !== 'none') notes.push('pictures: line pictures from the model geometry (each part as its box), not the 3D rendering of the window')
   }
 
   return {

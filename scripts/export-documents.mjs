@@ -19,11 +19,14 @@
  *                 "rows": { "mode": "pins", "spacing": 32, "startOffset": 37, "sideInset": 37, "diameter": 5, "depth": 12,
  *                           "minHeight": 400, "fromHardware": null },
  *                 "planSections": [{ "view": "front", "section": 150 }], "binderSections": ["cover", "cutList", …],
- *                 "pictures": "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … } }
+ *                 "pictures": "auto" | "render" | "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … } }
  *               "date" is the day the documents are dated; without it, the day of the project's last change, so the
- *               same file gives the same set.
+ *               same file gives the same set. "pictures" of the instruction and the binder: the window's 3D pictures,
+ *               drawn with WebGL by Electron in a window that is never shown, or where that fails line pictures from
+ *               the model's geometry, said so ("auto", the default); only the 3D pictures ("render", refused when they
+ *               cannot be drawn); only line pictures ("lines"); or none.
  *   --pdf       the binder also as PDF, printed by Electron in a window that is never shown or focused
- *               (scripts/lib/print-pdf.cjs); the PDF holds its time of creation, so it is the one file that differs
+ *               (scripts/lib/hidden-window.mjs); the PDF holds its time of creation, so it is the one file that differs
  *               between runs
  *   --dry-run   say what would be written, write nothing (and print no PDF)
  *
@@ -38,12 +41,12 @@
  * As a module: import { exportDocuments } from './scripts/export-documents.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { spawn } from 'node:child_process'
-import { tmpdir } from 'node:os'
+// PDF and WebGL pictures by Electron in windows that are never shown (scripts/lib/hidden-window.cjs)
+import { printPdf, renderPictures } from './lib/hidden-window.mjs'
 // the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
 import { app, packageVersion, translator } from './lib/app.mjs'
 
@@ -80,33 +83,6 @@ async function folderManifest(dir) {
 
 /** A name the manifest lists that is a plain file name in the folder (never a path out of it) */
 const plainName = (name) => typeof name === 'string' && name !== '' && name !== MANIFEST && basename(name) === name && name !== '.' && name !== '..'
-
-/**
- * An HTML document as PDF, printed by Electron (scripts/lib/print-pdf.cjs) in a window that is never shown or focused,
- * with scripts off and nothing from outside, in a temporary folder of its own; a child process with no console window.
- */
-export async function printPdf(html) {
-  const { default: electron } = await import('electron')   // in Node: the path of Electron's binary
-  const work = await mkdtemp(join(tmpdir(), 'abrichten-pdf-'))
-  try {
-    const page = { html: join(work, 'document.html'), pdf: join(work, 'document.pdf') }
-    await writeFile(page.html, html)
-    const jobFile = join(work, 'job.json')
-    await writeFile(jobFile, JSON.stringify({ userData: join(work, 'user-data'), pages: [page] }))
-    const env = { ...process.env }
-    delete env.ELECTRON_RUN_AS_NODE
-    await new Promise((done, failed) => {
-      const child = spawn(electron, [fileURLToPath(new URL('./lib/print-pdf.cjs', import.meta.url)), jobFile], { windowsHide: true, env, stdio: ['ignore', 'ignore', 'pipe'] })
-      let why = ''
-      child.stderr.on('data', (d) => { why += d })
-      child.on('error', failed)
-      child.on('exit', (code) => (code === 0 ? done() : failed(new Error(why.trim().split('\n').at(-1) || `Electron ended with code ${code}`))))
-    })
-    return await readFile(page.pdf)
-  } finally {
-    await rm(work, { recursive: true, force: true })
-  }
-}
 
 /** Write a file through a temporary one beside it, so a file is either the old one or the new one */
 async function writeAtomic(path, data) {
@@ -160,7 +136,43 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     const { settings, problems } = readDocumentSettings(rawSettings, project)
     if (problems.length) throw new Refusal('invalid-settings', lang === 'de' ? 'Die Einstellungen lesen sich nicht.' : 'The settings do not read.', problems)
 
-    const set = documentSet(project, settings, { t, lang }, kinds)
+    // the folder: new, empty, or holding this project's set (by its manifest); nothing else is touched
+    let old = null
+    const there = await stat(dir).catch(() => null)
+    if (there && !there.isDirectory()) throw new Refusal('not-a-folder', lang === 'de' ? `${dir} ist kein Ordner.` : `${dir} is not a folder.`)
+    if (there) {
+      const entries = await readdir(dir)
+      if (entries.length) {
+        old = await folderManifest(dir)
+        if (!old) {
+          throw new Refusal('other-folder', lang === 'de'
+            ? 'Der Ordner ist nicht leer und hält keine Werkstattunterlagen dieses Befehls; er wird nicht überschrieben.'
+            : 'The folder is not empty and holds no documents of this command; it is not overwritten.')
+        }
+        if (old.project.id !== project.id) {
+          throw new Refusal('other-project', lang === 'de'
+            ? `Der Ordner hält die Unterlagen eines anderen Projekts („${old.project.name}“); er wird nicht überschrieben.`
+            : `The folder holds the documents of another project („${old.project.name}“); it is not overwritten.`)
+        }
+      }
+    }
+
+    // the window's 3D pictures, when a document shows pictures: "render" must have them, "auto" takes the line
+    // pictures instead when they cannot be drawn, and says so
+    let images
+    let picturesFailed
+    if ((settings.pictures === 'render' || settings.pictures === 'auto') && (kinds.includes('instruction') || (kinds.includes('binder') && settings.binderSections.includes('assembly')))) {
+      try {
+        images = await renderPictures(project)
+      } catch (err) {
+        if (settings.pictures === 'render') {
+          throw new Refusal('pictures-failed', lang === 'de' ? `Die 3D-Bilder ließen sich nicht zeichnen: ${err.message}` : `The 3D pictures could not be drawn: ${err.message}`)
+        }
+        picturesFailed = err.message
+      }
+    }
+    const set = documentSet(project, settings, { t, lang, images }, kinds)
+    if (picturesFailed) set.notes.push(`pictures: the 3D pictures could not be drawn (${picturesFailed}); line pictures instead`)
     const files = set.files.map((f) => ({ ...f, data: Buffer.from(f.content, 'utf8') }))
     if (pdf) {
       // the binder as PDF beside its HTML: printed now, or, in a dry run, only named
@@ -192,26 +204,6 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     }
     Object.assign(result, { project: manifest.project, release: manifest.release, documents: documents.map(({ file: f, document }) => ({ file: f, document })), notes: set.notes })
 
-    // the folder: new, empty, or holding this project's set (by its manifest); nothing else is touched
-    let old = null
-    const there = await stat(dir).catch(() => null)
-    if (there && !there.isDirectory()) throw new Refusal('not-a-folder', lang === 'de' ? `${dir} ist kein Ordner.` : `${dir} is not a folder.`)
-    if (there) {
-      const entries = await readdir(dir)
-      if (entries.length) {
-        old = await folderManifest(dir)
-        if (!old) {
-          throw new Refusal('other-folder', lang === 'de'
-            ? 'Der Ordner ist nicht leer und hält keine Werkstattunterlagen dieses Befehls; er wird nicht überschrieben.'
-            : 'The folder is not empty and holds no documents of this command; it is not overwritten.')
-        }
-        if (old.project.id !== project.id) {
-          throw new Refusal('other-project', lang === 'de'
-            ? `Der Ordner hält die Unterlagen eines anderen Projekts („${old.project.name}“); er wird nicht überschrieben.`
-            : `The folder holds the documents of another project („${old.project.name}“); it is not overwritten.`)
-        }
-      }
-    }
     const gone = (old?.documents ?? []).map((d) => d.file).filter((f) => plainName(f) && !documents.some((d) => d.file === f))
     result.removed = gone
     if (dryRun) result.manifest = manifest

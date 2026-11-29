@@ -1,7 +1,7 @@
 # 0110. Every workshop document has one builder, which the window and a script call alike
 
 - **Status:** Accepted, 2026-11-29
-- **Code:** `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/binderDrawings.ts` (`shopDrawingsHtml`), `utils/binder.ts`, `utils/planSet.ts`, `utils/documentSet.ts` (`documentSet`, `readDocumentSettings`, `planSetRevision`, `binderOptions`), `scripts/export-documents.mjs`, `scripts/lib/app.mjs`, `scripts/lib/print-pdf.cjs`
+- **Code:** `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/binderDrawings.ts` (`shopDrawingsHtml`), `utils/binder.ts`, `utils/planSet.ts`, `utils/documentSet.ts` (`documentSet`, `readDocumentSettings`, `planSetRevision`, `binderOptions`), `scripts/export-documents.mjs`, `scripts/lib/app.mjs`, `scripts/lib/hidden-window.mjs`, `scripts/lib/hidden-window.cjs`
 - **Guard:** `tests/e2e/100-documents-headless.spec.ts`, `tests/unit/export-documents.test.mjs`, `tests/unit/script-loader.test.mjs`
 
 ## Context
@@ -24,4 +24,5 @@ A script that regenerated a project's documents found the CSV and print builders
 - The drilling panel exports each part's diagram as SVG, and the shop drawings panel prints one part when one is chosen, so every document the command writes has its place in the window.
 - A change to a document shows in the window and in the command at once; the end-to-end guard compares them byte for byte.
 - The window still dates its documents today; the command's manifest says the day it used.
-- Not built: a PDF of the other documents (they print from a browser), and the 3D pictures of the assembly instruction without WebGL ([decision 0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)).
+- The instruction's pictures without the window: [decision 0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md).
+- Not built: a PDF of the other documents (they print from a browser).
