@@ -193,6 +193,50 @@ export interface RoomSheetWords {
   outside: (names: string) => string
 }
 
+// ── Labels that give way ──────────────────────────────────────────────────────
+
+/** A label's box on the sheet, px: from its left end to its right, from its top to just below its baseline */
+export interface LabelBox { x0: number; y0: number; x1: number; y1: number }
+
+/** How wide a label of this text is at this font size, px (an estimate for Arial; the drawing has no text metrics) */
+export const labelWidth = (text: string, size: number): number => text.length * size * 0.55
+
+const boxAt = (x: number, y: number, w: number, size: number): LabelBox => ({ x0: x, x1: x + w, y0: y - size, y1: y + size * 0.25 })
+const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+
+/**
+ * Where a label goes on a sheet so that it overprints none placed before (decision 0271): the first of `wishes` (its
+ * baseline's left end) whose box is free and on the sheet; if none is, the first wish moved up — or down where the
+ * sheet's top is in the way — a line at a time until it is free, with a leader line back to `anchor`, the point it
+ * names. The box it takes is added to `taken`, so the next label gives way to it. Only where no place is free at all
+ * does it stand at its first wish.
+ */
+export function placeLabel(taken: LabelBox[], w: number, size: number, wishes: { x: number; y: number }[], anchor: { x: number; y: number },
+  bounds?: LabelBox): { x: number; y: number; leader?: { x1: number; y1: number; x2: number; y2: number } } {
+  const inside = (b: LabelBox): boolean => !bounds || (b.x0 >= bounds.x0 && b.x1 <= bounds.x1 && b.y0 >= bounds.y0 && b.y1 <= bounds.y1)
+  const free = (b: LabelBox): boolean => inside(b) && !taken.some((t) => overlaps(t, b))
+  for (const p of wishes) {
+    const b = boxAt(p.x, p.y, w, size)
+    if (free(b)) { taken.push(b); return { x: p.x, y: p.y } }
+  }
+  const first = wishes[0]
+  for (let k = 1; k <= 60; k++) {
+    for (const dir of [-1, 1]) {
+      const y = first.y + dir * k * (size + 2)
+      const b = boxAt(first.x, y, w, size)
+      if (!free(b)) continue
+      taken.push(b)
+      // the leader runs from the point named to the label's near end
+      return { x: first.x, y, leader: { x1: anchor.x, y1: anchor.y, x2: first.x, y2: dir < 0 ? b.y1 : b.y0 } }
+    }
+  }
+  taken.push(boxAt(first.x, first.y, w, size))
+  return { x: first.x, y: first.y }
+}
+
+const leaderSvg = (l: { x1: number; y1: number; x2: number; y2: number } | undefined): string =>
+  l ? `<line x1="${l.x1.toFixed(2)}" y1="${l.y1.toFixed(2)}" x2="${l.x2.toFixed(2)}" y2="${l.y2.toFixed(2)}" stroke="#888" stroke-width="0.4" data-leader/>` : ''
+
 /** The usable drawing area of a sheet, px (A4 landscape less the margins) */
 const SHEET_W = 1000, SHEET_H = 640
 const SHEET_MARGIN = { left: 110, right: 24, top: 36, bottom: 120 }
@@ -284,7 +328,7 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
     const box = vertical ? { x0: cx - size / 2, x1: cx + size / 2, y0: cy - len / 2, y1: cy + len / 2 } : { x0: cx - len / 2, x1: cx + len / 2, y0: cy - size / 2, y1: cy + size / 2 }
     if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) return ''
     placed.push(box)
-    return `<text x="${cx.toFixed(1)}" y="${(cy + size / 3).toFixed(1)}" font-size="${size}" font-weight="300" fill="#444" text-anchor="middle"${vertical ? ` transform="rotate(-90,${cx.toFixed(1)},${cy.toFixed(1)})"` : ''}>${e(label)}</text>`
+    return `<text x="${cx.toFixed(1)}" y="${(cy + size / 3).toFixed(1)}" font-size="${size}" font-weight="300" fill="#444" text-anchor="middle"${vertical ? ` transform="rotate(-90,${cx.toFixed(1)},${cy.toFixed(1)})"` : ''} data-part-label>${e(label)}</text>`
   }).join('')
 
   // dimension chains: across below the drawing, up on its left; nearest the drawing per part, then bays, then overall
@@ -326,12 +370,16 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
   }
   const STRIP = 7
   const faces = on.faces.filter((face) => (face.axis === 0 ? within(face.at, minH, maxH) : within(face.at, minV, maxV)))
+  // the names of the walls and of the room's elements give way to the part labels and to each other (decision 0271)
+  const sheetBounds: LabelBox = { x0: 0, y0: 0, x1: W, y1: H }
   const facesSvg = faces.map((face) => {
     if (face.axis === 0) {
       const x = X(face.at), x2 = x + face.body * STRIP
+      const w = labelWidth(face.name, 7.5)
+      const at = placeLabel(placed, w, 7.5, [{ x: x - w / 2, y: Y(maxV) - 4 }], { x, y: Y(maxV) }, sheetBounds)
       return `<g data-room-face="${e(face.id)}"><rect x="${Math.min(x, x2).toFixed(2)}" y="${Y(maxV).toFixed(2)}" width="${STRIP}" height="${(Y(minV) - Y(maxV)).toFixed(2)}" fill="url(#wall)"/>` +
         `<line x1="${x.toFixed(2)}" y1="${Y(maxV).toFixed(2)}" x2="${x.toFixed(2)}" y2="${Y(minV).toFixed(2)}" stroke="#444" stroke-width="1"/>` +
-        `<text x="${x.toFixed(2)}" y="${(Y(maxV) - 4).toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555">${e(face.name)}</text></g>`
+        `<text x="${x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555" data-face-label>${e(face.name)}</text>${leaderSvg(at.leader)}</g>`
     }
     // body < 0: toward smaller v, which is down on the sheet
     const y = Y(face.at), y2 = y - face.body * STRIP
@@ -344,8 +392,11 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
   const outside = on.shapes.filter((s) => !inWindow(s))
   const shapesSvg = shown.map((s) => {
     const x0 = X(s.box[0]), x1 = X(s.box[2]), y0 = Y(s.box[3]), y1 = Y(s.box[1])
+    // just above the outline's corner; else below it, above its right end, or inside its top; else stacked with a leader
+    const w = labelWidth(s.name, 7)
+    const at = placeLabel(placed, w, 7, [{ x: x0, y: y0 - 2 }, { x: x0, y: y1 + 9 }, { x: x1 - w, y: y0 - 2 }, { x: x0 + 2, y: y0 + 8 }], { x: x0, y: y0 }, sheetBounds)
     return `<g data-room-shape="${e(s.id)}"><rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${Math.max(1, x1 - x0).toFixed(2)}" height="${Math.max(1, y1 - y0).toFixed(2)}" fill="none" stroke="#555" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>` +
-      `<text x="${x0.toFixed(2)}" y="${(y0 - 2).toFixed(2)}" font-size="7" font-weight="300" fill="#555">${e(s.name)}</text></g>`
+      `<text x="${at.x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7" font-weight="300" fill="#555" data-shape-label>${e(s.name)}</text>${leaderSvg(at.leader)}</g>`
   }).join('')
   /** The dimensions from a room face: a line from the face (an arrow when the face is off the sheet), a tick per point
    *  with its distance from the face and how it is known; `level`: the chains already stacked on that side */
