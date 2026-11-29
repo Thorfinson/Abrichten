@@ -22,6 +22,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `version` | integer ≥ 1 | required | Format version; this build writes 1. A higher one is shown, never written. A new optional field does not raise it: an older build keeps a field it does not know, writes it back and names it ([decision 0192](../decisions-log/0192-an-entry-gives-its-reason-apart-from-statement-wording-and-source.md)) |
 | `project` | `{ id }` | optional | The project id the entries were written for. Another id is said in the panel (copies share an id: a hint) |
 | `lastEntryNo` | integer ≥ 0 | optional | The highest entry number given ("E7" → 7): a new entry takes the next, so an id is never given twice |
+| `freeEntryNos` | `[from, to][]` | optional | The numbers below `lastEntryNo` that were never given: passed over when an entry was written with a higher number of its own. Ranges of whole numbers ≥ 1, both ends in, ascending and apart. An entry may name one of them as its id; it then leaves the list ([decision 0235](../decisions-log/0235-an-entry-may-take-a-number-that-was-never-given.md)). Missing: none, every number up to `lastEntryNo` counts as given |
 | `entries` | Entry[] | required | The entries, in the order written |
 | `bundles` | Bundle[] | optional | Sets of entries released together |
 
@@ -29,7 +30,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
 | Field | Type | | Meaning |
 |---|---|---|---|
-| `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>`, or by the writer |
+| `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>` (the number after the highest), or by the writer: refused when an entry has it or had it ([the ids](#an-entrys-id)) |
 | `kind` | `decision` · `requirement` · `question` · `finding` · `measurement` · `source` | required | What it is |
 | `statement` | text, not empty | required | What it says |
 | `reason` | text | | Why it is so, in words about the piece |
@@ -107,7 +108,7 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 
 | Action | Arguments | Does |
 |---|---|---|
-| `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id |
+| `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id: the one it names, if that is free ([the ids](#an-entrys-id)), else the next of the app's series |
 | `updateEntry` | id, `{ kind?, statement?, reason?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
 | `setStatus` | id, `proposed` · `decided` · `inModel`, reason? | sets the status, with a history record |
 | `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
@@ -119,6 +120,24 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 | `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
 
 The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step; a finding is linked by accepting it in the list of findings, and unlinked in the entries panel), `relate` and `unrelate`, `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+
+## An entry's id
+
+An id is never given twice ([decision 0235](../decisions-log/0235-an-entry-may-take-a-number-that-was-never-given.md)). `addEntry` refuses an id
+
+- that an entry of the file has — also the same number of the app's series written otherwise ("E07" beside "E7");
+- of the app's series, `E<n>`, at or below the highest number, unless the file lists the number in `freeEntryNos`: every other number up to the highest counts as given, also one whose entry was taken out of the file by hand;
+- that a relation of an entry or a bundle still names, though no entry has it.
+
+An entry written without an id takes the number after the highest, never a free one below. An entry written with a number above the highest passes over the numbers in between; they go into `freeEntryNos`. So a log that exists already is brought in with its own numbers in any order:
+
+```json
+{ "expectedSha256": null, "agent": "person", "actions": [
+  { "action": "addEntry", "args": [{ "id": "E12", "kind": "decision", "statement": "…" }] },
+  { "action": "addEntry", "args": [{ "id": "E3", "kind": "decision", "statement": "…" }] } ] }
+```
+
+A file with gaps that was written before the free numbers were kept does not list them: its gaps count as given.
 
 ## The door: window or script
 
@@ -190,4 +209,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).

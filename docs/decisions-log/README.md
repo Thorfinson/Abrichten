@@ -159,6 +159,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0232](0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md) | A script runs the structural check through one door, and the interface for outside evaluations reads the entries file beside the project | tooling |
 | [0233](0233-a-finding-is-accepted-by-an-entry.md) | A finding is accepted by an entry of the design module (a decision in force with its reason that points at the finding's key); seen is the window's mark, resolved is derived; a key names what a finding is about by id (supersedes 0211 in where the states are kept) | findings |
 | [0234](0234-notes-on-findings-in-the-project-file-are-kept-and-no-longer-applied.md) | Notes on findings in the project file are kept and no longer applied; loading says so, and an accepted one can be turned into an entry | findings |
+| [0235](0235-an-entry-may-take-a-number-that-was-never-given.md) | An entry's id is refused only when an entry has it or had it; the file keeps the numbers that were never given, and an entry may name one of them | design module |
 
 ## When to write one
 
