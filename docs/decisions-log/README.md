@@ -127,6 +127,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0226](0226-a-key-dimension-has-a-chain-and-a-measured-size-is-a-record.md) | A key dimension has a tolerance chain found from the parts that touch, judged worst case against stated tolerances and its compensating part; a measured size is a record beside the design | model |
 | [0227](0227-the-layers-of-one-build-up-are-not-compared.md) | The layers of one build-up (face on face over nearly their whole area) are not compared by "same function, same material", and the result says how many were left out | model |
 | [0228](0228-a-face-may-have-its-own-finish-and-cut-edges-of-a-coated-board-are-checked.md) | A face may have its own finish, and glue is judged by the face it lies on; the cut edges of a board that came coated are open until banded or sealed | model |
+| [0229](0229-an-appliances-fixing-sides-ask-for-joints.md) | An appliance's fixing sides ask for joints: a side with its part and no joint is a finding, and the missing joints are added in one step without inventing screws | model |
 
 ## When to write one
 
