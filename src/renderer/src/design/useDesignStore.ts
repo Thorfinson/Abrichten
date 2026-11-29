@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { FindingsNow } from '../utils/findingStates'
 import type { DesignFile, DesignProblem } from './designModel'
 import type { DesignFilter } from './designChecks'
 
@@ -33,8 +34,16 @@ export interface DesignState {
   filter: DesignFilter
   /** the entry the panel opened at */
   focus: string | null
+  /**
+   * The findings of the checks as the window has them now (utils/findingStates FindingsNow), handed over by the list of
+   * findings (components/findings/designFindings): what an entry's pointer at a finding is read against, and what a new
+   * one is written against. They name the version of the model they were worked out for; for another one they are not
+   * read. Null: none handed over yet.
+   */
+  findings: FindingsNow | null
   setShowPanel: (show: boolean, focus?: string | null) => void
   setFilter: (filter: DesignFilter) => void
+  setFindings: (findings: FindingsNow | null) => void
 }
 
 export const OFF: Pick<DesignState, 'status' | 'name' | 'hash' | 'projectTarget' | 'design' | 'problems' | 'unknown' | 'newer' | 'reason'> = {
@@ -46,8 +55,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
   showPanel: false,
   filter: 'all',
   focus: null,
+  findings: null,
   setShowPanel: (show, focus = null) => set({ showPanel: show, focus: show ? focus : null }),
-  setFilter: (filter) => set({ filter })
+  setFilter: (filter) => set({ filter }),
+  setFindings: (findings) => set({ findings })
 }))
 
 /** The module shows itself: an entries file lies beside the project file (read, or with its problems) */

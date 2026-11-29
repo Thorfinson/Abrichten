@@ -2132,26 +2132,57 @@
     "state": {
       "open": "offen",
       "seen": "gesehen",
-      "accepted": "angenommen",
-      "resolved": "erledigt"
+      "accepted": "angenommen"
     },
     "note": {
       "seen": "Gesehen",
-      "seenTitle": "Als angesehen vermerken: Der Befund bleibt zu tun und zählt weiter",
+      "seenTitle": "Als angesehen merken, nur in diesem Fenster und in keiner Datei: Der Befund bleibt zu tun und zählt weiter",
       "accept": "Annehmen …",
-      "acceptTitle": "So lassen, mit Begründung: Der Befund zählt dann nicht mehr zu dem, was Aufmerksamkeit braucht. Die Prüfung und ihr Ergebnis bleiben, wie sie sind",
+      "acceptTitle": "So lassen, mit Begründung: Das schreibt eine Entscheidung in die Eintragsdatei neben der Projektdatei, die auf den Befund zeigt. Der Befund zählt dann nicht mehr zu dem, was Aufmerksamkeit braucht. Die Prüfung und ihr Ergebnis bleiben, wie sie sind",
       "reopen": "Wieder öffnen",
-      "reopenTitle": "Den Vermerk zurücknehmen: Der Befund ist wieder offen",
+      "reopenTitle": "Die Marke „gesehen“ zurücknehmen: Der Befund ist wieder offen",
       "reason": "Begründung",
       "reasonPlaceholder": "Warum bleibt es so? (nötig)",
       "ok": "Annehmen",
       "cancel": "Abbrechen",
-      "changed": "Seit dem Vermerk geändert, wieder offen (war: {{state}})",
-      "resolvedIntro": "Vermerkte Befunde, die die Prüfungen nicht mehr melden.",
       "remove": "Vermerk löschen",
-      "removeAll": "Alle löschen",
-      "waiting_one": "{{count}} Vermerk zu einer Prüfung, die nicht berechnet oder nicht vorhanden ist: ob er erledigt ist, ist nicht bekannt",
-      "waiting_other": "{{count}} Vermerke zu Prüfungen, die nicht berechnet oder nicht vorhanden sind: ob sie erledigt sind, ist nicht bekannt"
+      "removeAll": "Alle löschen"
+    },
+    "accept": {
+      "statement": "Befund angenommen, bleibt wie er ist: {{kind}}",
+      "by": "angenommen mit {{entry}}",
+      "changed": "Mit {{entry}} angenommen, seither geändert: wieder offen",
+      "entry": "Eintrag {{entry}}",
+      "entryTitle": "Die Annahme steht im Eintrag {{entry}} der Eintragsdatei: Dort wird sie neu geprüft, zurückgenommen (Status) oder abgelöst",
+      "noFile": "Erst als Projektdatei speichern oder öffnen: Eine Annahme ist ein Eintrag in der Eintragsdatei, und die liegt neben der Projektdatei",
+      "notForEntry": "Der Stand eines Eintrags wird am Eintrag selbst geklärt, nicht angenommen",
+      "byPlace": "Dieser Befund unterscheidet sich von einem anderen nur durch seinen Platz in der Liste: Auf so einen Befund kann kein Eintrag zeigen",
+      "waiting_one": "{{count}} Annahme zu einer Prüfung, die nicht berechnet oder nicht vorhanden ist: ob ihr Befund noch gemeldet wird, ist nicht bekannt",
+      "waiting_other": "{{count}} Annahmen zu Prüfungen, die nicht berechnet oder nicht vorhanden sind: ob ihre Befunde noch gemeldet werden, ist nicht bekannt"
+    },
+    "ai": {
+      "head": "## Befunde der Prüfungen (die Liste, die das Fenster zeigt, in den Worten der Prüfungen; ihre Zeilen höchstens {{budget}} Zeichen)",
+      "notWorkedOut": "Die Prüfungen sind noch nicht berechnet. Über Befunde ist hier nichts gesagt; das heißt nicht, dass es keine gibt.",
+      "open_one": "Offen, braucht Aufmerksamkeit ({{count}} Befund):",
+      "open_other": "Offen, brauchen Aufmerksamkeit ({{count}} Befunde):",
+      "openNone": "Kein offener Befund in dieser Liste. Das ist kein Nachweis, dass es hält.",
+      "accepted_one": "Angenommen ({{count}} Befund): Die Person lässt ihn mit Begründung so, festgehalten als Entwurfseintrag. Behandle ihn nicht als offen und schlage nicht von dir aus vor, ihn zu beheben:",
+      "accepted_other": "Angenommen ({{count}} Befunde): Die Person lässt sie mit Begründung so, festgehalten als Entwurfseinträge. Behandle sie nicht als offen und schlage nicht von dir aus vor, sie zu beheben:",
+      "cut": "Nicht aufgeführt, weil die Zeilen sonst zu lang würden: {{open}} offene und {{accepted}} angenommene Befunde. Die ganze Liste zeigt das Fenster unter „Befunde“.",
+      "said_one": "{{count}} weiterer Befund der Statik und der Standsicherheit steht oben in den Abschnitten zur Statik, ausführlicher, und ist hier nicht wiederholt.",
+      "said_other": "{{count}} weitere Befunde der Statik und der Standsicherheit stehen oben in den Abschnitten zur Statik, ausführlicher, und sind hier nicht wiederholt.",
+      "info_one": "{{count}} Befund nur zur Kenntnis (etwa der Stand der Freigabe) ist hier nicht aufgeführt.",
+      "info_other": "{{count}} Befunde nur zur Kenntnis (etwa der Stand der Freigabe) sind hier nicht aufgeführt."
+    },
+    "earlier": {
+      "chip": "Frühere Vermerke",
+      "intro": "Vermerke aus einer früheren Version, in der Projektdatei. Sie gelten nicht mehr: Ein angenommener Befund ist jetzt ein Eintrag in der Eintragsdatei, „gesehen“ merkt sich das Fenster.",
+      "toEntry": "Als Eintrag übernehmen",
+      "toEntryTitle": "Schreibt eine Entscheidung mit dieser Begründung in die Eintragsdatei, die auf den Befund zeigt, wie er jetzt ist, und nimmt den Vermerk aus der Projektdatei",
+      "same": "Der Befund wird noch so gemeldet wie beim Vermerk",
+      "changed": "Der Befund hat sich seit dem Vermerk geändert",
+      "gone": "Die Prüfungen melden diesen Befund nicht mehr, oder sie benennen ihn heute anders",
+      "unknown": "Ob der Befund noch gemeldet wird, ist nicht bekannt: seine Prüfung ist nicht berechnet oder nicht vorhanden"
     },
     "card": {
       "none": "Die Prüfungen melden zu diesem Teil nichts (kein Nachweis, dass es hält)",
@@ -2608,7 +2639,8 @@
       "joint": "Verbindung",
       "cutout": "Ausschnitt",
       "roomElement": "Raumelement",
-      "step": "Montageschritt"
+      "step": "Montageschritt",
+      "finding": "Befund"
     },
     "link": {
       "joint": "{{type}} {{a}} – {{b}}",
@@ -2616,7 +2648,10 @@
       "roomElement": "Raum: {{name}}",
       "step": "Schritt {{n}} „{{title}}“",
       "missing": "{{kind}} {{id}} – fehlt im Modell",
-      "ambiguous": "{{kind}} {{id}} – mehrere Teile haben diese Kennung"
+      "ambiguous": "{{kind}} {{id}} – mehrere Teile haben diese Kennung",
+      "finding": "Befund: {{text}}",
+      "findingGone": "Befund {{id}} – von den Prüfungen nicht mehr gemeldet",
+      "findingUnknown": "Befund {{id}} – ob er noch gemeldet wird, ist nicht bekannt (seine Prüfung ist hier nicht berechnet)"
     },
     "check": {
       "label": "Prüfkriterium",
@@ -2671,7 +2706,9 @@
       "marked": "zu prüfen: {{reason}}",
       "notMetInModel": "als „im Modell“ eingetragen, aber bei {{part}} nicht erfüllt",
       "supersedesLive": "löst {{entry}} ab, das noch nicht als abgelöst gilt",
-      "cycle": "Ablösung im Kreis"
+      "cycle": "Ablösung im Kreis",
+      "findingChanged": "der Befund ist nicht mehr der, auf den der Eintrag geschrieben wurde ({{finding}}): eine Annahme gilt dafür nicht, bis der Eintrag neu gegen das Modell geprüft ist",
+      "findingGone": "die Prüfungen melden den Befund {{id}} nicht mehr: eine Annahme dafür ist nicht mehr nötig"
     },
     "filter": {
       "all": "Alle",
@@ -2833,7 +2870,8 @@
       "unknownField": "Unbekanntes Feld: {{field}}.",
       "notGiven": "„{{field}}“ setzt die App selbst; es wird nicht mitgegeben.",
       "idTaken": "Die Kennung {{id}} gibt es schon.",
-      "idUsed": "Die Kennung {{id}} war schon vergeben; Kennungen werden nicht wieder verwendet.",
+      "idUsed": "Die Kennung {{id}} ist nicht frei: Bis zur höchsten vergebenen Nummer gilt jede als vergeben, die die Datei nicht als nie vergeben führt. Kennungen werden nicht wieder verwendet.",
+      "idPointedAt": "Die Kennung {{id}} war schon vergeben: {{by}} zeigt noch auf sie, und kein Eintrag hat sie mehr. Kennungen werden nicht wieder verwendet.",
       "useSupersede": "Abgelöst wird nur mit der Aktion „supersede“; der alte Eintrag bleibt dabei erhalten ({{id}}).",
       "superseded": "{{id}} ist abgelöst und wird nicht mehr geändert; dafür einen neuen Eintrag schreiben.",
       "noChange": "{{id}}: das ändert nichts.",
@@ -2841,6 +2879,11 @@
       "self": "{{id}} kann sich nicht auf sich selbst beziehen.",
       "cycle": "{{id}} und {{other}} würden sich im Kreis ablösen.",
       "linkMissing": "{{kind}} {{id}} gibt es im Modell nicht; ein neuer Bezug zeigt nur auf etwas, das da ist.",
+      "findingsNotRead": "Ein Bezug auf einen Befund ({{id}}) wird nur gegen die Befundliste geschrieben; sie wurde hier nicht berechnet.",
+      "findingOfEntry": "{{id}} ist der Stand eines Eintrags, kein Befund einer Prüfung: er wird am Eintrag selbst geklärt.",
+      "findingNotKnown": "Ob die Prüfungen den Befund {{id}} melden, ist nicht bekannt: seine Prüfung ist nicht berechnet. Ein neuer Bezug zeigt nur auf einen Befund, der jetzt gemeldet wird.",
+      "findingMissing": "Den Befund {{id}} melden die Prüfungen nicht; ein neuer Bezug zeigt nur auf einen Befund, der jetzt gemeldet wird.",
+      "findingByPlace": "Der Befund {{id}} unterscheidet sich von einem anderen nur durch seinen Platz in der Liste; darauf zeigt kein Eintrag, weil die Kennung später den anderen meinen kann.",
       "seenGiven": "Den Stand im Modell ({{id}}) stellt die App selbst fest; er wird nicht mitgegeben.",
       "noBundle": "Es gibt kein Bündel {{id}}.",
       "releaseByPerson": "Ein Bündel gibt nur eine Person frei ({{id}}).",
@@ -2887,6 +2930,7 @@
       "decidedUnknown": "von wem, ist nicht festgehalten",
       "entered": "Eingetragen",
       "notOk": "Noch nicht OK",
+      "finding": "Befund {{id}}",
       "export": "Entscheidungsprotokoll (.md)",
       "exportTitle": "Die Einträge als Seite zum Lesen: jeder Eintrag in der Reihenfolge, in der er geschrieben wurde; abgelöste bleiben stehen und sind als solche markiert",
       "noProvenance": "ohne Herkunft",

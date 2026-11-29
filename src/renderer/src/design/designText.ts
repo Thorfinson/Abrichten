@@ -42,10 +42,15 @@ export function valueText(field: PartField, value: number | string | null, w: De
 }
 
 /** What a link points at, in words: the part with its label, a joint with both parts, a cutout with its part,
- *  a room element by its name; one that is gone with its kind and id */
+ *  a room element by its name, a finding in its check's words; one that is gone with its kind and id; a finding that
+ *  is not known as that */
 export function linkTitle(link: Pick<DesignLink, 'kind' | 'id'>, w: DesignWords): string {
   const r = resolveLink(w.index, link)
   const kind = w.t(`design.linkKind.${link.kind}`)
+  if (link.kind === 'finding') {
+    if (r.finding) return w.t('design.link.finding', { text: r.finding.text })
+    return w.t(r.unknown ? 'design.link.findingUnknown' : 'design.link.findingGone', { id: link.id })
+  }
   if (r.ambiguous) return w.t('design.link.ambiguous', { kind, id: link.id })
   if (!r.exists) return w.t('design.link.missing', { kind, id: link.id })
   if (r.board) return partTitleOf(w.index, r.board.id)
@@ -112,8 +117,14 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
     case 'decidedBy': return t(r.agent === 'ai' ? 'design.reason.decidedByAi' : 'design.reason.decidedByTool')
     case 'restsOnProposal': case 'restsOnQuestion': case 'supersededSource': case 'supersedesLive':
       return t(`design.reason.${r.code}`, { entry: r.entry })
-    case 'changed': return t('design.reason.changed', { object: linkTitle(r.link, w), aspects: r.aspects.map((a) => aspectWord(a, t)).join(', ') })
-    case 'missing': return t('design.reason.missing', { object: linkTitle(r.link, w) })
+    case 'changed':
+      // a finding that is no longer the one the entry was written on: an acceptance does not hold for it
+      if (r.link.kind === 'finding') return t('design.reason.findingChanged', { finding: resolveLink(w.index, r.link).finding?.text ?? r.link.id })
+      return t('design.reason.changed', { object: linkTitle(r.link, w), aspects: r.aspects.map((a) => aspectWord(a, t)).join(', ') })
+    case 'missing':
+      // a finding the checks no longer give: an entry that accepted it is no longer needed
+      if (r.link.kind === 'finding') return t('design.reason.findingGone', { id: r.link.id })
+      return t('design.reason.missing', { object: linkTitle(r.link, w) })
     case 'missingEntry': return t('design.reason.missingEntry', { relation: t(`design.relation.${r.relation}`), entry: r.entry })
     case 'marked': return t('design.reason.marked', { reason: r.reason })
     case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) + (r.step ? ` ${atStepText(r.step, w)}` : '') })

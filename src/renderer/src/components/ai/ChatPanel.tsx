@@ -4,8 +4,9 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { getApiKey, getModelId } from '../layout/SettingsDialog'
 import { streamChat, type ChatMessage } from '../../services/openrouter'
-import { serializeProjectContext } from '../../services/chat'
+import { saidByStaticsSections, serializeProjectContext } from '../../services/chat'
 import { designAiContext } from '../../design/designAi'
+import { useFindingsContext } from '../findings/useFindingsContext'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 import { Button } from '../ui/Dialog'
 import { restoreChat, type DisplayMessage } from './chatHistory'
@@ -57,6 +58,11 @@ export function ChatPanel() {
 
   const apiKey = getApiKey()
   const modelId = getModelId()
+  // the list of findings as the window shows it, as text, when a message is sent (decision 0236); what the statics
+  // sections of the context say already is not repeated
+  const findingsContext = useFindingsContext(saidByStaticsSections)
+  const findingsRef = useRef(findingsContext)
+  findingsRef.current = findingsContext
 
   // Closing the panel mid-reply unmounts it: stop the request and save what
   // arrived so far plus a note, so the reply is never lost silently.
@@ -148,8 +154,11 @@ export function ChatPanel() {
     setMessages((prev) => [...prev, { role: 'assistant', content: '' }])
 
     try {
-      // the design module's decisions in force and its entries around the selection, only when the project has them (design/designAi.ts)
+      // the project with its statics, then the one list of findings of every check with where the person stands with
+      // each (components/findings/useFindingsContext), then the design module's decisions in force and its entries
+      // around the selection, only when the project has them (design/designAi.ts)
       const systemPrompt = serializeProjectContext(project, project.language, useUIStore.getState().staticLoadKg, useUIStore.getState().staticOutsideLoad) +
+        `\n${findingsRef.current()}\n` +
         designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
 
       const fullText = await streamChat(

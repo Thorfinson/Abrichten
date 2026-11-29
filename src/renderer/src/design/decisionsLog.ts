@@ -1,6 +1,7 @@
 import { decidedRecord, designReport, type EntryReport } from './designChecks'
 import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type DesignWords } from './designText'
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
+import { modelIndex } from './designRefs'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
@@ -12,6 +13,11 @@ import { withoutProvenance, type DesignFile, type DesignStamp } from './designMo
  * so both write the same bytes; no time of the run is in it. Markdown, named DECISIONS_LOG_FILE (src/shared/designFile).
  * "Without provenance" is the same page of the entries without it (designModel.ts withoutProvenance, the one rule of
  * what provenance is). The page is generated: it is never the place a decision is kept or changed.
+ *
+ * The page names what an entry points at without a value, and it is a function of the two files alone. So it is built
+ * without the findings of the checks (they depend on what was worked out, and for which payload): a pointer at a
+ * finding is named by the finding's key, and whether that finding changed or is gone is said in the window's lists,
+ * not here.
  */
 
 export interface DecisionsLogOptions {
@@ -63,7 +69,7 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   if (!r.superseded) items.push(`- ${doorText(r.door, e, t)}`)
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
-  item(t('design.panel.points'), r.links.map((l) => md(linkTitle(l.link, w)) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
+  item(t('design.panel.points'), r.links.map((l) => md(l.link.kind === 'finding' ? t('design.log.finding', { id: l.link.id }) : linkTitle(l.link, w)) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
   item(t('design.panel.variants'), (e.variants ?? []).map((v) =>
     `${md(v.text)} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(v.reason) })}` : ''})`).join('; '))
   const relations = e.relations ?? []
@@ -83,9 +89,11 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   return blocks
 }
 
-/** The decisions log of these entries against the model `w` reads (the parts' labels), as Markdown */
-export function decisionsLogMarkdown(design: DesignFile, w: DesignWords, o: DecisionsLogOptions): string {
-  const t = w.t
+/** The decisions log of these entries against the model `given` reads (the parts' labels), as Markdown */
+export function decisionsLogMarkdown(design: DesignFile, given: DesignWords, o: DecisionsLogOptions): string {
+  const t = given.t
+  // the model alone, whatever findings the caller's words came with: the page is the same from every caller
+  const w: DesignWords = { ...given, index: modelIndex(given.index.project) }
   // without provenance: the same page, of the entries without it — one rule of what is left out
   const report = designReport(o.provenance ? design : withoutProvenance(design), w.index.project)
   const superseded = report.entries.filter((r) => r.superseded).length

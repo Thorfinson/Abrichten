@@ -32,10 +32,12 @@ export function crossCheckFindings(report: CrossCheckReport, project: Pick<Proje
       out.push({ key: c.id, state: 'ok', partIds: [], text: crossCheckSameText(c, t) })
       continue
     }
-    c.differences.forEach((d, i) => {
+    for (const d of c.differences) {
       const ids = byTitle.get(d.part) ?? []
-      out.push({ key: `${c.id}:${d.what}:${d.part}:${i}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
-    })
+      // the key names the part by its id where the difference names one part (a title changes with a rename), and never
+      // the difference's place in the check's list; two of one check about the same part get a count (utils/findings)
+      out.push({ key: `${c.id}:${d.what}:${ids.length === 1 ? ids[0] : d.part}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
+    }
   }
   return out
 }

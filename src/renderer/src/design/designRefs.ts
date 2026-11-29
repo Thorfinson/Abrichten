@@ -1,6 +1,8 @@
 import type { AssemblyStep, Board, BoardCutout, Joint, Project, RoomElement } from '../types/furniture'
 import { boardFace } from '../utils/boardFace'
 import { partLabels, partTitle } from '../utils/partLabel'
+import type { FindingsNow } from '../utils/findingStates'
+import type { FindingKind } from '../utils/findings'
 import type { DesignLink, LinkKind, PartField } from './designModel'
 
 /*
@@ -8,6 +10,10 @@ import type { DesignLink, LinkKind, PartField } from './designModel'
  * its id, wherever it is stored and whether its assembly is ticked or not (a variant's part is still the part).
  * What an entry keeps of the model is a fingerprint per aspect — a short hash that tells a change but holds no
  * number — and what it shows it reads here, live. Nothing here counts: the tick and the lists are not read.
+ *
+ * A pointer at a finding of the checks leads into the list of findings by the finding's key (decision 0233). The module
+ * runs no check: the caller hands the findings as they are now (utils/findingStates FindingsNow). Without them, and
+ * for a finding whose check was not worked out, the pointer is not known: neither there nor gone.
  */
 
 export interface ModelIndex {
@@ -22,12 +28,26 @@ export interface ModelIndex {
   /** the assembly steps by id, with their place in the order (0-based) */
   steps: Map<string, { step: AssemblyStep; index: number }>
   labels: Map<string, string>
+  /** the findings of the checks as they are now, when the caller handed them in for this version of the model */
+  findings?: FindingsNow
 }
 
 const cache = new WeakMap<Project, ModelIndex>()
+const withFindings = new WeakMap<FindingsNow, ModelIndex>()
 
-/** The model's objects by id, worked out once per version of the project */
-export function modelIndex(project: Project): ModelIndex {
+/**
+ * The model's objects by id, worked out once per version of the project. `findings`: the findings of the checks as
+ * they are now; those worked out for another version of the model say nothing about this one and are left out.
+ */
+export function modelIndex(project: Project, findings?: FindingsNow | null): ModelIndex {
+  const base = baseIndex(project)
+  if (!findings || findings.project !== project) return base
+  let hit = withFindings.get(findings)
+  if (!hit) { hit = { ...base, findings }; withFindings.set(findings, hit) }
+  return hit
+}
+
+function baseIndex(project: Project): ModelIndex {
   const hit = cache.get(project)
   if (hit) return hit
   const boards = new Map<string, { board: Board; assemblyId: string }>()
@@ -72,6 +92,10 @@ export interface ResolvedLink {
   /** a step, and its place in the order (0-based) */
   step?: AssemblyStep
   stepIndex?: number
+  /** a finding of the checks as it is now: its check, its words and its mark */
+  finding?: { kind: FindingKind; text: string; mark: string }
+  /** a finding that is not known: no findings were handed in, or its check was not worked out. Not there, and not gone */
+  unknown?: boolean
 }
 
 export function resolveLink(index: ModelIndex, link: Pick<DesignLink, 'kind' | 'id'>): ResolvedLink {
@@ -98,6 +122,12 @@ export function resolveLink(index: ModelIndex, link: Pick<DesignLink, 'kind' | '
     case 'step': {
       const s = index.steps.get(link.id)
       return s ? { ...base, exists: true, step: s.step, stepIndex: s.index } : { ...base, exists: false }
+    }
+    case 'finding': {
+      const finding = index.findings?.get(link.id)
+      if (finding) return { ...base, exists: true, finding }
+      // gone only when its check ran and no longer gives it; anything else is not known, never "gone"
+      return index.findings?.presence(link.id) === 'gone' ? { ...base, exists: false } : { ...base, exists: false, unknown: true }
     }
   }
 }
@@ -167,8 +197,9 @@ export function partFieldValue(b: Board, field: PartField): number | string | nu
 
 /**
  * The fingerprints of what a link points at, by aspect: for a part every aspect (PART_ASPECTS), for one field of
- * a part that field alone, for a joint, a cutout or a room element the object itself ('self'). null when the
- * object is not in the model.
+ * a part that field alone, for a joint, a cutout or a room element the object itself ('self'), for a finding its
+ * mark ('self': utils/findingStates findingMark). null when the object is not in the model, and for a finding that is
+ * gone or not known.
  */
 export function fingerprints(index: ModelIndex, link: Pick<DesignLink, 'kind' | 'id' | 'field'>): Record<string, string> | null {
   const r = resolveLink(index, link)
@@ -191,6 +222,7 @@ export function fingerprints(index: ModelIndex, link: Pick<DesignLink, 'kind' | 
     const before = (index.project.assemblySteps ?? []).slice(0, r.stepIndex).flatMap((s) => s.boardIds)
     return { self: fingerprint([r.step.boardIds, [...before].sort()]) }
   }
+  if (r.finding) return { self: r.finding.mark }
   return null
 }
 

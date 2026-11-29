@@ -1,6 +1,6 @@
 # 0213. A script cannot accept a finding; an accepted finding is to become an entry of the design module
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0233](0233-a-finding-is-accepted-by-an-entry.md) and [0234](0234-notes-on-findings-in-the-project-file-are-kept-and-no-longer-applied.md): the move it names is made. A script writes no note at all into the project file; an acceptance from a script is an entry written with `scripts/edit-design.mjs`, which reads "entered by a script, not confirmed in the window" until a person confirms it.
 - **Code:** `scripts/edit-project.mjs` (`personOnly`)
 - **Guard:** `tests/unit/finding-notes.test.mjs` ("a script marks a finding as seen, never as accepted")
 

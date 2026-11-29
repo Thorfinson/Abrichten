@@ -154,6 +154,7 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts',
     'design/designRefs.ts': 'finds a cutout a design entry points at by its id, and fingerprints a part\'s cutouts; places none',
     'utils/release.ts': 'hashes them as stored for the release fingerprint (decision 0080); places nothing',
+    'utils/findings.ts': 'names a finding about a cutout by the cutout\'s id, which stays when another cutout goes (decision 0233); places none',
     // the modelling tools (decisions 0150, 0151, 0158): they change the stored list, and place through faceCutout / cutoutPlace
     'store/useProjectStore.ts': 'adds a notch to a part, changes one cutout of the list (notchAround, updateCutout)',
     'utils/bulkEdit.ts': 'says which cutouts of a stretched part keep their place, each read through faceCutout',

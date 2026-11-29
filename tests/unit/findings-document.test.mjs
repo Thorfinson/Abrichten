@@ -154,33 +154,40 @@ test('the payload of the statics is a setting; one that does not read is refused
   assert.equal(r.error.code, 'invalid-settings')
 })
 
-test('a note on a finding is in no document: the window\'s list with its notes prints as the command\'s, the finding still on the page', async (t) => {
-  const { applyNotes, boardsById, noteFor } = await app('renderer/src/utils/findingNotes.ts')
+test('where a person stands with a finding is in no document: the window\'s list prints as the command\'s, the finding still on the page', async (t) => {
+  const { applyStates, boardsById, findingMark } = await app('renderer/src/utils/findingStates.ts')
   const bare = musterregal()
   const asChecked = findingsOfProject(bare, de, 'de', DEFAULT_FINDINGS_SETTINGS, null)
-  // a person accepts one finding that asks for attention and marks another as seen, as the window writes it
+  // an entry accepts one finding that asks for attention, and the window has marked another as seen (decision 0233)
   const [first, second] = asChecked.findings.filter((f) => f.severity === 'critical' || f.severity === 'warning')
   assert.ok(first && second, 'the shelf unit has two findings that ask for attention')
-  const at = '2026-03-01T00:00:00.000Z'
-  const project = validateProject({ ...bare, findingNotes: [noteFor(first, 'accepted', 'so gewollt, bleibt', boardsById(bare), at), noteFor(second, 'seen', undefined, boardsById(bare), at)] })
+  // and the file still holds two notes of an earlier version (decision 0234): they change nothing either
+  const project = validateProject({ ...bare, findingNotes: [
+    { key: first.key, state: 'accepted', kind: first.kind, severity: first.severity, reason: 'so gewollt, bleibt' }, { key: second.key, state: 'seen', kind: second.kind, severity: second.severity }] })
   assert.deepEqual(project.findingNotes.map((n) => n.state), ['accepted', 'seen'])
-  // the window's list: the notes laid over what the checks find (components/findings/useFindings)
+  // the window's list: where the person stands laid over what the checks find (components/findings/useFindings)
   const checked = findingsOfProject(project, de, 'de', DEFAULT_FINDINGS_SETTINGS, null)
-  const noted = applyNotes(checked, project.findingNotes, boardsById(project))
+  assert.ok(checked.findings.every((f) => f.state === undefined), 'the checks give no state, with or without old notes')
+  const boards = boardsById(project)
+  const noted = applyStates(checked, boards, {
+    acceptances: [{ key: first.key, entryId: 'E1', reason: 'so gewollt, bleibt', mark: findingMark(first, boards) }],
+    seen: { [second.key]: findingMark(second, boards) }
+  })
   assert.deepEqual(noted.findings.filter((f) => f.state !== 'open').map((f) => [f.key, f.state]).sort(), [[first.key, 'accepted'], [second.key, 'seen']].sort())
   const ctx = { t: de, lang: 'de', release: releaseMarkOf(project, de, 'de') }
   const page = findingsHtml(project, noted, noted.findings, ctx)
-  assert.doesNotMatch(page, /angenommen|gesehen|so gewollt|data-state=/)
-  assert.equal(page, findingsHtml(project, checked, checked.findings, ctx), 'the same bytes as the list without its notes')
+  assert.doesNotMatch(page, /angenommen|gesehen|so gewollt|data-state=|E1/)
+  assert.equal(page, findingsHtml(project, checked, checked.findings, ctx), 'the same bytes as the list without it')
   assert.equal((page.match(/<tr data-severity="/g) ?? []).length, noted.findings.length, 'the accepted finding is on the page like any other')
-  // the export command, for the file that holds the notes: the same page
+  // the export command, for the file that holds the old notes: the same page
   const { file, out } = await place(t, project)
   const r = await exportDocuments(file, out, { only })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   assert.equal(await readFile(join(out, 'Musterregal_findings_Entwurf.html'), 'utf8'), page)
-  // the window's print hands the builder what the filters of the checks show, never a list a note has narrowed
+  // the window's print hands the builder what the filters of the checks show, never a list a state has narrowed
   const panel = await readFile(srcPath('../../src/renderer/src/components/findings/FindingsPanel.tsx', import.meta.url), 'utf8')
-  const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// a note on a finding as it is now'))
+  const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// seen: the window\'s mark on the finding as it is now'))
+  assert.ok(print.length > 100, 'the print function is found')
   assert.match(print, /const printed = filterFindings\(all, \{/)
   assert.match(print, /printHtml\(findingsHtml\(project, list, printed, /)
   assert.doesNotMatch(print, /states:|needsAttention|\bshown\b/)

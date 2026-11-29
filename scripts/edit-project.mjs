@@ -128,9 +128,9 @@ export const ACTIONS = Object.freeze({
   removeKeyDimension: ['id'],
   // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
   recordPlanSet: [],
-  // a note on a finding of the checks, by the finding's key (utils/findingNotes, decision 0211):
-  // { state: 'seen', kind, severity, basis?, text? }; null takes it away. A script cannot set 'accepted': a person
-  // decides that, at the window (decision 0213, personOnly below)
+  // a note on a finding that an earlier version kept in the project file, by the finding's key (utils/findingNotes,
+  // decisions 0211, 0234): null takes it away, and nothing else is written — an accepted finding is an entry of the
+  // design module (scripts/edit-design.mjs), seen is the window's (decision 0233; personOnly below)
   setFindingNote: ['str', 'obj|null'],
   // modelling tools (decisions 0150–0158), each one change:
   // a bulk edit by a plane { axis: 'x' | 'y' | 'z', at, by, side?: '+' | '-', boardIds? } (utils/bulkEdit)
@@ -394,17 +394,22 @@ function uiCheck(name, args, t) {
 }
 
 /**
- * What only a person decides, at the window (decision 0213): a finding of the checks accepted as it is. "Accepted,
- * because …" is a decision about the piece with its reason, and a person decides (docs/intent.md); a script may mark a
- * finding as seen and take a note away, never accept one. The window's own call of the store is not touched.
+ * No note on a finding is written into the project file (decisions 0213, 0233). "Accepted, because …" is a decision
+ * about the piece with its reason: it is an entry of the design module beside the project file, and a person decides
+ * (docs/intent.md) — a script writes such an entry with scripts/edit-design.mjs, where it reads "entered by a script,
+ * not confirmed in the window" until a person confirms it there. "Seen" is a mark of the window and is kept in no
+ * file. What is left for a script here is to take a note of an earlier version away (null).
  */
 function personOnly(name, args, lang) {
-  if (name === 'setFindingNote' && args[1]?.state === 'accepted') {
+  if (name !== 'setFindingNote' || args[1] == null) return null
+  if (args[1]?.state === 'accepted') {
     return lang === 'de'
-      ? 'Ein Skript kann einen Befund nicht als akzeptiert markieren: das entscheidet eine Person, im Fenster in der Befundliste. Ein Skript kann „gesehen“ setzen oder die Notiz entfernen.'
-      : 'A script cannot mark a finding as accepted: a person decides that, at the window in the list of findings. A script can set "seen" or take the note away.'
+      ? 'Ein Skript kann einen Befund nicht in der Projektdatei als akzeptiert markieren: Eine Annahme ist eine Entscheidung mit Begründung, und eine Person entscheidet. Sie steht als Eintrag in der Eintragsdatei neben der Projektdatei. Ein Skript schreibt so einen Eintrag mit scripts/edit-design.mjs (addEntry, Art „decision“, mit „reason“ und einem Bezug { "kind": "finding", "id": <Kennung des Befunds> }); er liest sich als „per Skript eingetragen, im Fenster nicht bestätigt“, bis ihn eine Person im Fenster bestätigt.'
+      : 'A script cannot mark a finding as accepted in the project file: an acceptance is a decision with its reason, and a person decides. It is an entry in the entries file beside the project file. A script writes such an entry with scripts/edit-design.mjs (addEntry, kind "decision", with "reason" and a link { "kind": "finding", "id": <the finding\'s key> }); it reads "entered by a script, not confirmed in the window" until a person confirms it in the window.'
   }
-  return null
+  return lang === 'de'
+    ? 'In die Projektdatei wird kein Vermerk zu einem Befund mehr geschrieben: „gesehen“ merkt sich das Fenster, und angenommen wird ein Befund von einer Person, mit einem Eintrag in der Eintragsdatei. Ein Skript kann hier nur einen Vermerk einer früheren Version entfernen (null).'
+    : 'No note on a finding is written into the project file any more: "seen" is remembered by the window, and a finding is accepted by a person, with an entry in the entries file. A script can only take a note of an earlier version away here (null).'
 }
 
 /**
