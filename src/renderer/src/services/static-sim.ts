@@ -1447,7 +1447,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     const to = s.by >= 0 ? members[s.by].raw.id : null
     const point = { x: (r.rect.x0 + r.rect.x1) / 2, y: r.y, z: (r.rect.z0 + r.rect.z1) / 2 }
     reactions.push({ ...point, F: r.F, to, ...(s.by === WALL ? { wall: true as const } : {}), ...(s.runner ? { runner: true as const } : {}) })
-    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F }, ...(s.runner ? { runner: true as const } : {}) })
+    // with the whole region of the support: what the piece is a part of (static-fe EnteringLoad.contact, decision 0195)
+    if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F, contact: s.rect }, ...(s.runner ? { runner: true as const } : {}) })
     if (s.by === WALL) wallN += r.F
     const key = s.by === WALL ? WALL_PULL : to
     pull.set(key, (pull.get(key) ?? 0) - r.F)
@@ -1528,7 +1529,7 @@ function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
-    m.received.map((l) => [l.rect, l.y, l.F, l.from]),
+    m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null]),
     m.covers,
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,

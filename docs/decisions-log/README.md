@@ -118,6 +118,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0185](0185-workshop-tips-carry-their-source.md) | Workshop tips are a framework; every tip carries a statement, a reason and a named public source | assembly |
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 | [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
+| [0195](0195-the-bearing-on-a-top-edge-is-all-a-part-hands-there-over-its-whole-contact.md) | The bearing on a standing board's top is all a part hands there, over its whole contact, not one node's piece (S52) | statics |
 
 ## When to write one
 
