@@ -133,6 +133,7 @@ test.describe('Calculation panels', () => {
     expect(rows).toBeLessThan(10_000)
     // right row of the 300 mm deep sample side panel: 300 − 37, not 18 − 37
     await spacing.fill('32')
-    await expect(dialog.locator('tbody tr').filter({ hasText: 'Seitenwand Links' }).filter({ hasText: '263' }).first()).toBeVisible()
+    // grouped by part (decision 0270): the side panel's holes are those of its group
+    await expect(dialog.locator('tbody[data-part-name="Seitenwand Links"] tr[data-source]').filter({ hasText: '263' }).first()).toBeVisible()
   })
 })

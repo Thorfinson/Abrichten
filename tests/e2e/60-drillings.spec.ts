@@ -51,7 +51,8 @@ test.describe('Drillings from joints', () => {
     await open(page, 'setShowBoringPanel')
     const boring = boringDialog(page)
     await expect(boring.getByTestId('drilling-joint-notes')).toContainText(/Schraubenverbindung mit Wandschrank 1 Seitenwand Links · kein Verbindungsmittel eingetragen/)
-    const listed = await boring.locator('tbody tr').count()
+    // the holes only, not the head row of each part's group (decision 0270)
+    const listed = await boring.locator('tbody tr[data-source]').count()
     // the sample's loose shelf rests on four shelf pins (S7): the 32 mm rows of the two side panels beside it are holes too
     const rowHoles = await boring.locator('tbody tr[data-source="row"]').count()
     expect(rowHoles).toBeGreaterThan(0)

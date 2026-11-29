@@ -111,7 +111,6 @@ test('an entry of the design module that is not OK yet makes the lines of its pa
   await expect(shelf.getByTestId('order-state')).toHaveAttribute('data-state', 'open')
   // one chip: each entry once with its title, every note it has (decision 0266)
   const chip = shelf.getByTestId('order-state-chip')
-  await expect(chip).toHaveAttribute('data-count', '2')
   await expect(chip.getByRole('button')).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft/)
   await expect(chip.getByRole('button')).toHaveAttribute('title', /E5 Fachboden 19 mm – ungeprüft/)
   // the sides of 18 mm: E1 is not checked

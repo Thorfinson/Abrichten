@@ -28,7 +28,8 @@ test('a glued sheet planed to thickness: the layout lays the rough parts out, th
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
   const order = page.getByRole('dialog', { name: 'Bestellliste' })
   const sheets = order.getByTestId('order-line-sheet')
-  await expect(sheets.locator('td').nth(2)).toHaveText('1')
+  // the quantity by its column: the article number column, empty in every line, is left out on the screen (decision 0267)
+  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('1')
   await expect(sheets).toContainText('Platte 2000 × 600 × 18 mm')
   await page.keyboard.press('Escape')
 
@@ -45,7 +46,7 @@ test('a glued sheet planed to thickness: the layout lays the rough parts out, th
 
   // one rough board a sheet now: four sheets of 21 mm, the finished thickness named
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
-  await expect(sheets.locator('td').nth(2)).toHaveText('4')
+  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('4')
   await expect(sheets).toContainText('Platte 2000 × 600 × 21 mm')
   await expect(sheets).toContainText('roh; fertig 18 mm dick, Hobelzugabe 3 mm, je Teil + 10 mm in Länge und Breite')
   await expect(order.getByTestId('order-notes')).toContainText('Platten mit Hobelzugabe')
