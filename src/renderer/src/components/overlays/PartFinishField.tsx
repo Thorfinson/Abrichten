@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { SURFACE_FINISHES, type Board, type SurfaceFinish, type SurfaceFinishKind } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
 import { finishOf, finishText, glueProblemText, glueProblems } from '../../utils/surfaceFinish'
@@ -61,7 +62,7 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
       )}
       {shown && <div className="text-[9px] text-white/40 mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt)}</div>}
       {problems.map((p, i) => (
-        <div key={i} className="mt-1 text-[10px] text-red-400" role="alert" data-testid="glue-problem">{glueProblemText(p, tt, name)}</div>
+        <div key={i} className={`mt-1 text-[10px] ${STATE_CLASSES.critical.soft}`} role="alert" data-testid="glue-problem">{glueProblemText(p, tt, name)}</div>
       ))}
     </div>
   )

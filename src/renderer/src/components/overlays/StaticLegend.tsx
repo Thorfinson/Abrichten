@@ -9,6 +9,10 @@ import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../../utils/stability'
 import { Icon } from '../layout/Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
+import { STATE_CLASSES } from '../../utils/stateColors'
+
+/** What makes the whole result unsure is unknown, not a warning (utils/stateColors, decision 0181) */
+const UNSURE_LINE = `mt-1 ${STATE_CLASSES.unknown.soft}`
 
 /** Number field for a kg value that applies every valid entry while typing; empty reports undefined, Esc restores the value it had on focus.
  *  `max`: the highest value taken (MAX_LOAD_KG for a weight; a height in mm takes MAX_MM). */
@@ -169,15 +173,15 @@ function LegendCard() {
       </div>
       {/* the self-check of the whole run (services/static-sim StaticBalance) */}
       {sim.balance.droppedN + sim.balance.stuckN > 0.5 * 9.81 && (
-        <div data-testid="static-legend-balance" className="mt-1 text-amber-400">
+        <div data-testid="static-legend-balance" className={UNSURE_LINE}>
           {t('sim.balanceShort', { lost: ((sim.balance.droppedN + sim.balance.stuckN) / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 1 }), total: (sim.balance.inN / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 0 }) })}
         </div>
       )}
       {sim.balance.unknownWeight > 0 && (
-        <div data-testid="static-legend-unknown-weight" className="mt-1 text-amber-400">{t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</div>
+        <div data-testid="static-legend-unknown-weight" className={UNSURE_LINE}>{t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</div>
       )}
       {sim.duplicateIds.length > 0 && (
-        <div data-testid="static-legend-duplicate-ids" className="mt-1 text-amber-400">{t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}</div>
+        <div data-testid="static-legend-duplicate-ids" className={UNSURE_LINE}>{t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}</div>
       )}
       {!collapsed && (<>
         {/* what the check does not look at, next to the result */}
@@ -257,7 +261,7 @@ function LegendCard() {
             : scaleMode === 'model'
             ? t('sim.modelHint')
             : resultType === 'stress'
-              ? <><span className="font-semibold text-danger">{t('sim.scaleBreak')}</span> · {t('sim.utilisationHint')}</>
+              ? <><span className={`font-semibold ${STATE_CLASSES.critical.text}`}>{t('sim.scaleBreak')}</span> · {t('sim.utilisationHint')}</>
               : t('sim.deflectionHint')}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-chrome-muted">

@@ -46,7 +46,7 @@ function Vec3AxisInput({
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           if (e.key === 'Escape') { setText(String(value)); setInvalid(false) }
         }}
-        className={`w-full text-xs border rounded px-1.5 py-1 bg-white ${invalid ? 'border-red-500' : 'border-gray-300'}`}
+        className={`w-full text-xs border rounded px-1.5 py-1 bg-white ${invalid ? 'border-danger' : 'border-gray-300'}`}
       />
     </div>
   )
@@ -144,8 +144,8 @@ export function DimInput({
           }}
           className={`w-full text-xs border rounded px-2 py-1 bg-white font-mono ${
             formula || invalid ? 'pr-5 ' : ''}${
-            invalid ? 'ring-2 ring-red-500 border-red-500 text-red-700 bg-red-50'
-              : formula ? 'border-amber-400 text-amber-700 bg-amber-50' : 'border-gray-300'
+            invalid ? 'ring-2 ring-danger border-danger text-danger bg-danger/10'
+              : formula ? 'border-action text-action bg-action/10' : 'border-gray-300'
           }`}
           title={invalid ? invalidHint : formula ? (lang === 'de' ? 'Formel – Parameter in mm' : 'Formula – parameters in mm') : undefined}
         />
@@ -153,7 +153,7 @@ export function DimInput({
           // inline colour: the dark card restyles every span inside it
           <span
             className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold select-none pointer-events-none"
-            style={{ color: '#ef4444' }}
+            style={{ color: 'var(--color-danger)' }}
           >
             !
           </span>

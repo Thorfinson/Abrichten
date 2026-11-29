@@ -70,6 +70,26 @@ button, input, select, textarea, a, [role="button"] {
   --color-ws-assembly:       #f59e0b;  /* amber-500 */
   --color-ws-assembly-dim:    #451a03;  /* amber-950 */
   --color-ws-assembly-text:   #1c1400;  /* text on amber */
+  /* the manufacturing workspace: a hue no state uses (utils/stateColors.ts) */
+  --color-ws-manufacturing:      #22d3ee;  /* cyan-400 */
+  --color-ws-manufacturing-dim:  #083344;  /* cyan-950 */
+  --color-ws-manufacturing-text: #04161c;  /* text on cyan */
+
+  /* States — one colour per state, the same in lights, overlays, tables and prints.
+     The one source is utils/stateColors.ts STATE_COLORS (screen, soft); these mirror it
+     (tests/unit/state-colors.test.mjs). A draft shares the critical colour: same meaning. */
+  --color-state-critical:          #ef4444;
+  --color-state-critical-soft:     #fca5a5;
+  --color-state-warning:           #f59e0b;
+  --color-state-warning-soft:      #fcd34d;
+  --color-state-unknown:           #a78bfa;
+  --color-state-unknown-soft:      #c4b5fd;
+  --color-state-not-checked:       #94a3b8;
+  --color-state-not-checked-soft:  #cbd5e1;
+  --color-state-ok:                #a1a1aa;
+  --color-state-ok-soft:           #d4d4d8;
+  --color-state-released:          #34d399;
+  --color-state-released-soft:     #6ee7b7;
 
   /* Canvas — the 3D/ortho viewport. A notch lighter than the chrome so the
      model area reads as the workspace; the three.js side mirrors these

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
@@ -133,7 +134,7 @@ export function AssemblyStepList() {
                 <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
                 {marks && marks[i]?.length > 0 && (
                   <span
-                    className="font-mono text-[9px] px-1 rounded bg-amber-500/25 text-amber-200"
+                    className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`}
                     title={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
                     aria-label={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
                     data-testid="assembly-step-mark"

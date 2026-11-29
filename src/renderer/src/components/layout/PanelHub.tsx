@@ -346,7 +346,7 @@ export function PanelHub() {
                     className="group w-full flex items-center gap-3 px-4 py-1.5 hover:bg-chrome-surface transition-colors text-left disabled:opacity-40 disabled:hover:bg-transparent"
                   >
                     <span className={`w-7 h-7 flex items-center justify-center rounded-md shrink-0 transition-colors ${
-                      item.switchOn ? 'bg-success-dim text-success-text' : 'bg-chrome-deep text-chrome-secondary group-hover:text-chrome-text'
+                      item.switchOn ? 'bg-action/25 text-chrome-text' : 'bg-chrome-deep text-chrome-secondary group-hover:text-chrome-text'
                     }`}>
                       <Icon name={item.icon} />
                     </span>
@@ -358,7 +358,7 @@ export function PanelHub() {
                         {lang === 'de' ? item.descDe : item.descEn}
                       </div>
                     </div>
-                    {isSwitch && <SwitchTrack on={item.switchOn!} tone="success" />}
+                    {isSwitch && <SwitchTrack on={item.switchOn!} tone="action" />}
                   </button>
                 )
               })}

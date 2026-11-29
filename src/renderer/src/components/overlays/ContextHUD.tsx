@@ -17,6 +17,7 @@ import { staticSimulation } from '../../store/useStaticStore'
 import type { StaticSimulation } from '../../services/static-sim'
 import { isDragActive } from '../../utils/transformLock'
 import { partTitle } from '../../utils/partLabel'
+import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
 
 function LedPill({
   label, active, warn, count, unknown, title, testId, onClick
@@ -44,21 +45,13 @@ function LedPill({
       data-testid={testId}
       data-warn={warn ? 'true' : undefined}
       data-unknown={unknown ? String(unknown) : undefined}
-      className={`h-5 flex items-center gap-1 px-1.5 rounded text-[10px] font-semibold uppercase tracking-wide cursor-pointer transition-colors ${
-        warn
-          ? active ? 'bg-danger-dim text-danger hover:bg-danger-dim/60' : 'text-danger hover:bg-danger-dim/60'
-          : active
-            ? 'bg-success-dim text-success-text hover:bg-success/40'
-            : 'text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface'
-      }`}
+      // one look for every light, coloured by the worst state it counts (./hudLight, utils/stateColors)
+      className={`rounded ${lightClass(warn ? 'critical' : null, active)}`}
     >
-      <span
-        aria-hidden="true"
-        className={`w-1.5 h-1.5 rounded-full ${warn ? 'bg-danger' : active ? 'bg-success' : 'border border-chrome-hint'}`}
-      />
+      <span aria-hidden="true" className={lightDot(warn ? 'critical' : null, active)} />
       {label}
       {count ? <span className="font-mono tabular-nums" data-testid={testId && `${testId}-count`}>{count}</span> : null}
-      {unknown ? <span className="font-mono tabular-nums text-amber-400" data-testid={testId && `${testId}-unknown`}>?{unknown}</span> : null}
+      {unknown ? <span className={UNKNOWN_COUNT} data-testid={testId && `${testId}-unknown`}>?{unknown}</span> : null}
     </button>
   )
 }

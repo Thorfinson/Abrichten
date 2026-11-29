@@ -4,6 +4,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import { isCutoutProblem, isCutoutUnknown, roomCounts, roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText, roomFindingText } from '../../utils/roomText'
+import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
 
 /**
  * The room's light in the HUD (spec 07), next to the collision light: it switches the room on and off in the
@@ -44,16 +45,12 @@ export function RoomHudPill() {
         data-testid="hud-room"
         data-warn={warn ? 'true' : undefined}
         data-unknown={unknown ? String(unknown) : undefined}
-        className={`h-5 flex items-center gap-1 px-1.5 rounded-l text-[10px] font-semibold uppercase tracking-wide cursor-pointer transition-colors ${
-          warn
-            ? showRoom ? 'bg-danger-dim text-danger hover:bg-danger-dim/60' : 'text-danger hover:bg-danger-dim/60'
-            : showRoom ? 'bg-success-dim text-success-text hover:bg-success/40' : 'text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface'
-        }`}
+        className={`rounded-l ${lightClass(warn ? 'critical' : null, showRoom)}`}
       >
-        <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${warn ? 'bg-danger' : showRoom ? 'bg-success' : 'border border-chrome-hint'}`} />
+        <span aria-hidden="true" className={lightDot(warn ? 'critical' : null, showRoom)} />
         {t('room.label')}
         {problems ? <span className="font-mono tabular-nums" data-testid="hud-room-count">{problems}</span> : null}
-        {unknown ? <span className="font-mono tabular-nums text-amber-400" data-testid="hud-room-unknown">?{unknown}</span> : null}
+        {unknown ? <span className={UNKNOWN_COUNT} data-testid="hud-room-unknown">?{unknown}</span> : null}
       </button>
       <button
         onClick={() => setShowRoomPanel(true)}
