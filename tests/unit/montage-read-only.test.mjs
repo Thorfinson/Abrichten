@@ -128,6 +128,9 @@ const DESIGN_ACTIONS = {
   setMaterialGrade: ['fichte', { strengthClass: 'C16' }],
   setConsumables: [{ glueKgPerSqm: 0.2 }],
   setCompensation: ['A', 'a1', { kind: 'foot', axis: 'y', plusMm: 20 }],
+  // the workshop's tolerances and a part's measured sizes (decision 0226): entered in the design workspace
+  setTolerances: [{ cutMm: 0.5 }],
+  setMeasured: ['a1', { width: 601 }],
   setCountingAssemblies: [['A']],
   replaceMaterial: ['spanplatte', 'mdf'],
   replaceHardware: ['h1', null, true],

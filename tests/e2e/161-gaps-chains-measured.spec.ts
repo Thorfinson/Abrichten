@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample } from './helpers'
+import { bootWithSample, selectBoard } from './helpers'
 
 /*
  * Key dimensions, stages 2 to 4, through the window (decisions 0225 and 0226). Invented shelf unit "Musterregal":
@@ -69,4 +69,63 @@ test('the gaps there are: the reveals with their sizes, one taken as a key dimen
   await page.evaluate(() => window.__projectStore.getState().updateBoard('r', 'f3', { width: 400 }))
   await expect(dims.nth(0)).toHaveAttribute('data-state', 'ok')
   await expect(panel.getByTestId('gap-report-summary')).toContainText('3 mm × 3')
+})
+
+/** An invented shelf unit: two sides, a bottom and a shelf between them; K1 is the clear width between the sides */
+const loadKorpus = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    const p = (id: string, name: string, x0: number, x1: number, y0: number, y1: number, extra = {}) => ({ id, name, width: x1 - x0, height: y1 - y0, depth: 400,
+      position: { x: x0, y: y0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#eeddcc', ...extra })
+    window.__projectStore.getState().loadProject({
+      id: 'chain', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      keyDimensions: [{ id: 'k1', name: 'Lichte Breite', a: { boardId: 'links', face: '+x' }, b: { boardId: 'rechts', face: '-x' }, target: 562, minus: 0.5, plus: 0.5 }],
+      assemblies: [{ id: 'r', name: 'Regal', visible: true, joints: [], boards: [
+        p('links', 'Seite links', 0, 19, 0, 720),
+        p('rechts', 'Seite rechts', 581, 600, 0, 720),
+        p('boden', 'Boden', 19, 581, 0, 19),
+        p('fach', 'Fachboden', 19, 581, 300, 319)
+      ] }]
+    })
+  })
+}
+
+test('a key dimension names its chain; with the workshop tolerances it is judged worst case, and a measured size moves it', async ({ page }) => {
+  await bootWithSample(page)
+  await loadKorpus(page)
+  await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(true))
+  const panel = page.getByRole('dialog', { name: 'Schlüsselmaße' })
+  const chain = panel.getByTestId('key-dimension-chain')
+  // found from the parts that touch: the bottom's width; no tolerance stated, so no worst case
+  await expect(chain).toContainText('Maßkette: Regal 3 Boden (Breite 562)')
+  await expect(chain).toHaveAttribute('data-chain', 'noTolerances')
+  await expect(chain).toContainText('jedes der 1 Glieder darf höchstens ±0,5 abweichen')
+  // cut to ±0.5 it holds; cut to ±1 the worst case exceeds the limits and nothing takes it up
+  const cut = panel.getByTestId('tolerance-cutMm')
+  await cut.fill('0,5')
+  await cut.press('Enter')
+  await expect(chain).toHaveAttribute('data-chain', 'holds')
+  await expect(chain).toContainText('Worst Case ±0,5 (561,5–562,5): hält ohne Ausgleich')
+  await cut.fill('1')
+  await cut.press('Enter')
+  await expect(chain).toHaveAttribute('data-chain', 'uncompensated')
+  expect(await page.evaluate(() => window.__projectStore.getState().project.tolerances)).toEqual({ cutMm: 1 })
+  await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(false))
+
+  // the bottom's card says its width must be held, and takes what was measured
+  await selectBoard(page, 'r', 'boden')
+  const card = page.getByTestId('part-modelling')
+  await expect(card.getByTestId('chain-size')).toHaveText('Breite: in der Maßkette von K1 – auf ±0,5 mm halten')
+  const width = card.getByTestId('measured-width')
+  await width.fill('563')
+  await width.press('Enter')
+  expect(await page.evaluate(() => window.__projectStore.getState().project.measured)).toEqual({ boden: { width: 563 } })
+  // the part keeps the model's size
+  expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards[2].width)).toBe(562)
+  await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(true))
+  await expect(chain).toHaveAttribute('data-chain', 'forecastOut')
+  await expect(chain).toContainText('gemessen 563')
+  await expect(chain).toContainText('aus den gemessenen Maßen erwartet: 563')
+  // one undo takes the measured size back
+  await page.evaluate(() => window.__projectStore.temporal.getState().undo())
+  await expect(chain).toHaveAttribute('data-chain', 'uncompensated')
 })

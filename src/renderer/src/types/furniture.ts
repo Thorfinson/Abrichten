@@ -758,6 +758,30 @@ export interface KeyDimension {
   mark?: boolean
 }
 
+/**
+ * How exactly the workshop holds a size, ± mm (decision 0226): what a tolerance chain takes each of its links with
+ * (utils/toleranceChains). Every value is optional; one not stated is not taken as 0 — a chain with such a link has no
+ * worst case and says how much each link may be off instead. An older build keeps the field unread.
+ */
+export interface WorkshopTolerances {
+  /** A size that is cut: a length or a width */
+  cutMm?: number
+  /** The thickness of a sheet or a planed board, as bought or thicknessed */
+  thicknessMm?: number
+  /** Where one part sits on another: a drilling, a marking, a stop */
+  positionMm?: number
+}
+
+/**
+ * The sizes of a part as measured after machining, mm (decision 0226), by the names of its sizes in the model. A record
+ * of the workpiece, not the design: the part and every output keep the model's sizes; the tolerance chains of the key
+ * dimensions take a measured size as it is (utils/toleranceChains). A size not measured is left out.
+ */
+export interface MeasuredSizes {
+  width?: number
+  height?: number
+  depth?: number
+}
 /** A part as the last printed plan set saw it (utils/planSetLog partPrint): its label then, its size (w×h×d), place
  *  (x,y,z), turn (x,y,z), material id, and a hash of its cutouts, machining, edges, hardware, grain and role. */
 export interface PlanSetPart {
@@ -842,4 +866,10 @@ export interface Project {
   keyDimensions?: KeyDimension[]
   /** The printed plan sets and what the last one saw (PlanSetLog). Missing: no set printed yet. */
   planSets?: PlanSetLog
+  /** How exactly the workshop holds a cut size, a thickness and a position (WorkshopTolerances, decision 0226). Missing:
+   *  not stated; the tolerance chains then give no worst case. */
+  tolerances?: WorkshopTolerances
+  /** The sizes measured after machining, by part id (MeasuredSizes, decision 0226): records beside the design — a part
+   *  that is copied does not take them along, and a part that is gone keeps its record unread. Missing: none measured. */
+  measured?: Record<string, MeasuredSizes>
 }

@@ -75,6 +75,8 @@ const full = () => ({
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
   ],
+  // the workshop's tolerances and a measured size (utils/toleranceChains)
+  tolerances: { cutMm: 0.5, thicknessMm: 0.2, positionMm: 0.5 }, measured: { b1: { width: 18.2 } },
   // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
   keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1, limit: 'atMost',
     source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],

@@ -17,6 +17,7 @@ import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
 import { installationChecks, type InstallationCheck } from './installation'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
+import { chainText, isChainProblem, toleranceChains } from './toleranceChains'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
 import { facingGuessText, facingGuesses, idleNoteText, idleNotes } from './carriesNothing'
 import { pieceProblemTexts, pieces } from './pieces'
@@ -318,6 +319,14 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   for (const n of compensationNotes(project, keyChecks)) {
     const severity: Severity | null = isCompensationWarning(n) ? 'warning' : n.state === 'within' ? 'info' : null
     if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part), detail: { view: 'keyDimensions' } })
+  }
+
+  // tolerance chains (decision 0226): a key dimension whose chain, worst case, lies outside its limits with nothing to
+  // take it up is to look at; one the measured sizes put outside its limits is out, as the key dimension itself would be
+  for (const c of toleranceChains(project, keyChecks)) {
+    if (!isChainProblem(c)) continue
+    add({ key: `chain:${c.check.dim.id}`, kind: c.state === 'forecastOut' ? 'keyDimension' : 'compensation', severity: c.state === 'forecastOut' ? 'critical' : 'warning', partIds: c.parts,
+      text: `K${c.check.n} ${c.check.dim.name}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } })
   }
 
   // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials

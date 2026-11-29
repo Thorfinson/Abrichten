@@ -143,6 +143,10 @@ export const ACTIONS = Object.freeze({
   setConsumables: ['obj|null'],
   // the tolerance a part takes up { kind: 'shim' | 'foot' | 'strip' | 'other', axis, minusMm?, plusMm?, note? }; null removes it
   setCompensation: ['asm', 'board', 'obj|null'],
+  // how exactly the workshop holds a size { cutMm?, thicknessMm?, positionMm? } (utils/toleranceChains); null: not stated
+  setTolerances: ['obj|null'],
+  // a part's sizes as measured after machining { width?, height?, depth? }; null removes its record
+  setMeasured: ['board', 'obj|null'],
   // exactly these assemblies count (the design variant chosen)
   setCountingAssemblies: ['ids'],
   // every user of a material or hardware item moved to another (null: hardware taken off); true: the project's own item deleted

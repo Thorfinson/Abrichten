@@ -933,6 +933,37 @@
     "compensatedShort": "Ausgleich: {{part}}",
     "toleranced": "Schlüsselmaß",
     "stepChecks": "Prüfmaße in diesem Schritt",
+    "chain": {
+      "label": "Maßkette",
+      "direct": "die beiden Flächen treffen sich ohne Glied",
+      "size": "{{part}} ({{dim}} {{mm}})",
+      "sizeMeasured": "{{part}} ({{dim}} {{mm}}, gemessen {{measured}})",
+      "sizeCompensates": "{{part}} ({{dim}} {{mm}}, gleicht aus)",
+      "position": "Lage {{part}} auf {{on}}",
+      "dim": { "width": "Breite", "height": "Höhe", "depth": "Tiefe", "thickness": "Dicke" },
+      "band": "Worst Case ±{{worst}} ({{low}}–{{high}})",
+      "bandNoWorst": "erwartet {{forecast}}, Toleranzen nicht angegeben",
+      "later": "{{part}} wird in Schritt {{step}} eingebaut, danach kommen noch {{parts}}: die Kette ist beim Einpassen noch nicht geschlossen",
+      "state": {
+        "open": "Maßkette: nicht über sich berührende Teile verbunden – das Maß entsteht am Raum oder von Hand",
+        "notJudged": "nicht beurteilt: keine Grenzen, oder anzuzeichnen",
+        "modelOut": "das Modell liegt selbst außerhalb der Grenzen",
+        "holds": "{{band}}: hält ohne Ausgleich",
+        "noTolerances": "Toleranzen der Werkstatt nicht angegeben, kein Worst Case: jedes der {{n}} Glieder darf höchstens ±{{share}} abweichen",
+        "noTolerancesNoShare": "Toleranzen der Werkstatt nicht angegeben: kein Worst Case",
+        "compensated": "{{band}} überschreitet die Grenzen um {{by}}; {{parts}} gleicht das aus",
+        "beyond": "{{band}} überschreitet die Grenzen um {{by}}: mehr, als {{parts}} ausgleichen kann",
+        "uncompensated": "{{band}} überschreitet die Grenzen um {{by}}, und kein Teil der Kette gleicht aus",
+        "forecastOut": "aus den gemessenen Maßen erwartet: {{forecast}} – außerhalb der Grenzen, und kein Teil gleicht aus"
+      }
+    },
+    "tolerances": {
+      "label": "Toleranzen der Werkstatt (± mm)",
+      "cutMm": "Zuschnitt",
+      "thicknessMm": "Dicke",
+      "positionMm": "Lage",
+      "hint": "Womit jedes Glied einer Maßkette angesetzt wird. Leer: nicht angegeben, dann gibt es keinen Worst Case."
+    },
     "limit": {
       "label": "Grenzen",
       "both": "beidseitig: kleiner um … und größer um …",
@@ -3009,6 +3040,13 @@
     "sameMaterial": {
       "title": "Gleiche Funktion, gleicher Werkstoff",
       "desc": "Prüft, ob Teile gleicher Bauteilart und Größe denselben Werkstoff haben"
+    },
+    "measured": {
+      "label": "Gemessen nach der Bearbeitung (mm)",
+      "hint": "Breite, Höhe und Tiefe des Werkstücks, wie gemessen. Das Teil und alle Listen behalten die Maße des Modells; die Maßketten der Schlüsselmaße rechnen mit dem gemessenen Maß.",
+      "exact": "{{dim}}: in der Maßkette von {{dims}} – auf ±{{share}} mm halten",
+      "exactNoShare": "{{dim}}: in der Maßkette von {{dims}} – muss stimmen",
+      "free": "{{dim}}: in der Maßkette von {{dims}} – wird ausgeglichen oder nicht beurteilt, darf abweichen"
     },
     "same": {
       "hint": "Teile gleicher Bauteilart und etwa gleicher Größe, und Sichtteile in einer Ebene, sollen denselben Werkstoff und dieselbe Dicke haben – oder einen Grund, warum nicht. Ein Grund macht den Befund akzeptiert.",
