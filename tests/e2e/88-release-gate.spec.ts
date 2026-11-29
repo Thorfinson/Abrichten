@@ -66,9 +66,16 @@ test('until released, every workshop output and print says "Entwurf – nicht fr
   await show(page, 'setShowShopDrawingsPanel')
   await expect(page.frameLocator('iframe[title]').locator('.release-mark')).toHaveText(DRAFT)
   await hide(page, 'setShowShopDrawingsPanel')
-  // the sheet layout: in the sheet it exports
+  // the sheet layout: in the sheet it exports; on the screen once, in the dialog's bar, not again on the sheet shown
+  // (decision 0268)
   await show(page, 'setShowNestingPanel')
-  await expect(page.getByTestId('nesting-preview').locator('text[data-release="draft"]').first()).toHaveText(DRAFT)
+  const nesting = page.getByRole('dialog', { name: 'Plattenbelegung' })
+  await expect(nesting.getByTestId('release-mark')).toContainText(DRAFT)
+  await expect(page.getByTestId('nesting-preview').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('nesting-preview').locator('text[data-release="draft"]')).toHaveCount(0)
+  download = page.waitForEvent('download')
+  await nesting.getByRole('button', { name: 'Diese Platte als SVG' }).click()
+  expect(await readFile((await (await download).path())!, 'utf8')).toMatch(/data-release="draft"[^>]*>Entwurf – nicht freigegeben</)
 })
 
 test('releasing asks first; a change voids the release and is named; released again it holds', async ({ page }) => {

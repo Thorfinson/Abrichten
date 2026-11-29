@@ -68,6 +68,6 @@ test('one name, the unused row settings folded, the holes by part with a filter,
   await list.getByRole('button', { name: 'PDF drucken' }).click()
   await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
   const html = await page.evaluate(() => (window as any).__printed[0] as string)
-  expect((html.match(/<h2 data-drilling-part>/g) ?? []).length).toBe(3)
+  expect((html.match(/<h2 data-drilling-part/g) ?? []).length).toBe(3)
   expect(html).toContain('Entwurf – nicht freigegeben')
 })
