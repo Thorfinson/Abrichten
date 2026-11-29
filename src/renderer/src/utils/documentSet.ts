@@ -62,6 +62,8 @@ export interface DocumentSettings {
   pictures: PicturesSetting
   /** the cut list's sort, filters and grouping (the panel's start: by number, all parts) */
   cutList: CutListView
+  /** the order list's headings: what the lines are (the panel's start) or where the parts come from (decision 0135) */
+  order: { groupBy: 'kind' | 'origin' }
 }
 
 /** The panels' start values; the day is the one of the project's last change (so the same file gives the same set) */
@@ -75,7 +77,8 @@ export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): Do
     planSections: [],
     binderSections: [...DEFAULT_SECTIONS],
     pictures: 'auto',
-    cutList: { ...DEFAULT_CUT_LIST_VIEW }
+    cutList: { ...DEFAULT_CUT_LIST_VIEW },
+    order: { groupBy: 'kind' }
   }
 }
 
@@ -174,6 +177,9 @@ export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updat
     for (const k of ['groupIdentical', 'groupRole'] as const) {
       if (v[k] !== undefined) { if (typeof v[k] !== 'boolean') problems.push(`"cutList.${k}" is true or false`); else s[k] = v[k] as boolean }
     }
+  })
+  sub('order', (v, s) => {
+    if (v.groupBy !== undefined) { if (v.groupBy !== 'kind' && v.groupBy !== 'origin') problems.push('"order.groupBy" is "kind" or "origin"'); else s.groupBy = v.groupBy }
   })
   return { settings, problems }
 }
@@ -314,7 +320,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   if (want('orderList')) {
     const s = settings.sheet
-    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars }, lang)
+    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang)
     const fields: OrderFields = { sheetW: String(s.widthMm), sheetH: String(s.heightMm), kerf: String(s.kerfMm), bar: String(settings.bars.stockMm) }
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })

@@ -63,10 +63,10 @@ async function saveProject(page: Page, dir: string, name: string): Promise<strin
   return file
 }
 
-/** The command's documents of a project file, by kind, in its manifest's order */
-async function exportSet(dir: string, file: string, only: string[], tag: string): Promise<{ file: string; document: string; text: string }[]> {
+/** The command's documents of a project file, by kind, in its manifest's order (`extra`: settings besides the day and no pictures) */
+async function exportSet(dir: string, file: string, only: string[], tag: string, extra: Record<string, unknown> = {}): Promise<{ file: string; document: string; text: string }[]> {
   const settings = join(dir, `${tag}.settings.json`)
-  await writeFile(settings, JSON.stringify({ date: today(), pictures: 'none' }))
+  await writeFile(settings, JSON.stringify({ date: today(), pictures: 'none', ...extra }))
   const out = join(dir, tag)
   const { stdout } = await run(process.execPath, ['scripts/export-documents.mjs', file, out, '--settings', settings, '--only', only.join(',')], { cwd: ROOT, windowsHide: true })
   const result = JSON.parse(stdout)
@@ -201,5 +201,84 @@ test.describe('Every workshop document without the window', () => {
     const [whole] = await exportSet(dir, await saveProject(page, dir, 'mappe.abrichten.json'), ['binder'], 'binder')
     expect(binderPrint).toMatch(/Rev\. 2 · /)
     expect(binderPrint === whole.text, 'binder: the same bytes').toBe(true)
+  })
+})
+
+test.describe('The model\'s fields in the documents, without the window', () => {
+  let dir: string
+  test.beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'abrichten-e2e-docs-')) })
+  test.afterEach(async () => { await rm(dir, { recursive: true, force: true }) })
+
+  // how a material is bought, where a part comes from, a surface finish and the assembly's front (decisions 0131,
+  // 0134–0136): the window's panels and the command read them through the same builders
+  test('stock forms, origin, finish and front: the same bytes from the window and the command', async ({ page }) => {
+    test.setTimeout(90_000)
+    await bootWithSample(page)
+    await plan(page)
+    await page.evaluate(() => {
+      const s = window.__projectStore.getState()
+      s.setMaterialStock('multiplex-birke', [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }])
+      s.setAssemblyFront('asm-1', '+x')
+      s.updateBoard('asm-1', 'b-boden', { finish: { kind: 'oiled' } })
+      s.updateBoard('asm-1', 'b-einlegeboden', { origin: 'stock' })
+    })
+    const printed = await catchPrints(page)
+    await noNewWebGL(page)
+    let prints = 0
+    const print = async (click: () => Promise<void>): Promise<string> => {
+      await click()
+      await expect.poll(async () => (await printed()).length).toBe(++prints)
+      return (await printed())[prints - 1]
+    }
+    const file = await saveProject(page, dir, 'Wandschrank.abrichten.json')
+    const set = await exportSet(dir, file, ['cutList', 'nesting', 'shopDrawings', 'orderList'], 'model', { order: { groupBy: 'origin' } })
+    const of = (document: string, ext: string) => set.filter((d) => d.document === document && d.file.endsWith(ext))
+    const same = (window: { name: string; text: string }, script: { file: string; text: string } | undefined, what: string) => {
+      expect(script, what).toBeTruthy()
+      expect(window.name, what).toBe(script!.file)
+      expect(window.text === script!.text, `${what}: the same bytes`).toBe(true)
+    }
+
+    // the cut list: the bottom's finish, its edges named from the front
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
+    const cut = dialog(page, 'Zuschnittliste')
+    const csv = await download(page, () => cut.getByRole('button', { name: 'Als CSV exportieren' }).click())
+    expect(csv.text).toContain('Oberfläche: geölt')
+    same(csv, of('cutList', '.csv')[0], 'cut list CSV')
+    expect(await print(() => cut.getByRole('button', { name: 'PDF drucken' }).click()) === of('cutList', '.html')[0].text, 'cut list print: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(false))
+
+    // the sheet layout: the plywood on its own sheet size, the shelf from stock on a sheet of its own; each group's first sheet
+    await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(true))
+    const nesting = dialog(page, 'Plattenbelegung')
+    await expect(nesting.getByTestId('nesting-preview')).toBeVisible()
+    await expect(nesting).toContainText('2500 × 1250')
+    const groups = nesting.locator('nav button[aria-pressed]')
+    const sheets = of('nesting', '.svg')
+    expect(sheets.some((s) => /_stock_sheet1_/.test(s.file)), sheets.map((s) => s.file).join(', ')).toBe(true)
+    for (let gi = 0; gi < await groups.count(); gi++) {
+      await groups.nth(gi).click()
+      const shown = await download(page, () => nesting.getByRole('button', { name: 'SVG exportieren' }).click())
+      same(shown, sheets.find((s) => s.file === shown.name), `group ${gi + 1}, first sheet`)
+    }
+    await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(false))
+
+    // the shop drawings: the finish under the bottom's drawing
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+    const shop = dialog(page, 'Werkstattzeichnung')
+    const drawings = await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click())
+    expect(drawings).toContain('data-finish')
+    expect(drawings === of('shopDrawings', '.html')[0].text, 'shop drawings: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(false))
+
+    // the order list, grouped by where the parts come from: the stock apart, the plywood on its own sheet size
+    await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
+    const order = dialog(page, 'Bestellliste')
+    await order.getByTestId('order-group-by').selectOption('origin')
+    await expect(order.getByTestId('order-section-stock')).toBeVisible()
+    const orderCsv = await download(page, () => order.getByRole('button', { name: 'Als CSV exportieren' }).click())
+    expect(orderCsv.text).toContain('Platte 2500 × 1250 × 18 mm')
+    same(orderCsv, of('orderList', '.csv')[0], 'order list CSV')
+    expect(await print(() => order.getByRole('button', { name: 'PDF drucken' }).click()) === of('orderList', '.html')[0].text, 'order list print: the same bytes').toBe(true)
   })
 })
