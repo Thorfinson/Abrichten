@@ -66,6 +66,7 @@ export function SameMaterialDialog() {
         <ul className="space-y-2">{result.findings.map(finding)}</ul>
       )}
       {result.noRole > 0 && <p className={`mt-2 text-[11px] ${STATE_CLASSES.notChecked.soft}`}>{t('modelling.same.noRole', { count: result.noRole })}</p>}
+      {result.layered.length > 0 && <p className={`mt-2 text-[11px] ${STATE_CLASSES.notChecked.soft}`} data-testid="same-layered">{t('modelling.same.layered', { count: result.layered.length, parts: result.layered.map(title).join(', ') })}</p>}
     </ToolDialog>
   )
 }

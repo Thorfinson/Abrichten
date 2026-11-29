@@ -3033,6 +3033,8 @@
       "none": "No difference found.",
       "noRole_one": "{{count}} part without a role is not compared",
       "noRole_other": "{{count}} parts without a role are not compared",
+      "layered_one": "{{count}} part is a layer of a build-up (face on face over nearly its whole area) and is not compared: {{parts}}",
+      "layered_other": "{{count}} parts are layers of one build-up (face on face over nearly their whole area) and are not compared: {{parts}}",
       "summary": "{{open}} open of {{total}} findings · {{groups}} groups compared"
     },
     "variants": {
