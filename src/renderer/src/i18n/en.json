@@ -1977,6 +1977,9 @@
       "confirmTitle": "Checked against the model as it is now: its links count as current again",
       "status": "Status"
     },
+    "step": {
+      "title": "Design at this step"
+    },
     "part": {
       "title": "Design",
       "superseded_one": "{{count}} superseded entry",
