@@ -1,7 +1,8 @@
 import type { Board, BoardCutout } from '../types/furniture'
 import { boardFace, type BoardAxis } from './boardFace'
 import { dimDirection } from './projection'
-import { clampCutouts, faceCutout, isNotch } from './geometry'
+import { clampCutouts, cutoutLayout, faceCutout, isNotch } from './geometry'
+import { partFront, roomEnds } from './partFront'
 
 /**
  * Where a cutout sits — in ONE reference system, the room: x from the left wall, y from
@@ -12,9 +13,9 @@ import { clampCutouts, faceCutout, isNotch } from './geometry'
  * nowhere else.
  */
 export type RoomAxis = 'x' | 'y' | 'z'
-/** The room's names for the two ends of each axis */
+/** The names for the two ends of each axis, as seen from in front of the part (utils/partFront roomEnds: its front
+ *  faces +z unless it or its assembly says otherwise) */
 export type EdgeName = 'left' | 'right' | 'bottom' | 'top' | 'back' | 'front'
-const ROOM_ENDS: Record<RoomAxis, [EdgeName, EdgeName]> = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] }
 
 export interface FaceAxisInRoom {
   /** The board dimension the face axis runs along */
@@ -35,12 +36,14 @@ function roomAxisOf(board: Board, dim: BoardAxis): { room: RoomAxis; sign: 1 | -
   return { room, sign: v < 0 ? -1 : 1 }
 }
 
-/** The two face axes of a board (u, v) in the room: which way they run, how their edges are called. */
+/** The two face axes of a board (u, v) in the room: which way they run, how their edges are called (from the
+ *  part's front, utils/partFront). */
 export function faceAxesInRoom(board: Board): { u: FaceAxisInRoom; v: FaceAxisInRoom } {
   const face = boardFace(board)
+  const ends = roomEnds(partFront(board))
   const axis = (dim: BoardAxis, length: number): FaceAxisInRoom => {
     const { room, sign } = roomAxisOf(board, dim)
-    const [lo, hi] = ROOM_ENDS[room]
+    const [lo, hi] = ends[room]
     return { dim, length, room, minEdge: sign > 0 ? lo : hi, maxEdge: sign > 0 ? hi : lo }
   }
   return { u: axis(face.uAxis, face.u), v: axis(face.vAxis, face.v) }
@@ -152,10 +155,13 @@ export function storedFromFace(board: Board, c: BoardCutout): BoardCutout {
   return { ...c, ...storedPlacement(c, placementOf(board, c)) }
 }
 
-/** What the workshop calls it: a round hole, a notch at the edge, or a hole inside. */
+/** What the workshop calls it: a round hole, a notch at the edge (also a rectangle joined to a notch along an
+ *  edge: part of one stepped notch, utils/geometry cutoutLayout), or a hole inside. */
 export type CutoutKind = 'round' | 'notch' | 'hole'
 export function cutoutKind(board: Board, c: BoardCutout): CutoutKind {
-  return c.shape === 'circle' ? 'round' : isNotch(board, c) ? 'notch' : 'hole'
+  if (c.shape === 'circle') return 'round'
+  if (isNotch(board, c)) return 'notch'
+  return cutoutLayout(board).outline.some((o) => o.id === c.id && o.x === c.x && o.z === c.z) ? 'notch' : 'hole'
 }
 
 /** The board's cutouts as the workshop lists them (kind and size in mm), in face order. */

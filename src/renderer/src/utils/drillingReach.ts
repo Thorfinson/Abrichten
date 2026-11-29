@@ -13,8 +13,10 @@ import type { RoomAxis } from './cutoutPlace'
  * its axis: from where it goes in, outward, TOOL_REACH_MM long and TOOL_DIAMETER_MM wide (a cordless screwdriver
  * with its bit, a hammer, a screwdriver for the cam). A part installed in an earlier step that lies in that path
  * blocks it, and is reported; a part of the same step may block it, depending on the order within the step, and
- * is reported as such. Not checked: dowels, biscuits and brackets (pushed together, or screwed from inside the
- * corner), the angle a tool can be tilted, and whether a hand fits beside the tool. Guide values, no rule of a maker.
+ * is reported as such. A bracket's own screws, entered as fixed into each part (Fastener.fastenFrom 'each'), are
+ * driven from inside the corner, away from the part each goes into (FastenerPlace.tool); those into a face that is not
+ * known (a plate across a seam) are not checked. Not checked: dowels, biscuits and the bracket itself (pushed
+ * together), the angle a tool can be tilted, and whether a hand fits beside the tool. Guide values, no rule of a maker.
  */
 export const TOOL_REACH_MM = 250
 export const TOOL_DIAMETER_MM = 40
@@ -44,7 +46,13 @@ export function toolPath(place: FastenerPlace, boards: Map<string, Board>): Snap
   const min = { x: 0, y: 0, z: 0 }, max = { x: 0, y: 0, z: 0 }
   let axis: RoomAxis = place.normal, from: number, dir: 1 | -1
   const p = { ...place.point }
-  if (place.type === 'cam_lock') {
+  if (place.tool === null) return null   // fixed into a face that is not known: not checked
+  if (place.tool) {
+    // fixed into one part from outside the joint (a bracket's screw): from inside the corner, away from that part
+    axis = place.tool.axis
+    from = place.tool.from
+    dir = place.tool.dir
+  } else if (place.type === 'cam_lock') {
     // the cam is turned from its housing: in the edge part's face, toward the face part's middle
     const edgePart = second
     const t = roomAxisOfDim(edgePart, boardFace(edgePart).thicknessAxis).room

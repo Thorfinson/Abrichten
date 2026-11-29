@@ -1,4 +1,4 @@
-import type { Material, MaterialCategory } from '../types/furniture'
+import type { Material, MaterialCategory, StockForm } from '../types/furniture'
 
 // eModul = mean bending modulus in N/mm². Solid wood: along the grain, clear wood
 // (DIN 68364); panels: the EN minimum for the usual 13–20 mm board.
@@ -414,6 +414,19 @@ export type StaticValue = (typeof STATIC_VALUES)[number]
  */
 export function missingValues(m: Pick<Material, StaticValue>): StaticValue[] {
   return STATIC_VALUES.filter((k) => !(typeof m[k] === 'number' && Number.isFinite(m[k]) && m[k] > 0))
+}
+
+/**
+ * How a material of a category is bought when the project says nothing (decision 0134, Project.materialStock): solid
+ * wood as bars for battens and as (glued) sheets for the rest, panels as sheets — both as before; stone, glass and
+ * metal cut by the supplier to the finished size, never laid out as sheets. Sizes come from the panels then.
+ */
+export const DEFAULT_STOCK: Record<MaterialCategory, readonly StockForm[]> = {
+  solid_wood: [{ kind: 'bar' }, { kind: 'sheet' }],
+  panel: [{ kind: 'sheet' }],
+  stone: [{ kind: 'supplierCut' }],
+  glass: [{ kind: 'supplierCut' }],
+  metal: [{ kind: 'supplierCut' }]
 }
 
 export function getMaterialById(id: string, customMaterials?: Material[]): Material | undefined {

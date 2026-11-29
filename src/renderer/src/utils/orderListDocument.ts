@@ -1,5 +1,5 @@
-import type { Project } from '../types/furniture'
-import { orderCsvRows, orderPrintParts, type OrderList, type OrderText } from './orderList'
+import { PART_ORIGINS, type PartOrigin, type Project } from '../types/furniture'
+import { ORDER_GROUPS, orderCsvRows, orderPrintParts, type OrderGroup, type OrderList, type OrderText } from './orderList'
 import type { FastenerRow } from './usage'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
@@ -31,10 +31,17 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter)} × ${mm(f.length)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''
   ].filter(Boolean).join(' ')
   return {
-    group: { hardware: t('order.group.hardware'), sheet: t('order.group.sheet'), bar: t('order.group.bar'), fastener: t('order.group.fastener'), item: t('order.group.item') },
+    group: Object.fromEntries(ORDER_GROUPS.map((g) => [g, t(`order.group.${g}`)])) as Record<OrderGroup, string>,
     unit: (u) => u.kind === 'piece' ? t('order.unit.piece')
       : u.kind === 'sheet' ? t('order.unit.sheet', { w: mm(u.widthMm), h: mm(u.heightMm), t: mm(u.thicknessMm) })
-        : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+        : u.kind === 'area' ? t('order.unit.area', { t: mm(u.thicknessMm) })
+          : u.kind === 'cut' ? t('order.unit.cut', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) })
+            : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+    // where the parts come from (decision 0135), a supplier's cut order, stock on hand
+    origin: Object.fromEntries(PART_ORIGINS.map((o) => [o, t(`origin.${o}`)])) as Record<PartOrigin, string>,
+    supplier: (name) => t('order.supplier', { name }),
+    supplierNone: t('order.supplierNone'),
+    fromStock: t('order.fromStock'),
     money,
     noPrice: t('cost.noPrice'),
     missing: t('cost.hardwareMissing'),
@@ -47,7 +54,8 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     notes: {
       noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
-      rounded: t('order.note.rounded'), notListed: t('order.note.notListed')
+      rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
+      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), areaPrice: t('order.note.areaPrice')
     }
   }
 }

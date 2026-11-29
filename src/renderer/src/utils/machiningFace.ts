@@ -3,6 +3,7 @@ import { boardFace, type BoardAxis } from './boardFace'
 import { dimDirection } from './projection'
 import { faceAxesInRoom, type EdgeName, type RoomAxis } from './cutoutPlace'
 import { faceDrawing } from './faceDrawing'
+import { isLowEnd, partFront, roomEnds } from './partFront'
 
 /**
  * A part's own frame for what is cut into it (machining steps, drillings): u and v on its face from the face's
@@ -65,13 +66,12 @@ export function squareToRoom(board: Board): boolean {
   })
 }
 
-const ROOM_ENDS: Record<RoomAxis, [EdgeName, EdgeName]> = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] }
-
-/** The room's name of a face of the part ('min': at the start of its thickness axis): "unten", "links" … */
+/** The name of a face of the part ('min': at the start of its thickness axis), from where its front faces
+ *  (utils/partFront): "unten", "links" … */
 export function faceRoomName(board: Board, face: 'min' | 'max'): EdgeName {
   const { room, sign } = roomAxisOfDim(board, boardFace(board).thicknessAxis)
   const plus = (face === 'max') === (sign > 0)
-  return ROOM_ENDS[room][plus ? 1 : 0]
+  return roomEnds(partFront(board))[room][plus ? 1 : 0]
 }
 
 /**
@@ -84,10 +84,13 @@ export function shownFace(board: Board): 'min' | 'max' {
   const { u, v } = faceAxesInRoom(board)
   const lying = u.room !== 'y' && v.room !== 'y'
   const acrossRoom = d.sheetAxis.u === 'x' ? u.room : v.room
-  // the viewer looks along -(x × up): x the room axis across the sheet (positive to the right), up +y for a
-  // standing part, -z for a lying one (the back at the top of the sheet)
+  const upRoom = d.sheetAxis.u === 'y' ? u.room : v.room
+  // the viewer looks along -(x × up): x the room direction to the right of the sheet (the part's left end at
+  // its left), up +y for a standing part, toward the part's back for a lying one (the back at the top)
+  const ends = roomEnds(partFront(board))
   const unit = (k: RoomAxis, s = 1): Vec3 => ({ x: k === 'x' ? s : 0, y: k === 'y' ? s : 0, z: k === 'z' ? s : 0 })
-  const x = unit(acrossRoom), up = lying ? unit('z', -1) : unit('y')
+  const x = unit(acrossRoom, isLowEnd(ends[acrossRoom][0]) ? 1 : -1)
+  const up = lying ? unit(upRoom, ends[upRoom][0] === 'back' ? -1 : 1) : unit('y')
   const towardViewer = { x: x.y * up.z - x.z * up.y, y: x.z * up.x - x.x * up.z, z: x.x * up.y - x.y * up.x }
   const t = dimDirection(board, boardFace(board).thicknessAxis)
   return t.x * towardViewer.x + t.y * towardViewer.y + t.z * towardViewer.z >= 0 ? 'max' : 'min'

@@ -31,7 +31,8 @@ export const nestingSettingsOk = (s: NestingSettings): boolean => s.widthMm > 0 
 export function nestingLayout(project: Project, s: NestingSettings): NestingResult | null {
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   if (boards.length === 0 || !nestingSettingsOk(s)) return null
-  return nestBoards(boards, s.widthMm, s.heightMm, s.kerfMm, s.allowRotation ?? false, project.customMaterials, { sheetGrain: s.grain ?? 'width' })
+  // each material on its own sheet size where the project states one (Project.materialStock, decision 0134)
+  return nestBoards(boards, s.widthMm, s.heightMm, s.kerfMm, s.allowRotation ?? false, project.customMaterials, { sheetGrain: s.grain ?? 'width', stock: project.materialStock })
 }
 
 /** The parts of a group that fit on no sheet, by label */

@@ -1,4 +1,5 @@
 import type { Assembly, Board, Joint, Project } from '../types/furniture'
+import { withFronts } from './partFront'
 
 /**
  * Does this assembly count? The one reading of its tick (Assembly.visible, the tick in the
@@ -12,9 +13,10 @@ export function assemblyCounts(a: { visible?: unknown }): boolean {
   return a.visible !== false
 }
 
-/** The assemblies that count (assemblyCounts). */
+/** The assemblies that count (assemblyCounts), their parts as the outputs read them: a part that states no front
+ *  of its own carries its assembly's (utils/partFront withFronts, decision 0131; the same parts when none states one). */
 export function activeAssemblies(project: Pick<Project, 'assemblies'>): Assembly[] {
-  return project.assemblies.filter(assemblyCounts)
+  return withFronts(project.assemblies).filter(assemblyCounts)
 }
 
 export interface ActiveJoint {

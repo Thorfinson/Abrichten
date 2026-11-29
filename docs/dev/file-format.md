@@ -111,6 +111,8 @@ The last column says what loading does with a missing or invalid value. All rule
 | `updatedAt` | string | – | The store sets it on every change | filled | Now, unless a non-empty string |
 | `parameters` | object name → number | mm | Named sizes used in formulas | no | Entries dropped unless the name matches `^[A-Za-z_]\w*$` (ASCII letters, digits, `_`) and the value is a finite number |
 | `materialPrices` | object material id → number | per m² | Price per material. Missing: guide prices in `data/defaultPrices.ts` | no | Entries with a non-finite value dropped; no range check |
+| `roleFinishes` | object role → `{ kind, sealedEdges?, note? }` | – | The surface finish of every part of a role that states none of its own (`Board.finish`, [decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)). Missing: none. An older build keeps it unread. | no | Not an object: dropped (reported); an entry whose key is no role or whose finish is not usable: dropped (reported) |
+| `materialStock` | object material id → array of StockForm | – | How each material is bought, catalogue and project materials alike ([decision 0134](../decisions/0134-each-material-says-how-it-is-bought.md)): its forms in order. See [Stock form](#stock-form). Missing for a material: by its category (`data/materials.ts` `DEFAULT_STOCK`: solid wood bars and sheets, panels sheets, stone, glass and metal cut by the supplier). An older build keeps it unread and lays every material out as sheets. | no | Not an object: dropped (reported); per material: not a list, or no usable form left: dropped (reported); at most 10 forms |
 | `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
 | `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
@@ -133,7 +135,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `fingerprint` | string, hex | One hash over `parts`, `joints` and `data` | **yes** (for the release) | Not hex: the release is dropped (reported) |
 | `parts` | object part id → `{ label, name, groups }` | Per part that counted: its label and name then, and per group (`name`, `size`, `place`, `material`, `edges`, `cutouts`, `machining`, `hardware`, and `wallFixings` only when the part has any, [decision 0085](../decisions/0085-what-else-a-release-holds.md)) a hex hash of those fields | filled | Not an object: `{}`. An entry without label, name or groups dropped, a hash that is not hex dropped (reported): the release can then only be void |
 | `joints` | object joint id → `{ a, b, hash }` | Per joint that counted: its two parts and a hash of its type, parts, place, fasteners (with their stated positions), side driven from and note | filled | As `parts` |
-| `data` | object → hex string | `materials`, `hardware`: hashes of the project's own materials and hardware; `keyDimensions`: a hash of the key dimensions, only when there are any ([decision 0085](../decisions/0085-what-else-a-release-holds.md)) | filled | Not an object: `{}`; a value that is not hex dropped |
+| `data` | object → hex string | `materials`, `hardware`: hashes of the project's own materials (with `materialStock` and `roleFinishes` when set) and hardware; `keyDimensions`: a hash of the key dimensions, only when there are any ([decision 0085](../decisions/0085-what-else-a-release-holds.md)). A part's `edges` group holds its `front`, its `material` group its `origin` and `finish`, each only when set, so a release made before them holds | filled | Not an object: `{}`; a value that is not hex dropped |
 
 ## Assembly
 
@@ -144,6 +146,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
 | `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
 | `shortName` | string | – | Word for the part labels (`Herd` in `Herd 2`). Missing: the first word of the name. | no | Control characters and runs of spaces become one space, trimmed, cut to 64 characters (`utils/partLabel.ts`); empty dropped |
+| `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the front of its parts faces ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)), for its parts and those of its sub-assemblies that state none: `"+x"` for a run along the left wall. Missing: as its parent says, else `"+z"`, as before. An older build keeps the field unread and names every edge as for `"+z"`. | no | Dropped (reported) |
 | `boards` | array of Board | – | The boards of this assembly | **yes** | Not an array: file rejected |
 | `joints` | array of Joint | – | Joints stored in this assembly | filled | `[]` |
 
@@ -163,6 +166,10 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `grainDirection` | `"width"`, `"height"`, `"depth"` | – | The dimension the grain runs along | no | Dropped |
 | `thicknessAxis` | `"width"`, `"height"`, `"depth"` | – | The dimension that is the sheet thickness. Missing: the smallest ([decision 0028](../decisions/0028-a-part-may-name-its-thickness.md)). An older build ignores it. | no | Dropped (reported) |
 | `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
+| `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the part's front faces in the room ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)): the names of its edges and faces ("E4 vorne"), how its drawing lies and the front edge a runner's holes are measured from follow it; left and right as seen from in front. Missing: as its assembly says (`Assembly.front`), else `"+z"`, as before. An older build keeps the field unread. | no | Dropped (reported) |
+| `finish` | `{ kind, sealedEdges?, note? }` | – | The part's surface finish ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)): `kind` one of `"raw"`, `"oiled"`, `"waxed"`, `"lacquered"`, `"painted"`, `"filmFaced"`, `"melamine"`, `"sealed"`; `sealedEdges` true when its cut edges are sealed too; `note` one line. Printed in the cut list and the drawings; only a raw face takes glue, a sealed edge none, and a glued joint (glued, dowel, biscuit, dovetail, lap) on such a surface is reported. Missing: as its role says (`Project.roleFinishes`), else not given (not judged). An older build keeps it unread. | no | An unknown `kind`: the finish dropped (reported); `sealedEdges` other than true dropped (reported); `note` cleaned to one line |
+| `installation` | ApplianceInstallation | – | An appliance's installation requirements, entered per project from its manual ([decision 0137](../decisions/0137-an-appliance-states-its-installation.md)); the furniture around it is checked against them. See [Installation requirements](#installation-requirements). Missing: none stated, nothing checked. An older build keeps it unread. | no | Not an object, or nothing usable in it: dropped (reported); unusable entries dropped (reported) |
+| `origin` | `"stock"`, `"purchase"`, `"supplier"`, `"survey"`, `"ready"` | – | Where the part comes from ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): stock on hand (laid out in groups of its own and not ordered), bought material (as before), cut by the supplier (in the supplier's cut order with its finished size, not nested), made to measure after a site survey (listed with its planned size, not nested), bought ready (not sawn, like the role `bought`). The order list can group by it. Missing: bought material, by the material's stock form. An older build keeps the field unread. | no | Dropped (reported) |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
@@ -195,6 +202,8 @@ Placement from `utils/faceDrawing.ts` `edgeSegment`. On an unrotated board that 
 
 `tests/unit/boardGeometry.test.mjs` checks the lying and the side panel case. The comments in `types/furniture.ts` (and the unused `edgeE1`… keys in the language files) call E1 the front edge and E2 the back edge. The code does not match them; this page follows the code.
 
+The names in the table are for a part whose front faces +z. A part or assembly whose front faces elsewhere (`front`) names its edges from there: on a run along the left wall (`"+x"`), the edge at the larger x is the front ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md), `utils/partFront.ts`; `tests/unit/part-front.test.mjs`).
+
 ### Cutout
 
 A rectangle (a hole inside, or a notch at the edge) or a round hole, always through the full thickness. It sits on the face: x along u, z along v.
@@ -211,7 +220,7 @@ A rectangle (a hole inside, or a notch at the edge) or a round hole, always thro
 | `purpose` | string | – | What the cutout is for, in words ("Steckdose"), one line. Printed after the cutout in the cut list and in it on the DXF's TEXT layer (spec 07). An older build keeps it as an unknown field. | no | Control characters become a space, trimmed; empty or not a string: dropped (reported) |
 | `roomElementId` | string | – | The room element it frees (`RoomElement.id`). The room check follows the opening along the part's thickness to the element and says whether it is clear, blocked by a part, or no longer behind it ([decision 0043](../decisions/0043-a-cutout-names-what-it-frees.md)). An id the room does not have is kept and reported by the check as missing. | no | Not a non-empty string: dropped (reported) |
 
-Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it.
+Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it. Rectangles that share a stretch of edge are one shape ([decision 0132](../decisions/0132-cutouts-that-share-an-edge-are-one-shape.md), `cutoutLayout`): holes side by side one stepped pocket, a hole beside a notch part of that notch.
 
 ### Machining step
 
@@ -264,6 +273,18 @@ A fixing of the part to a wall: the only way a wall carries anything in the stat
 
 Loading does not check that the part touches a wall, or that `wallId` names an element of the room.
 
+### Installation requirements
+
+What an appliance needs of the furniture around it (`Board.installation`, [decision 0137](../decisions/0137-an-appliance-states-its-installation.md)), entered from its manual; the app carries no maker's data. Sides are in the room's axes (`"+x"` right, `"-x"` left, `"+y"` above, `"-y"` below, `"+z"` front, `"-z"` behind), places from the min corner of the appliance's box. Read by `utils/installation.ts` `cleanInstallation`, checked by `installationCheck` against the parts that count.
+
+| Field | Type | Unit | Meaning | If missing or invalid |
+|---|---|---|---|---|
+| `source` | string | – | Where the values come from (the manual, its page), one line | Cleaned to one line; empty dropped |
+| `niche` | `{ width?, height?, depth? }` of `{ min?, max? }` | mm | The clear niche: between the nearest parts beside, below and above it; its depth from the part behind it to the front faces of the parts beside it. Nothing below an appliance on the floor: from the floor level y = 0. A side without a part is "not known", never met | A limit that is not 0 to 100,000 dropped (reported) |
+| `gaps` | array of `{ side, mm, note? }` | mm | A free gap it needs on a side (ventilation): to the nearest part there; nothing there is free in the model | An entry without a side or with no usable size dropped (reported) |
+| `connections` | array of `{ name, x, y, z, width, height, depth }` | mm | A zone that must stay free of furniture (a socket, a water connection), from the appliance's min corner; a part reaching into it is named | An entry without a usable box dropped (reported) |
+| `fixings` | array of `{ side, note? }` | – | A side where it is fixed to the furniture: a part must touch it there (within 2 mm) | An entry without a side dropped (reported) |
+
 ### Attached hardware
 
 | Field | Type | Meaning | Required | If missing or invalid |
@@ -299,6 +320,18 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `material` | `"steel"`, `"stainless"`, `"brass"` | – | Material | filled | `"steel"` |
 | `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
 | `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
+| `fastenFrom` | `"a"`, `"b"`, `"each"` | – | How this screw or nail is driven ([decision 0130](../decisions/0130-a-bracket-screw-goes-into-one-part.md)): `"a"`/`"b"` through that board first into the other, before the joint's `fastenFrom`; `"each"` fixed into each part on its own from outside the joint — an angle bracket's or a plate's own screws: half of the pieces into each part (stated `positions` alternately A, B), on the bracket's leg, a pilot hole as long as the screw that must not come out of the part's other face; never a through-screw, so never "too short". The drilling list, the DXF and the reach check (from inside the corner) read it. Missing: as the joint says, as before. An older build keeps the field unread and drills the pieces as through-screws. | no | Dropped (reported) |
+
+## Stock form
+
+How a material is bought (`Project.materialStock`, [decision 0134](../decisions/0134-each-material-says-how-it-is-bought.md)); read by `utils/stockForms.ts` `cleanMaterialStock`, applied by `partSupply`: a part goes on bars when its material comes as bars and the part is up to 100 mm wide (solid wood also at least 20 mm thick, as before) or the material has no sheets; from sheets when it comes as sheets; else by the piece, by the m², or cut by the supplier.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `kind` | `"sheet"`, `"bar"`, `"piece"`, `"area"`, `"supplierCut"` | – | Sheets (nested at their size), bars (planned at their length), by the piece (counted per finished size), by the m² (summed, priced per m²), cut by the supplier (a cut order with finished sizes) | **yes** | Entry dropped (reported) |
+| `lengthMm` | number | mm | A sheet's size along its grain (sheet X), a bar's length. Missing: the sheet layout's or the bar plan's | no | Dropped (reported) unless above 0 and at most 100,000; on another kind dropped |
+| `widthMm` | number | mm | A sheet's size across the grain. Missing: the sheet layout's | no | As `lengthMm`; only on a sheet |
+| `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
 
 ## Custom material
 
@@ -400,7 +433,9 @@ A box along the project's axes, placed like an unrotated board ([decision 0040](
 | `width`, `height`, `depth` | RoomValue | mm | Size along x, y, z: above 0, up to 100,000 | filled | Missing or unusable: open |
 | `facing` | `"+x"`, `"-x"`, `"+y"`, `"-y"`, `"+z"`, `"-z"` | – | The side of its box that faces the room: a wall's finished surface, where gaps are measured from; the side a socket stands out to and its keep-free zone lies. Missing: not said (a floor faces up); a wall without it has no gap (unknown) | no | Dropped (reported) |
 | `tolerance` | number | mm | How far the real surfaces may lie from the stated ones, ±. A part that hits the element only within it is reported as "within the tolerance" ([decision 0041](../decisions/0041-room-values-open-and-within-tolerance.md)). Missing: exact | no | Dropped (reported) unless 0 to 1,000 |
+| `toleranceSides` | object side → number | mm | The tolerance of single sides of its box, ± by the side it moves (`"+x"` … `"-z"`): a junction box exact in how far it stands out (`"+z": 1`) but ±10 along the wall. A side named here takes it, the others `tolerance`; a finding is judged on the side the part is on and names that tolerance ([decision 0133](../decisions/0133-room-tolerance-per-side-and-zones-of-several-boxes.md)). The keep-free zones move with it. Missing: `tolerance` on every side, as before. An older build keeps it unread. | no | Entries whose key is no side or whose value is not 0 to 1,000 dropped (reported); none left: dropped |
 | `keepFree` | `{ depth, margin? }` of RoomValue | mm | Space that must stay free in front of it (on its facing side): `depth` out from its face, `margin` round it (missing: none). 0 or more | no | Not an object: dropped (reported); `depth` missing: open |
+| `keepFreeZones` | array of `{ name?, depth, margin?, sides? }` | mm | Further zones to keep free, each checked like `keepFree` and named in its findings ("Steckdose · Kabel"): room for the plug and a strip for the cable are two. `depth` out from the facing side; across, the element's extent moved out on each side by `sides` (side → RoomValue, within ±100,000; below 0 it stays inside the element's extent, `"-y": 300` reaches 300 mm down), a side not named by `margin`, else 0 ([decision 0133](../decisions/0133-room-tolerance-per-side-and-zones-of-several-boxes.md)). An open value makes the zone's check unknown, named by its path (`keepFreeZones[0].sides.-y`). Missing: none. An older build keeps it unread and checks only `keepFree`. | no | Not an array: dropped (reported); entries that are not objects dropped (reported); a `sides` key that is no side dropped (reported); `name` cleaned to one line |
 | `note` | string | – | A note | no | Dropped unless a string |
 
 ### Room value
@@ -561,6 +596,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Assembly.shortName` | First word of the name |
 | `Board.partNo` | Numbered on load (older files: 1, 2, 3 … per assembly) |
 | `Board.role` | No role |
+| `Board.front`, `Assembly.front` | As the assembly (up the tree) says, else the front faces +z, as before |
 | `Board.rotation` | Not rotated |
 | `Board.loadKg` | The global payload per shelf |
 | `Board.weightKg` | Volume × density |
@@ -569,6 +605,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `WallFixing.side`, `capacityKg`, `heightMm` | The wall behind; capacity not known; at the part's top |
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
 | `Fastener.positions`, `positionsFrom` | `quantity` pieces spread evenly between the end distances; measured from the start of the contact |
+| `Fastener.fastenFrom` | As the joint says (`Joint.fastenFrom`, else from the boards) |
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
@@ -578,6 +615,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Project.planSets` | No plan set printed yet: the next is revision 1 |
 | `KeyDimension.minus`, `plus` | Limits not given: the value is shown, not judged |
 | `RoomElement.facing`, `tolerance`, `keepFree` | Not said (a floor faces up); exact; nothing to keep free |
+| `RoomElement.toleranceSides`, `keepFreeZones` | `tolerance` on every side; no further zone |
 | `RoomValue.at`, `life` | The min corner; valid |
 | `Material.kmod`, `kdef` | By category |
 | `Material.eModulAcross`, `bendingStrengthAcross` | Solid wood: E/30 and f/60 across the grain; any other category: the same in every direction |
@@ -586,6 +624,10 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
+| `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
+| `Board.origin` | Made from bought material, by its material's stock form |
+| `Board.finish`, `Project.roleFinishes` | The role's finish, else not given: shown nowhere, no glue check |
+| `Board.installation` | No installation requirements: nothing checked |
 | `Project.laborHours`, `laborRate`, `overheadPct` | 0 in the cost panel |
 | Auto-save entry `unsaved` | Saved (older versions, `services/storage.ts`) |
 

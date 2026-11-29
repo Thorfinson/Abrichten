@@ -72,6 +72,14 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0110](0110-every-workshop-document-has-one-builder-for-window-and-script.md) | Every workshop document has one builder, which the window and a script call alike; a set written by the command is dated by a day and named by its manifest | headless |
 | [0111](0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md) | A script may name the ids of what it creates and the time of its change; a new time alone is no change | headless |
 | [0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md) | Without the window, the instruction's 3D pictures are drawn in a window that is never shown; without WebGL, line pictures from the model geometry, said as such | headless |
+| [0130](0130-a-bracket-screw-goes-into-one-part.md) | A fastener has its own direction; a bracket's screws go into one part each, never through one into the other | modelling |
+| [0131](0131-the-part-front-names-its-edges.md) | Where a part's or assembly's front faces names its edges and faces, lays out its drawing and gives the front edge | modelling, workshop documents |
+| [0132](0132-cutouts-that-share-an-edge-are-one-shape.md) | Cutouts that share a stretch of edge are one shape; overlapping, slivers and corner points are still refused | modelling, workshop documents |
+| [0133](0133-room-tolerance-per-side-and-zones-of-several-boxes.md) | A room element's tolerance may differ per side, and it may keep several zones free; a finding is judged on the side that matters | room |
+| [0134](0134-each-material-says-how-it-is-bought.md) | Each material says how it is bought (sheets of its size, bars of its length, pieces, m², a supplier's cut); only sheet material is nested | workshop documents, order list |
+| [0135](0135-where-a-part-comes-from.md) | A part says where it comes from (stock, bought material, supplier, site survey, bought ready); the order list groups by it | workshop documents, order list |
+| [0136](0136-a-surface-finish-says-whether-glue-holds.md) | A part's surface finish (or its role's) is printed in the cut list and drawings; glue on a face that takes none is reported | modelling, workshop documents |
+| [0137](0137-an-appliance-states-its-installation.md) | An appliance states its installation requirements per project (niche, gaps, connection zones, fixings); the furniture around it is checked, not known is never met | modelling |
 
 ## When to write one
 

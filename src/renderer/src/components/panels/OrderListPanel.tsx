@@ -1,17 +1,16 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
 import { useNumberField } from '../../hooks/useNumberField'
-import { orderLineCells, orderList, orderNotes, DEFAULT_ORDER_SETTINGS, type OrderGroup } from '../../utils/orderList'
+import { orderLineCells, orderList, orderNotes, orderSections, DEFAULT_ORDER_SETTINGS } from '../../utils/orderList'
 import { printHtml } from '../../utils/printHtml'
 import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
 
-const GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'fastener', 'item']
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
 /**
@@ -34,10 +33,12 @@ export function OrderListPanel() {
 
   // an empty or zero field lays out nothing (and says so), never a silent default
   const fieldsOk = (sheetW.value ?? 0) > 0 && (sheetH.value ?? 0) > 0 && kerf.value !== null && kerf.value >= 0 && (bar.value ?? 0) > 0
+  // the headings: what the lines are, or where the parts come from (decision 0135)
+  const [groupBy, setGroupBy] = useState<'kind' | 'origin'>('kind')
   const list = useMemo(() => (show && fieldsOk ? orderList(project, {
     ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: sheetW.value!, sheetHeightMm: sheetH.value!, kerfMm: kerf.value!,
-    bars: { ...DEFAULT_ORDER_SETTINGS.bars, stockMm: bar.value! }
-  }, lang) : null), [show, fieldsOk, project, sheetW.value, sheetH.value, kerf.value, bar.value, lang])
+    bars: { ...DEFAULT_ORDER_SETTINGS.bars, stockMm: bar.value! }, groupBy
+  }, lang) : null), [show, fieldsOk, project, sheetW.value, sheetH.value, kerf.value, bar.value, lang, groupBy])
   // draft or released for cutting (decision 0080): on the screen, the print and the CSV
   const release = useReleaseMark(show)
 
@@ -91,6 +92,13 @@ export function OrderListPanel() {
           {field(t('nesting.sheetHeight'), sheetH, 'mm')}
           {field(t('nesting.sawKerf'), kerf, 'mm')}
           {field(t('order.barLength'), bar, 'mm')}
+          <label>
+            <span className={LABEL_CLASS}>{t('order.groupBy')}</span>
+            <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as 'kind' | 'origin')} className={FIELD_CLASS} data-testid="order-group-by">
+              <option value="kind">{t('order.groupByKind')}</option>
+              <option value="origin">{t('order.groupByOrigin')}</option>
+            </select>
+          </label>
           <p className="basis-full text-[11px] text-chrome-muted">{t('order.settingsHint')}</p>
         </div>
         {!list ? <p className="text-xs text-danger-text">{t('nesting.fieldEmpty')}</p>
@@ -106,16 +114,14 @@ export function OrderListPanel() {
                   <th className={`${TH_CLASS} text-right`}>{t('cost.total')}</th>
                 </tr>
               </thead>
-              {GROUPS.map((g) => {
-                const lines = list.lines.filter((l) => l.group === g)
-                if (!lines.length) return null
+              {orderSections(list, text).map(({ id, title, lines }) => {
                 return (
-                  <tbody key={g}>
-                    <tr className="bg-chrome-surface/60"><th colSpan={6} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold">{text.group[g]}</th></tr>
+                  <tbody key={id} data-testid={`order-section-${id}`}>
+                    <tr className="bg-chrome-surface/60"><th colSpan={6} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold">{title}</th></tr>
                     {lines.map((l) => {
                       const c = orderLineCells(l, text)
                       return (
-                        <tr key={l.key} className="hover:bg-chrome-surface/40" data-testid={`order-line-${g}`}>
+                        <tr key={l.key} className="hover:bg-chrome-surface/40" data-testid={`order-line-${l.group}`}>
                           <td className={`${TD_CLASS} font-mono`}>{c.articleNo || '—'}</td>
                           <td className={TD_CLASS}>{c.name}</td>
                           <td className={NUM}>{c.qty}</td>

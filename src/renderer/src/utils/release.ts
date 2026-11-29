@@ -28,8 +28,11 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   name: (b, label, assembly) => [label, b.name, b.role ?? null, assembly],
   size: (b) => [b.width, b.height, b.depth, b.thicknessAxis ?? null],
   place: (b) => [b.position, b.rotation],
-  material: (b) => [b.materialId, b.grainDirection ?? null],
-  edges: (b) => b.edgeBanding ?? null,
+  // where the part comes from decides the sheet layout and the order list (decision 0135); only when set
+  // and its surface finish, printed in the lists and drawings (decision 0136)
+  material: (b) => (b.origin || b.finish ? [b.materialId, b.grainDirection ?? null, b.origin ?? null, b.finish ?? null] : [b.materialId, b.grainDirection ?? null]),
+  // where the part's front faces names its edges in every output (decision 0131); only when set, so an older release holds
+  edges: (b) => (b.front ? [b.edgeBanding ?? null, b.front] : b.edgeBanding ?? null),
   cutouts: (b) => b.cutouts ?? [],
   machining: (b) => b.machining ?? [],
   hardware: (b) => b.hardware ?? [],
@@ -72,7 +75,7 @@ const hashOf = (v: unknown): string => hashText(canonical(v), true)
 const jointFields = (j: Joint): unknown => [j.type, j.boardA, j.boardB, j.position, j.fasteners, j.fastenFrom ?? null, j.note ?? null]
 
 /** The snapshot of the parts that count, as a release keeps it (without its time) */
-export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'>): Omit<ProjectRelease, 'at'> {
+export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes'>>): Omit<ProjectRelease, 'at'> {
   const labels = partLabels(project.assemblies)
   const parts: ProjectRelease['parts'] = {}
   for (const a of activeAssemblies(project)) {
@@ -91,8 +94,11 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
   for (const j of countingJoints(project.assemblies)) joints[j.id] = { a: j.boardA, b: j.boardB, hash: hashOf(jointFields(j)) }
   // the key dimensions are drawn on the shop drawings and the plan set and checked in the binder (decision 0085); kept only
   // when there are any, so a release made before them still holds
+  // the stock forms (sheet sizes, bar lengths, supplier cuts, decision 0134) and the finishes per role (decision 0136)
+  // belong to the materials; only when set, so a release made before them still holds
+  const extra = { ...(project.materialStock ? { stock: project.materialStock } : {}), ...(project.roleFinishes ? { roleFinishes: project.roleFinishes } : {}) }
   const data = {
-    materials: hashOf(project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
+    materials: hashOf(Object.keys(extra).length ? [project.customMaterials ?? [], extra] : project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
     ...(project.keyDimensions?.length ? { keyDimensions: hashOf(project.keyDimensions) } : {})
   }
   const fingerprint = hashText(canonical({ parts, joints, data }))
@@ -116,7 +122,7 @@ export type ReleaseState =
  * The one answer to "may the workshop cut from these outputs?": released only while the parts that count give
  * the fingerprint the release stored. Every output and print reads it (utils/releaseText releaseMark).
  */
-export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions' | 'release'>): ReleaseState {
+export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions' | 'release'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes'>>): ReleaseState {
   const now = releaseSnapshot(project)
   const r = project.release
   if (!r) return { state: 'draft', fingerprint: now.fingerprint }

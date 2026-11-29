@@ -233,6 +233,12 @@ const WORDS_DE: Record<string, string> = {
   // kind: 'Art' above, for a room element and a machining step alike
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
+  // modelling (decisions 0131–0137)
+  front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
+  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
+  finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
+  installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
+  min: 'mindestens', max: 'höchstens',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -265,6 +271,12 @@ const WORDS_EN: Record<string, string> = {
   // kind: 'kind' above, for a room element and a machining step alike
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
+  // modelling (decisions 0131–0137)
+  front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
+  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
+  finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
+  installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
+  min: 'at least', max: 'at most',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)

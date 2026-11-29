@@ -1,4 +1,4 @@
-import type { Board, BoardCutout, BoardRole, FastenerMaterial, HeadType, Project } from '../types/furniture'
+import type { Board, BoardCutout, BoardRole, FastenerMaterial, HeadType, PartOrigin, Project } from '../types/furniture'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { getMaterialById } from '../data/materials'
 import { assemblyPath } from './assemblyTree'
@@ -9,6 +9,7 @@ import { formatNumber } from './units'
 import { planBars, type BarGroup, type BarSettings } from './barCutting'
 import { groupByRole, roleKey, type RoleGroup } from './boardRole'
 import { cutoutPurposeText } from './roomText'
+import { finishOf, finishText } from './surfaceFinish'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from './partLabel'
 import { describeCutouts } from './cutoutText'
@@ -58,6 +59,8 @@ export interface CutRow {
   materialId: string
   material: string
   role?: BoardRole
+  /** Where the part comes from (Board.origin): the bar plan leaves supplier cuts and survey parts out */
+  origin?: PartOrigin
   /** Longer face side, shorter face side, thickness (utils/cuttingDims) */
   length: number
   width: number
@@ -68,7 +71,8 @@ export interface CutRow {
   ebLabel: string
   /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
   cutLabel: string
-  /** Machining steps and miters as the workshop reads them (utils/machining describeMachining), '; ' between */
+  /** The surface finish (utils/surfaceFinish, decision 0136), then the machining steps and miters as the workshop reads
+   *  them (utils/machining describeMachining), '; ' between */
   machLabel: string
   /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
   machWarn: boolean
@@ -188,6 +192,8 @@ export interface CutList {
 export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en', notes?: CutListNotes): CutList {
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
+  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}))}` : '' }
   const labels = partLabels(project.assemblies)
 
   // Build raw rows: length × width × thickness, the way the part is cut
@@ -212,6 +218,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         materialId: board.materialId,
         material: mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId,
         role: board.role,
+        origin: board.origin,
         length: dims.length,
         width: dims.width,
         thickness: dims.thickness,
@@ -221,7 +228,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
         // each with what it is for (spec 07)
         cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => cutoutWarningText(w, t))].join('; '),
-        machLabel: machining.map((m) => m.text).join('; '),
+        // its surface finish first (decision 0136), then the machining
+        machLabel: [finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
         machWarn: machining.some((m) => m.warn),
         designLines: design.map((l) => l.text).join('; '),
         designWarn: design.some((l) => l.warn),
@@ -305,7 +313,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   // per type, size, head and material (utils/usage.ts fastenerSummary)
   const fastenerRows = fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({ ...f, size: `${f.diameter} × ${f.length}` }))
 
-  const barGroups = planBars(filtered, bars, project.customMaterials)
+  // on the material's own bar length where the project states one (Project.materialStock, decision 0134)
+  const barGroups = planBars(filtered, bars, project.customMaterials, project.materialStock)
 
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
   const doubled = doubledWords(activeAssemblies(project))
@@ -468,7 +477,7 @@ const metres = (mm: number, lang: string): string =>
 export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${f.fmt(g.width)} × ${f.fmt(g.thickness)} ${f.unit}`
 
 export const barGroupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t: T): string =>
-  t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(s.stockMm, f.lang) })
+  t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(g.stockMm ?? s.stockMm, f.lang) })
 
 export const barLengths = (b: BarGroup['bars'][number], f: LengthFormat): string => b.pieces.map((p) => f.fmt(p.length)).join(' + ')
 /** The pieces of a bar: label and name, "Unterbau 12 Leiste hinten · Unterbau 13 …" */

@@ -70,6 +70,11 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
   const [name, setName] = useState(element?.name ?? '')
   const [facing, setFacing] = useState<RoomFacing | ''>(element?.facing ?? '')
   const [tolerance, setTolerance] = useState(element?.tolerance !== undefined ? formatNumber(element.tolerance, 'mm', lang) : '')
+  // a tolerance of its own per side (decision 0133); empty: the one tolerance
+  const [sideTol, setSideTol] = useState<Record<RoomFacing, string>>(() => Object.fromEntries(ROOM_FACINGS.map((f) => {
+    const v = element?.toleranceSides?.[f]
+    return [f, v !== undefined ? formatNumber(v, 'mm', lang) : '']
+  })) as Record<RoomFacing, string>)
   const [note, setNote] = useState(element?.note ?? '')
   const [keepFree, setKeepFree] = useState(!!element?.keepFree)
   // the form as it opened: a number whose text is not touched keeps its exact value (the field shows it rounded)
@@ -120,9 +125,16 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
     }
     const tol = tolerance.trim() === '' ? undefined : parseInput(tolerance, 'mm')
     if (tol === null || (tol !== undefined && (tol < 0 || tol > MAX_ROOM_TOLERANCE_MM))) problems.push(t('room.edit.badTolerance', { max: MAX_ROOM_TOLERANCE_MM }))
+    const sides: Partial<Record<RoomFacing, number>> = {}
+    for (const f of ROOM_FACINGS) {
+      if (sideTol[f].trim() === '') continue
+      const n = parseInput(sideTol[f], 'mm')
+      if (n === null || n < 0 || n > MAX_ROOM_TOLERANCE_MM) problems.push(t('room.edit.badSideTolerance', { side: f, max: MAX_ROOM_TOLERANCE_MM }))
+      else sides[f] = n
+    }
     if (problems.length) { setErrors(problems); return }
-    // the element as it was, with its unknown fields kept; what the form says replaces the rest
-    const { keepFree: _k, facing: _f, tolerance: _t, note: _n, ...rest } = element ?? ({} as Partial<RoomElement>)
+    // the element as it was, with its unknown fields kept (and its further zones); what the form says replaces the rest
+    const { keepFree: _k, facing: _f, tolerance: _t, toleranceSides: _ts, note: _n, ...rest } = element ?? ({} as Partial<RoomElement>)
     // a margin left empty and never given is no margin (not an open one)
     const m = values['keepFree.margin']
     const margin = m.status === '' && m.text.trim() === '' && !element?.keepFree?.margin ? undefined : got['keepFree.margin']
@@ -135,6 +147,7 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
       width: got.width, height: got.height, depth: got.depth,
       ...(facing ? { facing } : {}),
       ...(tol !== undefined ? { tolerance: tol } : {}),
+      ...(Object.keys(sides).length ? { toleranceSides: sides } : {}),
       ...(keepFree ? { keepFree: { ...(element?.keepFree ?? {}), depth: got['keepFree.depth'], ...(margin ? { margin } : {}) } } : {}),
       ...(note.trim() ? { note } : {})
     }
@@ -211,6 +224,18 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
         <label htmlFor="room-edit-tolerance" className="text-chrome-muted">{t('room.edit.tolerance')}</label>
         <input id="room-edit-tolerance" data-testid="room-edit-tolerance" type="text" inputMode="decimal" value={tolerance} disabled={locked}
           placeholder={t('room.edit.toleranceNone')} onChange={(e) => setTolerance(e.target.value)} className={`${FIELD_CLASS} w-24 text-right`} />
+      </div>
+      {/* the tolerance of one side where it differs (a box on the wall: exact how far it stands out, ±10 along the wall) */}
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="room-edit-tolerance-sides">
+        <span className="text-chrome-muted" title={t('room.edit.toleranceSidesHint')}>{t('room.edit.toleranceSides')}</span>
+        {ROOM_FACINGS.map((f) => (
+          <label key={f} className="flex items-center gap-1">
+            <span className="text-chrome-muted">{f}</span>
+            <input data-testid={`room-edit-tolerance-${f}`} aria-label={t('room.edit.toleranceOf', { side: f })} type="text" inputMode="decimal"
+              value={sideTol[f]} disabled={locked} placeholder={tolerance.trim() || t('room.edit.toleranceNone')}
+              onChange={(e) => setSideTol((s) => ({ ...s, [f]: e.target.value }))} className={`${FIELD_CLASS} w-14 text-right`} />
+          </label>
+        ))}
       </div>
 
       <p className="mb-1 text-[11px] text-chrome-muted">{t('room.edit.valuesHint', { unit })}</p>

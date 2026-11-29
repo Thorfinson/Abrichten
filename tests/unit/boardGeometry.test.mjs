@@ -364,8 +364,8 @@ test('notches that meet are built as one stepped notch, unless together they cut
   assert.deepEqual(rows(board([{ id: 'a', x: 0, z: 0, width: 100, depth: 100 }, { id: 'b', x: 100, z: 100, width: 100, depth: 500 }])), [[null, null], ['overlaps', 1]])
   // half a millimetre apart: a sliver would stay — not built
   assert.deepEqual(rows(board([{ id: 'a', x: 0, z: 0, width: 100, depth: 100 }, { id: 'b', x: 100.5, z: 0, width: 100, depth: 100 }])), [[null, null], ['overlaps', 1]])
-  // a hole touching a notch still stands alone — not built
-  assert.deepEqual(rows(board([{ id: 'a', x: 0, z: 0, width: 100, depth: 100 }, { id: 'h', x: 100, z: 50, width: 100, depth: 100 }])), [[null, null], ['overlaps', 1]])
+  // a hole sharing a stretch of edge with a notch is part of that notch, one stepped shape (decision 0132)
+  assert.deepEqual(rows(board([{ id: 'a', x: 0, z: 0, width: 100, depth: 100 }, { id: 'h', x: 100, z: 50, width: 100, depth: 100 }])), [[null, null], [null, null]])
   // two notches along one edge that meet from both sides: a whole strip off, as one notch from edge to edge
   assert.deepEqual(rows(board([{ id: 'a', x: 0, z: 560, width: 600, depth: 40 }, { id: 'b', x: 600, z: 560, width: 400, depth: 40 }])), [[null, null], ['splits', 1]])
   assert.equal(cutoutProblem(board([{ id: 'ab', x: 0, z: 560, width: 1000, depth: 40 }]), { id: 'ab', x: 0, z: 560, width: 1000, depth: 40 }), 'splits', 'the same as one notch')

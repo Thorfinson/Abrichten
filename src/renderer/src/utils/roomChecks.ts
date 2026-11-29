@@ -3,9 +3,10 @@ import { assemblyCounts } from './activeParts'
 import { board3DAABB, boardHitsBox, overlapDepth, TOUCH_MM, type AABB3D } from './collision'
 import { cutoutInRoom, faceAxesInRoom, insideCutout, type EdgeName } from './cutoutPlace'
 import { numberedCutouts } from './geometry'
+import { boardWithFront, partFront, roomEnds } from './partFront'
 import {
-  elementBox, facingAxis, facingOf, grownBox, isSolid, isSurface, keepFreeBox, knownBox, openOf, ROOM_AXES, roomElementsById,
-  type RoomAxis, type RoomBox, type Span
+  elementBox, facingAxis, facingOf, grownBox, isSolid, isSurface, keepFreeBoxes, knownBox, openOf, ROOM_AXES, roomElementsById, toleranceOf,
+  type RoomAxis, type RoomBox, type SideTolerance, type Span
 } from './roomModel'
 
 /**
@@ -41,6 +42,11 @@ export interface RoomFinding {
   depth?: number
   /** tolerance: how far the part keeps off the stated element or zone (mm) */
   gap?: number
+  /** tolerance: the element's tolerance on the side the part is on (mm, decision 0133) */
+  tol?: number
+  /** keepFree: which of the element's further zones (RoomElement.keepFreeZones, by index), and its name; missing: `keepFree` */
+  zone?: number
+  zoneName?: string
   /** Where (for the 3D view); missing while unknown */
   box?: AABB3D
   /** unknown: the open values the answer waits for ("position.z", "depth", "keepFree.depth") */
@@ -108,7 +114,6 @@ const intersect = (a: Box, b: Box): Box => ({
 })
 const inside = (inner: Box, outer: Box): boolean =>
   ROOM_AXES.every((a) => lo(inner, a) >= lo(outer, a) - TOUCH_MM && hi(inner, a) <= hi(outer, a) + TOUCH_MM)
-const grow = (b: Box, by: number): Box => ({ minX: b.minX - by, maxX: b.maxX + by, minY: b.minY - by, maxY: b.maxY + by, minZ: b.minZ - by, maxZ: b.maxZ + by })
 
 /** The known sides of the span keep [p0, p1] off it (by more than touching) */
 const apart = (s: Span, p0: number, p1: number): boolean =>
@@ -118,8 +123,9 @@ const separated = (part: Box, box: RoomBox): boolean => ROOM_AXES.some((a) => ap
 /** How far apart two boxes are (0 when they overlap on every axis) */
 const distance = (a: Box, b: Box): number => Math.max(0, ...ROOM_AXES.map((k) => Math.max(lo(b, k) - hi(a, k), lo(a, k) - hi(b, k))))
 
-/** The part against one box of the room (an element or the zone in front of it), as far as it is known */
-function against(board: Board, part: Box, box: RoomBox, tolerance: number, freed: Box[]): Omit<RoomFinding, 'kind' | 'boardId' | 'elementId'> | null {
+/** The part against one box of the room (an element or the zone in front of it), as far as it is known; the
+ *  tolerance per side of the box (decision 0133): a part is judged on the side it is on */
+function against(board: Board, part: Box, box: RoomBox, tolerance: SideTolerance, freed: Box[]): Omit<RoomFinding, 'kind' | 'boardId' | 'elementId'> | null {
   if (separated(part, grownBox(box, tolerance))) return null
   const exact = knownBox(box)
   if (!exact) return { state: 'unknown', open: openOf(box) }
@@ -131,12 +137,19 @@ function against(board: Board, part: Box, box: RoomBox, tolerance: number, freed
   }
   const o = hit(exact)
   if (o) return { state: 'conflict', depth: overlapDepth(o), box: o }
-  if (tolerance > 0) {
-    const g = hit(grow(exact, tolerance))
-    if (g) return { state: 'tolerance', gap: distance(part, exact), box: g }
+  if (Object.values(tolerance).some((t) => t > 0)) {
+    const g = hit(growSides(exact, tolerance))
+    // the tolerance of the sides the part lies beyond
+    const beyond = ROOM_AXES.flatMap((a) => [...(lo(part, a) >= hi(exact, a) - TOUCH_MM ? [tolerance[`+${a}`]] : []), ...(hi(part, a) <= lo(exact, a) + TOUCH_MM ? [tolerance[`-${a}`]] : [])])
+    if (g) return { state: 'tolerance', gap: distance(part, exact), tol: Math.max(0, ...beyond), box: g }
   }
   return null
 }
+
+/** A known box grown on each side by its tolerance */
+const growSides = (b: Box, t: SideTolerance): Box => ({
+  minX: b.minX - t['-x'], maxX: b.maxX + t['+x'], minY: b.minY - t['-y'], maxY: b.maxY + t['+y'], minZ: b.minZ - t['-z'], maxZ: b.maxZ + t['+z']
+})
 
 /** The parts that count, as the collision check takes them (the tick; the eye only hides) */
 const countingBoards = (assemblies: Assembly[]): Board[] => assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
@@ -168,9 +181,10 @@ function computeReport(boards: Board[], room: Room): RoomReport {
   const openings = room.elements.filter((e) => e.kind === 'opening').flatMap((e) => { const k = knownBox(elementBox(e)); return k ? [k] : [] })
   const findings: RoomFinding[] = []
   for (const e of room.elements) {
-    const tol = e.tolerance ?? 0
+    const tol = toleranceOf(e)
     const body = elementBox(e)
-    const zone = keepFreeBox(e)
+    // every zone to keep free: keepFree and the further ones, which move with the element by its tolerance
+    const zones = keepFreeBoxes(e)
     const freed = e.kind === 'wall' || e.kind === 'floor' ? openings : []
     for (const b of boards) {
       const part = boxes.get(b.id)!
@@ -178,9 +192,9 @@ function computeReport(boards: Board[], room: Room): RoomReport {
         const f = against(b, part, body, tol, freed)
         if (f) findings.push({ kind: 'intersects', boardId: b.id, elementId: e.id, ...f })
       }
-      if (zone) {
-        const f = against(b, part, zone, tol, [])
-        if (f) findings.push({ kind: 'keepFree', boardId: b.id, elementId: e.id, ...f })
+      for (const z of zones) {
+        const f = against(b, part, z.box, tol, [])
+        if (f) findings.push({ kind: 'keepFree', boardId: b.id, elementId: e.id, ...(z.zone !== undefined ? { zone: z.zone } : {}), ...(z.name ? { zoneName: z.name } : {}), ...f })
       }
     }
   }
@@ -232,9 +246,9 @@ function cutoutCheck(board: Board, n: number, cut: BoardCutout, boards: Board[],
   const e = elements.get(cut.roomElementId)
   if (!e) return { ...base, state: 'missing', behind: [] }
   const box = elementBox(e)
-  const tol = e.tolerance ?? 0
+  const tol = toleranceOf(e)
   // does the element still lie behind the cutout, across the part's face?
-  const off = (by: number): boolean => across.some((a) => apart(grownBox(box, by)[a], range[a][0], range[a][1]))
+  const off = (by: number | SideTolerance): boolean => across.some((a) => apart(grownBox(box, by)[a], range[a][0], range[a][1]))
   if (off(tol)) return { ...base, state: 'lost', behind: [] }
   if (off(0)) return { ...base, state: 'tolerance', behind: [] }
   const openAcross = across.flatMap((a) => (box[a].lo === null || box[a].hi === null ? box[a].open : []))
@@ -262,24 +276,25 @@ function cutoutCheck(board: Board, n: number, cut: BoardCutout, boards: Board[],
 
 // ── For one part ──────────────────────────────────────────────────────────────
 
-/** The part's side that faces a surface facing `sign` along `axis` */
-const SIDE_TOWARDS: Record<RoomAxis, [EdgeName, EdgeName]> = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] }
-
 /**
  * The gap of the part to every wall surface it stands in front of (a wall, a ceiling, the floor), nearest
  * first; a gap that is not known comes last. Measured from the wall's finished surface, the side of its box
- * that faces the room (decision 0040), to the part's side facing it; with the wall's tolerance. A wall the
- * part does not stand in front of (it lies beside it, as far as the known values tell) is left out.
+ * that faces the room (decision 0040), to the part's side facing it (named from where the part's front faces,
+ * utils/partFront); with the wall's tolerance on the side facing the room. A wall the part does not stand in front
+ * of (it lies beside it, as far as the known values tell) is left out.
  */
-export function wallGaps(project: Pick<Project, 'room'>, board: Board): WallGap[] {
+export function wallGaps(project: Pick<Project, 'room'> & Partial<Pick<Project, 'assemblies'>>, board: Board): WallGap[] {
   const room = project.room
   if (!room) return []
   const part = board3DAABB(board)
+  // the part's side that faces a surface facing `sign` along `axis`, by the part's own names
+  const sideNames = roomEnds(partFront(project.assemblies ? boardWithFront(project.assemblies, board) : board))
   const out: WallGap[] = []
   for (const e of room.elements) {
     if (!isSurface(e.kind)) continue
-    const tol = e.tolerance ?? 0
     const f = facingOf(e)
+    // the tolerance of the wall's surface toward the room (decision 0133)
+    const tol = f ? toleranceOf(e)[f] : e.tolerance ?? 0
     if (!f) { out.push({ elementId: e.id, gap: null, tolerance: tol, state: 'unknown', open: ['facing'] }); continue }
     const { axis, sign } = facingAxis(f)
     const box = elementBox(e)
@@ -289,7 +304,7 @@ export function wallGaps(project: Pick<Project, 'room'>, board: Board): WallGap[
     // wholly behind it
     const s = box[axis]
     if (sign > 0 ? s.lo !== null && hi(part, axis) <= s.lo + TOUCH_MM : s.hi !== null && lo(part, axis) >= s.hi - TOUCH_MM) continue
-    const side = SIDE_TOWARDS[axis][sign > 0 ? 0 : 1]
+    const side: EdgeName = sideNames[axis][sign > 0 ? 0 : 1]
     const plane = sign > 0 ? s.hi : s.lo
     if (plane === null) { out.push({ elementId: e.id, side, gap: null, tolerance: tol, state: 'unknown', open: s.open }); continue }
     const face = sign > 0 ? lo(part, axis) : hi(part, axis)

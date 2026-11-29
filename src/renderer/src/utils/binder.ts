@@ -189,7 +189,7 @@ ${fasteners.length ? `<h2>${e(t('cutting.fasteners'))}</h2><table><thead><tr><th
     nesting: () => {
       const s = opts.sheet
       if (!(s.widthMm > 0 && s.heightMm > 0 && s.kerfMm >= 0)) return `<p class="muted">${e(t('nesting.fieldEmpty'))}</p>`
-      const result = nestBoards(counting.map((p) => p.board), s.widthMm, s.heightMm, s.kerfMm, false, project.customMaterials, { sheetGrain: s.grain })
+      const result = nestBoards(counting.map((p) => p.board), s.widthMm, s.heightMm, s.kerfMm, false, project.customMaterials, { sheetGrain: s.grain, stock: project.materialStock })
       const scale = 680 / Math.max(s.widthMm, s.heightMm)
       const groups = result.groups.map((g) => {
         const notes = g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: g.unplaced.map((u) => name(u.boardId)).join(', ') })] : []
@@ -205,13 +205,13 @@ ${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: 
 
     bars: () => {
       if (!(opts.bars.stockMm > 0 && opts.bars.kerfMm >= 0 && opts.bars.trimMm >= 0)) return `<p class="muted">${e(t('binder.fieldBad'))}</p>`
-      const parts = sawn.map(({ board: b }) => ({ name: b.name, labels: [labels.get(b.id) ?? ''], materialId: b.materialId, ...cuttingDims(b) })) // part-name-ok: the labels go with it
-      const groups: BarGroup[] = planBars(parts, opts.bars, project.customMaterials)
+      const parts = sawn.map(({ board: b }) => ({ name: b.name, labels: [labels.get(b.id) ?? ''], materialId: b.materialId, role: b.role, origin: b.origin, ...cuttingDims(b) })) // part-name-ok: the labels go with it
+      const groups: BarGroup[] = planBars(parts, opts.bars, project.customMaterials, project.materialStock)
       if (groups.length === 0) return `<p class="muted">${e(t('binder.noBars'))}</p>`
       const m = (mm: number): string => (mm / 1000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 2 })
       const piece = (p: { name: string; labels?: string[] }): string => `${(p.labels ?? []).join(', ')} ${p.name}`.trim()
       return `<p>${e(`${t('cutting.barStock')} ${opts.bars.stockMm} mm · ${t('cutting.barKerf')} ${opts.bars.kerfMm} mm · ${t('cutting.barTrim')} ${opts.bars.trimMm} mm`)}</p>` + groups.map((g) => `
-<h2>${e(`${materialName(g.materialId)} ${dim(g.width)} × ${dim(g.thickness)} ${unit}`)} — ${e(t('cutting.barSummary', { count: g.count, total: m(g.totalMm), bars: t('cutting.barBars', { count: g.bars.length }), stock: m(opts.bars.stockMm) }))}</h2>
+<h2>${e(`${materialName(g.materialId)} ${dim(g.width)} × ${dim(g.thickness)} ${unit}`)} — ${e(t('cutting.barSummary', { count: g.count, total: m(g.totalMm), bars: t('cutting.barBars', { count: g.bars.length }), stock: m(g.stockMm) }))}</h2>
 <table data-bar-group><thead><tr><th class="n">${e(t('cutting.barNr'))}</th><th>${e(t('cutting.barPieces', { unit }))}</th><th class="n">${e(t('cutting.barRest', { unit }))}</th></tr></thead>
 <tbody>${g.bars.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${e(b.pieces.map((p) => dim(p.length)).join(' + '))}<br><small>${e(b.pieces.map(piece).join(' · '))}</small></td><td class="n">${e(dim(b.restMm))}</td></tr>`).join('')}</tbody></table>
 ${g.tooLong.length ? `<p class="warn">${e(t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${piece(p)} (${dim(p.length)} ${unit})`).join(', ') }))}</p>` : ''}`).join('')
