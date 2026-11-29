@@ -40,7 +40,9 @@ src/
         │   ├── panels/     # CuttingList, NestingPanel, CostPanel, HardwarePanel, KorpusPanel, …
         │   ├── views3d/    # Board3D mesh with drag & transform logic; the room (RoomLayer3D)
         │   ├── tools/      # MarqueeSelect, MeasureTools3D
-        │   ├── ai/         # ChatPanel
+        │   ├── ai/         # ChatPanel, the kept chat (chatHistory)
+        │   ├── findings/   # the one list of findings: its panel, its HUD light, the jump to part and detail
+        │   ├── manufacturing/ # the manufacturing workspace: band and column
         │   ├── onboarding/ # WelcomeDialog with sample project
         │   └── ui/         # Dialog, ContextMenu, shared controls
         ├── design/         # the optional design module (specs 06, 09): entries beside the project file, their
@@ -131,6 +133,13 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The instruction's pictures without the window: the window's code in a window never shown (`scripts/lib/hidden-window.mjs`), else line pictures from the model geometry, said as such, accepted only when declared | `utils/assemblyLinePictures.ts`, `utils/assemblyInstructions.ts` `instructionPicture` ([decision 0112](../decisions/0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)) |
 | Where a new id and the time of a change come from: random and now in the window, named by a script's request | `store/idSource.ts`, `scripts/edit-project.mjs` ([decision 0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)) |
 | How a script loads the app's code (every import form) and its words | `scripts/lib/app.mjs` (`tests/unit/script-loader.test.mjs`) |
+| What every check finds, in one list: severity, parts, the check's own words, where its detail is; a check not worked out is pending; the design entries as the list's own type, the cross-checks through one reading | `utils/findings.ts` `collectFindings`, `components/findings/designFindings.ts`, `components/findings/crossCheckSource.ts` `readCrossChecks` ([decision 0180](../decisions/0180-one-list-of-findings.md)) |
+| One colour per state for every light, overlay, table and print | `utils/stateColors.ts` `STATE_COLORS`, `STATE_CLASSES`, mirrored in `index.css`; the HUD lights' look in `components/overlays/hudLight.ts` ([decision 0181](../decisions/0181-one-colour-per-state.md), `tests/unit/state-colors.test.mjs`) |
+| Which workspaces read the design only (assembly, manufacturing) | `store/useUIStore.ts` `designLockedIn`, applied by `store/designLock.ts` (decisions [0005](../decisions/0005-assembly-workspace-reads-the-design.md), [0182](../decisions/0182-a-manufacturing-workspace-reads-the-design.md)) |
+| The levels of the assembly workspace: a step's marks by severity, what a step does (it glues: cannot be undone), the joints and parts of a line of fasteners | `utils/assemblyLevels.ts` ([decision 0183](../decisions/0183-the-assembly-workspace-has-three-levels.md)) |
+| Where a step's picture looks from, for the 3D and the line pictures | `utils/stepView.ts` `cleanStepView`, `stepViewDirection` ([decision 0184](../decisions/0184-a-step-may-choose-its-picture-view.md)) |
+| Workshop tips: where each shows, its source; no tip without one | `utils/workshopTips.ts` ([decision 0185](../decisions/0185-workshop-tips-carry-their-source.md), `tests/unit/workshop-tips.test.mjs`) |
+| What the step view shows of the parts in no step: hidden, but faint while the shown step is empty | `utils/assemblySteps.ts` `boardStepState`, `stepHiddenIds` ([decision 0186](../decisions/0186-an-empty-step-shows-the-parts-not-planned.md)) |
 
 ## Model sheets and decisions
 

@@ -88,6 +88,13 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
+| [0180](0180-one-list-of-findings.md) | One list of findings gathers every check in the checks' own words, with severity, parts and where its detail is; a check not worked out is pending, never "nothing found" | UI |
+| [0181](0181-one-colour-per-state.md) | One colour per state from one palette (critical, warning, unknown, not checked, ok grey, draft as critical, released green), guarded | UI |
+| [0182](0182-a-manufacturing-workspace-reads-the-design.md) | A manufacturing workspace gathers the outputs, the release gate and the cross-checks, and reads the design like the assembly workspace | UI, workshop documents |
+| [0183](0183-the-assembly-workspace-has-three-levels.md) | The assembly workspace has three levels (overview, step, hand move); a step that cannot be undone gets a hold point | assembly |
+| [0184](0184-a-step-may-choose-its-picture-view.md) | A step may choose the view of its picture in the instruction and the binder; without one it keeps the fixed view | assembly, file format |
+| [0185](0185-workshop-tips-carry-their-source.md) | Workshop tips are a framework; every tip carries a statement, a reason and a named public source | assembly |
+| [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 
 ## When to write one
 
