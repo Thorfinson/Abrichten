@@ -24,9 +24,13 @@ test('the cut list says where a grain direction is required by the structural ch
   } as any), assemblyId)
   await open(page, 'setShowCuttingList')
   // birch plywood differs along and across its face grain: the side panel's direction is required
-  await expect(grainCell(page, 'Seitenwand Links')).toHaveText('längs – Pflicht (Statik)')
-  await expect(grainCell(page, 'Seitenwand Links').locator('span')).toHaveAttribute('title', /Statik rechnet dieses Teil/)
+  // a property, not a state (decision 0266): neutral text with a mark, the reason on hover and for a screen reader
+  // (it was "längs – Pflicht (Statik)" in the accent amber)
+  await expect(grainCell(page, 'Seitenwand Links')).toHaveAttribute('data-required', 'true')
+  await expect(grainCell(page, 'Seitenwand Links')).toHaveText('längs • – Faserrichtung Pflicht (Statik)')
+  await expect(grainCell(page, 'Seitenwand Links').locator('span[title]')).toHaveAttribute('title', /Pflicht \(Statik\): Die Statik rechnet dieses Teil/)
   await expect(grainCell(page, 'Dekorblende')).toHaveText('längs')
+  await expect(grainCell(page, 'Dekorblende')).not.toHaveAttribute('data-required', 'true')
   await expect(grainCell(page, 'Rückwand')).toHaveText('—')
 })
 

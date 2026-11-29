@@ -126,7 +126,8 @@ test.describe('Workshop output', () => {
     const at = total.findIndex((c, i) => i > 0 && c !== '""' && c !== '')
     // it used to land one column early, under "Faser"
     expect(header[at]).toBe('"Kantenband"')
-    expect(total[at]).toMatch(/^"\d+\.\d\d m"$/)
+    // in the reader's numbers: a decimal comma in German (it was "5.73 m")
+    expect(total[at]).toMatch(/^"\d+,\d\d m"$/)
   })
 
   test('cost: a material without a price reads "no price" on screen and in the CSV, with a note', async ({ page }) => {

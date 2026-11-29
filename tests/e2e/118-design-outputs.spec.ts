@@ -29,13 +29,20 @@ test('the cut list and the shop drawings carry each part\'s check list and its "
   await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
   const cells = cutList(page).getByTestId('cut-design')
   await expect(cells).toHaveCount(3)
-  // the shelf: E2 asks for 18 mm, the model has 16; E2 and E5 name it and are not OK yet
-  const shelf = cutList(page).locator('tr', { hasText: 'Fachboden' }).getByTestId('cut-design')
-  await expect(shelf).toContainText('☐ E2 Fachboden mindestens 18 mm – Modell: ✕ nicht erfüllt (16 mm)')
-  await expect(shelf).toContainText(/Nicht OK – ungeprüft: E2, E5/)
-  await expect(shelf).toHaveAttribute('data-warn', 'true')
+  // the shelf: E2 asks for 18 mm, the model has 16; E2 and E5 name it and are not OK yet. On the screen one state chip
+  // (decision 0266): each entry once, with its title, the worst state first — not the lines repeated per kind
+  const shelfRow = cutList(page).locator('tr', { hasText: 'Fachboden' })
+  await expect(shelfRow.getByTestId('cut-design')).toHaveAttribute('data-warn', 'true')
+  const shelf = shelfRow.getByTestId('cut-design-chip')
+  await expect(shelf).toHaveAttribute('data-state', 'critical')
+  await expect(shelf).toHaveAttribute('data-count', '2')
+  await expect(shelf.getByRole('button')).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft\nE5 Fachboden 19 mm – ungeprüft/)
+  await shelf.getByRole('button').click()
+  await expect(shelfRow.getByTestId('cut-design-chip-list')).toContainText('E5 Fachboden 19 mm – ungeprüft')
   // the sides: no requirement with a criterion, but E1 is not checked yet
-  await expect(cutList(page).locator('tr', { hasText: 'Seite links' }).getByTestId('cut-design')).toContainText('Nicht OK – ungeprüft: E1')
+  const side = cutList(page).locator('tr', { hasText: 'Seite links' }).getByTestId('cut-design-chip')
+  await expect(side).toHaveAttribute('data-count', '1')
+  await expect(side.getByRole('button')).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
 
   // in print, a box to tick per line
   await cutList(page).getByRole('button', { name: /PDF drucken|Print PDF/ }).click()
