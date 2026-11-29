@@ -360,6 +360,10 @@ export interface StockForm {
   widthMm?: number
   /** Who sells or cuts it, one line (the cut order groups by it). Missing: not named */
   supplier?: string
+  /** The material cannot be bought again in this form (decision 0204): a slab, a batch of veneered sheets, old timber.
+   *  Its line in the order list, its sheets in the layout and its bars in the bar plan say so: there is no second
+   *  piece if a cut goes wrong. Only `true` is kept. An older build keeps the field unread. */
+  oneOff?: boolean
 }
 
 /**

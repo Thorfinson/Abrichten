@@ -222,6 +222,7 @@ export function NestingPanel() {
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep">
                   <div className={`h-full rounded-full ${efficiencyBar(g.efficiency)}`} style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
                 </div>
+                {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
                 {g.unplacedCount > 0 && (
                   <div className="mt-0.5 text-danger" data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
                 )}

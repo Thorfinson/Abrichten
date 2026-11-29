@@ -323,7 +323,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   if (want('orderList')) {
     const s = settings.sheet
-    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang)
+    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang, ctx.notes)
     const fields: OrderFields = { sheetW: String(s.widthMm), sheetH: String(s.heightMm), kerf: String(s.kerfMm), bar: String(settings.bars.stockMm) }
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })

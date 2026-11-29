@@ -89,17 +89,19 @@ test('fasteners and parts bought ready are listed; print and CSV read "no price"
     group: { hardware: 'Beschläge', sheet: 'Platten', bar: 'Stäbe', fastener: 'Verbindungsmittel', item: 'Kaufteile' },
     unit: (u) => u.kind, money: (v) => `${v.toFixed(2)} €`, noPrice: 'Kein Preis', missing: 'fehlt', guide: 'Richtwert',
     forItems: (n) => `zu ${n}`, alsoNames: (n) => `auch ${n}`, notCounted: (n) => `${n} nicht gezählt`, rounded: (e) => `von ${e}`,
-    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed'].map((k) => [k, `N:${k}`]))
+    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state'].map((k) => [k, `N:${k}`])),
+    state: (s) => `S:${s.state}`
   }
-  const rows = order.orderCsvRows(list, x, { group: 'Gruppe', articleNo: 'Art.-Nr.', name: 'Bezeichnung', qty: 'Menge', unit: 'Einheit', unitPrice: 'Einzelpreis', total: 'Gesamt' }, 'Summe')
-  assert.deepEqual(rows[0], ['Gruppe', 'Art.-Nr.', 'Bezeichnung', 'Menge', 'Einheit', 'Einzelpreis', 'Gesamt'])
-  assert.deepEqual(rows[1], ['Beschläge', 'MS-450', 'Musterschiene · Muster', 1, 'piece', '20.00 €', '20.00 €'])
+  // every line has a last cell for its state (decision 0204): the header, the lines and the total row have eight cells
+  const rows = order.orderCsvRows(list, x, { group: 'Gruppe', articleNo: 'Art.-Nr.', name: 'Bezeichnung', qty: 'Menge', unit: 'Einheit', unitPrice: 'Einzelpreis', total: 'Gesamt', state: 'Stand' }, 'Summe')
+  assert.deepEqual(rows[0], ['Gruppe', 'Art.-Nr.', 'Bezeichnung', 'Menge', 'Einheit', 'Einzelpreis', 'Gesamt', 'Stand'])
+  assert.deepEqual(rows[1], ['Beschläge', 'MS-450', 'Musterschiene · Muster', 1, 'piece', '20.00 €', '20.00 €', 'S:ready'])
   assert.ok(rows.some((r) => r[2] === 'Gleichlaufstange (zu Musterschiene; von 0.5)' && r[3] === 1 && r[5] === 'Kein Preis' && r[6] === 'Kein Preis'), JSON.stringify(rows))
   assert.ok(rows.some((r) => r[2] === 'wood_screw 4 × 30' && r[6] === 'Kein Preis'))
   assert.ok(rows.some((r) => r[0] === 'Kaufteile' && /Backofen \(.*Backofen\)/.test(r[2])), 'a bought part names its label')
   assert.ok(rows.some((r) => r[0] === 'N:noPrice'))
   const { body, notes } = order.orderPrintParts(list, x)
-  assert.match(body, /<tr class="g"><td colspan="6">Beschläge<\/td><\/tr>/)
+  assert.match(body, /<tr class="g"><td colspan="7">Beschläge<\/td><\/tr>/)
   assert.match(body, /Kein Preis/)
   assert.match(notes, /N:noPrice/)
   assert.match(body, /Gleichlaufstange[^<]*<\/td><td class="r">1<\/td><td>piece<\/td><td class="r">Kein Preis<\/td><td class="r">Kein Preis<\/td>/, 'a missing price is never 0')

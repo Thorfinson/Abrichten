@@ -23,9 +23,10 @@ export type Supply =
   | { kind: 'survey' }
   /** cut by the supplier to its finished size; `fromStock`: the part's material is on hand (origin "stock"), so
    *  nothing of it is ordered: only the cutting is still to be done */
-  | { kind: 'supplierCut'; supplier?: string; fromStock?: boolean }
-  /** from a sheet, a bar, by the piece or by the m², bought or from stock on hand */
-  | { kind: 'sheet' | 'bar' | 'piece' | 'area'; form: StockForm; fromStock: boolean }
+  | { kind: 'supplierCut'; supplier?: string; fromStock?: boolean; oneOff?: boolean }
+  /** from a sheet, a bar, by the piece or by the m², bought or from stock on hand; `oneOff`: its form says the
+   *  material cannot be bought again (StockForm.oneOff) */
+  | { kind: 'sheet' | 'bar' | 'piece' | 'area'; form: StockForm; fromStock: boolean; oneOff?: boolean }
 
 /** What a part is for this rule: its material, role, origin and its cut section (utils/cuttingDims) */
 export interface SupplyPart {
@@ -62,16 +63,19 @@ export function partSupply(p: SupplyPart, material: Material | undefined, stock?
   if (p.origin === 'survey') return { kind: 'survey' }
   const forms = stockFormsOf(p.materialId, material, stock)
   const cut = find(forms, 'supplierCut')
-  if (p.origin === 'supplier') return { kind: 'supplierCut', ...(supplierOf(forms) ? { supplier: supplierOf(forms) } : {}) }
+  // cannot be bought again (decision 0204): said by the form the part is supplied in, for a supplier's cut by any form
+  const one = (f: StockForm | undefined): { oneOff?: boolean } => (f?.oneOff ? { oneOff: true } : {})
+  const anyOne = forms.some((f) => f.oneOff) ? { oneOff: true } : {}
+  if (p.origin === 'supplier') return { kind: 'supplierCut', ...(supplierOf(forms) ? { supplier: supplierOf(forms) } : {}), ...anyOne }
   const fromStock = p.origin === 'stock'
   const bar = find(forms, 'bar'), sheet = find(forms, 'sheet')
   const barShaped = p.width <= BAR_MAX_WIDTH_MM && (material?.category !== 'solid_wood' || p.thickness >= BAR_MIN_THICKNESS_MM)
-  if (bar && (barShaped || !sheet)) return { kind: 'bar', form: bar, fromStock }
-  if (sheet) return { kind: 'sheet', form: sheet, fromStock }
+  if (bar && (barShaped || !sheet)) return { kind: 'bar', form: bar, fromStock, ...one(bar) }
+  if (sheet) return { kind: 'sheet', form: sheet, fromStock, ...one(sheet) }
   const piece = find(forms, 'piece'), area = find(forms, 'area')
-  if (piece) return { kind: 'piece', form: piece, fromStock }
-  if (area) return { kind: 'area', form: area, fromStock }
-  return { kind: 'supplierCut', ...(cut?.supplier ? { supplier: cut.supplier } : {}), ...(fromStock ? { fromStock: true } : {}) }
+  if (piece) return { kind: 'piece', form: piece, fromStock, ...one(piece) }
+  if (area) return { kind: 'area', form: area, fromStock, ...one(area) }
+  return { kind: 'supplierCut', ...(cut?.supplier ? { supplier: cut.supplier } : {}), ...(fromStock ? { fromStock: true } : {}), ...anyOne }
 }
 
 /** The supplier a material's forms name: the cut form's, else the first named */
@@ -97,12 +101,12 @@ const isAllowance = (v: unknown, max: number): v is number => typeof v === 'numb
 /**
  * One stock form as a file or the store gives it: a known kind (else dropped); a length and a width above 0 (only a
  * sheet has a width, only a sheet and a bar a length); a planing allowance on the section (up to MAX_ALLOWANCE_MM) and
- * in length per piece (up to MAX_LENGTH_ALLOWANCE_MM), only on a bar; a supplier one line. Unknown fields stay. The
+ * in length per piece (up to MAX_LENGTH_ALLOWANCE_MM), only on a bar; a supplier one line; one-off only as true. Unknown fields stay. The
  * one rule for loading and the store (setMaterialStock).
  */
 export function cleanStockForm(v: unknown): StockForm[] {
   if (!isRecord(v) || !isStockKind(v.kind)) return []
-  const { kind, lengthMm, widthMm, supplier, allowanceMm, lengthAllowanceMm, ...rest } = v
+  const { kind, lengthMm, widthMm, supplier, allowanceMm, lengthAllowanceMm, oneOff, ...rest } = v
   const name = cleanName(supplier, '')
   return [{
     ...rest,
@@ -111,7 +115,8 @@ export function cleanStockForm(v: unknown): StockForm[] {
     ...(kind === 'sheet' && isSize(widthMm) ? { widthMm } : {}),
     ...(kind === 'bar' && isAllowance(allowanceMm, MAX_ALLOWANCE_MM) ? { allowanceMm } : {}),
     ...(kind === 'bar' && isAllowance(lengthAllowanceMm, MAX_LENGTH_ALLOWANCE_MM) ? { lengthAllowanceMm } : {}),
-    ...(name ? { supplier: name } : {})
+    ...(name ? { supplier: name } : {}),
+    ...(oneOff === true ? { oneOff: true } : {})
   }]
 }
 

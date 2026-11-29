@@ -343,6 +343,7 @@ How a material is bought (`Project.materialStock`, [decision 0134](../decisions-
 | `allowanceMm` | number | mm | A bar's planing allowance on the section: it is bought rough, this much wider and thicker than the finished part ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)). The order list orders the raw section and names the finished one. Missing: bought at the finished section. An older build keeps the field unread | no | Dropped (reported) unless above 0 and at most 100; only on a bar |
 | `lengthAllowanceMm` | number | mm | A bar's allowance in length per piece: each piece takes this much more of its bar in the bar plan. Missing: none | no | Dropped (reported) unless above 0 and at most 1000; only on a bar |
 | `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
+| `oneOff` | `true` | – | The material cannot be bought again in this form ([decision 0204](../decisions-log/0204-an-order-line-says-whether-it-is-ready-and-a-one-off-says-so.md)): its order line, its sheets in the layout and its bars in the bar plan say so. An older build keeps the field unread | no | Anything but `true`: dropped (reported) |
 
 ## Stock on hand
 

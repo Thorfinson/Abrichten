@@ -474,11 +474,13 @@ export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.mate
 
 /** What a bar group is bought and cut at when its material has a planing allowance (decision 0202): "roh 50 × 50 mm
  *  (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt"; '' without one. Lengths in mm: an allowance is a workshop value */
-export function barRawText(g: Pick<BarGroup, 'width' | 'thickness' | 'allowanceMm' | 'lengthAllowanceMm'>, t: T): string {
+export function barRawText(g: Pick<BarGroup, 'width' | 'thickness' | 'allowanceMm' | 'lengthAllowanceMm'> & Partial<Pick<BarGroup, 'oneOff'>>, t: T): string {
   const raw = rawSection(g)
   return [
     g.allowanceMm ? t('cutting.barRaw', { width: raw.width, thickness: raw.thickness, mm: g.allowanceMm }) : '',
-    g.lengthAllowanceMm ? t('cutting.barRawLength', { mm: g.lengthAllowanceMm }) : ''
+    g.lengthAllowanceMm ? t('cutting.barRawLength', { mm: g.lengthAllowanceMm }) : '',
+    // a material that cannot be bought again (StockForm.oneOff, decision 0204): said where it is cut
+    g.oneOff ? t('cutting.barOneOff') : ''
   ].filter(Boolean).join(', ')
 }
 
