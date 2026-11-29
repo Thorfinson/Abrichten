@@ -52,6 +52,8 @@ test('the joint dialog offers an elastic bed and a loose lay-in and says what ea
   expect(joint.type).toBe('loose')
   // the top laid in loose holds nothing at that end: the summary reports the contact as detachable on purpose
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+  // the notes under each part, opened (decision 0293)
+  await page.getByTestId('static-notes-all').check()
   await expect(page.getByTestId('static-contact').filter({ hasText: /lose eingelegt|laid in loose/ }).first()).toBeVisible()
 })
 

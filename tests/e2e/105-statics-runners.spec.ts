@@ -37,13 +37,16 @@ const loadModel = async (page: Page, capacity: number | null): Promise<void> => 
 }
 
 const status = (page: Page, id: string) => page.evaluate((x) => window.__staticSimulation?.()?.results.get(x)?.status, id)
-const row = (page: Page, id: string) => page.locator(`[data-testid="static-row"][data-board-id="${id}"]`)
+/** What the summary says under a part: its notes row, opened with "Alle Hinweise" (decision 0293) */
+const row = (page: Page, id: string) => page.locator(`[data-testid="static-row-notes"][data-board-id="${id}"]`)
+const openNotes = (page: Page) => page.getByTestId('static-notes-all').check()
 
 test('a drawer on its runner pair is carried, and the summary says what the pair carries against its capacity', async ({ page }) => {
   await bootWithSample(page)
   await loadModel(page, 30)
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
   await expect.poll(() => status(page, 'zL')).not.toBe('unsupported')
+  await openNotes(page)
   await expect(row(page, 'zB').getByTestId('static-runner')).toContainText(/Auszugspaar: trägt den Schubkasten \(3 Teil\(e\)\) an .* über 12,7 \/ 12,7 mm; .* kg von 30 kg|runner pair: carries the drawer \(3 part\(s\)\) on .* across 12.7 \/ 12.7 mm; .* kg of the 30 kg/)
   // the drawer side rests on the runner across the gap, shown with it
   expect(await page.evaluate(() => window.__staticSimulation?.()?.results.get('zL')?.gaps?.map((g: { hardwareId?: string }) => g.hardwareId))).toEqual(['auszug'])
@@ -53,6 +56,7 @@ test('without a capacity the runner is not checked, said; and a part hung by a f
   await bootWithSample(page)
   await loadModel(page, null)
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+  await openNotes(page)
   await expect(row(page, 'zB').getByTestId('static-runner')).toContainText(/nicht eingetragen, also nicht geprüft|not entered, so it is not checked/)
   await expect.poll(() => status(page, 'wange')).toBe('unsupported')
   await expect(row(page, 'wange').getByTestId('static-fittings-not-read')).toContainText(/Beschläge daran: Einhängebeschlag|fittings on it: Push-on fitting/)
