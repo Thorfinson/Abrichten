@@ -11,7 +11,7 @@ What is wrong, missing or not to be relied on when you build from the app's outp
   - **high**: a wrong part or a false "fine".
   - **medium**: misleading, but a careful reader can see it.
   - **low**: rare, cosmetic or platform-specific.
-- **What was run:** the rows T1–T6 under "Tests" were run on Windows. Nothing else here was run, neither the tests T7–T10 nor the app itself. "Confirmed" means read in the code.
+- **What was run:** every row marked fixed carries a test that was run on Windows, together with the whole unit and end-to-end suites and the Electron test. Rows that concern macOS only could not be run there and say so. "Confirmed" means read in the code.
 - **Sources:**
   - the fork's code review, defect survey and reliability card
   - its reviews of geometry, outputs, statics and data (fork review)
