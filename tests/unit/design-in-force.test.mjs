@@ -41,17 +41,18 @@ const shelf = () => validateProject({
 /**
  * E1 a decision about the whole piece, decided, pointing at no part; E2 a proposal on the left side; E3 a shelf
  * thickness, decided and then superseded by E4, which is in the model; E5 a decision an AI took; E6 a question.
+ * The person writes in the window, the AI through a script.
  */
 function entries(project) {
   let design = model.emptyDesign(project.id)
-  const apply = (action, args, extra = {}) => { design = model.applyDesignAction(design, action, args, { project, at: '2026-03-02', agent: 'person', ...extra }).design }
+  const apply = (action, args, extra = {}) => { design = model.applyDesignAction(design, action, args, { project, at: '2026-03-02', agent: 'person', via: 'window', ...extra }).design }
   apply('addEntry', [{ kind: 'decision', statement: 'Alles sichtbare Holz\nist  Multiplex Birke', reason: 'Ein Material, eine Kante.', status: 'decided' }])
   apply('addEntry', [{ kind: 'decision', statement: 'Seite links 18 mm', links: [{ kind: 'part', id: 'sl' }], relations: [{ kind: 'concerns', to: 'E1' }] }])
   apply('addEntry', [{ kind: 'decision', statement: 'Fachboden 16 mm', status: 'decided', links: [{ kind: 'part', id: 'fb' }] }])
   apply('addEntry', [{ kind: 'requirement', statement: 'Fachboden mindestens 18 mm', reason: 'Bücher sind schwer.', status: 'inModel',
     check: { kind: 'dimension', field: 'thickness', min: 18 }, links: [{ kind: 'part', id: 'fb' }] }])
   apply('supersede', ['E4', 'E3', 'nachgerechnet'])
-  apply('addEntry', [{ kind: 'decision', statement: 'Rückwand entfällt', status: 'decided', relations: [{ kind: 'concerns', to: 'E1' }] }], { agent: 'ai' })
+  apply('addEntry', [{ kind: 'decision', statement: 'Rückwand entfällt', status: 'decided', relations: [{ kind: 'concerns', to: 'E1' }] }], { agent: 'ai', via: 'script' })
   apply('addEntry', [{ kind: 'question', statement: 'Sockel oder Füße?', relations: [{ kind: 'concerns', to: 'E1' }] }])
   for (const id of ['E2', 'E4']) apply('confirm', [id])
   return design
@@ -68,7 +69,7 @@ test('a decision in force reaches the view whatever is selected, also one that p
     { id: 'E4', kind: 'Anforderung', status: 'im Modell', statement: 'Fachboden mindestens 18 mm', reason: 'Bücher sind schwer.' },
     { id: 'E5', kind: 'Entscheidung', status: 'entschieden', statement: 'Rückwand entfällt', note: 'von einer KI entschieden, nicht von einer Person' }
   ])
-  assert.deepEqual([view.inForce.budget, view.inForce.cut], [IN_FORCE_BUDGET, []])
+  assert.deepEqual([view.inForce.budget, view.inForce.cut, view.inForce.unknownDoor], [IN_FORCE_BUDGET, [], 0])
   // E2 (a proposal) and E6 (a question) are named nowhere, and that is said; E3 is superseded
   assert.deepEqual(view.leftOut, { superseded: 1, others: 2 })
 
@@ -112,7 +113,7 @@ test('the budget is said, and what it cuts is named by id; nothing is cut silent
   const project = shelf()
   let design = model.emptyDesign(project.id)
   for (let i = 1; i <= 12; i++) {
-    design = model.applyDesignAction(design, 'addEntry', [{ kind: 'decision', status: 'decided', statement: `Regel ${i}: ${'x'.repeat(i === 3 ? 400 : 40)}` }], { project, at: '2026-03-02', agent: 'person' }).design
+    design = model.applyDesignAction(design, 'addEntry', [{ kind: 'decision', status: 'decided', statement: `Regel ${i}: ${'x'.repeat(i === 3 ? 400 : 40)}` }], { project, at: '2026-03-02', agent: 'person', via: 'window' }).design
   }
   const line = (i) => `- E${i} [Entscheidung, entschieden] Regel ${i}: ${'x'.repeat(40)}`.length + 1
   // room for five short lines: E3 is too long and is passed over, the ones after it that still fit are taken
@@ -178,5 +179,6 @@ test('the script\'s --show prints the decisions in force too', async (t) => {
   const shown = await showDesign(file, { partIds: ['sl'] })
   assert.deepEqual(shown.view.inForce.entries.map((e) => e.id), ['E1'])
   assert.deepEqual(shown.view.entries.map((e) => e.id), ['E2'])
-  assert.match(shown.text, /\n- E1 \[Entscheidung, entschieden\] Alles sichtbare Holz ist Multiplex Birke – Grund: Ein Material, eine Kante\.\n/)
+  // written through the script in a person's name: listed, and said so (decision 0194)
+  assert.match(shown.text, /\n- E1 \[Entscheidung, entschieden\] Alles sichtbare Holz ist Multiplex Birke – Grund: Ein Material, eine Kante\. \(per Skript eingetragen, im Fenster nicht bestätigt\)\n/)
 })

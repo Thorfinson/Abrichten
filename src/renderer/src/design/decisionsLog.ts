@@ -1,12 +1,13 @@
 import { decidedRecord, designReport, type EntryReport } from './designChecks'
-import { checkText, fieldWord, linkTitle, reasonText, type DesignWords } from './designText'
+import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type DesignWords } from './designText'
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
  * written, with its id, kind, status, statement and reason, who decided it and when, who entered it and from which source,
  * how it is known, what it points at in the model (by the parts' labels, no values), the variants considered, what it
- * supersedes and what superseded it, and what is not OK yet about it. A superseded entry stays in the log, marked and
+ * supersedes and what superseded it, through which door it came (the window, a script, confirmed in the window, or
+ * not known), and what is not OK yet about it. A superseded entry stays in the log, marked and
  * struck through, and never reads as valid. One builder for the window (DesignPanel) and scripts/export-documents.mjs,
  * so both write the same bytes; no time of the run is in it. Markdown, named DECISIONS_LOG_FILE (src/shared/designFile).
  * "Without provenance" is the same page of the entries without it (designModel.ts withoutProvenance, the one rule of
@@ -23,12 +24,13 @@ export interface DecisionsLogOptions {
 /** A text of an entry inside a line of Markdown: one line, and no character that would read as markup */
 const md = (s: string): string => s.replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>#|~]/g, '\\$&')
 
-/** Who and when of a stamp: "von Planerin (Person) am 2026-03-02", without a name "Person am 2026-03-02"; '' when it says neither */
+/** Who and when of a stamp, and the door it came through: "von Planerin (Person) am 2026-03-02, per Skript", without a
+ *  name "Person am 2026-03-02"; '' when it says none of it */
 function whoText(s: DesignStamp | undefined, w: DesignWords): string {
   if (!s) return ''
   const agent = s.agent ? w.t(`design.agent.${s.agent}`) : ''
   const who = s.by ? `${w.t('design.panel.by', { by: md(s.by) })}${agent ? ` (${agent})` : ''}` : agent
-  return [who, s.at ? w.t('design.panel.at', { at: s.at }) : ''].filter(Boolean).join(' ')
+  return [[who, s.at ? w.t('design.panel.at', { at: s.at }) : ''].filter(Boolean).join(' '), viaWord(s, w.t)].filter(Boolean).join(', ')
 }
 
 /** One entry: its heading, its statement, what is recorded about it as a list, and its wording as a quote */
@@ -53,9 +55,12 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   const p = e.provenance
   if (p) {
     item(t('design.log.entered'), [
-      whoText(p, w), p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: md(p.source) }) : '', p.version ? md(p.version) : ''
-    ].filter(Boolean).join(', '))
+      whoText(p, w),
+      [p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: md(p.source) }) : '', p.version ? md(p.version) : ''].filter(Boolean).join(', ')
+    ].filter(Boolean).join('; '))
   }
+  // through which door it came, as it stands: never left blank, so "not known" does not read as "window"
+  if (!r.superseded) items.push(`- ${doorText(r.door, e, t)}`)
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
   item(t('design.panel.points'), r.links.map((l) => md(linkTitle(l.link, w)) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))

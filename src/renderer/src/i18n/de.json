@@ -2275,6 +2275,17 @@
       "ai": "KI",
       "tool": "Werkzeug"
     },
+    "via": {
+      "window": "im Fenster",
+      "script": "per Skript"
+    },
+    "door": {
+      "window": "Im Fenster eingetragen",
+      "script": "Per Skript eingetragen, im Fenster nicht bestätigt",
+      "confirmed": "Im Fenster bestätigt",
+      "confirmedScript": "Per Skript eingetragen, im Fenster bestätigt",
+      "unknown": "Nicht bekannt, ob im Fenster oder per Skript eingetragen"
+    },
     "sourceKind": {
       "model": "Modelldatei",
       "decisionLog": "Entscheidungsprotokoll",
@@ -2396,6 +2407,7 @@
       "open": "offen, noch nicht bekannt",
       "decidedByAi": "von einer KI entschieden, nicht von einer Person",
       "decidedByTool": "von einem Werkzeug entschieden, nicht von einer Person",
+      "viaScript": "per Skript eingetragen, im Fenster nicht bestätigt",
       "openQuestion": "offene Frage",
       "restsOnProposal": "stützt sich auf {{entry}}, das nur vorgeschlagen ist",
       "restsOnQuestion": "stützt sich auf die offene Frage {{entry}}",
@@ -2466,6 +2478,8 @@
     "action": {
       "confirm": "Geprüft",
       "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
+      "confirmInWindow": "Bestätigen",
+      "confirmInWindowTitle": "Ich bestätige den Eintrag, wie er hier steht: Aussage, Grund, Wortlaut, Status, wer entschieden hat und worauf er zeigt. Das geht nur hier im Fenster, nie per Skript.",
       "status": "Status",
       "new": "Neuer Eintrag",
       "newTitle": "Einen Eintrag anlegen – Entscheidung, Anforderung, Frage, Befund, Messung oder Quelle –, auf Wunsch mit den im Modell ausgewählten Teilen",
@@ -2577,6 +2591,7 @@
       "seenGiven": "Den Stand im Modell ({{id}}) stellt die App selbst fest; er wird nicht mitgegeben.",
       "noBundle": "Es gibt kein Bündel {{id}}.",
       "releaseByPerson": "Ein Bündel gibt nur eine Person frei ({{id}}).",
+      "confirmInWindowOnly": "Bestätigt wird nur im Fenster, von einer Person; ein Skript kann das nicht ({{id}}).",
       "unknownAction": "„{{name}}“ ist keine Aktion für Einträge.",
       "locked": "In der Montage werden Einträge nicht geändert.",
       "noProject": "Keine Projektdatei gebunden: die Einträge liegen neben der Projektdatei.",
@@ -2587,6 +2602,7 @@
       "inForceHead": "Geltende Entscheidungen (entschieden oder im Modell, nicht abgelöst; kurz, höchstens {{budget}} Zeichen) – sie gelten für das ganze Stück, was auch immer ausgewählt ist:",
       "inForceNone": "(keine geltenden Entscheidungen)",
       "inForceCut": "Wegen der Grenze fehlen hier {{count}} geltende Einträge: {{ids}}.",
+      "inForceUnknownDoor": "Bei {{count}} der geltenden Einträge ist nicht bekannt, ob sie im Fenster oder per Skript eingetragen wurden.",
       "question": "Ausgewählt: {{question}}",
       "questionParts": "Einträge um {{parts}}",
       "questionTopic": "Einträge zum Thema „{{topic}}“",

@@ -2277,6 +2277,17 @@
       "ai": "AI",
       "tool": "tool"
     },
+    "via": {
+      "window": "in the window",
+      "script": "by a script"
+    },
+    "door": {
+      "window": "Entered in the window",
+      "script": "Entered by a script, not confirmed in the window",
+      "confirmed": "Confirmed in the window",
+      "confirmedScript": "Entered by a script, confirmed in the window",
+      "unknown": "Not known whether entered in the window or by a script"
+    },
     "sourceKind": {
       "model": "model file",
       "decisionLog": "decision log",
@@ -2398,6 +2409,7 @@
       "open": "open, not known yet",
       "decidedByAi": "decided by an AI, not by a person",
       "decidedByTool": "decided by a tool, not by a person",
+      "viaScript": "entered by a script, not confirmed in the window",
       "openQuestion": "open question",
       "restsOnProposal": "rests on {{entry}}, which is only proposed",
       "restsOnQuestion": "rests on the open question {{entry}}",
@@ -2468,6 +2480,8 @@
     "action": {
       "confirm": "Checked",
       "confirmTitle": "Checked against the model as it is now: its links count as current again",
+      "confirmInWindow": "Confirm",
+      "confirmInWindowTitle": "I confirm the entry as it stands here: statement, reason, wording, status, who decided and what it points at. Only here in the window, never by a script.",
       "status": "Status",
       "new": "New entry",
       "newTitle": "Write an entry – a decision, requirement, question, finding, measurement or source –, with the parts selected in the model if you like",
@@ -2579,6 +2593,7 @@
       "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
       "noBundle": "There is no bundle {{id}}.",
       "releaseByPerson": "Only a person releases a bundle ({{id}}).",
+      "confirmInWindowOnly": "Only a person confirms, and only in the window; a script cannot ({{id}}).",
       "unknownAction": "\"{{name}}\" is no action on entries.",
       "locked": "Entries are not changed in the assembly workspace.",
       "noProject": "No project file held: the entries lie next to the project file.",
@@ -2589,6 +2604,7 @@
       "inForceHead": "Decisions in force (decided or in the model, not superseded; in short, at most {{budget}} characters) – they hold for the whole piece, whatever is selected:",
       "inForceNone": "(no decisions in force)",
       "inForceCut": "Because of the limit, {{count}} entries in force are missing here: {{ids}}.",
+      "inForceUnknownDoor": "For {{count}} of the entries in force it is not known whether they were entered in the window or by a script.",
       "question": "Selected: {{question}}",
       "questionParts": "entries around {{parts}}",
       "questionTopic": "entries on \"{{topic}}\"",
