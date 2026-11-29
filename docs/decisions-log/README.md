@@ -121,6 +121,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0200](0200-a-bracket-states-its-split-and-reaches-over-a-gap.md) | A bracket's screws may state how they are split between the two parts, and a bracket reaches over a gap | manufacturing output |
 | [0201](0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md) | The plan set shows the room, and dimensions run from the room corner, each with how its value is known | manufacturing output |
 | [0202](0202-bars-bought-rough-and-a-list-that-names-its-model.md) | Bars may be bought rough (a planing allowance per material), and the order list names the model it was made from | manufacturing output |
+| [0203](0203-stock-on-hand-is-a-quantity-set-against-the-need.md) | Stock on hand is a quantity of sheets, bars or m², set against what the plan needs; the rest is ordered | manufacturing output |
 
 ## When to write one
 

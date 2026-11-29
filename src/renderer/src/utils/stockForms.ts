@@ -1,5 +1,5 @@
 import {
-  PART_ORIGINS, STOCK_KINDS, type Board, type Material, type PartOrigin, type Project, type StockForm, type StockKind
+  PART_ORIGINS, STOCK_KINDS, STOCK_ON_HAND_KINDS, type Board, type Material, type PartOrigin, type Project, type StockForm, type StockKind, type StockOnHand
 } from '../types/furniture'
 import { DEFAULT_STOCK, getMaterialById } from '../data/materials'
 import { cleanName } from './validateProject'
@@ -125,4 +125,43 @@ export function cleanMaterialStock(v: unknown): Project['materialStock'] {
     if (kept.length) out[id] = kept
   }
   return Object.keys(out).length ? out : undefined
+}
+
+// ── stock on hand as quantities (decision 0203) ─────────────────────────────
+
+/** What a quantity on hand is of: a kind, a material and a thickness (bars: a finished section) */
+export type StockId = Omit<StockOnHand, 'qty'>
+
+/** The one name of what a quantity on hand is of: the key of the order list's line it is set against
+ *  ("sheet:birke:18", "bar:fichte:45:45", "area:kork:4"), so a quantity and its line cannot drift apart */
+export const stockKey = (e: StockId): string =>
+  e.kind === 'bar' ? `bar:${e.materialId}:${e.widthMm ?? 0}:${e.thicknessMm}` : `${e.kind}:${e.materialId}:${e.thicknessMm}`
+
+/** The largest quantity on hand a file may state, and how many entries */
+export const MAX_ON_HAND = 100_000
+export const MAX_ON_HAND_ENTRIES = 200
+
+/**
+ * Project.stockOnHand from a file or the store: per entry a known kind, a material id, a thickness above 0, for bars
+ * the section's width, and a quantity above 0 — whole for sheets and bars (half a sheet is an offcut: the part cut from
+ * it says where it comes from, Board.origin). A second entry for the same thing is dropped: the first holds. Unknown
+ * fields stay. The one rule for loading and the store (setStockOnHand).
+ */
+export function cleanStockOnHand(v: unknown): StockOnHand[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const seen = new Set<string>()
+  const out: StockOnHand[] = []
+  for (const e of v) {
+    if (!isRecord(e) || !STOCK_ON_HAND_KINDS.includes(e.kind as StockOnHand['kind'])) continue
+    const { kind, materialId, thicknessMm, widthMm, qty, ...rest } = e
+    if (typeof materialId !== 'string' || !materialId || !isSize(thicknessMm)) continue
+    if (kind === 'bar' && !isSize(widthMm)) continue
+    if (typeof qty !== 'number' || !Number.isFinite(qty) || qty <= 0 || qty > MAX_ON_HAND) continue
+    if (kind !== 'area' && !Number.isInteger(qty)) continue
+    const entry: StockOnHand = { ...rest, kind: kind as StockOnHand['kind'], materialId, thicknessMm, ...(kind === 'bar' ? { widthMm: widthMm as number } : {}), qty }
+    if (seen.has(stockKey(entry)) || out.length >= MAX_ON_HAND_ENTRIES) continue
+    seen.add(stockKey(entry))
+    out.push(entry)
+  }
+  return out.length ? out : undefined
 }

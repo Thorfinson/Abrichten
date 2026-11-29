@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings
+  Compensation, ConsumableSettings, StockOnHand
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -16,7 +16,7 @@ import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
 import { isPartFront } from './partFront'
-import { cleanMaterialStock, isPartOrigin } from './stockForms'
+import { cleanMaterialStock, cleanStockOnHand, isPartOrigin } from './stockForms'
 import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
 import { cleanInstallation } from './installation'
 import { cleanCompensation } from './compensation'
@@ -68,7 +68,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'stockOnHand']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
@@ -77,6 +77,8 @@ export const KNOWN_FIELDS = {
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
   // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
   consumables: fieldsOf<ConsumableSettings>()(['glueKgPerSqm', 'finishLPerSqm', 'finishCoats', 'beadMlPerM', 'piecesPerBox']),
+  // a quantity of a material on hand (decision 0203, utils/stockForms cleanStockOnHand)
+  stockOnHand: fieldsOf<StockOnHand>()(['kind', 'materialId', 'thicknessMm', 'widthMm', 'qty']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
   finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
@@ -130,11 +132,11 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', stockOnHand: 'stockOnHand' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation' },
-  compensation: {}, consumables: {},
+  compensation: {}, consumables: {}, stockOnHand: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -211,6 +213,8 @@ export function validateProject(raw: unknown): Project {
     materialGrades: cleanMaterialGrades(raw.materialGrades),
     // how the order list estimates the consumables (decision 0155); missing: the guide values
     consumables: cleanConsumables(raw.consumables),
+    // what of the materials is on hand, as quantities (decision 0203); missing: nothing stated
+    stockOnHand: cleanStockOnHand(raw.stockOnHand),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
     hardwareBridges: cleanBridgeMap(raw.hardwareBridges),

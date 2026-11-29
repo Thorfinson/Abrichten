@@ -11,6 +11,7 @@ import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
 import { ConsumableFields } from '../modelling/ConsumableFields'
+import { StockOnHandFields } from './StockOnHandFields'
 
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
@@ -104,6 +105,8 @@ export function OrderListPanel() {
         </div>
         {/* how the consumables are estimated (decision 0155): guide values unless the project states its own */}
         <ConsumableFields />
+        {/* what of the materials is on hand, set against the need (decision 0203) */}
+        {list && <StockOnHandFields lines={list.lines} text={text} />}
         {!list ? <p className="text-xs text-danger-text">{t('nesting.fieldEmpty')}</p>
           : list.lines.length === 0 ? <p className="text-xs italic text-chrome-hint">{t('order.empty')}</p> : (
             <table className="w-full border-collapse text-xs" data-testid="order-table">
