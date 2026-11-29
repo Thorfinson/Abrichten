@@ -10,6 +10,7 @@ import { useLoadReport } from '../components/onboarding/LoadChangesDialog'
 import { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent, type FileObservation, type SaveNote } from '../../../shared/projectFile'
 import { projectForFormat } from '../utils/fileFormat'
 import type { Project } from '../types/furniture'
+import { webFiles } from './webFiles'
 
 /*
  * The project file of the window (decision 0019). The main process holds the file and is asked first:
@@ -205,6 +206,18 @@ export function openStartFile(): Promise<boolean> {
   }))
 }
 
+/**
+ * "Open the example" on the web page (decision 0240): the published project file, fetched by the page from its own
+ * folder (services/webFiles.ts), opened as the open dialog's choice is: validated, accepted, then loaded, with the load
+ * report. Its entries file comes with it and is shown read only. Returns true when a project was loaded.
+ */
+export function openExample(name: string): Promise<boolean> {
+  const api = window.electronAPI
+  const files = webFiles()
+  if (!api?.acceptFile || !files) return Promise.resolve(false)
+  return transaction('open', false, () => openFile(api, () => files.exampleFile(name)))
+}
+
 async function openFile(api: NonNullable<Window['electronAPI']>, choose: () => Promise<FileObservation | null> = () => api.fileOpen!()): Promise<boolean> {
   try {
     await checking
@@ -231,7 +244,7 @@ async function openFile(api: NonNullable<Window['electronAPI']>, choose: () => P
   }
 }
 
-/** Browser fallback (no Electron, e.g. the E2E harness): hand the file to the browser as a download. */
+/** Browser fallback (no Electron: the web page, the E2E harness): hand the file to the browser as a download. */
 function downloadFile(data: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
   const a = document.createElement('a')

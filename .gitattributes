@@ -1,0 +1,3 @@
+# The example published on purpose is kept byte for byte: its README.md states the hash of each file, and
+# scripts/build-pages.mjs holds the files against it. No line-ending conversion there, on any system.
+/projects/example-kitchen/* -text

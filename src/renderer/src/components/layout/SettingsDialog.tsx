@@ -7,6 +7,7 @@ import { loadEnvConfig } from '../../config/env'
 import { Dialog, Button, FIELD_CLASS, segmentClass } from '../ui/Dialog'
 import { INPUT_DEVICES, ALT_KEY, type InputDevice } from '../../utils/canvasInput'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { IS_WEB_PAGE } from '../../services/webPage'
 
 const STORAGE_KEY = 'abrichten-settings'
 
@@ -155,7 +156,8 @@ export function SettingsDialog() {
   const sections: { id: SectionId; label: string }[] = [
     { id: 'general', label: t('dlg.general') },
     { id: 'export', label: 'Export' },
-    { id: 'ai', label: lang === 'de' ? 'KI / API' : 'AI / API' },
+    // the web page has no assistant and keeps no key (decision 0240)
+    ...(IS_WEB_PAGE ? [] : [{ id: 'ai' as const, label: lang === 'de' ? 'KI / API' : 'AI / API' }]),
     { id: 'shortcuts', label: lang === 'de' ? 'Tastenkürzel' : 'Keyboard Shortcuts' },
   ]
 

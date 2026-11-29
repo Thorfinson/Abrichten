@@ -157,6 +157,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0230](0230-what-a-map-by-id-holds-may-be-a-kind-of-object.md) | What a map by id holds may be a kind of object (the stock forms of a material): its fields are known, and a copy for an older format leaves out what that format does not know of it | files |
 | [0231](0231-a-put-in-check-not-asked-yet-is-pending-and-its-hint-is-unsure.md) | Without planned steps the put-in check that was not asked yet is pending, the hint asks the one suggested order, and it is unsure | findings |
 | [0232](0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md) | A script runs the structural check through one door, and the interface for outside evaluations reads the entries file beside the project | tooling |
+| [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md) | The web page is the same build, marked; it keeps nothing, on a server or in the browser, and one workflow, deliberately the only automation, publishes it | web page |
+| [0241](0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md) | The example project is one folder of four files, written only by a script: the project file as it is, the entries and the decisions log without provenance; the script reports and never changes | web page |
 
 ## When to write one
 
