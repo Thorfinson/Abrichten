@@ -75,6 +75,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0133](0133-room-tolerance-per-side-and-zones-of-several-boxes.md) | A room element's tolerance may differ per side, and it may keep several zones free; a finding is judged on the side that matters | room |
 | [0134](0134-each-material-says-how-it-is-bought.md) | Each material says how it is bought (sheets of its size, bars of its length, pieces, m², a supplier's cut); only sheet material is nested | workshop documents, order list |
 | [0135](0135-where-a-part-comes-from.md) | A part says where it comes from (stock, bought material, supplier, site survey, bought ready); the order list groups by it | workshop documents, order list |
+| [0136](0136-a-surface-finish-says-whether-glue-holds.md) | A part's surface finish (or its role's) is printed in the cut list and drawings; glue on a face that takes none is reported | modelling, workshop documents |
 
 ## When to write one
 

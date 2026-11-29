@@ -21,6 +21,7 @@ import type { workshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
 import { markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
+import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
 
 /**
  * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
@@ -259,6 +260,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext): stri
   // the key dimensions, checked against the model, and the part words they name
   const keyChecks = keyDimensionChecks(project)
   const labels = partLabels(project.assemblies)
+  const glueAll = glueProblems(project)
   return allBoards.map(({ board, assemblyName }) => {
     const drillings = workshop.plan.byBoard.get(board.id) ?? []
     const keys = keyDimensionsOf(keyChecks, board.id).map((check) => ({ check, text: `K${check.n} ${toleranceText(check.dim, t, lang)}` }))
@@ -276,11 +278,16 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext): stri
     // each banded edge with its name in the room, as on the drawing's sides: "E1 hinten · E3 links"
     const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
     const grain = grainText(board)
+    // its surface finish, its own or its role's (decision 0136), and the glued joints on a face that takes no glue
+    const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}))
+    const glue = glueAll.filter((p) => p.boardId === board.id).map((p) => glueProblemText(p, (k, v) => t(k, v ?? {}), workshop.name))
     return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
   ${svg}
   <div style="font-size:9px;color:#555;margin-top:6px;text-align:center">
     <div><strong>${escapeHtml(assemblyName)}</strong></div>
     <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
+    ${finish ? `<div data-finish>${escapeHtml(t('finish.label'))}: ${escapeHtml(finish)}</div>` : ''}
+    ${glue.map((g) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-glue-problem>${escapeHtml(g)}</div>`).join('')}
     ${edges ? `<div style="color:#2563eb">${lang === 'de' ? 'Kantenband' : 'Edge Banding'}: ${edges}</div>` : ''}
     ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
     ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}

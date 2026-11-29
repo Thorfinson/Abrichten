@@ -91,6 +91,16 @@
     "hint_appliance": "Platzhalter für ein Einbaugerät",
     "hint_bought": "fertig gekauft, nicht gesägt (Glasboden, Stahlrahmen …)"
   },
+  "finish": {
+    "label": "Oberfläche",
+    "none": "nicht angegeben",
+    "asRole": "wie die Bauteilart: {{finish}}",
+    "ofRole": "Oberfläche aller Teile „{{role}}“",
+    "edgesSealed": "Kanten versiegelt",
+    "kind": {"raw": "roh (geschliffen)", "oiled": "geölt", "waxed": "gewachst", "lacquered": "lackiert", "painted": "deckend gestrichen", "filmFaced": "filmbeschichtet", "melamine": "melaminbeschichtet", "sealed": "versiegelt"},
+    "glueOnFace": "{{type}} mit {{part}}: Leim auf einer Fläche „{{finish}}“ hält nicht – Leimfläche roh lassen oder anders verbinden",
+    "glueOnEdge": "{{type}} mit {{part}}: Leim auf einer versiegelten Kante hält nicht – Leimfläche roh lassen oder anders verbinden"
+  },
   "stock": {
     "kind": {"sheet": "Platten", "bar": "Stäbe", "piece": "Stückware", "area": "nach m²", "supplierCut": "Zuschnitt beim Lieferanten"},
     "stated": "Bezugsform: {{forms}}",

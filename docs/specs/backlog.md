@@ -65,7 +65,7 @@ Wishes from the same sources that the code in this repository already does.
 
 **Surface finish, exposure and ageing per part.**
 A part says how it is finished (oiled, sealed, film-faced) and what follows from it: whether glue holds on it, and whether cut edges must be sealed. Cut list and workshop output show it, and a glued joint on a face that takes no glue is reported. A second step rates each part's material against what it faces: heat, water, how often it is used, stains, smells, and how the material ages.
-Today: a board has a role but no finish (`types/furniture.ts:78-109`); a material has no surface property (`types/furniture.ts:144-160`).
+Today: **the first step is built** ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)): a part states its finish, or its role does for all its parts (`Board.finish`, `Project.roleFinishes`: raw, oiled, waxed, lacquered, painted, film-faced, melamine, sealed, and sealed edges); the cut list and every part drawing print it; a glued joint on a face that takes no glue, or on a sealed edge, is reported (`utils/surfaceFinish.ts` `glueProblems`). Still open: a finish per face, whether cut edges must be sealed (said, not checked), and the second step (exposure and ageing).
 Source: wish list; the fork's working notes.
 
 **Installation requirements of appliances.**
@@ -156,7 +156,7 @@ Source: fork review.
 
 **Check the joints.**
 Report a screw too short to hold or long enough to come out the other side, and glue on a surface that takes none. Rate how many screws really grip, and where they go into end grain or a panel edge.
-Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)). How many screws grip, end grain, a panel edge and glue are not checked.
+Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)); each fastener may say its own direction, and a bracket's screws go into each part ([decision 0130](../decisions/0130-a-bracket-screw-goes-into-one-part.md)). Glue on a surface that takes none is reported where the parts state their finish ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)). How many screws grip, end grain and a panel edge are not checked.
 Size: M.
 Source: wish list; the fork's check scripts.
 
