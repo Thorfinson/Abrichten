@@ -11,6 +11,7 @@ import { notchAroundPlan, type NotchOptions } from '../../utils/notchAround'
 import { EDGE_KEYS, edgeRoomNames, type EdgeKey } from '../../utils/faceDrawing'
 import { faceAxesInRoom, placementOf } from '../../utils/cutoutPlace'
 import type { BoardCutout } from '../../types/furniture'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 /**
  * Notch around a part (decision 0151): of the two selected parts, one gets a notch around the other with air on every
@@ -85,7 +86,7 @@ export function NotchAroundDialog() {
       </div>
       <p className="mb-2 text-[11px] text-chrome-hint">{t('modelling.notch.around', { part: title(other.b.id) })}</p>
       {!plan ? <p className="text-xs text-danger-text">{t('modelling.fieldEmpty')}</p> : 'problem' in plan ? (
-        <p className="text-xs text-amber-300" data-testid="notch-problem">{t(`modelling.notch.problem.${plan.problem}`)}</p>
+        <p className={`text-xs ${STATE_CLASSES.warning.soft}`} data-testid="notch-problem">{t(`modelling.notch.problem.${plan.problem}`)}</p>
       ) : (
         <p className="text-xs" data-testid="notch-preview">
           {plan.edge ? t('modelling.notch.openEdge', { edge: `${plan.edge.toUpperCase()} ${t(`cutout.edge.${names[plan.edge]}`)}` }) : t('modelling.notch.hole')} · {place()}

@@ -9,6 +9,7 @@ import { faceDrawing, cutoutOnSheet } from '../../utils/faceDrawing'
 import { faceCutout, numberedCutouts, cutoutProblems, cutoutProblemKey } from '../../utils/geometry'
 import { faceAxesInRoom, placementOf, storedPlacement, switchEdge, type EdgePlacement } from '../../utils/cutoutPlace'
 import { numberFieldValue } from '../../utils/units'
+import { STATE_COLORS } from '../../utils/stateColors'
 
 const PAD = 40
 
@@ -112,7 +113,7 @@ export function CutoutDrawingEditor({ boardId }: { boardId: string }) {
             <option value="max">{t('cutout.fromShort')} {edge(v, 'max')}</option>
           </select>
           {problems[(board.cutouts ?? []).indexOf(cut)]?.problem && (
-            <span className="text-amber-700">{t(cutoutProblemKey({ problem: problems[(board.cutouts ?? []).indexOf(cut)].problem!, other: problems[(board.cutouts ?? []).indexOf(cut)].other }), { n: problems[(board.cutouts ?? []).indexOf(cut)].other })}</span>
+            <span style={{ color: STATE_COLORS.warning.print }}>{t(cutoutProblemKey({ problem: problems[(board.cutouts ?? []).indexOf(cut)].problem!, other: problems[(board.cutouts ?? []).indexOf(cut)].other }), { n: problems[(board.cutouts ?? []).indexOf(cut)].other })}</span>
           )}
         </div>
       )}

@@ -9,6 +9,7 @@ import { CommitInput } from '../ui/CommitInput'
 import { ToolDialog, usePartTitle } from './ToolDialog'
 import { sameMaterialFindings, type SameMaterialFinding } from '../../utils/sameMaterial'
 import { getMaterialById } from '../../data/materials'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 /**
  * Same function, same material (decision 0152): the findings of the rule — parts of one role and about one size, or
@@ -35,7 +36,7 @@ export function SameMaterialDialog() {
     <li key={i} className="rounded border border-chrome-border p-2" data-testid={`same-finding-${f.state}`}>
       <div className="mb-1 text-xs font-medium">
         {t(`modelling.same.kind.${f.kind}`, { role: t(`role.${f.role}`), count: f.group.length })}
-        {f.state === 'accepted' && <span className="ml-2 text-success-text">{t('modelling.same.accepted')}</span>}
+        {f.state === 'accepted' && <span className={`ml-2 ${STATE_CLASSES.ok.text}`}>{t('modelling.same.accepted')}</span>}
       </div>
       <div className="mb-1 text-[11px] text-chrome-muted">
         {f.tie ? t('modelling.same.tie') : t('modelling.same.reference', { material: material(f.reference!.materialId), t: f.reference!.thickness })}
@@ -64,7 +65,7 @@ export function SameMaterialDialog() {
       {result.findings.length === 0 ? <p className="text-xs italic text-chrome-hint" data-testid="same-none">{t('modelling.same.none')}</p> : (
         <ul className="space-y-2">{result.findings.map(finding)}</ul>
       )}
-      {result.noRole > 0 && <p className="mt-2 text-[11px] text-amber-200">{t('modelling.same.noRole', { count: result.noRole })}</p>}
+      {result.noRole > 0 && <p className={`mt-2 text-[11px] ${STATE_CLASSES.notChecked.soft}`}>{t('modelling.same.noRole', { count: result.noRole })}</p>}
     </ToolDialog>
   )
 }

@@ -99,7 +99,7 @@ export function VariantsDialog() {
             <tbody>
               {(() => { const ra = rows(result.a), rb = rows(result.b); return labels.map((l, i) => (
                 <tr key={l} data-testid={`variants-row-${l}`}><td className={`${TD_CLASS} text-chrome-muted`}>{t(`modelling.variants.row.${l}`)}</td>
-                  <td className={TD_CLASS}>{ra[i]}</td><td className={`${TD_CLASS} ${ra[i] !== rb[i] ? 'text-amber-200' : ''}`}>{rb[i]}</td></tr>
+                  <td className={TD_CLASS}>{ra[i]}</td><td className={`${TD_CLASS} ${ra[i] !== rb[i] ? 'text-accent-text' : ''}`}>{rb[i]}</td></tr>
               )) })()}
             </tbody>
           </table>

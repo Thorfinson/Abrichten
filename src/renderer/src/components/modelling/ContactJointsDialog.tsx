@@ -9,6 +9,7 @@ import { Button, CHECK_CLASS, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
 import { NumField, ToolDialog, useAxisWords, usePartTitle } from './ToolDialog'
 import { contactProposals, piecesAlong, proposedJoint, type FastenerRule } from '../../utils/jointsFromContacts'
 import type { FastenerType, JointType } from '../../types/furniture'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 const JOINT_TYPES: JointType[] = ['screw', 'glued', 'dowel', 'biscuit', 'butt', 'pocket_screw', 'bed', 'loose']
 const FASTENERS: FastenerType[] = ['wood_screw', 'confirmat', 'dowel_pin', 'biscuit', 'nail', 'pocket_screw']
@@ -92,7 +93,7 @@ export function ContactJointsDialog() {
           ))}
         </ul>
       )}
-      {turned > 0 && <p className="mt-2 text-[11px] text-amber-200">{t('modelling.contacts.turned', { count: turned })}</p>}
+      {turned > 0 && <p className={`mt-2 text-[11px] ${STATE_CLASSES.notChecked.soft}`}>{t('modelling.contacts.turned', { count: turned })}</p>}
     </ToolDialog>
   )
 }
