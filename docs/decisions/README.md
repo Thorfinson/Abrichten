@@ -71,7 +71,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0104](0104-one-binder-and-one-release-function-for-every-workshop-document.md) | The workshop binder is built from the outputs' own functions; every workshop document reads one release function and says "draft" until released | workshop documents |
 | [0110](0110-every-workshop-document-has-one-builder-for-window-and-script.md) | Every workshop document has one builder, which the window and a script call alike; a set written by the command is dated by a day and named by its manifest | headless |
 | [0111](0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md) | A script may name the ids of what it creates and the time of its change; a new time alone is no change | headless |
-| [0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md) | Without WebGL the assembly instruction shows line pictures from the model geometry, said as such | headless |
+| [0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md) | Without the window, the instruction's 3D pictures are drawn in a window that is never shown; without WebGL, line pictures from the model geometry, said as such | headless |
 
 ## When to write one
 

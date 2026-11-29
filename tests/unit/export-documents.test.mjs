@@ -43,6 +43,8 @@ const SCRIPT = new URL('scripts/export-documents.mjs', ROOT)
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const de = await translator('de')
 const DRAFT = 'Entwurf – nicht freigegeben'
+/** Line pictures: no hidden Electron window for the tests that are not about the pictures */
+const LINES = { pictures: 'lines' }
 
 const board = (id, name, size, pos, extra = {}) => ({
   id, name, width: size[0], height: size[1], depth: size[2], position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
@@ -80,7 +82,7 @@ const read = (dir, name) => readFile(join(dir, name))
 
 test('the whole set: every document, each with the release mark, and a manifest that names them', async (t) => {
   const { file, out } = await place(t)
-  const r = await exportDocuments(file, out)
+  const r = await exportDocuments(file, out, { settings: LINES })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
   const kinds = new Set(manifest.documents.map((d) => d.document))
@@ -119,19 +121,20 @@ test('the whole set: every document, each with the release mark, and a manifest 
   assert.deepEqual(manifest.settings.rows, DEFAULT_ROWS)
   assert.equal(manifest.settings.date, '2026-02-03')
   assert.equal(manifest.settings.pictures, 'lines')
+  assert.equal(defaultDocumentSettings({ updatedAt: '' }).pictures, 'auto', 'by default the 3D pictures, else line pictures')
   assert.doesNotMatch(JSON.stringify(manifest), /[A-Z]:\\\\|\/tmp\/|Users/, 'no paths of the machine')
 })
 
 test('the same file and settings give the same bytes, manifest included', async (t) => {
   const a = await place(t)
   const b = await place(t)
-  assert.equal((await exportDocuments(a.file, a.out)).ok, true)
-  assert.equal((await exportDocuments(b.file, b.out)).ok, true)
+  assert.equal((await exportDocuments(a.file, a.out, { settings: LINES })).ok, true)
+  assert.equal((await exportDocuments(b.file, b.out, { settings: LINES })).ok, true)
   assert.deepEqual(await files(a.out), await files(b.out))
   for (const name of await files(a.out)) assert.ok((await read(a.out, name)).equals(await read(b.out, name)), name)
   // and again over its own folder: the same
   const before = await Promise.all((await files(a.out)).map((n) => read(a.out, n)))
-  assert.equal((await exportDocuments(a.file, a.out)).ok, true)
+  assert.equal((await exportDocuments(a.file, a.out, { settings: LINES })).ok, true)
   const after = await Promise.all((await files(a.out)).map((n) => read(a.out, n)))
   assert.deepEqual(after.map(sha), before.map(sha))
 })
@@ -160,7 +163,7 @@ test('a released project: its files say so, without the draft word', async (t) =
   useProjectStore.getState().loadProject(musterregal())
   useProjectStore.getState().setReleased(true)
   const { file, out } = await place(t, useProjectStore.getState().project)
-  const r = await exportDocuments(file, out, { only: ['cutList', 'dxf', 'binder'] })
+  const r = await exportDocuments(file, out, { only: ['cutList', 'dxf', 'binder'], settings: LINES })
   assert.equal(r.ok, true)
   const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
   assert.equal(manifest.release.state, 'released')
@@ -177,7 +180,7 @@ test('another project\'s folder, or one with other files, is refused and left as
   // a folder with a file of its own and no manifest
   await mkdir(out)
   await writeFile(join(out, 'notizen.txt'), 'meine Notizen')
-  let r = await exportDocuments(file, out)
+  let r = await exportDocuments(file, out, { settings: LINES })
   assert.equal(r.ok, false)
   assert.equal(r.error.code, 'other-folder')
   assert.deepEqual(await files(out), ['notizen.txt'])
@@ -190,7 +193,7 @@ test('another project\'s folder, or one with other files, is refused and left as
   const otherOut = join(dir, 'andere')
   assert.equal((await exportDocuments(otherFile, otherOut, { only: ['cutList'] })).ok, true)
   const before = await files(otherOut)
-  r = await exportDocuments(file, otherOut)
+  r = await exportDocuments(file, otherOut, { settings: LINES })
   assert.equal(r.ok, false)
   assert.equal(r.error.code, 'other-project')
   assert.match(r.error.message, /Anderes Regal/)
@@ -202,7 +205,7 @@ test('another project\'s folder, or one with other files, is refused and left as
 
 test('a run over its own folder replaces its set; --only narrows it; a dry run writes nothing', async (t) => {
   const { file, out } = await place(t)
-  assert.equal((await exportDocuments(file, out)).ok, true)
+  assert.equal((await exportDocuments(file, out, { settings: LINES })).ok, true)
   const all = await files(out)
   // a file of the user's in the folder is kept; the set's files are replaced
   await writeFile(join(out, 'notizen.txt'), 'meine Notizen')
@@ -236,7 +239,7 @@ test('settings: those given are used and written down; those that do not read ar
   // refused, each said
   const { problems } = readDocumentSettings({ sheet: { widthMm: 0, depth: 3 }, date: '29.11.2026', pictures: 'webgl', farbe: 'rot', rows: { mode: 'alle' } }, { updatedAt: '' })
   assert.deepEqual(problems.sort(), [
-    '"date" is a day, YYYY-MM-DD', '"pictures" is "lines" or "none"', '"rows.mode" is "pins", "all" or "off"',
+    '"date" is a day, YYYY-MM-DD', '"pictures" is "auto", "render", "lines" or "none"', '"rows.mode" is "pins", "all" or "off"',
     '"sheet.widthMm" is a number above 0', 'unknown setting "farbe"', 'unknown setting "sheet.depth"'
   ].sort())
   const bad = await exportDocuments(file, join(out, '..', 'nichts'), { settings: { sheet: { kerfMm: -1 } } })
@@ -273,7 +276,7 @@ test('the instruction\'s pictures: line pictures from the geometry, said so, the
   assert.ok(polys(a.steps[0]) < polys(a.steps[1]))
   assert.match(a.steps[1], /fill="#[0-9a-f]{6}" stroke="#a3a9b3"/, 'earlier parts grey')
   const { file, out } = await place(t, p)
-  assert.equal((await exportDocuments(file, out, { only: ['instruction'] })).ok, true)
+  assert.equal((await exportDocuments(file, out, { only: ['instruction'], settings: LINES })).ok, true)
   const html = (await read(out, 'Musterregal_assembly_Entwurf.html')).toString('utf8')
   assert.equal((html.match(/<img src="data:image\/svg\+xml;base64,[^"]+" alt="[^"]*" data-picture="lines">/g) ?? []).length, 3)
   assert.equal((html.match(/data-picture-note>Vereinfachtes Linienbild aus der Modellgeometrie/g) ?? []).length, 3)
@@ -320,4 +323,25 @@ test('--pdf: the binder also as PDF, printed by Electron in a window that is nev
   const dry = await exportDocuments(file, join(out, '..', 'probe'), { only: ['binder'], pdf: true, dryRun: true })
   assert.equal(dry.ok, true)
   assert.equal(dry.manifest.documents[1].sha256, null)
+})
+
+test('the 3D pictures by default, drawn in a window that is never shown; line pictures where that fails, said so', async (t) => {
+  const { file, out } = await place(t)
+  const r = await exportDocuments(file, out, { only: ['instruction'] })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.settings.pictures, 'auto')
+  const html = (await read(out, 'Musterregal_assembly_Entwurf.html')).toString('utf8')
+  if (manifest.notes.some((n) => /3D pictures, drawn with WebGL/.test(n))) {
+    // the window's pictures: the model and one per step, as PNG
+    assert.equal((html.match(/<img src="data:image\/png;base64,/g) ?? []).length, 3)
+    assert.doesNotMatch(html, /data-picture="lines"/)
+    // drawn again: the same bytes on this machine
+    const again = join(out, '..', 'nochmal')
+    assert.equal((await exportDocuments(file, again, { only: ['instruction'] })).ok, true)
+    assert.ok((await read(again, 'Musterregal_assembly_Entwurf.html')).equals(await read(out, 'Musterregal_assembly_Entwurf.html')))
+  } else {
+    assert.ok(manifest.notes.some((n) => /could not be drawn .*line pictures instead/.test(n)), manifest.notes.join('; '))
+    assert.equal((html.match(/data-picture="lines"/g) ?? []).length, 3)
+  }
 })
