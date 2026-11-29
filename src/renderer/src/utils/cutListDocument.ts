@@ -19,6 +19,7 @@ import { describeMachining, jointMachining } from './machining'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { pieceNote, pieces } from './pieces'
+import { STATE_COLORS } from './stateColors'
 import { partNoteChipItems, type ChipItem } from './stateChipItems'
 
 /**
@@ -460,7 +461,7 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:#b45309}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:${STATE_COLORS.warning.print}}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
 ${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}

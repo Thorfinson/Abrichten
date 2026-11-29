@@ -1,4 +1,5 @@
 import { escapeHtml } from './textSafety'
+import { STATE_COLORS } from './stateColors'
 import type { Board, Material, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
@@ -309,6 +310,6 @@ export function nestingToSvg(sheet: NestingSheet, scale = 0.15, labels?: Map<str
 <svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(0)}" height="${H.toFixed(0)}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}">
 <rect width="${W.toFixed(0)}" height="${sheetH.toFixed(0)}" fill="#f8f9fa" stroke="#666" stroke-width="1"/>
 ${rects}${notes.map((n, i) => `
-<text x="2" y="${(sheetH + 4 + (i + 0.8) * NOTE_PX).toFixed(1)}" font-size="8" fill="#b91c1c" data-note="unplaced">${escapeHtml(n)}</text>`).join('')}
+<text x="2" y="${(sheetH + 4 + (i + 0.8) * NOTE_PX).toFixed(1)}" font-size="8" fill="${STATE_COLORS.critical.print}" data-note="unplaced">${escapeHtml(n)}</text>`).join('')}
 </svg>`
 }
