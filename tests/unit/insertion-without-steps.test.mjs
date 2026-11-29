@@ -2,8 +2,11 @@
 // paths asked only the parts of planned steps, so a project without steps got no word about a part that cannot be put
 // in. Now the suggested order (bottom-up along what carries what) is asked instead. Known answers on an invented
 // "Musterregal": a box closed on every side with a shelf screwed between its sides.
-//  - no steps planned: the shelf is the last of the suggested order and blocked, closed by the top and the sides; the
-//    list of findings says so as a warning (a hint, there is no plan yet), names the parts, and points to planning;
+//  - no steps planned: the suggested order is the one the assembly workspace suggests, and it reads the insertion check
+//    itself (decision 0214): the shelf goes in before the lid that would close its way, and nothing is said. (Before
+//    the suggestion read that check, the shelf came last and was blocked; this test pinned that.)
+//  - a part that is blocked along the order handed in: the list of findings says so as a warning (a hint, there is no
+//    plan yet), names the parts, and points to planning;
 //  - the same box without its front: the shelf goes in from the front, nothing is said;
 //  - with planned steps the answer is null: the insertion paths judge the plan, and the hint is not given twice;
 //  - the same model gives the same answer; the project is not changed (no steps are written);
@@ -13,6 +16,9 @@ import assert from 'node:assert/strict'
 import { app, translator } from '../../scripts/lib/app.mjs'
 
 const { insertionBySuggestedOrder } = await app('renderer/src/utils/insertionSuggested.ts')
+const { insertionPaths } = await app('renderer/src/utils/insertionPaths.ts')
+const { suggestSteps } = await app('renderer/src/utils/assemblySteps.ts')
+const { findingSources } = await app('renderer/src/utils/findingsDocument.ts')
 const { collectFindings } = await app('renderer/src/utils/findings.ts')
 const { findingsOfProject, findingWords, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
@@ -35,13 +41,24 @@ const box = ({ front = true, steps } = {}) => validateProject({
   ...(steps ? { assemblySteps: steps } : {})
 })
 
-test('no steps planned: the shelf inside a closed box cannot go in along the suggested order', () => {
+/** The order with the shelf last: what the suggestion gave before it read the insertion check, and what a plan may say */
+const SHELF_LAST = [{ id: 's1', title: 'Korpus', boardIds: ['boden', 'links', 'rechts', 'deckel', 'rueck', 'front'] }, { id: 's2', title: 'Fach', boardIds: ['fach'] }]
+/** What the insertion check says of the shelf put in last: blocked, closed by the top, the sides, the back and the front */
+const shelfLast = (p) => insertionPaths({ ...p, assemblySteps: SHELF_LAST }).filter((x) => x.state !== 'free')
+
+test('no steps planned: the suggested order is asked, and it puts the shelf in before the lid closes the box', () => {
   const p = box()
   const before = JSON.stringify(p)
   const r = insertionBySuggestedOrder(p)
-  assert.equal(r.steps.at(-1).boardIds.join(), 'fach', 'the shelf is carried by the sides: it comes last')
-  assert.deepEqual(r.problems.map((x) => [x.id, x.state]), [['fach', 'blocked']])
-  assert.deepEqual([...r.problems[0].closedBy].sort(), ['deckel', 'links', 'rechts'])
+  // one suggestion for the hint and the assembly workspace: the order asked is what "suggest" gives, with its defaults
+  assert.deepEqual(r.steps.map((s) => s.boardIds), suggestSteps(p, () => '').map((s) => s.boardIds))
+  const at = (id) => r.steps.findIndex((s) => s.boardIds.includes(id))
+  assert.ok(at('fach') > Math.max(at('links'), at('rechts')), 'the shelf is carried by the sides: after them')
+  assert.ok(at('fach') < at('deckel'), 'and before the lid, which would close its last way (decision 0214)')
+  assert.deepEqual(r.problems, [], 'so nothing is said')
+  // put in last it is blocked, closed on every side it could come from: what a plan would be told
+  assert.deepEqual(shelfLast(p).map((x) => [x.id, x.state]), [['fach', 'blocked']])
+  assert.deepEqual([...shelfLast(p)[0].closedBy].sort(), ['deckel', 'front', 'links', 'rechts', 'rueck'])
   assert.deepEqual(insertionBySuggestedOrder(p), r, 'the same model, the same answer')
   assert.equal(JSON.stringify(p), before, 'nothing is planned by asking')
   assert.equal(p.assemblySteps, undefined)
@@ -50,10 +67,11 @@ test('no steps planned: the shelf inside a closed box cannot go in along the sug
 test('the list of findings says it as a warning and points to planning the steps', () => {
   const p = box()
   const words = findingWords(p, t, 'de')
-  const said = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: insertionBySuggestedOrder(p).problems })
+  // a part blocked along the order that was asked (here: the shelf last)
+  const said = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: shelfLast(p) })
     .findings.filter((f) => f.kind === 'insertion')
   assert.deepEqual(said.map((f) => [f.key, f.severity, f.partIds, f.step, f.detail]), [['insertion:suggested:fach', 'warning', ['fach'], undefined, { view: 'card' }]])
-  assert.equal(said[0].text, 'Regal 7 Fachboden lässt sich in der vorgeschlagenen Reihenfolge nicht einsetzen: Regal 2 Seite links, Regal 3 Seite rechts, Regal 4 Deckel schließen jeden geraden Weg. '
+  assert.equal(said[0].text, 'Regal 7 Fachboden lässt sich in der vorgeschlagenen Reihenfolge nicht einsetzen: Regal 2 Seite links, Regal 3 Seite rechts, Regal 4 Deckel, Regal 5 Rückwand, Regal 6 Front schließen jeden geraden Weg. '
     + 'Es sind noch keine Schritte geplant; im Arbeitsbereich Montage planen, um zu sehen, wo das Teil früher hineinmuss.')
   // not asked: no finding, and the check is named as not worked out — never read as "every part goes in"
   const notAsked = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null })
@@ -62,9 +80,12 @@ test('the list of findings says it as a warning and points to planning the steps
   // asked, with or without a finding: nothing is pending
   assert.deepEqual(collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: insertionBySuggestedOrder(p).problems }).pending, [])
   assert.deepEqual(collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: null }).pending, [])
-  // the document of the export set asks
+  // the document of the export set asks: it hands on what the suggested order says (here nothing), so the check is
+  // neither pending nor a finding
+  assert.deepEqual(findingSources(p, t, 'de', DEFAULT_FINDINGS_SETTINGS, null).suggested, insertionBySuggestedOrder(p).problems)
   const list = findingsOfProject(p, t, 'de', DEFAULT_FINDINGS_SETTINGS, null)
-  assert.ok(list.findings.some((f) => f.key === 'insertion:suggested:fach'))
+  assert.ok(!list.pending.includes('insertion'))
+  assert.equal(list.findings.some((f) => f.kind === 'insertion'), false)
 })
 
 test('an open box: the shelf goes in from the front, and nothing is said', () => {
@@ -81,6 +102,6 @@ test('with planned steps the plan is judged, and the hint is not given', () => {
   assert.deepEqual(insertion.map((f) => [f.key, f.severity, f.step]), [['insertion:fach', 'critical', 1]], 'the plan\'s own finding, once')
   // a hint handed in although steps are planned is not shown beside the plan's finding
   const words = findingWords(p, t, 'de')
-  const both = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: insertionBySuggestedOrder(box()).problems })
+  const both = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: shelfLast(box()) })
   assert.equal(both.findings.some((f) => f.key.startsWith('insertion:suggested')), false)
 })

@@ -7,7 +7,9 @@ import { insertionPaths, type PartInsertion } from './insertionPaths'
  * 0141) judge a part at its step, past what is installed before, so they need an order; without planned steps nothing
  * was said. Here the suggested order is asked instead (utils/assemblySteps suggestSteps: bottom-up along what carries
  * what), and the parts that cannot go in along it — or whose way is not known — are given, as the insertion paths give
- * them, with the suggested steps their step numbers mean.
+ * them, with the suggested steps their step numbers mean. It is the order the assembly workspace suggests, with the
+ * same defaults: that suggestion reads the insertion check itself and puts a part in before what would close its way
+ * (decision 0214), so what is left here is what no order it found could put right.
  *
  * It is a hint, not a verdict on a plan: another order may let the part in, and planning the steps shows where it must
  * go in earlier. With planned steps the answer is null: the insertion paths judge those, and this adds nothing.
