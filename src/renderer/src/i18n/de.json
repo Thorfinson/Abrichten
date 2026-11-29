@@ -1082,8 +1082,11 @@
         "beyond": "{{band}} überschreitet die Grenzen um {{by}}: mehr, als {{parts}} ausgleichen kann",
         "uncompensated": "{{band}} überschreitet die Grenzen um {{by}}, und kein Teil der Kette gleicht aus",
         "forecastOut": "aus den gemessenen Maßen erwartet: {{forecast}} – außerhalb der Grenzen, und kein Teil gleicht aus"
-      }
+      },
+      "word": {"open": "Kette offen", "notJudged": "Kette nicht beurteilt", "modelOut": "Modell außerhalb", "holds": "Kette hält", "noTolerances": "Kette ohne Toleranzen", "compensated": "Kette ausgeglichen", "beyond": "Kette über dem Ausgleich", "uncompensated": "Kette ohne Ausgleich", "forecastOut": "außerhalb erwartet"}
     },
+    "removeConfirm": "Wirklich entfernen",
+    "removeShort": "Entfernen",
     "tolerances": {
       "label": "Toleranzen der Werkstatt (± mm)",
       "cutMm": "Zuschnitt",

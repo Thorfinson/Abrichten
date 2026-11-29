@@ -115,7 +115,6 @@ const KNOWN_LEFT = {
   'components/panels/TolerancePanel.tsx': 'a reference table: not yet migrated',
   'components/panels/CuttingList.tsx': 'not yet migrated (workshop outputs)',
   'components/panels/NestingPanel.tsx': 'not yet migrated (workshop outputs)',
-  'components/panels/KeyDimensionsPanel.tsx': 'not yet migrated (workshop outputs)',
   'components/ai/ChatPanel.tsx': 'not yet migrated',
   'utils/binderDrawings.ts': 'print colours of the drawings: not yet migrated (document builders)',
   'utils/binder.ts': 'print colours of the binder: not yet migrated (document builders)',
