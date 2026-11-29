@@ -1958,7 +1958,9 @@
       "reach": "Erreichbarkeit",
       "buildState": "Bauzustand",
       "keyDimension": "Schlüsselmaße",
+      "compensation": "Ausgleich",
       "installation": "Einbau",
+      "sameMaterial": "Gleiches Material",
       "design": "Entwurfseinträge",
       "release": "Freigabe",
       "crossCheck": "Querprüfungen"
@@ -1972,6 +1974,7 @@
       "card": "Eigenschaften",
       "step": "Montageschritt",
       "keyDimensions": "Schlüsselmaße",
+      "sameMaterial": "Gleiche Funktion, gleiches Material",
       "design": "Entwurfseintrag",
       "release": "Freigabe",
       "crossChecks": "Fertigung"

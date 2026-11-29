@@ -1960,7 +1960,9 @@
       "reach": "Reach",
       "buildState": "Build state",
       "keyDimension": "Key dimensions",
+      "compensation": "Compensation",
       "installation": "Installation",
+      "sameMaterial": "Same material",
       "design": "Design entries",
       "release": "Release",
       "crossCheck": "Cross-checks"
@@ -1974,6 +1976,7 @@
       "card": "Properties card",
       "step": "Assembly step",
       "keyDimensions": "Key dimensions",
+      "sameMaterial": "Same function, same material",
       "design": "Design entry",
       "release": "Release",
       "crossChecks": "Manufacturing"

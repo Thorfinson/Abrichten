@@ -119,3 +119,14 @@ export function sameMaterialFindings(project: Pick<Project, 'assemblies'>): Same
 
 /** The open findings (those not accepted with a reason) */
 export const openFindings = (r: SameMaterialResult): SameMaterialFinding[] => r.findings.filter((f) => f.state === 'open')
+
+/**
+ * One finding in a sentence, for a list (utils/findings): the group, the parts that differ with their material and
+ * thickness, and what most of the group have, or that there is no majority. `label` names a part, `material` a material.
+ */
+export function sameMaterialText(f: SameMaterialFinding, t: (key: string, values?: Record<string, unknown>) => string, label: (id: string) => string, material: (id: string) => string): string {
+  const head = t(`modelling.same.kind.${f.kind}`, { role: t(`role.${f.role}`), count: f.group.length })
+  const parts = f.differ.map((d) => `${label(d.id)} (${material(d.materialId)} ${d.thickness} mm)`).join(', ')
+  const rule = f.reference ? t('modelling.same.reference', { material: material(f.reference.materialId), t: f.reference.thickness }) : t('modelling.same.tie')
+  return `${head}: ${parts} – ${rule}`
+}
