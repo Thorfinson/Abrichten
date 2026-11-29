@@ -329,6 +329,8 @@
       "after": "Danach"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "stepMap": "Wo der Schritt arbeitet: das ganze Stück grau, die Teile dieses Schritts farbig",
+    "reachMarked": "Im Bild mit „!“ markiert, wo das Verbindungsmittel angesetzt wird.",
     "joinAnd": " und ",
     "join": {
       "glue": "verleimen",

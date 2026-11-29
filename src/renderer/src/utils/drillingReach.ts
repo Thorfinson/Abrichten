@@ -30,6 +30,8 @@ export interface ReachProblem {
   sameStep: boolean
   /** how many of the fastener's pieces it blocks */
   count: number
+  /** where the first of those pieces goes in, in room coordinates [x, y, z] (utils/stepPictureMarks marks it) */
+  at?: [number, number, number]
 }
 
 /**
@@ -52,7 +54,7 @@ export function reachProblems(project: Project): ReachProblem[] {
       if (!a || !b) continue
       for (const block of toolBlocks(joint, a, b, boards, counting, installed)) {
         const blockerStep = index.get(block.blockerId)!
-        out.push({ step: at, jointId: joint.id, fastenerType: block.fastenerType, throughId: block.throughId, blockerId: block.blockerId, blockerStep, sameStep: blockerStep === at, count: block.count })
+        out.push({ step: at, jointId: joint.id, fastenerType: block.fastenerType, throughId: block.throughId, blockerId: block.blockerId, blockerStep, sameStep: blockerStep === at, count: block.count, ...(block.at ? { at: [block.at.x, block.at.y, block.at.z] as [number, number, number] } : {}) })
       }
     }
   }

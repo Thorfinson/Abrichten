@@ -370,7 +370,7 @@ export function assemblyInstructionHtml(
     if (!list.length) return ''
     return `<h3 class="warn">${e(t('montage.reachTitle'))}</h3><ul class="fx">${list.map((r) => `<li class="warn">${e(t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
       fastener: t(`joints.f_${r.fastenerType}`), part: partWord(r.throughId), blocker: partWord(r.blockerId), step: r.blockerStep + 1, count: r.count
-    }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
+    }))}</li>`).join('')}</ul><p class="muted">${images.steps[i] && list.some((r) => r.at) ? `${e(t('montage.reachMarked'))} ` : ''}${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
   }
   // the build state, the check list, the key dimensions and the wall fixings of a step: the block the binder prints too
   const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, partWord)

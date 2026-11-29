@@ -6,6 +6,7 @@ import { escapeHtml } from './textSafety'
 import type { InstructionImages } from './assemblyInstructions'
 import { stepViewDirection } from './stepView'
 import { insertionArrows, type InsertArrow } from './insertionArrows'
+import { DASHED_PARTS_MAX, markColor, stepPictureMarks, type PictureMark } from './stepPictureMarks'
 
 /**
  * Pictures for the assembly instruction without WebGL: simple line pictures drawn from the model's geometry, for a
@@ -16,7 +17,9 @@ import { insertionArrows, type InsertArrow } from './insertionArrows'
  * turned to the viewer filled, the far ones first. As in the 3D pictures: the whole model, then each step with the
  * earlier steps grey, the step's own parts in their colour, later parts left out; one frame for all, so the pages read
  * as one sequence. Every picture says what it is (`label`, in the picture itself), so it is never taken for a
- * rendering. A step's picture shows with an arrow how its parts come in (utils/insertionArrows, decision 0212).
+ * rendering. A step's picture shows with an arrow how its parts come in (utils/insertionArrows, decision 0212), the
+ * edges of its own parts that other parts hide as dashed lines, and a mark where a fastener is out of reach
+ * (utils/stepPictureMarks, decision 0217).
  * SVG as a data URL; the same project gives the same bytes.
  */
 
@@ -77,6 +80,23 @@ function base64Utf8(text: string): string {
 
 interface Face { pts: [number, number][]; depth: number; light: number; board: Board }
 
+/** The twelve edges of a box by the corners of utils/projection boardCorners3D */
+const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
+
+/** Every edge of a part in the picture's plane: drawn dashed over the picture, so the edges that are hidden — by
+ *  another part or by the part itself — show through, as a drawing shows hidden edges */
+function edgesOf(board: Board, axes: Axes): [[number, number], [number, number]][] {
+  const c = boardCorners3D(board).map((p): [number, number] => [dot([p.x, p.y, p.z], axes.x), dot([p.x, p.y, p.z], axes.y)])
+  return EDGES.map(([a, b]) => [c[a], c[b]])
+}
+
+/** A mark of the picture: a disc in the colour of its state with "!" in it, on a white halo */
+function markSvg(m: PictureMark, axes: Axes, px: (p: [number, number]) => string): string {
+  const [x, y] = px([dot(m.at, axes.x), dot(m.at, axes.y)]).split(',')
+  return `<g data-mark="reach" data-severity="${m.severity}"><circle cx="${x}" cy="${y}" r="9" fill="${markColor(m)}" stroke="#ffffff" stroke-width="2"/>`
+    + `<text x="${x}" y="${r1(Number(y) + 4.5)}" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="bold" fill="#ffffff">!</text></g>`
+}
+
 /** The faces of a part turned to the viewer, in camera coordinates (x right, y up, depth toward the viewer) */
 function facesOf(board: Board, axes: Axes): Face[] {
   const c = boardCorners3D(board).map((p): V => [p.x, p.y, p.z])
@@ -111,7 +131,7 @@ function arrowSvg(a: InsertArrow, axes: Axes, px: (p: [number, number]) => strin
 
 /** One picture: the parts in the states given, framed on `frame` (the whole model), with the label at its foot;
  *  `arrows`: how the step's parts come in, seen with `axes` */
-function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes): string {
+function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes, marks: PictureMark[] = []): string {
   const shown = faces.filter((f) => stateOf(f.board.id) !== 'hidden').sort((a, b) => a.depth - b.depth)
   const px = ([x, y]: [number, number]): string => `${r1(MARGIN + (x - frame.x0) * frame.scale)},${r1(HEIGHT - MARGIN - LABEL_PX - (y - frame.y0) * frame.scale)}`
   const polys = shown.map((f) => {
@@ -119,9 +139,14 @@ function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0:
     const fill = shade(st.fill ?? f.board.color ?? '#d9d2c3', 0.72 + 0.28 * f.light)
     return `<polygon points="${f.pts.map(px).join(' ')}" fill="${fill}" stroke="${st.edge}" stroke-width="${st.width}" stroke-linejoin="round"/>`
   }).join('\n')
+  // the step's own parts: their edges once more, dashed and over everything, so those another part hides show through
+  const current = axes ? [...new Map(shown.filter((f) => stateOf(f.board.id) === 'current').map((f) => [f.board.id, f.board])).values()] : []
+  const hidden = current.length && current.length <= DASHED_PARTS_MAX
+    ? `\n<g data-hidden-edges fill="none" stroke="${STYLE.current.edge}" stroke-width="0.7" stroke-dasharray="5 4" stroke-linecap="round">${current.map((b) => `<path d="${edgesOf(b, axes!).map(([p, q]) => `M${px(p)} L${px(q)}`).join(' ')}"/>`).join('')}</g>`
+    : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
 <rect width="${WIDTH}" height="${HEIGHT}" fill="#ffffff"/>
-${polys}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}
+${polys}${hidden}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}${axes ? marks.map((m) => `\n${markSvg(m, axes, px)}`).join('') : ''}
 <text x="${MARGIN}" y="${HEIGHT - 10}" font-family="Arial,sans-serif" font-size="12" fill="#6b7280" data-picture="lines">${escapeHtml(label)}</text>
 </svg>`
 }
@@ -144,20 +169,36 @@ export function assemblyLinePictureSvgs(project: Project, plan: AssemblyPlan, la
   const frame = frameOf(faces)
   const steps = project.assemblySteps
   // a step with a view of its own (decision 0184): seen from there, framed on the model or on what it shows
-  const own = (view: StepView, stateOf: (id: string) => StepState, arrows: InsertArrow[]): string => {
+  const own = (view: StepView, stateOf: (id: string) => StepState, arrows: InsertArrow[], marks: PictureMark[]): string => {
     const axes = axesOf(view)
     const seen = boards.flatMap((b) => facesOf(b, axes))
     const shown = seen.filter((f) => stateOf(f.board.id) !== 'hidden')
-    return picture(seen, stateOf, frameOf(view.frame === 'step' && shown.length ? shown : seen), label, arrows, axes)
+    return picture(seen, stateOf, frameOf(view.frame === 'step' && shown.length ? shown : seen), label, arrows, axes, marks)
   }
   return {
     overview: picture(faces, () => 'normal', frame, label),
     steps: plan.steps.map((s) => {
       const stateOf = (id: string): StepState => boardStepState(steps, s.index, id)
       const arrows = insertionArrows(project, plan, s.index)
-      return s.step.view ? own(s.step.view, stateOf, arrows) : picture(faces, stateOf, frame, label, arrows, fixed)
+      const marks = stepPictureMarks(project, plan, s.index)
+      return s.step.view ? own(s.step.view, stateOf, arrows, marks) : picture(faces, stateOf, frame, label, arrows, fixed, marks)
     })
   }
+}
+
+/**
+ * A small map of step `index` for the step panel (decision 0217): the whole piece as it will stand, grey, with the
+ * parts of the step in their colour — where in the piece the step works. Seen from the fixed direction whatever the
+ * step's own view, so the map is the same frame from step to step. SVG; undefined without parts or without the step.
+ */
+export function stepMapSvg(project: Project, plan: AssemblyPlan, index: number, label: string): string | undefined {
+  const step = plan.steps[index]
+  const boards = activeAssemblies(project).flatMap((a) => a.boards)
+  if (!step || !boards.length) return undefined
+  const axes = axesOf(undefined)
+  const faces = boards.flatMap((b) => facesOf(b, axes))
+  const here = new Set(step.boards.map((p) => p.board.id))
+  return picture(faces, (id) => (here.has(id) ? 'current' : 'earlier'), frameOf(faces), label)
 }
 
 /** The line pictures as the instruction takes its pictures: SVG data URLs (utils/assemblyInstructions InstructionImages) */

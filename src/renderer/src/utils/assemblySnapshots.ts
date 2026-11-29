@@ -6,6 +6,7 @@ import { buildBoardGeometry } from './boardGeometry'
 import type { InstructionImages } from './assemblyInstructions'
 import { stepViewDirection } from './stepView'
 import { insertionArrows, type InsertArrow } from './insertionArrows'
+import { DASHED_PARTS_MAX, markColor, markRadius, stepPictureMarks, type PictureMark } from './stepPictureMarks'
 
 /** Picture size in CSS pixels; rendered at twice that for print. */
 const WIDTH = 900
@@ -23,6 +24,8 @@ interface Shot {
   view?: StepView
   /** How the shown step's parts come in (utils/insertionArrows, decision 0212), drawn over the parts */
   arrows?: InsertArrow[]
+  /** Where a fastener of the step is out of reach (utils/stepPictureMarks, decision 0217), drawn over the parts */
+  marks?: PictureMark[]
 }
 
 /**
@@ -30,7 +33,7 @@ interface Shot {
  * rotation). Each picture looks from its view's direction (the fixed one: from the front right, a little from above)
  * and frames the whole model, or with `frame: 'step'` the parts it shows. Null without WebGL.
  */
-function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | null {
+function renderShots(project: Project, shots: Shot[], markRadiusMm = 12): (string | undefined)[] | null {
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
@@ -56,20 +59,39 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
       const edges = new THREE.EdgesGeometry(geometry)
       const surface = new THREE.MeshStandardMaterial({ color: board.color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
       const line = new THREE.LineBasicMaterial()
-      disposables.push(geometry, edges, surface, line)
+      // the same edges once more, dashed and drawn through everything: shown for the step's own parts only, so the
+      // edges another part hides read as dashed lines (decision 0217)
+      const dashed = new THREE.LineDashedMaterial({ dashSize: 14, gapSize: 11, depthTest: false, depthWrite: false })
+      disposables.push(geometry, edges, surface, line, dashed)
       const mesh = new THREE.Mesh(geometry, surface)
       mesh.position.set(board.position.x + board.width / 2, board.position.y + board.height / 2, board.position.z + board.depth / 2)
       mesh.rotation.set(...([board.rotation.x, board.rotation.y, board.rotation.z].map((d) => (d * Math.PI) / 180) as [number, number, number]))
       mesh.add(new THREE.LineSegments(edges, line))
+      const through = new THREE.LineSegments(edges, dashed)
+      through.computeLineDistances()
+      through.renderOrder = 5
+      mesh.add(through)
       scene.add(mesh)
-      return { id: board.id, color: board.color, mesh, surface, line }
+      return { id: board.id, color: board.color, mesh, surface, line, dashed, through }
     })
     if (parts.length === 0) return shots.map(() => undefined)
 
     const whole = new THREE.Box3().setFromObject(scene).getBoundingSphere(new THREE.Sphere())
     const camera = new THREE.PerspectiveCamera(30, WIDTH / HEIGHT, 1, 1)
 
-    const shot = ({ stateOf, view, arrows = [] }: Shot): string => {
+    const markGeometry = new THREE.SphereGeometry(1, 20, 14)
+    disposables.push(markGeometry)
+    const shot = ({ stateOf, view, arrows = [], marks = [] }: Shot): string => {
+      // the marks of this picture only: a disc of the state's colour on a white one, never hidden by a part
+      const dots = marks.flatMap((m) => [{ r: markRadiusMm * 1.35, color: '#ffffff', order: 11 }, { r: markRadiusMm, color: markColor(m), order: 12 }].map(({ r, color, order }) => {
+        const material = new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false })
+        const dot = new THREE.Mesh(markGeometry, material)
+        dot.scale.setScalar(r)
+        dot.position.set(...m.at)
+        dot.renderOrder = order
+        scene.add(dot)
+        return { dot, material }
+      }))
       // the arrows of this picture only: dark, never hidden by a part
       const drawn = arrows.map((a) => {
         const from = new THREE.Vector3(...a.from), to = new THREE.Vector3(...a.to)
@@ -82,6 +104,7 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
         return helper
       })
       const shown = new THREE.Box3()
+      const dashes = parts.filter((p) => stateOf(p.id) === 'current').length <= DASHED_PARTS_MAX
       for (const p of parts) {
         const state = stateOf(p.id)
         // the pictures never show a part not planned yet (that is the view's, utils/assemblySteps boardStepState)
@@ -90,6 +113,8 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
         const style = STYLE[state]
         p.surface.color.set(style.fill ?? p.color)
         p.line.color.set(style.edge)
+        p.through.visible = dashes && state === 'current'
+        p.dashed.color.set(style.edge)
         if (view?.frame === 'step') shown.expandByObject(p.mesh)
       }
       const sphere = view?.frame === 'step' && !shown.isEmpty() ? shown.getBoundingSphere(new THREE.Sphere()) : whole
@@ -105,6 +130,7 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
       camera.updateProjectionMatrix()
       renderer.render(scene, camera)
       for (const helper of drawn) { scene.remove(helper); helper.dispose() }
+      for (const { dot, material } of dots) { scene.remove(dot); material.dispose() }
       return renderer.domElement.toDataURL('image/png')
     }
     return shots.map(shot)
@@ -128,8 +154,11 @@ export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): I
   const steps = project.assemblySteps
   const out = renderShots(project, [
     { stateOf: () => 'normal' },
-    ...plan.steps.map((s) => ({ stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view, arrows: insertionArrows(project, plan, s.index) }))
-  ])
+    ...plan.steps.map((s) => ({
+      stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view,
+      arrows: insertionArrows(project, plan, s.index), marks: stepPictureMarks(project, plan, s.index)
+    }))
+  ], markRadius(plan))
   if (!out) return { steps: plan.steps.map(() => undefined) }
   return { overview: out[0], steps: out.slice(1) }
 }
@@ -150,5 +179,7 @@ export function renderStepPicture(project: Project, plan: AssemblyPlan, index: n
     return only.has(id) ? 'current' : 'earlier'
   }
   // the picture of a hand move shows how its parts come in, each with its own arrow; the step's picture all of them
-  return renderShots(project, [{ stateOf, view: step.step.view, arrows: insertionArrows(project, plan, index, focus?.length ? focus : undefined) }])?.[0]
+  return renderShots(project, [{
+    stateOf, view: step.step.view, arrows: insertionArrows(project, plan, index, focus?.length ? focus : undefined), marks: stepPictureMarks(project, plan, index)
+  }], markRadius(plan))?.[0]
 }
