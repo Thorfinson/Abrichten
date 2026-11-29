@@ -188,6 +188,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
 | [0290](0290-the-step-panels-picture-shows-what-stands-after-the-step.md) | The step panel's picture shows what stands after the step — its parts in colour, those before grey, the rest of the piece as an outline — on the dark chrome; no picture for a step without parts (supersedes 0217 in part) | assembly |
 | [0291](0291-the-step-timeline-numbers-marks-and-colours-its-steps-and-a-step-name-keeps-its-end.md) | The step timeline numbers its steps (all, every fifth or every tenth), marks the shown one, colours a step by its worst mark and scrolls rather than clip; a step's name keeps its end where its row is narrow | assembly |
+| [0292](0292-a-steps-parts-move-by-checked-rows-and-deleting-a-step-asks-twice.md) | A step's parts move to another step by checked rows and one action, one part through its row's menu; deleting a step asks twice; one paging hint; one word for leaving a workspace | assembly |
 
 ## When to write one
 
