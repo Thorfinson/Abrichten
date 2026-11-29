@@ -11,7 +11,7 @@ There are two kinds of work here. Each has its own decisions log, and neither lo
 
 ## Rules for both
 
-- **A person decides.** Record a decision only as the person gave it, with their wording and their name as the source. What you suggest is an entry with the status "proposed".
+- **A person decides.** Record a decision only as the person gave it, with their wording and their name as the source. What you suggest is an entry with the status "proposed". An entry written through a script says so, whoever it names as the writer, until the person confirms it in the window; a script cannot confirm it.
 - **Change a project only through the app:** the window, `scripts/edit-project.mjs` or `scripts/edit-design.mjs`. Never write the JSON by hand; the scripts run the app's rules and its guarded save.
 - **A fact has one place.** Before you add a note, a copy or a tool, check whether it creates a second place for something that has one.
 - **Projects are private.** `projects/` is not in git, except an example published on purpose. Nothing from a project goes into code, tests, documentation or commit messages: no part names, ids, sizes, room data or names of people. Tests use invented data.
