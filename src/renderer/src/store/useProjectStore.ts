@@ -16,16 +16,19 @@ import { roomElementsById, validateRoom, validateRoomElement, withHistory } from
 import { releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { withPrintedSet } from '../utils/planSetLog'
+import { newId, nowIso } from './idSource'
 
 /** The same content (a room as the check gives it, in the check's key order) */
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
+/** A new id: random, or the one a script names (store/idSource) */
 function uid(): string {
-  return Math.random().toString(36).slice(2, 10)
+  return newId()
 }
 
+/** The time of a change: now, or the one a script names (store/idSource) */
 function now(): string {
-  return new Date().toISOString()
+  return nowIso()
 }
 
 /** Drop joints referencing any of the given boards (joints may span assemblies). */
