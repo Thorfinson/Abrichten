@@ -435,6 +435,7 @@ Source: fork review.
 **"Missing" in the cost list says what to do.**
 A row for an item that no longer exists says what is missing, why, and how to fix it. An unpriced material is marked in print and CSV as well ([W25](../known-defects.md)).
 Today: the row is marked missing and priced 0, with one general note (`utils/usage.ts:29-30, 54`).
+Built: the missing row says which item is missing (its id, neither in the catalogue nor in the project), on which parts by their labels, and how to fix it; the note under the table, in print and CSV too, says what to do; "No price" says where to enter one; an unpriced material reads "Kein Preis" in print and CSV with the note (W25) (`components/panels/CostPanel.tsx`).
 Size: S.
 Source: defect survey; reliability card.
 
