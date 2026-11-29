@@ -12,7 +12,7 @@ import { projectCollisions } from './collision'
 import { keyDimensionChecks } from './keyDims'
 import { crossCheckLines, crossCheckOutputs, dxfParts, DEFAULT_CROSS_CHECK_SETTINGS, type CrossCheckSettings } from './outputCrossCheck'
 import { isSawn } from './cuttingDims'
-import { describeDifferences, formatLoadChange } from './loadChanges'
+import { describeEdit, formatLoadChange } from './loadChanges'
 import { simulateStatics } from '../services/static-sim'
 
 /*
@@ -153,7 +153,8 @@ export function impactReport(before: Project, after: Project, t: T, lang: 'de' |
   const settings = options.settings ?? DEFAULT_CROSS_CHECK_SETTINGS
   const payloadKg = options.payloadKg ?? 20
   const strip = (p: Project): Omit<Project, 'updatedAt'> => { const { updatedAt: _u, ...rest } = p; return rest }
-  const design = describeDifferences(strip(before), strip(after)).map((c) => formatLoadChange(c, lang))
+  // what was added counts as a change of the design too (a field set for the first time)
+  const design = describeEdit(strip(before), strip(after)).map((c) => formatLoadChange(c, lang))
   const oa = outputsOf(before, t, lang, settings), ob = outputsOf(after, t, lang, settings)
   const outputs = (Object.keys(oa) as ImpactOutput[]).map((output) => {
     const items = diff(oa[output], ob[output]).map((i) => ({ ...i, before: i.before?.split('|')[0], after: i.after?.split('|')[0] }))

@@ -107,3 +107,44 @@ test('a split the rules refuse changes nothing: refused, the file byte-identical
   assert.equal(r.error.code, 'no-op')
   assert.deepEqual(await readFile(file), before)
 })
+
+// The change report of a run (result.changes). Before: it listed only what the file held before the run and holds
+// differently after — a field set for the first time (a grade, a deflection limit, a compensation, the part a key
+// dimension is taken up by) was no change, and a run that wrote exactly that reported 0 changes. Known answers: each of
+// the four is one change of kind "added", named in the load report's words, and also in `added` as before; a run that
+// is written never reports 0 changes.
+test('a field set for the first time is a change in the report: a grade, a deflection limit, a compensation, compensatedBy', async (t) => {
+  const { describeEdit } = await import('../../src/renderer/src/utils/loadChanges.ts')
+  const cases = [
+    [{ action: 'setMaterialGrade', args: ['fichte', { strengthClass: 'C24', source: 'Händler' }] }, /Sortierklasse des Werkstoffs.*ergänzt/],
+    [{ action: 'updateBoard', args: ['regal', 'fach', { deflectionLimit: 'shelf' }] }, /^fach: .*ergänzt \(„shelf“\)$/],
+    [{ action: 'setCompensation', args: ['regal', 'pfosten', { kind: 'foot', axis: 'y', plusMm: 15 }] }, /^pfosten: Ausgleich ergänzt/]
+  ]
+  for (const [action, words] of cases) {
+    const { file, hash } = await setup(t)
+    const r = await editProject(file, { expectedSha256: hash, actions: [action] })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    assert.equal(r.changes.length, 1, `${action.action}: ${JSON.stringify(r.changes)}`)
+    assert.equal(r.changes[0].kind, 'added')
+    assert.match(r.changes[0].text, words)
+    assert.equal(r.added.length, 1, 'and in the additions, as before')
+  }
+  // a key dimension that gets its compensating part: the dimension was there, the field is new
+  const { file, hash } = await setup(t)
+  const dim = { id: 'k1', name: 'Lichte Höhe', a: { boardId: 'fach', face: '+y' }, b: { boardId: 'links', face: '+y' }, target: 402, minus: 0, plus: 1 }
+  const first = await editProject(file, { expectedSha256: hash, actions: [{ action: 'setKeyDimension', args: [dim] }] })
+  assert.equal(first.ok, true, JSON.stringify(first.error))
+  assert.deepEqual(first.changes.map((c) => c.kind), ['added'])
+  const second = await editProject(file, { expectedSha256: first.sha256After, actions: [{ action: 'setKeyDimension', args: [{ ...dim, compensatedBy: 'pfosten' }] }] })
+  assert.equal(second.ok, true, JSON.stringify(second.error))
+  assert.deepEqual(second.changes.map((c) => c.text), ['Lichte Höhe: Ausgleich durch ergänzt („pfosten“)'])
+
+  // the rule itself: whatever differs between two versions is at least one change, at any depth and in either direction
+  const a = musterregal(), b = structuredClone(a)
+  assert.deepEqual(describeEdit(a, b), [])
+  b.assemblies[0].boards[2].cutouts[0].purpose = 'Kabel'
+  b.materialGrades = { fichte: { strengthClass: 'C24' } }
+  b.assemblies[0].boards.push(part('neu', 100, 18, 100, 0, 800, 0, 5))
+  assert.deepEqual(describeEdit(a, b).map((c) => [c.kind, c.where, c.field]), [['added', 'fach', 'cutouts[0].purpose'], ['added', 'neu', 'boards[4]'], ['added', 'Projekt', 'materialGrades']])
+  assert.deepEqual(describeEdit(b, a).map((c) => c.kind), ['removed', 'removed', 'removed'])
+})
