@@ -8,6 +8,7 @@ import { assemblyPath } from './assemblyTree'
 import { boardFace } from './boardFace'
 import { cuttingDims } from './cuttingDims'
 import { worldAligned } from './projection'
+import { reachBlocks, type ToolBlock } from './toolPath'
 
 /**
  * Assembly instruction (Montage): ordered steps, each installing some boards.
@@ -405,6 +406,52 @@ export interface SuggestOptions {
   keep?: number
   /** The finished piece's statics, when already computed (finishedStatics) */
   finished?: StaticSimulation
+  /** The fasteners of the finished piece with the parts in their tool's path, when already computed (utils/toolPath
+   *  reachBlocks); an empty list: the order is suggested without looking at the reach */
+  blocks?: ToolBlock[]
+}
+
+/**
+ * Which of the reach conditions an order can keep (decision 0210). A part in the tool's path of a fastener closes the
+ * access once it is in, so it must go in after the joint is made: after both of the joint's parts, in a later step.
+ * That is a wish, not a must: what carries what comes first (`carriers`). The conditions the order without them
+ * (`base`: the step of each part) keeps anyway are taken first; then each one it breaks, earliest step first, as long
+ * as it closes no loop with what carries what and with the conditions taken before — a part that must go in before
+ * what it would wait for (it carries one of the two parts), or two parts in each other's way, cannot be put right by
+ * any order, and the reach check goes on saying so. Returns, per part, the parts that must be in a step before it.
+ */
+export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string>>, base: Map<string, number>): Map<string, Set<string>> {
+  // from a part to the parts that come after it: what it carries, and what waits for it
+  const after = new Map<string, Set<string>>()
+  const edge = (from: string, to: string): void => { after.set(from, (after.get(from) ?? new Set()).add(to)) }
+  for (const [id, on] of carriers) for (const c of on) if (base.has(c) && base.has(id)) edge(c, id)
+  const reaches = (from: string, to: string): boolean => {
+    const seen = new Set([from]), queue = [from]
+    while (queue.length) {
+      for (const n of after.get(queue.pop()!) ?? []) {
+        if (n === to) return true
+        if (!seen.has(n)) { seen.add(n); queue.push(n) }
+      }
+    }
+    return false
+  }
+  // one condition per part in the way and joint; a part already installed (not in `base`) waits for nothing, and
+  // nothing waits for it
+  const wishes = new Map<string, { blocker: string; first: string[]; made: number }>()
+  for (const b of blocks) {
+    if (!base.has(b.blockerId)) continue
+    const first = [b.boardA, b.boardB].filter((id) => base.has(id))
+    if (!first.length) continue
+    wishes.set(`${b.blockerId}|${b.jointId}`, { blocker: b.blockerId, first, made: Math.max(...first.map((id) => base.get(id)!)) })
+  }
+  const kept = (w: { blocker: string; made: number }): boolean => base.get(w.blocker)! > w.made
+  const list = [...wishes.values()].sort((x, y) => Number(kept(y)) - Number(kept(x)) || x.made - y.made || base.get(x.blocker)! - base.get(y.blocker)!)
+  const wait = new Map<string, Set<string>>()
+  for (const w of list) {
+    if (w.first.some((id) => id === w.blocker || reaches(w.blocker, id))) continue
+    for (const id of w.first) { edge(id, w.blocker); wait.set(w.blocker, (wait.get(w.blocker) ?? new Set()).add(id)) }
+  }
+  return wait
 }
 
 /**
@@ -420,12 +467,17 @@ export interface SuggestOptions {
  * the rest when its carriers are there. Where carriers wait on each other in a loop the first group takes what it
  * needs, so nothing is installed before what carries it. Empty steps are left out. `keep`: the steps before are kept,
  * their parts count as installed.
+ *
+ * The reach of the tool is read too (decision 0210): a part that lies in the tool's path of a fastener (utils/toolPath
+ * reachBlocks, the geometry of the reach check) goes in a step after the joint is made, where an order can do that
+ * without installing a part before what carries it (reachOrder). A group is then split the same way: what can go in
+ * now, the rest once the fasteners it would close are driven. What no order can put right stays for the reach check.
  */
 export function suggestSteps(
   project: Project,
   title: (kind: SuggestedStepKind, assemblyPath?: string, bay?: number) => string,
   newId: () => string = () => crypto.randomUUID(),
-  { keep = 0, finished }: SuggestOptions = {}
+  { keep = 0, finished, blocks }: SuggestOptions = {}
 ): AssemblyStep[] {
   const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
   const placed = new Set(kept.flatMap((s) => s.boardIds))
@@ -462,37 +514,64 @@ export function suggestSteps(
 
   const { carriers } = supportGraph(project, finished)
   const counted = new Set(carriers.keys())
-  const left = new Set(groups.flatMap((g) => g.ids))
-  // the largest part of `ids` that can go in now: every carrier installed, or in it (parts that carry each other go together)
-  const canGo = (ids: string[]): string[] => {
-    let now = ids.filter((id) => left.has(id))
-    for (let changed = true; changed; ) {
-      const set = new Set(now)
-      const next = now.filter((id) => [...(carriers.get(id) ?? [])].every((c) => placed.has(c) || set.has(c) || !counted.has(c)))
-      changed = next.length !== now.length
-      now = next
+  const listed = groups.flatMap((g) => g.ids)
+  interface Draft { group: Group; ids: string[] }
+  /** The order along what carries what; `wait`: per part, the parts that must be in a step before it (reachOrder) */
+  const order = (wait: Map<string, Set<string>>): Draft[] => {
+    const inPlace = new Set(placed)
+    const left = new Set(listed)
+    const waited = (id: string): boolean => [...(wait.get(id) ?? [])].every((w) => inPlace.has(w))
+    // the largest part of `ids` that can go in now: every carrier installed, or in it (parts that carry each other go
+    // together), and what it waits for installed in a step before
+    const canGo = (ids: Iterable<string>): string[] => {
+      let now = [...ids].filter((id) => left.has(id) && waited(id))
+      for (let changed = true; changed; ) {
+        const set = new Set(now)
+        const next = now.filter((id) => [...(carriers.get(id) ?? [])].every((c) => inPlace.has(c) || set.has(c) || !counted.has(c)))
+        changed = next.length !== now.length
+        now = next
+      }
+      return now
     }
-    return now
+    const out: Draft[] = []
+    const emit = (g: Group, ids: string[]): void => {
+      const idSet = new Set(ids)
+      // in the order the parts are listed (assembly tree, then the assembly's own order)
+      const ordered = listed.filter((id) => idSet.has(id))
+      for (const id of ordered) { inPlace.add(id); left.delete(id) }
+      out.push({ group: g, ids: ordered })
+    }
+    while (left.size) {
+      const ready = groups.find((g) => canGo(g.ids).length > 0)
+      if (ready) { emit(ready, canGo(ready.ids)); continue }
+      // carriers that wait on each other across groups: the first group takes every part it needs with it — of the
+      // parts that can go in together now, where there are any (those wait for nothing that is not in yet)
+      const together = new Set(canGo(left))
+      const from = together.size ? together : left
+      const g = groups.find((x) => x.ids.some((id) => from.has(id)))!
+      const need = new Set(g.ids.filter((id) => from.has(id)))
+      const queue = [...need]
+      while (queue.length) for (const c of carriers.get(queue.pop()!) ?? []) if (left.has(c) && !need.has(c)) { need.add(c); queue.push(c) }
+      emit(g, [...need])
+    }
+    return out
   }
-  const out: AssemblyStep[] = []
-  const emit = (g: Group, ids: string[]): void => {
-    const idSet = new Set(ids)
-    // in the order the parts are listed (assembly tree, then the assembly's own order)
-    const ordered = groups.flatMap((x) => x.ids).filter((id) => idSet.has(id))
-    for (const id of ordered) { placed.add(id); left.delete(id) }
-    out.push({ id: newId(), title: title(g.kind, g.path, g.bay), boardIds: ordered })
+  let drafts = order(new Map())
+  // the reach of the tool: a part in a fastener's way waits for its joint, where an order can keep that (reachOrder)
+  const inWay = blocks ?? reachBlocks(project)
+  if (inWay.length) {
+    const base = new Map(drafts.flatMap((d, i) => d.ids.map((id): [string, number] => [id, i])))
+    const wait = reachOrder(inWay, carriers, base)
+    if (wait.size) drafts = order(wait)
   }
-  while (left.size) {
-    const ready = groups.find((g) => canGo(g.ids).length > 0)
-    if (ready) { emit(ready, canGo(ready.ids)); continue }
-    // carriers that wait on each other across groups: the first group takes every part it needs with it
-    const g = groups.find((x) => x.ids.some((id) => left.has(id)))!
-    const need = new Set(g.ids.filter((id) => left.has(id)))
-    const queue = [...need]
-    while (queue.length) for (const c of carriers.get(queue.pop()!) ?? []) if (left.has(c) && !need.has(c)) { need.add(c); queue.push(c) }
-    emit(g, [...need])
-  }
-  return [...kept, ...out]
+  // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
+  const nth = new Map<Group, number>()
+  return [...kept, ...drafts.map((d) => {
+    const n = (nth.get(d.group) ?? 0) + 1
+    nth.set(d.group, n)
+    const name = title(d.group.kind, d.group.path, d.group.bay)
+    return { id: newId(), title: n > 1 ? `${name} (${n})` : name, boardIds: d.ids }
+  })]
 }
 
 function kindOf(b: Board): SuggestedStepKind {

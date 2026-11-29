@@ -194,7 +194,7 @@
     "keysHint": "← → blättern",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
-    "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
+    "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt, und so, dass das Werkzeug jede Schraube noch erreicht, wo eine Reihenfolge das kann; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
     "suggestHere": "Ab hier vorschlagen",
     "suggestHereTitle": "Die Schritte vor diesem behalten und ab hier neu vorschlagen ({{shortcut}} macht es rückgängig)",
     "addStep": "+ Schritt",
