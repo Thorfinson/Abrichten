@@ -25,6 +25,9 @@ const full = () => ({
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
   materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel' }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },
   roleFinishes: { visible: { kind: 'lacquered', sealedEdges: true, note: 'seidenmatt' } },
+  // a material's grade and how consumables are estimated (decisions 0154, 0155)
+  materialGrades: { fichte: { strengthClass: 'C16', source: 'Händler, visuell' } },
+  consumables: { glueKgPerSqm: 0.2, finishLPerSqm: 0.06, finishCoats: 3, beadMlPerM: 25, piecesPerBox: 100 },
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
@@ -57,7 +60,9 @@ const full = () => ({
         hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5,
         // a wall fixing (decision 0091)
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
-        loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
+        loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
+        // the tolerance it takes up, and why its material differs (decisions 0153, 0152)
+        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field

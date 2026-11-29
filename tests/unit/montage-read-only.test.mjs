@@ -58,9 +58,10 @@ function fixture() {
     customMaterials: [{ ...materials[0], id: 'cm1', name: 'Eigen' }],
     customHardware: [{ id: 'h1', name: 'Griff', nameEn: 'Handle', category: 'handle', unitPrice: 3 }],
     assemblies: [
-      { id: 'A', name: 'Korpus', boards: [board('a1', { heightFormula: 'H', partNo: 5 }), board('a2', { partNo: 7 })],
+      { id: 'A', name: 'Korpus', boards: [board('a1', { heightFormula: 'H', partNo: 5 }), board('a2', { partNo: 7, cutouts: [{ id: 'c1', x: 100, z: 100, width: 50, depth: 50 }] })],
         joints: [{ id: 'j1', type: 'butt', boardA: 'a1', boardB: 'a2', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] },
-      { id: 'B', name: 'Sockel', boards: [board('b1')], joints: [] }
+      // p1: a post through a1's thickness (a notch around it, decision 0151)
+      { id: 'B', name: 'Sockel', boards: [board('b1'), board('p1', { width: 40, height: 40, depth: 100, position: { x: 100, y: 100, z: -40 } })], joints: [] }
     ],
     assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
     room: { elements: [wallElement('r0')] },
@@ -117,7 +118,20 @@ const DESIGN_ACTIONS = {
   // modelling (decisions 0131–0137): the front of an assembly's parts
   setAssemblyFront: ['A', '+x'],
   setMaterialStock: [materials[0].id, [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }]],
-  setRoleFinish: ['visible', { kind: 'lacquered' }]
+  setRoleFinish: ['visible', { kind: 'lacquered' }],
+  // modelling tools (decisions 0150–0158)
+  editByPlane: [{ axis: 'y', at: 360, by: 15 }],
+  splitBoard: ['A', 'a1', { axis: 'y', at: 360 }],
+  notchAround: ['A', 'a1', 'p1', { clearance: 2 }],
+  addJoints: [[{ type: 'butt', boardA: 'a1', boardB: 'b1', position: { x: 0, y: 0, z: 0 }, fasteners: [] }]],
+  setMaterialReason: ['A', ['a1'], 'Sichtseite'],
+  setMaterialGrade: ['fichte', { strengthClass: 'C16' }],
+  setConsumables: [{ glueKgPerSqm: 0.2 }],
+  setCompensation: ['A', 'a1', { kind: 'foot', axis: 'y', plusMm: 20 }],
+  setCountingAssemblies: [['A']],
+  replaceMaterial: ['spanplatte', 'mdf'],
+  replaceHardware: ['h1', null, true],
+  updateCutout: ['A', 'a2', 'c1', { x: 120 }]
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {

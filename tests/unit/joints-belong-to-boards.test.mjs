@@ -117,7 +117,10 @@ test('guard: which joints count is decided in utils/activeParts.ts only', async 
     // the release's own map of joints by id (ProjectRelease.joints); which joints count it takes from countingJoints
     'utils/release.ts',
     // the statics' inputs (staticInputs) kept to the parts installed by a step, and a planned step's joints
-    'utils/buildStates.ts'
+    'utils/buildStates.ts',
+    // the modelling tools (decision 0150, 0151) move, re-point or share a part's joints where they are stored, and skip a
+    // pair that has a joint anywhere; which joints count they take from countingJoints
+    'utils/bulkEdit.ts', 'utils/splitPart.ts', 'utils/jointsFromContacts.ts'
   ])
   const offenders = []
   for (const file of await sources(ROOT)) {
