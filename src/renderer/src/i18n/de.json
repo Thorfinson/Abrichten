@@ -1855,6 +1855,7 @@
       "offCentre": "der Schwerpunkt der Last von {{part}} liegt neben seinen Auflagern",
       "narrow": "die Auflager von {{part}} decken weniger als ein Zehntel seiner Länge",
       "noState": "für {{part}} findet sich kein Zustand, in dem die Auflager nur drücken",
+      "footInAir": "{{part}} steht auf nichts: die Verbindung an seinem Fuß geht über Luft, und nur seine anderen Verbindungen halten es",
       "noWay": "{{part}} hat ein Auflager, aber von dort erreicht nichts den Boden"
     },
     "proof": {
