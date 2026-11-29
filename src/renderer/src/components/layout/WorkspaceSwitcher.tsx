@@ -28,7 +28,7 @@ export function WorkspaceSwitcher() {
     <div
       role="group"
       aria-label={t('workspace.label')}
-      className="flex items-center gap-0.5 p-0.5 rounded-lg border border-chrome-divider bg-chrome-deep"
+      className="flex shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-chrome-divider bg-chrome-deep"
     >
       {WORKSPACES.map((w, i) => {
         const on = w === workspace
@@ -41,13 +41,14 @@ export function WorkspaceSwitcher() {
             aria-label={t(`workspace.${w}`)}
             data-testid={`workspace-${w}`}
             title={`${t(`workspace.${w}Desc`)} (${keyCombo(String(i + 1), ['cmd'])})`}
-            className={`h-6 flex items-center gap-1.5 px-2 xl:px-3 rounded-md text-xs font-medium transition-colors ${
+            className={`h-6 flex items-center gap-1.5 px-2 xl:px-3 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
               on ? ACTIVE[w] : 'text-chrome-secondary hover:bg-chrome-surface hover:text-chrome-text'
             }`}
           >
             <Icon name={ICON[w]} className="w-3.5 h-3.5" />
-            {/* narrow windows: icons only, the name stays in the tooltip and the accessible name */}
-            <span className="hidden xl:inline">{t(`workspace.${w}`)}</span>
+            {/* the names stay at every width: the toolbar shrinks the project name, the brand, the search and the
+                panel button first (review 6.1) */}
+            <span>{t(`workspace.${w}`)}</span>
           </button>
         )
       })}

@@ -488,6 +488,7 @@
     }
   },
   "materials": {
+    "title": "Materialien",
     "solid_wood": "Massivholz",
     "panel": "Plattenwerkstoffe",
     "fromDatasheet": "aus dem Datenblatt",
@@ -1385,6 +1386,49 @@
     "loadChangesOk": "Verstanden",
     "confirmOpen": "Ungespeicherte \u00c4nderungen gehen verloren. Datei \u00f6ffnen?"
   },
+  "palette": {
+    "placeholder": "Werkzeuge, Rechner, Einstellungen …",
+    "noResults": "Keine Ergebnisse.",
+    "presetSize": "{{a}} × {{b}} mm, {{t}} mm stark",
+    "category": {
+      "board": "Auswahl",
+      "analyse": "Analyse",
+      "calc": "Rechner",
+      "create": "Erstellen",
+      "export": "Exportieren",
+      "view": "Ansicht",
+      "file": "Datei",
+      "preset": "Einzelnes Teil hinzufügen"
+    },
+    "desc": {
+      "korpus": "Korpusschrank aus Außenmaßen erzeugen",
+      "boring": "Bohrliste: Beschläge und 32-mm-Lochreihen je Teil; Export",
+      "hardware": "Beschlagskatalog und Mengen",
+      "parameters": "Maßparameter für Formeln definieren",
+      "cutting": "Zuschnittliste aller Teile",
+      "drawings": "Werkstattzeichnungen (DXF/PDF)",
+      "open": "Projekt öffnen",
+      "save": "Projekt speichern",
+      "ai": "KI-Assistent öffnen",
+      "settings": "Sprache, Eingabegerät, Export, API-Schlüssel"
+    },
+    "toggleStatic": "Statik-Overlay umschalten",
+    "toggleStaticDesc": "Lastsimulation (Statik) ein/aus",
+    "toggleRole": "Modell nach Bauteilart einfärben umschalten",
+    "toggleRoleDesc": "Jedes Teil in der Farbe seiner Bauteilart (wie in der Teileliste nach Bauteilart); Teile ohne Bauteilart rot",
+    "toggleCollision": "Kollisions-Overlay umschalten",
+    "toggleCollisionDesc": "Kollisionsvisualisierung ein/aus",
+    "toggleJoints": "Verbindungs-Overlay umschalten",
+    "toggleJointsDesc": "Verbindungsmarker ein/aus",
+    "fitView": "Ansicht einpassen",
+    "fitViewDesc": "Alle Bauteile in die Ansicht einpassen",
+    "duplicate": "Duplizieren",
+    "duplicateDesc": "{{count}} Teil(e) duplizieren",
+    "delete": "Löschen",
+    "deleteDesc": "{{count}} Teil(e) löschen",
+    "join": "Verbinden",
+    "joinDesc": "Verbindung zwischen 2 Teilen erstellen"
+  },
   "presets": {
     "brett": "Brett",
     "dachlatte": "Dachlatte",
@@ -1819,10 +1863,47 @@
     "welcomePaletteHint": "{{shortcut}} öffnet jederzeit die Befehlspalette.",
     "welcomeNavigation": "In den Ansichten: rechts ziehen dreht die 3D-Ansicht um das Teil unter dem Zeiger (2D: schiebt), ⇧ + rechts ziehen schiebt, das Rad zoomt zum Zeiger, F passt das Modell ein. Am Trackpad: zwei Finger schieben, Pinch zoomt, {{alt}} + Ziehen dreht."
   },
+  "hub": {
+    "title": "Werkzeuge & Panels",
+    "group": {
+      "design": "Entwurf",
+      "analysis": "Analyse",
+      "production": "Produktion",
+      "export": "Export & Berichte"
+    },
+    "staticOverlay": "Statik-Overlay",
+    "collisionOverlay": "Kollisions-Overlay",
+    "desc": {
+      "korpus": "Schrank aus Außenmaßen erzeugen",
+      "drawer": "Kastenmaße aus den Regeln der Führung; Auszug prüfen",
+      "hinge": "Bohrpositionen für Topfscharniere",
+      "tolerance": "Übliche Spalte und Luftmaße; Teile um sie verschieben",
+      "parameters": "Maßparameter für Formeln wie =H-18",
+      "materials": "Werkstoffe des Projekts anlegen und bearbeiten",
+      "staticSummary": "Durchbiegung, Auslastung und Bewertung je Teil",
+      "staticOverlay": "Die Farben der Statik im Modell ein/aus",
+      "collisionOverlay": "Überlappungen in 3D anzeigen",
+      "measurements": "Die Messungen dieser Sitzung; sie werden nicht mit dem Projekt gespeichert",
+      "cutting": "Alle Teile mit Nummer, Maßen, Faser und Kanten; Druck, CSV, DXF",
+      "nesting": "Teile auf Platten verteilt, mit Verschnitt; SVG-Export",
+      "boring": "Beschläge und 32-mm-Lochreihen je Teil",
+      "hardware": "Scharniere, Auszüge, Griffe; an ein Teil hängen",
+      "cost": "Material- und Beschlagskosten",
+      "order": "Beschläge nach Artikelnummer mit Zubehör, Platten und Stäbe; Druck, CSV",
+      "shopDrawings": "Druckfertige Zeichnungen der Teile",
+      "ai": "Einen Entwurf aus einer Skizze oder Beschreibung beginnen"
+    }
+  },
   "layout": {
     "toolbar": {
       "drawer": "Baugruppen-Leiste",
       "drawerTitle": "Baugruppen-Leiste ein/aus (B)",
+      "renameHint": "Doppelklick zum Umbenennen",
+      "projectName": "Projektname",
+      "historySteps": "{{count}} Schritte",
+      "search": "Suchen …",
+      "searchTitle": "Werkzeuge & Panels suchen ({{shortcut}})",
+      "configureKey": "API-Schlüssel konfigurieren",
       "panels": "Rechner, Analysen, Produktion & Export",
       "panelsShort": "Panels"
     },
