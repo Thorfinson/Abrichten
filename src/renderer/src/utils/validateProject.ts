@@ -71,7 +71,7 @@ export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes']),
-  // a note on a finding of the checks (decision 0211, utils/findingNotes cleanFindingNote)
+  // a note on a finding of the checks, as an earlier version wrote it (decisions 0211, 0234; utils/findingNotes cleanFindingNote)
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
@@ -247,7 +247,8 @@ export function validateProject(raw: unknown): Project {
     // the workshop's tolerances and the sizes measured after machining (decision 0226); missing: not stated, none measured
     tolerances: cleanTolerances(raw.tolerances),
     measured: cleanMeasuredSizes(raw.measured),
-    // what the person noted on findings of the checks (decision 0211); missing: nothing noted
+    // the notes on findings an earlier version kept in the file (decision 0211): checked as before and kept, no longer
+    // applied (decision 0234); missing: none
     findingNotes: cleanFindingNotes(raw.findingNotes)
   }
 }

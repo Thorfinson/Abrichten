@@ -34,15 +34,18 @@ const MOUNTS = {
   'components/panels/OrderListPanel.tsx': 'the same notes, handed to the order list: a line whose part has an entry not OK yet is not ready to order (decision 0204)',
   'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print',
   // the one list of findings reads the entries not OK yet as its own type (utils/findings DesignFinding, decision 0180)
-  'components/findings/designFindings.ts': 'the entries not OK yet in the list of findings, handed over as the list\'s own type',
-  'components/findings/designFindingList.ts': 'the rule of that hand-over without the window, so the export command reads it for the findings document'
+  // and the entries that accept a finding, the same way (utils/findings FindingAcceptance, decision 0233); the findings
+  // as they are now go the other way, and accepting a finding writes an entry through the module's own action
+  'components/findings/designFindings.ts': 'the entries not OK yet and the entries that accept a finding in the list of findings, handed over as the list\'s own types; the findings as they are now, handed to the module',
+  'components/findings/designFindingList.ts': 'the rules of that hand-over without the window, so the export command reads them for the findings document'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
   // the document builders the window and the export command share (decision 0110) read the same type
   for (const file of ['utils/binderDrawings.ts', 'utils/partNotes.ts', 'utils/assemblyInstructions.ts', 'utils/cutListDocument.ts', 'utils/documentSet.ts', 'utils/instructionDocument.ts', 'utils/orderList.ts', 'utils/orderListDocument.ts',
-    // the list of findings and its document take the entries not OK yet as their own type (utils/findings DesignFinding)
-    'utils/findings.ts', 'utils/findingsDocument.ts']) {
+    // the list of findings and its document take the entries not OK yet as their own type (utils/findings DesignFinding),
+    // and where a person stands with a finding is laid over the list from the list's own type of an acceptance
+    'utils/findings.ts', 'utils/findingsDocument.ts', 'utils/findingStates.ts', 'utils/findingNotes.ts']) {
     const text = await readFile(join(ROOT, file), 'utf8')
     assert.ok(!/from '[^']*design\//.test(text), `${file} imports the design module`)
   }
@@ -83,23 +86,33 @@ test('the export command reads the module through the builders the window calls,
   }
 })
 
-test('one reader hands the entries not OK yet to the list of findings, and one builder writes the decisions log', async () => {
-  const defined = { designFindingsOf: [], decisionsLogMarkdown: [] }
+test('one reader hands the entries not OK yet to the list of findings, one the entries that accept a finding, and one builder writes the decisions log', async () => {
+  const defined = { designFindingsOf: [], findingAcceptancesOf: [], decisionsLogMarkdown: [] }
   for (const file of await sources(ROOT)) {
     const text = await readFile(file, 'utf8')
     for (const name of Object.keys(defined)) if (new RegExp(`\\b(?:function|const) ${name}\\b`).test(text)) defined[name].push(relative(ROOT, file))
   }
-  assert.deepEqual(defined, { designFindingsOf: ['components/findings/designFindingList.ts'], decisionsLogMarkdown: ['design/decisionsLog.ts'] })
-  // the window's hook asks that reader, and builds no finding of its own
+  assert.deepEqual(defined, { designFindingsOf: ['components/findings/designFindingList.ts'], findingAcceptancesOf: ['components/findings/designFindingList.ts'], decisionsLogMarkdown: ['design/decisionsLog.ts'] })
+  // the window's hook asks those readers, against the findings as they are now, and builds no finding and no
+  // acceptance of its own
   const hook = await readFile(join(ROOT, 'components/findings/designFindings.ts'), 'utf8')
-  assert.match(hook, /import \{ designFindingsOf \} from '\.\/designFindingList'/)
-  assert.match(hook, /designFindingsOf\(designReport\(design, project\), words\)/)
-  assert.doesNotMatch(hook, /\.notOk\b|kinds:/)
+  assert.match(hook, /import \{ designFindingsOf, findingAcceptancesOf \} from '\.\/designFindingList'/)
+  assert.match(hook, /designFindingsOf\(designReport\(design, project, now\), words\)/)
+  assert.match(hook, /findingAcceptancesOf\(designReport\(design, project, now\)\)/)
+  assert.doesNotMatch(hook, /\.notOk\b|kinds:|\.links\b|\.reason\?*\.trim/)
   // the reader gives every reason's words through the module's own text rule, so a reason added to the module (the
   // door an entry came through, decision 0194) reads the same in the list, the document and the entries panel
   const reader = await readFile(join(ROOT, 'components/findings/designFindingList.ts'), 'utf8')
   assert.match(reader, /reasonText\(e\.reasons\[0\], words\)/)
   assert.match(reader, /kinds: \[\.\.\.e\.notOk\]/)
+  // which entries accept a finding is the module's rule, asked there; the reader hands on what it gives
+  assert.match(reader, /acceptedFindings\(r\.entry\)/)
+  assert.doesNotMatch(reader, /status ===|'decision'/)
+  // the list itself takes the acceptances as its own type and never asks the module: nor do the window's mark "seen"
+  // and the panel, which reach the module through the mount only
+  for (const file of ['components/findings/useFindings.ts', 'components/findings/FindingsPanel.tsx', 'components/findings/seenFindings.ts']) {
+    assert.ok(!/from '[^']*\/design\/[^']*'/.test(await readFile(join(ROOT, file), 'utf8')), `${file} imports the design module`)
+  }
 })
 
 test('only the mount points import the design module; it imports nothing that imports it back', async () => {

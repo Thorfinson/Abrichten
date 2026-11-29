@@ -18,6 +18,8 @@
  *                                                  // confirms it there (decision 0194); the request cannot say otherwise
  *     "by": "<who>",                                // optional
  *     "at": "YYYY-MM-DD",                           // optional, the date stamped; default today
+ *     "payloadKg": 20,                              // optional: the payload per shelf the findings are worked out for
+ *                                                   // (only read when an entry points at a finding); default 20
  *     "actions": [ { "action": "addEntry", "args": [{ "kind": "decision", "statement": "…", "reason": "<why, about the piece>",
  *                    "wording": "<the person's own words>", "provenance": { "source": "<where it is recorded>" },
  *                    "links": [{ "kind": "part", "id": "<board id>" }] }] } ]
@@ -27,6 +29,15 @@
  * open or not OK yet. The result is one JSON object on stdout. Exit code 0: written (or, with --dry-run, would
  * be written; --show: shown); 1: refused, both files byte-identical; 2: wrong use of the command.
  *
+ * A finding of the checks is accepted by an entry (decision 0233): a decision in force ("status": "decided") that
+ * gives its "reason" and points at the finding, "links": [{ "kind": "finding", "id": "<the finding's key>" }]. The keys
+ * are those of the list of findings (scripts/evaluate-project.mjs prints them). The link is written only to a finding
+ * the checks give now, so this script then runs every check of the list; "confirm" checks an entry against the finding
+ * as it is. Written here, the acceptance reads "entered by a script, not confirmed in the window" until a person
+ * confirms it in the window, like every entry. In the result each entry says which findings it accepts and whether
+ * each acceptance holds ("accepted"), is of a finding that changed since ("changed"), is no longer needed ("gone") or
+ * cannot be told ("unknown").
+ *
  * As a module: import { editDesign, showDesign, DESIGN_ACTIONS } from './scripts/edit-design.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
@@ -34,7 +45,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
-import { app, packageVersion, WORDS } from './lib/app.mjs'
+import { app, packageVersion, translator, WORDS } from './lib/app.mjs'
 
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
@@ -46,6 +57,9 @@ const { modelIndex } = await app('renderer/src/design/designRefs.ts')
 const { problemText, reasonText, refusalText } = await app('renderer/src/design/designText.ts')
 const { designView, designViewText } = await app('renderer/src/design/designView.ts')
 const { designFileContent } = await app('shared/designFile.ts')
+// the list of findings, every check worked out, for the entries that point at a finding (decision 0233)
+const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
+const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
 const { designPathFor, writeDesignFile } = await app('main/designFile.ts')
 const { contentHash, writeTarget } = await app('main/safeWrite.ts')
 
@@ -67,7 +81,7 @@ class Refusal extends Error {
 /** The request as the fixed list allows it, or a refusal */
 function checkRequest(request) {
   if (!isObj(request)) throw new Refusal('invalid-request', 'The request is not a JSON object.')
-  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'agent', 'by', 'at', 'actions'].includes(k))
+  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'actions'].includes(k))
   if (extra.length) throw new Refusal('invalid-request', `Unknown fields in the request: ${extra.join(', ')}.`)
   if (!(request.expectedSha256 === null || (isStr(request.expectedSha256) && /^[0-9a-f]{64}$/.test(request.expectedSha256)))) {
     throw new Refusal('invalid-request', 'The request must name the SHA-256 of the entries file it was written against (expectedSha256, 64 hex digits), or null when there is none yet.')
@@ -75,6 +89,7 @@ function checkRequest(request) {
   if (!model.AGENTS.includes(request.agent)) throw new Refusal('invalid-request', `agent is one of ${model.AGENTS.join(', ')}: who writes must be said.`)
   if (request.by !== undefined && !(isStr(request.by) && request.by.trim())) throw new Refusal('invalid-request', 'by is a text.')
   if (request.at !== undefined && !(model.isDateText(request.at) && request.at.length === 10)) throw new Refusal('invalid-request', 'at is a date YYYY-MM-DD.')
+  if (request.payloadKg !== undefined && !(typeof request.payloadKg === 'number' && Number.isFinite(request.payloadKg) && request.payloadKg >= 0)) throw new Refusal('invalid-request', 'payloadKg is a number of kg, 0 or more.')
   if (!Array.isArray(request.actions) || request.actions.length === 0) throw new Refusal('invalid-request', 'The request needs a non-empty list of actions.')
   request.actions.forEach((a, i) => {
     if (!isObj(a) || !isStr(a.action)) throw new Refusal('invalid-request', `Action ${i + 1}: { "action": name, "args": [...] } expected.`)
@@ -138,16 +153,42 @@ async function loadEntries(projectPath) {
   return { path, hash: contentHash(bytes), reading: model.readDesignText(content) }
 }
 
-/** Every entry in short: status, the four kinds of "not OK yet" with their reasons, the criterion's result */
-function summary(design, project, t, lang) {
-  const report = designReport(design, project)
-  const w = { t, lang, unit: project.displayUnit, index: modelIndex(project) }
-  return report.entries.map((r) => ({
-    id: r.entry.id, kind: r.entry.kind, status: r.entry.status, ...(r.superseded ? { supersededBy: r.supersededBy } : {}), door: r.door,
-    open: r.open, toCheck: r.toCheck, missing: r.missing, notOk: r.notOk,
-    ...(r.result ? { result: r.result } : {}),
-    reasons: r.reasons.map((x) => ({ kind: x.kind, code: x.code, text: reasonText(x, w) }))
-  }))
+const isFindingLink = (l) => isObj(l) && l.kind === 'finding'
+/** An entry of the file points at a finding, or an action of the request is to make one do so */
+const pointsAtFinding = (design, actions = []) => design.entries.some((e) => (e.links ?? []).some(isFindingLink)) ||
+  actions.some((a) => (a.args ?? []).some((x) => isFindingLink(x) || (isObj(x) && Array.isArray(x.links) && x.links.some(isFindingLink))))
+
+/**
+ * The findings of the checks as they are now (utils/findingStates FindingsNow), every check of the list worked out as
+ * the export command works them out (utils/findingsDocument), without the entries themselves: what a link to a
+ * finding is written and read against. In the window's words, plurals and all.
+ */
+async function findingsFor(project, lang, payloadKg = DEFAULT_FINDINGS_SETTINGS.payloadKg) {
+  return findingsNow(findingsOfProject(project, await translator(lang), lang, { payloadKg }, null), project)
+}
+
+/** Whether an entry's acceptance of a finding holds: for the finding as it is, changed since, gone, or not known */
+function acceptanceState(link, findings) {
+  const now = findings?.get(link.id)
+  if (now) return now.mark === link.seen?.self ? 'accepted' : 'changed'
+  return findings?.presence(link.id) === 'gone' ? 'gone' : 'unknown'
+}
+
+/** Every entry in short: status, the four kinds of "not OK yet" with their reasons, the criterion's result, and the
+ *  findings it accepts */
+function summary(design, project, t, lang, findings = null) {
+  const report = designReport(design, project, findings)
+  const w = { t, lang, unit: project.displayUnit, index: modelIndex(project, findings) }
+  return report.entries.map((r) => {
+    const accepts = model.acceptedFindings(r.entry)
+    return {
+      id: r.entry.id, kind: r.entry.kind, status: r.entry.status, ...(r.superseded ? { supersededBy: r.supersededBy } : {}), door: r.door,
+      open: r.open, toCheck: r.toCheck, missing: r.missing, notOk: r.notOk,
+      ...(r.result ? { result: r.result } : {}),
+      ...(accepts.length ? { accepts: accepts.map((l) => ({ finding: l.id, state: acceptanceState(l, findings) })) } : {}),
+      reasons: r.reasons.map((x) => ({ kind: x.kind, code: x.code, text: reasonText(x, w) }))
+    }
+  })
 }
 
 /**
@@ -180,8 +221,11 @@ export async function editDesign(projectFile, request, { dryRun = false, lang = 
     } else {
       design = model.emptyDesign(project.id)
     }
+    // a link to a finding is written and checked against the findings as they are: worked out only when one is asked for
+    const findings = pointsAtFinding(design, request.actions) ? await findingsFor(project, lang, request.payloadKg) : null
+    if (findings) result.findingsFor = { payloadKg: request.payloadKg ?? DEFAULT_FINDINGS_SETTINGS.payloadKg }
     // the door is this script, whoever the request says writes (decision 0194): set here, never taken from the request
-    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), via: 'script' }
+    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), findings, via: 'script' }
     result.actions = []
     for (const [i, { action, args = [] }] of request.actions.entries()) {
       try {
@@ -198,7 +242,7 @@ export async function editDesign(projectFile, request, { dryRun = false, lang = 
     const back = model.readDesignText(content)
     if (!back.design) throw new Refusal('rule', t('design.panel.problems', { name: entries.path.split(/[\\/]/).pop() }), back.problems.map((p) => problemText(p, t)))
     result.sha256After = contentHash(Buffer.from(content, 'utf8'))
-    result.entries = summary(design, project, t, lang)
+    result.entries = summary(design, project, t, lang, findings)
     if (dryRun) {
       result.ok = true
       result.written = false
@@ -245,7 +289,8 @@ export async function showDesign(projectFile, { partIds = [], topic, lang = 'de'
     if (!entries.reading.design) {
       throw new Refusal('needs-repair', t('design.panel.problems', { name: entries.path.split(/[\\/]/).pop() }), entries.reading.problems.map((p) => problemText(p, t)))
     }
-    const view = designView(entries.reading.design, project, { partIds, topic }, t, lang)
+    const findings = pointsAtFinding(entries.reading.design) ? await findingsFor(project, lang) : null
+    const view = designView(entries.reading.design, project, { partIds, topic, findings }, t, lang)
     result.ok = true
     result.view = view
     result.text = designViewText(view, t, entries.path.split(/[\\/]/).pop())

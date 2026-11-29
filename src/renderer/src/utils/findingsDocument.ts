@@ -66,19 +66,19 @@ export function findingsOfProject(project: Project, t: T, lang: 'de' | 'en', s: 
   return collectFindings(project, findingWords(project, t, lang), findingSources(project, t, lang, s, design))
 }
 
-/** A finding as its check gives it, without where a person stands with it (utils/findingNotes applyNotes) */
+/** A finding as its check gives it, without where a person stands with it (utils/findingStates applyStates) */
 export function withoutNote(f: Finding): Finding {
-  const { state: _state, note: _note, changed: _changed, ...asChecked } = f
+  const { state: _state, acceptance: _acceptance, changed: _changed, ...asChecked } = f
   return asChecked
 }
 
 /**
  * The list as a page to print, with the release mark on top and at the foot of every page: `shown` of the list's
  * findings (the window's filters of the checks), or all of them. The page says what the checks find and nothing of
- * what a person noted on a finding — seen, accepted with a reason: the window's list comes with those notes laid over
- * it, and they are taken off here, so the window and the export command print the same finding the same way. A note
- * is kept in the project file for now and is to move into the entries file (known defect E42); until then no document
- * carries it (decision 0213).
+ * where a person stands with a finding — seen, accepted by an entry: the window's list comes with that laid over it,
+ * and it is taken off here, so the window and the export command print the same finding the same way. An acceptance
+ * is an entry of the design module (decision 0233) and stands in the project's decisions log; this document does not
+ * carry it.
  */
 export function findingsHtml(project: Project, list: FindingList, shown: readonly Finding[], ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark }): string {
   return withReleaseMark(findingsPrintHtml(project.name, list, shown.map(withoutNote), findingWords(project, ctx.t, ctx.lang)), ctx.release)

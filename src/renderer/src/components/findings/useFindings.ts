@@ -12,13 +12,14 @@ import { buildStates } from '../../utils/buildStates'
 import { insertionPaths, type PartInsertion } from '../../utils/insertionPaths'
 import { insertionBySuggestedOrder } from '../../utils/insertionSuggested'
 import { reachProblems } from '../../utils/drillingReach'
-import { collectFindings, type CrossCheckFinding, type StepResults } from '../../utils/findings'
-import { applyNotes, boardsById, type NotedList } from '../../utils/findingNotes'
+import { collectFindings, withDesignFindings, type CrossCheckFinding, type FindingList, type StepResults } from '../../utils/findings'
+import { applyStates, boardsById, type StatedList } from '../../utils/findingStates'
 import type { StaticSimulation } from '../../services/static-sim'
 import type { OutsideLoad } from '../../utils/stability'
 import { readCrossChecks } from './crossCheckSource'
 import { gradedMaterials } from '../../utils/materialGrades'
-import { useDesignFindings } from './designFindings'
+import { useDesignLayer } from './designFindings'
+import { seenOf, useSeenFindings } from './seenFindings'
 
 /** A moment after the last change the checks that cost a run are worked out (they run on the interface thread) */
 const FIRST_MS = 400
@@ -40,6 +41,9 @@ interface Heavy {
 
 /** The last results, shared by every place that shows the findings (the HUD light, the list, the manufacturing workspace) */
 let shared: Heavy | null = null
+/** The list of the checks made from them (without the design module's entries), shared the same way: one list object
+ *  for every place, so the design module is handed one reading of it (./designFindings useDesignLayer) */
+let sharedList: { heavy: Heavy; project: Project; fresh: boolean; lang: string; list: FindingList } | null = null
 const sameInputs = (h: Heavy | null, project: Project, payloadKg: number, outsideLoad: OutsideLoad): h is Heavy =>
   !!h && h.project === project && h.payloadKg === payloadKg && h.outsideLoad === outsideLoad
 
@@ -47,16 +51,18 @@ const sameInputs = (h: Heavy | null, project: Project, payloadKg: number, outsid
  * The one list of findings of every check (utils/findings, decision 0180) for the window: the statics, the drilling
  * list and the cross-checks are worked out a moment after the last change, the checks of every step a moment later,
  * never during a drag; until then their kinds are pending, never "nothing found". Null before the first run.
- * With where the person stands with each finding, from the project's notes (utils/findingNotes, decision 0211).
+ * The design module's entries are read after the other checks, against their findings (an entry may point at one), and
+ * with them where the person stands with each finding (utils/findingStates, decision 0233): accepted by an entry of
+ * the design module, seen as the window remembers it (./seenFindings), else open.
  */
-export function useFindings(): NotedList | null {
+export function useFindings(): StatedList | null {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'de'
   const project = useProjectStore((s) => s.project)
   const payloadKg = useUIStore((s) => s.staticLoadKg)
   const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
   const labels = usePartLabels()
-  const design = useDesignFindings()
+  const seen = useSeenFindings((s) => seenOf(s, project.id))
   const [heavy, setHeavy] = useState<Heavy | null>(() => (sameInputs(shared, project, payloadKg, outsideLoad) ? shared : null))
 
   useEffect(() => {
@@ -91,18 +97,27 @@ export function useFindings(): NotedList | null {
   }, [project, payloadKg, outsideLoad]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const names = useMemo(() => new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [project.assemblies, labels])
-  return useMemo(() => {
+  // the list of every check but the design module's entries
+  const base = useMemo(() => {
     if (!heavy) return null
     // results worked out for an older version of the model are not shown as this one's: those kinds are pending
     const fresh = heavy.project === project && heavy.payloadKg === payloadKg && heavy.outsideLoad === outsideLoad
+    if (sharedList && sharedList.heavy === heavy && sharedList.project === project && sharedList.fresh === fresh && sharedList.lang === lang) return sharedList.list
     const list = collectFindings(project, { t: (k, v) => t(k, v ?? {}), lang, unit: project.displayUnit, part: (id) => names.get(id) ?? id }, {
       statics: fresh ? heavy.sim : undefined,
       drillings: fresh ? heavy.drillings : undefined,
       steps: fresh ? heavy.steps : undefined,
       crossChecks: fresh ? heavy.cross : undefined,
       suggested: fresh ? heavy.suggested : undefined,
-      design
+      design: null
     })
-    return applyNotes(list, project.findingNotes, boardsById(project))
-  }, [heavy, project, payloadKg, outsideLoad, design, names, t, lang])
+    sharedList = { heavy, project, fresh, lang, list }
+    return list
+  }, [heavy, project, payloadKg, outsideLoad, names, t, lang])
+  // the entries: those not OK yet as findings, and those that accept a finding of the list (null without an entries file)
+  const design = useDesignLayer(base)
+  return useMemo(
+    () => (base ? applyStates(withDesignFindings(base, design.findings), boardsById(project), { acceptances: design.acceptances, seen }) : null),
+    [base, design, project, seen]
+  )
 }
