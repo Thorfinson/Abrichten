@@ -306,7 +306,109 @@
     "s_other": "{{path}}",
     "steps": "Steps",
     "noStepsHint": "No steps yet. Choose “Suggest an order” on the right.",
-    "leave": "Exit"
+    "leave": "Exit",
+    "level": {
+      "overview": "Overview",
+      "step": "Step {{n}}",
+      "label": "Level of the assembly",
+      "back": "Back (Esc)",
+      "open": "Show the hand move",
+      "summary": "{{steps}} steps · {{support}} with a temporary support · {{blocked}} with a part or fastener that does not work · {{two}} for two people · {{glue}} cannot be undone",
+      "glueMark": "glue: cannot be undone",
+      "partsCount_one": "{{count}} part",
+      "partsCount_other": "{{count}} parts",
+      "fastenersCount_one": "{{count}} fastener",
+      "fastenersCount_other": "{{count}} fasteners"
+    },
+    "hold": {
+      "title": "Hold point: this step cannot be undone",
+      "intro": "It glues. Before the glue goes on:",
+      "dry": "Fit the parts dry first, with every fastener and clamp at hand.",
+      "twoPeople": "Two people: {{line}}",
+      "support": "Temporary support: {{line}}",
+      "check": "Check before it sets: {{line}}",
+      "ifNot": "If it does not fit: stop before gluing, the plan or a part has to change."
+    },
+    "grip": {
+      "part": "Part",
+      "fastener": "Fastener",
+      "picture": "Picture",
+      "pictureNone": "No picture (WebGL draws none here).",
+      "pictureShow": "Draw the picture",
+      "joins": "Joins: {{parts}}",
+      "check": "Check",
+      "nothing": "The checks find nothing at this hand move (no proof).",
+      "weight": "{{kg}} kg",
+      "weightUnknown": "weight not known",
+      "notDrilled": "Not drilled: {{line}}"
+    },
+    "view": {
+      "title": "Picture of this step",
+      "from": "Seen from",
+      "frame": "Frames",
+      "fixed": "the fixed view (front right, above)",
+      "custom": "a direction a script set",
+      "frontRight": "front right, above",
+      "frontLeft": "front left, above",
+      "backRight": "back right, above",
+      "backLeft": "back left, above",
+      "front": "the front",
+      "back": "the back",
+      "left": "the left",
+      "right": "the right",
+      "above": "above",
+      "below": "below",
+      "frameModel": "the whole model",
+      "frameStep": "what stands after this step",
+      "hint": "The printed instruction and the workshop binder draw this step's picture from here."
+    },
+    "unplannedShown": "This step has no part yet: the parts not planned yet are shown faint, so they can be picked and added here."
+  },
+  "tips": {
+    "title": "Workshop tips",
+    "more": "Show the tip",
+    "less": "Hide the tip",
+    "statement": "What",
+    "reason": "Why",
+    "source": "Source",
+    "kind": {
+      "handbook": "handbook of a public research institute",
+      "standard": "standard",
+      "guidance": "guidance of a public authority",
+      "geometry": "rule of geometry"
+    },
+    "items": {
+      "glueAssemblyTime": {
+        "short": "Glue: join and clamp within the glue's assembly time",
+        "hint": "This step glues: the parts must be together and under pressure before the glue begins to set.",
+        "statement": "Bring the glued parts together and clamp them within the assembly time the adhesive's maker gives.",
+        "reason": "A bond forms while the adhesive can still wet both surfaces and is pressed into close contact; the handbook names the assembly time and the clamping pressure among the conditions for it."
+      },
+      "glueWaterClass": {
+        "short": "Where it gets wet: a glue of class D3 or D4 (EN 204)",
+        "hint": "Where the joint will get wet, choose the glue by its durability class.",
+        "statement": "EN 204 sorts thermoplastic wood glues (white PVAc glue) into the durability classes D1 to D4: D3 for interiors with frequent short exposure to running or condensed water, D4 for frequent long exposure and for exteriors with adequate surface protection.",
+        "reason": "A glue of a lower class can lose its strength where the joint gets wet, in a sink cabinet for example."
+      },
+      "screwLeadHole": {
+        "short": "Wood screws: drill a lead hole",
+        "hint": "Drill lead holes for the wood screws; their size depends on the screw and on how dense the wood is.",
+        "statement": "Wood screws go into lead holes; the handbook gives the lead hole's size as a share of the screw's diameter that depends on the density of the wood.",
+        "reason": "A lead hole keeps the screw from splitting the wood, and its size decides how firmly the screw holds."
+      },
+      "frameSquare": {
+        "short": "Square: measure both diagonals",
+        "hint": "Measure both diagonals of the frame before the fasteners are tight.",
+        "statement": "A frame whose opposite sides are equal is square when its two diagonals are equal.",
+        "reason": "A parallelogram with equal diagonals is a rectangle, so comparing the diagonals checks all four corners at once."
+      },
+      "liftTwo": {
+        "short": "Heavy part: share the lift",
+        "hint": "A part of this step is at or above the guideline weight for one person: lift it with two.",
+        "statement": "The guideline weights for lifting are about 25 kg for a load held close to the body at waist height, and less when it is held away from the body, high or low.",
+        "reason": "Lifting and carrying are a common cause of injury; above the guideline weights a lift needs a closer look, for example sharing it."
+      }
+    }
   },
   "materials": {
     "solid_wood": "Solid Wood",

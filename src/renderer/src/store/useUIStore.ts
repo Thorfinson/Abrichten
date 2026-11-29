@@ -207,9 +207,20 @@ export interface UIState {
   /** The list shows only the findings about this part (the properties card's way to the list); null: all */
   findingsPart: string | null
   setShowFindingsPanel: (show: boolean, partId?: string | null) => void
+  /**
+   * The level of the assembly workspace's step panel (components/panels/AssemblyModePanel.tsx, decision 0183): 1 the
+   * overview of every step with its marks, 2 the shown step, 3 a hand move of it — one fastener line or one part. A step
+   * shown otherwise goes back from a hand move to its step. Esc goes back one level. Starts at 2.
+   */
+  assemblyLevel: AssemblyLevel
+  assemblyFocus: AssemblyFocus | null
+  setAssemblyLevel: (level: AssemblyLevel, focus?: AssemblyFocus | null) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
+export type AssemblyLevel = 1 | 2 | 3
+/** A hand move: a part of the shown step by id, or a line of its fasteners by its place in the step's list */
+export type AssemblyFocus = { kind: 'part'; id: string } | { kind: 'fastener'; index: number }
 export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
 /** design changes the model; assembly plans the steps; manufacturing gathers the workshop outputs, the release and the
@@ -425,12 +436,18 @@ export const useUIStore = create<UIState>((set, get) => ({
   showFindingsPanel: false,
   findingsPart: null,
   setShowFindingsPanel: (show, partId = null) => set({ showFindingsPanel: show, findingsPart: show ? partId : null }),
+  assemblyLevel: 2,
+  assemblyFocus: null,
+  // a hand move needs what it is about; without one it is the step
+  setAssemblyLevel: (level, focus = null) => set(level === 3 && focus ? { assemblyLevel: 3, assemblyFocus: focus } : { assemblyLevel: level === 3 ? 2 : level, assemblyFocus: null }),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0
     const hidden = viewHiddenIds(useProjectStore.getState().project, { ...s, assemblyStep })
     const kept = s.selectedBoardIds.filter((id) => !hidden.has(id))
-    return kept.length === s.selectedBoardIds.length ? { assemblyStep } : { assemblyStep, selectedBoardIds: kept }
+    // another step: a hand move of the one before goes back to the step (decision 0183)
+    const level = assemblyStep !== s.assemblyStep && s.assemblyLevel === 3 ? { assemblyLevel: 2 as const, assemblyFocus: null } : {}
+    return kept.length === s.selectedBoardIds.length ? { assemblyStep, ...level } : { assemblyStep, selectedBoardIds: kept, ...level }
   }),
 
   setActiveView: (view) => set({ activeView: view }),
