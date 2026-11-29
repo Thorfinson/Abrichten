@@ -1,0 +1,1774 @@
+# Decisions log: Kitchen 5 – draft – not released
+
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 147, superseded: 7. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
+
+## E1 · Decision · in the model
+
+**Fronts and end panels (4 parts): birch plywood 18 mm, oiled, without coating. End panels with vertical grain**
+
+- Reason: Dimensionally stable, holds screws, the layered edge is a design detail, repairable, free of petroleum, about 130–200 €. Rejected: linoleum (ready-faced about 500 €, gluing it on ourselves: no), solid beech (warps), melamine (petroleum)
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Drawer 1 Drawer front, oven bay; Sink bay 5 Pull-out front, sink bay; End panel 1 End panel, right; End panel 2 End panel, far end
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E5 · Decision · in the model
+
+**Rear panels behind the corner bay and bay 1: left out, the matt white metro tiles stay visible**
+
+- Reason: Fits the palette, wipeable, does not swell. Condition: the frame must stay stiff sideways without these two rear panels.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E6 · Decision · in the model
+
+**Open shelves (4 parts): corner bay bottom, corner bay B, corner bay A, bay 1 bottom: birch plywood, oiled, all four the same**
+
+- Reason: Same task (heavy pots), same wear (abrasion, knocks on the edges, grease, mopping water at the bottom), visible together. The same wood as the fronts and end panels. Rejected: solid oak (a second wood, moves, more expensive), stainless-steel sheet on top (noisy, like a commercial kitchen). Thickness: all four 18 mm.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E7 · Decision · in the model
+
+**Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joints between sink and slate (2 and 3 mm) are closed**
+
+- Reason: A trolley on the shelf would not come out far enough, because the shelf lies 100 mm above the kitchen floor and the plinth sits in front of it. A trolley on the kitchen floor would need the frame below to be rebuilt.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 5 Pull-out front, sink bay
+- Relations to entries: raises F15; raises F18; raises F23; raises F24; raises F26
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E8 · Decision · in the model
+
+**Floors in the sink bay (2 parts): under the pull-out, under the sink: black film-faced plywood like the box. Seal the edges and the drain hole with resin**
+
+- Reason: Both get wet and are seen together with the box when the pull-out is open. The faces are already sealed by the film; only the edges stay open. Dark inside, the light birch front outside. Structure: a good 100 kg lie under the sink; the 30 mm board deflects less than 0.1 mm (1.6 mm allowed).
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Relations to entries: raises F15
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E9 · Decision · in the model
+
+**Drawer under the oven, inside (bottom, two sides, front and back piece): black film-faced plywood, the same thicknesses as now (bottom 12 mm, the rest 15 mm). The front stays birch (E1)**
+
+- Reason: All drawers get the same inside as the waste pull-out. Film-faced plywood is wipeable and does not mind grease from the baking trays.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Drawer 2 Drawer bottom; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece
+- Relations to entries: raises F15
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E10 · Decision · in the model
+
+**Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche becomes 564 mm wide. The floor rests on the aluminium angles on the side walls, top edge 220 mm as now. It reaches from 90 to 600 mm depth; at the back a ventilation gap of 30 mm stays in front of the wall rail**
+
+- Reason: Bosch: niche 560–568 mm; the intermediate floor needs a ventilation cut-out (at least 20 mm). The oven is screwed into the side walls; plywood holds that even after being fitted and removed several times. The left side wall is seen from the corner bay together with the birch shelves.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E11 · Decision · in the model
+
+**Fixing to the wall: none. The kitchen is a post frame that stands by itself**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E12 · Decision · in the model
+
+**Route for gas and cables at the oven: a service duct on the right, in the existing hollow space between the right side wall and the end panel (60 × 520 × 670 mm). Gas hose through the notch L2 and the lower recess L3 to the bottle. Oven and cooktop cables through the gap behind the side wall and the upper recess L3 to the socket. The end panel is the lid of the duct**
+
+- Reason: Invisible, collects no dirt, needs no hole in the slate. The shut-off valve and the plug are freely accessible.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; cut-out "L2 gas hose from the cooktop into the service duct (E12, F22); size as the gas fitter says" in Oven 2 Oven bay side wall, right; cut-out "Ö2 plug of the right double socket; behind it open to the service duct for the gas hose (F17, F22, E12)" in End panel 1 End panel, right
+- Relations to entries: raises F22
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E13 · Decision · in the model
+
+**Partitions of the sink bay, towards the open bay 1 and towards the dishwasher (2 parts): black film-faced plywood 6.5 mm, film on both faces, stapled all round as before. Seal the cut edges and the hole L7 with resin**
+
+- Reason: Both are wet (waste side, steam from the dishwasher) and stand inside next to the black floors and the waste box. Film-faced plywood keeps out moisture and smell and is wipeable; under the film is birch plywood, which holds the staples (inferred).
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E14 · Decision · in the model
+
+**Support of the sink (formerly "sink bay floor, top"): two boards of black film-faced plywood 24 mm, each 100 mm wide, across under the side walls of the sink, from the rest of the sheet for the lower floor. They rest on the wall rail and the front rail exactly above the posts; for that the rails become 66 instead of 60 mm high. Two screws of the V&B fixing kit per board; mark their place on the sink**
+
+- Reason: This is how V&B itself supports the sink: through its side walls, on two brackets or the sides of a base unit (installation manual, p. 2). A full board would be in the way of the drains and of screwing the sink down; a ring would be two thirds waste. Boards can be cut straight, laid on loose and adjusted.
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E15 · Decision · in the model
+
+**Section of the battens (frame, 57 parts): planed to 36 × 56 mm, all in one pass with the same machine setting. The posts are cut to length only after planing, to the measured size**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
+- Relations to entries: raises F13
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E16 · Decision · superseded – no longer valid
+
+~~Junction of the worktop with the tiled wall: an upstand of slate, set behind the worktop (A2). It is 110 mm high, 75 mm of it visible. Its thickness follows the thinner leftover plates it is cut from, at least 10 mm (W). It stands on the fibre cement in the gap between the edge of the worktop and the tile. Towards the tile there is only a sealing tape that sticks to the stone. The frame stands in front of the skirting board~~
+
+- Superseded by E27 (Reason: Replaced by E27) – no longer valid
+- Superseded: AI, by a script
+- Decided: AI, by a script
+- Entered: person, by a script
+- Known: decided
+
+## E17 · Decision · superseded – no longer valid
+
+~~Working height: top of the work surface 920 mm, as a guide value~~
+
+- Superseded by E20 (Reason: Replaced by E20 (935 mm)) – no longer valid
+- Superseded: AI, by a script
+- Decided: AI, by a script
+- Entered: person, by a script
+- Known: decided
+
+## E18 · Decision · in the model
+
+**Loose shelves in the corner bay (A and B): removable and interchangeable, nothing threaded in**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E19 · Decision · in the model
+
+**Sink at the wall: the sink stands directly against the tile, with only the sealing tape between them. There is no upstand behind it; the upstand ends left and right at its short sides**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink 2 Sink back wall (appliance)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E20 · Decision · in the model
+
+**Working height: top of the work surface 935 mm (replaces the guide value 920 of E17)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 1 Worktop, corner, left (position y)
+- Supersedes: E17
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E21 · Decision · in the model
+
+**Bedding of the slate: natural-stone silicone, reversible; levelling with 3 mm cork underlay instead of an adhesive bed**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 5 Cork underlay 3 mm, corner to cooktop (E21, F3); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Substrate 7 Cork underlay 3 mm, right of the cooktop (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
+- Relations to entries: raises F2; raises F3; raises F4; raises F25
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E22 · Decision · in the model
+
+**Grain direction of the sink supports (E14): face veneers along the 600 mm**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 6 Sink support, left (grain); Sink bay 7 Sink support, right (grain)
+- Relations to entries: raises F16; depends on E14
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E23 · Decision · in the model
+
+**Edges of all film-faced plywood boards: red-orange acrylic paint, as wide as needed (replaces "resin" in E8, E9, E13)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Drawer 2 Drawer bottom; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 1 Sink bay floor, bottom; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
+- Relations to entries: raises F14; concerns E8; concerns E9; concerns E13
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E24 · Decision · in the model
+
+**Runners of the drawers: Blum Movento with TIP-ON BLUMOTION and synchronisation, concealed, push-to-open, without handle; for the waste pull-out (E7) and the oven drawer (E9)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Drawer 3 Drawer side, left; Sink bay 10 Box side, left (waste pull-out, provisional)
+- Relations to entries: raises F26; raises F27
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E25 · Decision · in the model
+
+**Fronts on the frame: no fascias on the frame; the pull-out front lies flush with the front edge**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 5 Pull-out front, sink bay; Drawer 1 Drawer front, oven bay
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E26 · Decision · in the model
+
+**Partitions of the sink bay (replaces the position of E13): at the bottom 18 mm film-faced plywood inside, in front of the sink posts (carrying the Movento), at the top the 6.5 mm wall in its old position up to the top of the fibre cement**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
+- Relations to entries: raises F23; concerns E13
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E27 · Decision · in the model
+
+**Junction of the worktop with the wall (replaces E16): aluminium angle 90°, about 120 mm high, RAL 7016 matt, glued onto the fibre cement; the slate rests on the horizontal leg; corners mitred**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Worktop 11 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot; Worktop 16 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, leg; Worktop 17 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, foot (over the end panel, on fibre cement); Worktop 18 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, leg; Worktop 19 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, foot (over the end panel, on fibre cement)
+- Supersedes: E16
+- Relations to entries: raises F1; raises F2; raises F12
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E28 · Decision · in the model
+
+**Colour of the slate: slate "Pure Black" (deep black).**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 1 Worktop, corner, left (material); Worktop 2 Worktop, left, before the sink (material); Worktop 3 Worktop, cooktop, left (material); Worktop 4 Worktop, cooktop, rear (strip) (material); Worktop 5 Worktop, cooktop, front (strip) (material); Worktop 6 Worktop, cooktop, right (material); Worktop 7 Worktop, left, rear (material)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E29 · Decision · in the model
+
+**Finish behind the sink (adds to E19, E27): no L-profile behind the sink. It stands directly against the tile, with a silicone joint of 3–6 mm between them (from about 6 mm with a backer rod), sanitary silicone with fungicide, grey like the tile joints; a maintenance joint**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink 2 Sink back wall (appliance); Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg
+- Relations to entries: raises F5; raises F6; raises F7; raises F8; concerns E19; concerns E27
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E30 · Decision · in the model
+
+**End panels: removable, straight outwards. Slate and L-profile run over them; the outer faces of end panel, slate and end profile in one plane. The end panel carries nothing, top edge 1–2 mm below the foot, no glue, fixing releasable from outside**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end
+- Relations to entries: raises F9; raises F10; raises F17; raises F22
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E31 · Decision · in the model
+
+**Rearmost plane of the kitchen: the back of the L-profile on the wall is the rearmost plane. The rear edges of the fibre cement and of the end panels flush with it; towards the tile only sealing tape pressed on**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg; Substrate 1 Substrate, left (corner to sink); Substrate 2 Substrate, cooktop zone; Substrate 3 Substrate, left, rear; End panel 1 End panel, right
+- Relations to entries: raises F11
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E32 · Decision · in the model
+
+**L-profiles (adds to E27): L 100 × 100 × 3 on the wall, L 50 × 50 × 3 at the open ends (leg upwards, covers the end face of the slate, about 12 mm above it), RAL 7016 matt, the wall profiles mitred in the corner**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Worktop 11 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot; Worktop 16 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, leg; Worktop 17 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, foot (over the end panel, on fibre cement); Worktop 18 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, leg; Worktop 19 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, foot (over the end panel, on fibre cement)
+- Relations to entries: raises F1; raises F2; raises F12; raises F20; concerns E27
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E33 · Decision · in the model
+
+**Sink as an undermount: the slate runs sideways over the rim of the sink: it rests on the 20 mm rim, projects 10 mm over the basin, 3 mm natural-stone silicone on the fireclay instead of cork. Rim at the height of the top of the fibre cement (sink about 58 mm lower)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink 4 Sink side wall, left (appliance); Sink 5 Sink side wall, right (appliance); Sink 2 Sink back wall (appliance)
+- Relations to entries: raises F4; raises F5; raises F24
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E34 · Decision · in the model
+
+**Front of slate and sink: slate and sink finish at the front in one plane**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink 3 Sink front (appliance)
+- Relations to entries: raises F19; concerns E29
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E35 · Decision · in the model
+
+**Dishwasher: fit it with its lid if possible (845 high; at a working height of 935, 4 mm remain under the beam)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 13 Sink side wall beam, top, B
+- Relations to entries: depends on E20
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E36 · Decision · in the model
+
+**Rear panels: begin above the plinth**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
+- Relations to entries: raises F18
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E37 · Decision · superseded – no longer valid
+
+~~Wall gap: not fixed, it follows from the rest. Aim: the kitchen as a whole stands as close to the tile as possible. It follows from the connections, the skirting board (8 mm proud of the tile), the wall (1–2 mm), the depth of the sink and the planes of the fronts~~
+
+- Superseded by E53 (Reason: Wall gap at most 10 mm instead of "it follows from the rest") – no longer valid
+- Superseded: person, by a script
+- Reason: Chain at the front: if the sink stands against the tile (E29) and flush with the slate at the front (E34), this common front edge lies at 630 + joint − wall gap from the back of the frame. Oven and oven drawer stand at 619.5.
+- Decided: AI, by a script
+- Entered: person, by a script
+- Known: decided
+- Points in the model at: room: Hob wall, tiled area (metro tile); room: Sink wall, tiled area (metro tile)
+- Relations to entries: raises F19
+
+## E38 · Decision · in the model
+
+**Drip edge on the slate: a drip groove in the underside of the slate at the front (about 4 × 3 mm, 10 mm behind the front edge, continuous). Needs about 20 mm overhang in front of all fronts**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear; Oven 5 Oven HBG675BS1 (appliance); Oven 6 Oven HBG675BS1 front (appliance); Drawer 1 Drawer front, oven bay
+- Relations to entries: raises F19; concerns E34
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E39 · Decision · in the model
+
+**Joints of the battens: no halving joints, no machining of the beams. All joints butt joints, held with connectors and screws**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
+- Relations to entries: raises F21
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E40 · Decision · decided
+
+**Room for changes: no decision that prevents a later rebuild. What meets the room (end panels, fibre cement, slate, L-profiles, windows in rear panels) is cut to size after measuring on the standing frame; the frame is only screwed (E39)**
+
+- Reason: Consequence: the Blum sheet is needed only before the boxes are cut, the gas position only before the end panel is notched, the sealing tape only before slate and fibre cement are cut, the valve disc at assembly. The frame (battens) depends on none of these figures.
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Substrate 1 Substrate, left (corner to sink); Substrate 2 Substrate, cooktop zone; Substrate 3 Substrate, left, rear
+- Relations to entries: raises F22; raises F25; raises F23; raises F24
+- Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## E41 · Decision · in the model
+
+**Top edge of the L-profiles on the wall: need not end on a tile joint. The only condition: no collision with the sockets. Checked: top edge 997, the frames of the upper sockets from about 1060, so 63 mm free; on the sink wall there are no upper sockets**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; room: Triple socket, high, hob wall
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E42 · Decision · in the model
+
+**Bearing edge for the slate at the sink (adds to E33, E26): on both sides the fibre cement reaches to 3 mm short of the sink (z 1120 and 2021) and rests on the upper partitions B and C. For that these are cut down at the top to 885. The slate cantilevers 33 mm free; the silicone on the rim only seals now. The cork ends 10 mm short of the edge of the fibre cement**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Substrate 1 Substrate, left (corner to sink); Substrate 3 Substrate, left, rear; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
+- Relations to entries: raises F4; concerns E33; concerns E26
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E43 · Decision · decided
+
+**Visible connectors: where angles and screws are visible (above all in the open corner bay), then like this: place them inside and at the back where possible; where they are seen, screws with black heads, angles black or RAL 7016 like the L-profiles**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Not OK yet: unchecked: stands alone: no link to the model or to another entry; uncertain: decided by an AI, not by a person
+
+## E45 · Decision · in the model
+
+**Shadow gaps: every visible gap has the same width everywhere: 2 mm between the top of the end panel and the profile foot (both end panels), the cork set back 10 mm behind every edge of the fibre cement**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 5 Cork underlay 3 mm, corner to cooktop (E21, F3); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Substrate 7 Cork underlay 3 mm, right of the cooktop (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E46 · Decision · decided
+
+**Loads: the kitchen is designed for the usual kitchen values, with a source in a standard or in the makers' data (shelves, worktop with leaning on the front, appliances, sink with water)**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Not OK yet: unchecked: stands alone: no link to the model or to another entry; uncertain: decided by an AI, not by a person
+
+## E48 · Decision · in the model
+
+**Waste box under the sink: operation and front (adds to E7, E24): TIP-ON with synchronisation stays. It is opened by hand or knee. The front is backed at knee height (about 450–550). The box stays removable**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 5 Pull-out front, sink bay; Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
+- Relations to entries: raises F26; raises F27
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E49 · Decision · in the model
+
+**Sockets on the hob wall and length of the kitchen: the sockets are not moved. The kitchen adapts: the kitchen run is lengthened as far as cleanly planned supply lines need; if necessary the corner unit becomes smaller. The inspection door must not be built over. The slate comes from plates 80 × 80, of which there is a limited number (optimise the cutting)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 11 Hob side wall beam, top; room: Double socket, low, hob wall (double frame); room: Cooker connection box (Bachmann, IP20, fixed connection); room: Chimney inspection opening (cleaning doors)
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E50 · Decision · in the model
+
+**Clearance behind the front of the sink bay (F27, adds to E48): the sink bay floor, bottom (d5hofsfm) at the front and the lower partitions B (cc0k42j6) and C (ci4gkstj) are shortened by 0.5 mm, so that 2.5 mm are free behind the pull-out front (kgddtbg8) (now 2 mm). The oven drawer stays undecided**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 5 Pull-out front, sink bay
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F1 · Requirement · in the model
+
+**The foot of the L-profile is glued over its full area onto the fibre cement**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Worktop 11 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop; Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot; Worktop 17 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, foot (over the end panel, on fibre cement); Worktop 19 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, foot (over the end panel, on fibre cement)
+- Check criterion: a "Glued" joint
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F2 · Requirement · in the model
+
+**There is no cork under the profile foot. The foot (3 mm) takes the place of the cork; the slate lies level**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Worktop 11 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop; Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot; Worktop 17 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, foot (over the end panel, on fibre cement); Worktop 19 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, foot (over the end panel, on fibre cement)
+- Check criterion: thickness 3 mm to 3 mm
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F3 · Requirement · proposed
+
+**The 3 mm cork underlay ends 10 mm short of every visible edge and 10 mm short of the sink**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear; Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 5 Cork underlay 3 mm, corner to cooktop (E21, F3); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Substrate 7 Cork underlay 3 mm, right of the cooktop (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F4 · Requirement · proposed
+
+**There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, about 3 mm, which carries nothing.**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink 4 Sink side wall, left (appliance); Sink 5 Sink side wall, right (appliance)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F5 · Requirement · proposed
+
+**The end face of the slate over the basin is ground like the surface, with a chamfer of about 2 mm at top and bottom**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear
+- Check criterion: machining "chamfer"
+- Not OK yet: unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F6 · Requirement · decided
+
+**The L-profile left and right of the sink ends in line with the end face of the slate, sawn straight and deburred**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F7 · Requirement · decided
+
+**Joint sink–tile: 3–6 mm, from about 6 mm with a backer rod, sanitary silicone with fungicide, grey like the tile joints; a maintenance joint**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink 2 Sink back wall (appliance)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F8 · Requirement · proposed
+
+**The joint of F7 ends left and right at the end face of the slate; the corner is filled up to under the slate**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Sink 2 Sink back wall (appliance)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F9 · Requirement · decided
+
+**The end panels carry nothing. Their top edge lies 1–2 mm below the foot, no glue. They can be released from outside and taken off straight outwards**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F10 · Requirement · decided
+
+**The outer faces of end panel, slate and end profile lie in one plane**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Worktop 16 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, leg; Worktop 17 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, hob side, foot (over the end panel, on fibre cement); Worktop 18 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, leg; Worktop 19 L-profile 50 × 50 × 3 with foot, RAL 7016 (E32) end, sink side, foot (over the end panel, on fibre cement); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F11 · Requirement · decided
+
+**The back of the L-profile is the rearmost plane of the kitchen. The rear edges of the fibre cement and of the end panels lie flush with it; towards the tile only sealing tape pressed on**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Worktop 11 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg; Worktop 15 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot; Substrate 1 Substrate, left (corner to sink); Substrate 2 Substrate, cooktop zone; Substrate 3 Substrate, left, rear; End panel 1 End panel, right; End panel 2 End panel, far end
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F12 · Requirement · in the model
+
+**The wall profiles meet in the corner with a mitre**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 9 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop; Worktop 13 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot; Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29)
+- Check criterion: a "Miter" joint
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F13 · Requirement · proposed
+
+**Battens from the barn: sort out (wane, large knots, cracks; no knot at a joint), cut to length with 30–50 mm oversize (20–30 of it for the end cracks, the rest for sizes still open), label, store in the kitchen on stacking sticks. Cut to final length and drill only when the moisture content of the wood reaches about 10–12 % and stays the same for a week**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F14 · Requirement · decided
+
+**Seal the edges of all film-faced plywood boards with red-orange acrylic paint, as wide as needed; several coats where water gets at them**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Drawer 2 Drawer bottom; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 1 Sink bay floor, bottom; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F15 · Requirement · decided
+
+**Glue does not hold on the film of the film-faced plywood: sand the glue areas or only screw**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F16 · Requirement · in the model
+
+**Face veneers of the sink supports along the long side (580 mm)**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 6 Sink support, left (grain); Sink bay 7 Sink support, right (grain)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F17 · Requirement · proposed
+
+**Notch the right end panel at the back for skirting board, gas, cables and socket (Ö1–Ö3)**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: End panel 1 End panel, right
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
+
+## F18 · Requirement · proposed
+
+**Keep-free zone in front of the dishwasher socket: from the tile to 60 mm in front of it, from the bottom edge of the box 260 above the floor up to the top edge of its frame, sideways over the width of the single frame 1410–1470 from the corner, plus room below for the plug, which points downwards. The new trap is routed around it**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Sink bay 4 Rear panel, left B (sink); Sink bay 13 Box back piece (waste pull-out, provisional)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F19 · Requirement · in the model
+
+**Drip edge at the front of the slate: a drip groove on the underside, about 4 mm wide, 3 mm deep, 10 mm behind the front edge, continuous to the outer faces. Needs an overhang of the slate of at least about 20 mm in front of all fronts below**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 3 Worktop, cooktop, left; Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear
+- Check criterion: machining "groove" on face min
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F20 · Requirement · proposed
+
+**Shorten the foot of the L 100 on the hob wall behind the cooktop to a depth of about 66 mm (notch over x 1130–1710); otherwise it hits the body of the cooktop, which reaches 45 mm into the build-up**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76)
+- Check criterion: depth at most 66 mm
+- Not OK yet: unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F21 · Requirement · in the model
+
+**Battens only cut to length. No halving joint, no cut-out, no notch. All joints butt joints, with connectors and screws; pre-drill the screw holes**
+
+- Decided: person
+- Put into the model: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## F22 · Requirement · proposed
+
+**Every opening in a board has a purpose and borders on known parts. Right end panel Ö1 and the end panel at the far end Ö1: only for the skirting board, behind it 1 mm to the frame. Right end panel Ö2: at the back, 36 mm in front of the end post, only for the plug of the right double socket; behind it 26 mm (z 36–62) open to the service duct for the gas hose. Oven bay side wall, right, L2: gas hose from the cooktop into the duct. Lower partition C, L7: hose and cable of the dishwasher**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Oven 2 Oven bay side wall, right; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Frame 28 Hob side post, end, wall
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F23 · Requirement · proposed
+
+**Service space at shut-offs and connections: every angle valve, the drain and every socket can be reached from the front once a box, an end panel or an access panel is taken off. Where hand and open-ended spanner swing, about 50 mm free. At the right angle valve (centre about 480 above the floor) this means: a notch in the lower partition B at the back, about 115 deep from the tile, y 420–540 (valve centre 480 ±10 measured, working space 430–530)**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Frame 54 Sink side sink post B, wall; Sink bay 4 Rear panel, left B (sink)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
+
+## F24 · Requirement · proposed
+
+**Free space for trap and drain in the sink bay: the trap runs from the sink (underside 677) to the wall and there down to the wall connection DN 50 (bottom edge 355 measured, Ø 80, centre calculated at about 395; centre 1270 from the corner). A free space stays behind the waste box for it; preferably the box is stepped at the top rear (Movento NL 500 stays), otherwise Movento NL 450 with a box about 50 mm shorter. A space-saving trap, PP, water seal unscrewable by hand, appliance connection with non-return valve. It keeps the keep-free zone in front of the dishwasher socket (F18) and the service space at the valves (F23) free**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 4 Rear panel, left B (sink)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
+
+## F25 · Requirement · proposed
+
+**Prime or impregnate the cut edges of the fibre cement; paint the visible front edge black so that it disappears in the shadow under the slate**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Points in the model at: Substrate 1 Substrate, left (corner to sink); Substrate 2 Substrate, cooktop zone; Substrate 3 Substrate, left, rear
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+
+## F26 · Requirement · decided
+
+**Front of the waste box backed at knee height: the front piece of the box reaches at least to about 550 above the floor; the front (birch 18) is screwed to the front piece from inside, with an adjustable front fixing as Blum specifies; supports only on the box, so that it comes out with them**
+
+- Decided: AI, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 5 Pull-out front, sink bay; Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## F27 · Requirement · proposed
+
+**Clearances for TIP-ON BLUMOTION with synchronisation at the waste box and the oven drawer: behind the front at least 2.5 mm free to the carcass (Blum, figure "trigger range"; now sink bay 2 mm, oven drawer 1.5 mm), room for the TIP-ON units on the runners and for the synchronisation rod under the box as the Blum sheet shows; these spaces must not be taken by the trap, the L7 lines or the socket (F18)**
+
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 5 Pull-out front, sink bay; Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
+
+## frage.e17.geraet-einbau · Open question · proposed
+
+**Does the existing free-standing appliance (dishwasher, formerly G7) fit under the worktop without losing bracing, exchangeability and access to the services, and what adjustments does the decided working height 935 (E20) call for? Open: appliance height H, lid D, foot travel F, niche floor B, recess in the plinth frame A, side of the connections S, door swing space, installation by the manual of the exact E-Nr.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Dishwasher 2 Rear panel, left C (dishwasher); Frame 4 Plinth frame, left; Worktop 7 Worktop, left, rear; Frame 13 Sink side wall beam, top, B; Substrate 3 Substrate, left, rear; End panel 2 End panel, far end
+- Relations to entries: concerns E20; concerns E35
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## frage.e18.ecke-tragweg · Open question · proposed
+
+**Does the inner corner at the front (x/z around 564–600, without a post, E18) carry in use and while being built, with the decided elastic, releasable bedding in natural-stone silicone? There the doubled front beams of the hob side (vitoiitu, 6tvfhec4) and of the sink side A (r9ddwutn, lff1326v) meet, joined by one angle 60 × 60 × 2 each (4d0mxv4e, 8rsf33vq); a third angle (a07xl9ly) holds the end of the hob-side pair on the wall beam ub0re15m. Open: the corner joint, the state while building before the stone, whether the stone helps to carry.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 14 Hob side front beam, top, outer; Frame 16 Sink side front beam, top, A, outer; Frame 15 Hob side front beam, top, inner; Frame 17 Sink side front beam, top, A, inner; Frame 12 Sink side wall beam, top, A
+- Relations to entries: concerns E18
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## frage.e18.auflager-wandecke · Open question · proposed
+
+**Do the corner-bay supports at the wall corner (at the corner post 5kk5806e, x/z 0–56) have a hold upwards? a3ooj3y9 meets wex8apzo, and 3z33z746 meets sm2v97pn, only with its end face; no joint between them is entered in the model.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 45 Corner bay support, sink wall, 250; Frame 44 Corner bay support, hob wall, 250; Frame 49 Corner bay support, sink wall, 468; Frame 48 Corner bay support, hob wall, 468; Frame 19 Corner post
+- Relations to entries: concerns E18
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## befund.e14.faserrichtung.erste-fassung · Open question · superseded – no longer valid
+
+~~Grain direction of the two supports under the sink (E14) is open: in the model they have no grain direction and their material is kept without grain, but the load-bearing capacity of the board depends on the direction. No release for load-bearing and none for making.~~
+
+- Superseded by befund.e14.faserrichtung (Reason: The grain direction has since been set (E22)) – no longer valid
+- Superseded: AI, by a script
+- Entered: AI, by a script
+- Known: open
+- Points in the model at: Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Relations to entries: concerns E14
+
+## befund.e14.faserrichtung · Open question · proposed
+
+**Grain direction of the two supports under the sink (E14): in the model it is set (grainDirection "width", after E22 face veneers along the 600 mm; model size 580). The material is still kept without grain, so the structural check calculates the board the same in both directions. That the cut list and the DXF output give the direction, and the load-bearing capacity, are not proven: the grain as set is no release for making and none for load-bearing.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Supersedes: befund.e14.faserrichtung.erste-fassung
+- Relations to entries: concerns E22; concerns E14
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D01 · Open question · proposed
+
+**D01 — Wall gap W (tile → back of the frame). Which wall gap W does the frame get, and how much may it vary along the two walls?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); room: Hob wall, tiled area (metro tile); room: Sink wall, tiled area (metro tile)
+- Relations to entries: concerns E37
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D02 · Open question · proposed
+
+**D02 — Corner-bay shelves (E18): can they still come out? How do the four loose, lengthwise-split shelves of the open corner bay come out at the real wall gap?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
+- Relations to entries: concerns E18
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D03 · Open question · proposed
+
+**D03 — Rear panels: material, fastening, openings. What are the three rear panels made of, how are they fixed, and where do they get openings?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink); Oven 4 Rear panel, rear right
+- Relations to entries: concerns E5; concerns E36; concerns E13; concerns E26
+- View of: statics, carpentry, material, assembly
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D04 · Open question · proposed
+
+**D04 — Wall fixing or anti-tip device. Does the kitchen stay completely free-standing (E11), or does it get a fixing to the wall or floor?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
+- Relations to entries: concerns E11
+- View of: statics, installation
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D05 · Open question · proposed
+
+**D05 — Power for oven and cooktop. Where do the oven (Schuko plug, 3.6 kW, 16 A, 120 cm cable) and the cooktop (ignition, cable type "Y") plug in, and how are they isolated?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Oven 4 Rear panel, rear right; room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame)
+- View of: installation
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D06 · Open question · proposed
+
+**D06 — Gas route, shut-off and bottle site. How does the gas get from the bottle to the cooktop, where is it shut off, and where does the bottle stand?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: cut-out "L2 gas hose from the cooktop into the service duct (E12, F22); size as the gas fitter says" in Oven 2 Oven bay side wall, right; cut-out "Ö2 plug of the right double socket; behind it open to the service duct for the gas hose (F17, F22, E12)" in End panel 1 End panel, right; room: Chimney inspection opening (cleaning doors)
+- Relations to entries: concerns E12
+- View of: installation
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D07 · Open question · proposed
+
+**D07 — Dishwasher installation (Siemens SN23EC03ME, the existing appliance). How does the free-standing dishwasher go under the worktop: with or without its lid, how deep, how secured, and how do its hoses and plug reach the sink bay?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 13 Sink side wall beam, top, B; cut-out "L7 hoses and cable of the dishwasher to the appliance valve, trap and socket (F22); provisional" in Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
+- Relations to entries: concerns E35
+- View of: installation, manufacturer data
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D08 · Open question · proposed
+
+**D08 — Sink seat: height, adjustable supports, removal. How is the ceramic sink set at the right height under the slate, and how does it ever come out again?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front; Sink bay 5 Pull-out front, sink bay
+- Relations to entries: concerns E14; concerns E33; concerns E42
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D09 · Open question · proposed
+
+**D09 — Siphon, drain run and waste box. Where does the trap go, how does it reach the wall drain, and what size is the waste pull-out so that both fit and the dishwasher socket stays free?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down)
+- Relations to entries: concerns E7
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D10 · Open question · proposed
+
+**D10 — Fitting for the removable end panels. Which push-on fitting holds the two birch end panels (k7y9bauf right, y5ad85nr end), and how are they gripped from outside?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end
+- Relations to entries: concerns E30
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D11 · Open question · proposed
+
+**D11 — How the wall L-profile ends at the sink. What exactly happens where the L 100 × 100 × 3 profile on the sink wall stops at each side of the sink?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); Worktop 14 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, leg
+- Relations to entries: concerns E29
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D12 · Open question · proposed
+
+**D12 — Drawer runners (Blum MOVENTO with TIP-ON BLUMOTION) and box sizes. Which MOVENTO version and load class, and what box dimensions follow for the oven drawer and the waste pull-out?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 2 Drawer bottom; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 10 Box side, left (waste pull-out, provisional)
+- Relations to entries: concerns E24
+- View of: manufacturer data
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D13 · Open question · proposed
+
+**D13 — Fronts: plane, gaps, oven-drawer width, the waste front behind the sink. Where exactly do the two birch fronts sit, how wide are the visible gaps, and is the oven-drawer front 590 or 594?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Drawer 1 Drawer front, oven bay; Sink bay 5 Pull-out front, sink bay
+- Relations to entries: concerns E25
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D14 · Open question · proposed
+
+**D14 — Tap. Which tap, through which hole, fed from which angle valve?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink 1 Sink V&B 6323 91 RW, bottom (appliance)
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D15 · Open question · proposed
+
+**D15 — Finish of the visible spruce frame. Is the planed spruce frame shown, and if so, how is it finished and how tidy must the visible joints be?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 14 Hob side front beam, top, outer; Frame 16 Sink side front beam, top, A, outer; Frame 18 Sink side front beam, top, B; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 31 Sink side post B, front; Frame 36 Sink side post C, front; Frame 41 Sink side post, end, front
+- Relations to entries: concerns E15; concerns E39
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D16 · Open question · proposed
+
+**D16 — Cooktop fit: build-up, clamps, the beam under the cooktop. How is the gas cooktop seated so that build-up, clamps, clearance below it and the oven's air gap all meet Bosch?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Substrate 2 Substrate, cooktop zone; Frame 15 Hob side front beam, top, inner; Frame 27 Hob side cross beam, end, top; Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); cut-out "Cooktop cut-out 560 × 480 (installation manual fig. 1); plus pockets ≈ 40 × 40 for the clamps at their places after fig. 3, so that they grip only the slate (K-G5, recommended)" in Substrate 2 Substrate, cooktop zone
+- View of: installation, statics
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D17 · Open question · proposed
+
+**D17 — Service access rule and the partition next to the right valve. Is "about 50 mm free around every connection, reachable from the front once a box, end panel or access panel is off" a rule for Kitchen 5, and what does it mean at the right angle valve?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D18 · Open question · proposed
+
+**D18 — Sheet dealer, sheet formats, cutting service, film-faced plywood thicknesses. Where are the sheets bought, in which formats, who cuts what, and does the film-faced plywood really need six thicknesses?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Drawer 2 Drawer bottom; Sink bay 14 Box bottom (waste pull-out, provisional)
+- Relations to entries: concerns E1; concerns E7
+- View of: ordering
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D19 · Open question · proposed
+
+**D19 — Slate: which pieces, joints, the cooktop surround, who lays it. How many slate pieces are cut from the plates on hand, with which joints and edges, is the cooktop surround one piece, and who lays the slate?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear
+- Relations to entries: concerns E28
+- View of: ordering, carpentry, material, assembly
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D20 · Open question · proposed
+
+**D20 — Structural decisions. Structural decisions: bracing, connectors, corner-bay seats, beam A, cross beam C, floor pads, tipping and wall fixing, timber grade, oven-floor angles, independent check.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468; Frame 12 Sink side wall beam, top, A; Frame 37 Sink side cross beam C, top
+- Relations to entries: concerns E15; concerns E39; concerns E18
+- View of: statics
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D21 · Open question · proposed
+
+**D21 — Smaller open points (short decisions). Ten smaller open points: silicone on the tiles (a), front edge of the open shelves (b), corner-bay floor gap (c), appliances owned (d), assembly "Bay 1" (e), glass behind the cooktop (f), hot trays on the film (g), cork under the slate (h), slate surface (i), oven-floor angles (j).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Drawer 2 Drawer bottom
+- Relations to entries: concerns E6; concerns E29
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## Q-D22 · Open question · proposed
+
+**D22 — Plinth: travertine tiles, height, levelling. What do the bought travertine plinth tiles look like, how high is the plinth, and how is the frame levelled?**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Plinth 3 Plinth tiles, hob side; Plinth 4 Plinth tiles, sink side
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## K-F4 · Finding · proposed
+
+**Correction to F4: since E42 the slate rests on the fibre cement (bearing edge 3 mm short of the sink); there is no load-bearing bed on the rim of the sink, the silicone only seals.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Substrate 1 Substrate, left (corner to sink); Substrate 3 Substrate, left, rear
+- Relations to entries: concerns F4; depends on E42
+- Not OK yet: unchecked: never checked against the model
+
+## K-F13 · Finding · proposed
+
+**Correction to F13: oversize when pre-cutting 30–50 mm, not 20–30.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Relations to entries: concerns F13
+
+## K-F16 · Finding · proposed
+
+**Correction to F16: face veneers of the sink supports along the long side (580 in the model).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Sink bay 6 Sink support, left (grain); Sink bay 7 Sink support, right (grain)
+- Relations to entries: concerns F16
+- Not OK yet: unchecked: never checked against the model
+
+## K-E12 · Finding · proposed
+
+**Addition to E12: the shut-off valve and the plug are no longer freely accessible (sockets behind the end post and the end panel); the route for gas and cables is planned anew with the lengthening (E49).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall
+- Relations to entries: concerns E12; depends on E49
+- Not OK yet: unchecked: never checked against the model
+
+## K-E15 · Finding · proposed
+
+**Addition to E15: the corner post 5kk5806e is 36 × 56.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Frame 19 Corner post (depth)
+- Relations to entries: concerns E15
+- Not OK yet: unchecked: never checked against the model
+
+## K-E25 · Finding · proposed
+
+**Addition to E25: front of the oven drawer at z 601.5 confirmed.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Drawer 1 Drawer front, oven bay (position z)
+- Relations to entries: concerns E25
+- Not OK yet: unchecked: never checked against the model
+
+## K-E33 · Finding · proposed
+
+**Addition to E33: the silicone on the rim of the sink only seals (E42).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear
+- Relations to entries: concerns E33
+- Not OK yet: unchecked: never checked against the model
+
+## K-G3 · Open question · proposed
+
+**G3 (power) open again: the cooker connection box lies wholly behind the kitchen, the double socket two thirds behind the end post and the end panel; Bosch then requires an all-pole isolating device in the fixed installation (Bosch installation manual p. 3).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Frame 28 Hob side post, end, wall; End panel 1 End panel, right; room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame)
+- Relations to entries: concerns E49
+- Not OK yet: uncertain: open question
+
+## S01 · Decision · in the model
+
+**Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 120 × 56 under the upper one (offcuts, no batten length changes, E18 paths free); as modelled a 998 mm cantilever on one angle (17.5–22 N/mm²), with the seat 5.8 N/mm².**
+
+- Decided: AI
+- Put into the model: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468; Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended)
+- Relations to entries: depends on Q-D20; concerns frage.e18.auflager-wandecke
+- Check criterion: stands without a temporary support
+- View of: statics
+- Not OK yet: uncertain: rests on the open question Q-D20; unchecked: check criterion unknown on Frame 45 Corner bay support, sink wall, 250: the statics cannot rate it; unchecked: check criterion unknown on Frame 49 Corner bay support, sink wall, 468: the statics cannot rate it; unchecked: check criterion unknown on Frame 75 Corner bay short post, sink wall, 250 (S01, recommended): the statics cannot rate it; unchecked: check criterion unknown on Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended): the statics cannot rate it; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## S05 · Decision · in the model
+
+**Sink: support strips with the face grain along (in the model), seal joint between slate and sink rim at least 5 mm (moves ≈ 1 mm under load), the sink 2 mm lower; measure the real sink before the posts are cut.**
+
+- Decided: AI
+- Put into the model: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Relations to entries: depends on Q-D20; concerns E42
+- View of: statics
+- Not OK yet: uncertain: rests on the open question Q-D20; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## S07 · Decision · in the model
+
+**Connectors: four screws per angle leg, narrow (≤ 35 mm) steel parts, ETA screws, drilling templates, edge distances of EN 1995-1-1 Table 8.2; end-grain screws are no load path; hold-downs and post-top angles added (E54).**
+
+- Decided: AI
+- Put into the model: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 40 Sink side post, end, wall
+- Relations to entries: depends on Q-D20
+- View of: statics
+- Not OK yet: uncertain: rests on the open question Q-D20; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## S08 · Decision · superseded – no longer valid
+
+~~Timber grade of the barn battens: all checks assume C24; grade by DIN 4074-1 (S10 ≈ C24), take the best pieces for beam A, the front pairs and cross beam C; a carpenter confirms; moisture 10–12 %.~~
+
+- Superseded by E72 (Reason: the calculations no longer assume C24: class unknown, C16 as an assumption (E72)) – no longer valid
+- Superseded: person, by a script
+- Entered: AI, by a script
+- Known: computed
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 37 Sink side cross beam C, top
+- Relations to entries: depends on Q-D20
+- View of: statics
+
+## S09 · Decision · proposed
+
+**Independent check by a competent person before building: tipping and the anti-tip fixing with the wall substrate, the open inner corner, the bracing chain with a racking test (0.5 kN, ≤ 1 mm), the gas cooktop (gas fitter), timber grade, proof tests with load steps and stop criteria set by that person, no person used as the load.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 19 Corner post; Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
+- Relations to entries: depends on Q-D20
+- View of: statics
+- Not OK yet: uncertain: rests on the open question Q-D20; unchecked: never checked against the model
+
+## S08-a · Decision · in the model
+
+**Beam A doubled with a second batten 36 × 56 under it (z 56–1054), screwed 5×100 every 100 mm, both ends on batten seat blocks; C24 sag 1.1–1.2 mm, utilisation 0.39 (C16 0.58).**
+
+- Decided: AI
+- Put into the model: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 78 Seat block under the second batten A at the corner post (S08-a); Frame 79 Seat block under the second batten A at post B, wall (S08-a); Frame 12 Sink side wall beam, top, A
+- Relations to entries: depends on E52
+- Check criterion: stands without a temporary support
+- View of: statics
+- Not OK yet: unchecked: check criterion unknown on Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 78 Seat block under the second batten A at the corner post (S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 79 Seat block under the second batten A at post B, wall (S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 12 Sink side wall beam, top, A: the statics cannot rate it; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## S08-b · Decision · in the model
+
+**Corner of the L without wall fixing: the ladder of three blocks on the corner post and two 45° knee braces at the inner corner (beam and rail level), 2 × 5×100 per end; carries the 0.37 kNm a leg lacks (couple 0.48–0.68 kN). Only the pull test shows the real stiffness.**
+
+- Decided: AI
+- Put into the model: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 78 Seat block under the second batten A at the corner post (S08-a)
+- Relations to entries: depends on S01; depends on E51
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+
+## E51 · Decision · in the model
+
+**No fixing to the wall: the kitchen stands free, as E11 says. This departs from the oven maker's instruction to fix loose furniture to the wall. The corner of the L and the bracing therefore carry the stability, and a pull test before the slate is laid has to show it.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
+- Relations to entries: concerns E11
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E52 · Decision · in the model
+
+**The frame is built from battens 36 × 56 only: no bought beam, no steel. Beam A at the inner corner stays a batten and is doubled with a second batten under it (S08-a). In line with E15 (one section for all battens) and E39 (butt joints, screws).**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a)
+- Relations to entries: concerns E15; concerns E39
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E53 · Decision · in the model
+
+**Wall gap at most 10 mm, less if possible; below 10 only if the skirting comes off behind the kitchen (it stands 8 mm proud of the tile). This sets a limit where E37 left the gap open. The model uses 10: the rear plane of the kitchen lies 7 mm behind the frame, the slate front and the sink 2 mm further out than at 12.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 8 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, leg; Worktop 12 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, leg (ends with the end face of the slate, E29); room: Hob wall, tiled area (metro tile); room: Sink wall, tiled area (metro tile)
+- Supersedes: E37
+- Relations to entries: concerns E37; concerns Q-D01
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E54 · Decision · in the model
+
+**Bracing by screwed plywood walls, for now (provisional): the two sink-bay walls run down to the sill and are screwed, the oven-bay side walls get more screws, hold-downs at the post feet and angles at the post tops, the fibre-cement screws closer together, temporary diagonals while building, and a pull test with 0.5 kN before the slate.**
+
+- Reason: The bare frame with butt joints does not stay square by itself; plywood walls need no steel and keep the kitchen removable.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Dishwasher 2 Rear panel, left C (dishwasher); Oven 2 Oven bay side wall, right; Oven 1 Oven bay side wall, left
+- Relations to entries: concerns Q-D20; concerns Q-D03
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E55 · Decision · superseded – no longer valid
+
+~~Rear panels: birch 6 mm behind the dishwasher (as a bracing wall), none behind the oven, birch 3 mm with a service window behind the sink. Replaced by E56.~~
+
+- Superseded by E56 (Reason: Rear panels MDF 3 mm, nailed, instead of birch 6 and 3) – no longer valid
+- Superseded: person, by a script
+- Decided: person, by a script
+- Entered: person, by a script
+- Known: decided
+- Points in the model at: Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink)
+
+## E56 · Decision · in the model
+
+**Rear panels: MDF 3 mm, nailed, all three as drawn. The panel behind the dishwasher is then no part of the bracing: the dishwasher bay has no wall along the sink wall (recheck of the bracing; E65). Still open: MDF behind sink and dishwasher after a leak, and the opening the panel behind the sink needs for the valve bodies and the drain (F23).**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink); Oven 4 Rear panel, rear right
+- Supersedes: E55
+- Relations to entries: concerns F23
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E57 · Decision · in the model
+
+**The hob side is 140 mm longer: every batten along the hob wall grows by 140, the end frame with the end panel moves out by 140, and the slate end piece becomes about 231 wide. The new end bay holds the right outlet of the double socket, the gas hose and the cables behind the removable end panel.**
+
+- Reason: The sockets on the hob wall are not moved (E49), so the kitchen grows past them; this fixes the length E49 left open.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 11 Hob side wall beam, top; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Worktop 6 Worktop, cooktop, right; End panel 1 End panel, right; Frame 82 Hob side end post, front (E57)
+- Relations to entries: concerns E49
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E59 · Decision · in the model
+
+**End bay of the longer hob side: the two former end posts stay where they are and get a sill 56 × 36 × 600 of their own on the wall rail and the front rail, and two 8 mm pads under the plinth frame below them.**
+
+- Reason: The oven bay rests on these posts and its right side wall, a bracing wall, is fixed to them; after the lengthening nothing stood under them and the wall beam cantilevered 796 mm.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 83 Hob side sill, oven bay right, bottom (E57); Frame 85 Levelling pad 8 mm, rear, oven bay right; Frame 86 Levelling pad 8 mm, front, hob side, oven bay right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front
+- Relations to entries: depends on E57
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E60 · Decision · in the model
+
+**End bay: the new end frame gets a rear end post 56 × 693 × 36 on the end sill under the wall beam, like the front one.**
+
+- Reason: It holds the removable end panel at the rear and carries the end of the wall beam. It is 36 deep like every post, so 26 mm stay behind the notch of the end panel for the gas hose, and it stands 10 mm to the right of the frame of the double socket.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 84 Hob side end post, rear (E57); Frame 11 Hob side wall beam, top; Frame 26 Hob side sill, end, bottom
+- Relations to entries: depends on E57
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E61 · Decision · in the model
+
+**End bay: the end panel hangs on the two posts of the new end frame. Only the right outlet of the double socket lies free in the end bay; the left outlet stays behind the former rear end post, which is not moved because the right oven-bay wall is fixed to it. Open for the electrician: oven and cooktop ignition need two outlets (oven on the connection box behind it, or a second outlet in the end bay).**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; Frame 84 Hob side end post, rear (E57); Frame 82 Hob side end post, front (E57); Frame 28 Hob side post, end, wall; room: Double socket, low, hob wall (double frame); room: Cooker connection box (Bachmann, IP20, fixed connection)
+- Relations to entries: depends on E57; concerns K-G3
+- View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E62 · Decision · proposed
+
+**The chimney inspection door is left out of the planning for now: it is far enough away. With the 140 mm end bay about 186 mm remain between the end panel and its left edge. One check stays: before the end panel goes on, the door must open freely.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; room: Chimney inspection opening (cleaning doors)
+- Relations to entries: concerns E49; concerns E57
+- Not OK yet: unchecked: never checked against the model
+
+## E63 · Decision · proposed
+
+**Slate stock: 13 plates of 800 × 800 mm and a few smaller pieces. The worktop is planned from the whole plates only; the smaller pieces have no known sizes and are not planned with. The model assumes plates 35 mm thick: to be confirmed on the stock.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear
+- View of: ordering
+- Not OK yet: unchecked: never checked against the model
+
+## E64 · Decision · in the model
+
+**Slate division from 800 × 800 plates: seven pieces from four plates, 3 mm joints. The joint on the sink side of the corner lies 564 mm from the frame corner, 236 mm nearer to the corner than before, on the doubled front beam of the hob side. The corner piece is cut 628 × 566 (before 804, which no plate gives), the piece before the sink 628 × 588; in the model the two pieces meet without a gap at 564 (568 and 589 long) and the joint is stated on their connection. The corner piece has no free front edge any more, so the drip groove starts on the piece before the sink. The two cooktop strips 560 × 74 are cut from the 157 mm offcuts, four of them, two as spares. Six plates go to the mason (four needed, two in reserve), seven stay.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear
+- Relations to entries: depends on E63; concerns Q-D19
+- View of: ordering
+- Not OK yet: uncertain: rests on E63, which is only proposed; unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E65 · Decision · in the model
+
+**Bracing of the dishwasher bay: two diagonal battens 36 × 56, one in the back field between the two wall posts behind the dishwasher, one in the end frame behind the removable end panel, each cut to fit between its posts with 2 × 5×100 per end; one hold-down strap at the foot of the front end post of the sink side; a second hold-down strap at the feet of the two front posts of the oven bay.**
+
+- Reason: With nailed MDF rear panels nothing provable held the far end of the sink side along the sink wall, because the sink cuts the top in two. With the two diagonals that bay has two braced planes across and one along; the diagonals are used to 0.42 and 0.49 of their screws (hand calculation, checked by no competent person).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 87 Diagonal, back field of the dishwasher bay (E65); Frame 88 Diagonal, end frame of the sink side (E65); Frame 35 Sink side post C, wall; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front
+- Relations to entries: depends on E56; concerns E54
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E66 · Decision · superseded – no longer valid
+
+~~Timber grade of the battens: battens graded S10 after DIN 4074-1 (strength class C24) with the grade stamp. On delivery the stamp on every batten is checked; a batten without a stamp counts as ungraded and carries nothing.~~
+
+- Superseded by E72 (Reason: Battens from the barn instead of bought graded timber) – no longer valid
+- Superseded: person, by a script
+- Reason: Every hand calculation assumes C24; at C16 the doubled front beam of the hob side is used to 0.99, and with the grade unknown the statics checks none of the battens. The model holds the class on the material with this source and lists the battens as goods to buy; the battens from the barn carry no stamp.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Known: decided
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 37 Sink side cross beam C, top
+- Relations to entries: concerns S08; concerns E15; depends on E52
+- View of: statics, ordering
+
+## E67 · Decision · in the model
+
+**Corner-bay shelves: thicker boards instead of a load limit. The thickness was first worked out as 24 mm (a calculation: under a lasting 25 kg a front board (span 1008) sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm). The thickness was then set to 27 mm (E73); all four boards have it, so that each level stays flush.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Corner 5 Corner bay shelf A, front board; Corner 4 Corner bay shelf A, rear board; Corner 3 Corner bay shelf B, front board; Corner 2 Corner bay shelf B, rear board
+- Relations to entries: concerns E18; concerns Q-D02
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E68 · Decision · decided
+
+**Gas bottle: it stands to the right of the kitchen. There is enough room there, so the space beside the longer hob side is no open point any more. For the gas fitter one line stays: where the bottle stands, and that the hose reaches it through the notch of the end panel.**
+
+- Decided: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: End panel 1 End panel, right; room: Chimney inspection opening (cleaning doors)
+- Relations to entries: concerns E57; concerns Q-D06; concerns E62
+- View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E69 · Decision · proposed
+
+**Corner angles of the front beams (three joints, 8 screws each): screws 4 × 35 instead of 4 × 40.**
+
+- Reason: A 4 × 40 through the 2 mm angle would come out of the other face of the 36 mm batten by 2 mm; a 4 × 35 holds 33 mm in the wood. The joints were already calculated with the lower value of a 4 × 30 screw, so their capacity as calculated does not change.
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 17 Sink side front beam, top, A, inner
+- View of: statics
+- Not OK yet: unchecked: never checked against the model
+
+## E70 · Decision · proposed
+
+**Short post under the lower corner-bay support of the sink wall: fixed sideways to the corner post with 2 screws 5 × 90 instead of 2 × 4 × 50.**
+
+- Reason: The short post is 56 mm thick where the screw passes; a 4 × 50 does not reach the corner post. A 5 × 90 holds 34 mm in the post and does not come through. The screws only keep the post in place; it stands on the wall rail in compression.
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 19 Corner post
+- View of: statics
+- Not OK yet: unchecked: never checked against the model
+
+## E71 · Decision · proposed
+
+**Workshop tolerances assumed for the tolerance chains of the key dimensions: a cut size ± 1 mm, a sheet thickness ± 0.5 mm, the place of one part on another ± 1 mm.**
+
+- Reason: Without stated tolerances a chain has no worst case. The values are an assumption for a hand-held circular saw on a rail, planed battens and marked positions; they decide no limit of a key dimension.
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: assumed
+- Not OK yet: unchecked: stands alone: no link to the model or to another entry; uncertain: assumed, not evidenced
+
+## K-G1 · Open question · proposed
+
+**G1 – Connections on the wall: power, water and waste water are recorded and stand in the model as room elements (sockets, angle valves, drain). Open: how far valves, drain spigot and plugs stick out, and everything about the gas (bottle place, hose route, shut-off).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame); room: Dishwasher socket (single frame, plug pointing down); room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Angle valve, left (Schell) – rosette; room: Drain Ø 80 (wall pass-through)
+- Relations to entries: concerns K-G3
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## K-G2 · Open question · proposed
+
+**The route of E12 leads through the notch at the top rear of the right oven-bay wall into the end bay. Open: spigot, bend and hose length at the real cooktop, by the gas fitter.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Oven 2 Oven bay side wall, right; cut-out "L2 gas hose from the cooktop into the service duct (E12, F22); size as the gas fitter says" in Oven 2 Oven bay side wall, right
+- Relations to entries: concerns E12
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## K-G4 · Open question · proposed
+
+**G4 – Fixing: the oven maker requires loose furniture to be fixed to the wall, the cooktop maker a sufficiently fixed, stable piece of furniture. Decided is free-standing without wall fixing (E11, E51). The contradiction stays open: a competent person judges the corner and the bracing; the pull test before the slate shows it.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
+- Relations to entries: concerns E51; concerns E11
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## K-G5 · Finding · proposed
+
+**G5 – The fibre cement under the slate has the same cooktop cut-out 560 × 480 as the slate: in the model. Open: the pockets for the clamps to suit the real cooktop.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Substrate 2 Substrate, cooktop zone; cut-out "Cooktop cut-out 560 × 480 (installation manual fig. 1); plus pockets ≈ 40 × 40 for the clamps at their places after fig. 3, so that they grip only the slate (K-G5, recommended)" in Substrate 2 Substrate, cooktop zone
+- Not OK yet: unchecked: never checked against the model
+
+## K-G6 · Finding · proposed
+
+**G6 – Ventilation under the oven: the floor ends 34 mm in front of the rear rail, at least 20 are required: in the model (E10). Open: the air path from there to the outside.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: read off
+- Points in the model at: Oven 3 Oven bay floor, top
+- Relations to entries: concerns E10
+- Not OK yet: unchecked: never checked against the model
+
+## K-G7 · Open question · proposed
+
+**G7 – Dishwasher: the existing free-standing appliance (60 cm, 845 high with lid) goes under the worktop; 4 mm remain under the beam (E35). Open: securing against tipping with the door open, plinth in front of the appliance, route of hoses and cable into the sink bay.**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 13 Sink side wall beam, top, B
+- Relations to entries: concerns E35
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## K-G8 · Open question · proposed
+
+**G8 – Sink and tap: the installation manual of the sink is not checked, the tap not chosen (tap hole, connection to which angle valve).**
+
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- Known: open
+- Points in the model at: Sink 1 Sink V&B 6323 91 RW, bottom (appliance)
+- Not OK yet: uncertain: open, not known yet; uncertain: open question
+
+## E72 · Decision · in the model
+
+**The battens come from the barn, not from a dealer: about 400 m, rough 40 × 60 mm, planed to 36 × 56. Sequence: cut to rough length, two weeks in the kitchen room, then plane, then paint. They carry no grading stamp, so their strength class is not proven: the model states the class as unknown and the structural check leaves the battens unchecked. The hand calculations and a second run of the check assume C16 for battens picked by eye; that is an assumption, not a proof. The lengths of the battens are not known yet; 3000 mm is assumed for the cutting plan.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner
+- Supersedes: E66, S08
+- Relations to entries: concerns E15; concerns E52
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E73 · Decision · in the model
+
+**Corner-bay shelves: the four loose boards are birch plywood 27 mm thick.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Corner 5 Corner bay shelf A, front board; Corner 4 Corner bay shelf A, rear board; Corner 3 Corner bay shelf B, front board; Corner 2 Corner bay shelf B, rear board
+- Relations to entries: concerns E67; concerns E18
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E74 · Decision · in the model
+
+**Oven-bay walls: six screws 4 × 40 instead of four from each of the two walls into its sill.**
+
+- Reason: The two oven-bay walls brace the corner and the hob leg along the sink wall; the recheck of the bracing asks for six screws per wall (shear 1.8–2.2 kN against 3.7 kN).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right
+- Relations to entries: concerns E65
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E75 · Decision · in the model
+
+**Oven niche: the sizes of the data sheet of the oven govern (niche height 585–595 mm); the niche of 594 mm lies inside them. The 600–604 mm of the installation manual are set aside because that manual covers several ovens.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 5 Oven HBG675BS1 (appliance); Oven 3 Oven bay floor, top
+- Relations to entries: concerns E10
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E76 · Decision · in the model
+
+**Cooktop: it gets the 10 mm of free space under its body that the maker asks for. Calculated: the cooktop and its cut-out move 22 mm towards the wall, so that the body ends at the rear face of the inner front batten; no batten is notched. 52 mm stay between the cut-out and the rear edge of the slate (the maker asks for at least 50), 96 mm in front. The rear slate strip becomes 52 mm wide, the front one 96 mm; the profile foot behind the cooktop and the cork in front of it follow. The two slate pieces beside the cooktop do not change.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: computed
+- Points in the model at: Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Substrate 2 Substrate, cooktop zone; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 54, E76); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Frame 15 Hob side front beam, top, inner
+- Relations to entries: concerns Q-D16; concerns E64
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E77 · Decision · in the model
+
+**Cooktop: the figures of the maker govern, as for the oven: body depth, cut-out, clamps and clearances are taken from the installation manual of the cooktop (its dimensional drawings; a separate data sheet is not among the documents). No measuring step on the real cooktop before cutting; on delivery the cooktop is compared with these figures.**
+
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- Known: decided
+- Points in the model at: Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance)
+- Relations to entries: concerns Q-D16
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
