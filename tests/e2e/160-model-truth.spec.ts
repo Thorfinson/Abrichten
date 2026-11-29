@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /*
  * What the model can state since wave 6, through the window (decisions 0220 and following). Invented shelf unit
@@ -115,6 +115,10 @@ test('two plates marked as one piece are an angle with its section, and the stat
     })
   })
   const status = (id: string) => page.evaluate((x) => window.__staticSimulation?.()?.results.get(x)?.status, id)
+  // a part of its own: the piece field waits under "+ N more" (decision 0251), opened before the statics view covers
+  // the card; the main plate shows it of itself
+  await selectBoard(page, 'r', 'liegt')
+  await showAllCardFields(page)
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
   await expect.poll(() => status('liegt')).toBe('unsupported')
   await selectBoard(page, 'r', 'liegt')

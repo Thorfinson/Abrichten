@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /**
  * Where the front faces (decision 0131): a run along the left wall states that its assembly's front faces +x; the
@@ -31,6 +31,8 @@ test('the assembly says its front faces +x: the banded front edge is "vorn" in t
   await page.keyboard.press('Escape')
 
   await selectBoard(page, 'a', 'boden')
+  // neither front is set: the fields wait under "+ N more" (decision 0251)
+  await showAllCardFields(page)
   const front = page.getByTestId('part-front')
   await expect(front.getByRole('combobox', { name: 'Vorderseite des Teils zeigt' })).toHaveValue('')
   await front.getByRole('combobox', { name: /Vorderseite der Baugruppe „Regal“ zeigt/ }).selectOption('+x')

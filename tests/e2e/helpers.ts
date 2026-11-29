@@ -118,6 +118,13 @@ export async function deselectAll(page: Page): Promise<void> {
   await page.waitForTimeout(60)
 }
 
+/** The properties card shows the fields that are set; "+ N more" opens the ones at their default (utils/cardFields,
+ *  decision 0251). Opens them for the selected part, as a person would. */
+export async function showAllCardFields(page: Page): Promise<void> {
+  await page.getByTestId('card-more').first().click()
+  await expect(page.getByTestId('card-fewer').first()).toBeVisible()
+}
+
 /**
  * Returns the id of the first board whose name matches the supplied substring
  * (case-insensitive) in the first assembly. Throws if no match.
