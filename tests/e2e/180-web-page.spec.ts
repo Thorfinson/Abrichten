@@ -127,12 +127,10 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await page.getByTestId('web-page-status').click()
   await expect(notice(page)).toBeVisible()
 
-  // the assistant is the desktop app's: not to be opened here, and no key to enter
-  const assistant = page.getByRole('button', { name: 'AI Assistant' })
-  await expect(assistant).toBeDisabled()
-  await expect(assistant).toHaveAttribute('title', /The assistant is part of the desktop app/)
+  // the assistant is the desktop app's: no button for it here (decision 0279), and no key to enter
+  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export', 'Keyboard Shortcuts'])
+  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export'])
   await page.keyboard.press('Escape')
   // asked for all the same, through the store's switch (as spec 173 opens it in the app): the panel is not mounted
   // here, so nothing of the assistant runs — its context, with the list of findings (decision 0236), is never made

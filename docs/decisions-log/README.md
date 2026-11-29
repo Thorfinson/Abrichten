@@ -172,6 +172,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
 | [0278](0278-every-view-is-framed-on-its-first-showing-after-a-load.md) | Every view is framed the first time it is shown after a project load, in both layouts, and a view the person moved is left alone; the web page opens its example in 3D | UI |
 | [0280](0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md) | Every setting applies at once and the settings close with one "Close"; the shortcuts have one place, the overview, which is a dialog like every other | UI |
+| [0281](0281-the-panel-hub-names-each-panel-as-its-dialog-does.md) | The panel hub names each panel by its dialog's own title key, gives each item its own icon and shows the release gate first under Production with its state | UI |
 | [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
 
 ## When to write one

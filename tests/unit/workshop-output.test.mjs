@@ -31,14 +31,13 @@ async function sources(dir) {
 
 test('every switch in the panels menu switches something that is shown', async () => {
   // "Show borings" toggled a flag no component read; a switch must change what some view draws
-  const hub = await readFile(join(ROOT, 'components/layout/PanelHub.tsx'), 'utf8')
-  const selectors = Object.fromEntries([...hub.matchAll(/const (\w+)\s*=\s*useUIStore\(\(s\) => s\.(\w+)\)/g)].map((m) => [m[1], m[2]]))
-  const switched = [...hub.matchAll(/switchOn:\s*(\w+)/g)].map((m) => selectors[m[1]])
+  const hub = await readFile(join(ROOT, 'components/layout/panelHubItems.ts'), 'utf8')
+  const switched = [...hub.matchAll(/kind: 'switch', flag: '(\w+)'/g)].map((m) => m[1])
   assert.ok(switched.length >= 2, `switches found: ${switched}`)
   const others = []
   for (const f of await sources(join(ROOT, 'components'))) {
     const rel = relative(ROOT, f)
-    if (rel === 'components/layout/PanelHub.tsx' || rel === 'components/layout/CommandPalette.tsx') continue
+    if (rel === 'components/layout/PanelHub.tsx' || rel === 'components/layout/panelHubItems.ts' || rel === 'components/layout/CommandPalette.tsx') continue
     others.push(await readFile(f, 'utf8'))
   }
   for (const flag of switched) {
