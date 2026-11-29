@@ -29,7 +29,7 @@ export function resultAtStep(p: PartResult, w: DesignWords): string {
 function notOkLines(entries: EntryReport[], w: DesignWords): PartNote['notOk'] {
   return NOT_OK_KINDS.flatMap((kind) => {
     const ids = entries.filter((r) => r.notOk.includes(kind)).map((r) => r.entry.id)
-    return ids.length ? [{ kind, text: `${w.t(`design.notOk.${kind}`)}: ${ids.join(', ')}` }] : []
+    return ids.length ? [{ kind, text: `${w.t(`design.notOk.${kind}`)}: ${ids.join(', ')}`, ids }] : []
   })
 }
 

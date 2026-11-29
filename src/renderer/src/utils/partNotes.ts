@@ -20,8 +20,9 @@ export interface PartCheckLine {
 export interface PartNote {
   /** the part's check list: one line per requirement with a criterion that names the part */
   checks: PartCheckLine[]
-  /** what is not OK yet about the entries that name the part, one line per kind: "ungeprüft: E1, E3" */
-  notOk: { kind: 'unchecked' | 'uncertain' | 'outdated' | 'contradictory'; text: string }[]
+  /** what is not OK yet about the entries that name the part, one line per kind: "ungeprüft: E1, E3"; `ids`: those
+   *  entries by id, for a state chip that counts each once (utils/stateChipItems partNoteChipItems) */
+  notOk: { kind: 'unchecked' | 'uncertain' | 'outdated' | 'contradictory'; text: string; ids?: string[] }[]
 }
 
 /** Per part id: what the module says; a part it says nothing about is not in it */

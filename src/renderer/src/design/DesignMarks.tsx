@@ -28,6 +28,16 @@ export function usePartNotes(): PartNotesInput | null {
     [shown, status, name, reason, report, words.lang, words.unit, words.index, t]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** An entry's statement by its id, for the state chips of the cut list and the order list (components/ui/StateChip
+ *  titleOf); undefined for an id the entries file does not hold, or without one */
+export function useEntryTitle(): (id: string) => string | undefined {
+  const design = useDesignStore((s) => s.design)
+  return useMemo(() => {
+    const byId = new Map((design?.entries ?? []).map((e) => [e.id, e.statement]))
+    return (id: string) => byId.get(id)
+  }, [design])
+}
+
 /** The lines a printed step page carries for the entries that name the step (by its id); null: no module */
 export function useDesignStepLines(): ((stepId: string) => StepLine[]) | null {
   const status = useDesignStore((s) => s.status)
