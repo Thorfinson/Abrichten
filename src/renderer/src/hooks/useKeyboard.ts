@@ -389,7 +389,7 @@ function saveWithFocus(): void {
  * same rules as for the key: nothing during a drag; save also under a dialog; undo and redo are the
  * field's typing while a text field has focus, else the app's, and nothing while a dialog is open.
  */
-export function runMenuCommand(command: 'save' | 'undo' | 'redo'): void {
+export function runMenuCommand(command: 'save' | 'undo' | 'redo' | 'selectAll'): void {
   // Every shortcut waits for the drag to end (the key handler above). The page leaves ⌘S alone during a
   // drag, so macOS hands it to the menu and it arrives here: saving now would write the half-moved part
   // and mark that state as saved
@@ -400,11 +400,17 @@ export function runMenuCommand(command: 'save' | 'undo' | 'redo'): void {
     return
   }
   if (editsText(document.activeElement)) {
-    // the field's own undo, what the role "undo" of the menu did before (webContents.undo)
+    // the field's own undo, what the role "undo" of the menu did before (webContents.undo); select all its text
     document.execCommand(command)
     return
   }
   if (topModal(useUIStore.getState()) || domModalOpen()) return
+  if (command === 'selectAll') {
+    // as Ctrl/⌘A: the parts of the assembly you work in that you can see (E34: the role selected the page's text)
+    const ui = useUIStore.getState()
+    if (ui.selectedAssemblyId) ui.selectAllBoards(ui.selectedAssemblyId)
+    return
+  }
   if (command === 'undo') undo()
   else redo()
 }

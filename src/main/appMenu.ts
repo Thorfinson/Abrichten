@@ -1,7 +1,7 @@
 import type { BaseWindow, MenuItemConstructorOptions } from 'electron'
 
 /** What a menu item asks the page to do: the same as its key (src/renderer/src/hooks/useKeyboard.ts runMenuCommand) */
-export type MenuCommand = 'save' | 'undo' | 'redo'
+export type MenuCommand = 'save' | 'undo' | 'redo' | 'selectAll'
 
 /**
  * The macOS application menu. Windows and Linux get none (src/main/index.ts).
@@ -51,7 +51,8 @@ export function appMenuTemplate(
     {
       label: t('Ablage', 'File'),
       submenu: [
-        { label: t('Sichern …', 'Save …'), accelerator: 'CmdOrCtrl+S', click: command('save') }
+        // the word the rest of the app uses (E34): Speichern, not Sichern
+        { label: t('Speichern …', 'Save …'), accelerator: 'CmdOrCtrl+S', click: command('save') }
       ]
     },
     {
@@ -65,7 +66,8 @@ export function appMenuTemplate(
         { role: 'paste', label: t('Einsetzen', 'Paste') },
         { role: 'pasteAndMatchStyle', label: t('Einsetzen und Stil anpassen', 'Paste and Match Style') },
         { role: 'delete', label: t('Löschen', 'Delete') },
-        { role: 'selectAll', label: t('Alles auswählen', 'Select All') }
+        // the app's select all (E34): the parts you can see, or the text of the field in focus; the role selected the page's text
+        { label: t('Alles auswählen', 'Select All'), accelerator: 'CmdOrCtrl+A', click: command('selectAll') }
       ]
     },
     {

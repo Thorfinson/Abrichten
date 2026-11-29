@@ -75,7 +75,7 @@ export interface ElectronAPI extends DesignAPI {
   /** The main process saw a reason to check (a change in the folder, the timer, window focus); returns the unsubscribe */
   onFileNotice: (handler: () => void) => () => void
   /** A command from the macOS menu (File › Save, Edit › Undo/Redo, src/main/appMenu.ts); returns the unsubscribe */
-  onMenuCommand: (handler: (command: 'save' | 'undo' | 'redo') => void) => () => void
+  onMenuCommand: (handler: (command: 'save' | 'undo' | 'redo' | 'selectAll') => void) => () => void
 }
 
 /** The file content of a project: the one serialisation, used by the window's save and by scripts/edit-project.mjs */
