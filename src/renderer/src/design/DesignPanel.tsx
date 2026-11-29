@@ -16,7 +16,7 @@ import { exportFile } from '../services/exportFile'
 import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
 
 /**
- * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, wording and date, the
+ * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, reason, wording and date, the
  * variants considered and rejected, where it comes from, what it points at in the model — values read live —
  * its relations, the result of its criterion per part, and why it is not OK yet. Filters: open (decided, not in
  * the model), to check, pointing at a missing id, not OK, proposed. Superseded entries come last, marked, and
@@ -167,6 +167,7 @@ function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
           {t('design.panel.superseded')} · {r.supersededBy.length ? t('design.panel.supersededBy', { ids: r.supersededBy.join(', ') }) : t('design.panel.supersededByNone')}
         </div>
       )}
+      {e.reason && <div className="mt-0.5 text-chrome-secondary whitespace-pre-wrap" data-testid="design-reason-why">{t('design.panel.reason', { reason: e.reason })}</div>}
       {e.wording && <div className="mt-0.5 italic text-chrome-secondary whitespace-pre-wrap" data-testid="design-wording">{t('design.panel.wording')}: {e.wording}</div>}
       <div className="mt-0.5 flex flex-wrap gap-x-3 text-chrome-muted">
         {e.date && <span>{t('design.panel.date', { date: e.date })}</span>}
