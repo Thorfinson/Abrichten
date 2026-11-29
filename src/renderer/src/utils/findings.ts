@@ -502,7 +502,8 @@ export const findingsOf = (list: readonly Finding[], partId: string): Finding[] 
 export function findingsPrintHtml(projectName: string, list: FindingList, shown: readonly Finding[], w: FindingWords): string {
   const { t } = w
   const e = (v: string): string => escapeHtml(v)
-  // where the person stands with it: seen, accepted with the reason, or changed since it was noted (never left out)
+  // where the person stands with it, for a list handed in with its notes: seen, accepted with the reason, or changed
+  // since it was noted. The workshop document hands its findings in without them (utils/findingsDocument findingsHtml)
   const noteHtml = (f: Finding): string => {
     const note = f.note ?? f.changed
     if (!note) return ''
