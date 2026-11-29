@@ -324,14 +324,23 @@ test('an appliance above everything has no support, with the air below it when i
   assert.equal(near.unsupported, 1)
 })
 
-test('a runner on a board makes it rest on nothing beside it: an end across 12.7 mm is no contact', () => {
-  // a drawer bottom with a runner (wrongly) on it, 12.7 mm from each carcass side, no joints
+test('a runner on a board: no end contact across 12.7 mm, but its runner pair carries it across the gap it bridges', () => {
+  // a drawer bottom with its runner, 12.7 mm from each carcass side, no joints. An end across 12.7 mm of air is still no
+  // contact; since decision 0121 the runner pair binds the bottom to both sides across the gap the runner bridges and
+  // carries it there (before, it was unsupported: a runner was no support, decision 0052)
   const boards = [
     board('wallL', 19, 700, 540, [0, 0, 0]),
     board('wallR', 19, 700, 540, [582.4, 0, 0]),
     board('bottom', 538, 12, 500, [31.7, 105, 20], { hardware: [{ hardwareId: 'runner', quantity: 1 }] })
   ]
   const r = run(boards, { customHardware: runner([12.5, 13]) }).results.get('bottom')
-  assert.equal(r.status, 'unsupported')
-  assert.equal(r.gaps, undefined)
+  assert.notEqual(r.status, 'unsupported')
+  assert.equal(r.air, undefined)
+  assert.deepEqual(r.gaps.map((g) => [g.by, Math.round(g.mm * 10) / 10, g.because, g.hardwareId]), [['wallL', 12.7, 'hardware', 'runner'], ['wallR', 12.7, 'hardware', 'runner']])
+  assert.deepEqual([r.runner.state, r.runner.sides], ['carried', [['wallL'], ['wallR']]])
+  // a range that does not hold the 12.7 mm binds nothing: the bottom is not carried, and says why
+  const far = run(boards, { customHardware: runner([1, 5]) }).results.get('bottom')
+  assert.equal(far.status, 'unsupported')
+  assert.equal(far.gaps, undefined)
+  assert.deepEqual([far.runner.state, far.runner.sides], ['noSide', [null, null]])
 })

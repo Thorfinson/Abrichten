@@ -1,11 +1,12 @@
 import type { Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
+import { hardwareById } from '../data/hardware'
 import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
-import { contactCountList, contactText, notCheckedText, pieceName, pullText, stabilityLines, translateFrom, unsureText, wallLoadText, type Translate } from './contactText'
+import { contactCountList, contactText, fittingsText, notCheckedText, pieceName, pullText, runnerText, stabilityLines, translateFrom, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -45,7 +46,7 @@ function airNote(r: BoardStatic, nameOf: (id: string) => string, isDe: boolean):
 }
 
 /** One line on a critical, warning or unsupported board, or one with a joint across air, for the AI; null for the others. */
-function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: Translate, nameOf: (id: string) => string = (id) => id): string | null {
+function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: Translate, nameOf: (id: string) => string = (id) => id, hardwareOf: (id: string) => string = (id) => id): string | null {
   if (!r) return null
   const air = airNote(r, nameOf, isDe)
   // a reason to doubt its numbers (a loop, an approximation …): say so, whatever the rating (services/static-sim BoardStatic.unsure)
@@ -53,6 +54,8 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   const unsure = [
     ...(r.pinLoad ? [t('sim.pinLoadNote', { kg: kg(r.pinLoad.kg), cap: kg(r.pinLoad.capacityKg) })] : []),
     ...(r.wallLoad ? [wallLoadText(r, t, kg)!] : []),
+    ...(r.runner ? [runnerText(r, t, nameOf, kg)!] : []),
+    ...(r.fittingsNotRead ? [fittingsText(r, t, hardwareOf)!] : []),
     ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
     ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
   ]
@@ -156,6 +159,7 @@ Respond in English.`
   const labels = partLabels(project.assemblies)
   const titles = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)]))
   const titleOf = (id: string): string => titles.get(id) ?? id
+  const hardwareOf = (id: string): string => { const item = hardwareById(id, project.customHardware); return item ? (isDe ? item.name : item.nameEn) : id }
   context += isDe
     ? 'Jedes Bauteil beginnt mit seiner Teilenummer (Kurzwort der Baugruppe und Nummer, z. B. "Regal 2"), so wie sie in allen Listen und auf den Teilen steht.\n'
     : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts.\n'
@@ -189,7 +193,7 @@ Respond in English.`
       context += '\n'
 
       // Same simulation as the static heat map and the static summary
-      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, t, titleOf)
+      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, t, titleOf, hardwareOf)
       if (note) warnings.push(note)
     }
   }
