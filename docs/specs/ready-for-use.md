@@ -48,6 +48,7 @@ This page lists the criteria in general terms, each with its state in the code i
 - **But it still gives false "fine" results:** S17–S21, S23, S24.
 - **Not marked:** a standing board on air is shown neutral (S1). The cut list, nesting, DXF, drilling list and cost carry no marks at all.
 - **The statics window does not say what it leaves out** (S3).
+- **Built since:** whether a free-standing piece tips is estimated per piece and direction, and a piece with parts without support or of unknown weight is "uncertain", never "ok" ([decision 0092](../decisions/0092-stability-of-a-free-standing-piece.md)); a wall carries only through an explicit wall fixing, and a fixing without a capacity leaves its part "unsure" ([decision 0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)).
 - **No competence groups** are named anywhere.
 - **Design is never blocked.** No check stops editing; they are overlays and reports.
 - **Grain direction (spec 03):** a part whose rating depends on a grain direction it does not have is "not checked" with both ratings, never "ok"; where the statics relies on a direction, the cut list, the shop drawings and the DXF mark it as required, and nesting keeps it ([decisions 0061, 0062](../decisions/0062-required-grain-is-derived.md)).
@@ -61,7 +62,7 @@ This page lists the criteria in general terms, each with its state in the code i
 - **A step is a title, a note and a list of boards** (`types/furniture.ts:165-171`).
 - **The suggested order follows part roles**, one step per kind (`utils/assemblySteps.ts:219-232`).
 - **A joint goes into the later of its two parts' steps** (`assemblySteps.ts:126`), and nothing checks order or support; reach is checked for screws, nails and cams only, an insertion path for a drawer only.
-- **The statics computes the finished model only** (review point R07 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)).
+- **The statics computes the finished model only** (review point R07 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)). **Built since:** every step is checked as built: the statics of the parts installed so far names a part without support that the finished piece carries (a temporary support, until which step), a load that does not reach the floor yet, and a partial piece that tips on its own, in the panel and in print; each step has a check list and says when it needs two people; a large substructure is suggested bay by bay ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)). Not checked: service and removal states, putting a part in, a tool or someone leaning on it at a step.
 - **An empty step hides the whole model** (E30).
 - **Built since ([04](04-drawer-runners.md)):** a drawer is checked when it is put in: only the parts installed up to its step stand in the way, and only its parts installed by then move (`utils/drawerTravel.ts` `insertionCheck`, [decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)). A step lists the hardware it fits. Besides this and the reach of fasteners, nothing is checked per step.
 

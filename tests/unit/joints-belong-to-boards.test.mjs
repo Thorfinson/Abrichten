@@ -111,7 +111,9 @@ test('guard: which joints count is decided in utils/activeParts.ts only', async 
   const allowed = new Set([
     'utils/activeParts.ts', 'store/useProjectStore.ts', 'utils/validateProject.ts', 'components/panels/JointDialog.tsx',
     'utils/assemblySteps.ts', 'utils/assemblyInstructions.ts', 'components/panels/AssemblyModePanel.tsx',
-    'services/static-sim.ts', 'services/static-fe.ts'
+    'services/static-sim.ts', 'services/static-fe.ts',
+    // the statics' inputs (staticInputs) kept to the parts installed by a step, and a planned step's joints
+    'utils/buildStates.ts'
   ])
   const offenders = []
   for (const file of await sources(ROOT)) {
