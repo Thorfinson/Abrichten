@@ -14,8 +14,8 @@ import { applyInWindow } from './designSync'
 import { partTitleOf, modelIndex } from './designRefs'
 
 /*
- * Writing an entry in the window (specs 06 and 09): a new entry with its kind, statement, wording, date, how it is
- * known, the variants considered, the parts selected in the model, a step it is checked at, a relation to another
+ * Writing an entry in the window (specs 06 and 09): a new entry with its kind, statement, reason, the person's wording
+ * and where it is recorded (the provenance's source), date, how it is known, the variants considered, the parts selected in the model, a step it is checked at, a relation to another
  * entry and a criterion; or the same fields of an entry there (its links and relations have buttons of their own on
  * the entry). Everything goes through the actions the script uses (designModel.ts applyDesignAction, via
  * designSync.ts applyInWindow), so the window and the script follow one rule; a refusal is said and the form stays.
@@ -37,7 +37,10 @@ interface CheckDraft {
 interface Draft {
   kind: EntryKind
   statement: string
+  reason: string
   wording: string
+  /** where it comes from or is recorded: the provenance's source */
+  source: string
   date: string
   known: HowKnown | ''
   variants: { text: string; rejected: boolean; reason: string }[]
@@ -60,7 +63,8 @@ function draftOf(e: DesignEntry | null, unit: Parameters<typeof fromMm>[1], hasS
         : c.kind === 'machining' ? { ...EMPTY_CHECK, kind: 'machining', machining: c.machining, face: c.face ?? '', edge: c.edge ?? '' }
           : c.kind === 'role' ? { ...EMPTY_CHECK, kind: 'role', role: c.role } : { ...EMPTY_CHECK, kind: 'stands' }
   return {
-    kind: e?.kind ?? 'requirement', statement: e?.statement ?? '', wording: e?.wording ?? '', date: e?.date ?? '', known: e?.known ?? '',
+    kind: e?.kind ?? 'requirement', statement: e?.statement ?? '', reason: e?.reason ?? '', wording: e?.wording ?? '', source: e?.provenance?.source ?? '',
+    date: e?.date ?? '', known: e?.known ?? '',
     variants: (e?.variants ?? []).map((v) => ({ text: v.text, rejected: !!v.rejected, reason: v.reason ?? '' })),
     check, linkSelection: hasSelection, step: '', relationKind: 'dependsOn', relationTo: ''
   }
@@ -107,16 +111,17 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
     if (!d.statement.trim()) { setProblem(t('design.form.needStatement')); return }
     const check = readCheck(d.check, unit)
     if (check && 'problem' in check) { setProblem(t(`design.form.badCheck.${check.problem}`)); return }
+    const source = d.source.trim()
     const variants: DesignVariant[] = d.variants.filter((v) => v.text.trim()).map((v) => ({ text: v.text.trim(), ...(v.rejected ? { rejected: true } : {}), ...(v.reason.trim() ? { reason: v.reason.trim() } : {}) }))
     const fields = {
-      kind: d.kind, statement: d.statement.trim(),
+      kind: d.kind, statement: d.statement.trim(), reason: d.reason.trim() || undefined,
       wording: d.wording.trim() || undefined, date: d.date.trim() || undefined, known: d.known || undefined,
       variants: variants.length ? variants : undefined, check: check ?? undefined
     }
     if (!entry) {
       const links = [...(d.linkSelection ? parts.map((id) => ({ kind: 'part' as const, id })) : []), ...(d.step ? [{ kind: 'step' as const, id: d.step }] : [])]
       const raw = Object.fromEntries(Object.entries({
-        ...fields, links: links.length ? links : undefined, relations: d.relationTo ? [{ kind: d.relationKind, to: d.relationTo }] : undefined
+        ...fields, provenance: source ? { source } : undefined, links: links.length ? links : undefined, relations: d.relationTo ? [{ kind: d.relationKind, to: d.relationTo }] : undefined
       }).filter(([, v]) => v !== undefined))
       if (await applyInWindow('addEntry', [raw])) onDone()
       return
@@ -124,6 +129,12 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
     // only what changed; a field emptied is removed (null)
     const patch: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(fields)) if (!sameJson(v, (entry as unknown as Record<string, unknown>)[k])) patch[k] = v ?? null
+    // the source is one field of the provenance: the rest of it stays as written
+    if (source !== (entry.provenance?.source ?? '')) {
+      const { source: _was, ...rest } = entry.provenance ?? {}
+      const provenance = { ...rest, ...(source ? { source } : {}) }
+      patch.provenance = Object.keys(provenance).length ? provenance : null
+    }
     if (!Object.keys(patch).length) { onDone(); return }
     if (await applyInWindow('updateEntry', [entry.id, patch])) onDone()
   }
@@ -150,8 +161,12 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
       </div>
       <input type="text" className={`${FIELD_CLASS} w-full`} value={d.statement} placeholder={t('design.form.statement')} aria-label={t('design.form.statement')}
         onChange={(e) => set({ statement: e.target.value })} data-testid="design-form-statement" />
+      <textarea rows={2} className={`${FIELD_CLASS} w-full`} value={d.reason} placeholder={t('design.form.entryReason')} aria-label={t('design.form.entryReason')}
+        onChange={(e) => set({ reason: e.target.value })} data-testid="design-form-reason" />
       <textarea rows={2} className={`${FIELD_CLASS} w-full`} value={d.wording} placeholder={t('design.form.wording')} aria-label={t('design.form.wording')}
         onChange={(e) => set({ wording: e.target.value })} data-testid="design-form-wording" />
+      <input type="text" className={`${FIELD_CLASS} w-full`} value={d.source} placeholder={t('design.form.source')} aria-label={t('design.form.source')}
+        onChange={(e) => set({ source: e.target.value })} data-testid="design-form-source" />
 
       {/* variants considered and rejected */}
       <div className="space-y-1">

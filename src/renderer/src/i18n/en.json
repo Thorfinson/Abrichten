@@ -2277,6 +2277,17 @@
       "ai": "AI",
       "tool": "tool"
     },
+    "via": {
+      "window": "in the window",
+      "script": "by a script"
+    },
+    "door": {
+      "window": "Entered in the window",
+      "script": "Entered by a script, not confirmed in the window",
+      "confirmed": "Confirmed in the window",
+      "confirmedScript": "Entered by a script, confirmed in the window",
+      "unknown": "Not known whether entered in the window or by a script"
+    },
     "sourceKind": {
       "model": "model file",
       "decisionLog": "decision log",
@@ -2398,6 +2409,7 @@
       "open": "open, not known yet",
       "decidedByAi": "decided by an AI, not by a person",
       "decidedByTool": "decided by a tool, not by a person",
+      "viaScript": "entered by a script, not confirmed in the window",
       "openQuestion": "open question",
       "restsOnProposal": "rests on {{entry}}, which is only proposed",
       "restsOnQuestion": "rests on the open question {{entry}}",
@@ -2468,6 +2480,8 @@
     "action": {
       "confirm": "Checked",
       "confirmTitle": "Checked against the model as it is now: its links count as current again",
+      "confirmInWindow": "Confirm",
+      "confirmInWindowTitle": "I confirm the entry as it stands here: statement, reason, wording, status, who decided and what it points at. Only here in the window, never by a script.",
       "status": "Status",
       "new": "New entry",
       "newTitle": "Write an entry – a decision, requirement, question, finding, measurement or source –, with the parts selected in the model if you like",
@@ -2485,7 +2499,9 @@
       "date": "Date",
       "datePlaceholder": "YYYY-MM-DD",
       "statement": "Statement",
-      "wording": "The decision's own wording, or where it is kept",
+      "entryReason": "Reason: why it is so, in words about the piece",
+      "wording": "Wording: the person's own words",
+      "source": "Source: where it comes from or is recorded",
       "variant": "Variant considered",
       "reason": "Reason",
       "addVariant": "+ Variant",
@@ -2577,6 +2593,7 @@
       "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
       "noBundle": "There is no bundle {{id}}.",
       "releaseByPerson": "Only a person releases a bundle ({{id}}).",
+      "confirmInWindowOnly": "Only a person confirms, and only in the window; a script cannot ({{id}}).",
       "unknownAction": "\"{{name}}\" is no action on entries.",
       "locked": "Entries are not changed in the assembly workspace.",
       "noProject": "No project file held: the entries lie next to the project file.",
@@ -2584,6 +2601,10 @@
     },
     "ai": {
       "head": "Design entries (design module, file {{name}}): they point at parts by id; every value here comes from the model, not from the entry. \"Proposed\" is not decided; do not use superseded entries.",
+      "inForceHead": "Decisions in force (decided or in the model, not superseded; in short, at most {{budget}} characters) – they hold for the whole piece, whatever is selected:",
+      "inForceNone": "(no decisions in force)",
+      "inForceCut": "Because of the limit, {{count}} entries in force are missing here: {{ids}}.",
+      "inForceUnknownDoor": "For {{count}} of the entries in force it is not known whether they were entered in the window or by a script.",
       "question": "Selected: {{question}}",
       "questionParts": "entries around {{parts}}",
       "questionTopic": "entries on \"{{topic}}\"",
@@ -2599,6 +2620,26 @@
       "superseded": "Superseded, do not use: {{ids}}",
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
+    },
+    "log": {
+      "title": "Decisions log: {{project}}",
+      "intro": "Generated from the design entries ({{name}}), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model.",
+      "counts": "Entries: {{total}}, superseded: {{superseded}}.",
+      "withoutProvenance": "Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.",
+      "none": "The entries file has no entries.",
+      "notValid": "no longer valid",
+      "supersededBy": "Superseded by {{ids}}",
+      "supersededByNone": "Superseded (by what is not said)",
+      "superseded": "Superseded",
+      "supersedes": "Supersedes",
+      "decided": "Decided",
+      "decidedUnknown": "by whom is not recorded",
+      "entered": "Entered",
+      "notOk": "Not OK yet",
+      "export": "Decisions log (.md)",
+      "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
+      "noProvenance": "without provenance",
+      "noProvenanceTitle": "Leave out names, times, sources and wording – for a log that may be published"
     }
   },
   "cutout": {

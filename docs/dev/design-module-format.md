@@ -19,7 +19,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | Field | Type | | Meaning |
 |---|---|---|---|
 | `format` | `"abrichten-entwurf"` | required | Tells an entries file from a project file |
-| `version` | integer ≥ 1 | required | Format version; this build writes 1. A higher one is shown, never written |
+| `version` | integer ≥ 1 | required | Format version; this build writes 1. A higher one is shown, never written. A new optional field does not raise it: an older build keeps a field it does not know, writes it back and names it ([decision 0192](../decisions-log/0192-an-entry-gives-its-reason-apart-from-statement-wording-and-source.md)) |
 | `project` | `{ id }` | optional | The project id the entries were written for. Another id is said in the panel (copies share an id: a hint) |
 | `lastEntryNo` | integer ≥ 0 | optional | The highest entry number given ("E7" → 7): a new entry takes the next, so an id is never given twice |
 | `entries` | Entry[] | required | The entries, in the order written |
@@ -32,19 +32,22 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>`, or by the writer |
 | `kind` | `decision` · `requirement` · `question` · `finding` · `measurement` · `source` | required | What it is |
 | `statement` | text, not empty | required | What it says |
-| `wording` | text | | The decision's own wording, or where it is kept |
+| `reason` | text | | Why it is so, in words about the piece |
+| `wording` | text | | The person's own words. Where they are recorded is `provenance.source` |
 | `date` | `YYYY-MM-DD` or ISO time | | Date of the wording or decision |
 | `status` | `proposed` · `decided` · `inModel` · `superseded` | required | The decision status. `superseded` only through the action `supersede` |
 | `known` | `measured` · `readOff` · `computed` · `assumed` · `decided` · `open` | | How it is known; `assumed` and `open` read as uncertain |
 | `variants` | `{ text, rejected?, reason? }[]` | | Variants considered; `rejected: true` with its reason |
-| `provenance` | `{ source?, sourceKind?, version?, by?, agent?, at? }` | | Where it comes from. `sourceKind`: `model` · `decisionLog` · `review` · `expert` · `manufacturer` · `site` · `other`; `agent`: `person` · `ai` · `tool`; `version`: the state it was read from (a hash, a document version) |
+| `provenance` | `{ source?, sourceKind?, version?, by?, agent?, at?, via? }` | | Where it comes from. `source`: where it comes from or is recorded, one line; `sourceKind`: `model` · `decisionLog` · `review` · `expert` · `manufacturer` · `site` · `other`; `agent`: `person` · `ai` · `tool`; `version`: the state it was read from (a hash, a document version) |
 | `links` | Link[] | | What it points at in the model |
 | `relations` | `{ kind, to }[]` | | Relations to other entries by id; `kind`: `concerns` · `reads` · `dependsOn` · `raises` · `supersedes` |
 | `check` | Criterion | | A criterion the app evaluates on every part the entry points at |
-| `checked` | `{ at?, by?, agent? }` | set by the app | Last checked against the model (`confirm`) |
+| `checked` | `{ at?, by?, agent?, via? }` | set by the app | Last checked against the model (`confirm`). Not "confirmed in the window" |
+| `entered` | `{ via?, at?, by?, agent?, seen? }` | set by the app | Through which door the entry came as it stands: the last write that changed what it says or how it stands ([the door](#the-door-window-or-script)) |
+| `confirmedInWindow` | `{ at?, by?, agent?, via?, seen? }` | set by the app | A person confirmed the entry in the window as it stood (`confirmInWindow`) |
 | `toCheck` | text | | Marked to be looked at again, with the reason (`markToCheck`) |
 | `groups` | (`geometry` · `carpentry` · `statics` · `installation` · `manufacturer` · `design` · `use` · `ordering`)[] | | The competence groups whose view it asks for |
-| `history` | `{ status, at?, by?, agent?, reason? }[]` | set by the app | Every status it had, oldest first |
+| `history` | `{ status, at?, by?, agent?, via?, reason? }[]` | set by the app | Every status it had, oldest first |
 
 ## Link
 
@@ -76,7 +79,7 @@ Each part is met, not met or unknown; unknown is never met ([decision 0072](../d
 | `id` | text | required, unique | Given as `B<n>` or by the writer |
 | `title` | text | required | What the bundle is |
 | `entries` | entry ids | required | The entries released together |
-| `released` | `{ at?, by?, agent }` | set by the app | Released by a person (`releaseBundle`) |
+| `released` | `{ at?, by?, agent, via? }` | set by the app | Released by a person (`releaseBundle`), and through which door |
 
 ## Actions
 
@@ -85,16 +88,32 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 | Action | Arguments | Does |
 |---|---|---|
 | `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id |
-| `updateEntry` | id, `{ kind?, statement?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
+| `updateEntry` | id, `{ kind?, statement?, reason?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
 | `setStatus` | id, `proposed` · `decided` · `inModel`, reason? | sets the status, with a history record |
 | `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
 | `link` / `unlink` | id, link / id, kind, object id | points at an object that is there / stops pointing (also at one that is gone) |
 | `relate` / `unrelate` | id, kind, other id | a relation to another entry (not `supersedes`) |
 | `confirm` | id | checked against the model now: fingerprints taken again, `checked` set, `toCheck` cleared |
+| `confirmInWindow` | id | a person confirms the entry as it stands: `confirmedInWindow` set. Only through the window and only by a person; a script is refused, whoever it says writes. Refused when there is nothing to confirm (the window's own entry, one confirmed already) |
 | `markToCheck` | id, reason | marks it to be looked at again |
 | `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
 
-The window offers `addEntry`, `updateEntry` (kind, statement, wording, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step), `relate` and `unrelate`, `confirm` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step), `relate` and `unrelate`, `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+
+## The door: window or script
+
+Every write records the door it came through ([decision 0194](../decisions-log/0194-an-entry-says-through-which-door-it-came.md)): `via` is `window` or `script`, in every stamp the app writes (`provenance`, the records of `history`, `checked`, `released`, `entered`, `confirmedInWindow`). The code path sets it: the window's write names `window`, `scripts/edit-design.mjs` names `script`. A request has no field for it, and an entry given with `provenance.via`, `entered` or `confirmedInWindow` is refused; `updateEntry` keeps the `via` of the provenance as recorded.
+
+`entered` and `confirmedInWindow` each hold `seen`: a fingerprint (14 hex digits, no value) of what the entry said and how it stood then — kind, statement, reason, wording, date, status, how known, variants, criterion, groups, provenance, links, relations and history; not `checked`, `toCheck`, the links' fingerprints or the doors (`design/designModel.ts` `entryStanding`). A stamp holds only while the entry still is what it names. From them an entry reads, computed and never stored (`entryDoor`):
+
+| Reads | When |
+|---|---|
+| confirmed in the window | `confirmedInWindow.seen` is the entry as it stands |
+| entered in the window | `entered.seen` is the entry as it stands, and `entered.via` is `window` |
+| entered by a script, not confirmed in the window | the same, and `entered.via` is `script`. A decided entry is then uncertain, one of the four kinds of "not OK yet" |
+| not known | anything else: a file written before the door was recorded, or an entry changed since by an older build or by hand. Never "window" |
+
+What a write does to them, by what it changes: a script write that changes what the entry says or how it stands sets `entered` to the script and removes `confirmedInWindow`; a window write does the same for the window on a new entry and on one that was the window's or confirmed, leaves a script's entry the script's (an edit is no confirmation) and one not known as it is. A write that changes neither (`confirm`, `markToCheck`) moves nothing. Only `confirmInWindow` clears "entered by a script".
 
 ## Writing without a window
 
@@ -103,7 +122,26 @@ node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.jso
 node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE
 ```
 
-The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)).
+The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. `agent` and `by` say who writes; through which door is not the request's to say: every write of the script records `via: "script"`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status, its door and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)): always the decisions in force, in short and within a stated budget ([decision 0193](../decisions-log/0193-the-assistant-always-gets-the-decisions-in-force.md)), then the entries around the parts named, about a topic, or those open or not OK yet.
+
+## The decisions log as a page
+
+`decisions-log.md` (`src/shared/designFile.ts` `DECISIONS_LOG_FILE`) is the entries file as a page to read, built by `design/decisionsLog.ts` `decisionsLogMarkdown` ([decision 0191](../decisions-log/0191-a-projects-decisions-log-is-a-page-built-from-its-entries.md)). It is generated and never edited: a decision is changed in the entries.
+
+- **From the window:** the entries panel, "Decisions log (.md)"; the switch "without provenance".
+- **Without a window:** `node scripts/export-documents.mjs PROJECT_FILE OUTDIR --only decisionsLog`; with `--settings FILE.json` holding `{ "decisionsLog": { "provenance": false } }` for the switch. The same bytes as the window's for the same files and language. Without an entries file that reads, the page is not written and the manifest's notes say why.
+- **What it holds:** every entry in the order written, with id, kind, status, statement, reason, who decided and when, who entered it and from which source, date, how known, what it points at (labels, no values), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
+
+## Without provenance
+
+What counts as provenance is one rule: `design/designModel.ts` `withoutProvenance(design)` takes an entries file as read and returns it without its provenance. The decisions log's switch is that function followed by the same page; a script that writes an entries file to publish calls the same function and writes its result (`designFileContent`). The file given is not touched, and the result reads as a valid entries file.
+
+| | Fields |
+|---|---|
+| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, `entered` and `confirmedInWindow`, and in a bundle's `released` |
+| **Kept** | `id`, `kind`, `status`, `statement`, `reason`, `known`, `variants`, `links` with `seen`, `relations`, `check`, `groups`, `toCheck`; every record of `history` with its `status` and `reason`; unknown fields; bundles with id, title and entries |
+| **Kept on purpose** | `agent` (person, AI, tool), wherever it stands: it names nobody, and without it a decision an AI took would read as a person's. And `via` (window, script): without it an entry a script entered would no longer say so |
+| **A mark stays a mark** | `checked` and `released` stay as objects without who and when (empty, `{}`, when nothing else is in them): an entry checked against the model does not read as never checked. `entered` and `confirmedInWindow` stay too, without who and when, with `seen` taken again from what is left of the entry: it reads through the same door as before. A `provenance` left with nothing in it is removed |
 
 ## Minimal example
 
@@ -132,4 +170,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts` and `118-design-outputs.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts` and `143-design-door.spec.ts` (the window).
