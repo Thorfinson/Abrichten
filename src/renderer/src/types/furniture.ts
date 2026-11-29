@@ -265,6 +265,12 @@ export interface Fastener {
   /** The end of the contact the positions are measured from: 'min' its start in the room (left, bottom,
    *  back), 'max' its far end (right, top, front). Missing: 'min'. */
   positionsFrom?: 'min' | 'max'
+  /** How this fastener is driven, for a screw or nail (utils/drillings jointDrillings): 'a' or 'b' through that part
+   *  first into the other, as Joint.fastenFrom says for the whole joint; 'each' fixed into each part on its own from
+   *  outside the joint — the screws of an angle bracket or a plate, half of the pieces into each part (stated
+   *  positions: alternately A, B), never through one part into the other. Missing: as the joint says. An older
+   *  build keeps the field unread and drills the pieces as through-screws. */
+  fastenFrom?: 'a' | 'b' | 'each'
 }
 
 export interface Material {

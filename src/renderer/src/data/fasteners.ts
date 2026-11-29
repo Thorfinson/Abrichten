@@ -52,6 +52,9 @@ export interface FastenerRule {
   /** where the values come from: the drilling list says it */
   source: 'guide'
   holes?: (f: Fastener, first: PartAt, second: PartAt) => { first: HoleSpec[]; second: HoleSpec[]; problem?: FastenerProblem }
+  /** A driven fastener fixed into one part only, from outside the joint (Fastener.fastenFrom 'each': the screws of an
+   *  angle bracket or a plate): the hole in that part. Missing: the kind cannot be fixed so (a cam, a pocket screw). */
+  intoEach?: (f: Fastener, part: PartAt) => { holes: HoleSpec[]; problem?: FastenerProblem }
 }
 
 /** Half millimetres: drills come in 0.5 mm steps. */
@@ -69,13 +72,22 @@ const screw = (pilotOf: (d: number) => number, countersinkOf: (d: number) => num
     return { first: [clearance], second: [pilot], problem: !second.edge && rest >= second.along ? 'comesThrough' : undefined }
   }
 
+/** A screw fixed into one part from outside the joint (a bracket's screw): a pilot hole as long as the screw (the
+ *  bracket's sheet metal is thin), which comes out of the part's other face when the screw is as long as the part is
+ *  thick there. Into an edge it has the part's length to go. */
+const screwEach = (pilotOf: (d: number) => number) =>
+  (f: Fastener, part: PartAt): { holes: HoleSpec[]; problem?: FastenerProblem } => ({
+    holes: [{ kind: 'pilot', diameter: Math.max(1, half(pilotOf(f.diameter))), depth: half(f.length) }],
+    problem: !part.edge && f.length >= part.along ? 'comesThrough' : undefined
+  })
+
 /** Biscuit sizes by length (No. 0, 10, 20): the biscuit's width, half of which goes into each part. */
 const biscuitWidth = (length: number): number => (length <= 47 ? 15 : length <= 53 ? 19 : 23)
 
 export const FASTENER_RULES: Record<FastenerType, FastenerRule> = {
-  wood_screw: { drilling: 'drilled', driven: true, endMm: 50, maxPitchMm: 200, source: 'guide', holes: screw((d) => 0.6 * d, (d) => 2 * d) },
+  wood_screw: { drilling: 'drilled', driven: true, endMm: 50, maxPitchMm: 200, source: 'guide', holes: screw((d) => 0.6 * d, (d) => 2 * d), intoEach: screwEach((d) => 0.6 * d) },
   // a Confirmat: stepped drill, Ø 7 through the face part with a Ø 10 countersink, Ø 5 into the other
-  confirmat: { drilling: 'drilled', driven: true, endMm: 50, maxPitchMm: 250, source: 'guide', holes: screw((d) => d - 2, () => 10) },
+  confirmat: { drilling: 'drilled', driven: true, endMm: 50, maxPitchMm: 250, source: 'guide', holes: screw((d) => d - 2, () => 10), intoEach: screwEach((d) => d - 2) },
   pocket_screw: { drilling: 'jig', driven: true, endMm: 50, maxPitchMm: 200, source: 'guide' },
   nail: { drilling: 'none', driven: true, endMm: 30, maxPitchMm: 150, source: 'guide' },
   dowel_pin: {

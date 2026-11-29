@@ -327,6 +327,12 @@
     "fastenFrom": "Driven in from",
     "fastenFromAuto": "from the parts: through the part that touches with its face",
     "fastenFromHint": "Which part screws and nails go through first. Face to face it must be given, else nothing is drilled.",
+    "fastenerFrom": "Direction per fastener",
+    "fastenerFromMode": "Direction of fastener {{n}}",
+    "fastenerFromJoint": "as the joint",
+    "fastenerFromThrough": "through {{part}} into the other part",
+    "fastenerFromEach": "into each part (the screws of a bracket or a plate)",
+    "fastenerFromHint": "A bracket’s screws go from the bracket’s side into each part, not through one part into the other: half of them into each part, stated places alternately A, B.",
     "positions": "Places along the joint",
     "positionsEven": "spread evenly",
     "positionsFrom": "distances from the {{end}}",
@@ -558,7 +564,12 @@
       "tooShort": "too short: does not reach through the first part into the second – not placed",
       "comesThrough": "too long: would come out of the second part’s other face – not placed",
       "tooLong": "longer than the two holes the parts can take – not placed",
-      "camNeedsEdge": "a cam connector joins a face to an edge – no holes"
+      "camNeedsEdge": "a cam connector joins a face to an edge – no holes",
+      "eachFaceToFace": "screwed into each part, but the parts touch face to face: where the bracket sits is not known – no holes",
+      "eachGuidePlace": "screwed into each part, no bracket or plate on the joint: placed {{mm}} mm beside the seam (guide value)",
+      "eachOdd": "{{count}} pieces into each part: an odd number, the one more goes into part A",
+      "eachComesThrough": "too long: would come out of the part’s other face ({{mm}} mm thick) – not placed",
+      "bracketScrews": "the joint has a bracket or plate: if these are its screws, choose “into each part” for the fastener"
     }
   },
   "binder": {

@@ -371,6 +371,30 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             </label>
           )}
 
+          {/* A direction of its own per driven fastener: through A or B, or into each part (a bracket's screws) */}
+          {fasteners.some((f) => fastenerRule(f)?.driven) && (
+            <div data-testid="joint-fastener-from">
+              <span className="block text-xs text-chrome-secondary mb-1">{t('joints.fastenerFrom')}</span>
+              <div className="flex flex-col gap-1">
+                {fasteners.map((f, i) => fastenerRule(f)?.driven ? (
+                  <select
+                    key={f.id}
+                    value={f.fastenFrom ?? ''}
+                    onChange={(e) => updateFastener(f.id, { fastenFrom: (e.target.value || undefined) as Fastener['fastenFrom'] })}
+                    className={`w-full ${INPUT} px-1`}
+                    aria-label={t('joints.fastenerFromMode', { n: i + 1 })}
+                  >
+                    <option value="">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromJoint')}`}</option>
+                    <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}`}</option>
+                    <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B' })}`}</option>
+                    <option value="each">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromEach')}`}</option>
+                  </select>
+                ) : null)}
+              </div>
+              <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenerFromHint')}</span>
+            </div>
+          )}
+
           {/* Where the pieces sit along the joint: spread evenly, or stated from a named end of the contact */}
           {fasteners.length > 0 && (
             <JointPositions
