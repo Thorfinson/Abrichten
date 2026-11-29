@@ -548,7 +548,10 @@
     "fastenerFromJoint": "wie die Verbindung",
     "fastenerFromThrough": "durch {{part}} ins andere Teil",
     "fastenerFromEach": "in jedes Teil (Schrauben eines Winkels oder einer Platte)",
-    "fastenerFromHint": "Die Schrauben eines Winkels gehen von der Winkelseite in jedes Teil, nicht durch ein Teil ins andere: die Hälfte in jedes Teil, angegebene Stellen abwechselnd A, B.",
+    "fastenerFromHint": "Die Schrauben eines Winkels gehen von der Winkelseite in jedes Teil, nicht durch ein Teil ins andere: die Hälfte in jedes Teil, angegebene Stellen abwechselnd A, B. Mit „davon in“ steht fest, wie viele ins erste Teil gehen (der Rest ins andere; von angegebenen Stellen die ersten). Liegen die Teile auseinander, überbrückt der Winkel den Spalt.",
+    "fastenerIntoA": "davon in {{part}}",
+    "fastenerIntoALabel": "Stück von Verbindungsmittel {{n}} ins erste Teil",
+    "fastenerIntoAHalf": "Hälfte",
     "positions": "Lage entlang der Verbindung",
     "positionsEven": "gleichmäßig verteilt",
     "positionsFrom": "Abstände von {{end}}",
@@ -787,6 +790,9 @@
       "eachGuidePlace": "in jedes Teil geschraubt, kein Winkel und keine Platte an der Verbindung: {{mm}} mm neben der Fuge gesetzt (Richtwert)",
       "eachOdd": "{{count}} Stück in jedes Teil: ungerade, das eine mehr geht in Teil A",
       "eachComesThrough": "zu lang: käme auf der anderen Seite des Teils heraus ({{mm}} mm dick) – nicht gesetzt",
+      "eachBridged": "die Teile liegen {{mm}} mm auseinander: der Winkel überbrückt den Spalt (Schenkel {{count}} mm), die Schrauben sitzen dort, wo er auf dem Teil aufliegt",
+      "eachGapWide": "die Teile liegen {{mm}} mm auseinander: ein Schenkel von {{count}} mm liegt dann zu kurz auf dem Teil auf – keine Bohrungen; längeren Winkel eintragen",
+
       "bracketScrews": "an der Verbindung sitzt ein Winkel oder eine Platte: sind das ihre Schrauben, im Verbindungsmittel „in jedes Teil“ wählen"
     }
   },

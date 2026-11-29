@@ -328,6 +328,7 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions-log/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
 | `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
 | `fastenFrom` | `"a"`, `"b"`, `"each"` | – | How this screw or nail is driven ([decision 0130](../decisions-log/0130-a-bracket-screw-goes-into-one-part.md)): `"a"`/`"b"` through that board first into the other, before the joint's `fastenFrom`; `"each"` fixed into each part on its own from outside the joint — an angle bracket's or a plate's own screws: half of the pieces into each part (stated `positions` alternately A, B), on the bracket's leg, a pilot hole as long as the screw that must not come out of the part's other face; never a through-screw, so never "too short". The drilling list, the DXF and the reach check (from inside the corner) read it. Missing: as the joint says, as before. An older build keeps the field unread and drills the pieces as through-screws. | no | Dropped (reported) |
+| `intoA` | whole number | pieces | Of a fastener fixed into each part (`fastenFrom` `"each"`): how many of its pieces go into `boardA`; the rest go into `boardB` ([decision 0200](../decisions-log/0200-a-bracket-states-its-split-and-reaches-over-a-gap.md)). Of stated `positions` the first `intoA` are part A's. Screws of two sizes for the two legs are two rows, each with all its pieces in one part (0, or the quantity). Missing: half into each part, as before. An older build keeps the field unread and splits half and half. | no | Not a whole number from 0 to `quantity`, or on a fastener that is not fixed into each part: dropped (reported) |
 
 ## Stock form
 
@@ -664,6 +665,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
 | `Fastener.positions`, `positionsFrom` | `quantity` pieces spread evenly between the end distances; measured from the start of the contact |
 | `Fastener.fastenFrom` | As the joint says (`Joint.fastenFrom`, else from the boards) |
+| `Fastener.intoA` | Half of the pieces into each part (the one more of an odd count into part A; stated positions alternately) |
+
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
