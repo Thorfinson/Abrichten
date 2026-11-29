@@ -141,7 +141,7 @@ function RoomDialog() {
       <div className={heading}>{t('room.panel.findings')}</div>
       {findings.length === 0 && <div className="text-xs text-chrome-muted">{t('room.panel.noFindings')}</div>}
       {findings.map((f) => (
-        <div key={`${f.kind}-${f.boardId}-${f.elementId}`} className={`text-xs ${f.state === 'conflict' ? 'text-danger' : 'text-amber-400'}`} data-testid="room-finding" data-state={f.state}>
+        <div key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`} className={`text-xs ${f.state === 'conflict' ? 'text-danger' : 'text-amber-400'}`} data-testid="room-finding" data-state={f.state}>
           {roomFindingText(f, words)}
         </div>
       ))}
