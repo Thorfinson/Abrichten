@@ -4,6 +4,7 @@ import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
+import type { OutsideLoad } from '../utils/stability'
 import { contactCountList, contactText, notCheckedText, pieceName, pullText, stabilityLines, translateFrom, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
@@ -90,9 +91,10 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
 /**
  * Serialize the current project state into a compact system prompt
  * that gives the VLM context about the user's furniture design.
- * `payloadKg` is the payload per shelf of the load simulation behind the structural notes.
+ * `payloadKg` is the payload per shelf of the load simulation behind the structural notes; `outsideLoad` the load
+ * someone leaning on a piece puts on it in the stability check (utils/stability; missing: DEFAULT_OUTSIDE_LOAD), as the window has it.
  */
-export function serializeProjectContext(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG): string {
+export function serializeProjectContext(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG, outsideLoad?: OutsideLoad): string {
   const isDe = language === 'de'
 
   const intro = isDe
@@ -162,7 +164,7 @@ Respond in English.`
   const t = translateFrom(isDe ? de : en)   // the app's words, also where the i18n runtime does not run (tests)
   // The load simulation sees the same boards as the 3D heat map: visible assemblies
   const { boards: simBoards, options: simOptions } = staticInputs(project)
-  const sim = simulateStatics(simBoards, { payloadKg, ...simOptions })
+  const sim = simulateStatics(simBoards, { payloadKg, ...simOptions, ...(outsideLoad ? { outsideLoad } : {}) })
 
   for (const assembly of project.assemblies) {
     if (assembly.boards.length === 0) continue

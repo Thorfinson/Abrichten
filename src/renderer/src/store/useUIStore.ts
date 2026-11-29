@@ -9,6 +9,7 @@ import type { Board, Project } from '../types/furniture'
 import { setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { isDragActive } from '../utils/transformLock'
+import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../utils/stability'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -39,6 +40,9 @@ export interface UIState {
   snapSize: number
   contextMenu: ContextMenuState | null
   staticLoadKg: number
+  /** The outside load of the stability check (utils/stability): someone leaning on the piece and a push at a height.
+   *  Like the payload, a setting of the window, not saved in the project; starts at DEFAULT_OUTSIDE_LOAD */
+  staticOutsideLoad: OutsideLoad
   fitViewTrigger: number
   showParametersPanel: boolean
   showHardwarePanel: boolean
@@ -110,6 +114,8 @@ export interface UIState {
   setSnapSize: (size: number) => void
   setContextMenu: (menu: ContextMenuState | null) => void
   setStaticLoadKg: (kg: number) => void
+  /** Changes the given values of the outside load; a value below 0 counts as 0 */
+  setStaticOutsideLoad: (load: Partial<OutsideLoad>) => void
   triggerFitView: () => void
   setShowParametersPanel: (show: boolean) => void
   setShowHardwarePanel: (show: boolean) => void
@@ -306,6 +312,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   snapSize: 10,
   contextMenu: null,
   staticLoadKg: 20,
+  staticOutsideLoad: DEFAULT_OUTSIDE_LOAD,
   fitViewTrigger: 0,
   showParametersPanel: false,
   showHardwarePanel: false,
@@ -452,6 +459,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   setSnapSize: (size) => set({ snapSize: Math.max(1, size) }),
   setContextMenu: (menu) => set({ contextMenu: menu }),
   setStaticLoadKg: (kg) => set({ staticLoadKg: Math.max(0, kg) }),
+  setStaticOutsideLoad: (load) => set((s) => {
+    const next = { ...s.staticOutsideLoad }
+    for (const k of ['verticalKg', 'horizontalKg', 'heightMm'] as const) {
+      const v = load[k]
+      if (typeof v === 'number' && Number.isFinite(v)) next[k] = Math.max(0, v)
+    }
+    return next.verticalKg === s.staticOutsideLoad.verticalKg && next.horizontalKg === s.staticOutsideLoad.horizontalKg && next.heightMm === s.staticOutsideLoad.heightMm
+      ? s : { staticOutsideLoad: next }
+  }),
   triggerFitView: () => set((s) => ({ fitViewTrigger: s.fitViewTrigger + 1 })),
   setShowParametersPanel: (show) => set({ showParametersPanel: show }),
   setShowHardwarePanel: (show) => set({ showHardwarePanel: show }),

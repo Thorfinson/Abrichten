@@ -1043,6 +1043,18 @@
     "scaleBreak": "100 % = Bruch unter Dauerlast",
     "utilisationHint": "Auslastung = Spannung / Festigkeit unter Dauerlast an jeder Stelle (2D-FE-Modell je Brett; EN 1995: k_mod, Durchbiegung mit Kriechen)",
     "payload": "Nutzlast je Fachboden",
+    "outsideLoad": {
+      "label": "Anlehnen (Standsicherheit):",
+      "button": "Anlehnen {{v}} / {{h}} kg …",
+      "vertical": "aufstützen",
+      "verticalAria": "Anlehnen: senkrechte Last an der äußersten Stelle (kg)",
+      "horizontal": "Schub",
+      "horizontalAria": "Anlehnen: waagerechter Schub (kg)",
+      "height": "in",
+      "heightAria": "Anlehnen: Höhe des Schubs über dem Boden (mm)",
+      "hint": "Mit dieser Last prüft die Statik, ob ein freistehendes Stück kippt: jemand stützt sich an seiner äußersten Stelle auf und schiebt waagerecht in dieser Höhe. Vorgabe: {{v}} kg, {{h}} kg Schub in {{at}} mm Höhe (siehe Statik-Anleitung, Standsicherheit).",
+      "reset": "Vorgabe"
+    },
     "deformation": "Verformung ×{{factor}}",
     "unsupported": "Kein ausreichendes Auflager",
     "notCheckedWhy": {
@@ -1152,6 +1164,10 @@
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",
+    "unprovenKindShort": {
+      "overlap": "ragt hinein, keine Nut",
+      "grooveFault": "Nut so nicht fräsbar"
+    },
     "countUnproven": "{{count}} Kontakte ohne Nachweis ({{list}})",
     "unprovenFits": "Möglich nach Maß (nur geometrisch geprüft, die Festigkeit nicht): {{list}}.",
     "unprovenCheck": "Weitere Möglichkeiten, Maße prüfen: {{list}}.",
@@ -1227,6 +1243,7 @@
     "hotspotLegend": "Höchstwert",
     "location": "{{a}} · {{b}}",
     "jointsLegend": "Verbunden (gewähltes Brett)",
+    "wallLegend": "An der Wand (gewähltes Brett)",
     "level": {
       "crumbs": "Ebenen der Statik",
       "crumb1": "Hält es?",
@@ -1273,10 +1290,14 @@
         "title": "Lastweg",
         "reaches_one": "Die Last erreicht den Boden: sie geht durch {{count}} Teil.",
         "reaches_other": "Die Last erreicht den Boden: sie geht durch {{count}} Teile.",
+        "reachesWall_one": "Die Last kommt in der Wandbefestigung an: sie geht durch {{count}} Teil.",
+        "reachesWall_other": "Die Last kommt in der Wandbefestigung an: sie geht durch {{count}} Teile.",
         "ends": "Die Last erreicht den Boden nicht: sie endet in {{parts}}.",
         "linkHint": "Klick: warum hier und was tun",
         "toFloor": "→ Boden: {{kg}} kg",
         "pullFloor": "↑ zieht am Fuß: {{kg}} kg",
+        "toWall": "→ Wandbefestigung: {{kg}} kg",
+        "pullWall": "↑ zieht an der Wandbefestigung: {{kg}} kg",
         "toPart": "→ {{part}}: {{kg}} kg",
         "pullPart": "↑ zieht an {{part}}: {{kg}} kg",
         "endNoSupport": "endet hier: kein ausreichendes Auflager",
@@ -1300,6 +1321,13 @@
       "noSupports": "an nichts: kein Auflager, keine Verbindung, die hält",
       "said": "Hinweise",
       "whatToDo": "Was tun",
+      "wallFixings": "Wandbefestigung",
+      "stability": {
+        "tips_one": "Standsicherheit: {{count}} Stück kippt (siehe unten).",
+        "tips_other": "Standsicherheit: {{count}} Stücke kippen (siehe unten).",
+        "unsure_one": "Standsicherheit von {{count}} Stück knapp oder nicht sicher (siehe unten).",
+        "unsure_other": "Standsicherheit von {{count}} Stücken knapp oder nicht sicher (siehe unten)."
+      },
       "advice": {
         "thicker": "Dicker machen: mindestens {{min}} mm statt {{now}} mm – oder die Spannweite kürzen, eine Stütze oder ein Teil darunter.",
         "thickerNoHelp": "Dicker hilft nicht (das Eigengewicht wächst mit): Spannweite kürzen, stützen, oder ein steiferer Werkstoff.",
@@ -1307,6 +1335,8 @@
         "pathEnds": "Die Last endet in {{parts}}: dort ein Auflager oder einen Weg zum Boden schaffen.",
         "closeGap": "{{type}} über {{mm}} mm Luft zu {{part}}: den Spalt schließen oder den Beschlag eintragen, der ihn überbrückt.",
         "pins": "Bodenträger überlastet ({{kg}} kg, einer hält {{cap}} kg): mehr Träger, stärkere Träger oder weniger Last.",
+        "wall": "Wandbefestigung überlastet ({{kg}} kg, zusammen halten sie {{cap}} kg): mehr oder stärkere Befestigungen, oder weniger Last.",
+        "wallUnknown": "Eintragen, was eine Wandbefestigung hält (Angabe des Herstellers), dann wird sie mit ihrer Last verglichen.",
         "notChecked": "Damit es geprüft wird: Werkstoff, seine Werte oder die Faserrichtung eintragen (siehe Hinweis oben).",
         "contact": "Kontakt mit {{part}}: {{advice}}",
         "nothing": "Nach dieser Rechnung ist hier nichts zu tun.",

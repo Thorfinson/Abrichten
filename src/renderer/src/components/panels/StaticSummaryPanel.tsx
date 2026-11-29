@@ -11,7 +11,8 @@ import { contactCountList, contactText, needsLook, notCheckedText, pieceName, pu
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
-import { adviceFor, loadChain, problemPlaces, staticAnswer, staticCounts, STATUS_RANK, type Advice, type StaticCounts } from '../../utils/staticLevels'
+import { adviceFor, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type StaticCounts } from '../../utils/staticLevels'
+import { wallFixingLines } from '../../utils/assemblyInstructions'
 
 const CONTACT_TEXT: Record<ContactClass, string> = {
   problem: 'text-danger-text',
@@ -208,7 +209,14 @@ function useStaticWords(sim: StaticSimulation) {
     const b = boards.get(id)
     return b ? <PartName label={labels.get(id)} name={b.board.name} labelClassName={`text-chrome-muted font-normal ${className}`} /> : <span>{id}</span>
   }
-  return { t, lang, tr, title, mmText, contactsOf, notes, statusText, badge, part, boards }
+  /** Where a part hands its load: a part, the floor, or a wall fixing (decision 0091), pushing or pulling */
+  const toText = (x: ChainLink['to'][number]): string => {
+    const kg = mmText(Math.abs(x.kg))
+    if (x.wall) return t(x.kg >= 0 ? 'sim.level.path.toWall' : 'sim.level.path.pullWall', { kg })
+    if (x.id === null) return t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg })
+    return t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg, part: title(x.id) })
+  }
+  return { t, lang, tr, title, mmText, contactsOf, notes, statusText, badge, part, boards, toText }
 }
 type Words = ReturnType<typeof useStaticWords>
 
@@ -220,10 +228,16 @@ function answerText(sim: StaticSimulation, w: Words): string {
     : w.t(`sim.level.fail.${f.kind}`, { count: f.count })))
   const doubt = a.doubts.map((d) => w.t(`sim.level.doubt.${d.kind}`, { count: d.count }))
   if (a.verdict === 'none') return w.t('sim.level.answer.none')
-  if (a.verdict === 'fails') return `${w.t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${w.t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}`
-  if (a.verdict === 'unsure') return w.t('sim.level.answer.unsure', { list: doubt.join(', ') })
-  if (a.verdict === 'warnings') return w.t('sim.level.answer.warnings', { count: a.warnings })
-  return w.t('sim.level.answer.holds')
+  // whether a free-standing piece tips (utils/stability): said with the answer, so "holds" is never all that is said of a piece that tips
+  const st = stabilityCounts(sim)
+  const stability = [
+    ...(st.tips ? [w.t('sim.level.stability.tips', { count: st.tips })] : []),
+    ...(st.unsure ? [w.t('sim.level.stability.unsure', { count: st.unsure })] : [])
+  ].map((x) => ` ${x}`).join('')
+  if (a.verdict === 'fails') return `${w.t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${w.t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}${stability}`
+  if (a.verdict === 'unsure') return `${w.t('sim.level.answer.unsure', { list: doubt.join(', ') })}${stability}`
+  if (a.verdict === 'warnings') return `${w.t('sim.level.answer.warnings', { count: a.warnings })}${stability}`
+  return `${w.t('sim.level.answer.holds')}${stability}`
 }
 
 /** The breadcrumbs between the levels; a level beyond the one shown needs a part */
@@ -276,6 +290,7 @@ function SummaryDialog({ sim }: { sim: StaticSimulation }) {
   }, [assemblies, sim])
 
   const counts: StaticCounts = useMemo(() => staticCounts(sim), [sim])
+  const stab = useMemo(() => stabilityCounts(sim), [sim])
   const kgText = (N: number): string => (N / GRAVITY).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const lost = sim.balance.droppedN + sim.balance.stuckN
 
@@ -382,7 +397,8 @@ function SummaryDialog({ sim }: { sim: StaticSimulation }) {
         </div>
         {/* whether each free-standing piece tips (utils/stability, decision 0092; the words: services/contactText stabilityLines);
             it scrolls on its own, so the parts' table below keeps its room however many pieces there are */}
-        <div data-testid="static-stability" className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0 max-h-28 overflow-y-auto">
+        <div data-testid="static-stability" data-state={stab.tips ? 'tips' : stab.unsure ? 'unsure' : 'stands'}
+          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 max-h-28 overflow-y-auto ${stab.tips ? 'text-danger-text' : stab.unsure ? 'text-amber-400' : 'text-chrome-secondary'}`}>
           <div className="font-semibold">{t('sim.stability.title')}</div>
           {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, w.title), w.title,
             (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
@@ -517,7 +533,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
       <p data-testid="static-path-answer" data-reaches={chain.reachesFloor ? 'true' : 'false'}
         className={chain.reachesFloor ? 'text-chrome-secondary' : 'text-danger-text font-semibold'}>
         {chain.reachesFloor
-          ? t('sim.level.path.reaches', { count: chain.links.length })
+          ? t(chain.onlyWall ? 'sim.level.path.reachesWall' : 'sim.level.path.reaches', { count: chain.links.length })
           : t('sim.level.path.ends', { parts: chain.endsIn.map(title).join(', ') })}
       </p>
       <ol className="space-y-1" data-testid="static-chain" aria-label={t('sim.level.path.title')}>
@@ -531,11 +547,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
             </button>
             <div className="pl-3 text-[11px] text-chrome-muted">
               {l.to.map((x, i) => (
-                <div key={i} data-testid="static-chain-to" data-to={x.id ?? 'floor'}>
-                  {x.id === null
-                    ? t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg: mmText(Math.abs(x.kg)) })
-                    : t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg: mmText(Math.abs(x.kg)), part: title(x.id) })}
-                </div>
+                <div key={i} data-testid="static-chain-to" data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
               ))}
               {l.ends && (
                 <div className="text-danger-text" data-testid="static-chain-end">
@@ -589,6 +601,9 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
     [t('sim.colMinThickness'), `${r.minThicknessMm === null ? '—' : Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')} / ${Math.round(r.thicknessMm)}`]
   ]
   const advice = adviceFor(r, contacts)
+  // its wall fixings as entered, in the assembly instruction's words (utils/assemblyInstructions wallFixingLines)
+  const board = w.boards.get(r.boardId)?.board
+  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), title, lang === 'de' ? 'de' : 'en') : []
   const adviceText = (a: Advice): string => {
     switch (a.code) {
       case 'thicker': return t('sim.level.advice.thicker', { min: a.min, now: Math.round(a.now) })
@@ -597,6 +612,8 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
       case 'pathEnds': return t('sim.level.advice.pathEnds', { parts: a.parts.map(title).join(', ') })
       case 'closeGap': return t('sim.level.advice.closeGap', { type: t(`joints.${a.jointType}`), mm: mmText(a.mm), part: title(a.by) })
       case 'pins': return t('sim.level.advice.pins', { kg: mmText(a.kg), cap: mmText(a.cap) })
+      case 'wall': return t('sim.level.advice.wall', { kg: mmText(a.kg), cap: mmText(a.cap) })
+      case 'wallUnknown': return t('sim.level.advice.wallUnknown')
       case 'notChecked': return t('sim.level.advice.notChecked')
       case 'contact': {
         const other = a.contact.a === r.boardId ? a.contact.b : a.contact.a
@@ -618,12 +635,21 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
         <div data-testid="static-supports" className="space-y-0.5">
           {to.length === 0 && <div className="text-danger-text">{t('sim.level.noSupports')}</div>}
           {to.map((x, i) => (
-            <div key={i}>{x.id === null
-              ? t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg: mmText(Math.abs(x.kg)) })
-              : t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg: mmText(Math.abs(x.kg)), part: title(x.id) })}</div>
+            <div key={i} data-to={x.wall ? 'wall' : x.id ?? 'floor'}>{w.toText(x)}</div>
           ))}
         </div>
       </section>
+      {/* the part's wall fixings and what they carry (decision 0091): the only way a wall carries anything */}
+      {(fixings.length > 0 || r.wallLoad) && (
+        <section data-testid="static-wall-fixings">
+          <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.wallFixings')}</h3>
+          {r.wallLoad && (
+            <div className={r.wallLoad.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg ? 'text-danger-text' : r.wallLoad.capacityKg === undefined ? 'text-amber-400' : ''}
+              data-testid="static-wall-fixings-load">{wallLoadText(r, tr, mmText)}</div>
+          )}
+          <ul className="space-y-0.5 text-chrome-secondary">{fixings.map((f, i) => <li key={i} data-testid="static-wall-fixing">{f}</li>)}</ul>
+        </section>
+      )}
       <section>
         <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('sim.level.said')}</h3>
         <div className="space-y-0.5 [&_div]:text-[11px]" data-testid="static-said">{w.notes(r)}</div>

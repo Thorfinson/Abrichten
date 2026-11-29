@@ -11,7 +11,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
 import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type UnsureReason } from '../../services/static-sim'
 import { notCheckedText } from '../../services/contactText'
-import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR } from '../../services/static-calc'
+import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR, WALL_COLOR } from '../../services/static-calc'
 import { MAX_LOADS_PER_BOARD } from '../../utils/validateProject'
 import { HTML_Z_RANGE } from '../canvasTheme'
 import type { Board } from '../../types/furniture'
@@ -198,7 +198,8 @@ function HotSpot({ boardId, position, radius, breaks }: { boardId: string; posit
 
 /**
  * The supported nodes of the selected board in their final contact state: a small cone
- * under each, pointing at the board (the usual support symbol), drawn over everything.
+ * under each, pointing at the board (the usual support symbol), a square on a joint, and a
+ * yellow diamond where a wall fixing holds it, drawn over everything.
  */
 function Supports({ r, scale }: { r: BoardStatic; scale: number }) {
   const span = Math.max(r.box.x1 - r.box.x0, r.box.y1 - r.box.y0, r.box.z1 - r.box.z0)
@@ -207,6 +208,7 @@ function Supports({ r, scale }: { r: BoardStatic; scale: number }) {
     <>
       <SupportMarkers r={r} scale={scale} size={size} kind={1} />
       <SupportMarkers r={r} scale={scale} size={size} kind={2} />
+      <WallMarkers r={r} size={size} />
     </>
   )
 }
@@ -244,6 +246,40 @@ function SupportMarkers({ r, scale, size, kind }: { r: BoardStatic; scale: numbe
   useEffect(() => () => { (mesh.material as THREE.Material).dispose(); mesh.dispose() }, [mesh])
   useEffect(() => () => geometry.dispose(), [geometry])
   return <primitive object={mesh} />
+}
+
+/**
+ * Where a wall fixing holds the selected board (decision 0091): at the forces it hands to the wall (BoardStatic.reactions
+ * with `wall`), a diamond in the wall's colour, apart from the joints' squares (static-fe marks those nodes 3, not 2).
+ */
+function WallMarkers({ r, size }: { r: BoardStatic; size: number }) {
+  const points = useMemo(() => {
+    const seen = new Set<string>()
+    const out: Vec[] = []
+    for (const x of r.reactions) {
+      if (!x.wall) continue
+      const key = [x.x, x.y, x.z].map((v) => Math.round(v)).join(',')
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push([x.x, x.y, x.z])
+    }
+    return out
+  }, [r])
+  const geometry = useMemo(() => new THREE.OctahedronGeometry(size * 0.7), [size])
+  const mesh = useMemo(() => {
+    const material = new THREE.MeshBasicMaterial({ color: WALL_COLOR, transparent: true, depthTest: false, depthWrite: false })
+    const m = new THREE.InstancedMesh(geometry, material, Math.max(1, points.length))
+    const mat = new THREE.Matrix4()
+    points.forEach((p, k) => m.setMatrixAt(k, mat.makeTranslation(p[0], p[1], p[2])))
+    m.count = points.length
+    m.renderOrder = MARKER_RENDER_ORDER
+    m.raycast = noRaycast
+    m.userData = { staticSupports: r.boardId, kind: 'wall', count: points.length }
+    return m
+  }, [geometry, points, r.boardId])
+  useEffect(() => () => { (mesh.material as THREE.Material).dispose(); mesh.dispose() }, [mesh])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  return points.length ? <primitive object={mesh} /> : null
 }
 
 interface BoardHeatProps {
@@ -401,7 +437,10 @@ function GapMarkers({ r }: { r: BoardStatic }) {
       kind: a.kind === 'joint' ? 'jointAir' : 'air',
       text: a.kind === 'joint' ? t('sim.jointAirShort', { type: t(`joints.${a.jointType}`), mm: mm(a.mm) }) : t('sim.airShort', { mm: mm(a.mm) })
     })),
-    ...(r.unproven ?? []).map((u) => ({ at: u.at, kind: 'jointAir', text: t('sim.unprovenShort', { class: t(`sim.contact.class.${u.class ?? 'unknown'}`) }) }))
+    // an end reaching in without a groove, a groove the outputs cannot cut (decision 0090): said by its kind
+    ...(r.unproven ?? []).map((u) => ({ at: u.at, kind: 'jointAir', contact: u.kind, text: u.kind === 'overlap' || u.kind === 'grooveFault'
+      ? `${t('sim.unprovenShort', { class: t(`sim.contact.class.${u.class ?? 'unknown'}`) })} · ${t(`sim.unprovenKindShort.${u.kind}`)}`
+      : t('sim.unprovenShort', { class: t(`sim.contact.class.${u.class ?? 'unknown'}`) }) }))
   ]
   const look = {
     gap: { background: 'rgba(244,244,245,0.9)', color: '#3f3f46', border: '1px solid #a1a1aa' },
@@ -415,6 +454,7 @@ function GapMarkers({ r }: { r: BoardStatic }) {
           <div
             data-testid="static-gap"
             data-kind={m.kind}
+            data-contact={'contact' in m ? m.contact : undefined}
             style={{ transform: 'translate(-50%, -50%)', ...look[m.kind as keyof typeof look], borderRadius: 3, padding: '0 5px', fontSize: 10, fontWeight: 600, lineHeight: '15px', userSelect: 'none' }}
           >
             {m.text}
