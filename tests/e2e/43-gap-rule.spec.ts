@@ -30,6 +30,8 @@ test('a screw across air is reported until the runner says it bridges the gap', 
     window.__uiStore.getState().setShowStaticSummary(true)
   })
   const summary = page.locator('[aria-labelledby="static-summary-title"]')
+  // the notes under each part, opened (decision 0293)
+  await summary.getByTestId('static-notes-all').check()
   await expect(summary.getByTestId('static-joint-air').first()).toContainText('Schraubenverbindung über 12,7 mm Luft')
   await expect(summary).toContainText('1 ohne Auflager')
   await page.evaluate(() => { window.__uiStore.getState().setShowStaticSummary(false); window.__uiStore.getState().setShowHardwarePanel(true) })
@@ -67,6 +69,8 @@ test('a screw across air is reported until the runner says it bridges the gap', 
   // the gap is explained now: the drawer side hangs on its runner, nothing is reported
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
   await expect(summary).toContainText('0 ohne Auflager')
+  await summary.getByTestId('static-notes-all').check()
+  await expect(summary.getByTestId('static-notes-all')).toBeChecked()
   await expect(summary.getByTestId('static-joint-air')).toHaveCount(0)
 })
 
@@ -96,6 +100,7 @@ test('catalogue shelf pins explain the end play once the project gives them a ra
   })
   const summary = page.locator('[aria-labelledby="static-summary-title"]')
   await expect(summary).toContainText('1 ohne Auflager')
+  await summary.getByTestId('static-notes-all').check()
   await expect(summary.getByTestId('static-air').first()).toContainText('Luft 1 mm')
   await page.evaluate(() => { window.__uiStore.getState().setShowStaticSummary(false); window.__uiStore.getState().setShowHardwarePanel(true) })
   await page.getByRole('tab', { name: 'Regalbodenträger' }).click()

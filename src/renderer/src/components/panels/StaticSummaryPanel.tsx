@@ -1,11 +1,11 @@
-import { useState, useMemo, useEffect, type ReactElement, type ReactNode } from 'react'
+import { Fragment, useState, useMemo, useEffect, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore, type StaticLevel } from '../../store/useUIStore'
 import { useStaticStore } from '../../store/useStaticStore'
 import { useStatics } from '../../store/useCheckRuns'
 import { COMPUTING_DOT } from '../overlays/hudLight'
-import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
+import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { Button, CHECK_CLASS, CloseButton, Dialog } from '../ui/Dialog'
@@ -60,6 +60,23 @@ interface SummaryRow {
   assembly: Assembly
   r: BoardStatic
 }
+
+/**
+ * The table's columns, in order: the part, what it says (its rating, its highest utilisation), then the numbers. The
+ * widths are set (a fixed table layout), so the table fits its dialog: a long name or group is cut with the whole on
+ * hover, never the rating off the right edge; a header of two words may take two lines.
+ */
+const COLUMNS = [
+  { key: 'part', head: 'sim.colPart', width: '', align: 'text-left' },
+  { key: 'rating', head: 'sim.colRating', width: 'w-[7.5rem]', align: 'text-left' },
+  { key: 'utilisation', head: 'sim.colUtilisation', width: 'w-[6rem]', align: 'text-right' },
+  { key: 'group', head: 'sim.colGroup', width: 'w-[8rem]', align: 'text-left' },
+  { key: 'load', head: 'sim.colLoad', width: 'w-[4.5rem]', align: 'text-right' },
+  { key: 'span', head: 'sim.colSpan', width: 'w-[6.5rem]', align: 'text-right' },
+  { key: 'location', head: 'sim.colLocation', width: 'w-[6.5rem]', align: 'text-right' },
+  { key: 'deflection', head: 'sim.colDeflection', width: 'w-[6.5rem]', align: 'text-right' },
+  { key: 'thickness', head: 'sim.colMinThickness', width: 'w-[6.5rem]', align: 'text-right' }
+] as const
 
 /** The counters of level 1, which act as filters: by rating, then apart from it */
 type Chip = 'critical' | 'unsupported' | 'warning' | 'ok' | 'notChecked' | 'unsure' | 'pathBroken' | 'contacts'
@@ -278,6 +295,10 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   const payloadKg = useUIStore((s) => s.staticLoadKg)
   const [onlyIssues, setOnlyIssues] = useState(false)
   const [chip, setChip] = useState<Chip | null>(null)
+  // whose notes are open under their row: closed by default; "all notes" opens them all, also those of a part that gets
+  // notes after the next run; a row's count turns its own against that
+  const [allNotes, setAllNotes] = useState(false)
+  const [turned, setTurned] = useState<ReadonlySet<string>>(() => new Set())
 
   const rows = useMemo<SummaryRow[]>(() => {
     const out: SummaryRow[] = []
@@ -319,8 +340,10 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   // and every board whose load does not reach the floor, apart from its own rating (BoardStatic.loadPath)
   const issues = onlyIssues ? rows.filter((row) => row.r.status !== 'ok' || jointAir(row.r) !== null || !!row.r.unsure || !!row.r.loadPath || looks(row)) : rows
   const displayed = chip ? issues.filter((row) => inChip(row, chip)) : issues
-  const th = 'px-2 py-1.5 font-medium border-b border-chrome-border'
-  const td = 'px-2 py-1 border-b border-chrome-border/60 whitespace-nowrap'
+  // what is said under each part (its notes)
+  const notesOf = new Map(displayed.map((row) => [row.board.id, w.noteList(row.r)]))
+  const notesOpen = (id: string): boolean => allNotes !== turned.has(id)
+  const toggleNotes = (id: string): void => setTurned((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next })
   const verdict = staticAnswer(sim).verdict
   const chipText = (c: Chip): string => c === 'notChecked' ? t('sim.countNotChecked', { count: counts.notChecked })
     : c === 'unsure' ? t('sim.countUnsure', { count: counts.unsure })
@@ -354,11 +377,16 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
       title={t('sim.summaryTitle')}
       titleId="static-summary-title"
       onClose={close}
-      className="w-[960px]"
+      className="w-[1200px] h-[85vh]"
       bodyClassName="flex flex-col"
       headerExtra={<>
         <Crumbs level={1} boardId={null} w={w} />
         {computing && <span data-testid="static-summary-computing" className={`text-xs text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
+        <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer" title={t('sim.notesAllHint')}>
+          <input type="checkbox" data-testid="static-notes-all" checked={allNotes}
+            onChange={(e) => { setAllNotes(e.target.checked); setTurned(new Set()) }} className={CHECK_CLASS} />
+          {t('sim.notesAll')}
+        </label>
         <label className="flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
           <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className={CHECK_CLASS} />
           {t('sim.onlyIssues')}
@@ -416,78 +444,108 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
             (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
         </div>
 
-        {/* Table */}
-        <div className="flex-1 overflow-y-auto">
+        {/* Table: a fixed layout, so it fits the dialog; a long name is cut (whole on hover), never the rating */}
+        <div className="min-h-0 flex-1 overflow-auto" data-testid="static-table-wrap">
           {displayed.length === 0 ? (
             <div className="p-8 text-center text-sm text-chrome-muted">
               {/* no single board stands out, but the balance is unsure: never a plain "no problems" next to it */}
               {onlyIssues || chip ? (lost > BALANCE_SLACK_N ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
             </div>
           ) : (
-            <table className="w-full text-xs border-collapse">
+            <table className="w-full table-fixed border-collapse text-xs" data-testid="static-table">
+              <colgroup>{COLUMNS.map((c) => <col key={c.key} className={c.width} />)}</colgroup>
               <thead className="sticky top-0 z-10 bg-chrome-deep text-chrome-muted">
                 <tr>
-                  <th className={`${th} text-left`}>{t('sim.colPart')}</th>
-                  <th className={`${th} text-left`}>{t('sim.colGroup')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colLoad')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colSpan')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colUtilisation')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colLocation')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colDeflection')}</th>
-                  <th className={`${th} text-right`}>{t('sim.colMinThickness')}</th>
-                  <th className={`${th} text-center`}>{t('sim.colRating')}</th>
+                  {COLUMNS.map((c) => (
+                    <th key={c.key} data-col={c.key} className={`border-b border-chrome-border bg-chrome-deep px-2 py-1.5 align-bottom font-medium leading-tight ${c.align}`}>{t(c.head)}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {displayed.map((row) => {
                   const { r } = row
+                  const id = row.board.id
                   const spans = rated(r) && r.allowableDeflectionMm > 0
                   // calm: a part that is fine and says nothing stays grey
                   const quiet = r.status === 'ok' && !r.unsure && !r.loadPath && !jointAir(r) && !looks(row)
+                  const notes = notesOf.get(id) ?? []
+                  const open = notes.length > 0 && notesOpen(id)
+                  const worst = notes.reduce<UiState | null>((m, n) => (n.state && (!m || STATE_RANK[n.state] < STATE_RANK[m]) ? n.state : m), null)
+                  const notesLabel = open ? t('sim.notesHide') : t('sim.notesShow', { count: notes.length })
+                  // the row and its notes read as one: the line between them only below the notes
+                  const td = `px-2 py-1 truncate ${open ? '' : 'border-b border-chrome-border/60'}`
+                  const span = spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'
+                  const minThickness = rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
+                    ? (Number.isFinite(r.minThicknessMm) ? String(r.minThicknessMm) : t('sim.thickerNoHelp')) : null
                   return (
-                    <tr
-                      key={row.board.id}
-                      tabIndex={0}
-                      title={t('sim.selectHint')}
-                      onClick={() => goTo(row.board.id, 2)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') goTo(row.board.id, 2) }}
-                      data-testid="static-row"
-                      data-board-id={row.board.id}
-                      className={`cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none ${quiet ? 'text-chrome-muted' : ''}`}
-                    >
-                      <td className={`${td} font-medium`}>
-                        <PartName label={labels.get(row.board.id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
-                        <div className="text-[10px] font-normal whitespace-normal">{w.notes(r)}</div>
-                      </td>
-                      <td className={`${td} text-chrome-muted`}>{row.assembly.name}</td>
-                      <td className={`${td} text-right font-mono`}>{kgOfN(r.totalLoadN)}</td>
-                      <td className={`${td} text-right font-mono`}>
-                        {spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'}
-                      </td>
-                      <td className={`${td} text-right font-mono font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
-                        {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
-                      </td>
-                      <td className={`${td} text-right font-mono text-chrome-secondary`}>
-                        {rated(r) && r.model !== 'none' && r.uMax > 0 ? location(r) : '—'}
-                      </td>
-                      <td className={`${td} text-right font-mono`}>
-                        {spans ? `${num(r.deflectionMm)} / ${num(r.allowableDeflectionMm)}` : '—'}
-                      </td>
-                      <td className={`${td} text-right font-mono`}>
-                        {rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
-                          ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')}</span>
-                          : '—'}
-                        <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
-                      </td>
-                      <td className={`${td} text-center`}>{w.badge(r.status)}</td>
-                    </tr>
+                    <Fragment key={id}>
+                      <tr
+                        tabIndex={0}
+                        title={t('sim.selectHint')}
+                        onClick={() => goTo(id, 2)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) goTo(id, 2) }}
+                        data-testid="static-row"
+                        data-board-id={id}
+                        className={`cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none ${quiet ? 'text-chrome-muted' : ''}`}
+                      >
+                        <td className={`${td} font-medium`}>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="min-w-0 flex-1 truncate" title={partTitle(labels.get(id), row.board.name)}>
+                              <PartName label={labels.get(id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
+                            </span>
+                            {notes.length > 0 && (
+                              <button
+                                type="button"
+                                data-testid="static-notes-toggle"
+                                aria-expanded={open}
+                                aria-controls={`static-notes-${id}`}
+                                aria-label={notesLabel}
+                                title={notesLabel}
+                                onClick={(e) => { e.stopPropagation(); toggleNotes(id) }}
+                                className="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[11px] font-normal text-chrome-secondary outline-none hover:bg-chrome-surface hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
+                              >
+                                {worst && worst !== 'ok' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES[worst].dot}`} />}
+                                <span className="tabular-nums">{notes.length}</span>
+                                <svg viewBox="0 0 16 16" className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
+                                  <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td className={td}>{w.badge(r.status)}</td>
+                        <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
+                          {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
+                        </td>
+                        <td className={`${td} text-chrome-muted`} title={row.assembly.name}>{row.assembly.name}</td>
+                        <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
+                        <td className={`${td} text-right tabular-nums`} title={span}>{span}</td>
+                        <td className={`${td} text-right tabular-nums text-chrome-secondary`}>
+                          {rated(r) && r.model !== 'none' && r.uMax > 0 ? location(r) : '—'}
+                        </td>
+                        <td className={`${td} text-right tabular-nums`}>
+                          {spans ? `${num(r.deflectionMm)} / ${num(r.allowableDeflectionMm)}` : '—'}
+                        </td>
+                        <td className={`${td} text-right tabular-nums`} title={minThickness ? `${minThickness} / ${num(r.thicknessMm, 0)}` : undefined}>
+                          {minThickness ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{minThickness}</span> : '—'}
+                          <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
+                        </td>
+                      </tr>
+                      {/* what is said about the part, the whole width under its row: it can no longer widen a column */}
+                      {open && (
+                        <tr data-testid="static-row-notes" data-board-id={id} id={`static-notes-${id}`}>
+                          <td colSpan={COLUMNS.length} className="border-b border-chrome-border/60 bg-chrome-deep/50 px-3 pb-2 pt-1 text-xs font-normal leading-snug">
+                            <div className="space-y-0.5">{notes.map((n) => n.el)}</div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   )
                 })}
               </tbody>
             </table>
           )}
         </div>
-
     </Dialog>
   )
 }

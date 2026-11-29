@@ -67,7 +67,9 @@ test('level 3 says how each support is known; a part without support says why', 
   // its pins taken out, the shelf has no support, and says why
   await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
   await page.getByTestId('static-crumb-1').click()
-  const row = page.getByTestId('static-row').and(page.locator('[data-board-id="b-einlegeboden"]'))
+  // what is said under it: its notes row, opened with "Alle Hinweise" (decision 0293)
+  await page.getByTestId('static-notes-all').check()
+  const row = page.getByTestId('static-row-notes').and(page.locator('[data-board-id="b-einlegeboden"]'))
   await expect(row.getByTestId('static-unsupported-why')).toHaveAttribute('data-why', 'nothing')
   await expect(row.getByTestId('static-unsupported-why')).toContainText(/kein ausreichendes Auflager: nichts hält .*Einlegeboden/)
 })
