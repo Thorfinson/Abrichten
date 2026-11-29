@@ -55,6 +55,25 @@ test('spruce graded C16 in the materials panel; the statics takes its values', a
   await expect(panel.getByTestId('grade-mdf')).toHaveCount(0)
 })
 
+test('spruce whose grade is not known: the statics light counts its part as not checked, as the statics view does', async ({ page }) => {
+  await bootWithSample(page)
+  await loadRun(page)
+  expect(await page.evaluate(() => window.__uiStore.getState().showStaticOverlay)).toBe(false)
+  const light = page.getByTestId('hud-statics')
+  // one side of spruce as the catalogue has it: every side is checked
+  await page.evaluate(() => window.__projectStore.getState().updateBoard('a', 's5', { materialId: 'fichte' }))
+  await expect(light).toHaveAttribute('title', /^Kein Teil bricht/)
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveCount(0)
+  // old stock, its class not known: the part is not checked, and the light says so with its overlay off
+  await page.evaluate(() => window.__projectStore.getState().setMaterialGrade('fichte', { strengthClass: 'unknown' }))
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('?1')
+  await expect(light).toHaveAttribute('title', /\?1: 1 Teil nicht geprüft oder unsicher/)
+  // the statics view counts the same part
+  await light.click()
+  await expect(page.getByTestId('static-legend')).toContainText('1 nicht geprüft')
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('?1')
+})
+
 test('deleting a material two parts use: replaced first, then deleted; without a replacement it stays', async ({ page }) => {
   await bootWithSample(page)
   await loadRun(page)

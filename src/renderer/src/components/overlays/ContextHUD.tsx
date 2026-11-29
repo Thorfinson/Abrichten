@@ -14,6 +14,7 @@ import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
 import { staticSimulation } from '../../store/useStaticStore'
+import { gradedMaterials } from '../../utils/materialGrades'
 import type { StaticSimulation } from '../../services/static-sim'
 import { isDragActive } from '../../utils/transformLock'
 import { partTitle } from '../../utils/partLabel'
@@ -67,7 +68,9 @@ const HUD_STATICS_DELAY_MS = 400
  */
 function useHudStatics(): StaticSimulation | null {
   const assemblies = useProjectStore((s) => s.project.assemblies)
-  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  // graded materials as their grade says (utils/materialGrades, decision 0154), as the statics view and the list of
+  // findings read them: a timber graded "unknown" is not checked here either
+  const customMaterials = useProjectStore((s) => gradedMaterials(s.project))
   const customHardware = useProjectStore((s) => s.project.customHardware)
   const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
   const payloadKg = useUIStore((s) => s.staticLoadKg)
