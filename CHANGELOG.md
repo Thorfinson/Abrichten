@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### w10/panels
+The first impression and a set of panels, from the UI review of 2026-11-29.
+- Every view is framed the first time it is shown after a project load, in the single and the quad layout; a view moved since is found as it was left. Before, a load framed only the active view, and the first click on "3D View" after opening the example put the camera inside a wall. The web page opens an example named in its address in the 3D view ([decision 0278](docs/decisions-log/0278-every-view-is-framed-on-its-first-showing-after-a-load.md)).
+
 ### Calm interface
 - The views draw, by default, only the key dimensions not within their limits (out of them, to mark, not checked), and always those of a selected part. A label is short — its number, the value in the model and the mark of its state ("K2 284 ✗", "K1 282 ✓", "K3 284 ✎", "K4 584 ?") — and shows the full line of the lists on hover and for a selected part. Each view places its labels once each, inside the view; one that would cover another moves a row or gives way and shows when the pointer comes near its line. A "Key dims" light in the HUD steps through only those not within their limits, all and none, counts those out of their limits and those not checked, and is remembered; the command palette has the same settings. The assembly workspace keeps its rule, those checked at the shown step ([decision 0250](docs/decisions-log/0250-the-views-draw-the-key-dimensions-not-within-their-limits-with-short-labels.md)).
 - The properties card shows the fields that are set and those a check asks about; the fields at their default wait under "+ N more fields" in their section, opened and folded with one click and remembered. A plain batten shows its material, grain and role instead of a column of "not given". One list in `utils/cardFields.ts` says each field's default, guarded both ways ([decision 0251](docs/decisions-log/0251-the-properties-card-shows-the-fields-that-are-set.md)).
