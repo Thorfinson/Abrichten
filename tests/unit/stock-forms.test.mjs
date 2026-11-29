@@ -115,6 +115,33 @@ test('where a part comes from: stock apart and not ordered, a supplier or survey
   ])
 })
 
+// "From stock" was ignored for a material the supplier cuts: a stone top or an aluminium sheet on hand stood in the
+// supplier's cut order and was bought again. It is listed with the stock on hand now, at its finished size, and the
+// list says that cutting it is in no order.
+test('a part from stock of a material the supplier cuts is not ordered: listed with the stock on hand, its cutting said', () => {
+  const top = board(1200, 30, 600, { materialId: 'granit', origin: 'stock' })
+  const second = board(900, 30, 600, { materialId: 'granit' })
+  const supply = (b, stock) => partSupply({ materialId: b.materialId, origin: b.origin, width: 600, thickness: 30 }, getMaterialById(b.materialId), stock)
+  assert.deepEqual(supply(top), { kind: 'supplierCut', fromStock: true })
+  assert.deepEqual(supply(second), { kind: 'supplierCut' })
+  const p = project([top, second], { materialStock: { granit: [{ kind: 'supplierCut', supplier: 'Steinmetz Muster' }] } })
+  const list = orderList(p, DEFAULT_ORDER_SETTINGS, 'de')
+  // only the bought one is in the stonemason's order
+  assert.deepEqual(lines(list, 'supplier').map((l) => [l.qty, l.unit.lengthMm, l.supplier, l.parts]), [[1, 900, 'Steinmetz Muster', [second.name]]])
+  assert.deepEqual(lines(list, 'stock').map((l) => [l.name, l.qty, l.unit, l.origin, l.total ?? null, l.parts]),
+    [['Granit', 1, { kind: 'cut', lengthMm: 1200, widthMm: 600, thicknessMm: 30 }, 'stock', null, [top.name]]])
+  assert.ok(list.notes.includes('stock') && list.notes.includes('stockCut') && list.notes.includes('supplierCut'))
+  // grouped by where the parts come from, it stands under the stock on hand
+  const words = { group: {}, origin: { stock: 'Lager', purchase: 'Gekauft', supplier: 'Lieferant', survey: 'Aufmaß', ready: 'Fertig' } }
+  const byOrigin = orderList(p, { ...DEFAULT_ORDER_SETTINGS, groupBy: 'origin' }, 'de')
+  assert.deepEqual(orderSections(byOrigin, words).map((s) => [s.title, s.lines.map((l) => l.unit.lengthMm)]), [['Lager', [1200]], ['Lieferant', [900]]])
+  // it is still never nested, and without any from stock the list has no such note
+  assert.deepEqual(nestBoards([top], 2800, 2070, 3).leftOut.map((x) => x.reason), ['supplierCut'])
+  assert.equal(orderList(project([second]), DEFAULT_ORDER_SETTINGS, 'de').notes.includes('stockCut'), false)
+  // a part the designer hands to the supplier (origin "supplier") is ordered, whatever its material
+  assert.deepEqual(supply({ ...top, origin: 'supplier' }), { kind: 'supplierCut' })
+})
+
 test('loading keeps usable stock forms and origins and reports the rest', () => {
   const raw = project([board(800, 18, 600, { origin: 'cellar' })], {
     materialStock: { spanplatte: [{ kind: 'sheet', lengthMm: 2500, widthMm: -3 }, { kind: 'roll' }], mdf: [{ kind: 'beam' }], kork: 'none' }

@@ -26,7 +26,9 @@ import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUn
  *  - By the piece (counted per material and finished size) and by the m² (per material and thickness, priced per m²),
  *    a cut order per supplier with the finished sizes (stone, glass, metal, or a part cut by the supplier), and the
  *    parts made to measure after a site survey, with their planned size (utils/stockForms partSupply, decisions 0134,
- *    0135). What is made from stock on hand is listed apart and not counted in the total.
+ *    0135). What is made from stock on hand is listed apart and not counted in the total: sheets, bars, pieces, m²,
+ *    and a part of a material the supplier cuts whose material is on hand (its finished size, with the note that
+ *    cutting it is not in the list).
  *  - Fasteners from the joints, as the cut list sums them (utils/usage fastenerSummary), and parts that are not sawn
  *    (appliances, bought parts, parts bought ready) as items; neither has a price.
  * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
@@ -107,7 +109,7 @@ export interface OrderLine {
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'areaPrice' | 'consumable'
+  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable'
 
 export interface OrderList {
   lines: OrderLine[]
@@ -243,6 +245,10 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     } else if (supply.kind === 'area') {
       const sqm = (d.length * d.width) / 1e6
       add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }), sqm)
+    } else if (supply.kind === 'supplierCut' && supply.fromStock) {
+      // its material is on hand: not in a supplier's order, listed with the stock on hand at its finished size
+      add(`stock:cut:${b.materialId}:${size}`, () => ({ group: 'stock', key: `stock:cut:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'stock', ...(!m.known ? { missing: true } : {}) }))
+      notes.add('stock'); notes.add('stockCut')
     } else if (supply.kind === 'supplierCut') {
       const who = supply.supplier ?? ''
       add(`cut:${who}:${b.materialId}:${size}`, () => ({ group: 'supplier', key: `cut:${who}:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'supplier', ...(who ? { supplier: who } : {}), ...(!m.known ? { missing: true } : {}) }))
@@ -300,7 +306,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   lines.sort((a, b) => order(a).localeCompare(order(b)))
   return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 

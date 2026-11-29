@@ -21,8 +21,9 @@ export type Supply =
   | { kind: 'ready' }
   /** made to measure after a site survey: listed with its planned size, ordered later */
   | { kind: 'survey' }
-  /** cut by the supplier to its finished size */
-  | { kind: 'supplierCut'; supplier?: string }
+  /** cut by the supplier to its finished size; `fromStock`: the part's material is on hand (origin "stock"), so
+   *  nothing of it is ordered: only the cutting is still to be done */
+  | { kind: 'supplierCut'; supplier?: string; fromStock?: boolean }
   /** from a sheet, a bar, by the piece or by the m², bought or from stock on hand */
   | { kind: 'sheet' | 'bar' | 'piece' | 'area'; form: StockForm; fromStock: boolean }
 
@@ -53,7 +54,8 @@ const find = (forms: readonly StockForm[], kind: StockKind): StockForm | undefin
  * origin "supplier", or a material cut by the supplier → its cut order. Else by the material's forms: on bars when it
  * comes as bars and the part is a bar (up to BAR_MAX_WIDTH_MM wide; solid wood also at least BAR_MIN_THICKNESS_MM thick,
  * as before) or the material has no sheets; from sheets when it comes as sheets; else by the piece or by the m².
- * Origin "stock": from stock on hand, not ordered.
+ * Origin "stock": from stock on hand, not ordered — also of a material the supplier cuts (a slab, a pane or a profile
+ * on hand): it stays a cut to the finished size, marked as from stock.
  */
 export function partSupply(p: SupplyPart, material: Material | undefined, stock?: Project['materialStock']): Supply {
   if (p.role === 'appliance' || p.role === 'bought' || p.origin === 'ready') return { kind: 'ready' }
@@ -69,7 +71,7 @@ export function partSupply(p: SupplyPart, material: Material | undefined, stock?
   const piece = find(forms, 'piece'), area = find(forms, 'area')
   if (piece) return { kind: 'piece', form: piece, fromStock }
   if (area) return { kind: 'area', form: area, fromStock }
-  return { kind: 'supplierCut', ...(cut?.supplier ? { supplier: cut.supplier } : {}) }
+  return { kind: 'supplierCut', ...(cut?.supplier ? { supplier: cut.supplier } : {}), ...(fromStock ? { fromStock: true } : {}) }
 }
 
 /** The supplier a material's forms name: the cut form's, else the first named */
