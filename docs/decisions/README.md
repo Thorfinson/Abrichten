@@ -72,6 +72,11 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0110](0110-every-workshop-document-has-one-builder-for-window-and-script.md) | Every workshop document has one builder, which the window and a script call alike; a set written by the command is dated by a day and named by its manifest | headless |
 | [0111](0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md) | A script may name the ids of what it creates and the time of its change; a new time alone is no change | headless |
 | [0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md) | Without the window, the instruction's 3D pictures are drawn in a window that is never shown; without WebGL, line pictures from the model geometry, said as such | headless |
+| [0120](0120-small-changes-give-small-changes.md) | Small changes give small changes: a layer carries no moment at its own ends, and a joint's area presses only at its nodes | statics |
+| [0121](0121-a-runner-pair-carries-its-drawer.md) | A runner pair carries its drawer across the gap it bridges, and its load is compared with its capacity | statics |
+| [0122](0122-a-pull-is-handed-on-only-where-it-is-held.md) | A pull is handed on only where something holds it | statics |
+| [0123](0123-a-fastener-may-go-through-a-third-part.md) | A fastener may go through a third part: the statics and the drilling list follow the same path | statics, workshop documents |
+| [0124](0124-a-part-nothing-holds-says-what-is-missing.md) | A part nothing holds says what is missing: the parts it only touches, and the fittings the statics reads no connection from | statics |
 | [0130](0130-a-bracket-screw-goes-into-one-part.md) | A fastener has its own direction; a bracket's screws go into one part each, never through one into the other | modelling |
 | [0131](0131-the-part-front-names-its-edges.md) | Where a part's or assembly's front faces names its edges and faces, lays out its drawing and gives the front edge | modelling, workshop documents |
 | [0132](0132-cutouts-that-share-an-edge-are-one-shape.md) | Cutouts that share a stretch of edge are one shape; overlapping, slivers and corner points are still refused | modelling, workshop documents |
@@ -83,11 +88,6 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
-| [0120](0120-small-changes-give-small-changes.md) | Small changes give small changes: a layer carries no moment at its own ends, and a joint's area presses only at its nodes | statics |
-| [0121](0121-a-runner-pair-carries-its-drawer.md) | A runner pair carries its drawer across the gap it bridges, and its load is compared with its capacity | statics |
-| [0122](0122-a-pull-is-handed-on-only-where-it-is-held.md) | A pull is handed on only where something holds it | statics |
-| [0123](0123-a-fastener-may-go-through-a-third-part.md) | A fastener may go through a third part: the statics and the drilling list follow the same path | statics, workshop documents |
-| [0124](0124-a-part-nothing-holds-says-what-is-missing.md) | A part nothing holds says what is missing: the parts it only touches, and the fittings the statics reads no connection from | statics |
 
 ## When to write one
 
