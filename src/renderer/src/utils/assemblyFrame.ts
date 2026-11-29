@@ -11,8 +11,8 @@ const SEPARATORS = [PATH_SEP, ': ', ', '] as const
 
 /**
  * A step's name in two parts for a narrow row: the head, which gives way first and is cut with "…", and the tail, which
- * tells the steps apart and stays — what follows the last separator ("Unterkonstruktion: Küche › Gestell, Feld 1 (3)":
- * head "Unterkonstruktion: Küche › Gestell,", tail "Feld 1 (3)"). A name without a separator is all tail and is cut at
+ * tells the steps apart and stays — what follows the last separator ("Unterkonstruktion: Musterregal › Gestell, Feld 1 (3)":
+ * head "Unterkonstruktion: Musterregal › Gestell,", tail "Feld 1 (3)"). A name without a separator is all tail and is cut at
  * its end, as before. The two parts together are the name (with the space between them).
  */
 export function stepNameParts(title: string): { head: string; tail: string } {
