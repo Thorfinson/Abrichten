@@ -51,7 +51,7 @@ Wishes from the same sources that the code in this repository already does.
 | Workspaces for design and assembly; the assembly workspace cannot change the design | `components/layout/WorkspaceSwitcher.tsx`, `store/designLock.ts` |
 | Assembly mode with a suggested order and a printable instruction with pictures; earlier steps ghosted, later parts hidden | `utils/assemblySteps.ts:107, 232`, `utils/assemblySnapshots.ts:27`, `components/views3d/Board3D.tsx:80-93` |
 | A joint belongs to its two boards, wherever it is stored | `utils/activeParts.ts:32-44` |
-| Ask before deleting a material or hardware item that boards use; a missing item stays in the cost list | `services/confirmRemoval.ts:11`, `utils/usage.ts:16-20, 29-37` |
+| A material or hardware item that is missing stays in the cost list, named as missing (deleting one that parts use: "Replace before delete", below) | `utils/usage.ts` |
 | Loading says what it changed in the file; startup asks when the file changed outside | `utils/loadChanges.ts:26`, `components/onboarding/ChangedFileDialog.tsx` |
 | Saving through a temporary file, refusing read-only targets with a reason | `src/main/safeWrite.ts:130-156` |
 | Number fields keep the typed value; "1.200" is refused as ambiguous | `utils/units.ts:53-60` |
@@ -369,6 +369,8 @@ Source: the fork's working notes.
 
 ### Files and safety
 
+Nothing open here: the format version and files in both directions, "Which file am I in?", what the running app tells outside tools and "Replace before delete" are built (see "Already built").
+
 ### UI and wording
 
 **One list of findings for all checks.**
@@ -377,7 +379,7 @@ Source: the fork's working notes.
 - **Two ways back and forth.** A finding leads to its part, and the part shows its findings.
 - **The AI context reads the same list.**
 Today: separate overlays. The collision overlay names nothing ([E26](../known-defects.md)), the statics labels pile up ([S30](../known-defects.md)), and the joint markers have no legend ([E29](../known-defects.md)).
-Built since: the list, its filters, next and previous, the jump to the part and its check, one light (see "Already built", [decision 0180](../decisions/0180-one-list-of-findings.md)). Still open: a finding's state (open, seen, accepted with a reason, resolved), its certainty apart from its severity, the value on hover, the part's findings in the properties card, the AI context reading the same list.
+Built since: the list, its filters, next and previous, the jump to the part and its check, one light (see "Already built", [decision 0180](../decisions/0180-one-list-of-findings.md)); it reads the cross-checks of the outputs, "same function, same material" and the compensation of a key dimension as well. Still open: a finding's state (open, seen, accepted with a reason, resolved), its certainty apart from its severity, the value on hover, the part's findings in the properties card, the AI context reading the same list.
 Size: M.
 Source: the fork's analysis of the views.
 
