@@ -19,6 +19,7 @@ import { describeMachining, jointMachining } from './machining'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { pieceNote, pieces } from './pieces'
+import { partNoteChipItems, type ChipItem } from './stateChipItems'
 
 /**
  * The cut list as a document (CSV and print), for the cut list panel (components/panels/CuttingList.tsx) and for a
@@ -82,6 +83,9 @@ export interface CutRow {
   designLines: string[]
   /** a check line asks for attention: marked */
   designWarn: boolean
+  /** The same as items of a state chip (utils/stateChipItems), each entry by its id, the requirements met as ok: what
+   *  the panel shows in place of the lines */
+  designItems: ChipItem[]
   ebMm: number
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
@@ -127,6 +131,11 @@ function edgeBandingLabel(board: Board, t: T): string {
   const mm = board.edgeBanding?.thickness
   return edges && mm ? `${edges} · ${mm} mm` : edges
 }
+
+/** The total edge banding in metres, in the reader's numbers: "5,73" (German), "5.73" (English); the same on the screen,
+ *  in print and in the CSV */
+export const edgeBandingMetres = (mm: number, lang: string): string =>
+  (mm / 1000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
 
 /** "längs", or "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText) */
 export const cutGrainText = (r: Pick<CutRow, 'grain' | 'grainRequired'>, t: T): string => grainText(r, (key, params) => t(key, params ?? {}))
@@ -230,6 +239,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         machWarn: machining.some((m) => m.warn),
         designLines: partNoteLines(note, words),
         designWarn: partNoteWarn(note),
+        designItems: partNoteChipItems(note, (k) => t(`design.notOk.${k}`), true),
         ebMm: edgeBandingLengthMm(board),
         bandMissing: dims.bandMissing
       })
@@ -389,7 +399,7 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
     // the total stands under the edge banding column (it used to land in the grain column)
     const total = headers.map(() => '')
     total[0] = t('cutting.edgeBandingTotal')
-    total[headers.indexOf(t('cutting.edgeBanding'))] = `${(list.totalEdgeBandingMm / 1000).toFixed(2)} m`
+    total[headers.indexOf(t('cutting.edgeBanding'))] = `${edgeBandingMetres(list.totalEdgeBandingMm, lang)} m`
     csvRows.push('')
     csvRows.push(total.map(csvCell).join(sep))
   }
@@ -444,7 +454,7 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
     })
   ])
   const title = t('cutting.title')
-  const edgeTotalText = list.totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${(list.totalEdgeBandingMm / 1000).toFixed(2)} m` : ''
+  const edgeTotalText = list.totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${edgeBandingMetres(list.totalEdgeBandingMm, lang)} m` : ''
   const { itemRows, fastenerRows, bandMissing, scopeNotes } = list
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>

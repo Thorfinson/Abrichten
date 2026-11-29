@@ -14,8 +14,12 @@ import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { exportFile } from '../../services/exportFile'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { usePartNotes } from '../../design/DesignMarks'
-import { cutGrainText, cutList, cutListCsv, cutListFileName, cutListPrintHtml, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
+import { useEntryTitle, usePartNotes } from '../../design/DesignMarks'
+import { cutList, cutListCsv, cutListFileName, cutListPrintHtml, edgeBandingMetres, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
+import { grainTextKey } from '../../utils/cuttingDims'
+import { STATE_CLASSES } from '../../utils/stateColors'
+import { chipLines, sharedKeys, type ChipItem } from '../../utils/stateChipItems'
+import { StateChip } from '../ui/StateChip'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { currentRowSettings } from '../../utils/drillingRows'
 
@@ -43,11 +47,26 @@ function SortTh({
       aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
     >
       {label}
-      <span className={`ml-1 text-[10px] ${active ? 'text-accent' : 'text-chrome-hint'}`}>
+      <span className={`ml-1 text-[10px] ${active ? 'text-chrome-text' : 'text-chrome-hint'}`}>
         {active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
       </span>
     </th>
   )
+}
+
+/**
+ * What the design module says about a row (utils/partNotes), as one state chip: its open items — a requirement not met
+ * or unknown, an entry not OK yet — once each, without those every row has (said once above the table). A row whose
+ * requirements are all met says so calmly; one with only the shared items points up to them.
+ */
+function DesignChip({ row, shared, open, titleOf }: { row: Row; shared: Set<string>; open: ChipItem[]; titleOf: (id: string) => string | undefined }) {
+  const { t } = useTranslation()
+  const own = open.filter((i) => !(i.id && shared.has(i.id)))
+  if (own.length) return <StateChip items={own} state="unknown" word={t('cutting.open')} titleOf={titleOf} heading={t('cutting.openOfPart')} testId="cut-design-chip" />
+  if (open.length) return <span className="text-[11px] text-chrome-muted" title={t('cutting.sharedOnlyTitle')}>{t('cutting.sharedOnly')}</span>
+  const met = row.designItems.filter((i) => i.state === 'ok')
+  if (met.length) return <StateChip items={met} state="ok" word={t('cutting.met')} titleOf={titleOf} heading={t('cutting.metOfPart')} testId="cut-design-chip" />
+  return <span className="text-chrome-hint">—</span>
 }
 
 export function CuttingList() {
@@ -80,8 +99,8 @@ export function CuttingList() {
     setTimeout(() => setExportToast(null), 3000)
   }
 
-  // "längs", or "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
-  const grainLabel = (r: Pick<Row, 'grain' | 'grainRequired'>): string => cutGrainText(r, t)
+  // an entry's title by its id, for the state chips (the design module's entries file; nothing without it)
+  const titleOf = useEntryTitle()
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
@@ -102,7 +121,17 @@ export function CuttingList() {
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList || !list) return null
-  const { itemRows, rolesUsed, cutsUsed, machUsed, designColumn, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces, columnCount } = list
+  const { itemRows, rolesUsed, designColumn, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces } = list
+  // the screen leaves out a column that is empty in every row it shows (print and CSV keep theirs)
+  const bandsUsed = sorted.some((r) => r.ebLabel)
+  const cutsUsed = list.cutsUsed && sorted.some((r) => r.cutLabel)
+  const machUsed = list.machUsed && sorted.some((r) => r.machLabel)
+  const columnCount = 8 + (bandsUsed ? 1 : 0) + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
+  // what the design module says per row, as a state chip: the open items (not met, unknown, not OK yet) once each; those
+  // every row has are said once above the table (utils/stateChipItems)
+  const openOf = (r: Row): ChipItem[] => r.designItems.filter((i) => i.state !== 'ok')
+  const shared = designColumn ? sharedKeys(sorted.map((r) => chipLines(openOf(r)))) : new Set<string>()
+  const sharedItems = sorted.length ? openOf(sorted[0]).filter((i) => i.id && shared.has(i.id)) : []
   // two counting assemblies with the same short word give the same labels: said here and in print and CSV
   const doubledText = t('partLabel.doubledList', { words: doubled.join(', ') })
 
@@ -123,7 +152,7 @@ export function CuttingList() {
     const csv = cutListCsv(project, list, docContext())
     const filename = cutListFileName(project, 'csv', docContext())
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
-    void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
+    void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(t('cutting.exported', { file: filename })) })
   }
 
   const handleExportDxf = () => {
@@ -132,7 +161,7 @@ export function CuttingList() {
     const dxfContent = dxfDocument(project, { t, lang, release, rows: currentRowSettings() })
     const filename = dxfFileName(project, 'cutList', { t, release })
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
-    void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
+    void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(t('cutting.exported', { file: filename })) })
   }
 
   const empty = sorted.length === 0 && itemRows.length === 0
@@ -146,20 +175,15 @@ export function CuttingList() {
       className="w-[1120px]"
       bodyClassName="flex flex-col"
       headerExtra={<>
-        {exportToast && (
-          <span role="status" className={`rounded px-2 py-0.5 text-xs font-medium ${
-            exportToast.startsWith('✓') ? 'bg-success-dim/60 text-success-text' : 'bg-danger-dim/60 text-danger-text'
-          }`}>
-            {exportToast}
-          </span>
-        )}
+        {/* a file written: said calmly, it is no state */}
+        {exportToast && <span role="status" className="rounded bg-chrome-surface px-2 py-0.5 text-xs font-medium text-chrome-text">{exportToast}</span>}
         {hiddenCount > 0 && (
           <span className="rounded bg-accent-dim/60 px-2 py-0.5 text-xs font-medium text-accent-text">
             {t('cutting.hiddenExcluded', { count: hiddenCount })}
           </span>
         )}
         {doubled.length > 0 && (
-          <span className="rounded bg-danger-dim/60 px-2 py-0.5 text-xs font-medium text-danger-text" data-testid="cut-doubled" title={doubledText}>
+          <span className={`rounded border px-2 py-0.5 text-xs font-medium ${STATE_CLASSES.critical.border} ${STATE_CLASSES.critical.bg} ${STATE_CLASSES.critical.soft}`} data-testid="cut-doubled" title={doubledText}>
             ⚠ {t('partLabel.doubledShort', { words: doubled.join(', ') })}
           </span>
         )}
@@ -167,22 +191,25 @@ export function CuttingList() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">
           {t('cutting.total')}: <span className="font-mono text-chrome-text">{totalPieces}</span> {t('cutting.pieces')}
-          {totalEdgeBandingMm > 0 && <> · <span className="font-mono text-chrome-text">{(totalEdgeBandingMm / 1000).toFixed(2)}</span> {t('cutting.edgeBandingM')}</>}
+          {totalEdgeBandingMm > 0 && <> · <span className="font-mono text-chrome-text">{edgeBandingMetres(totalEdgeBandingMm, lang)}</span> {t('cutting.edgeBandingM')}</>}
         </span>
+        {/* it changes the project, so it is not among the filters; greyed where the design is read only */}
+        <Button size="sm" variant="ghost" onClick={renumberPartsAsked} disabled={locked} title={locked ? readOnly : t('partLabel.renumberHint')}>{t('partLabel.renumber')}</Button>
         <Button onClick={handleExportDxf} disabled={empty}>{t('cutting.exportDxf')}</Button>
         <Button onClick={handleExportCSV} disabled={empty}>{t('cutting.export')}</Button>
-        <Button variant="primary" onClick={handlePrint} disabled={empty}>{lang === 'de' ? 'PDF drucken' : 'Print PDF'}</Button>
+        <Button variant="primary" onClick={handlePrint} disabled={empty}>{t('cutting.printPdf')}</Button>
         <Button onClick={() => setShowCuttingList(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} />
-      {notes?.problem && <p className="shrink-0 px-4 pt-2 text-xs text-accent-text" data-testid="cut-design-problem">{notes.problem}</p>}
+      {/* the entries file is there but cannot be used: not known, never ok */}
+      {notes?.problem && <p className={`shrink-0 px-4 pt-2 text-xs ${STATE_CLASSES.unknown.soft}`} data-testid="cut-design-problem">{notes.problem}</p>}
       {/* Filters */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-chrome-border px-4 py-2">
         <input
           type="text"
-          placeholder={lang === 'de' ? 'Name / Gruppe filtern…' : 'Filter by name / assembly…'}
-          aria-label={lang === 'de' ? 'Name / Gruppe filtern' : 'Filter by name / assembly'}
+          placeholder={t('cutting.filterPlaceholder')}
+          aria-label={t('cutting.filterLabel')}
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           className={`${FIELD_CLASS} w-52`}
@@ -193,7 +220,7 @@ export function CuttingList() {
           aria-label={t('board.material')}
           className={FIELD_CLASS}
         >
-          <option value="">{lang === 'de' ? 'Alle Materialien' : 'All materials'}</option>
+          <option value="">{t('cutting.allMaterials')}</option>
           {uniqueMaterials.map((m) => (
             <option key={m.id} value={m.id}>{m.label}</option>
           ))}
@@ -205,7 +232,7 @@ export function CuttingList() {
             onChange={(e) => setGroupIdentical(e.target.checked)}
             className={CHECK_CLASS}
           />
-          {lang === 'de' ? 'Gleiche gruppieren' : 'Group identical'}
+          {t('cutting.groupIdentical')}
         </label>
         {rolesUsed && <>
           <select
@@ -228,9 +255,15 @@ export function CuttingList() {
             {t('role.groupBy')}
           </label>
         </>}
-        <span className="ml-auto text-[11px] text-chrome-hint">{t('dlg.cutHint')}</span>
-        <Button size="sm" onClick={renumberPartsAsked} disabled={locked} title={locked ? readOnly : t('partLabel.renumberHint')}>{t('partLabel.renumber')}</Button>
+        <span className="ml-auto text-[11px] text-chrome-muted">{t('dlg.cutHint')}</span>
       </div>
+      {/* the open entries every row has: said once here, not in each row */}
+      {sharedItems.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-chrome-border px-4 py-1.5 text-xs text-chrome-secondary" data-testid="cut-design-shared">
+          <span>{t('cutting.sharedOpen')}</span>
+          <StateChip items={sharedItems} state="unknown" word={t('cutting.open')} titleOf={titleOf} heading={t('cutting.sharedOpen')} testId="cut-design-shared-chip" />
+        </div>
+      )}
 
       {/* Table */}
       <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
@@ -248,10 +281,10 @@ export function CuttingList() {
                 <SortTh col="width"        label={dimHeaders[1]} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} align="right" title={t('dlg.widthTitle')} />
                 <SortTh col="thickness"    label={dimHeaders[2]} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} align="right" title={t('dlg.thicknessTitle')} />
                 <th className={`${TH_CLASS} text-center`} title={t('dlg.grainTitle')}>{t('cutting.grain')}</th>
-                <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>
+                {bandsUsed && <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>}
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
                 {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
-                {designColumn && <th className={TH_CLASS} title={t('design.list.columnTitle')}>{designColumn}</th>}
+                {designColumn && <th className={TH_CLASS} title={t('design.list.columnTitle')}>{t('cutting.openEntries')}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
@@ -275,29 +308,38 @@ export function CuttingList() {
                     <td className={num}>{dim(r.length)}</td>
                     <td className={num}>{dim(r.width)}</td>
                     <td className={`${num} text-chrome-secondary`}>{dim(r.thickness)}</td>
-                    <td className={`${TD_CLASS} text-center`}>
-                      {r.grain
-                        ? <span className={`font-medium ${r.grain === 'thickness' ? 'text-danger-text' : 'text-accent'}`} title={r.grain === 'thickness' ? t('dlg.grainThicknessTitle') : r.grainRequired ? t('dlg.grainRequiredTitle') : undefined}>{grainLabel(r)}</span>
-                        : <span className="text-chrome-hint">—</span>}
+                    <td className={`${TD_CLASS} whitespace-nowrap text-center`} data-testid="cut-grain" data-required={r.grainRequired || undefined}>
+                      {/* a property, not a state: neutral text; a direction the statics relies on carries a mark and says why on
+                          hover. A grain along the thickness means nothing for a sawn part: that is a fault to fix */}
+                      {r.grain === 'thickness'
+                        ? <span className={STATE_CLASSES.critical.soft} title={t('dlg.grainThicknessTitle')}>{t(grainTextKey(r.grain))}</span>
+                        : r.grain
+                          ? <span title={r.grainRequired ? `${t('dlg.grainRequiredNote')}: ${t('dlg.grainRequiredTitle')}` : undefined}>
+                              {t(grainTextKey(r.grain))}
+                              {r.grainRequired && <><span aria-hidden="true" className="text-chrome-muted"> •</span><span className="sr-only"> – {t('dlg.grainRequiredNote')}</span></>}
+                            </span>
+                          : <span className="text-chrome-hint">—</span>}
                     </td>
-                    <td className={`${TD_CLASS} text-center font-mono`}>
-                      {r.ebLabel
-                        ? <span className="text-info">{r.ebLabel}</span>
-                        : <span className="text-chrome-hint">—</span>}
-                    </td>
+                    {bandsUsed && (
+                      <td className={`${TD_CLASS} text-center font-mono`}>
+                        {r.ebLabel
+                          ? <span className="text-chrome-secondary">{r.ebLabel}</span>
+                          : <span className="text-chrome-hint">—</span>}
+                      </td>
+                    )}
                     {cutsUsed && (
-                      <td className={`${TD_CLASS} text-chrome-secondary`} data-testid="cut-cutouts">
-                        {r.cutLabel || <span className="text-chrome-hint">—</span>}
+                      <td className={`${TD_CLASS} max-w-[16rem] text-chrome-secondary`} data-testid="cut-cutouts" title={r.cutLabel || undefined}>
+                        {r.cutLabel ? <span className="line-clamp-2">{r.cutLabel}</span> : <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {machUsed && (
-                      <td className={`${TD_CLASS} ${r.machWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-machining">
-                        {r.machLabel || <span className="text-chrome-hint">—</span>}
+                      <td className={`${TD_CLASS} max-w-[18rem] ${r.machWarn ? STATE_CLASSES.warning.soft : 'text-chrome-secondary'}`} data-testid="cut-machining" title={r.machLabel || undefined}>
+                        {r.machLabel ? <span className="line-clamp-2">{r.machLabel}</span> : <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {designColumn && (
-                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design" data-warn={r.designWarn || undefined}>
-                        {r.designLines.length ? r.designLines.map((l, k) => <div key={k}>{l}</div>) : <span className="text-chrome-hint">—</span>}
+                      <td className={`${TD_CLASS} whitespace-nowrap`} data-testid="cut-design" data-warn={r.designWarn || undefined}>
+                        <DesignChip row={r} shared={shared} open={openOf(r)} titleOf={titleOf} />
                       </td>
                     )}
                     {rolesUsed && (
@@ -313,12 +355,12 @@ export function CuttingList() {
           </table>
         )}
         {bandMissing > 0 && (
-          <p className="mt-2 text-[11px] text-accent-text" data-testid="cut-band-missing">{t('cutting.bandMissing', { count: bandMissing })}</p>
+          <p className={`mt-2 text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="cut-band-missing">{t('cutting.bandMissing', { count: bandMissing })}</p>
         )}
         {itemRows.length > 0 && (
           <section className="mt-5" data-testid="cut-items">
             <h3 className={`${SECTION_LABEL_CLASS} mb-0.5`}>{t('cutting.items')}</h3>
-            <p className="mb-1.5 text-[11px] text-chrome-hint">{t('cutting.itemsHint')}</p>
+            <p className="mb-1.5 text-[11px] text-chrome-muted">{t('cutting.itemsHint')}</p>
             <table className="border-collapse text-xs">
               <thead>
                 <tr>
