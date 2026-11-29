@@ -58,6 +58,13 @@ Wishes from the same sources that the code in this repository already does.
 | macOS shortcuts and menu, trackpad gestures | `utils/shortcutKeys.ts`, `src/main/appMenu.ts`, `utils/canvasInput.ts` |
 | A marquee no longer selects parts the step view hides | `components/tools/MarqueeSelect.tsx:89-95` |
 | A part can be picked out with the X-ray, per part | `components/ui/PartsToggles.tsx:72-75` |
+| **A test in the real app:** the built Electron app started in a test, keys pressed, opened and saved through the real handlers, a script next to it; the window never shown | `tests/integration/app.spec.ts` (`npm run test:electron`, T1); the macOS menu run as Electron runs it in `tests/e2e/130-menu-once.spec.ts` (E9). Not built: native key presses on macOS |
+| **A format version, and files in both directions:** the file names its format; a newer one opens read only and is never saved over; a copy for an older app leaves out, and names, what it does not know; the load report names the version | `src/shared/projectFile.ts` (`FORMAT_VERSION`, `projectFileContent`), `utils/fileFormat.ts` (`FORMAT_FIELDS`, `projectForFormat`), `utils/loadChanges.ts` (`fileFormatLine`), „Für eine ältere App speichern (Format 1)“ in the palette, `scripts/check-project.mjs --write-for` ([decision 0170](../decisions/0170-a-project-file-names-its-format.md)). Not built: converting a new value of a known field for an older format; the upstream app as a target |
+| **Which file am I in?** The window names the file, its folder and its state (unsaved, read only); a copy is its own file by path and content, not by project id | `hooks/useUnsavedChanges.ts`, `utils/changedFile.ts` `windowTitle`, `src/main/lastFile.ts` ([decision 0019](../decisions/0019-the-open-file.md), E24). Not built: the file's date in the window, a copy getting its own project id (no longer needed for telling files apart) |
+| **Outside tools learn what the app holds:** the running app writes the held file, its hash, unsaved yes/no and the last save into a state file; a script does not edit over unsaved work | `src/main/appState.ts`, `scripts/lib/appState.mjs`, `scripts/app-state.mjs`, `scripts/edit-project.mjs` (`app-unsaved`, `--even-if-unsaved`) ([decision 0171](../decisions/0171-the-running-app-says-what-it-holds.md)) |
+| **Run the tests before a commit:** one local command for typecheck, unit tests, privacy scan, build, end-to-end tests and the real app, a quick mode, an opt-in pre-commit hook; end-to-end tests refuse an old build and name the one they test | `scripts/verify.mjs` (`npm run verify`), `scripts/install-hooks.mjs` (`npm run hooks:install`), `scripts/build-stamp.mjs`, `tests/build-fresh.ts` ([testing](../dev/testing.md#before-a-commit), T8, T9). No CI, on purpose: a local tool |
+| **Cross-checks of all outputs, and an impact report per change:** cut list, sheet layout, bar plan, order list, DXF and drilling list against each other (the same parts, sizes and counts); before and after a change, which outputs and which checks change | `utils/outputCrossCheck.ts`, `utils/impactReport.ts`, the file checks dialog in the palette, `scripts/check-project.mjs` ([decision 0172](../decisions/0172-the-outputs-are-checked-against-each-other.md)). Not built: the shop drawings, the plan set and the instruction compared; a run on a copy of a large real model with every difference explained; one test per question ("where is this cutout") across every consumer |
+| **A trust map per function and code version:** a light per function (reliable, with care, not reliable) from its tests and known defects, tied to a hash of its sources, readable by a tool | `scripts/trust-map.mjs` (`--json`, `--check`), [dev/trust-map.md](../dev/trust-map.md) ([decision 0173](../decisions/0173-a-trust-map-per-function-and-code-version.md)). Not built: a finding of the app naming its line of the map |
 
 ## Open ideas
 
@@ -412,28 +419,6 @@ Today: the app asks and names the number of boards (`services/confirmRemoval.ts:
 Size: S.
 Source: defect survey.
 
-**A format version, and files in both directions.**
-- **A version field.** A project file names its format version, so that a reader can tell an old or foreign file.
-- **The question it answers.** Must a file written by the fork open in the upstream app? The fork asked for compatibility. Known cases:
-  - saving adds part numbers to every board;
-  - the fork reports that cutouts measured from the far edge are read wrongly by an older build (not checked here);
-  - unknown fields are dropped on three objects ([E15](../known-defects.md)).
-Today: `Project` has no version field (`types/furniture.ts:189-212`).
-Size: S for the field; the compatibility rule needs a decision.
-Source: the fork's requirement notes.
-
-**Which file am I in?**
-The window shows enough to tell the working file from a copy or a backup: its folder, its date, a mark for a copy. Copies get their own project id when they are made.
-Today: the title shows the file name only (`hooks/useUnsavedChanges.ts:28-31`), and all copies share one project id ([E24](../known-defects.md)).
-Size: S.
-Source: the fork's acceptance notes.
-
-**Outside tools learn what the app holds.**
-The running app tells outside tools which file it has open, its hash, and whether it holds unsaved work. Today tools guess from the process list, the remembered path and the auto-save. This is the other direction of [02](02-outside-changes.md).
-Today: the remembered file holds only path and hash (`src/main/lastFile.ts:16-20`).
-Size: M.
-Source: fork review.
-
 ### UI and wording
 
 **"Missing" in the cost list says what to do.**
@@ -476,14 +461,6 @@ Source: the fork's working notes.
 
 ### Tooling
 
-**A test in the real app.**
-Start the built Electron app in a test, press real keys, save through the real handler. Prior work:
-- **A first test** that starts the built app through Playwright's Electron driver, a native key helper for macOS, and a drag guard. An implementation candidate exists in the fork but is not published; it is marked unfinished.
-- **A technique the fork used on macOS:** a small native add-on posts key events, the built main process runs with a throwaway user-data folder, and the state is read through `window.__projectStore`. It works only while the window has key focus.
-Today: no test starts Electron; the end-to-end tests drive the renderer in a browser with a stand-in for the Electron API (`tests/e2e/`).
-Size: M.
-Source: code review; fork review notes.
-
 **Named scope and a stable interface for outside evaluations.**
 - **A small supported interface.** Scripts that import the app's code to check a project file get one. *Built in part:* one loader for scripts (`scripts/lib/app.mjs`) loads the app's TypeScript with every import form it uses and gives the window's words; the workshop documents have builders a script calls as the window does (`utils/documentSet.ts`, [decision 0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md)). No contract test, and no list of what is stable.
 - **Every result names** its scope (ticked assemblies or all) and its code version.
@@ -497,26 +474,6 @@ Today:
 
 Belongs with [01](01-headless-editing.md).
 Source: reliability card; fork review.
-
-**Run the tests before a commit.**
-A CI run of typecheck, unit and end-to-end tests on macOS and Windows for every push. End-to-end tests run on a fresh port and record the build they tested.
-Today: no CI configuration ([T9](../known-defects.md)), and Playwright reuses a server already running on its port ([T8](../known-defects.md); `playwright.config.ts:28`).
-Size: S.
-Source: the fork's rule check; fork review.
-
-**Cross-checks of all outputs, and an impact report per change.**
-- **One test per question,** such as "where is this board", "where is this cutout", "do these two touch" or "how heavy is it". It compares every consumer of the same boards, with half millimetres, rotations and notches in standing parts.
-- **An impact report per change:** a before and after across statics, cut list, nesting, DXF, assembly and cost, on a copy of a large real model, with every difference explained.
-- **Known crossings get tests.** For example, the load report and the auto-save (discarding after a report).
-Today: the guard tests check where a value is read, not what the consumers make of it ([T10](../known-defects.md)).
-Size: M.
-Source: fork review; the fork's package plans.
-
-**A trust map per function and code version.**
-Each app function has a traffic light per code state (reliable, with care, not reliable, not computed), with its evidence. A planner, or a planning tool, reads it before trusting a result, and every finding from the app names the tool, the code state and the line of the map.
-Today: [known-defects.md](../known-defects.md) is such a list for one code state; nothing keeps it per version or lets a tool read it.
-Size: S.
-Source: the fork's working notes.
 
 ## The fork's check scripts
 
@@ -540,7 +497,7 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 14 | Lists the parts in a region of the model | Spatial query | [09](09-design-module.md) part 6 (an id and its neighbours); backlog "Named scope and a stable interface" |
 | 15 | Lists the parts present at only one of two shelf heights | Spatial query | as 14 |
 | 16 | Checks whether two shelves could swap heights: what they would hit, rest on, and be joined to | "What if" check of a variant | backlog "Design variants" |
-| 17 | Validates a file, counts parts and joints, and compares collisions before and after a change | Change report | [01](01-headless-editing.md) dry run; [02](02-outside-changes.md) "compare" |
+| 17 | Validates a file, counts parts and joints, and compares collisions before and after a change | Change report | [01](01-headless-editing.md) dry run; [02](02-outside-changes.md) "compare"; built: the impact report of every output and check between two versions (`scripts/check-project.mjs --impact`, [decision 0172](../decisions/0172-the-outputs-are-checked-against-each-other.md)) |
 | 18 | Per screwed joint: which part the screw passes first, embedment, whether it grips or comes out, end grain, panel edge; joints whose parts do not touch | Joint and fastener check | backlog "Check the joints"; [05](05-drillings-from-joints.md): built in part (direction, too short, coming out, parts that do not touch) |
 | 19 | Total weight, centre of gravity, distance to the tipping edge, an open door inside the footprint | Stability | backlog "Stability at a glance" |
 | 20 | Counts parts, joints and parts per role after validation | Role summary | already built (roles) |
