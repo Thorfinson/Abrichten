@@ -2,6 +2,7 @@ import type { Board, PlanSetChange, PlanSetLog, PlanSetPart, PlanSetRevision, Pr
 import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels, partTitle } from './partLabel'
 import { clampCutouts } from './geometry'
+import { roomPrint } from './planSetRoom'
 
 /**
  * The change list of the plan sets (decision 0103): every printed set is a revision with its date, the model's
@@ -34,13 +35,15 @@ export function partPrint(board: Board, label: string): PlanSetPart {
   }
 }
 
-/** The prints of every part that counts, by id, and a hash of the joints and key dimensions that count. */
-export function modelPrints(project: Pick<Project, 'assemblies' | 'keyDimensions'>): { parts: Record<string, PlanSetPart>; jointsHash: string } {
+/** The prints of every part that counts, by id, a hash of the joints and key dimensions that count, and a hash of the
+ *  room as the sheets show it ('' without a room). The room is in no fingerprint of the model: it never counts. */
+export function modelPrints(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'room'>>): { parts: Record<string, PlanSetPart>; jointsHash: string; roomHash: string } {
   const labels = partLabels(project.assemblies)
   const parts: Record<string, PlanSetPart> = {}
   for (const a of activeAssemblies(project)) for (const b of a.boards) parts[b.id] = partPrint(b, partTitle(labels.get(b.id), b.name))
   const jointsHash = shortHash(JSON.stringify([countingJoints(project.assemblies).map((j) => [j.id, j.type, j.boardA, j.boardB, j.fasteners]), project.keyDimensions ?? []]))
-  return { parts, jointsHash }
+  const room = roomPrint(project.room)
+  return { parts, jointsHash, roomHash: room ? shortHash(room) : '' }
 }
 
 /** The model's fingerprint: one hash of every part's print and the joints, in id order. */
@@ -53,8 +56,9 @@ const WHAT: { key: keyof PlanSetPart; what: NonNullable<PlanSetChange['what']>[n
   { key: 's', what: 'size' }, { key: 'p', what: 'position' }, { key: 'r', what: 'rotation' }, { key: 'm', what: 'material' }, { key: 'o', what: 'details' }
 ]
 
-/** What changed from one record of the parts to the next: parts added, removed, changed (and in what), the joints. */
-export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash'>, now: { parts: Record<string, PlanSetPart>; jointsHash: string }): PlanSetChange[] {
+/** What changed from one record of the parts to the next: parts added, removed, changed (and in what), the joints, and
+ *  the room the sheets show (only when the record before knows the room it saw). */
+export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash' | 'roomHash'>, now: { parts: Record<string, PlanSetPart>; jointsHash: string; roomHash?: string }): PlanSetChange[] {
   const out: PlanSetChange[] = []
   for (const [id, p] of Object.entries(now.parts)) {
     const old = before.parts[id]
@@ -64,11 +68,12 @@ export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash'>,
   }
   for (const [id, p] of Object.entries(before.parts)) if (!now.parts[id]) out.push({ kind: 'removed', label: p.l })
   if (before.jointsHash !== now.jointsHash) out.push({ kind: 'joints', label: '' })
+  if (before.roomHash !== undefined && now.roomHash !== undefined && before.roomHash !== now.roomHash) out.push({ kind: 'room', label: '' })
   return out
 }
 
 /** What changed since the last printed set; null when no set was printed yet. */
-export function changesSinceLastSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'>): PlanSetChange[] | null {
+export function changesSinceLastSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'> & Partial<Pick<Project, 'room'>>): PlanSetChange[] | null {
   const log = project.planSets
   if (!log || !log.revisions.length) return null
   return changesBetween(log, modelPrints(project))
@@ -78,7 +83,7 @@ export function changesSinceLastSet(project: Pick<Project, 'assemblies' | 'keyDi
 export const MAX_REVISIONS = 50
 
 /** The log with a new revision for the set printed now (`date` ISO): numbered after the last, with what changed since it. */
-export function withPrintedSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'>, date: string): PlanSetLog {
+export function withPrintedSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'> & Partial<Pick<Project, 'room'>>, date: string): PlanSetLog {
   const now = modelPrints(project)
   const log = project.planSets
   const last = log?.revisions[log.revisions.length - 1]
@@ -88,7 +93,7 @@ export function withPrintedSet(project: Pick<Project, 'assemblies' | 'keyDimensi
     fingerprint: modelFingerprint(project),
     changes: log && last ? changesBetween(log, now) : []
   }
-  return { revisions: [...(log?.revisions ?? []), revision].slice(-MAX_REVISIONS), parts: now.parts, jointsHash: now.jointsHash }
+  return { revisions: [...(log?.revisions ?? []), revision].slice(-MAX_REVISIONS), parts: now.parts, jointsHash: now.jointsHash, roomHash: now.roomHash }
 }
 
 // ── Words ─────────────────────────────────────────────────────────────────────
@@ -97,7 +102,7 @@ type T = (key: string, options?: Record<string, unknown>) => string
 
 /** "Regal 2 geändert (Maße, Lage)", "Regal 7 neu", "Regal 4 entfernt", "Verbindungen geändert". */
 export function changeText(c: PlanSetChange, t: T): string {
-  if (c.kind === 'joints') return t(`planSet.change.${c.kind}`)
+  if (c.kind === 'joints' || c.kind === 'room') return t(`planSet.change.${c.kind}`)
   const what = c.what?.map((w) => t(`planSet.what.${w}`)).join(', ')
   return t(`planSet.change.${c.kind}`, { part: c.label, what: what ?? '' })
 }
@@ -114,7 +119,7 @@ export function revisionLine(r: Pick<PlanSetRevision, 'n' | 'date' | 'fingerprin
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStr = (v: unknown): v is string => typeof v === 'string'
-const KINDS: PlanSetChange['kind'][] = ['added', 'removed', 'changed', 'joints']
+const KINDS: PlanSetChange['kind'][] = ['added', 'removed', 'changed', 'joints', 'room']
 const WHATS = WHAT.map((w) => w.what)
 
 function validateChange(v: unknown): PlanSetChange[] {
@@ -138,10 +143,12 @@ export function validatePlanSets(raw: unknown): PlanSetLog | undefined {
   if (!isRecord(raw)) return undefined
   const parts: Record<string, PlanSetPart> = {}
   if (isRecord(raw.parts)) for (const [id, p] of Object.entries(raw.parts)) { const ok = validatePart(p); if (ok) parts[id] = ok }
+  const { roomHash, ...rest } = raw
   return {
-    ...raw,
+    ...rest,
     revisions: Array.isArray(raw.revisions) ? raw.revisions.flatMap(validateRevision) : [],
     parts,
-    jointsHash: isStr(raw.jointsHash) ? raw.jointsHash : ''
+    jointsHash: isStr(raw.jointsHash) ? raw.jointsHash : '',
+    ...(isStr(roomHash) ? { roomHash } : {})
   }
 }

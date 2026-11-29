@@ -869,6 +869,19 @@
       "bays": "Fächer",
       "parts": "Teile"
     },
+    "room": {
+      "chain": "Raum (ab Raumecke)",
+      "from": "Maße ab Raumecke: {{names}}",
+      "mark": {
+        "computed": "b",
+        "photo": "F",
+        "estimated": "g",
+        "assumed": "a"
+      },
+      "toCheck": "zu prüfen",
+      "open": "Raum nicht gezeichnet, Wert offen: {{names}}",
+      "outside": "Raum außerhalb des Blatts: {{names}}"
+    },
     "rev": "Rev. {{n}}",
     "fingerprint": "Modell {{hash}}",
     "firstSet": "erster Plansatz",
@@ -882,7 +895,8 @@
       "added": "{{part}} neu",
       "removed": "{{part}} entfernt",
       "changed": "{{part}} geändert ({{what}})",
-      "joints": "Verbindungen oder Schlüsselmaße geändert"
+      "joints": "Verbindungen oder Schlüsselmaße geändert",
+      "room": "Raum geändert"
     },
     "what": {
       "size": "Maße",

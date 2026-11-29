@@ -869,6 +869,19 @@
       "bays": "Bays",
       "parts": "Parts"
     },
+    "room": {
+      "chain": "room (from the room corner)",
+      "from": "Dimensions from the room corner: {{names}}",
+      "mark": {
+        "computed": "c",
+        "photo": "p",
+        "estimated": "e",
+        "assumed": "a"
+      },
+      "toCheck": "to check",
+      "open": "Room not drawn, value open: {{names}}",
+      "outside": "Room outside the sheet: {{names}}"
+    },
     "rev": "Rev. {{n}}",
     "fingerprint": "model {{hash}}",
     "firstSet": "first plan set",
@@ -882,7 +895,8 @@
       "added": "{{part}} new",
       "removed": "{{part}} removed",
       "changed": "{{part}} changed ({{what}})",
-      "joints": "joints or key dimensions changed"
+      "joints": "joints or key dimensions changed",
+      "room": "room changed"
     },
     "what": {
       "size": "size",

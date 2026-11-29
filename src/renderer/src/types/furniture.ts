@@ -758,10 +758,11 @@ export interface PlanSetPart {
   o: string
 }
 
-/** One change between two printed plan sets: a part added, removed or changed (and in what), or the joints. */
+/** One change between two printed plan sets: a part added, removed or changed (and in what), the joints, or the room
+ *  the sheets show (decision 0201; an older build drops a change of this kind, reported). */
 export interface PlanSetChange {
-  kind: 'added' | 'removed' | 'changed' | 'joints'
-  /** the part's label and name when the change was found ('' for the joints) */
+  kind: 'added' | 'removed' | 'changed' | 'joints' | 'room'
+  /** the part's label and name when the change was found ('' for the joints and the room) */
   label: string
   what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
 }
@@ -785,6 +786,9 @@ export interface PlanSetLog {
   parts: Record<string, PlanSetPart>
   /** a hash of the joints and key dimensions then */
   jointsHash: string
+  /** a hash of the room as the sheets showed it then (utils/planSetRoom roomPrint, decision 0201); '' without a room.
+   *  Missing (a set printed by an older build): not known, so no change of the room is said until the next set. */
+  roomHash?: string
 }
 
 export interface Project {
