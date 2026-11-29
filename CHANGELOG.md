@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Assembly workspace (w10/assembly)
+From the UI review of 2026-11-29.
+- One word for leaving a workspace: both bands say "Verlassen" / "Exit", from one key (the assembly band said "Beenden"), and the step panel's × says "Montage verlassen" ([decision 0292](docs/decisions-log/0292-a-steps-parts-move-by-checked-rows-and-deleting-a-step-asks-twice.md)).
+
 ### Workshop documents (w10/workshop-docs)
 - One set of workshop settings, saved in the project: the sheet size, kerf, rotation and grain of the sheet layout and the bar length, kerf and trim of the bar plan (`Project.workshopSettings`). They are edited in the sheet layout; the cut list's bar plan, the order list and the workshop binder show them in one line with "change", which opens the sheet layout. Before, each of these panels had unsaved fields of its own, so the printed binder could lay out another sheet than the one tuned on screen. A file without them loads and lays out as before. A release holds them once they differ from the start values, and changing them in the assembly or manufacturing workspace waits for the design workspace. The kerf is "Schnittfuge" / "kerf" and the bar plan "Stabplan" / "bar plan" everywhere ([decision 0265](docs/decisions-log/0265-one-set-of-workshop-settings-kept-in-the-project.md)).
 - The cut list shows many more rows: what the design module says about a part is one state chip per row ("● 2 offen", in the state's colour, each entry once with its title in the tooltip and on a click), and the open entries every part has are said once above the table; before, each row repeated the entry ids per kind of "not OK yet", and the column ran past the dialog's edge. The grain is neutral text with a mark where the statics relies on it (the reason on hover), no longer the warning amber; edge banding, cutout and machining columns empty in every row are left out on the screen; the edge banding total reads "5,73 m" in German, also in the CSV; "Renumber parts" moved out of the filters to the footer. Print and CSV keep the check list with a box per line ([decision 0266](docs/decisions-log/0266-a-rows-state-in-a-workshop-list-is-one-chip.md)).

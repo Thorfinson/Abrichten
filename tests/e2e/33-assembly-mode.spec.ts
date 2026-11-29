@@ -66,7 +66,7 @@ test.describe('Assembly mode', () => {
     expect(await position(page, 'b-links')).toEqual(before)
 
     // leaving the mode shows the model as usual (only the selected board stays lit)
-    await panel.getByRole('button', { name: /^(Montage-Modus beenden|Leave assembly mode)$/ }).click()
+    await panel.getByRole('button', { name: /^(Montage verlassen|Exit assembly)$/ }).click()
     await expect(panel).toHaveCount(0)
     await expect.poll(async () => Object.entries(await drawn(page)).filter(([id, d]) => !d.ghost && d.lit === (id === 'b-links')).length).toBe(6)
   })
