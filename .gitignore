@@ -32,6 +32,7 @@ scripts/*
 !scripts/privacy-scan.mjs
 !scripts/app-state.mjs
 !scripts/check-project.mjs
+!scripts/check-cases.mjs
 !scripts/trust-map.mjs
 !scripts/lib/
 *.abrichten.json

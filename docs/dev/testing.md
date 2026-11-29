@@ -29,6 +29,8 @@ There is no CI, on purpose: the app is a local tool. `npm run verify` (`scripts/
 
 `scripts/check-project.mjs FILE` gives the file's format, what loading would change, and the workshop outputs checked against each other ([decision 0172](../decisions-log/0172-the-outputs-are-checked-against-each-other.md)); `--impact BEFORE FILE` what changes from one file to the other in the design, every output and every check; `--write-for 1 OUT FILE` a copy for an app of format 1 ([decision 0170](../decisions-log/0170-a-project-file-names-its-format.md)). The window has the same in the command palette. `scripts/app-state.mjs [FILE]` says what a running app holds ([decision 0171](../decisions-log/0171-the-running-app-says-what-it-holds.md)). `npm run trust-map` writes [trust-map.md](trust-map.md), the light of each function from its tests and known defects, tied to a hash of its sources; `--check` says whether the page belongs to the code ([decision 0173](../decisions-log/0173-a-trust-map-per-function-and-code-version.md)).
 
+`scripts/check-cases.mjs CASES FILE` runs hand check cases against the structural check of a project file: each case in itself (its formula recomputed) and against the app's values for the parts it names; a deviation beyond a stated tolerance, or a case that contradicts itself, gives exit code 1, and what the app cannot give is "not comparable" ([format](check-cases.md), [decision 0196](../decisions-log/0196-a-hand-check-case-is-checked-in-itself-and-against-the-app.md)). Tested in `tests/unit/check-cases.test.mjs`.
+
 ## End-to-end tests (`tests/e2e/`)
 
 Playwright drives the built renderer in headless Chromium, served by `tests/e2e/static-server.mjs`; Electron is not needed. Shared drag and camera helpers are in `tests/e2e/helpers.ts`.
