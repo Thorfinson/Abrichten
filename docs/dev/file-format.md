@@ -112,6 +112,8 @@ The last column says what loading does with a missing or invalid value. All rule
 | `parameters` | object name → number | mm | Named sizes used in formulas | no | Entries dropped unless the name matches `^[A-Za-z_]\w*$` (ASCII letters, digits, `_`) and the value is a finite number |
 | `materialPrices` | object material id → number | per m² | Price per material. Missing: guide prices in `data/defaultPrices.ts` | no | Entries with a non-finite value dropped; no range check |
 | `roleFinishes` | object role → `{ kind, sealedEdges?, note? }` | – | The surface finish of every part of a role that states none of its own (`Board.finish`, [decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)). Missing: none. An older build keeps it unread. | no | Not an object: dropped (reported); an entry whose key is no role or whose finish is not usable: dropped (reported) |
+| `materialGrades` | object material id → `{ strengthClass, source? }` | – | The grade of a solid wood, catalogue or project alike ([decision 0154](../decisions/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md)): see [Material grade](#material-grade). The statics computes the material with its class's values; `"unknown"`: its parts are not checked. Missing for a material: its own values, as before. An older build keeps it unread. | no | Not an object: dropped (reported); an entry whose class is none or whose key is empty: dropped (reported) |
+| `consumables` | ConsumableSettings | – | How the order list estimates the consumables ([decision 0155](../decisions/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md)): see [Consumables](#consumables). Missing: the guide values. An older build keeps it unread. | no | Not an object: dropped (reported); a value out of its bounds: dropped (reported); none left: dropped |
 | `materialStock` | object material id → array of StockForm | – | How each material is bought, catalogue and project materials alike ([decision 0134](../decisions/0134-each-material-says-how-it-is-bought.md)): its forms in order. See [Stock form](#stock-form). Missing for a material: by its category (`data/materials.ts` `DEFAULT_STOCK`: solid wood bars and sheets, panels sheets, stone, glass and metal cut by the supplier). An older build keeps it unread and lays every material out as sheets. | no | Not an object: dropped (reported); per material: not a list, or no usable form left: dropped (reported); at most 10 forms |
 | `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
@@ -179,6 +181,8 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `loads` | array of PlacedLoad | – | Loads placed on the board | no | Bad entries dropped; at most 50 kept |
 | `weightKg` | number | kg | The part's own weight (an appliance's datasheet). Missing: volume × density. | no | Dropped unless 0 to 1,000 |
 | `wallFixings` | array of WallFixing | – | How the part is fixed to a wall (decision [0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)). See [Wall fixing](#wall-fixing). An older build keeps the field unread and computes the part as without it. | no | Not an array: dropped. Bad entries dropped (reported). |
+| `compensation` | Compensation | – | The tolerance the part takes up — a shim, an adjustable foot, a levelling strip ([decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)). See [Compensation](#compensation). A key dimension that names the part (`compensatedBy`) is judged against it; the step that installs it says compensation is planned there. Missing: it compensates nothing. An older build keeps it unread. | no | No known kind or axis, or nothing it takes up: dropped (reported) |
+| `materialReason` | string | – | Why the part's material or thickness differs from the other parts of its role and size, one line ([decision 0152](../decisions/0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md)): the finding of "same function, same material" is then accepted with it. Missing: none recorded. An older build keeps it unread. | no | Cleaned to one line; empty or not a string: dropped (reported) |
 | `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
 
 Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). A size with a formula is what the formula gives with the project's `parameters`, rounded to tenths of a mm (`utils/boardFormulas.ts`, [decision 0015](../decisions/0015-size-and-formula-stay-together.md)). Loading applies every formula and reports each size that changes. The store applies them when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A size set by hand (handle, arrow keys, calculator, a typed number) drops its formula. A formula that gives no usable size leaves the size as it is.
@@ -332,6 +336,38 @@ How a material is bought (`Project.materialStock`, [decision 0134](../decisions/
 | `lengthMm` | number | mm | A sheet's size along its grain (sheet X), a bar's length. Missing: the sheet layout's or the bar plan's | no | Dropped (reported) unless above 0 and at most 100,000; on another kind dropped |
 | `widthMm` | number | mm | A sheet's size across the grain. Missing: the sheet layout's | no | As `lengthMm`; only on a sheet |
 | `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
+
+## Material grade
+
+The grade of a solid wood (`Project.materialGrades`, by material id, [decision 0154](../decisions/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md)); read by `utils/materialGrades.ts` `cleanMaterialGrades`, applied by `gradedMaterial` for the statics (`utils/activeParts.ts` `staticInputs`). A grade on a material that is not solid wood is kept but not applied.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `strengthClass` | `"C14"` … `"C40"`, `"D18"` … `"D70"`, `"unknown"` | – | A timber strength class of EN 338:2009 (`data/materials.ts` `STRENGTH_CLASSES`): the statics takes its f_m,k, f_c,0,k, E_0,mean and ρ_mean. `"unknown"`: old or ungraded stock, no bending strength, so its parts are not checked | **yes** | The grade is dropped (reported) |
+| `source` | string | – | Who graded it and how ("Händler, visuell"), one line | no | Cleaned to one line; empty dropped |
+
+## Consumables
+
+How the order list estimates the consumables (`Project.consumables`, [decision 0155](../decisions/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md)); read by `utils/consumables.ts` `cleanConsumables`. Each value is optional: a missing one takes the guide value (`CONSUMABLE_GUIDE`), which the list says. Unknown fields stay.
+
+| Field | Type | Unit | Meaning | Guide value | If invalid |
+|---|---|---|---|---|---|
+| `glueKgPerSqm` | number | kg/m² | Glue per m² of glued contact | 0.15 | Dropped unless 0.001 to 10 |
+| `finishLPerSqm` | number | l/m² | Oil, wax, lacquer, paint or sealer per m² and coat; also edge sealant | 0.05 | Dropped unless 0.001 to 10 |
+| `finishCoats` | integer | – | Coats of a finish | 2 | Dropped unless 1 to 20; rounded |
+| `beadMlPerM` | number | ml/m | A bead of silicone along an elastic bed, per m (cartridges of 310 ml) | 20 | Dropped unless 0.1 to 1,000 |
+| `piecesPerBox` | integer | – | Screws and nails per box | 200 | Dropped unless 1 to 100,000; rounded |
+
+## Compensation
+
+A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)); read by `utils/compensation.ts` `cleanCompensation`. Unknown fields stay.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `kind` | `"shim"`, `"foot"`, `"strip"`, `"other"` | – | A shim or packer, an adjustable foot, a levelling strip, another compensating part | **yes** | The compensation is dropped (reported) |
+| `axis` | `"x"`, `"y"`, `"z"` | – | The room axis it takes up a deviation along (a foot: `"y"`) | **yes** | As `kind` |
+| `minusMm`, `plusMm` | number | mm | How much less and more it can give than its size in the model, 0 to 1,000; at least one above 0 | one of them | A value out of range dropped; none above 0 left: the compensation is dropped (reported) |
+| `note` | string | – | What is meant ("Stellfuß 100–125 mm"), one line | no | Cleaned to one line; empty dropped |
 
 ## Custom material
 
@@ -496,7 +532,7 @@ What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decis
 
 ## IDs and references
 
-These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
+These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices, stock forms and grades by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
 
 Any non-empty string is a valid id. The app does not parse them. It makes them in two forms: 8 base-36 characters in the store (`store/useProjectStore.ts` `uid`), and UUIDs for cutouts, loads and fasteners, and for ids the loader fills in.
 

@@ -1,6 +1,6 @@
 # 0012. Deleting something in use asks first; it is not a lock
 
-- **Status:** Accepted
+- **Status:** Accepted; the question is replaced by [decision 0156](0156-a-used-item-is-replaced-before-it-is-deleted.md): an item in use is replaced before it is deleted
 - **Code:** `services/confirmRemoval.ts`
 - **Guard:** `tests/unit/delete-in-use.test.mjs`
 
