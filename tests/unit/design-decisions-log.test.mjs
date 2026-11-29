@@ -91,7 +91,7 @@ test('the log holds every entry in the order written, with who decided, what it 
     '- Eingetragen: von Planerin (Person) am 2026-03-02, im Fenster; vor Ort, Quelle: Werkstattgespräch, Blatt 2',
     '- Im Fenster eingetragen',
     '- Datum: 2026-03-01',
-    '- Stand: festgelegt',
+    '- Woher bekannt: festgelegt',
     '- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts',
     '- Erwogen: Seiten aus Spanplatte (verworfen; Grund: Kanten sichtbar)',
     '- Sicht von: Tischlerei, Material, Montage',
@@ -127,7 +127,7 @@ test('the log holds every entry in the order written, with who decided, what it 
     '',
     '- Eingetragen: von Planerin (Person) am 2026-03-02, im Fenster',
     '- Im Fenster eingetragen',
-    '- Stand: angenommen',
+    '- Woher bekannt: angenommen',
     '- Zeigt im Modell auf: Regal 3 Fachboden',
     '- Bezüge zu Einträgen: hängt ab von E3',
     '- Prüfkriterium: Dicke mindestens 18 mm',
@@ -231,7 +231,7 @@ test('the log without provenance is the log of the entries without it, and says 
   const said = ' Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.'
   assert.equal(log.replace(said, ''), decisionsLogMarkdown(model.withoutProvenance(design), words(project), { provenance: true, name: NAME }))
   // what the decision is stays: statement, status, how known, parts, variants, what it supersedes, and why it was superseded
-  assert.match(log, /## E1 · Entscheidung · entschieden\n\n\*\*Seiten aus 18 mm Multiplex\*\*\n\n- Entschieden: Person, im Fenster\n- Eingetragen: Person, im Fenster\n- Im Fenster eingetragen\n- Stand: festgelegt\n- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts\n- Erwogen: Seiten aus Spanplatte \(verworfen; Grund: Kanten sichtbar\)/)
+  assert.match(log, /## E1 · Entscheidung · entschieden\n\n\*\*Seiten aus 18 mm Multiplex\*\*\n\n- Entschieden: Person, im Fenster\n- Eingetragen: Person, im Fenster\n- Im Fenster eingetragen\n- Woher bekannt: festgelegt\n- Zeigt im Modell auf: Regal 1 Seite links; Regal 2 Seite rechts\n- Erwogen: Seiten aus Spanplatte \(verworfen; Grund: Kanten sichtbar\)/)
   assert.match(log, /- Abgelöst durch E3 \(Grund: nachgerechnet\) – gilt nicht mehr\n- Abgelöst: Person, im Fenster\n/)
   assert.match(log, /- Löst ab: E2/)
   // whether a person or an AI decided stays, and so does the mark that goes with it

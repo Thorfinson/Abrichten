@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { PartNotesInput } from '../utils/partNotes'
 import type { StepLine } from '../utils/assemblyInstructions'
 import { designStepLines, partNotesInput, resultAtStep } from './designOutputs'
-import { NotOkMarks, StatusChip, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { NotOkMarks, StatusChip, notOkTone, resultTone, worstNotOk, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { checkText, reasonText } from './designText'
 import { designShown, useDesignStore } from './useDesignStore'
 
@@ -64,7 +64,7 @@ export function DesignStepSection({ stepId }: { stepId: string }) {
               {RESULT_SIGN[p.result]} {checkText(r.entry.check!, words)} · {resultAtStep(p, words)}
             </span>
           ))}
-          {r.reasons.length > 0 && <span className="block text-[9px] pl-1 text-amber-400/90 break-words">{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
+          {r.reasons.length > 0 && <span className={`block text-[9px] pl-1 break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
         </button>
       ))}
     </section>

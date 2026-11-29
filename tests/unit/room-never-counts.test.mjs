@@ -116,6 +116,7 @@ const ALLOWED = {
   'components/overlays/RoomPartSection.tsx': 'the room for the selected part, in the properties card',
   'components/overlays/CutoutPurposeFields.tsx': 'the room element a cutout frees',
   'components/panels/RoomPanel.tsx': 'the room list',
+  'components/release/ReleasePanel.tsx': 'the release gate says that there is no room to check rather than count 0 room findings (decision 0273); counts nothing of the room',
   'components/room/RoomElementEditor.tsx': 'edits one room element in the window',
   'components/room/RoomImport.tsx': 'reads a room from a JSON description in the window',
   'utils/roomImport.ts': 'reads a room description as a file is read, for the window and the headless path',

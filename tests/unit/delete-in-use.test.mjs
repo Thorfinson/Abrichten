@@ -154,6 +154,8 @@ const TEXT = {
   money: (v) => `${v.toFixed(2).replace('.', ',')} €`, area: (v) => `${v} m²`, roleLabel: () => '',
   type: { material: 'Material', hardware: 'Beschlag' }, missing: 'fehlt', guidePrice: 'Richtwert',
   notes: { guide: 'Richtwert = Ladenpreis.', missing: 'Ein Beschlag fehlt. Die Summe ist darum zu niedrig.' },
+  // since decision 0272 a total with a line without a price says it is incomplete
+  incompleteTotal: (amount) => `mind. ${amount} – unvollständig`,
   extrasHeading: 'Arbeitskosten & Overhead'
 }
 const HEADER = { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: 'Rolle' }

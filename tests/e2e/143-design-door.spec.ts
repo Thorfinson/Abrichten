@@ -18,6 +18,12 @@ import { ENTRIES_NAME, designFile, entries, startWithEntries } from './design-fi
 const run = promisify(execFile)
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Entwurfseinträge' })
 const entry = (page: Page, id: string) => panel(page).getByTestId('design-entry').and(page.locator(`[data-id="${id}"]`))
+
+/** An entry opened to its detail: the panel shows each entry as one line that opens on a click (decision 0274) */
+async function openEntry(page: Page, id: string): Promise<void> {
+  const e = entry(page, id)
+  if ((await e.getAttribute('open')) === null) await e.getByTestId('design-entry-row').click()
+}
 const sha = (text: string): string => createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex')
 
 /** Run the script on the entries beside `file`; its result, also for a refused run (exit code 1) */
@@ -59,7 +65,9 @@ test('a decision a script entered in a person\'s name says so until she confirms
     await expect(e6.getByTestId('design-door')).toHaveAttribute('data-door', 'script')
     await expect(e6.getByTestId('design-door')).toContainText('Per Skript eingetragen, im Fenster nicht bestätigt')
     await expect(e6).toHaveAttribute('data-not-ok', 'unchecked uncertain')
-    await expect(e6.getByTestId('design-reasons')).toContainText('unsicher: per Skript eingetragen, im Fenster nicht bestätigt')
+    // said once: the door is the reason's own line in the list of reasons, not a line of its own beside it (decision 0274)
+    await expect(e6.getByTestId('design-reasons')).toContainText('unsicher: Per Skript eingetragen, im Fenster nicht bestätigt')
+    await expect(e6.getByTestId('design-door')).toHaveCount(1)
     // an entry written before the door was recorded: not known, never "window"; a superseded one says nothing of it
     await expect(entry(page, 'E2').getByTestId('design-door')).toHaveAttribute('data-door', 'unknown')
     await expect(entry(page, 'E2').getByTestId('design-door')).toContainText('Nicht bekannt, ob im Fenster oder per Skript eingetragen')
@@ -79,6 +87,7 @@ test('a decision a script entered in a person\'s name says so until she confirms
     expect(await readFile(join(dir, ENTRIES_NAME), 'utf8')).toBe(afterScript)
 
     // she confirms it in the window: the mark is gone, and that a script entered it stays written
+    await openEntry(page, 'E6')
     await e6.getByTestId('design-confirm-in-window').click()
     await expect(e6.getByTestId('design-door')).toHaveAttribute('data-door', 'confirmed')
     await expect(e6.getByTestId('design-door')).toContainText('Per Skript eingetragen, im Fenster bestätigt am ')
@@ -92,6 +101,7 @@ test('a decision a script entered in a person\'s name says so until she confirms
     expect((await designFile(page)).version).toBe(1)
 
     // an entry whose door is not known can be confirmed too; one written in the window needs none
+    await openEntry(page, 'E2')
     await entry(page, 'E2').getByTestId('design-confirm-in-window').click()
     await expect(entry(page, 'E2').getByTestId('design-door')).toHaveAttribute('data-door', 'confirmed')
     await expect(entry(page, 'E2').getByTestId('design-door')).toContainText('Im Fenster bestätigt am ')
