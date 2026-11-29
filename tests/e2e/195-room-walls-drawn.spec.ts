@@ -105,6 +105,9 @@ test('a new room starts from a corner: back wall, left wall and floor, drawn in 
   await expect(dialog.getByTestId('room-element')).toHaveCount(3)
   // the corner's values: assumed at 0, with their source; every size open, never 0
   const back = dialog.getByTestId('room-element').filter({ hasText: 'Wand hinten' })
+  // folded, a card shows its open values; opened, the assumed ones too (decision 0282)
+  await expect(back.getByTestId('room-value').and(page.locator('[data-field="width"]'))).toHaveAttribute('data-status', 'open')
+  await back.getByTestId('room-element-toggle').click()
   await expect(back.getByTestId('room-value').and(page.locator('[data-field="position.z"]'))).toContainText('0 mm, vorn')
   await expect(back.getByTestId('room-value').and(page.locator('[data-field="position.z"]'))).toContainText('angenommen')
   await expect(back.getByTestId('room-value').and(page.locator('[data-field="width"]'))).toHaveAttribute('data-status', 'open')
