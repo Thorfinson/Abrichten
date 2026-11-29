@@ -15,6 +15,7 @@ import { collectFindings, type CrossCheckFinding, type FindingList, type StepRes
 import type { StaticSimulation } from '../../services/static-sim'
 import type { OutsideLoad } from '../../utils/stability'
 import { readCrossChecks } from './crossCheckSource'
+import { gradedMaterials } from '../../utils/materialGrades'
 import { useDesignFindings } from './designFindings'
 
 /** A moment after the last change the checks that cost a run are worked out (they run on the interface thread) */
@@ -72,7 +73,8 @@ export function useFindings(): FindingList | null {
     const runFirst = (): void => {
       if (isDragActive()) { first = setTimeout(runFirst, FIRST_MS); return }
       if (!sameInputs(shared, project, payloadKg, outsideLoad)) {
-        const sim = staticSimulation(project.assemblies, payloadKg, project.customMaterials, project.customHardware, project.hardwareBridges, outsideLoad)
+        // graded materials as their grade says (decision 0154), as the statics view and the findings document read them
+        const sim = staticSimulation(project.assemblies, payloadKg, gradedMaterials(project), project.customHardware, project.hardwareBridges, outsideLoad)
         shared = { project, payloadKg, outsideLoad, sim, drillings: collectDrillings(project), cross: readCrossChecks(project, (k, v) => t(k, v ?? {}), lang) }
         setHeavy(shared)
       }

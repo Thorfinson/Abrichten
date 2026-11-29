@@ -3,7 +3,8 @@
  * A project's workshop documents without the window, with one command, so the whole set can be regenerated the same
  * way every time: the cut list (CSV, print), the bar plan, the sheet layout (an SVG per sheet), the drilling list (CSV)
  * and a drilling diagram per part (SVG), the shop drawings (all parts, and one sheet per part), the DXF, the order list
- * (CSV, print), the assembly instruction, the plan set and the workshop binder (HTML). Each comes from the builder the
+ * (CSV, print), the assembly instruction, the plan set, the workshop binder and the list of findings of every check
+ * (HTML). Each comes from the builder the
  * window's panel calls (src/renderer/src/utils/documentSet.ts), so the window and this command write the same bytes for
  * the same settings, and each carries the project's release mark.
  *
@@ -11,7 +12,7 @@
  *
  *   --lang      the language of the documents (default: de)
  *   --only      a comma list of documents: cutList, barPlan, nesting, drillingList, drillingDiagrams, shopDrawings,
- *               partDrawings, dxf, orderList, instruction, planSet, binder (default: all)
+ *               partDrawings, dxf, orderList, instruction, planSet, binder, findings (default: all)
  *   --settings  a JSON object with the panels' fields, every one optional (defaults: the panels' start values):
  *               { "date": "2026-11-29", "csvDelimiter": ";",
  *                 "sheet": { "widthMm": 2800, "heightMm": 2070, "kerfMm": 3, "allowRotation": false, "grain": "width" },
@@ -20,7 +21,7 @@
  *                           "minHeight": 400, "fromHardware": null },
  *                 "planSections": [{ "view": "front", "section": 150 }], "binderSections": ["cover", "cutList", …],
  *                 "pictures": "auto" | "render" | "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … },
- *                 "order": { "groupBy": "kind" | "origin" } }
+ *                 "order": { "groupBy": "kind" | "origin" }, "findings": { "payloadKg": 20 } }
  *               "date" is the day the documents are dated; without it, the day of the project's last change, so the
  *               same file gives the same set. "pictures" of the instruction and the binder: the window's 3D pictures,
  *               drawn with WebGL by Electron in a window that is never shown, or where that fails line pictures from
@@ -33,7 +34,8 @@
  *
  * With the design module's entries file beside PROJECT (<name>.entwurf.json, decision 0070), the cut list and the shop
  * drawings carry each part's check list and the instruction's steps what the entries say at them, as in the window; a
- * file with problems is said in those lists instead. The file is read, never written; the manifest names it.
+ * file with problems is said in those lists instead, and the list of findings holds the entries that are not OK yet.
+ * The file is read, never written; the manifest names it.
  *
  * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
  * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
@@ -67,6 +69,8 @@ const { readDesignText } = await app('renderer/src/design/designModel.ts')
 const { designReport } = await app('renderer/src/design/designChecks.ts')
 const { modelIndex } = await app('renderer/src/design/designRefs.ts')
 const { designStepLines, partNotesInput } = await app('renderer/src/design/designOutputs.ts')
+// the entries not OK yet as the list of findings reads them (the window: components/findings/designFindings)
+const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
 
 /** What a manifest says it is, so a folder of this command is told from any other */
 export const MANIFEST = 'manifest.json'
@@ -111,7 +115,8 @@ async function designInput(file, project, t, lang) {
   return {
     manifest: { file: obs.name, state: read.status, ...(obs.kind === 'file' ? { sha256: obs.hash } : {}) },
     notes: partNotesInput(read, report, words) ?? undefined,
-    steps: designStepLines(read, report, words) ?? undefined
+    steps: designStepLines(read, report, words) ?? undefined,
+    findings: report ? designFindingsOf(report, words) : null
   }
 }
 
@@ -204,7 +209,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     }
     // the design module's entries beside the project file, when there are any: the same check lists as in the window
     const design = await designInput(file, project, t, lang)
-    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}) }, kinds)
+    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}), designFindings: design.findings ?? null }, kinds)
     if (design.manifest) {
       set.notes.push(design.manifest.state === 'loaded'
         ? `design module: ${design.manifest.file} beside the project is read; the cut list and the shop drawings carry each part's check list, the instruction what the entries say at a step`

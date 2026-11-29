@@ -34,7 +34,8 @@ const MOUNTS = {
   'components/panels/OrderListPanel.tsx': 'the same notes, handed to the order list: a line whose part has an entry not OK yet is not ready to order (decision 0204)',
   'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print',
   // the one list of findings reads the entries not OK yet as its own type (utils/findings DesignFinding, decision 0180)
-  'components/findings/designFindings.ts': 'the entries not OK yet in the list of findings, handed over as the list\'s own type'
+  'components/findings/designFindings.ts': 'the entries not OK yet in the list of findings, handed over as the list\'s own type',
+  'components/findings/designFindingList.ts': 'the rule of that hand-over without the window, so the export command reads it for the findings document'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
