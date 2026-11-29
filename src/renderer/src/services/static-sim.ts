@@ -7,6 +7,7 @@ import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
 import { pieceStability, type OutsideLoad, type StabilityInput, type StabilityResult } from '../utils/stability'
+import { fastenerPath, pathReached, passesThrough } from '../utils/fastenerPath'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
@@ -607,7 +608,7 @@ export interface SimulationOptions {
    * Joints between the boards (Assembly.joints of the visible assemblies): connections; a glued one explains
    * a gap up to the glue bed. A butt or mitre joint counts only with fasteners (fastenedJoint).
    */
-  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: Pick<Fastener, 'type'>[]; position?: Joint['position'] })[]
+  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length'>>)[]; position?: Joint['position'] })[]
   /** Project hardware, to recognise custom shelf pins and the gaps hardware bridges */
   customHardware?: CustomHardwareItem[]
   /** The gaps catalogue hardware bridges in this project (Project.hardwareBridges) */
@@ -1984,7 +1985,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
-  const all = options.joints ?? []
+  const all = throughJoints(options.joints ?? [], members)
   const pairs = pairJoints(all, members)
   const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
@@ -2469,6 +2470,25 @@ function jointHolds(j: JointIn, a: Board, b: Board): boolean {
 }
 
 type JointIn = NonNullable<SimulationOptions['joints']>[number]
+
+/**
+ * A joint whose fasteners go from one of its parts through a third into the other (utils/fastenerPath, decision 0123):
+ * the two it names are apart, one part between them touches both, and its screws or nails are long enough to reach
+ * through. It holds as the fasteners do, the first part to the one between and that to the far part: two joints of its
+ * type and fasteners. Without such a path it stays a joint across air (reported, jointAir).
+ */
+function throughJoints(joints: JointIn[], members: Member[]): JointIn[] {
+  const byId = new Map(members.map((m) => [m.raw.id, m]))
+  const boards = members.map((m) => m.raw)
+  return joints.flatMap((j) => {
+    const a = byId.get(j.boardA), c = byId.get(j.boardB)
+    const fasteners = (j.fasteners ?? []).filter(passesThrough)
+    if (!a || !c || a === c || !fasteners.length || !isAir(separation(a.box, c.box))) return [j]
+    const path = fastenerPath(a.raw, c.raw, boards)
+    if (!path || !pathReached(fasteners, path)) return [j]
+    return [{ ...j, boardA: a.raw.id, boardB: path.via.id }, { ...j, boardA: path.via.id, boardB: c.raw.id }]
+  })
+}
 
 /**
  * What all joints between one pair of boards say together: several joints of one pair are one connection, and

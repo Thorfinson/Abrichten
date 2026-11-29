@@ -545,6 +545,7 @@
       "noDrillingData": "keine Bohrdaten für diese Art Verbindungsmittel – keine Bohrungen",
       "noSize": "Durchmesser oder Länge fehlt – keine Bohrungen",
       "noContact": "die Teile berühren sich nicht – keine Bohrungen",
+      "throughPart": "durch das Teil dazwischen lässt sich diese Art nicht befestigen – nicht gebohrt",
       "turned": "ein Teil ist schräg gedreht – keine Bohrungen",
       "directionMissing": "Fläche an Fläche: durch welches Teil zuerst geschraubt wird, ist nicht angegeben – in der Verbindung festlegen; keine Bohrungen",
       "driveThroughEdge": "die Verbindung schraubt durch das Teil, das mit der Kante anliegt – keine Bohrungen",
