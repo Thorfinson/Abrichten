@@ -8,6 +8,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: '.',
   testMatch: /.*\.spec\.ts$/,
+  // the built app must be that of the sources (scripts/build-stamp.mjs, T8)
+  globalSetup: '../build-fresh.ts',
   timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
