@@ -1,0 +1,279 @@
+import type { Board, Project } from '../types/furniture'
+import { assemblyCounts, countingJoints } from '../utils/activeParts'
+import { isBuilt, jointMachiningOf, partMachining } from '../utils/machining'
+import { boardFace } from '../utils/boardFace'
+import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
+import type { Agent, DesignCheck, DesignEntry, DesignFile, DesignLink, HowKnown, RelationKind } from './designModel'
+
+/*
+ * What the entries say against the model as it is now (decisions 0071, 0072), computed every time and never
+ * stored: what each pointer finds, what changed since an entry was written or checked, the result of each
+ * criterion on each part it points at (met, not met, unknown), and the four kinds of "not OK yet" — unchecked,
+ * uncertain, outdated, contradictory. "To check" is never green, and unknown is never met. A superseded entry
+ * is shown as such and is never used: no criterion of it is evaluated and nothing of it counts.
+ */
+
+export const NOT_OK_KINDS = ['unchecked', 'uncertain', 'outdated', 'contradictory'] as const
+export type NotOkKind = (typeof NOT_OK_KINDS)[number]
+
+/** Why an entry is not OK yet, one reason each; in words: designText.ts reasonText */
+export type DesignReason =
+  | { kind: 'unchecked'; code: 'neverChecked' }
+  | { kind: 'unchecked'; code: 'noCriterion' }
+  | { kind: 'unchecked'; code: 'criterionUnknown'; part: string; why: UnknownWhy }
+  | { kind: 'unchecked'; code: 'isolated' }
+  | { kind: 'uncertain'; code: 'known'; known: Extract<HowKnown, 'assumed' | 'open'> }
+  | { kind: 'uncertain'; code: 'decidedBy'; agent: Exclude<Agent, 'person'> }
+  | { kind: 'uncertain'; code: 'openQuestion' }
+  | { kind: 'uncertain'; code: 'restsOnProposal'; entry: string }
+  | { kind: 'uncertain'; code: 'restsOnQuestion'; entry: string }
+  | { kind: 'outdated'; code: 'changed'; link: DesignLink; aspects: string[] }
+  | { kind: 'outdated'; code: 'missing'; link: DesignLink; ambiguous: boolean }
+  | { kind: 'outdated'; code: 'missingEntry'; entry: string; relation: RelationKind }
+  | { kind: 'outdated'; code: 'supersededSource'; entry: string }
+  | { kind: 'outdated'; code: 'marked'; reason: string }
+  | { kind: 'contradictory'; code: 'notMetInModel'; part: string }
+  | { kind: 'contradictory'; code: 'supersedesLive'; entry: string }
+  | { kind: 'contradictory'; code: 'cycle'; entry: string }
+
+export type CheckResult = 'met' | 'notMet' | 'unknown'
+/** Why a criterion is unknown or not met on a part */
+export type UnknownWhy = 'missing' | 'notCounted' | 'notBuilt' | 'noRole' | 'noPart'
+
+export interface PartResult {
+  partId: string
+  result: CheckResult
+  /** the value the criterion read (a dimension), live from the model */
+  value?: number
+  why?: UnknownWhy
+}
+
+export interface LinkReport {
+  link: DesignLink
+  found: ResolvedLink
+  /** aspects changed since it was written or checked (empty: none, or never fingerprinted) */
+  changed: string[]
+}
+
+export interface EntryReport {
+  entry: DesignEntry
+  superseded: boolean
+  /** the entries that supersede it */
+  supersededBy: string[]
+  links: LinkReport[]
+  /** per part the entry points at, when it has a criterion */
+  results: PartResult[]
+  /** over all its parts; null: no criterion */
+  result: CheckResult | null
+  reasons: DesignReason[]
+  notOk: NotOkKind[]
+  /** decided, not yet entered in the model */
+  open: boolean
+  /** something it rests on changed or is gone, or it is marked: to be looked at again */
+  toCheck: boolean
+  /** points at an id the model or the file does not have */
+  missing: boolean
+}
+
+export interface DesignReport {
+  entries: EntryReport[]
+  byId: Map<string, EntryReport>
+  /** the entries that point at each part, superseded ones included */
+  byPart: Map<string, EntryReport[]>
+  /** the file names another project than the one open (copies share an id: a hint) */
+  otherProject: string | null
+}
+
+const RESTS_ON: ReadonlySet<RelationKind> = new Set(['reads', 'dependsOn'])
+
+/** One criterion on one part, against the model now */
+export function evaluateCheck(check: DesignCheck, board: Board, index: ModelIndex, assemblyId: string | undefined): Omit<PartResult, 'partId'> {
+  switch (check.kind) {
+    case 'dimension': {
+      const value = check.field === 'thickness' ? boardFace(board).thickness : (partFieldValue(board, check.field) as number)
+      // a rounding error of a drag (600.0000001) is no miss
+      const eps = 1e-6
+      const met = (check.min === undefined || value >= check.min - eps) && (check.max === undefined || value <= check.max + eps)
+      return { result: met ? 'met' : 'notMet', value }
+    }
+    case 'jointType': {
+      // which joints count: utils/activeParts; a part of an unticked assembly has none that count
+      const asm = index.project.assemblies.find((a) => a.id === assemblyId)
+      if (!asm || !assemblyCounts(asm)) return { result: 'unknown', why: 'notCounted' }
+      const has = countingJoints(index.project.assemblies).some((j) => (j.boardA === board.id || j.boardB === board.id) && j.type === check.type)
+      return { result: has ? 'met' : 'notMet' }
+    }
+    case 'machining': {
+      const steps = partMachining(board, jointMachiningOf(index.project.assemblies))
+        .filter((s) => s.step.kind === check.machining && (!check.face || s.step.face === check.face) && (!check.edge || s.step.edge === check.edge))
+      if (steps.some(isBuilt)) return { result: 'met' }
+      return steps.length ? { result: 'notMet', why: 'notBuilt' } : { result: 'notMet' }
+    }
+    case 'role':
+      return board.role === check.role ? { result: 'met' } : { result: 'notMet', ...(board.role ? {} : { why: 'noRole' as const }) }
+  }
+}
+
+/** The agent that decided an entry: who set it to decided (or straight to "in the model"), else who wrote it */
+export function decidedBy(e: DesignEntry): Agent | undefined {
+  const history = e.history ?? []
+  const record = [...history].reverse().find((h) => h.status === 'decided') ?? [...history].reverse().find((h) => h.status === 'inModel')
+  return record?.agent ?? e.provenance?.agent
+}
+
+const reportCache = new WeakMap<DesignFile, WeakMap<Project, DesignReport>>()
+
+/** The report of every entry against the model now; worked out once per version of entries and model */
+export function designReport(design: DesignFile, project: Project): DesignReport {
+  let inner = reportCache.get(design)
+  const hit = inner?.get(project)
+  if (hit) return hit
+  const report = buildReport(design, project)
+  if (!inner) { inner = new WeakMap(); reportCache.set(design, inner) }
+  inner.set(project, report)
+  return report
+}
+
+function buildReport(design: DesignFile, project: Project): DesignReport {
+  const index = modelIndex(project)
+  const byId = new Map(design.entries.map((e) => [e.id, e]))
+  const supersededBy = new Map<string, string[]>()
+  const pointedAt = new Set<string>()
+  for (const e of design.entries) {
+    for (const r of e.relations ?? []) {
+      pointedAt.add(r.to)
+      if (r.kind === 'supersedes') supersededBy.set(r.to, [...(supersededBy.get(r.to) ?? []), e.id])
+    }
+  }
+  const inCycle = (id: string): boolean => {
+    const seen = new Set<string>()
+    const walk = (at: string): boolean => (byId.get(at)?.relations ?? []).some((r) => {
+      if (r.kind !== 'supersedes') return false
+      if (r.to === id) return true
+      if (seen.has(r.to)) return false
+      seen.add(r.to)
+      return walk(r.to)
+    })
+    return walk(id)
+  }
+
+  const entries = design.entries.map((e): EntryReport => {
+    const superseded = e.status === 'superseded'
+    const links: LinkReport[] = (e.links ?? []).map((link) => {
+      const found = resolveLink(index, link)
+      return { link, found, changed: found.exists ? changedAspects(index, link) ?? [] : [] }
+    })
+    const base = { entry: e, superseded, supersededBy: supersededBy.get(e.id) ?? [], links }
+    if (superseded) {
+      // kept and shown, never used: nothing of it is evaluated or counted
+      return { ...base, results: [], result: null, reasons: [], notOk: [], open: false, toCheck: false, missing: false }
+    }
+    const reasons: DesignReason[] = []
+    for (const l of links) {
+      if (!l.found.exists) reasons.push({ kind: 'outdated', code: 'missing', link: l.link, ambiguous: !!l.found.ambiguous })
+      else if (l.changed.length) reasons.push({ kind: 'outdated', code: 'changed', link: l.link, aspects: l.changed })
+    }
+    for (const r of e.relations ?? []) {
+      const other = byId.get(r.to)
+      if (!other) { reasons.push({ kind: 'outdated', code: 'missingEntry', entry: r.to, relation: r.kind }); continue }
+      if (r.kind === 'supersedes') {
+        if (other.status !== 'superseded') reasons.push({ kind: 'contradictory', code: 'supersedesLive', entry: other.id })
+        continue
+      }
+      if (!RESTS_ON.has(r.kind)) continue
+      if (other.status === 'superseded') reasons.push({ kind: 'outdated', code: 'supersededSource', entry: other.id })
+      else if (other.kind === 'question') reasons.push({ kind: 'uncertain', code: 'restsOnQuestion', entry: other.id })
+      else if (other.status === 'proposed' && (e.status === 'decided' || e.status === 'inModel')) reasons.push({ kind: 'uncertain', code: 'restsOnProposal', entry: other.id })
+    }
+    if (e.toCheck) reasons.push({ kind: 'outdated', code: 'marked', reason: e.toCheck })
+    if (inCycle(e.id)) reasons.push({ kind: 'contradictory', code: 'cycle', entry: e.id })
+
+    // the criterion on every part it points at
+    const results: PartResult[] = []
+    if (e.check) {
+      for (const l of links) {
+        if (l.link.kind !== 'part') continue
+        if (!l.found.board) results.push({ partId: l.link.id, result: 'unknown', why: 'missing' })
+        else results.push({ partId: l.link.id, ...evaluateCheck(e.check, l.found.board, index, l.found.assemblyId) })
+      }
+      if (!results.length) results.push({ partId: '', result: 'unknown', why: 'noPart' })
+    }
+    const result: CheckResult | null = !e.check ? null
+      : results.some((r) => r.result === 'notMet') ? 'notMet'
+        : results.some((r) => r.result === 'unknown') ? 'unknown' : 'met'
+    if (e.kind === 'requirement' && !e.check) reasons.push({ kind: 'unchecked', code: 'noCriterion' })
+    for (const r of results) {
+      if (r.result === 'unknown') reasons.push({ kind: 'unchecked', code: 'criterionUnknown', part: r.partId, why: r.why ?? 'noPart' })
+      if (r.result === 'notMet' && e.status === 'inModel') reasons.push({ kind: 'contradictory', code: 'notMetInModel', part: r.partId })
+    }
+    if (links.length && e.kind !== 'question' && !e.checked) reasons.push({ kind: 'unchecked', code: 'neverChecked' })
+    if (!links.length && !(e.relations ?? []).length && !pointedAt.has(e.id)) reasons.push({ kind: 'unchecked', code: 'isolated' })
+    if (e.known === 'assumed' || e.known === 'open') reasons.push({ kind: 'uncertain', code: 'known', known: e.known })
+    const agent = decidedBy(e)
+    if ((e.status === 'decided' || e.status === 'inModel') && (agent === 'ai' || agent === 'tool')) reasons.push({ kind: 'uncertain', code: 'decidedBy', agent })
+    if (e.kind === 'question') reasons.push({ kind: 'uncertain', code: 'openQuestion' })
+
+    const notOk = NOT_OK_KINDS.filter((k) => reasons.some((r) => r.kind === k))
+    return {
+      ...base, results, result, reasons, notOk,
+      open: e.status === 'decided',
+      toCheck: notOk.includes('outdated'),
+      missing: reasons.some((r) => r.code === 'missing' || r.code === 'missingEntry')
+    }
+  })
+
+  const byPart = new Map<string, EntryReport[]>()
+  for (const r of entries) {
+    for (const id of new Set(r.links.filter((l) => l.link.kind === 'part').map((l) => l.link.id))) {
+      byPart.set(id, [...(byPart.get(id) ?? []), r])
+    }
+    // a cutout belongs to its part, and so does an entry about it
+    for (const l of r.links) {
+      const host = l.found.host?.id
+      if (host && !(byPart.get(host) ?? []).includes(r)) byPart.set(host, [...(byPart.get(host) ?? []), r])
+    }
+  }
+  const otherProject = design.project?.id && design.project.id !== project.id ? design.project.id : null
+  return { entries, byId: new Map(entries.map((r) => [r.entry.id, r])), byPart, otherProject }
+}
+
+export interface PartSummary {
+  /** the entries that concern the part and are in use */
+  entries: EntryReport[]
+  /** superseded entries about it: shown apart, never used */
+  superseded: EntryReport[]
+  counts: Record<NotOkKind, number>
+  results: Record<CheckResult, number>
+}
+
+/** What the entries say about one part, summarised: per kind of "not OK yet" and per criterion result */
+export function partSummary(report: DesignReport, partId: string): PartSummary {
+  const all = report.byPart.get(partId) ?? []
+  const entries = all.filter((r) => !r.superseded)
+  const counts = Object.fromEntries(NOT_OK_KINDS.map((k) => [k, entries.filter((r) => r.notOk.includes(k)).length])) as Record<NotOkKind, number>
+  const results: Record<CheckResult, number> = { met: 0, notMet: 0, unknown: 0 }
+  for (const r of entries) for (const p of r.results) if (p.partId === partId) results[p.result]++
+  return { entries, superseded: all.filter((r) => r.superseded), counts, results }
+}
+
+export const DESIGN_FILTERS = ['all', 'open', 'toCheck', 'missing', 'notOk', 'proposed'] as const
+export type DesignFilter = (typeof DESIGN_FILTERS)[number]
+
+/** The entries a filter shows; superseded ones only under "all", after the others */
+export function filterEntries(report: DesignReport, filter: DesignFilter): EntryReport[] {
+  const live = report.entries.filter((r) => !r.superseded)
+  switch (filter) {
+    case 'all': return [...live, ...report.entries.filter((r) => r.superseded)]
+    case 'open': return live.filter((r) => r.open)
+    case 'toCheck': return live.filter((r) => r.toCheck)
+    case 'missing': return live.filter((r) => r.missing)
+    case 'notOk': return live.filter((r) => r.notOk.length > 0)
+    case 'proposed': return live.filter((r) => r.entry.status === 'proposed')
+  }
+}
+
+/** How many entries in use are not OK yet, per kind, and how many are open: for the HUD light */
+export function designCounts(report: DesignReport): { notOk: number; toCheck: number; open: number; total: number } {
+  const live = report.entries.filter((r) => !r.superseded)
+  return { notOk: live.filter((r) => r.notOk.length > 0).length, toCheck: live.filter((r) => r.toCheck).length, open: live.filter((r) => r.open).length, total: live.length }
+}

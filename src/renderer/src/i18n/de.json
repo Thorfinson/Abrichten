@@ -1250,6 +1250,289 @@
       "print": "für {{what}}"
     }
   },
+  "design": {
+    "label": "Entwurf",
+    "kind": {
+      "decision": "Entscheidung",
+      "requirement": "Anforderung",
+      "question": "Offene Frage",
+      "finding": "Befund",
+      "measurement": "Messung",
+      "source": "Quelle"
+    },
+    "status": {
+      "proposed": "vorgeschlagen",
+      "decided": "entschieden",
+      "inModel": "im Modell",
+      "superseded": "abgelöst"
+    },
+    "known": {
+      "measured": "gemessen",
+      "readOff": "abgelesen",
+      "computed": "berechnet",
+      "assumed": "angenommen",
+      "decided": "festgelegt",
+      "open": "offen"
+    },
+    "agent": {
+      "person": "Person",
+      "ai": "KI",
+      "tool": "Werkzeug"
+    },
+    "sourceKind": {
+      "model": "Modelldatei",
+      "decisionLog": "Entscheidungsprotokoll",
+      "review": "Durchsicht",
+      "expert": "Fachperson",
+      "manufacturer": "Herstellerangabe",
+      "site": "vor Ort",
+      "other": "andere Quelle"
+    },
+    "relation": {
+      "concerns": "betrifft",
+      "reads": "liest aus",
+      "dependsOn": "hängt ab von",
+      "raises": "wirft auf",
+      "supersedes": "löst ab"
+    },
+    "relationIn": {
+      "concerns": "betroffen von",
+      "reads": "gelesen von",
+      "dependsOn": "Grundlage für",
+      "raises": "aufgeworfen von",
+      "supersedes": "abgelöst durch"
+    },
+    "notOk": {
+      "unchecked": "ungeprüft",
+      "uncertain": "unsicher",
+      "outdated": "veraltet",
+      "contradictory": "widersprüchlich"
+    },
+    "group": {
+      "geometry": "Geometrie",
+      "carpentry": "Tischlerei, Material, Montage",
+      "statics": "Statik",
+      "installation": "Einbau",
+      "manufacturer": "Herstellerangaben",
+      "design": "Gestaltung",
+      "use": "Nutzung",
+      "ordering": "Bestellung"
+    },
+    "field": {
+      "width": "Breite",
+      "height": "Höhe",
+      "depth": "Tiefe",
+      "thickness": "Dicke",
+      "material": "Material",
+      "role": "Bauteilart",
+      "grain": "Faserrichtung",
+      "x": "Lage x",
+      "y": "Lage y",
+      "z": "Lage z"
+    },
+    "aspect": {
+      "size": "Maße",
+      "position": "Lage",
+      "material": "Material",
+      "role": "Bauteilart",
+      "joints": "Verbindungen",
+      "machining": "Bearbeitung, Ausschnitte, Kanten",
+      "self": "Angaben"
+    },
+    "face": {
+      "min": "Fläche min",
+      "max": "Fläche max"
+    },
+    "linkKind": {
+      "part": "Teil",
+      "joint": "Verbindung",
+      "cutout": "Ausschnitt",
+      "roomElement": "Raumelement"
+    },
+    "link": {
+      "joint": "{{type}} {{a}} – {{b}}",
+      "cutout": "Ausschnitt „{{what}}“ in {{part}}",
+      "roomElement": "Raum: {{name}}",
+      "missing": "{{kind}} {{id}} – fehlt im Modell",
+      "ambiguous": "{{kind}} {{id}} – mehrere Teile haben diese Kennung"
+    },
+    "check": {
+      "label": "Prüfkriterium",
+      "dimension": "{{field}} {{range}}",
+      "between": "{{min}} bis {{max}}",
+      "atLeast": "mindestens {{v}}",
+      "atMost": "höchstens {{v}}",
+      "jointType": "Verbindung „{{type}}“ vorhanden",
+      "machining": "Bearbeitung „{{kind}}“{{where}} vorhanden",
+      "onFace": " auf {{face}}",
+      "atEdge": " an {{edge}}",
+      "role": "Bauteilart „{{role}}“"
+    },
+    "result": {
+      "met": "erfüllt",
+      "notMet": "nicht erfüllt",
+      "unknown": "unbekannt"
+    },
+    "resultLine": "{{part}}: {{result}}",
+    "resultDetail": "{{part}}: {{result}} ({{detail}})",
+    "why": {
+      "missing": "das Teil fehlt im Modell",
+      "notCounted": "Baugruppe nicht angehakt, ihre Verbindungen zählen nicht",
+      "notBuilt": "vorhanden, aber so nicht ausführbar",
+      "noRole": "keine Bauteilart angegeben",
+      "noPart": "zeigt auf kein Teil"
+    },
+    "reason": {
+      "neverChecked": "noch nie gegen das Modell geprüft",
+      "noCriterion": "kein Prüfkriterium, das die App auswerten kann",
+      "criterionUnknown": "Prüfkriterium bei {{part}} unbekannt: {{why}}",
+      "isolated": "steht allein: kein Bezug zum Modell oder zu einem anderen Eintrag",
+      "assumed": "angenommen, nicht belegt",
+      "open": "offen, noch nicht bekannt",
+      "decidedByAi": "von einer KI entschieden, nicht von einer Person",
+      "decidedByTool": "von einem Werkzeug entschieden, nicht von einer Person",
+      "openQuestion": "offene Frage",
+      "restsOnProposal": "stützt sich auf {{entry}}, das nur vorgeschlagen ist",
+      "restsOnQuestion": "stützt sich auf die offene Frage {{entry}}",
+      "changed": "{{object}} geändert seit dem Eintrag: {{aspects}}",
+      "missing": "zeigt auf {{object}}",
+      "missingEntry": "{{relation}} {{entry}}, den es in der Datei nicht gibt",
+      "supersededSource": "stützt sich auf {{entry}}, das abgelöst ist",
+      "marked": "zu prüfen: {{reason}}",
+      "notMetInModel": "als „im Modell“ eingetragen, aber bei {{part}} nicht erfüllt",
+      "supersedesLive": "löst {{entry}} ab, das noch nicht als abgelöst gilt",
+      "cycle": "Ablösung im Kreis"
+    },
+    "filter": {
+      "all": "Alle",
+      "open": "Offen",
+      "toCheck": "Zu prüfen",
+      "missing": "Fehlende Kennung",
+      "notOk": "Nicht OK",
+      "proposed": "Vorgeschlagen"
+    },
+    "filterTitle": {
+      "all": "Alle Einträge, die abgelösten am Ende",
+      "open": "Entschieden, aber noch nicht im Modell",
+      "toCheck": "Am Modell hat sich seit dem Eintrag etwas geändert, etwas fehlt, oder er ist zum Prüfen markiert",
+      "missing": "Zeigt auf eine Kennung, die es im Modell oder in der Datei nicht gibt",
+      "notOk": "Ungeprüft, unsicher, veraltet oder widersprüchlich",
+      "proposed": "Noch nicht entschieden – sichtbar, bevor sich das Modell ändert"
+    },
+    "panel": {
+      "title": "Entwurfseinträge",
+      "file": "Datei: {{name}}",
+      "count_one": "{{count}} Eintrag",
+      "count_other": "{{count}} Einträge",
+      "none": "Keine Einträge in dieser Auswahl.",
+      "superseded": "abgelöst – bleibt sichtbar, wird nicht verwendet",
+      "supersededBy": "abgelöst durch {{ids}}",
+      "supersededByNone": "abgelöst (wodurch, ist nicht gesagt)",
+      "wording": "Wortlaut",
+      "date": "Datum: {{date}}",
+      "known": "Stand: {{known}}",
+      "variants": "Erwogen",
+      "rejected": "verworfen",
+      "considered": "erwogen",
+      "reason": "Grund: {{reason}}",
+      "provenance": "Herkunft",
+      "by": "von {{by}}",
+      "at": "am {{at}}",
+      "source": "Quelle: {{source}}",
+      "checked": "geprüft am {{at}}",
+      "neverChecked": "noch nie gegen das Modell geprüft",
+      "points": "Zeigt im Modell auf",
+      "relations": "Bezüge zu Einträgen",
+      "history": "Verlauf",
+      "groups": "Sicht von",
+      "readOnly": "Nur lesen: {{why}}",
+      "readOnlyAssembly": "in der Montage werden Einträge nicht geändert",
+      "readOnlyProblems": "die Datei hat Fehler",
+      "readOnlyNewer": "von einer neueren Version der App geschrieben",
+      "problems": "Die Eintragsdatei {{name}} wird so nicht verwendet; nichts wird geändert. Bitte die Datei berichtigen:",
+      "unknown": "Unbekannte Felder, bleiben unverändert erhalten: {{fields}}",
+      "otherProject": "Die Einträge wurden für ein anderes Projekt geschrieben ({{id}}).",
+      "unavailable": "Die Eintragsdatei {{name}} kann nicht gelesen werden: {{reason}}",
+      "bundles": "Bündel zur Abnahme",
+      "bundleReleased": "freigegeben am {{at}}",
+      "bundleOpen": "wartet auf Freigabe",
+      "limits": "Ein Eintrag zeigt Werte aus dem Modell und speichert keine. Ausgewertet werden nur die Kriterien Maßbereich, Verbindungsart, Bearbeitung und Bauteilart; alles andere bleibt ungeprüft, nie „in Ordnung“."
+    },
+    "action": {
+      "confirm": "Geprüft",
+      "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
+      "status": "Status"
+    },
+    "part": {
+      "title": "Entwurf",
+      "superseded_one": "{{count}} abgelöster Eintrag",
+      "superseded_other": "{{count}} abgelöste Einträge",
+      "all": "Alle Einträge"
+    },
+    "hud": {
+      "title": "Entwurfseinträge ({{name}})",
+      "summary": "{{total}} in Gebrauch, {{open}} offen, {{toCheck}} zu prüfen, {{notOk}} nicht OK"
+    },
+    "said": {
+      "reloaded": "Entwurfseinträge neu gelesen ({{name}})",
+      "written": "Entwurfseinträge gespeichert ({{name}})",
+      "conflict": "Die Eintragsdatei {{name}} wurde außerhalb der App geändert und neu gelesen; nichts wurde überschrieben. Bitte noch einmal.",
+      "failed": "Eintrag nicht gespeichert: {{reason}}"
+    },
+    "problem": {
+      "file": "Datei",
+      "notJson": "{{where}}: kein gültiges JSON ({{value}})",
+      "notObject": "{{where}}: kein Objekt",
+      "format": "{{where}}: keine Eintragsdatei (format: {{value}})",
+      "version": "{{where}}: unbekannte Version ({{value}})",
+      "list": "{{where}}: „{{field}}“ ist keine Liste",
+      "missing": "{{where}}: „{{field}}“ fehlt",
+      "value": "{{where}}: „{{field}}“ hat einen ungültigen Wert ({{value}})",
+      "duplicate": "{{where}}: die Kennung gibt es zweimal",
+      "empty": "{{where}}: „{{field}}“ ist leer",
+      "range": "{{where}}: Bereich verkehrt herum ({{value}})"
+    },
+    "refused": {
+      "noEntry": "Es gibt keinen Eintrag {{id}}.",
+      "invalid": "{{where}}: „{{field}}“ ist ungültig ({{value}}).",
+      "unknownField": "Unbekanntes Feld: {{field}}.",
+      "notGiven": "„{{field}}“ setzt die App selbst; es wird nicht mitgegeben.",
+      "idTaken": "Die Kennung {{id}} gibt es schon.",
+      "idUsed": "Die Kennung {{id}} war schon vergeben; Kennungen werden nicht wieder verwendet.",
+      "useSupersede": "Abgelöst wird nur mit der Aktion „supersede“; der alte Eintrag bleibt dabei erhalten ({{id}}).",
+      "superseded": "{{id}} ist abgelöst und wird nicht mehr geändert; dafür einen neuen Eintrag schreiben.",
+      "noChange": "{{id}}: das ändert nichts.",
+      "notEditable": "Mit updateEntry nicht änderbar: {{field}} (Status, Bezüge und Prüfung haben eigene Aktionen).",
+      "self": "{{id}} kann sich nicht auf sich selbst beziehen.",
+      "cycle": "{{id}} und {{other}} würden sich im Kreis ablösen.",
+      "linkMissing": "{{kind}} {{id}} gibt es im Modell nicht; ein neuer Bezug zeigt nur auf etwas, das da ist.",
+      "seenGiven": "Den Stand im Modell ({{id}}) stellt die App selbst fest; er wird nicht mitgegeben.",
+      "noBundle": "Es gibt kein Bündel {{id}}.",
+      "releaseByPerson": "Ein Bündel gibt nur eine Person frei ({{id}}).",
+      "unknownAction": "„{{name}}“ ist keine Aktion für Einträge.",
+      "locked": "In der Montage werden Einträge nicht geändert.",
+      "noProject": "Keine Projektdatei gebunden: die Einträge liegen neben der Projektdatei.",
+      "notWritable": "Die Eintragsdatei wird so nicht geändert: {{why}}"
+    },
+    "ai": {
+      "head": "Entwurfseinträge (Entwurfsmodul, Datei {{name}}): sie zeigen per Kennung auf Teile; jeder Wert hier stammt aus dem Modell, nicht aus dem Eintrag. „Vorgeschlagen“ ist nicht entschieden, abgelöste Einträge nicht verwenden.",
+      "question": "Ausgewählt: {{question}}",
+      "questionParts": "Einträge um {{parts}}",
+      "questionTopic": "Einträge zum Thema „{{topic}}“",
+      "questionOverview": "offene und noch nicht OK Einträge",
+      "noEntries": "(keine Einträge dazu)",
+      "path": "weil: {{path}}",
+      "pathDirect": "betrifft {{object}}",
+      "pathTopic": "Text enthält „{{topic}}“",
+      "pathOpen": "offen oder nicht OK",
+      "pathVia": "{{relation}} {{entry}}",
+      "points": "zeigt auf",
+      "relations": "Bezüge",
+      "superseded": "Abgelöst, nicht verwenden: {{ids}}",
+      "supersededBy": "{{id}} (abgelöst durch {{by}})",
+      "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
+    }
+  },
   "cutout": {
     "column": "Ausschnitte",
     "add": "Ausschnitt",

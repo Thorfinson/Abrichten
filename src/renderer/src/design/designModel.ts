@@ -1,0 +1,673 @@
+import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
+import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
+import { modelIndex, resolveLink, fingerprints } from './designRefs'
+
+/*
+ * The design module's entries (specs 06 and 09; decisions 0070, 0071): decisions, requirements, open
+ * questions, findings, measurements and sources, kept beside the project file in their own file
+ * (src/shared/designFile.ts). An entry points into the model by id — a part, a joint, a cutout, a room
+ * element, and a field of a part — and copies no values: what it shows of the model it reads from the model.
+ * What it keeps of the model is a fingerprint per aspect (designRefs.ts), which tells that something changed
+ * but holds no number. This file: the types, the check of a file, and the actions the window and
+ * scripts/edit-design.mjs apply, one rule each. Nothing here uses React, the DOM or Node.
+ */
+
+export const ENTRY_KINDS = ['decision', 'requirement', 'question', 'finding', 'measurement', 'source'] as const
+export type EntryKind = (typeof ENTRY_KINDS)[number]
+/** The decision status, apart from the check result and the evidence (spec 06): proposed, decided, entered in
+ *  the model, superseded. A superseded entry stays in the file and in view, and is never used. */
+export const ENTRY_STATUSES = ['proposed', 'decided', 'inModel', 'superseded'] as const
+export type EntryStatus = (typeof ENTRY_STATUSES)[number]
+/** How what an entry says is known (spec 09), apart from its status */
+export const HOW_KNOWN = ['measured', 'readOff', 'computed', 'assumed', 'decided', 'open'] as const
+export type HowKnown = (typeof HOW_KNOWN)[number]
+/** Who said or did it: a person, an AI, or a tool. An AI's view is never a person's. */
+export const AGENTS = ['person', 'ai', 'tool'] as const
+export type Agent = (typeof AGENTS)[number]
+export const SOURCE_KINDS = ['model', 'decisionLog', 'review', 'expert', 'manufacturer', 'site', 'other'] as const
+export type SourceKind = (typeof SOURCE_KINDS)[number]
+/** What in the model an entry can point at, by its id */
+export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement'] as const
+export type LinkKind = (typeof LINK_KINDS)[number]
+/** A field of a part an entry reads (designRefs.ts linkValue); x, y, z: its position */
+export const PART_FIELDS = ['width', 'height', 'depth', 'thickness', 'material', 'role', 'grain', 'x', 'y', 'z'] as const
+export type PartField = (typeof PART_FIELDS)[number]
+/** Typed relations between entries; 'supersedes' only through the action supersede */
+export const RELATION_KINDS = ['concerns', 'reads', 'dependsOn', 'raises', 'supersedes'] as const
+export type RelationKind = (typeof RELATION_KINDS)[number]
+/** The criteria the app can evaluate against the model (designChecks.ts evaluateCheck) */
+export const CHECK_KINDS = ['dimension', 'jointType', 'machining', 'role'] as const
+export const DIMENSION_FIELDS = ['width', 'height', 'depth', 'thickness'] as const
+export type DimensionField = (typeof DIMENSION_FIELDS)[number]
+/** The competence groups whose view a check or finding asks for (spec 09 part 5) */
+export const COMPETENCE_GROUPS = ['geometry', 'carpentry', 'statics', 'installation', 'manufacturer', 'design', 'use', 'ordering'] as const
+export type CompetenceGroup = (typeof COMPETENCE_GROUPS)[number]
+const EDGES = ['e1', 'e2', 'e3', 'e4'] as const
+/** Every joint type of the model; a Record, so the typecheck names one that is missing */
+const JOINT_TYPE_SET: Record<JointType, true> = {
+  butt: true, miter: true, dado: true, rabbet: true, dowel: true, biscuit: true, screw: true, pocket_screw: true,
+  dovetail: true, lap: true, glued: true, bed: true, loose: true
+}
+
+export interface DesignProvenance {
+  /** Where it comes from, one line (a measuring sheet, a maker's data sheet, a conversation) */
+  source?: string
+  sourceKind?: SourceKind
+  /** The state it was read from: a file's hash, a document's version, a date */
+  version?: string
+  by?: string
+  agent?: Agent
+  /** YYYY-MM-DD, or a full ISO time */
+  at?: string
+}
+
+export interface DesignVariant {
+  text: string
+  rejected?: boolean
+  reason?: string
+}
+
+/**
+ * A pointer into the model by id. With `field` (a part only) the entry reads that value, live; without it the
+ * entry concerns the whole object. `seen`: a fingerprint per aspect of the object as it was when the entry was
+ * written or last checked — no values (designRefs.ts). A link whose object is gone stays, and is reported.
+ */
+export interface DesignLink {
+  kind: LinkKind
+  id: string
+  field?: PartField
+  seen?: Record<string, string>
+}
+
+export interface DesignRelation {
+  kind: RelationKind
+  /** The id of another entry */
+  to: string
+}
+
+/** A criterion the app evaluates on every part the entry points at: met, not met or unknown */
+export type DesignCheck =
+  | { kind: 'dimension'; field: DimensionField; min?: number; max?: number }
+  | { kind: 'jointType'; type: JointType }
+  | { kind: 'machining'; machining: MachiningKind; face?: 'min' | 'max'; edge?: (typeof EDGES)[number] }
+  | { kind: 'role'; role: BoardRole }
+
+export interface DesignStamp {
+  at?: string
+  by?: string
+  agent?: Agent
+}
+
+export interface DesignHistoryRecord extends DesignStamp {
+  status: EntryStatus
+  reason?: string
+}
+
+export interface DesignEntry {
+  /** Fixed and never used again for another entry ("E7"; lastEntryNo keeps the highest one given) */
+  id: string
+  kind: EntryKind
+  statement: string
+  /** The decision's own wording, or where it is kept */
+  wording?: string
+  /** The date of the wording or decision, YYYY-MM-DD */
+  date?: string
+  status: EntryStatus
+  known?: HowKnown
+  variants?: DesignVariant[]
+  provenance?: DesignProvenance
+  links?: DesignLink[]
+  relations?: DesignRelation[]
+  check?: DesignCheck
+  /** Last confirmed against the model (the action confirm): when, by whom */
+  checked?: DesignStamp
+  /** Marked to be looked at again, with the reason (a person or a script) */
+  toCheck?: string
+  groups?: CompetenceGroup[]
+  /** Every status it had, oldest first */
+  history?: DesignHistoryRecord[]
+}
+
+/** A set of entries released together (spec 09 part 7) */
+export interface DesignBundle {
+  id: string
+  title: string
+  entries: string[]
+  released?: DesignStamp
+}
+
+export interface DesignFile {
+  format: typeof DESIGN_FORMAT
+  version: number
+  /** The project the entries were written for (copies share it: a hint, not an identity) */
+  project?: { id: string }
+  /** The highest entry number given ("E7" → 7): a new entry takes the next one */
+  lastEntryNo?: number
+  entries: DesignEntry[]
+  bundles?: DesignBundle[]
+}
+
+export function emptyDesign(projectId: string): DesignFile {
+  return { format: DESIGN_FORMAT, version: DESIGN_VERSION, project: { id: projectId }, entries: [] }
+}
+
+// ── Reading a file ──────────────────────────────────────────────────────────────
+
+/** Why a file cannot be used as it is; said in words by designText.ts problemText. Nothing is repaired. */
+export interface DesignProblem {
+  code: 'notJson' | 'notObject' | 'format' | 'version' | 'list' | 'missing' | 'value' | 'duplicate' | 'empty' | 'range'
+  /** Where: "Datei", "E3", "E3.links[1]" */
+  where: string
+  field?: string
+  value?: string
+}
+
+export interface DesignReading {
+  /** The file as it is, when it has no problem (unknown fields kept); else null */
+  design: DesignFile | null
+  problems: DesignProblem[]
+  /** Fields this build does not know: kept and written back, named once ("E3.colour") */
+  unknown: string[]
+  /** Written by a newer build (a higher version): shown if it reads, never written */
+  newer: boolean
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const ISO = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/
+/** A date as YYYY-MM-DD or a full ISO time, and a real one */
+export const isDateText = (v: unknown): v is string => isText(v) && ISO.test(v) && !Number.isNaN(Date.parse(v.length === 10 ? `${v}T00:00:00Z` : v))
+const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v)
+const show = (v: unknown): string => {
+  const s = typeof v === 'string' ? v : JSON.stringify(v) ?? String(v)
+  return s.length > 60 ? `${s.slice(0, 57)}…` : s
+}
+
+class Checker {
+  problems: DesignProblem[] = []
+  unknown: string[] = []
+  problem(code: DesignProblem['code'], where: string, field?: string, value?: unknown): void {
+    this.problems.push({ code, where, ...(field ? { field } : {}), ...(value !== undefined ? { value: show(value) } : {}) })
+  }
+  fields(o: Record<string, unknown>, known: readonly string[], where: string): void {
+    for (const k of Object.keys(o)) if (!known.includes(k)) this.unknown.push(`${where}.${k}`)
+  }
+  text(o: Record<string, unknown>, k: string, where: string, required = false): void {
+    if (o[k] === undefined) { if (required) this.problem('missing', where, k); return }
+    if (!isText(o[k])) this.problem('value', where, k, o[k])
+    else if (required && !(o[k] as string).trim()) this.problem('empty', where, k)
+  }
+  word<T extends string>(o: Record<string, unknown>, k: string, list: readonly T[], where: string, required = false): void {
+    if (o[k] === undefined) { if (required) this.problem('missing', where, k); return }
+    if (!oneOf(list, o[k])) this.problem('value', where, k, o[k])
+  }
+  date(o: Record<string, unknown>, k: string, where: string): void {
+    if (o[k] !== undefined && !isDateText(o[k])) this.problem('value', where, k, o[k])
+  }
+  stamp(v: unknown, where: string): void {
+    if (!isObj(v)) { this.problem('value', where, undefined, v); return }
+    this.fields(v, ['at', 'by', 'agent'], where)
+    this.date(v, 'at', where)
+    this.text(v, 'by', where)
+    this.word(v, 'agent', AGENTS, where)
+  }
+}
+
+function checkCriterion(c: Checker, v: unknown, where: string): void {
+  if (!isObj(v)) { c.problem('value', where, undefined, v); return }
+  if (!oneOf(CHECK_KINDS, v.kind)) { c.problem(v.kind === undefined ? 'missing' : 'value', where, 'kind', v.kind); return }
+  if (v.kind === 'dimension') {
+    c.fields(v, ['kind', 'field', 'min', 'max'], where)
+    c.word(v, 'field', DIMENSION_FIELDS, where, true)
+    for (const k of ['min', 'max']) if (v[k] !== undefined && !(isNum(v[k]) && (v[k] as number) >= 0)) c.problem('value', where, k, v[k])
+    if (v.min === undefined && v.max === undefined) c.problem('missing', where, 'min')
+    if (isNum(v.min) && isNum(v.max) && v.min > v.max) c.problem('range', where, 'min', `${v.min} > ${v.max}`)
+  } else if (v.kind === 'jointType') {
+    c.fields(v, ['kind', 'type'], where)
+    c.word(v, 'type', Object.keys(JOINT_TYPE_SET), where, true)
+  } else if (v.kind === 'machining') {
+    c.fields(v, ['kind', 'machining', 'face', 'edge'], where)
+    c.word(v, 'machining', MACHINING_KINDS, where, true)
+    c.word(v, 'face', ['min', 'max'], where)
+    c.word(v, 'edge', EDGES, where)
+  } else {
+    c.fields(v, ['kind', 'role'], where)
+    c.word(v, 'role', BOARD_ROLES, where, true)
+  }
+}
+
+const ENTRY_FIELDS = ['id', 'kind', 'statement', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
+  'check', 'checked', 'toCheck', 'groups', 'history'] as const
+
+function checkEntry(c: Checker, e: unknown, i: number): string | null {
+  if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
+  const where = isText(e.id) && e.id.trim() ? e.id : `entries[${i}]`
+  if (!isText(e.id) || !e.id.trim()) c.problem('missing', where, 'id')
+  c.fields(e, ENTRY_FIELDS, where)
+  c.word(e, 'kind', ENTRY_KINDS, where, true)
+  c.text(e, 'statement', where, true)
+  c.text(e, 'wording', where)
+  c.date(e, 'date', where)
+  c.word(e, 'status', ENTRY_STATUSES, where, true)
+  c.word(e, 'known', HOW_KNOWN, where)
+  c.text(e, 'toCheck', where)
+  if (e.variants !== undefined) {
+    if (!Array.isArray(e.variants)) c.problem('list', where, 'variants')
+    else e.variants.forEach((v, j) => {
+      const w = `${where}.variants[${j}]`
+      if (!isObj(v)) { c.problem('value', w, undefined, v); return }
+      c.fields(v, ['text', 'rejected', 'reason'], w)
+      c.text(v, 'text', w, true)
+      if (v.rejected !== undefined && typeof v.rejected !== 'boolean') c.problem('value', w, 'rejected', v.rejected)
+      c.text(v, 'reason', w)
+    })
+  }
+  if (e.provenance !== undefined) {
+    const w = `${where}.provenance`
+    if (!isObj(e.provenance)) c.problem('value', w, undefined, e.provenance)
+    else {
+      c.fields(e.provenance, ['source', 'sourceKind', 'version', 'by', 'agent', 'at'], w)
+      for (const k of ['source', 'version', 'by']) c.text(e.provenance, k, w)
+      c.word(e.provenance, 'sourceKind', SOURCE_KINDS, w)
+      c.word(e.provenance, 'agent', AGENTS, w)
+      c.date(e.provenance, 'at', w)
+    }
+  }
+  if (e.links !== undefined) {
+    if (!Array.isArray(e.links)) c.problem('list', where, 'links')
+    else e.links.forEach((l, j) => checkLink(c, l, `${where}.links[${j}]`))
+  }
+  if (e.relations !== undefined) {
+    if (!Array.isArray(e.relations)) c.problem('list', where, 'relations')
+    else e.relations.forEach((r, j) => {
+      const w = `${where}.relations[${j}]`
+      if (!isObj(r)) { c.problem('value', w, undefined, r); return }
+      c.fields(r, ['kind', 'to'], w)
+      c.word(r, 'kind', RELATION_KINDS, w, true)
+      c.text(r, 'to', w, true)
+    })
+  }
+  if (e.check !== undefined) checkCriterion(c, e.check, `${where}.check`)
+  if (e.checked !== undefined) c.stamp(e.checked, `${where}.checked`)
+  if (e.groups !== undefined) {
+    if (!Array.isArray(e.groups)) c.problem('list', where, 'groups')
+    else e.groups.forEach((g) => { if (!oneOf(COMPETENCE_GROUPS, g)) c.problem('value', where, 'groups', g) })
+  }
+  if (e.history !== undefined) {
+    if (!Array.isArray(e.history)) c.problem('list', where, 'history')
+    else e.history.forEach((h, j) => {
+      const w = `${where}.history[${j}]`
+      if (!isObj(h)) { c.problem('value', w, undefined, h); return }
+      c.fields(h, ['status', 'at', 'by', 'agent', 'reason'], w)
+      c.word(h, 'status', ENTRY_STATUSES, w, true)
+      c.date(h, 'at', w)
+      c.text(h, 'by', w)
+      c.word(h, 'agent', AGENTS, w)
+      c.text(h, 'reason', w)
+    })
+  }
+  return isText(e.id) && e.id.trim() ? e.id : null
+}
+
+function checkLink(c: Checker, l: unknown, w: string): void {
+  if (!isObj(l)) { c.problem('value', w, undefined, l); return }
+  c.fields(l, ['kind', 'id', 'field', 'seen'], w)
+  c.word(l, 'kind', LINK_KINDS, w, true)
+  c.text(l, 'id', w, true)
+  if (l.field !== undefined) {
+    if (l.kind !== 'part') c.problem('value', w, 'field', l.field)
+    else c.word(l, 'field', PART_FIELDS, w)
+  }
+  if (l.seen !== undefined && !(isObj(l.seen) && Object.values(l.seen).every(isText))) c.problem('value', w, 'seen', l.seen)
+}
+
+/**
+ * Check an entries file as read (JSON already parsed). Nothing is repaired or dropped: a file with a problem
+ * is shown with its problems and not written (the window and the script refuse it), so a typo never passes
+ * silently and never reads as something else. Unknown fields are kept and named.
+ */
+export function readDesign(raw: unknown): DesignReading {
+  const c = new Checker()
+  const out = (newer = false): DesignReading => ({ design: c.problems.length ? null : (raw as DesignFile), problems: c.problems, unknown: c.unknown, newer })
+  if (!isObj(raw)) { c.problem('notObject', 'file'); return out() }
+  if (raw.format !== DESIGN_FORMAT) { c.problem('format', 'file', 'format', raw.format); return out() }
+  if (!isNum(raw.version) || !Number.isInteger(raw.version) || raw.version < 1) { c.problem('version', 'file', 'version', raw.version); return out() }
+  const newer = raw.version > DESIGN_VERSION
+  c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'entries', 'bundles'], 'file')
+  if (raw.project !== undefined) {
+    if (!isObj(raw.project) || !isText(raw.project.id)) c.problem('value', 'file', 'project', raw.project)
+    else c.fields(raw.project, ['id'], 'file.project')
+  }
+  if (raw.lastEntryNo !== undefined && !(isNum(raw.lastEntryNo) && Number.isInteger(raw.lastEntryNo) && raw.lastEntryNo >= 0)) {
+    c.problem('value', 'file', 'lastEntryNo', raw.lastEntryNo)
+  }
+  if (!Array.isArray(raw.entries)) { c.problem('list', 'file', 'entries'); return out(newer) }
+  const seen = new Set<string>()
+  raw.entries.forEach((e, i) => {
+    const id = checkEntry(c, e, i)
+    if (id === null) return
+    if (seen.has(id)) c.problem('duplicate', id, 'id', id)
+    seen.add(id)
+  })
+  if (raw.bundles !== undefined) {
+    if (!Array.isArray(raw.bundles)) c.problem('list', 'file', 'bundles')
+    else raw.bundles.forEach((b, i) => {
+      const w = isObj(b) && isText(b.id) && b.id ? `bundle ${b.id}` : `bundles[${i}]`
+      if (!isObj(b)) { c.problem('value', w, undefined, b); return }
+      c.fields(b, ['id', 'title', 'entries', 'released'], w)
+      c.text(b, 'id', w, true)
+      c.text(b, 'title', w, true)
+      if (!Array.isArray(b.entries) || !b.entries.every(isText)) c.problem('list', w, 'entries')
+      if (b.released !== undefined) c.stamp(b.released, `${w}.released`)
+    })
+  }
+  return out(newer)
+}
+
+/** readDesign of a file's text: one that is no JSON is a problem, not an exception */
+export function readDesignText(content: string): DesignReading {
+  let raw: unknown
+  try {
+    raw = JSON.parse(content)
+  } catch (err) {
+    return { design: null, problems: [{ code: 'notJson', where: 'file', value: show(err instanceof Error ? err.message : String(err)) }], unknown: [], newer: false }
+  }
+  return readDesign(raw)
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────────
+
+/** What an action is applied against: the model as loaded, the date it stamps, and who acts */
+export interface DesignContext {
+  project: Project
+  /** YYYY-MM-DD */
+  at: string
+  by?: string
+  agent?: Agent
+}
+
+/** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
+export class DesignRefusal extends Error {
+  readonly code: string
+  readonly params: Record<string, string>
+  constructor(code: string, params: Record<string, string> = {}) {
+    super(`abrichten:design-${code} ${Object.values(params).join(' ')}`.trim())
+    this.name = 'DesignRefusal'
+    this.code = code
+    this.params = params
+  }
+}
+
+/**
+ * The fixed list of actions on entries, for the window and for scripts/edit-design.mjs, with their arguments:
+ * 'entry' the id of an entry of the file, 'obj' an object, 'str' a text, 'id' any id; '?' optional.
+ */
+export const DESIGN_ACTIONS = Object.freeze({
+  addEntry: ['obj'],
+  updateEntry: ['entry', 'obj'],
+  setStatus: ['entry', 'str', 'str?'],
+  supersede: ['entry', 'entry', 'str?'],
+  link: ['entry', 'obj'],
+  unlink: ['entry', 'str', 'id'],
+  relate: ['entry', 'str', 'entry'],
+  unrelate: ['entry', 'str', 'id'],
+  confirm: ['entry'],
+  markToCheck: ['entry', 'str'],
+  addBundle: ['obj'],
+  releaseBundle: ['id']
+} as const)
+export type DesignActionName = keyof typeof DESIGN_ACTIONS
+
+/** What updateEntry may change; status, links, relations, checks and history have actions of their own */
+const EDITABLE = ['kind', 'statement', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
+
+const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}) })
+const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+function entryOf(design: DesignFile, id: unknown): DesignEntry {
+  const e = design.entries.find((x) => x.id === id)
+  if (!e) throw new DesignRefusal('noEntry', { id: String(id) })
+  return e
+}
+
+function replaced(design: DesignFile, next: DesignEntry): DesignFile {
+  return { ...design, entries: design.entries.map((e) => (e.id === next.id ? next : e)) }
+}
+
+/** Unknown fields of an entry as the checker names them */
+function unknownOf(entry: unknown): string[] {
+  const c = new Checker()
+  checkEntry(c, entry, 0)
+  return c.unknown
+}
+
+/**
+ * The entry as a whole checks out (the same rules as reading a file), else refused with the first problem. An
+ * unknown field is refused too (a misspelt field in a script), except one `before` already had: kept as read.
+ */
+function checked(entry: unknown, before?: DesignEntry): DesignEntry {
+  const c = new Checker()
+  checkEntry(c, entry, 0)
+  if (c.problems.length) {
+    const p = c.problems[0]
+    throw new DesignRefusal('invalid', { where: p.where, field: p.field ?? '', value: p.value ?? '' })
+  }
+  const had = new Set(before ? unknownOf(before) : [])
+  const added = c.unknown.filter((f) => !had.has(f))
+  if (added.length) throw new DesignRefusal('unknownField', { field: added[0] })
+  return entry as DesignEntry
+}
+
+const ENTRY_NO = /^E(\d+)$/
+function highestNo(design: DesignFile): number {
+  return Math.max(design.lastEntryNo ?? 0, ...design.entries.map((e) => Number(ENTRY_NO.exec(e.id)?.[1] ?? 0)))
+}
+
+/** A link as written now: its object must be in the model, and it takes the object's fingerprints */
+function freshLink(raw: unknown, ctx: DesignContext): DesignLink {
+  const c = new Checker()
+  checkLink(c, raw, 'link')
+  if (c.problems.length) {
+    const p = c.problems[0]
+    throw new DesignRefusal('invalid', { where: p.where, field: p.field ?? '', value: p.value ?? '' })
+  }
+  const l = raw as DesignLink
+  if (l.seen !== undefined) throw new DesignRefusal('seenGiven', { id: l.id })
+  const index = modelIndex(ctx.project)
+  if (!resolveLink(index, l).exists) throw new DesignRefusal('linkMissing', { kind: l.kind, id: l.id })
+  return { kind: l.kind, id: l.id, ...(l.field ? { field: l.field } : {}), seen: fingerprints(index, l) ?? {} }
+}
+
+/** Does `from` reach `to` by 'supersedes' relations? */
+function supersedesPath(design: DesignFile, from: string, to: string): boolean {
+  const byId = new Map(design.entries.map((e) => [e.id, e]))
+  const seen = new Set<string>()
+  const walk = (id: string): boolean => {
+    if (id === to) return true
+    if (seen.has(id)) return false
+    seen.add(id)
+    return (byId.get(id)?.relations ?? []).some((r) => r.kind === 'supersedes' && walk(r.to))
+  }
+  return walk(from)
+}
+
+const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: DesignContext) => { design: DesignFile; returned?: unknown }> = {
+  /** A new entry: proposed unless it says otherwise, its links checked against the model and fingerprinted */
+  addEntry(d, [raw], ctx) {
+    if (!isObj(raw)) throw new DesignRefusal('invalid', { where: 'entry', field: '', value: show(raw) })
+    for (const k of ['seen', 'checked', 'history', 'toCheck']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
+    let id: string
+    let no = highestNo(d)
+    if (raw.id === undefined) id = `E${++no}`
+    else {
+      if (!isText(raw.id) || !raw.id.trim()) throw new DesignRefusal('invalid', { where: 'entry', field: 'id', value: show(raw.id) })
+      id = raw.id
+      if (d.entries.some((e) => e.id === id)) throw new DesignRefusal('idTaken', { id })
+      const m = ENTRY_NO.exec(id)
+      if (m && Number(m[1]) <= no) throw new DesignRefusal('idUsed', { id })
+      if (m) no = Number(m[1])
+    }
+    const status = raw.status ?? 'proposed'
+    if (status === 'superseded') throw new DesignRefusal('useSupersede', { id })
+    const links = Array.isArray(raw.links) ? raw.links.map((l) => freshLink(l, ctx)) : raw.links
+    const relations = raw.relations
+    if (Array.isArray(relations)) {
+      for (const r of relations) {
+        if (isObj(r) && r.kind === 'supersedes') throw new DesignRefusal('useSupersede', { id })
+        if (isObj(r) && !d.entries.some((e) => e.id === r.to)) throw new DesignRefusal('noEntry', { id: String(r.to) })
+      }
+    }
+    if (raw.provenance !== undefined && !isObj(raw.provenance)) throw new DesignRefusal('invalid', { where: id, field: 'provenance', value: show(raw.provenance) })
+    // who writes and when, unless the entry says where it comes from itself
+    const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
+    const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
+    return { design: { ...d, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), entries: [...d.entries, entry] }, returned: id }
+  },
+
+  /** Statement, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
+  updateEntry(d, [id, patch], _ctx) {
+    const e = entryOf(d, id)
+    if (!isObj(patch)) throw new DesignRefusal('invalid', { where: e.id, field: '', value: show(patch) })
+    const extra = Object.keys(patch).filter((k) => !(EDITABLE as readonly string[]).includes(k))
+    if (extra.length) throw new DesignRefusal('notEditable', { field: extra.join(', ') })
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    const next: Record<string, unknown> = { ...e }
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) delete next[k]
+      else next[k] = v
+    }
+    const entry = checked(next, e)
+    if (sameJson(entry, e)) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, entry) }
+  },
+
+  /** proposed, decided, entered in the model; with who and when in the history. Superseding has its own action. */
+  setStatus(d, [id, status, reason], ctx) {
+    const e = entryOf(d, id)
+    if (!oneOf(ENTRY_STATUSES, status)) throw new DesignRefusal('invalid', { where: e.id, field: 'status', value: show(status) })
+    if (status === 'superseded') throw new DesignRefusal('useSupersede', { id: e.id })
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    if (e.status === status) throw new DesignRefusal('noChange', { id: e.id })
+    const record: DesignHistoryRecord = { status, ...stamp(ctx), ...(isText(reason) && reason.trim() ? { reason } : {}) }
+    return { design: replaced(d, { ...e, status, history: [...(e.history ?? []), record] }) }
+  },
+
+  /** `newId` replaces `oldId`: the old one becomes superseded, stays in the file and is never used again */
+  supersede(d, [newId, oldId, reason], ctx) {
+    const n = entryOf(d, newId), o = entryOf(d, oldId)
+    if (n.id === o.id) throw new DesignRefusal('self', { id: n.id })
+    if (n.status === 'superseded') throw new DesignRefusal('superseded', { id: n.id })
+    if (o.status === 'superseded') throw new DesignRefusal('superseded', { id: o.id })
+    if (supersedesPath(d, o.id, n.id)) throw new DesignRefusal('cycle', { id: n.id, other: o.id })
+    const record: DesignHistoryRecord = { status: 'superseded', ...stamp(ctx), ...(isText(reason) && reason.trim() ? { reason } : {}) }
+    const relations = (n.relations ?? []).some((r) => r.kind === 'supersedes' && r.to === o.id) ? n.relations : [...(n.relations ?? []), { kind: 'supersedes' as const, to: o.id }]
+    let next = replaced(d, { ...n, relations })
+    next = replaced(next, { ...o, status: 'superseded', history: [...(o.history ?? []), record] })
+    return { design: next }
+  },
+
+  /** Point at a part (or one of its fields), a joint, a cutout or a room element that is in the model now */
+  link(d, [id, raw], ctx) {
+    const e = entryOf(d, id)
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    const l = freshLink(raw, ctx)
+    if ((e.links ?? []).some((x) => x.kind === l.kind && x.id === l.id && x.field === l.field)) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, { ...e, links: [...(e.links ?? []), l] }) }
+  },
+
+  /** Stop pointing at an object (also one that is gone: this is how a missing id is dealt with on purpose) */
+  unlink(d, [id, kind, objId], _ctx) {
+    const e = entryOf(d, id)
+    const links = (e.links ?? []).filter((l) => !(l.kind === kind && l.id === objId))
+    if (links.length === (e.links ?? []).length) throw new DesignRefusal('noChange', { id: e.id })
+    const next: DesignEntry = { ...e, links }
+    if (!links.length) delete next.links
+    return { design: replaced(d, next) }
+  },
+
+  relate(d, [id, kind, to], _ctx) {
+    const e = entryOf(d, id)
+    if (!oneOf(RELATION_KINDS, kind)) throw new DesignRefusal('invalid', { where: e.id, field: 'relation', value: show(kind) })
+    if (kind === 'supersedes') throw new DesignRefusal('useSupersede', { id: e.id })
+    const other = entryOf(d, to)
+    if (other.id === e.id) throw new DesignRefusal('self', { id: e.id })
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    if ((e.relations ?? []).some((r) => r.kind === kind && r.to === other.id)) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, { ...e, relations: [...(e.relations ?? []), { kind, to: other.id }] }) }
+  },
+
+  unrelate(d, [id, kind, to], _ctx) {
+    const e = entryOf(d, id)
+    const relations = (e.relations ?? []).filter((r) => !(r.kind === kind && r.to === to))
+    if (relations.length === (e.relations ?? []).length) throw new DesignRefusal('noChange', { id: e.id })
+    const next: DesignEntry = { ...e, relations }
+    if (!relations.length) delete next.relations
+    return { design: replaced(d, next) }
+  },
+
+  /**
+   * Checked against the model as it is now: every link whose object is there takes its fingerprints again (a
+   * link to an object that is gone keeps pointing at it and stays reported), the entry records who checked it
+   * and when, and a mark "to check" is cleared.
+   */
+  confirm(d, [id], ctx) {
+    const e = entryOf(d, id)
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    const index = modelIndex(ctx.project)
+    const links = e.links?.map((l) => {
+      const now = fingerprints(index, l)
+      return now ? { ...l, seen: now } : l
+    })
+    const next: DesignEntry = { ...e, ...(links ? { links } : {}), checked: stamp(ctx) }
+    delete next.toCheck
+    if (sameJson(next, e)) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, next) }
+  },
+
+  markToCheck(d, [id, reason], _ctx) {
+    const e = entryOf(d, id)
+    if (!isText(reason) || !reason.trim()) throw new DesignRefusal('invalid', { where: e.id, field: 'toCheck', value: show(reason) })
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    if (e.toCheck === reason) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, { ...e, toCheck: reason }) }
+  },
+
+  /** A set of entries to be released together */
+  addBundle(d, [raw], _ctx) {
+    if (!isObj(raw) || !isText(raw.title) || !raw.title.trim() || !Array.isArray(raw.entries) || !raw.entries.length) {
+      throw new DesignRefusal('invalid', { where: 'bundle', field: '', value: show(raw) })
+    }
+    const extra = Object.keys(raw).filter((k) => !['id', 'title', 'entries'].includes(k))
+    if (extra.length) throw new DesignRefusal('unknownField', { field: extra.join(', ') })
+    for (const id of raw.entries) entryOf(d, id)
+    const bundles = d.bundles ?? []
+    const id = isText(raw.id) && raw.id.trim() ? raw.id : `B${bundles.length + 1}`
+    if (bundles.some((b) => b.id === id)) throw new DesignRefusal('idTaken', { id })
+    const bundle: DesignBundle = { id, title: raw.title, entries: [...new Set(raw.entries as string[])] }
+    return { design: { ...d, bundles: [...bundles, bundle] }, returned: id }
+  },
+
+  /** The designer releases a bundle: who and when; released once */
+  releaseBundle(d, [id], ctx) {
+    const bundles = d.bundles ?? []
+    const b = bundles.find((x) => x.id === id)
+    if (!b) throw new DesignRefusal('noBundle', { id: String(id) })
+    if (b.released) throw new DesignRefusal('noChange', { id: b.id })
+    if (ctx.agent !== 'person') throw new DesignRefusal('releaseByPerson', { id: b.id })
+    return { design: { ...d, bundles: bundles.map((x) => (x.id === b.id ? { ...x, released: stamp(ctx) } : x)) } }
+  }
+}
+
+/**
+ * Apply one action by name, as the window and the script do. Returns the new file (the old one is not
+ * touched) and what the action returns (a new entry's id). Refused with DesignRefusal: nothing changed.
+ */
+export function applyDesignAction(design: DesignFile, name: string, args: unknown[], ctx: DesignContext): { design: DesignFile; returned?: unknown } {
+  if (!Object.hasOwn(ACTIONS, name)) throw new DesignRefusal('unknownAction', { name })
+  return ACTIONS[name as DesignActionName](design, args, ctx)
+}
+
+/** Today as YYYY-MM-DD, the date an action stamps */
+export const todayText = (now: Date = new Date()): string =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`

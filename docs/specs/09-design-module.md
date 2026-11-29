@@ -4,6 +4,8 @@ Source: the fork's requirement notes and concept drafts, its working store of en
 
 This spec gives an overview. It names the parts of the module, says which other specs already build some of them, and lists what is open. Most of the concept comes from drafts that are not agreed yet; each section says how firm it is. "The designer" below is the person whose project it is.
 
+**Status: a first module is built** (see [Built](#built)): entries beside the project file, with provenance, life cycle, typed relations, change propagation, the four kinds of "not OK yet" and views for people and AI. The "Today" section describes the code before it.
+
 ## User story
 
 As a person who designs furniture together with an AI assistant, I want an optional design module next to the app. It keeps requirements, decisions, measurements, questions and findings: where each comes from, how it relates to parts and to the others, and how far it has been checked. Then I can see what a change touches and what is not OK yet, while the app stays fully usable without the module.
@@ -150,6 +152,34 @@ Only where the fork's agreed yardstick supports them (criteria A01, A02, A04, A0
 - A design output never looks like a released manufacturing document (A11).
 - A correction of one value marks every item that depends on it (A06).
 - A test makes a representative change with known effects on model, context, statics, assembly and outputs: the affected checks catch the wrong results, and the unaffected results stay the same (A04, candidate).
+
+## Built
+
+The module lives in `src/renderer/src/design/`, `src/main/designFile.ts` and `scripts/edit-design.mjs`; its file beside the project file is described in [design-module-format.md](../dev/design-module-format.md). The app's core does not depend on it: four places mount it (the app, the properties card, the HUD, the AI chat), a guard test keeps it so (`tests/unit/design-module-guard.test.mjs`), and without an entries file nothing of it shows. Decisions [0070](../decisions/0070-design-entries-live-beside-the-project-file.md)–[0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md).
+
+| Part | Built | Not built |
+|---|---|---|
+| 1 Entries | kinds decision, requirement, open question, finding, measurement, source; provenance per entry (source and its kind, the version read from, who, agent person / AI / tool, date); how a value is known, apart from the status; life cycle: proposed, decided, in the model, superseded (kept, never used), and "to check, because …" computed or marked; history of every status; ids fixed and never given twice (`lastEntryNo`); an entry with no relation either way reads unchecked (`design/designModel.ts`) | the kind "tool"; similar entries shown when one is written; dropped, rejected, reactivated |
+| 2 Relations | typed relations between entries: concerns, reads, depends on, raises, supersedes; pointers into the model by id: parts, one field of a part, joints, cutouts, room elements (`design/designRefs.ts`) | fulfils; the five classes; validity in time; several wholes per part |
+| 3 Checks | typed criteria evaluated on every part an entry points at: dimension range, joint type, machining step, part role — met, not met, unknown (`design/designChecks.ts` `evaluateCheck`) | checks per relation and per build state; the catalogue; the standing part-whole test |
+| 4 Not OK yet | unchecked, uncertain, outdated, contradictory per entry, with reasons, summed per part in the card, counted by the HUD light, in the panel and the AI context; never blocking | marks on lists, drawings, the drilling list and the order list; per build state; a release state of outputs |
+| 5 Competence views | the groups as tags on entries (`groups`), shown in the panel and searched by the AI view | where a check's proof ends per view; the table of who looks at what |
+| 6 Views | for people: the card section, the panel with filters (open, to check, missing id, not OK, proposed; superseded last); for an AI: the entries around the selection or a topic with their neighbours, why each is shown, superseded ones named, what is left out (`design/designView.ts`, `--show`) | a correction "belongs / does not belong" as a relation |
+| 7 Acceptance | bundles: a set of entries released together, by a person only, shown in the panel as released or waiting | a recommendation and consequences per bundle |
+| 8 Propagation | a change to a part an entry points at (size, position, material, role, joints, machining), or one field it reads, makes it "to check" with what changed; a part that is gone is reported, never dropped; an entry that rests on a superseded one is "to check"; "to check" is never green ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)) | a tool found faulty; derived values and order lines |
+| Write path | option (b) of spec 06: the entries file beside the project file, written by the window and by the script through the guarded write of the project file; read again on focus and on a timer, a write over a newer file refused | – |
+
+Against the acceptance criteria:
+- **A01:** built for the module: a project without entries loads, edits, saves and reopens as without it; the project file format does not change.
+- **A02:** built: nothing in the module knows a project; the tests use an invented shelf unit, and the app stays the visual check (the card, the panel, the light).
+- **A04, A11:** partly: marked on the part (card), in the panel, the light and the AI context; not at the build state, not in the outputs; a design output still does not say it is no released document.
+- **A06:** partly: a change to a part, or to the field an entry reads, marks every entry that points at it; an entry resting on a superseded one is marked. Items outside the module (lists, order lines) are not.
+- **The representative change test:** partly: a unit test changes one part and checks which entries turn "to check", contradictory or stay as they were (`tests/unit/design-entries.test.mjs`).
+
+Answers to the open questions, as built:
+- Where the entries live: beside the project file ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)).
+- The propagation rule: a change to what an entry points at, and a superseded entry it rests on, make it "to check" with the reason; the other draft rules are not built.
+- Who keeps the entries up to date by hand: the window marks an entry as checked and sets its status; writing entries goes through the script. Still open.
 
 ## Out of scope
 

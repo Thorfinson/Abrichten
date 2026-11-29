@@ -26,6 +26,7 @@ import { StaticSummaryPanel } from './components/panels/StaticSummaryPanel'
 import { MeasurementPanel } from './components/panels/MeasurementPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
+import { DesignModule } from './design/DesignModule'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
@@ -137,6 +138,8 @@ export default function App() {
       <MeasurementPanel />
       <MaterialsPanel />
       <RoomPanel />
+      {/* the optional design module: entries beside the project file (design/), nothing without them */}
+      <DesignModule />
       <WelcomeDialog />
       <ChangedFileDialog />
       <LoadChangesDialog />

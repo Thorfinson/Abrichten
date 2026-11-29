@@ -2,6 +2,8 @@
 
 Source: `esany/Abrichten#6` (with a later addition) · Depends on: 01 · Related: 02, 07, 08, 09
 
+**Status: built,** with option (b) below: the entries live beside the project file (see [Built](#built)). The "Today" section describes the code before it.
+
 ## User story
 
 As a designer (a person or an AI assistant), I want to record a design decision as an entry, with:
@@ -72,6 +74,41 @@ Source: fork review, and the fork's working store of entries. Not yet acceptance
 - **An open value has no number.**
 - **Point at check results.** A decision can point at the check results it rests on (with tool and code version). A result later found wrong then flags every decision that used it.
 - **Variants as pictures.** Rejected variants can be pictures or model states, not only text; see the backlog item "Design variants".
+
+## Built
+
+The entries live beside the project file, never in it ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)): `<project file name>.entwurf.json`, its final `.json` replaced (`src/shared/designFile.ts`); the format is in [design-module-format.md](../dev/design-module-format.md). The module is `src/renderer/src/design/` (model, checks, words, views, card section, panel, HUD light), `src/main/designFile.ts` with the IPC calls `design:read` and `design:write`, and `scripts/edit-design.mjs`. Spec [09](09-design-module.md) lists what it builds of the module as a whole.
+
+| Criterion | Built | Test |
+|---|---|---|
+| An entry has statement, wording and date, variants considered and rejected, parts by id, dependencies, status | yes, and more kinds than decisions (requirement, open question, finding, measurement, source), provenance (source, kind, version, who, agent, date), how it is known, typed relations (concerns, reads, depends on, raises, supersedes), a history of its status (`design/designModel.ts`) | `tests/unit/design-entries.test.mjs` |
+| Refers by id and copies no values; a changed value shows as it is now | pointers by id at parts (or one field of a part), joints, cutouts and room elements; what an entry keeps of the model is a fingerprint per aspect, no number; every value shown is read from the model ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)) | same; `tests/e2e/80-design-entries.spec.ts` |
+| For a selected part, the entries that concern it, with statement and status | the properties card's "Entwurf" section (`design/DesignPartSection.tsx`), with the values read, the criterion's result on the part and why the entry is not OK yet | `tests/e2e/80-design-entries.spec.ts` |
+| A proposed entry is visible before the model changes; decided without the model is shown as open | yes; the entries panel filters "Offen" and "Vorgeschlagen" (`design/DesignPanel.tsx`) | same |
+| Optional; a project without entries loads, saves and behaves as today; old files stay valid | the project file format does not change; without an entries file nothing of the module shows; only four places mount it | `tests/unit/design-module-guard.test.mjs`, `tests/unit/design-headless.test.mjs`, `tests/e2e/80-design-entries.spec.ts` |
+| An entry whose part id no longer exists is reported, not dropped | yes: "to check" and "pointing at a missing id", the pointer stays in the file; checking it again does not confirm it away | `tests/unit/design-entries.test.mjs`, `tests/e2e/81-design-writes.spec.ts` |
+| Written without a window through the path of spec 01, with the same validation | `scripts/edit-design.mjs`: the window's actions and checks, the hash of the entries file the request was written against, who writes, a dry run; through the guarded write of the project file (`writeProjectFile`); the project file is read, never written, and one the loader would repair is refused | `tests/unit/design-headless.test.mjs` |
+| Test: one entry on two parts, an old project without entries, an entry with a missing part id | yes | the tests above |
+
+Not built of "What to build": item 5's check list per part in the cut list. The cut list reads nothing of the module; a part's requirements and their results are in the card and the panel.
+
+Further requirements:
+- **Who decided:** built. Who wrote and who set each status is recorded (person, AI, tool); a decision taken by an AI or a tool and not by a person reads as uncertain ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)). The wording field holds the wording or where it is kept.
+- **Stored is not released:** partly: bundles of entries are released by a person only, with who and when; a release names its entries, not a source.
+- **Three separate fields:** built: the status and how a value is known are stored, the check result is computed every time.
+- **Life cycle:** superseded is built (kept, linked to what replaced it, never used); replaced, dropped, rejected and reactivated are not.
+- **Bound to a model version:** per pointer, by id and fingerprint, never by display name; not to the project file's hash.
+- **Point at a field:** built. A check of numbers copied into an entry's text is not built.
+- **An open value has no number:** an entry stores none; "how known: open" reads as uncertain.
+- **Point at check results** and **variants as pictures:** not built.
+
+Answers to the open questions, as built:
+- Where the entries live: beside the project file (b).
+- How the app knows "entered in the model": the status is set by hand or by a script; an entry marked "in the model" whose criterion the model does not meet is contradictory.
+- A part duplicated gets a new id, and the entries stay with the original; a part deleted (or replaced by a script) leaves its entries pointing at a missing id, reported.
+- Entries may point at joints, cutouts and room elements: yes.
+- Other kinds of entry: requirements with a criterion, open questions, findings, measurements and sources are in.
+- Who keeps them up to date by hand: the window marks an entry as checked and sets its status; everything else goes through the script. Still open whether that is enough.
 
 ## Out of scope
 
