@@ -545,6 +545,7 @@
       "noDrillingData": "no drilling data for this kind of fastener – no holes",
       "noSize": "diameter or length missing – no holes",
       "noContact": "the parts do not touch – no holes",
+      "throughPart": "through the part between them, this kind cannot be fastened – not drilled",
       "turned": "a part is turned at an angle – no holes",
       "directionMissing": "face to face: which part is screwed through first is not given – set it in the joint; no holes",
       "driveThroughEdge": "the joint screws through the part that touches with its edge – no holes",

@@ -72,6 +72,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0120](0120-small-changes-give-small-changes.md) | Small changes give small changes: a layer carries no moment at its own ends, and a joint's area presses only at its nodes | statics |
 | [0121](0121-a-runner-pair-carries-its-drawer.md) | A runner pair carries its drawer across the gap it bridges, and its load is compared with its capacity | statics |
 | [0122](0122-a-pull-is-handed-on-only-where-it-is-held.md) | A pull is handed on only where something holds it | statics |
+| [0123](0123-a-fastener-may-go-through-a-third-part.md) | A fastener may go through a third part: the statics and the drilling list follow the same path | statics, workshop documents |
 
 ## When to write one
 
