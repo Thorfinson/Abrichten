@@ -1,0 +1,150 @@
+import i18n from '../i18n'
+import { useUIStore } from '../store/useUIStore'
+import { useProjectStore } from '../store/useProjectStore'
+import { isDesignLocked } from '../store/designLock'
+import { conflictOf, ipcErrorReason, refusalOf } from '../utils/changedFile'
+import { designFileContent, type DesignObservation } from '../../../shared/designFile'
+import { applyDesignAction, DesignRefusal, readDesignText, todayText, type DesignActionName } from './designModel'
+import { refusalText } from './designText'
+import { OFF, useDesignStore } from './useDesignStore'
+
+/*
+ * The window and its entries file (decision 0070). The main process finds the file beside the project file the
+ * window holds and reads and writes it (src/main/designFile.ts); the page names no path, only the project file
+ * it means. It is read when the window takes another project file, on window focus and on a timer (a script
+ * may write it next to the running app), and an unchanged file is not read again. A change made in the window
+ * is written at once, through the guarded write, over exactly the version read: one that changed outside is
+ * refused, read again, and said. Without a project file or without an entries file nothing happens and
+ * nothing is shown.
+ */
+
+const ui = useUIStore.getState
+const ds = useDesignStore.getState
+const t = (key: string, params?: Record<string, string | number>): string => i18n.t(key, params)
+const say = (msg: string): void => ui().setExportStatus(msg)
+
+/** How often the file is looked at while a project file is held, in ms */
+const POLL_MS = 2500
+
+let queue: Promise<unknown> = Promise.resolve()
+/** One read or write at a time, in the order asked */
+function serial<T>(op: () => Promise<T>): Promise<T> {
+  const run = queue.then(op, op)
+  queue = run.catch(() => {})
+  return run
+}
+
+/** What the main process found, into the store; `target`: the project file it was asked for. `quiet`: a
+ *  change is not said (a refused write has said it already) */
+function take(obs: DesignObservation, target: string, quiet = false): void {
+  if (ui().projectFile?.target !== target) return   // the window holds another file by now
+  const before = ds()
+  switch (obs.kind) {
+    case 'noProject':
+      useDesignStore.setState({ ...OFF })
+      return
+    case 'none':
+      useDesignStore.setState({ ...OFF, status: 'none', name: obs.name, projectTarget: target })
+      return
+    case 'same':
+      return
+    case 'unavailable':
+      useDesignStore.setState({ ...OFF, status: 'unavailable', name: obs.name, projectTarget: target, reason: obs.reason })
+      return
+    case 'file': {
+      const reading = readDesignText(obs.content)
+      useDesignStore.setState({
+        status: reading.design ? 'loaded' : 'invalid',
+        name: obs.name, hash: obs.hash, projectTarget: target,
+        design: reading.design, problems: reading.problems, unknown: reading.unknown, newer: reading.newer, reason: null
+      })
+      // read again while the window held it (a script wrote it): said once
+      if (!quiet && before.projectTarget === target && before.hash && before.hash !== obs.hash) say(t('design.said.reloaded', { name: obs.name }))
+    }
+  }
+}
+
+/** Look at the entries file beside the held project file now; `quiet`: do not say that it changed */
+export function readDesignNow(quiet = false): Promise<void> {
+  return serial(async () => {
+    const api = window.electronAPI
+    const ref = ui().projectFile
+    if (!api?.designRead || !ref) {
+      if (ds().status !== 'off') useDesignStore.setState({ ...OFF })
+      return
+    }
+    const known = ds().projectTarget === ref.target ? ds().hash : null
+    try {
+      take(await api.designRead(ref.target, known), ref.target, quiet)
+    } catch (err) {
+      console.error('Reading the design entries failed:', err)
+      take({ kind: 'unavailable', name: ds().name ?? '', reason: ipcErrorReason(err) }, ref.target)
+    }
+  })
+}
+
+/** Starts the reading: on another project file, on focus, on a timer. Returns the stop. */
+export function startDesignSync(): () => void {
+  const off = useUIStore.subscribe((s, prev) => {
+    if (s.projectFile?.target !== prev.projectFile?.target || s.projectFile?.path !== prev.projectFile?.path) void readDesignNow()
+  })
+  const onFocus = (): void => { void readDesignNow() }
+  window.addEventListener('focus', onFocus)
+  const timer = setInterval(() => { if (ui().projectFile && window.electronAPI?.designRead) void readDesignNow() }, POLL_MS)
+  void readDesignNow()
+  return () => {
+    off()
+    window.removeEventListener('focus', onFocus)
+    clearInterval(timer)
+  }
+}
+
+/** Why the window does not change the entries file now; null: it may */
+export function notWritable(): string | null {
+  const s = ds()
+  if (s.status === 'invalid') return t('design.panel.readOnlyProblems')
+  if (s.newer) return t('design.panel.readOnlyNewer')
+  if (isDesignLocked()) return t('design.panel.readOnlyAssembly')
+  if (s.status !== 'loaded' || !s.design) return t('design.refused.noProject')
+  return null
+}
+
+/**
+ * An action on the entries from the window (a person): applied to the file as read, against the window's model,
+ * and written at once over exactly that version. Refused, changed outside or not written: said, and the
+ * entries stay as they were. True when written.
+ */
+export function applyInWindow(action: DesignActionName, args: unknown[]): Promise<boolean> {
+  return serial(async () => {
+    const why = notWritable()
+    if (why) { say(t('design.refused.notWritable', { why })); return false }
+    const s = ds()
+    const api = window.electronAPI
+    const ref = ui().projectFile
+    if (!api?.designWrite || !ref || ref.target !== s.projectTarget || !s.design) { say(t('design.refused.noProject')); return false }
+    let next
+    try {
+      next = applyDesignAction(s.design, action, args, { project: useProjectStore.getState().project, at: todayText(), agent: 'person' }).design
+    } catch (err) {
+      if (err instanceof DesignRefusal) { say(refusalText(err, t)); return false }
+      throw err
+    }
+    try {
+      const written = await api.designWrite(ref.target, designFileContent(next), s.hash)
+      if (ui().projectFile?.target !== ref.target) return false
+      useDesignStore.setState({ design: next, hash: written.hash, name: written.name, status: 'loaded' })
+      return true
+    } catch (err) {
+      console.error('Writing the design entries failed:', err)
+      if (conflictOf(err)?.reason === 'changed') {
+        say(t('design.said.conflict', { name: s.name ?? '' }))
+        // read what is there now (after this turn of the queue); the sentence above says it already
+        void readDesignNow(true)
+        return false
+      }
+      const refused = refusalOf(err)
+      say(t('design.said.failed', { reason: refused ? t(refused.key, { name: refused.name, folder: refused.folder }) : ipcErrorReason(err) }))
+      return false
+    }
+  })
+}

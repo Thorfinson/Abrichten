@@ -5,6 +5,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { getApiKey, getModelId } from '../layout/SettingsDialog'
 import { streamChat, type ChatMessage } from '../../services/openrouter'
 import { serializeProjectContext } from '../../services/chat'
+import { designAiContext } from '../../design/designAi'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 import { Button } from '../ui/Dialog'
 
@@ -167,7 +168,9 @@ export function ChatPanel() {
     setMessages((prev) => [...prev, { role: 'assistant', content: '' }])
 
     try {
-      const systemPrompt = serializeProjectContext(project, project.language, useUIStore.getState().staticLoadKg)
+      // the design module's entries around the selection, only when the project has them (design/designAi.ts)
+      const systemPrompt = serializeProjectContext(project, project.language, useUIStore.getState().staticLoadKg) +
+        designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
 
       const fullText = await streamChat(
         apiKey,

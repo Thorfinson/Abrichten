@@ -1252,6 +1252,289 @@
       "print": "for {{what}}"
     }
   },
+  "design": {
+    "label": "Design",
+    "kind": {
+      "decision": "Decision",
+      "requirement": "Requirement",
+      "question": "Open question",
+      "finding": "Finding",
+      "measurement": "Measurement",
+      "source": "Source"
+    },
+    "status": {
+      "proposed": "proposed",
+      "decided": "decided",
+      "inModel": "in the model",
+      "superseded": "superseded"
+    },
+    "known": {
+      "measured": "measured",
+      "readOff": "read off",
+      "computed": "computed",
+      "assumed": "assumed",
+      "decided": "decided",
+      "open": "open"
+    },
+    "agent": {
+      "person": "person",
+      "ai": "AI",
+      "tool": "tool"
+    },
+    "sourceKind": {
+      "model": "model file",
+      "decisionLog": "decision log",
+      "review": "review",
+      "expert": "expert",
+      "manufacturer": "manufacturer data",
+      "site": "on site",
+      "other": "other source"
+    },
+    "relation": {
+      "concerns": "concerns",
+      "reads": "reads",
+      "dependsOn": "depends on",
+      "raises": "raises",
+      "supersedes": "supersedes"
+    },
+    "relationIn": {
+      "concerns": "concerned by",
+      "reads": "read by",
+      "dependsOn": "basis for",
+      "raises": "raised by",
+      "supersedes": "superseded by"
+    },
+    "notOk": {
+      "unchecked": "unchecked",
+      "uncertain": "uncertain",
+      "outdated": "outdated",
+      "contradictory": "contradictory"
+    },
+    "group": {
+      "geometry": "geometry",
+      "carpentry": "carpentry, material, assembly",
+      "statics": "statics",
+      "installation": "installation",
+      "manufacturer": "manufacturer data",
+      "design": "design",
+      "use": "use",
+      "ordering": "ordering"
+    },
+    "field": {
+      "width": "width",
+      "height": "height",
+      "depth": "depth",
+      "thickness": "thickness",
+      "material": "material",
+      "role": "part role",
+      "grain": "grain",
+      "x": "position x",
+      "y": "position y",
+      "z": "position z"
+    },
+    "aspect": {
+      "size": "size",
+      "position": "position",
+      "material": "material",
+      "role": "part role",
+      "joints": "joints",
+      "machining": "machining, cut-outs, edges",
+      "self": "its data"
+    },
+    "face": {
+      "min": "face min",
+      "max": "face max"
+    },
+    "linkKind": {
+      "part": "part",
+      "joint": "joint",
+      "cutout": "cut-out",
+      "roomElement": "room element"
+    },
+    "link": {
+      "joint": "{{type}} {{a}} – {{b}}",
+      "cutout": "cut-out \"{{what}}\" in {{part}}",
+      "roomElement": "room: {{name}}",
+      "missing": "{{kind}} {{id}} – not in the model",
+      "ambiguous": "{{kind}} {{id}} – several parts use this id"
+    },
+    "check": {
+      "label": "Check criterion",
+      "dimension": "{{field}} {{range}}",
+      "between": "{{min}} to {{max}}",
+      "atLeast": "at least {{v}}",
+      "atMost": "at most {{v}}",
+      "jointType": "a \"{{type}}\" joint",
+      "machining": "machining \"{{kind}}\"{{where}}",
+      "onFace": " on {{face}}",
+      "atEdge": " at {{edge}}",
+      "role": "part role \"{{role}}\""
+    },
+    "result": {
+      "met": "met",
+      "notMet": "not met",
+      "unknown": "unknown"
+    },
+    "resultLine": "{{part}}: {{result}}",
+    "resultDetail": "{{part}}: {{result}} ({{detail}})",
+    "why": {
+      "missing": "the part is not in the model",
+      "notCounted": "assembly unticked, its joints do not count",
+      "notBuilt": "there, but it cannot be made as given",
+      "noRole": "no part role given",
+      "noPart": "points at no part"
+    },
+    "reason": {
+      "neverChecked": "never checked against the model",
+      "noCriterion": "no check criterion the app can evaluate",
+      "criterionUnknown": "check criterion unknown on {{part}}: {{why}}",
+      "isolated": "stands alone: no link to the model or to another entry",
+      "assumed": "assumed, not evidenced",
+      "open": "open, not known yet",
+      "decidedByAi": "decided by an AI, not by a person",
+      "decidedByTool": "decided by a tool, not by a person",
+      "openQuestion": "open question",
+      "restsOnProposal": "rests on {{entry}}, which is only proposed",
+      "restsOnQuestion": "rests on the open question {{entry}}",
+      "changed": "{{object}} changed since the entry: {{aspects}}",
+      "missing": "points at {{object}}",
+      "missingEntry": "{{relation}} {{entry}}, which the file does not have",
+      "supersededSource": "rests on {{entry}}, which is superseded",
+      "marked": "to check: {{reason}}",
+      "notMetInModel": "marked \"in the model\", but not met on {{part}}",
+      "supersedesLive": "supersedes {{entry}}, which is not marked superseded",
+      "cycle": "superseded in a circle"
+    },
+    "filter": {
+      "all": "All",
+      "open": "Open",
+      "toCheck": "To check",
+      "missing": "Missing id",
+      "notOk": "Not OK",
+      "proposed": "Proposed"
+    },
+    "filterTitle": {
+      "all": "All entries, the superseded ones last",
+      "open": "Decided, but not in the model yet",
+      "toCheck": "Something in the model changed since the entry, something is gone, or it is marked to check",
+      "missing": "Points at an id the model or the file does not have",
+      "notOk": "Unchecked, uncertain, outdated or contradictory",
+      "proposed": "Not decided yet – visible before the model changes"
+    },
+    "panel": {
+      "title": "Design entries",
+      "file": "File: {{name}}",
+      "count_one": "{{count}} entry",
+      "count_other": "{{count}} entries",
+      "none": "No entries in this selection.",
+      "superseded": "superseded – stays visible, never used",
+      "supersededBy": "superseded by {{ids}}",
+      "supersededByNone": "superseded (by what is not said)",
+      "wording": "Wording",
+      "date": "Date: {{date}}",
+      "known": "Known: {{known}}",
+      "variants": "Considered",
+      "rejected": "rejected",
+      "considered": "considered",
+      "reason": "Reason: {{reason}}",
+      "provenance": "Provenance",
+      "by": "by {{by}}",
+      "at": "on {{at}}",
+      "source": "Source: {{source}}",
+      "checked": "checked on {{at}}",
+      "neverChecked": "never checked against the model",
+      "points": "Points in the model at",
+      "relations": "Relations to entries",
+      "history": "History",
+      "groups": "View of",
+      "readOnly": "Read only: {{why}}",
+      "readOnlyAssembly": "entries are not changed in the assembly workspace",
+      "readOnlyProblems": "the file has errors",
+      "readOnlyNewer": "written by a newer version of the app",
+      "problems": "The entries file {{name}} is not used as it is; nothing is changed. Please correct the file:",
+      "unknown": "Unknown fields, kept unchanged: {{fields}}",
+      "otherProject": "The entries were written for another project ({{id}}).",
+      "unavailable": "The entries file {{name}} cannot be read: {{reason}}",
+      "bundles": "Bundles for acceptance",
+      "bundleReleased": "released on {{at}}",
+      "bundleOpen": "waits for release",
+      "limits": "An entry shows values from the model and stores none. Only the criteria dimension range, joint type, machining and part role are evaluated; everything else stays unchecked, never \"OK\"."
+    },
+    "action": {
+      "confirm": "Checked",
+      "confirmTitle": "Checked against the model as it is now: its links count as current again",
+      "status": "Status"
+    },
+    "part": {
+      "title": "Design",
+      "superseded_one": "{{count}} superseded entry",
+      "superseded_other": "{{count}} superseded entries",
+      "all": "All entries"
+    },
+    "hud": {
+      "title": "Design entries ({{name}})",
+      "summary": "{{total}} in use, {{open}} open, {{toCheck}} to check, {{notOk}} not OK"
+    },
+    "said": {
+      "reloaded": "Design entries read again ({{name}})",
+      "written": "Design entries saved ({{name}})",
+      "conflict": "The entries file {{name}} was changed outside the app and read again; nothing was overwritten. Please do it again.",
+      "failed": "Entry not saved: {{reason}}"
+    },
+    "problem": {
+      "file": "file",
+      "notJson": "{{where}}: no valid JSON ({{value}})",
+      "notObject": "{{where}}: not an object",
+      "format": "{{where}}: not an entries file (format: {{value}})",
+      "version": "{{where}}: unknown version ({{value}})",
+      "list": "{{where}}: \"{{field}}\" is not a list",
+      "missing": "{{where}}: \"{{field}}\" is missing",
+      "value": "{{where}}: \"{{field}}\" has an invalid value ({{value}})",
+      "duplicate": "{{where}}: the id is used twice",
+      "empty": "{{where}}: \"{{field}}\" is empty",
+      "range": "{{where}}: range the wrong way round ({{value}})"
+    },
+    "refused": {
+      "noEntry": "There is no entry {{id}}.",
+      "invalid": "{{where}}: \"{{field}}\" is invalid ({{value}}).",
+      "unknownField": "Unknown field: {{field}}.",
+      "notGiven": "\"{{field}}\" is set by the app itself; it is not given.",
+      "idTaken": "The id {{id}} exists already.",
+      "idUsed": "The id {{id}} was given before; ids are never used again.",
+      "useSupersede": "Only the action \"supersede\" supersedes; the old entry is kept ({{id}}).",
+      "superseded": "{{id}} is superseded and is not changed any more; write a new entry instead.",
+      "noChange": "{{id}}: that changes nothing.",
+      "notEditable": "Not changed by updateEntry: {{field}} (status, links and checks have actions of their own).",
+      "self": "{{id}} cannot relate to itself.",
+      "cycle": "{{id}} and {{other}} would supersede each other in a circle.",
+      "linkMissing": "The model has no {{kind}} {{id}}; a new link points only at something that is there.",
+      "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
+      "noBundle": "There is no bundle {{id}}.",
+      "releaseByPerson": "Only a person releases a bundle ({{id}}).",
+      "unknownAction": "\"{{name}}\" is no action on entries.",
+      "locked": "Entries are not changed in the assembly workspace.",
+      "noProject": "No project file held: the entries lie next to the project file.",
+      "notWritable": "The entries file is not changed as it is: {{why}}"
+    },
+    "ai": {
+      "head": "Design entries (design module, file {{name}}): they point at parts by id; every value here comes from the model, not from the entry. \"Proposed\" is not decided; do not use superseded entries.",
+      "question": "Selected: {{question}}",
+      "questionParts": "entries around {{parts}}",
+      "questionTopic": "entries on \"{{topic}}\"",
+      "questionOverview": "entries that are open or not OK yet",
+      "noEntries": "(no entries on it)",
+      "path": "because: {{path}}",
+      "pathDirect": "concerns {{object}}",
+      "pathTopic": "text contains \"{{topic}}\"",
+      "pathOpen": "open or not OK",
+      "pathVia": "{{relation}} {{entry}}",
+      "points": "points at",
+      "relations": "relations",
+      "superseded": "Superseded, do not use: {{ids}}",
+      "supersededBy": "{{id}} (superseded by {{by}})",
+      "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
+    }
+  },
   "cutout": {
     "column": "Cut-outs",
     "add": "Cut-out",

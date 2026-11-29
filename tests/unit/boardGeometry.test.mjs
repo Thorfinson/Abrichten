@@ -151,7 +151,8 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'components/overlays/CutoutEditor.tsx': 'edits them',
     'components/overlays/FloatingPropertiesCard.tsx': 'counts them for the section title',
     'components/views3d/Board3D.tsx': 'rebuilds the mesh when they change',
-    'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts'
+    'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts',
+    'design/designRefs.ts': 'finds a cutout a design entry points at by its id, and fingerprints a part\'s cutouts; places none'
   }
   const offenders = []
   for (const file of await sourceFiles(SRC)) {
