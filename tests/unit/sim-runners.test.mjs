@@ -147,9 +147,10 @@ test('a joint the model already has between a drawer side and the carcass is kep
   const t = 19, s = 16
   const boards = [bd('side', 0, t, 0, 720, 0, 500), bd('side2', 600 - t, 600, 0, 720, 0, 500),
     bd('dL', t + 12.7, t + 12.7 + s, 100, 250, 20, 470, { role: 'drawer', hardware: [{ hardwareId: 'auszug', quantity: 1 }] }),
-    bd('dR', 600 - t - 12.7 - s, 600 - t - 12.7, 100, 250, 20, 470, { role: 'drawer' })]
+    bd('dR', 600 - t - 12.7 - s, 600 - t - 12.7, 100, 250, 20, 470, { role: 'drawer' }),
+    bd('dBack', t + 12.7 + s, 600 - t - 12.7 - s, 100, 250, 20, 36, { role: 'drawer' })]
   sim.clearStaticCache()
-  const out = sim.simulateStatics(boards, { payloadKg: 0, joints: [j('dL', 'side')], customHardware: [RUNNER], assemblyOf: { dL: 'd', dR: 'd', side: 'k', side2: 'k' } })
+  const out = sim.simulateStatics(boards, { payloadKg: 0, joints: [j('dL', 'side'), j('dBack', 'dL'), j('dBack', 'dR')], customHardware: [RUNNER], assemblyOf: { dL: 'd', dR: 'd', dBack: 'd', side: 'k', side2: 'k' } })
   const g = out.results.get('dL').gaps
   assert.deepEqual(g.map((x) => [x.by, x.kind]), [['side', 'joint']], 'the joint carries across the gap, once')
   assert.deepEqual(out.results.get('dR').gaps.map((x) => [x.by, x.kind]), [['side2', 'below']], 'the other side rests on the runner')
@@ -183,4 +184,21 @@ test('a runner without a range is mounted across the gap its box rule takes off 
   const short = cabinet({ runner: { ...RUNNER, nominalLengthMm: 300 } })
   const at = short.results.get('boxL').reactions.filter((x) => x.to === 'sideL').map((x) => x.z)
   assert.ok(at.length && Math.min(...at) >= 170 - 1e-6 && Math.max(...at) <= 470 + 1e-6, JSON.stringify(at))
+})
+
+test('two drawers stored in one assembly are two boxes, each on its own runner pair', () => {
+  // a carcass with two drawers one above the other, all stored in one assembly: each runner carries its own box only
+  const t = 19, W = 600, gap = 12.7, s = 16, x0 = t + gap, x1 = W - t - gap
+  const box = (k, y0) => [bd(`L${k}`, x0, x0 + s, y0, y0 + 150, 20, 470, { role: 'drawer' }), bd(`R${k}`, x1 - s, x1, y0, y0 + 150, 20, 470, { role: 'drawer' }),
+    bd(`B${k}`, x0 + s, x1 - s, y0, y0 + 16, 20, 470, { role: 'drawer', hardware: [{ hardwareId: 'auszug', quantity: 1 }] })]
+  const boards = [bd('sideL', 0, t, 0, 720, 0, 500), bd('sideR', W - t, W, 0, 720, 0, 500), bd('base', t, W - t, 0, t, 0, 500), ...box(1, 100), ...box(2, 400)]
+  const joints = [j('base', 'sideL'), j('base', 'sideR'), j('B1', 'L1'), j('B1', 'R1'), j('B2', 'L2'), j('B2', 'R2')]
+  sim.clearStaticCache()
+  const out = sim.simulateStatics(boards, { payloadKg: 20, joints, customHardware: [RUNNER], assemblyOf: Object.fromEntries(boards.map((b) => [b.id, 'one'])) })
+  for (const k of [1, 2]) {
+    const r = out.results.get(`B${k}`)
+    assert.deepEqual(r.runner.parts, [`B${k}`, `L${k}`, `R${k}`])
+    assert.ok(r.runner.kg < 30, `${r.runner.kg} kg: one box and its 20 kg, not both`)
+    assert.notEqual(r.status, 'critical')
+  }
 })

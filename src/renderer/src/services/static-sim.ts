@@ -2313,12 +2313,13 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
   const ranges = { customHardware: options.customHardware, hardwareBridges: options.hardwareBridges }
   const carriers = members.filter((m) => runnerOf(m.raw, options.customHardware))
   if (!carriers.length) return
-  // the drawer box of each runner
+  // the drawer box of each runner: the drawer-box parts touching the part with it, and those touching them, in its
+  // assembly where that is known, and never another part with a runner (several drawers stored in one assembly are
+  // several boxes)
+  const carrying = new Set(carriers.map((m) => m.index))
   const unitOf = (c: Member): number[] => {
     const asm = options.assemblyOf
-    const inBox = (m: Member): boolean => m === c || (m.raw.role === 'drawer' && (asm ? !!asm[c.raw.id] && asm[m.raw.id] === asm[c.raw.id] : true))
-    if (asm?.[c.raw.id]) return members.filter(inBox).map((m) => m.index).sort((p, q) => p - q)
-    // no assemblies known: the drawer-box parts touching it, and those touching them
+    const inBox = (m: Member): boolean => m === c || (m.raw.role === 'drawer' && !carrying.has(m.index) && (!asm?.[c.raw.id] || asm[m.raw.id] === asm[c.raw.id]))
     const seen = new Set([c.index]), queue = [c]
     for (let k = 0; k < queue.length; k++) {
       for (const m of members) if (!seen.has(m.index) && inBox(m) && separation(queue[k].box, m.box) <= GAP_SHOWN_MM + GAP_EPS_MM) { seen.add(m.index); queue.push(m) }
