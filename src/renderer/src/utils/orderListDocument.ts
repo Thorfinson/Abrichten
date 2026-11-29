@@ -61,7 +61,7 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
       rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
-      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), areaPrice: t('order.note.areaPrice'),
+      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), stockCut: t('order.note.stockCut'), areaPrice: t('order.note.areaPrice'),
       consumable: t('modelling.consumable.note')
     }
   }
