@@ -374,6 +374,26 @@ export const PART_ORIGINS = ['stock', 'purchase', 'supplier', 'survey', 'ready']
 export type PartOrigin = (typeof PART_ORIGINS)[number]
 
 /**
+ * Stock on hand as a quantity (decision 0203): whole sheets or whole bars, or m², of a material at a thickness (bars: at
+ * a finished section) that lie in the workshop. The order list sets them against what the plan needs and orders the
+ * rest: first the parts marked as made from stock on hand (Board.origin 'stock') take from it, what is left is set
+ * against the bought material. It is a fact about the workshop, not about the design: no cut changes with it.
+ * An older build keeps the field unread and orders the whole need.
+ */
+export const STOCK_ON_HAND_KINDS = ['sheet', 'bar', 'area'] as const
+export interface StockOnHand {
+  /** What the quantity counts: whole sheets, whole bars, or m² */
+  kind: (typeof STOCK_ON_HAND_KINDS)[number]
+  materialId: string
+  /** The finished thickness of the parts it is for, mm (as the sheet layout and the bar plan group them) */
+  thicknessMm: number
+  /** bar: the finished width of the section, mm */
+  widthMm?: number
+  /** How many sheets or bars (whole), or how many m² */
+  qty: number
+}
+
+/**
  * The deflection limit a part is checked against in the statics (decision 0163; the limits and their sources in
  * services/static-calc DEFLECTION_CASES):
  *  general  span/300 warns, span/200 critical: the furniture limit
@@ -815,6 +835,9 @@ export interface Project {
   /** How each material is bought, by material id, catalogue and project materials alike (StockForm, decision 0134):
    *  its forms in order. Missing for a material: by its category (utils/stockForms defaultStockForms). */
   materialStock?: Record<string, StockForm[]>
+  /** What of the materials is on hand, as quantities the order list sets against the need (StockOnHand, decision 0203).
+   *  Missing: nothing stated; only the parts marked as from stock on hand are not ordered, as before. */
+  stockOnHand?: StockOnHand[]
   /** The finish of every part of a role that states none of its own (SurfaceFinish, decision 0136). Missing: none. */
   roleFinishes?: Partial<Record<BoardRole, SurfaceFinish>>
   /** The grade of each graded material, by material id (MaterialGrade, decision 0154). Missing for a material: its own values. */

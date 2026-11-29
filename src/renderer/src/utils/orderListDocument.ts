@@ -51,6 +51,9 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     // a bar bought rough (decision 0202): the line orders the raw section and names the finished one
     rough: (r) => [t('order.rough', { w: mm(r.widthMm), t: mm(r.thicknessMm) }), r.allowanceMm ? t('stock.allowanceShort', { mm: mm(r.allowanceMm) }) : '',
       r.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: mm(r.lengthAllowanceMm) }) : ''].filter(Boolean).join(', '),
+    // stock on hand set against the need (decision 0203): on the bought line, and on the line of the parts from stock
+    onHand: (need, onHand) => t('order.onHand', { need: need.toLocaleString(lang), onHand: onHand.toLocaleString(lang) }),
+    inStock: (onHand, short) => [t('order.inStock', { onHand: onHand.toLocaleString(lang) }), short ? t('order.stockShort', { short: short.toLocaleString(lang) }) : ''].filter(Boolean).join(', '),
     money,
     noPrice: t('cost.noPrice'),
     missing: t('cost.hardwareMissing'),
@@ -65,6 +68,7 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
       rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
       supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), stockCut: t('order.note.stockCut'), rough: t('order.note.rough'), areaPrice: t('order.note.areaPrice'),
+      onHand: t('order.note.onHand'), stockShort: t('order.note.stockShort'),
       consumable: t('modelling.consumable.note')
     }
   }

@@ -30,6 +30,8 @@ const full = () => ({
   // a material's grade and how consumables are estimated (decisions 0154, 0155)
   materialGrades: { fichte: { strengthClass: 'C16', source: 'Händler, visuell' } },
   consumables: { glueKgPerSqm: 0.2, finishLPerSqm: 0.06, finishCoats: 3, beadMlPerM: 25, piecesPerBox: 100 },
+  // what of the materials is on hand, as quantities (decision 0203)
+  stockOnHand: [{ kind: 'bar', materialId: 'm1', thicknessMm: 45, widthMm: 45, qty: 3 }],
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],

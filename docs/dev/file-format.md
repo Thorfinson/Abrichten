@@ -117,6 +117,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `materialGrades` | object material id → `{ strengthClass, source? }` | – | The grade of a solid wood, catalogue or project alike ([decision 0154](../decisions-log/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md)): see [Material grade](#material-grade). The statics computes the material with its class's values; `"unknown"`: its parts are not checked. Missing for a material: its own values, as before. An older build keeps it unread. | no | Not an object: dropped (reported); an entry whose class is none or whose key is empty: dropped (reported) |
 | `consumables` | ConsumableSettings | – | How the order list estimates the consumables ([decision 0155](../decisions-log/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md)): see [Consumables](#consumables). Missing: the guide values. An older build keeps it unread. | no | Not an object: dropped (reported); a value out of its bounds: dropped (reported); none left: dropped |
 | `materialStock` | object material id → array of StockForm | – | How each material is bought, catalogue and project materials alike ([decision 0134](../decisions-log/0134-each-material-says-how-it-is-bought.md)): its forms in order. See [Stock form](#stock-form). Missing for a material: by its category (`data/materials.ts` `DEFAULT_STOCK`: solid wood bars and sheets, panels sheets, stone, glass and metal cut by the supplier). An older build keeps it unread and lays every material out as sheets. | no | Not an object: dropped (reported); per material: not a list, or no usable form left: dropped (reported); at most 10 forms |
+| `stockOnHand` | array of StockOnHand | – | What of the materials is on hand, as quantities the order list sets against the need ([decision 0203](../decisions-log/0203-stock-on-hand-is-a-quantity-set-against-the-need.md)). See [Stock on hand](#stock-on-hand). Missing: nothing stated. An older build keeps it unread and orders the whole need. | no | Not a list: dropped (reported); an entry that is not usable, or a second one for the same thing: dropped (reported); none left: dropped; at most 200 |
 | `customMaterials` | array of Material | – | The project's own materials | no | See [Custom material](#custom-material) |
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
 | `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
@@ -342,6 +343,18 @@ How a material is bought (`Project.materialStock`, [decision 0134](../decisions-
 | `allowanceMm` | number | mm | A bar's planing allowance on the section: it is bought rough, this much wider and thicker than the finished part ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)). The order list orders the raw section and names the finished one. Missing: bought at the finished section. An older build keeps the field unread | no | Dropped (reported) unless above 0 and at most 100; only on a bar |
 | `lengthAllowanceMm` | number | mm | A bar's allowance in length per piece: each piece takes this much more of its bar in the bar plan. Missing: none | no | Dropped (reported) unless above 0 and at most 1000; only on a bar |
 | `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
+
+## Stock on hand
+
+A quantity of a material that lies in the workshop (`Project.stockOnHand`, [decision 0203](../decisions-log/0203-stock-on-hand-is-a-quantity-set-against-the-need.md)); read by `utils/stockForms.ts` `cleanStockOnHand`, set against the need by `utils/orderList.ts`. The parts marked as from stock on hand (`Board.origin`) take from it first; what is left is set against the bought line of the same material and thickness. Unknown fields stay.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `kind` | `"sheet"`, `"bar"`, `"area"` | – | What the quantity counts: whole sheets, whole bars, or m² | **yes** | Entry dropped (reported) |
+| `materialId` | string | – | The material, catalogue or project | **yes** | Entry dropped (reported) |
+| `thicknessMm` | number | mm | The finished thickness of the parts it is for, as the sheet layout and the bar plan group them | **yes** | Entry dropped (reported) unless above 0 and at most 100,000 |
+| `widthMm` | number | mm | A bar: the finished width of its section | bars | A bar without it: entry dropped (reported); on another kind dropped |
+| `qty` | number | sheets, bars or m² | How many are on hand: whole for sheets and bars | **yes** | Entry dropped (reported) unless above 0 and at most 100,000, and whole for sheets and bars |
 
 ## Material grade
 
@@ -689,6 +702,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Project.assemblySteps` | Nothing planned |
 | `Project.materialPrices` | Guide prices |
 | `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
+| `Project.stockOnHand` | Nothing on hand stated: the whole need is ordered, but for the parts marked as from stock |
 | `Board.origin` | Made from bought material, by its material's stock form |
 | `Board.finish`, `Project.roleFinishes` | The role's finish, else not given: shown nowhere, no glue check |
 | `Board.installation` | No installation requirements: nothing checked |

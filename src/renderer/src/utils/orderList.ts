@@ -1,5 +1,5 @@
 import { PART_ORIGINS, type Board, type PartOrigin, type Project } from '../types/furniture'
-import { boardSupply } from './stockForms'
+import { boardSupply, stockKey, type StockId } from './stockForms'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { hardwareById } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
@@ -32,6 +32,10 @@ import { releaseSnapshot } from './release'
  *    0135). What is made from stock on hand is listed apart and not counted in the total: sheets, bars, pieces, m²,
  *    and a part of a material the supplier cuts whose material is on hand (its finished size, with the note that
  *    cutting it is not in the list).
+ *  - Stock on hand as quantities (Project.stockOnHand, decision 0203): whole sheets, whole bars or m² of a material
+ *    are set against what the plan needs. The parts marked as from stock take from it first; what is left is set
+ *    against the bought line, which then orders the rest and says its need and what is on hand. More parts marked as
+ *    from stock than is on hand is said on the stock line (`short`), never ordered silently.
  *  - Fasteners from the joints, as the cut list sums them (utils/usage fastenerSummary), and parts that are not sawn
  *    (appliances, bought parts, parts bought ready) as items; neither has a price.
  * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
@@ -113,10 +117,18 @@ export interface OrderLine {
   ownSize?: boolean
   /** A bar bought rough (decision 0202): the unit is the raw section; this is the finished one and the allowances */
   rough?: { widthMm: number; thicknessMm: number; allowanceMm: number; lengthAllowanceMm: number }
+  /** A line of sheets, bars or m²: what a quantity on hand would be of (utils/stockForms stockKey, decision 0203) */
+  stockId?: StockId
+  /** A bought line with stock on hand set against it: what the plan takes (`qty` is then what is left to order) */
+  need?: number
+  /** The quantity on hand: on a bought line what is set against its need, on a stock line all that is stated */
+  onHand?: number
+  /** A stock line: the parts marked as from stock on hand take this much more than is on hand */
+  short?: number
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough'
+  | 'supplierCut' | 'survey' | 'stock' | 'stockCut' | 'areaPrice' | 'consumable' | 'rough' | 'onHand' | 'stockShort'
 
 export interface OrderList {
   lines: OrderLine[]
@@ -199,7 +211,8 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       const m = materialName(g.materialId)
       if (g.unplacedCount > 0) notes.add('unplaced')
       const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness }
-      const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}) }
+      const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}),
+        stockId: { kind: 'sheet' as const, materialId: g.materialId, thicknessMm: g.thickness } }
       // from stock on hand: what the layout takes, not ordered
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:sheet:${g.materialId}:${g.thickness}`, ...base, origin: 'stock' }); continue }
       const price = m.known ? resolvePrice(g.materialId, project.materialPrices) : { price: 0, source: 'none' as const }
@@ -229,7 +242,8 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       const base = {
         name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: raw.width, thicknessMm: raw.thickness }, qty: g.bars.length,
         ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {}),
-        ...(rough ? { rough: { widthMm: g.width, thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.lengthAllowanceMm } } : {})
+        ...(rough ? { rough: { widthMm: g.width, thicknessMm: g.thickness, allowanceMm: g.allowanceMm, lengthAllowanceMm: g.lengthAllowanceMm } } : {}),
+        stockId: { kind: 'bar' as const, materialId: g.materialId, thicknessMm: g.thickness, widthMm: g.width }
       }
       if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'stock' }); continue }
       notes.add('barNoPrice')
@@ -259,7 +273,8 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       add(`${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, () => ({ group: fromStock ? 'stock' : 'piece', key: `${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }))
     } else if (supply.kind === 'area') {
       const sqm = (d.length * d.width) / 1e6
-      add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }), sqm)
+      add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}),
+        stockId: { kind: 'area', materialId: b.materialId, thicknessMm: d.thickness } }), sqm)
     } else if (supply.kind === 'supplierCut' && supply.fromStock) {
       // its material is on hand: not in a supplier's order, listed with the stock on hand at its finished size
       add(`stock:cut:${b.materialId}:${size}`, () => ({ group: 'stock', key: `stock:cut:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'stock', ...(!m.known ? { missing: true } : {}) }))
@@ -312,6 +327,27 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
   lines.push(...items.values())
 
+  // ── stock on hand as quantities, set against the need (decision 0203) ────
+  for (const e of project.stockOnHand ?? []) {
+    const key = stockKey(e)
+    const fromStock = lines.find((l) => l.key === `stock:${key}`)
+    const bought = lines.find((l) => l.key === key)
+    // the parts marked as from stock on hand take from it first; more than is on hand is said, not ordered
+    const taken = fromStock?.qty ?? 0
+    if (fromStock) {
+      fromStock.onHand = e.qty
+      if (taken - e.qty > EPS) { fromStock.short = Math.round((taken - e.qty) * 100) / 100; notes.add('stockShort') }
+    }
+    if (!bought) continue
+    const left = Math.max(0, Math.round((e.qty - taken) * 100) / 100)
+    if (left <= 0) continue
+    bought.need = bought.qty
+    bought.onHand = Math.min(left, bought.qty)
+    bought.qty = Math.max(0, Math.round((bought.qty - left) * 100) / 100)
+    if (bought.unitPrice !== undefined) bought.total = cents(bought.unitPrice * bought.qty)
+    notes.add('onHand')
+  }
+
   if (lines.some((l) => l.total === undefined && l.group !== 'stock')) notes.add('noPrice')
   const total = cents(lines.reduce((s, l) => s + (l.total ?? 0), 0))
   // by what it is, or by where it comes from first (the order of PART_ORIGINS), then by what it is
@@ -321,7 +357,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   lines.sort((a, b) => order(a).localeCompare(order(b)))
   return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings, model: releaseSnapshot(project).fingerprint }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'rough', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'stockCut', 'onHand', 'stockShort', 'rough', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 
@@ -360,6 +396,10 @@ export interface OrderText {
   box?: (b: { per: number; count: number; guide: boolean }) => string
   /** "roh; fertig 45 × 45 mm, Hobelzugabe 5 mm" after a bar bought rough; missing: not said */
   rough?: (r: NonNullable<OrderLine['rough']>) => string
+  /** "Bedarf 5, 2 auf Lager" after a bought line with stock on hand set against it; missing: not said */
+  onHand?: (need: number, onHand: number) => string
+  /** "2 auf Lager" and, when the parts from stock take more, "es fehlt 1" after a stock line; missing: not said */
+  inStock?: (onHand: number, short: number | undefined) => string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
@@ -375,7 +415,9 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
     l.notCounted ? x.notCounted(l.notCounted) : '',
     l.exactQty !== undefined ? x.rounded(l.exactQty) : '',
     l.box && x.box ? x.box(l.box) : '',
-    l.rough && x.rough ? x.rough(l.rough) : ''
+    l.rough && x.rough ? x.rough(l.rough) : '',
+    l.need !== undefined && l.onHand !== undefined && x.onHand ? x.onHand(l.need, l.onHand) : '',
+    l.group === 'stock' && l.onHand !== undefined && x.inStock ? x.inStock(l.onHand, l.short) : ''
   ].filter(Boolean)
   // a supplier's cut order names its supplier, or says that none is named
   const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''

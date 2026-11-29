@@ -118,6 +118,8 @@ const DESIGN_ACTIONS = {
   // modelling (decisions 0131–0137): the front of an assembly's parts
   setAssemblyFront: ['A', '+x'],
   setMaterialStock: [materials[0].id, [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }]],
+  // stock on hand as quantities (decision 0203): the order list reads it
+  setStockOnHand: [[{ kind: 'sheet', materialId: materials[0].id, thicknessMm: 18, qty: 2 }]],
   setRoleFinish: ['visible', { kind: 'lacquered' }],
   // modelling tools (decisions 0150–0158)
   editByPlane: [{ axis: 'y', at: 360, by: 15 }],
