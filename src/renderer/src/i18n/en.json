@@ -93,7 +93,7 @@
   },
   "install": {
     "title": "Installation requirements",
-    "hint": "From the appliance's installation manual, entered per project; the app carries no maker's data. Sides in the room's axes.",
+    "hint": "From the appliance's installation manual, entered per project; the app carries no maker's data. Sides in the room's axes; the niche's width and depth across and along the appliance's front.",
     "source": "Source (manual, page)",
     "min": "at least",
     "max": "at most",
@@ -118,11 +118,14 @@
     "nicheOut": "Niche {{dim}} {{mm}} mm – needs {{range}} mm",
     "nicheUnknown": "Niche {{dim}}: unknown – {{why}}",
     "fromFloor": "(from the floor, y = 0)",
+    "nicheAxes": "The niche's width and depth follow the appliance's front: width along {{width}}, depth along {{depth}}.",
+    "asKeyDims": "The niche sizes are key dimensions ({{keys}}): in 3D, on the part drawings and at the step that installs the appliance.",
     "why": {"nothingAbove": "nothing above it in the model", "nothingBeside": "no part on both sides in the model", "nothingBehind": "nothing behind it in the model"},
     "gapFree": "{{side}}: free, no part in the model (needs {{need}} mm)",
     "gapOk": "{{side}}: {{mm}} mm to {{part}} – meets {{need}} mm",
     "gapOut": "{{side}}: only {{mm}} mm to {{part}} – needs {{need}} mm",
     "zoneOk": "{{name}}: free",
+    "zoneFreed": "{{name}}: free – cut-out in {{parts}}",
     "zoneOut": "{{name}}: not free – {{parts}}",
     "fixingOk": "Fixing {{side}}: to {{part}}",
     "fixingOut": "Fixing {{side}}: no part to fix it to"
@@ -925,6 +928,7 @@
     "checkNow": "Check:",
     "noLimitsShort": "limits not given",
     "sourceShort": "source: {{source}}",
+    "fromAppliance": "installation requirement of {{part}}",
     "compensatedShort": "taken up by {{part}}",
     "toleranced": "Key dimension",
     "stepChecks": "Check dimensions at this step",
@@ -947,7 +951,8 @@
       "notCounting": "a part does not count (its assembly's tick)",
       "turned": "a part is turned at an angle",
       "axes": "the two faces do not lie across the same direction",
-      "noLimits": "limits not given, {{actual}} in the model"
+      "noLimits": "limits not given, {{actual}} in the model",
+      "nicheOpen": "no part in the model on one side of the niche"
     }
   },
   "nesting": {

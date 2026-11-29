@@ -50,3 +50,52 @@ test('a plinth facing marked as carrying nothing is no support; the list of find
   expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards[3].carriesNothing)).toBeUndefined()
   await expect(mark).toHaveValue('')
 })
+
+/** An invented tall unit along the left wall, its front toward +x, with an oven niche 560 wide, 600 high and 572 deep */
+const loadHochschrank = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    // each part by its extent along x (from the back, 580 deep), up, and along z (across the front)
+    const p = (id: string, name: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, extra = {}) => ({ id, name, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
+      position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#d2b48c', ...extra })
+    window.__projectStore.getState().loadProject({
+      id: 'hoch', name: 'Hochschrank', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'h', name: 'Hochschrank', visible: true, front: '+x', joints: [], boards: [
+        p('links', 'Seite links', 0, 580, 0, 2000, 0, 18), p('rechts', 'Seite rechts', 0, 580, 0, 2000, 578, 596),
+        p('unten', 'Boden unten', 8, 580, 400, 418, 18, 578), p('oben', 'Boden oben', 8, 580, 1018, 1036, 18, 578),
+        p('rueck', 'Rückwand', 0, 8, 0, 2000, 18, 578),
+        p('ofen', 'Backofen', 10, 560, 418, 1013, 19, 577, { role: 'appliance', materialId: 'stahl',
+          installation: { source: 'Einbauanleitung S. 3', niche: { width: { min: 560, max: 568 }, height: { min: 590 }, depth: { min: 550 } } } })
+      ] }],
+      assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['links', 'rechts', 'unten', 'oben', 'rueck'] }, { id: 's2', title: 'Gerät einbauen', boardIds: ['ofen'] }]
+    })
+  })
+}
+
+test('an oven facing +x states its niche across and along its front; the niche sizes are key dimensions', async ({ page }) => {
+  await bootWithSample(page)
+  await loadHochschrank(page)
+  await selectBoard(page, 'h', 'ofen')
+  const fields = page.getByTestId('appliance-installation')
+  const checks = fields.getByTestId('install-checks')
+  // the front comes from the assembly: width along z, depth along x
+  await expect(checks.getByTestId('install-axes')).toHaveText('Breite und Tiefe der Nische folgen der Vorderseite des Geräts: Breite entlang z, Tiefe entlang x.')
+  await expect(checks.locator('[data-state]')).toHaveText(['Nische Breite 560 mm – erfüllt 560–568 mm', 'Nische Höhe 600 mm – erfüllt ≥ 590 mm', 'Nische Tiefe 572 mm – erfüllt ≥ 550 mm'])
+  await expect(checks.getByTestId('install-keys')).toContainText('Schlüsselmaße (K1, K2, K3)')
+
+  // the key dimension list holds them, to read: no edit, no delete, the appliance named
+  await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(true))
+  const panel = page.getByRole('dialog', { name: 'Schlüsselmaße' })
+  await expect(panel.getByTestId('key-dimension-state')).toHaveText(['✓ 560 im Modell', '✓ 600 im Modell', '✓ 572 im Modell'])
+  await expect(panel.getByTestId('key-dimension-from')).toHaveCount(3)
+  await expect(panel.getByTestId('key-dimension-from').first()).toContainText('Einbauvorgabe von')
+  await expect(panel.getByRole('button', { name: 'Ändern' })).toHaveCount(0)
+
+  // the niche narrowed by moving the right side in: out, in the card and in the list, from the one rule
+  await page.evaluate(() => {
+    const s = window.__projectStore.getState()
+    s.updateBoard('h', 'ofen', { depth: 550 })
+    s.updateBoard('h', 'rechts', { position: { x: 0, y: 0, z: 570 } })
+  })
+  await expect(panel.getByTestId('key-dimension-state').first()).toHaveText('✗ 552 im Modell (−8)')
+  await expect(checks.locator('[data-state="out"]')).toHaveText(['Nische Breite 552 mm – verlangt 560–568 mm'])
+})

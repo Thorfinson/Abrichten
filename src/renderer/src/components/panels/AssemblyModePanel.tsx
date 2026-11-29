@@ -90,7 +90,7 @@ export function AssemblyModePanel() {
   // how each part of each step can be put in, past what is installed before (utils/insertionPaths)
   const insertion = useMemo(() => (on ? insertionPaths(project) : []), [on, project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   // the steps a key dimension is checked at (utils/keyDims): splitting, merging and suggesting keep those ids where they can
-  const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
   // what the optional design module says at each step (design/DesignMarks): null without an entries file
   const designLines = useDesignStepLines()
