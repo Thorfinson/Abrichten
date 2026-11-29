@@ -6,9 +6,11 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { printHtml } from '../../utils/printHtml'
 import {
-  ATTENTION, FINDING_KINDS, SEVERITIES, SEVERITY_STATE, filterFindings, findingCounts, findingsPrintHtml,
+  ATTENTION, FINDING_KINDS, SEVERITIES, SEVERITY_STATE, filterFindings, findingCounts,
   type Finding, type FindingKind, type Severity
 } from '../../utils/findings'
+import { findingsHtml } from '../../utils/findingsDocument'
+import { releaseMarkOf } from '../../utils/releaseText'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { FIELD_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
 import { useFindings } from './useFindings'
@@ -64,7 +66,10 @@ export function FindingsPanel() {
   const step = (dir: 1 | -1): void => go(shown[at < 0 ? (dir > 0 ? 0 : shown.length - 1) : Math.max(0, Math.min(shown.length - 1, at + dir))])
   const print = (): void => {
     if (!list) return
-    printHtml(findingsPrintHtml(project.name, list, shown, { t: (k, v) => t(k, v ?? {}), lang: i18n.language === 'en' ? 'en' : 'de', unit: project.displayUnit, part }))
+    // with the project's release mark, as every workshop document (utils/findingsDocument): the export command's page
+    const lang = i18n.language === 'en' ? 'en' : 'de'
+    const tr = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
+    printHtml(findingsHtml(project, list, shown, { t: tr, lang, release: releaseMarkOf(project, tr, lang) }))
   }
   const attention = ATTENTION.reduce((n, s) => n + counts[s], 0)
   const chip = (c: SeverityChoice, label: string, n: number, state?: Severity) => (

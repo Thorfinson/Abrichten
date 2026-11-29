@@ -89,17 +89,19 @@ test('fasteners and parts bought ready are listed; print and CSV read "no price"
     group: { hardware: 'Beschläge', sheet: 'Platten', bar: 'Stäbe', fastener: 'Verbindungsmittel', item: 'Kaufteile' },
     unit: (u) => u.kind, money: (v) => `${v.toFixed(2)} €`, noPrice: 'Kein Preis', missing: 'fehlt', guide: 'Richtwert',
     forItems: (n) => `zu ${n}`, alsoNames: (n) => `auch ${n}`, notCounted: (n) => `${n} nicht gezählt`, rounded: (e) => `von ${e}`,
-    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed'].map((k) => [k, `N:${k}`]))
+    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state'].map((k) => [k, `N:${k}`])),
+    state: (s) => `S:${s.state}`
   }
-  const rows = order.orderCsvRows(list, x, { group: 'Gruppe', articleNo: 'Art.-Nr.', name: 'Bezeichnung', qty: 'Menge', unit: 'Einheit', unitPrice: 'Einzelpreis', total: 'Gesamt' }, 'Summe')
-  assert.deepEqual(rows[0], ['Gruppe', 'Art.-Nr.', 'Bezeichnung', 'Menge', 'Einheit', 'Einzelpreis', 'Gesamt'])
-  assert.deepEqual(rows[1], ['Beschläge', 'MS-450', 'Musterschiene · Muster', 1, 'piece', '20.00 €', '20.00 €'])
+  // every line has a last cell for its state (decision 0204): the header, the lines and the total row have eight cells
+  const rows = order.orderCsvRows(list, x, { group: 'Gruppe', articleNo: 'Art.-Nr.', name: 'Bezeichnung', qty: 'Menge', unit: 'Einheit', unitPrice: 'Einzelpreis', total: 'Gesamt', state: 'Stand' }, 'Summe')
+  assert.deepEqual(rows[0], ['Gruppe', 'Art.-Nr.', 'Bezeichnung', 'Menge', 'Einheit', 'Einzelpreis', 'Gesamt', 'Stand'])
+  assert.deepEqual(rows[1], ['Beschläge', 'MS-450', 'Musterschiene · Muster', 1, 'piece', '20.00 €', '20.00 €', 'S:ready'])
   assert.ok(rows.some((r) => r[2] === 'Gleichlaufstange (zu Musterschiene; von 0.5)' && r[3] === 1 && r[5] === 'Kein Preis' && r[6] === 'Kein Preis'), JSON.stringify(rows))
   assert.ok(rows.some((r) => r[2] === 'wood_screw 4 × 30' && r[6] === 'Kein Preis'))
   assert.ok(rows.some((r) => r[0] === 'Kaufteile' && /Backofen \(.*Backofen\)/.test(r[2])), 'a bought part names its label')
   assert.ok(rows.some((r) => r[0] === 'N:noPrice'))
   const { body, notes } = order.orderPrintParts(list, x)
-  assert.match(body, /<tr class="g"><td colspan="6">Beschläge<\/td><\/tr>/)
+  assert.match(body, /<tr class="g"><td colspan="7">Beschläge<\/td><\/tr>/)
   assert.match(body, /Kein Preis/)
   assert.match(notes, /N:noPrice/)
   assert.match(body, /Gleichlaufstange[^<]*<\/td><td class="r">1<\/td><td>piece<\/td><td class="r">Kein Preis<\/td><td class="r">Kein Preis<\/td>/, 'a missing price is never 0')
@@ -116,4 +118,23 @@ test('guard: the panel prints and exports through orderList, and keeps no rule o
   assert.match(doc, /orderCsvRows\(list, orderText\(/)
   assert.match(doc, /orderPrintParts\(list, text\)/)
   assert.doesNotMatch(doc, /nestBoards|planBars|hardwareById/)
+})
+
+// "A list states its model version" (backlog, decision 0202): the print and the CSV name the model state the list was
+// made from, the fingerprint a release of that state would keep; another model, another fingerprint.
+test('the list states the model it was made from, in the print and the CSV', async () => {
+  const { orderListCsv, orderListPrintHtml, orderModelLine } = await import('../../src/renderer/src/utils/orderListDocument.ts')
+  const { releaseSnapshot } = await import('../../src/renderer/src/utils/release.ts')
+  const p = project(2)
+  const list = order.orderList(p, settings, 'de')
+  assert.match(list.model, /^[0-9a-f]{8,}$/)
+  assert.equal(list.model, releaseSnapshot(p).fingerprint, 'the fingerprint a release of this state would keep')
+  assert.notEqual(order.orderList(project(3), settings, 'de').model, list.model, 'one drawer more is another model')
+  assert.equal(order.orderList(structuredClone(p), { ...settings, kerfMm: 4 }, 'en').model, list.model, 'the same model, whatever the list is made for')
+  const t = (k, o) => (o ? `${k} ${JSON.stringify(o)}` : k)
+  const ctx = { t, lang: 'de', release: { state: 'draft', title: 'Entwurf', changes: [], line: 'Entwurf' }, csvDelimiter: ';' }
+  const fields = { sheetW: '2800', sheetH: '2070', kerf: '3', bar: '4000' }
+  assert.equal(orderModelLine(t, list), `order.model {"hash":"${list.model}"}`)
+  assert.ok(orderListCsv(list, fields, ctx).includes(list.model))
+  assert.match(orderListPrintHtml(p, list, fields, ctx), new RegExp(`data-order-model>order\.model \{&quot;hash&quot;:&quot;${list.model}&quot;\}<`))
 })

@@ -183,7 +183,8 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const nest = make.nestingLayout(project, { widthMm: o.sheetWidthMm, heightMm: o.sheetHeightMm, kerfMm: o.kerfMm, allowRotation: o.allowRotation, grain: o.sheetGrain })
   const nested = new Map<string, { kind: 'sheet'; face: [number, number]; thickness: number } | { kind: 'unplaced'; thickness: number } | { kind: 'left'; reason: string }>()
   for (const g of nest?.groups ?? []) {
-    for (const s of g.sheets) for (const p of s.placed) nested.set(p.boardId, { kind: 'sheet', face: face(p.w, p.h), thickness: g.thickness })
+    // a part laid out rough (a glued sheet, decision 0205) is its finished size and the group's allowance all round
+    for (const s of g.sheets) for (const p of s.placed) nested.set(p.boardId, { kind: 'sheet', face: face(p.w - g.trimMm, p.h - g.trimMm), thickness: g.thickness })
     for (const p of g.unplaced) nested.set(p.boardId, { kind: 'unplaced', thickness: g.thickness })
   }
   for (const p of nest?.leftOut ?? []) nested.set(p.boardId, { kind: 'left', reason: p.reason })
@@ -214,7 +215,8 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const line = lineOf.get(key)
     const part = `${g.materialName} ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
     if (!line) { sheets.push({ what: 'missing', part, expected: String(g.sheets.length) }); continue }
-    if (line.qty !== g.sheets.length) sheets.push({ what: 'count', part, expected: String(g.sheets.length), found: String(line.qty) })
+    // a line with stock on hand set against it orders the rest: what the plan takes is its need (decision 0203)
+    if ((line.need ?? line.qty) !== g.sheets.length) sheets.push({ what: 'count', part, expected: String(g.sheets.length), found: String(line.need ?? line.qty) })
     if ((line.notCounted ?? 0) !== g.unplacedCount) sheets.push({ what: 'count', part: `${part} · ${t('crossCheck.unplaced')}`, expected: String(g.unplacedCount), found: String(line.notCounted ?? 0) })
   }
   const sheetGroups = new Set((nest?.groups ?? []).map((g) => `${g.fromStock ? 'stock:' : ''}sheet:${g.materialId}:${g.thickness}`))
@@ -230,10 +232,10 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const line = lineOf.get(key)
     const part = `${line?.name ?? g.materialId} ${g.width} × ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
     if (!line) { bars.push({ what: 'missing', part, expected: String(g.bars.length) }); continue }
-    if (line.qty !== g.bars.length) bars.push({ what: 'count', part, expected: String(g.bars.length), found: String(line.qty) })
+    if ((line.need ?? line.qty) !== g.bars.length) bars.push({ what: 'count', part, expected: String(g.bars.length), found: String(line.need ?? line.qty) })
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
-  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.unit.widthMm} × ${l.unit.thicknessMm} mm` })
+  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm` })
   checks.push({ id: 'bars', a: 'barPlan', b: 'orderList', compared: list.barGroups.length, differences: bars })
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──

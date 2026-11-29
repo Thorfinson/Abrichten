@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, WorkshopTolerances } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopTolerances } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
@@ -10,7 +10,7 @@ import { cleanConsumables } from '../utils/consumables'
 import { cleanCompensation } from '../utils/compensation'
 import { withHardwareReplaced, withMaterialReplaced } from '../utils/replaceItem'
 import { isPartFront } from '../utils/partFront'
-import { cleanStockForm } from '../utils/stockForms'
+import { cleanStockForm, cleanStockOnHand } from '../utils/stockForms'
 import { cleanFinish } from '../utils/surfaceFinish'
 import { validateProject, cleanName, MAX_QUANTITY, MAX_MM, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
@@ -252,6 +252,9 @@ interface ProjectState {
   /** How a material is bought (decision 0134): its stock forms in order, cleaned as on loading
    *  (utils/stockForms cleanStockForm); none or undefined: by its category again. */
   setMaterialStock: (materialId: string, forms: StockForm[] | undefined | null) => void
+  /** What of the materials is on hand, as quantities the order list sets against the need (decision 0203): the whole
+   *  list, cleaned as on loading (utils/stockForms cleanStockOnHand); none, undefined or null: nothing stated. */
+  setStockOnHand: (entries: StockOnHand[] | undefined | null) => void
   /** The finish of every part of a role that states none (decision 0136), cleaned as on loading; undefined or null: none */
   setRoleFinish: (role: BoardRole, finish: SurfaceFinish | undefined | null) => void
 
@@ -784,6 +787,13 @@ export const useProjectStore = create<ProjectState>()(
         if (sameJson(next, s.project.materialStock ?? {})) return s
         const { materialStock: _all, ...rest } = s.project
         return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { materialStock: next } : {}) } }
+      }),
+
+      setStockOnHand: (entries) => set((s) => {
+        const clean = cleanStockOnHand(entries ?? [])
+        if (sameJson(clean ?? [], s.project.stockOnHand ?? [])) return s
+        const { stockOnHand: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(clean ? { stockOnHand: clean } : {}) } }
       }),
 
       setRoleFinish: (role, finish) => set((s) => {

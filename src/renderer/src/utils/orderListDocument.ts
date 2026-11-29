@@ -5,6 +5,7 @@ import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
 import { consumableText } from './consumables'
+import { gradeText } from './materialGrades'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -48,6 +49,24 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     supplier: (name) => t('order.supplier', { name }),
     supplierNone: t('order.supplierNone'),
     fromStock: t('order.fromStock'),
+    // a bar bought rough (decision 0202): the line orders the raw section and names the finished one
+    // … and a sheet planed to thickness (decision 0205): the finished thickness, and what each part is cut out larger by
+    rough: (r) => r.widthMm === undefined
+      ? [r.allowanceMm ? t('order.roughSheet', { t: mm(r.thicknessMm) }) : '', r.allowanceMm ? t('stock.allowanceShort', { mm: mm(r.allowanceMm) }) : '',
+        r.lengthAllowanceMm ? t('stock.trimShort', { mm: mm(r.lengthAllowanceMm) }) : ''].filter(Boolean).join(', ')
+      : [t('order.rough', { w: mm(r.widthMm), t: mm(r.thicknessMm) }), r.allowanceMm ? t('stock.allowanceShort', { mm: mm(r.allowanceMm) }) : '',
+        r.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: mm(r.lengthAllowanceMm) }) : ''].filter(Boolean).join(', '),
+    // stock on hand set against the need (decision 0203): on the bought line, and on the line of the parts from stock
+    onHand: (need, onHand) => t('order.onHand', { need: need.toLocaleString(lang), onHand: onHand.toLocaleString(lang) }),
+    inStock: (onHand, short) => [t('order.inStock', { onHand: onHand.toLocaleString(lang) }), short ? t('order.stockShort', { short: short.toLocaleString(lang) }) : ''].filter(Boolean).join(', '),
+    // whether a line can be ordered as it stands, and what it waits for (decision 0204); a one-off material
+    state: (s) => s.state === 'open' ? t('order.state.open', { why: [...s.why.filter((w) => w !== 'entries').map((w) => t(`order.state.why.${w}`)), ...(s.entries ?? [])].join('; ') })
+      : s.state === 'unknown' ? t('order.state.unknown', { problem: s.problem ?? '' }) : t(`order.state.${s.state}`),
+    oneOff: t('order.oneOff'),
+    // the foot note names only what really is not in the list
+    notListed: (items) => t('order.notListedOf', { what: items.map((i) => t(`order.notListedItem.${i.what}`, { count: i.count ?? 1 })).join(', ') }),
+    // a graded solid wood is ordered as graded (decision 0154): the class and the source of the grading
+    grade: (g) => t('order.grade', { grade: gradeText(g, t) }),
     money,
     noPrice: t('cost.noPrice'),
     missing: t('cost.hardwareMissing'),
@@ -61,7 +80,8 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
       rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
-      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), areaPrice: t('order.note.areaPrice'),
+      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), stockCut: t('order.note.stockCut'), rough: t('order.note.rough'), areaPrice: t('order.note.areaPrice'),
+      onHand: t('order.note.onHand'), stockShort: t('order.note.stockShort'), state: t('order.note.state'), oneOff: t('order.note.oneOff'), roughSheet: t('order.note.roughSheet'),
       consumable: t('modelling.consumable.note')
     }
   }
@@ -70,14 +90,17 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
 /** "Plattengröße 2800 × 2070 mm, Schnittfuge 3 mm, Stablänge 4000 mm": what the list was made for */
 export const orderSettingsLine = (t: T, f: OrderFields): string => t('order.settingsLine', { w: f.sheetW, h: f.sheetH, kerf: f.kerf, bar: f.bar })
 
-/** The order list as CSV: header, lines, total, notes, the sizes it was made for; the release mark below */
+/** "Modellstand 0a1b2c3d4e5f60 – …": the model the list was made from, and that it holds for that state only */
+export const orderModelLine = (t: T, list: Pick<OrderList, 'model'>): string => t('order.model', { hash: list.model })
+
+/** The order list as CSV: header, lines, total, notes, the sizes it was made for and its model state; the release mark below */
 export function orderListCsv(list: OrderList, fields: OrderFields, ctx: OrderContext): string {
   const { t } = ctx
   const rows = orderCsvRows(list, orderText(t, ctx.lang), {
     group: t('order.col.group'), articleNo: t('hardware.articleNo'), name: t('hardware.name'), qty: t('order.col.qty'),
-    unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total')
+    unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total'), state: t('order.col.state')
   }, t('order.totalKnown'))
-  return markCsv([...rows, [orderSettingsLine(t, fields)]].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
+  return markCsv([...rows, [orderSettingsLine(t, fields)], [orderModelLine(t, list)]].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
 }
 
 /** The printed order list (utils/printHtml), with the release mark on top and at the foot of every page */
@@ -89,12 +112,12 @@ export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderLi
 <title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
-th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
+th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}td.o{font-weight:bold}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(orderSettingsLine(t, fields))}</p>
+<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(orderSettingsLine(t, fields))}</p><p data-order-model>${escapeHtml(orderModelLine(t, list))}</p>
 <table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
-<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th></tr></thead>
-<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(text.money(list.total))}</td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
+<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th><th>${escapeHtml(t('order.col.state'))}</th></tr></thead>
+<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(text.money(list.total))}</td><td></td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
 }
 
 /** "Regal_order_Entwurf.csv", as the window suggests it */

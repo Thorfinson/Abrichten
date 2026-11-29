@@ -35,6 +35,10 @@ export type WorkshopOutput = ReturnType<typeof workshopOutput>
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
+/** A part sheet (decision 0207): one part a page, its face up to this size in px (a portrait A4 page less its margins
+ *  is about 680 px wide), and never larger than life */
+const SHEET_BOARD_PX = 620
+const SHEET_SCALE = 1
 
 /** Material name for print; unknown ids fall back to the raw id. Not escaped. */
 function materialName(board: Board, lang: 'de' | 'en', customMaterials?: Material[]): string {
@@ -54,7 +58,7 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
  *  `keys`: the key dimensions that name the part (utils/keyDims), drawn as toleranced dimensions where they lie
  * *  `mark`: the release mark of the title block (utils/releaseText, decision 0080), whatever its state;
  *  `day`: the date in the title block, as the reader's language writes it */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], mark?: ReleaseMark, day = drawingDay(new Date(), lang)): string {
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], mark?: ReleaseMark, day = drawingDay(new Date(), lang), sheet = false): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -64,7 +68,8 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   const drawing = faceDrawing(board)
   const rawW = drawing.width
   const rawH = drawing.height
-  const scale = Math.min(SCALE, MAX_BOARD_PX / Math.max(rawW, rawH))
+  // a card among others, or the part alone on its sheet at a larger scale (decision 0207)
+  const scale = sheet ? Math.min(SHEET_SCALE, SHEET_BOARD_PX / Math.max(rawW, rawH)) : Math.min(SCALE, MAX_BOARD_PX / Math.max(rawW, rawH))
   const w = rawW * scale
   const h = rawH * scale
   const dateStr = day
@@ -244,6 +249,9 @@ export interface DrawingContext {
   /** What the optional design module says per part (utils/partNotes): its check list and "not OK yet", under each
    *  drawing and in the parts list; missing without an entries file beside the project, and then nothing shows */
   notes?: PartNotesInput
+  /** Part sheets (decision 0207): one part a page, drawn at a larger scale, its lines below in a readable size.
+   *  Missing: a sheet when one part is drawn alone, cards side by side for all parts, as before. */
+  sheets?: boolean
 }
 
 /** The design module's lines for a part (utils/partNotes), in the drawing's words; none without the module */
@@ -262,6 +270,8 @@ export const drawingDay = (date: Date, lang: 'de' | 'en'): string => date.toLoca
  */
 export function partDrawingsSection(project: Project, ctx: DrawingContext, only?: string): string {
   const { lang, workshop, release } = ctx
+  // one part drawn alone is its part sheet; all parts are cards unless sheets are asked for
+  const sheet = ctx.sheets ?? only !== undefined
   const day = drawingDay(ctx.date ?? new Date(), lang)
   const t = ctx.t as TFunction
   // what a cutout is for, with the room element it frees (spec 07)
@@ -282,7 +292,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
   return allBoards.map(({ board, assemblyName }) => {
     const drillings = workshop.plan.byBoard.get(board.id) ?? []
     const keys = keyDimensionsOf(keyChecks, board.id).map((check) => ({ check, text: `K${check.n} ${toleranceText(check.dim, t, lang)}` }))
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release, day)
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release, day, sheet)
     // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
     const machining = workshop.machiningText(board.id)
     const drillLines = drillings.map((d) => drillingLine(board, d, t, lang, workshop.name))
@@ -301,9 +311,13 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     const glue = glueAll.filter((p) => p.boardId === board.id).map((p) => glueProblemText(p, (k, v) => t(k, v ?? {}), workshop.name))
     // the check list and "not OK yet" of the optional design module (utils/partNotes): only with an entries file
     const design = noteLines(ctx, board.id)
-    return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
+    // a part sheet: the part alone on its page; a card: several side by side
+    const box = sheet
+      ? '<div data-part-sheet style="break-inside:avoid;break-after:page;page-break-after:always;padding:4px 0 12px">'
+      : '<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">'
+    return `${box}
   ${svg}
-  <div style="font-size:9px;color:#555;margin-top:6px;text-align:center">
+  <div style="font-size:${sheet ? 11 : 9}px;color:#555;margin-top:6px;text-align:center">
     <div><strong>${escapeHtml(assemblyName)}</strong></div>
     <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
     ${finish ? `<div data-finish>${escapeHtml(t('finish.label'))}: ${escapeHtml(finish)}</div>` : ''}
@@ -399,10 +413,10 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>
 ${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 ${ctx.notes?.problem ? `<p style="color:#b45309;font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
-<h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
+<h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings')}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${partDrawingsSection(project, ctx, only)}</div>
-<div style="page-break-before:always"></div>
+${ctx.sheets ?? only !== undefined ? '' : '<div style="page-break-before:always"></div>'}
 <h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
 ${partsListSection(project, ctx, only)}
 </body>

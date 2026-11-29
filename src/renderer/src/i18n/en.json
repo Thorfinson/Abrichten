@@ -161,6 +161,23 @@
     "barLength": "Bar length of stock form {{n}}",
     "panelSize": "as in the panel",
     "supplier": "Supplier",
+    "allowance": "Planing allowance",
+    "allowanceTitle": "Planing allowance on the section in mm: the bar is bought rough, this much wider and thicker, and planed to size",
+    "allowanceOf": "Planing allowance of stock form {{n}}",
+    "allowanceShort": "planing allowance {{mm}} mm",
+    "lengthAllowance": "Length allowance",
+    "lengthAllowanceTitle": "Allowance in length per piece in mm: each piece is cut from the bar this much longer",
+    "lengthAllowanceOf": "Length allowance per piece of stock form {{n}}",
+    "lengthAllowanceShort": "each piece + {{mm}} mm",
+    "sheetAllowanceTitle": "Planing allowance on the thickness in mm: the glued sheet is bought or glued up this much thicker and planed to thickness",
+    "trim": "Trim per part",
+    "trimTitle": "Allowance per part in mm: each part is cut out of the sheet this much longer and wider and trimmed to size after planing",
+    "trimOf": "Trim per part of stock form {{n}}",
+    "trimShort": "each part + {{mm}} mm in length and width",
+    "oneOff": "one-off",
+    "oneOffTitle": "Cannot be bought again: the order list, the sheet layout and the bar plan say so",
+    "oneOffOf": "One-off, stock form {{n}}",
+    "badAllowance": "A planing allowance is a number above 0 up to {{max}} mm, a length allowance up to {{maxLength}} mm, or empty.",
     "supplierOf": "Supplier of stock form {{n}}",
     "remove": "Remove stock form {{n}}",
     "add": "Stock form",
@@ -561,7 +578,10 @@
     "fastenerFromJoint": "as the joint",
     "fastenerFromThrough": "through {{part}} into the other part",
     "fastenerFromEach": "into each part (the screws of a bracket or a plate)",
-    "fastenerFromHint": "A bracket’s screws go from the bracket’s side into each part, not through one part into the other: half of them into each part, stated places alternately A, B.",
+    "fastenerFromHint": "A bracket’s screws go from the bracket’s side into each part, not through one part into the other: half of them into each part, stated places alternately A, B. “Of them into” fixes how many go into the first part (the rest into the other; of stated places the first ones). Where the parts are apart, the bracket bridges the gap.",
+    "fastenerIntoA": "of them into {{part}}",
+    "fastenerIntoALabel": "Pieces of fastener {{n}} into the first part",
+    "fastenerIntoAHalf": "half",
     "positions": "Places along the joint",
     "positionsEven": "spread evenly",
     "positionsFrom": "distances from the {{end}}",
@@ -598,6 +618,9 @@
     "barRest": "Left over ({{unit}})",
     "barParts": "Parts",
     "barTooLong": "Longer than a bar: {{parts}}",
+    "barRaw": "rough {{width}} × {{thickness}} mm (planing allowance {{mm}} mm)",
+    "barRawLength": "each piece cut {{mm}} mm longer",
+    "barOneOff": "one-off: there is no second bar",
     "title": "Cutting List",
     "export": "Export as CSV",
     "exportDxf": "Export DXF",
@@ -801,6 +824,9 @@
       "eachGuidePlace": "screwed into each part, no bracket or plate on the joint: placed {{mm}} mm beside the seam (guide value)",
       "eachOdd": "{{count}} pieces into each part: an odd number, the one more goes into part A",
       "eachComesThrough": "too long: would come out of the part’s other face ({{mm}} mm thick) – not placed",
+      "eachBridged": "the parts are {{mm}} mm apart: the bracket bridges the gap (leg {{count}} mm), its screws sit where it lies on the part",
+      "eachGapWide": "the parts are {{mm}} mm apart: a leg of {{count}} mm then lies too short on the part – no holes; enter a longer bracket",
+
       "bracketScrews": "the joint has a bracket or plate: if these are its screws, choose “into each part” for the fastener"
     }
   },
@@ -877,6 +903,19 @@
       "bays": "Bays",
       "parts": "Parts"
     },
+    "room": {
+      "chain": "room (from the room corner)",
+      "from": "Dimensions from the room corner: {{names}}",
+      "mark": {
+        "computed": "c",
+        "photo": "p",
+        "estimated": "e",
+        "assumed": "a"
+      },
+      "toCheck": "to check",
+      "open": "Room not drawn, value open: {{names}}",
+      "outside": "Room outside the sheet: {{names}}"
+    },
     "rev": "Rev. {{n}}",
     "fingerprint": "model {{hash}}",
     "firstSet": "first plan set",
@@ -890,7 +929,8 @@
       "added": "{{part}} new",
       "removed": "{{part}} removed",
       "changed": "{{part}} changed ({{what}})",
-      "joints": "joints or key dimensions changed"
+      "joints": "joints or key dimensions changed",
+      "room": "room changed"
     },
     "what": {
       "size": "size",
@@ -1040,6 +1080,9 @@
     "allowRotationTitle": "Parts with a grain direction may be turned, except those whose grain the structural check relies on (“required” in the cut list): they always lay their grain along the sheet's grain.",
     "unplacedSvg_one": "Not placed ({{count}} part, fits no sheet): {{parts}}",
     "unplacedSvg_other": "Not placed ({{count}} parts, fit no sheet): {{parts}}",
+    "oneOff": "One-off material: there is no second sheet. Check every cut before it is made.",
+    "roughThickness": "Sheet {{raw}} mm thick, planed to {{finished}} mm (planing allowance {{mm}} mm).",
+    "roughTrim": "Rough cut: each part is laid out {{mm}} mm longer and wider than its finished size, and trimmed after planing.",
     "leftOut": {
       "notSawn_one": "{{count}} part not sawn (appliance, bought part), not on sheets",
       "notSawn_other": "{{count}} parts not sawn (appliances, bought parts), not on sheets",
@@ -1091,10 +1134,22 @@
     "supplier": "supplier {{name}}",
     "supplierNone": "supplier not named",
     "fromStock": "from stock",
+    "rough": "rough; finished {{w}} × {{t}} mm",
+    "roughSheet": "rough; finished {{t}} mm thick",
+    "onHand": "need {{need}}, {{onHand}} on hand",
+    "inStock": "{{onHand}} on hand",
+    "stockShort": "{{short}} missing",
+    "state": {"ready": "ready to order", "open": "open: {{why}}", "estimate": "estimate", "unknown": "unknown: {{problem}}", "why": {"survey": "after the site survey", "notCounted": "parts not counted", "missing": "item not known", "stockShort": "stock on hand is short"}},
+    "oneOff": "one-off: cannot be bought again",
+    "grade": "grade: {{grade}}",
+    "notListedOf": "Not in the list: {{what}}.",
+    "notListedItem": {"edgeBanding": "edge banding", "glue": "glue", "finish": "finishes", "drilling": "drilling", "otherAdhesive_one": "the adhesive of {{count}} glued joint whose parts are not both wood (stone, tile, glass, metal: no wood glue, not estimated)", "otherAdhesive_other": "the adhesive of {{count}} glued joints whose parts are not both wood (stone, tile, glass, metal: no wood glue, not estimated)"},
+    "hand": {"title": "Stock on hand", "edit": "Edit", "none": "nothing stated", "noLine": "no line in the list", "field": "On hand: {{name}}", "unit": {"sheet": "sheets", "bar": "bars", "area": "m²"}, "hint": "Whole sheets and whole bars, or m², that lie in the workshop. The list sets them against the need and orders the rest. An empty field: nothing stated.", "bad": "{{name}}: a whole number above 0 (m²: a number above 0), or empty."},
+    "model": "Model state {{hash}} – the list holds for this state; make it again after a change to the model.",
     "groupBy": "Group by",
     "groupByKind": "kind of stock",
     "groupByOrigin": "where the parts come from",
-    "col": {"group": "Group", "qty": "Quantity", "unit": "Unit", "unitPrice": "Unit price"},
+    "col": {"group": "Group", "qty": "Quantity", "unit": "Unit", "unitPrice": "Unit price", "state": "State"},
     "forItems": "accessory of {{names}}",
     "alsoNames": "also: {{names}}",
     "notCounted_one": "{{count}} part not counted",
@@ -1105,7 +1160,7 @@
     "settingsHint": "Sheet size, kerf and bar length as in the sheet layout and the cut list; the quantities are their sheets and bars.",
     "settingsLine": "Sheets {{w}} × {{h}} mm, kerf {{kerf}} mm; bars {{bar}} mm",
     "empty": "Nothing to order: no parts, hardware or joints in the assemblies that count.",
-    "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling.", "supplierCut": "Cut by the supplier: the finished size of each part, without a price; none of it is in the sheet layout.", "survey": "After a site survey: the sizes are planned, not ready to order – measure on site first.", "stock": "From stock on hand: cut, but not ordered and not in the total.", "areaPrice": "By the m² = price per m² × the parts’ area, rounded up to 0.01 m², without waste."}
+    "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling.", "supplierCut": "Cut by the supplier: the finished size of each part, without a price; none of it is in the sheet layout.", "survey": "After a site survey: the sizes are planned, not ready to order – measure on site first.", "stock": "From stock on hand: cut, but not ordered and not in the total.", "rough": "Bar stock with a planing allowance: the raw section is ordered, the finished size is named beside it; the allowance in length per piece is in the bar plan.", "stockCut": "From stock on hand, of a material the supplier otherwise cuts (stone, glass, metal): the material is not ordered; cutting it to the finished size is in no order and is still to be done.", "areaPrice": "By the m² = price per m² × the parts’ area, rounded up to 0.01 m², without waste.", "onHand": "Stock on hand is set against the need: the quantity is what is left to order, and a line that reads 0 is covered by the stock.", "stockShort": "More is marked as made from stock on hand than is on hand: what is missing is in no order. Buy it, or change where the parts come from.", "state": "State: “ready to order” says that the list knows of nothing open on the line: no part of it waits for a site survey, every part is counted, the item is known, the stock on hand suffices, and no entry of the design module that names one of its parts is open. It is no check of the design: collisions, statics and assembly are in the list of findings, and the whole list is a draft until it is released.", "oneOff": "One-off: the material cannot be bought again, so there is no second piece if a cut goes wrong. Order and cut it only when its line is ready, and check each cut before it is made.", "roughSheet": "Sheets with a planing allowance: the raw thickness is ordered, the finished one is named beside it; what each part is cut out larger by is in the sheet layout, which lays the rough parts out."}
   },
   "ai": {
     "title": "AI Assistant",
@@ -1216,6 +1271,9 @@
   "shopDrawings": {
     "title": "Shop Drawings",
     "part": "Part",
+    "partSheets": "Part sheets",
+    "onePerPage": "one part per page",
+    "partSheetsHint": "Part sheets: every part alone on its page at a larger scale, with its cutouts, drillings, machining and key dimensions. One part chosen is drawn as its sheet anyway.",
     "allParts": "All parts"
   },
   "korpus": {
@@ -2061,11 +2119,15 @@
     "partFindings_one": "{{count}} finding about this part",
     "partFindings_other": "{{count}} findings about this part",
     "openList": "In the list of findings",
+    "insertSuggestedBlocked": "{{part}} cannot be put in along the suggested order: {{by}} close every straight way. No steps are planned yet; plan them in the assembly workspace to see where it must go in earlier.",
+    "insertSuggestedUnknown": "{{part}}: whether it can be put in along the suggested order is not known ({{by}} stand at an angle in its way). No steps are planned yet.",
     "crossFailed": "Cross-checks failed: {{why}}"
   },
   "manufacturing": {
     "title": "Manufacturing",
     "readOnly": "The design is read only here – change it in the design workspace ({{key}})",
+    "colorByRole": "Colour by role",
+    "colorByRoleHint": "The 3D model in the colours of the part roles, as the parts drawer shows them by role; parts without a role in red. A view only: nothing in the project changes.",
     "leave": "Exit",
     "outputs": "Workshop outputs",
     "release": "Release for cutting",

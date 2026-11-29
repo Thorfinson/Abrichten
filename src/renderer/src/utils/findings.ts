@@ -11,7 +11,7 @@ import { describeMachining, jointMachining } from './machining'
 import { cutoutWarnings } from './geometry'
 import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
 import { insertionLines } from './assemblyInstructions'
-import type { PartInsertion } from './insertionPaths'
+import { INSERT_WAYS, type PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
@@ -128,6 +128,9 @@ export interface FindingSources {
   drillings?: DrillingPlan | null
   design?: DesignFinding[] | null
   crossChecks?: CrossCheckFinding[] | null
+  /** Without planned steps: the parts that cannot be put in along the suggested order, or whose way is not known
+   *  (utils/insertionSuggested). Missing or null: not asked, and nothing is said (with planned steps it is `steps`). */
+  suggested?: PartInsertion[] | null
 }
 
 export interface FindingList {
@@ -141,7 +144,7 @@ export interface FindingList {
 const RANK: Record<Severity, number> = { critical: 0, warning: 1, unknown: 2, notChecked: 3, info: 4 }
 
 /** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
-const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'handleNotPlaced', 'camLockNotPlaced'])
+const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'eachBridged', 'handleNotPlaced', 'camLockNotPlaced'])
 /** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
 const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough'])
 
@@ -282,6 +285,17 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
 
   // the assembly steps: putting a part in, the reach of a fastener, the build state (each step as built)
   const hasSteps = (project.assemblySteps?.length ?? 0) > 0
+  // without planned steps the insertion paths have no order to judge by: the suggested order was asked instead
+  // (utils/insertionSuggested). What cannot go in along it is a warning, not a verdict on a plan: there is none yet
+  if (!hasSteps) {
+    for (const p of sources.suggested ?? []) {
+      if (p.state === 'free') continue
+      const by = [...new Set(p.state === 'blocked' ? p.closedBy ?? [] : INSERT_WAYS.flatMap((way) => (p.ways[way].state === 'unknown' ? p.ways[way].by.map((b) => b.id) : [])))]
+        .map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+      add({ key: `insertion:suggested:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'warning' : 'unknown', partIds: [p.id],
+        text: t(p.state === 'blocked' ? 'findings.insertSuggestedBlocked' : 'findings.insertSuggestedUnknown', { part: w.part(p.id), by }), detail: { view: 'card' } })
+    }
+  }
   const steps = sources.steps
   if (hasSteps && steps === undefined) pending.push('insertion', 'reach', 'buildState')
   else if (hasSteps && steps) {

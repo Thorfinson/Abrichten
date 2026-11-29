@@ -37,6 +37,9 @@ export function ManufacturingBand() {
   const { t } = useTranslation()
   const shown = useUIStore(on)
   const setWorkspace = useUIStore((s) => s.setWorkspace)
+  // the model coloured by role (decision 0208): a view of the 3D model, also in the command palette
+  const colorByRole = useUIStore((s) => s.colorByRole)
+  const toggleColorByRole = useUIStore((s) => s.toggleColorByRole)
   const mark = useReleaseMark(shown)
   if (!shown) return null
   return (
@@ -44,6 +47,10 @@ export function ManufacturingBand() {
       <strong className="font-semibold">{t('manufacturing.title')}</strong>
       <span className="truncate font-medium" data-testid="manufacturing-release" data-state={mark.state}>{mark.title}</span>
       <span className="ml-auto opacity-80 hidden md:inline">{t('manufacturing.readOnly', { key: keyCombo('1', ['cmd']) })}</span>
+      <label className="flex items-center gap-1 cursor-pointer" title={t('manufacturing.colorByRoleHint')}>
+        <input type="checkbox" checked={colorByRole} onChange={toggleColorByRole} data-testid="manufacturing-color-by-role" />
+        {t('manufacturing.colorByRole')}
+      </label>
       <button type="button" onClick={() => setWorkspace('design')}
         className="h-6 px-2.5 rounded border border-ws-manufacturing-text/60 font-semibold hover:bg-ws-manufacturing-text/10">
         {t('manufacturing.leave')}

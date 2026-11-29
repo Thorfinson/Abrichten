@@ -9,12 +9,14 @@ import { partTitle } from '../../utils/partLabel'
 import { isDragActive } from '../../utils/transformLock'
 import { collectDrillings, type DrillingPlan } from '../../utils/drillings'
 import { buildStates } from '../../utils/buildStates'
-import { insertionPaths } from '../../utils/insertionPaths'
+import { insertionPaths, type PartInsertion } from '../../utils/insertionPaths'
+import { insertionBySuggestedOrder } from '../../utils/insertionSuggested'
 import { reachProblems } from '../../utils/drillingReach'
 import { collectFindings, type CrossCheckFinding, type FindingList, type StepResults } from '../../utils/findings'
 import type { StaticSimulation } from '../../services/static-sim'
 import type { OutsideLoad } from '../../utils/stability'
 import { readCrossChecks } from './crossCheckSource'
+import { gradedMaterials } from '../../utils/materialGrades'
 import { useDesignFindings } from './designFindings'
 
 /** A moment after the last change the checks that cost a run are worked out (they run on the interface thread) */
@@ -31,6 +33,8 @@ interface Heavy {
   cross: CrossCheckFinding[]
   /** undefined: not worked out yet; null: no steps */
   steps?: StepResults | null
+  /** without planned steps: what cannot be put in along the suggested order (utils/insertionSuggested) */
+  suggested?: PartInsertion[] | null
 }
 
 /** The last results, shared by every place that shows the findings (the HUD light, the list, the manufacturing workspace) */
@@ -66,13 +70,15 @@ export function useFindings(): FindingList | null {
       if (!base) return
       const hasSteps = (project.assemblySteps?.length ?? 0) > 0
       const steps: StepResults | null = hasSteps ? { states: buildStates(project), insertion: insertionPaths(project), reach: reachProblems(project) } : null
-      shared = { ...base, steps }
+      // no steps planned: the suggested order is asked whether every part can be put in
+      shared = { ...base, steps, suggested: hasSteps ? null : insertionBySuggestedOrder(project)?.problems ?? null }
       setHeavy(shared)
     }
     const runFirst = (): void => {
       if (isDragActive()) { first = setTimeout(runFirst, FIRST_MS); return }
       if (!sameInputs(shared, project, payloadKg, outsideLoad)) {
-        const sim = staticSimulation(project.assemblies, payloadKg, project.customMaterials, project.customHardware, project.hardwareBridges, outsideLoad)
+        // graded materials as their grade says (decision 0154), as the statics view and the findings document read them
+        const sim = staticSimulation(project.assemblies, payloadKg, gradedMaterials(project), project.customHardware, project.hardwareBridges, outsideLoad)
         shared = { project, payloadKg, outsideLoad, sim, drillings: collectDrillings(project), cross: readCrossChecks(project, (k, v) => t(k, v ?? {}), lang) }
         setHeavy(shared)
       }
@@ -92,6 +98,7 @@ export function useFindings(): FindingList | null {
       drillings: fresh ? heavy.drillings : undefined,
       steps: fresh ? heavy.steps : undefined,
       crossChecks: fresh ? heavy.cross : undefined,
+      suggested: fresh ? heavy.suggested : undefined,
       design
     })
   }, [heavy, project, payloadKg, outsideLoad, design, names, t, lang])

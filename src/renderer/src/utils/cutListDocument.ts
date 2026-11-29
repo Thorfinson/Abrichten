@@ -6,7 +6,7 @@ import { edgeBandingLengthMm } from './boardFace'
 import { cuttingDims, grainText, isSawn, type GrainRelation } from './cuttingDims'
 import { csvCell, escapeHtml } from './textSafety'
 import { formatNumber } from './units'
-import { planBars, type BarGroup, type BarSettings } from './barCutting'
+import { planBars, rawSection, type BarGroup, type BarSettings } from './barCutting'
 import { groupByRole, roleKey, type RoleGroup } from './boardRole'
 import { cutoutPurposeText } from './roomText'
 import { finishOf, finishText } from './surfaceFinish'
@@ -476,8 +476,22 @@ const metres = (mm: number, lang: string): string =>
 
 export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${f.fmt(g.width)} × ${f.fmt(g.thickness)} ${f.unit}`
 
-export const barGroupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t: T): string =>
-  t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(g.stockMm ?? s.stockMm, f.lang) })
+/** What a bar group is bought and cut at when its material has a planing allowance (decision 0202): "roh 50 × 50 mm
+ *  (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt"; '' without one. Lengths in mm: an allowance is a workshop value */
+export function barRawText(g: Pick<BarGroup, 'width' | 'thickness' | 'allowanceMm' | 'lengthAllowanceMm'> & Partial<Pick<BarGroup, 'oneOff'>>, t: T): string {
+  const raw = rawSection(g)
+  return [
+    g.allowanceMm ? t('cutting.barRaw', { width: raw.width, thickness: raw.thickness, mm: g.allowanceMm }) : '',
+    g.lengthAllowanceMm ? t('cutting.barRawLength', { mm: g.lengthAllowanceMm }) : '',
+    // a material that cannot be bought again (StockForm.oneOff, decision 0204): said where it is cut
+    g.oneOff ? t('cutting.barOneOff') : ''
+  ].filter(Boolean).join(', ')
+}
+
+export const barGroupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t: T): string => {
+  const raw = barRawText(g, t)
+  return t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(g.stockMm ?? s.stockMm, f.lang) }) + (raw ? ` · ${raw}` : '')
+}
 
 export const barLengths = (b: BarGroup['bars'][number], f: LengthFormat): string => b.pieces.map((p) => f.fmt(p.length)).join(' + ')
 /** The pieces of a bar: label and name, "Unterbau 12 Leiste hinten · Unterbau 13 …" */

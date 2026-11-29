@@ -65,14 +65,18 @@ function cleanFastener(f: Fastener): Fastener {
     Number.isFinite(v) && v > 0 ? Math.min(MAX_FASTENER_MM, v) : fallback   // as typed: 3.25 stays 3.25
   const d = FASTENER_DEFAULTS[f.type]
   // stated places along the joint: as many pieces as places (utils/drillings fastenerPlaces)
-  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  const { positions: _p, positionsFrom: _pf, intoA: _ia, ...rest } = f
   const positions = cleanPositions(f.positions)
+  const quantity = positions ? positions.length : Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1
+  // how many of the pieces fixed into each part go into part A: 0 up to the quantity, only on such a fastener
+  const intoA = f.fastenFrom === 'each' && typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? Math.min(quantity, Math.max(0, Math.round(f.intoA))) : undefined
   return {
     ...rest,
     diameter: size(f.diameter, d.diameter),
     length: size(f.length, d.length),
-    quantity: positions ? positions.length : Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1,
-    ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' })
+    quantity,
+    ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' }),
+    ...(intoA !== undefined && { intoA })
   }
 }
 
@@ -375,19 +379,36 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               <span className="block text-xs text-chrome-secondary mb-1">{t('joints.fastenerFrom')}</span>
               <div className="flex flex-col gap-1">
                 {fasteners.map((f, i) => fastenerRule(f)?.driven ? (
-                  <select
-                    key={f.id}
-                    value={f.fastenFrom ?? ''}
-                    onChange={(e) => updateFastener(f.id, { fastenFrom: (e.target.value || undefined) as Fastener['fastenFrom'] })}
-                    className={`w-full ${INPUT} px-1`}
-                    aria-label={t('joints.fastenerFromMode', { n: i + 1 })}
-                  >
-                    <option value="">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromJoint')}`}</option>
-                    <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}`}</option>
-                    <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B' })}`}</option>
-                    <option value="each">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromEach')}`}</option>
-                  </select>
+                  <div key={f.id} className="flex flex-col gap-1">
+                    <select
+                      value={f.fastenFrom ?? ''}
+                      onChange={(e) => updateFastener(f.id, { fastenFrom: (e.target.value || undefined) as Fastener['fastenFrom'] })}
+                      className={`w-full ${INPUT} px-1`}
+                      aria-label={t('joints.fastenerFromMode', { n: i + 1 })}
+                    >
+                      <option value="">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromJoint')}`}</option>
+                      <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}`}</option>
+                      <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B' })}`}</option>
+                      <option value="each">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromEach')}`}</option>
+                    </select>
+                    {/* into each part: how many of the pieces go into part A, the rest into part B (empty: half each) */}
+                    {f.fastenFrom === 'each' && (
+                      <label className="flex items-center gap-1.5 pl-3 text-[11px] text-chrome-secondary">
+                        <span className="min-w-0 truncate">{t('joints.fastenerIntoA', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}</span>
+                        <input
+                          type="number" min={0} max={Number.isFinite(f.quantity) ? f.quantity : undefined} step={1}
+                          value={typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? f.intoA : ''}
+                          onChange={(e) => updateFastener(f.id, { intoA: Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : undefined })}
+                          placeholder={t('joints.fastenerIntoAHalf')}
+                          className={`w-16 shrink-0 ${INPUT} px-1`}
+                          aria-label={t('joints.fastenerIntoALabel', { n: i + 1 })}
+                          data-testid={`joint-fastener-into-a-${i}`}
+                        />
+                      </label>
+                    )}
+                  </div>
                 ) : null)}
+
               </div>
               <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenerFromHint')}</span>
             </div>

@@ -26,6 +26,8 @@ export function ShopDrawingsPanel() {
   const release = useReleaseMark(showShopDrawingsPanel)
   // every part, or the drawing of one part (the sheet a script writes per part)
   const [only, setOnly] = useState('')
+  // part sheets (decision 0207): every part alone on its page at a larger scale; one part chosen is a sheet anyway
+  const [sheets, setSheets] = useState(false)
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
   const notes = usePartNotes()
   // the cutouts of the one part shown, dragged and typed on its drawing (decision 0158)
@@ -40,7 +42,7 @@ export function ShopDrawingsPanel() {
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
   // with an entries file beside the project, each part's check list from the design module (utils/partNotes)
-  const html = shopDrawingsHtml(project, { lang, t, workshop, release, ...(notes ? { notes } : {}) }, part)
+  const html = shopDrawingsHtml(project, { lang, t, workshop, release, ...(notes ? { notes } : {}), ...(sheets && !part ? { sheets: true } : {}) }, part)
 
   const handleDxf = () => {
     // the DXF the cut list writes too, with the drilling panel's rows (utils/dxfDocument)
@@ -61,6 +63,12 @@ export function ShopDrawingsPanel() {
             <option value="">{t('shopDrawings.allParts')}</option>
             {parts.map((p) => <option key={p.id} value={p.id}>{partTitle(p.label, p.name)}</option>)}
           </select>
+        )}
+        {totalBoards > 0 && !part && (
+          <label className="flex items-center gap-1 text-xs text-chrome-secondary" title={t('shopDrawings.partSheetsHint')}>
+            <input type="checkbox" checked={sheets} onChange={(e) => setSheets(e.target.checked)} data-testid="shop-drawings-sheets" />
+            {t('shopDrawings.onePerPage')}
+          </label>
         )}
         <Button onClick={handleDxf} disabled={totalBoards === 0}>{lang === 'de' ? 'Als DXF exportieren' : 'Export as DXF'}</Button>
         <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{lang === 'de' ? 'PDF drucken' : 'Print PDF'}</Button>
