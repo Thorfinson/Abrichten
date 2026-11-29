@@ -207,8 +207,11 @@ export interface OrderList {
 const EPS = 1e-9
 const cents = (v: number): number => Math.round(v * 100) / 100
 
-/** A unit price as the list takes it: none for a price not given, and none for 0 or less — a hardware item's price field
- *  cannot be left empty, so 0 is how an open price is written there, and an article is never free (decision 0267) */
+/** A hardware item's or accessory's unit price as the list takes it: none for a price not given, and none for 0 or less —
+ *  loading turns a missing price into 0 and the item's form saves an empty field as 0, so 0 cannot be told from "not
+ *  given", and an article is never free (decision 0267). The same rule as the cost panel's hardwarePrice(item) in
+ *  data/hardware.ts (branch w10/honest-outputs); the two are to become one. A material's own price of 0 is an explicit
+ *  key of Project.materialPrices and stays a price: this is not used for materials. */
 export const givenPrice = (p: number | undefined): number | undefined => (p !== undefined && Number.isFinite(p) && p > 0 ? p : undefined)
 
 /** The sum leaves out a line that has no price (and is no stock on hand): it is only a lower bound, said so everywhere */
