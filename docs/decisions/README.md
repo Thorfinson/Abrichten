@@ -89,6 +89,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
 | [0160](0160-two-touching-limits-for-two-questions.md) | Two touching limits for two questions (collision 0.01 mm, statics 0.5 mm and the rest); where they must agree, they do | statics |
+| [0164](0164-a-broken-load-path-names-its-chain-and-why.md) | A part without support says why; a broken load path names its chain and why it ends there | statics |
 | [0165](0165-a-joint-braces-only-in-the-direction-it-holds.md) | A joint braces a panel only in the direction it holds; a groove alone does not hold its host | statics |
 
 ## When to write one

@@ -18,7 +18,7 @@ registerHooks({
 })
 globalThis.performance ??= { now: () => Date.now() }
 const sim = await import('../../src/renderer/src/services/static-sim.ts')
-const { contactText, fittingsText, translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
+const { contactText, fittingsText, loadPathText, translateFrom, unsupportedText } = await import('../../src/renderer/src/services/contactText.ts')
 const en = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src/i18n/en.json', import.meta.url), 'utf8')))
 
 const bd = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
@@ -120,4 +120,40 @@ test('a batten on a steel angle whose screws go into the batten only: it names t
   const r = s.results.get('angle')
   assert.equal(r.status, 'unsupported')
   assert.deepEqual(r.unproven.map((u) => [u.by, u.kind]).sort(), [['postBL', 'face'], ['postFL', 'face']])
+})
+
+test('a part without support says why; a part whose load ends there names the chain and that reason (decision 0164)', () => {
+  // a block 100 mm above the floor that nothing holds, a post standing on it, a beam on the post: the beam is carried by
+  // the post, and its load ends in the block
+  const boards = [
+    bd('block', 0, 200, 100, 140, 0, 200, { materialId: 'spanplatte' }), bd('post', 60, 120, 140, 840, 60, 120, GY),
+    bd('beam', 0, 400, 840, 880, 60, 120, { ...GX, role: 'substructure' })
+  ]
+  const s = run(boards, [j('beam', 'post')])
+  const block = s.results.get('block'), post = s.results.get('post'), beam = s.results.get('beam')
+  assert.equal(block.status, 'unsupported')
+  assert.equal(block.unsupported, 'nothing')
+  assert.deepEqual(post.loadPath, { endsIn: ['block'], chain: ['block'], why: 'nothing' })
+  assert.deepEqual(beam.loadPath, { endsIn: ['block'], chain: ['post', 'block'], why: 'nothing' })
+  // the same sentences in the window and the AI context
+  const title = (id) => `Regal ${id}`
+  assert.equal(unsupportedText(block, en, title), 'no adequate support: nothing holds Regal block')
+  assert.equal(loadPathText(beam, en, title),
+    'load path broken: its load goes via Regal post → Regal block and ends there: nothing holds Regal block. The rating applies to this part itself only.')
+  assert.equal(unsupportedText(beam, en, title), null, 'the beam itself has a support')
+})
+
+test('why a part has no adequate support: nothing holds it, its load is beside its supports, or they are one narrow point', () => {
+  const cases = {
+    // a shelf on a block under one end only: the centre of its load lies beside the block
+    offCentre: [bd('block', 0, 60, 0, 400, 0, 300), bd('shelf', 0, 800, 400, 419, 0, 300, { materialId: 'spanplatte' })],
+    // a shelf on a block 20 mm wide under its middle: less than a tenth of its length
+    narrow: [bd('block', 390, 410, 0, 400, 0, 300), bd('shelf', 0, 800, 400, 419, 0, 300, { materialId: 'spanplatte' })],
+    nothing: [bd('shelf', 0, 800, 400, 419, 0, 300, { materialId: 'spanplatte' })]
+  }
+  for (const [why, boards] of Object.entries(cases)) {
+    const r = run(boards, []).results.get('shelf')
+    assert.equal(r.status, 'unsupported', why)
+    assert.equal(r.unsupported, why)
+  }
 })

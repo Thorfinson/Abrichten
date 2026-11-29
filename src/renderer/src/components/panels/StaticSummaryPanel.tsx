@@ -7,7 +7,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { contactCountList, contactText, fittingsText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { contactCountList, contactText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -185,9 +185,13 @@ function useStaticWords(sim: StaticSimulation) {
       {contactNotes(r.boardId)}
       {airNotes(r)}
       {r.notChecked && <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-not-checked">{notCheckedText(r, tr)}</div>}
+      {/* why it has no support, and where a load ends with the chain to it (decision 0164; services/contactText) */}
+      {r.unsupported && r.status === 'unsupported' && (
+        <div className="text-[10px] font-normal text-chrome-secondary whitespace-normal" data-testid="static-unsupported-why" data-why={r.unsupported}>{unsupportedText(r, tr, title)}</div>
+      )}
       {r.loadPath && (
         <div className="text-[10px] font-normal text-amber-400 whitespace-normal" data-testid="static-load-path">
-          {t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(title).join(', ') })}
+          {loadPathText(r, tr, title)}
         </div>
       )}
       {/* a part nothing holds, with fittings the statics reads no connection from: the joint they make is missing */}

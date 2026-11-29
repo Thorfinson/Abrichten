@@ -102,6 +102,27 @@ export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Transla
   return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
 }
 
+/**
+ * Why a part has no adequate support (services/static-sim BoardStatic.unsupported, decision 0164), in words: the window and
+ * the AI context. Null when it has one.
+ */
+export function unsupportedText(r: Pick<BoardStatic, 'boardId' | 'unsupported' | 'status'>, t: Translate, titleOf: (id: string) => string): string | null {
+  if (r.status !== 'unsupported' || !r.unsupported) return null
+  return t('sim.unsupportedNote', { why: t(`sim.unsupportedWhy.${r.unsupported}`, { part: titleOf(r.boardId) }) })
+}
+
+/**
+ * Where a part's load ends when it does not reach the floor (services/static-sim BoardStatic.loadPath, decision 0164), in
+ * words: the chain it goes through and why the last part of it carries it no further. The window and the AI context.
+ */
+export function loadPathText(r: Pick<BoardStatic, 'loadPath'>, t: Translate, titleOf: (id: string) => string): string | null {
+  const p = r.loadPath
+  if (!p) return null
+  if (!p.chain?.length) return t('sim.loadPathNote', { parts: p.endsIn.map(titleOf).join(', ') })
+  const end = p.chain[p.chain.length - 1]
+  return t('sim.loadPathChain', { chain: p.chain.map(titleOf).join(' → '), why: t(`sim.unsupportedWhy.${p.why}`, { part: titleOf(end) }) })
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked

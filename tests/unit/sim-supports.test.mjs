@@ -350,8 +350,8 @@ test('a board rated ok whose load ends in a part without support says so, apart 
   assert.equal(sim.results.get('base').status, 'unsupported')
   const shelf = sim.results.get('shelf')
   assert.equal(shelf.status, 'ok', 'its own use is fine')
-  assert.deepEqual(shelf.loadPath, { endsIn: ['base'] }, 'its load path is not')
-  assert.deepEqual(sim.results.get('left').loadPath, { endsIn: ['base'] })
+  assert.deepEqual(shelf.loadPath, { endsIn: ['base'], chain: ['left', 'base'], why: 'nothing' }, 'its load path is not')
+  assert.deepEqual(sim.results.get('left').loadPath, { endsIn: ['base'], chain: ['base'], why: 'nothing' })
   assert.equal(sim.results.get('base').loadPath, undefined, 'the base says it itself: no support')
   assert.equal(sim.pathBroken, 3)
   // the same cabinet on the floor: nothing to say
@@ -359,7 +359,9 @@ test('a board rated ok whose load ends in a part without support says so, apart 
   assert.equal(grounded.pathBroken, 0)
   const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints, boards: [base, ...lifted] }] }, 'de')
-  assert.match(ctx, /"shelf": Lastweg unterbrochen: die Last endet in base/)
+  // the chain to where it ends, and why it ends there (decision 0164)
+  assert.match(ctx, /"shelf": Lastweg unterbrochen: die Last geht über left → base und endet dort: nichts hält base./)
+  assert.match(ctx, /"base": kein ausreichendes Auflager .*kein ausreichendes Auflager: nichts hält base/)
 })
 
 test('whether a board needs a contact is computed for that board alone, never with the fixes of other boards', () => {
@@ -373,7 +375,7 @@ test('whether a board needs a contact is computed for that board alone, never wi
   const b = byPair.get('B|left')
   assert.ok(b, JSON.stringify(sim.contacts.map((c) => [c.a, c.b])))
   assert.notEqual(b.class, 'unproven', 'B is not carried by a screw at its own end: it lies on the loose shelf')
-  assert.deepEqual(sim.results.get('B').loadPath, { endsIn: ['shelf'] })
+  assert.deepEqual(sim.results.get('B').loadPath, { endsIn: ['shelf'], chain: ['shelf'], why: 'nothing' })
 })
 
 test('a hardware range bridges only what that hardware bridges: a runner no gap below, shelf pins only the end play', () => {
