@@ -137,3 +137,28 @@ test('the mark is an id in the file; anything else is dropped and reported', () 
   assert.equal(loaded.assemblies[0].boards[3].pieceOf, undefined)
   assert.deepEqual(describeLoadChanges(bad, loaded).filter((c) => c.field === 'pieceOf').map((c) => [c.kind, c.before]), [['removed', 7]])
 })
+
+// Where the piece's derived joints meet the rule that a fastener without a size is none (decision 0197): the joint of
+// a piece is glued and has no fastener at all, so that rule must leave it alone; and a screw joint drawn between the
+// same two plates whose screw has no length holds nothing, but must not take the piece apart.
+test('a piece holds without any fastener, also beside a drawn joint whose screw has no length', () => {
+  const run = (p) => { const { boards, options } = staticInputs(p); sim.clearStaticCache(); return { sim: sim.simulateStatics(boards, { payloadKg: 20, ...options }), joints: options.joints } }
+  const one = run(regal(true))
+  // what the statics is handed: the two drawn screw joints and the two derived ones, glued, without a fastener
+  assert.deepEqual(one.joints.filter((j) => j.id.startsWith('piece:')).map((j) => [j.type, j.fasteners]), [['glued', []], ['glued', []]])
+  assert.ok(one.joints.every((j) => j.id.startsWith('piece:') || j.fasteners.every(sim.fastenerHolds)))
+  for (const id of ['wl-liegt', 'wr-liegt', 'boden']) assert.notEqual(one.sim.results.get(id).status, 'unsupported', id)
+  // a screw of no length between the two legs of the left angle: the screw is none, the piece is still one
+  const drawn = regal(true)
+  drawn.assemblies[0].joints.push({ id: 'ohne-laenge', type: 'screw', boardA: 'wl-liegt', boardB: 'wl-steht', position: { x: 0, y: 0, z: 0 },
+    fasteners: [{ id: 's0', type: 'wood_screw', diameter: 4, length: 0, quantity: 2, headType: 'pan', material: 'steel' }] })
+  assert.equal(sim.fastenerHolds(drawn.assemblies[0].joints.at(-1).fasteners[0]), false)
+  const both = run(drawn)
+  for (const id of ['wl-liegt', 'wl-steht', 'wr-liegt', 'boden']) assert.notEqual(both.sim.results.get(id).status, 'unsupported', id)
+  assert.equal(both.sim.pathBroken, 0)
+  assert.ok(Math.abs(both.sim.balance.inN - both.sim.balance.floorN) < 0.01 * both.sim.balance.inN, 'every newton reaches the floor')
+  // without the mark, the same screw of no length carries nothing: the lying leg only touches the standing one
+  const loose = regal(false)
+  loose.assemblies[0].joints.push(drawn.assemblies[0].joints.at(-1))
+  assert.equal(run(loose).sim.results.get('wl-liegt').status, 'unsupported')
+})
