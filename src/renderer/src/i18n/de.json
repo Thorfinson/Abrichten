@@ -2227,6 +2227,18 @@
     "notesShow_one": "{{count}} Hinweis zeigen",
     "notesShow_other": "{{count}} Hinweise zeigen",
     "notesHide": "Hinweise zuklappen",
+    "assumptions": {
+      "title": "Annahmen und Grenzen ({{count}})",
+      "hint": "Was die Antwort voraussetzt und was die Statik nicht prüft: die Nutzlast, was nicht geprüft wird, die Lastbilanz, die Standsicherheit.",
+      "balanceUnsure": "Lastbilanz unsicher",
+      "weightUnknown_one": "Gewicht von {{count}} Teil unbekannt",
+      "weightUnknown_other": "Gewicht von {{count}} Teilen unbekannt",
+      "stabilityTips_one": "Standsicherheit: {{count}} Stück kippt",
+      "stabilityTips_other": "Standsicherheit: {{count}} Stücke kippen",
+      "stabilityUnsure_one": "Standsicherheit: {{count}} Stück knapp oder nicht sicher",
+      "stabilityUnsure_other": "Standsicherheit: {{count}} Stücke knapp oder nicht sicher",
+      "show": "anzeigen"
+    },
     "noIssues": "Keine Probleme gefunden.",
     "unsureLoop": "unsicher: gibt {{kg}} kg im Kreis an {{part}}, dort nicht gezählt",
     "noIssuesButBalance": "Kein einzelnes Teil fällt auf – aber die Lastbilanz oben ist unsicher.",
