@@ -195,7 +195,10 @@ test.describe('Dialogs', () => {
     await expect(settings).not.toContainText(/Farbschema|Theme/)
     await settings.getByRole('button', { name: /KI \/ API|AI \/ API/ }).click()
     await expect(settings.locator('input[type="password"]')).toHaveValue('sk-old')
-    await settings.getByRole('button', { name: /Übernehmen|Apply/ }).click()
+    // a setting applies at once (decision 0280): choosing the delimiter writes the settings, without the old fields
+    await settings.getByRole('button', { name: /^Export$/ }).click()
+    await settings.getByRole('button', { name: /Komma ,|Comma ,/ }).click()
+    await settings.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('abrichten-settings') ?? '{}'))
     expect(saved.theme).toBeUndefined()
     expect(saved).toMatchObject({ apiKey: 'sk-old', csvDelimiter: ',' })
