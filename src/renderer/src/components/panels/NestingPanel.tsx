@@ -13,25 +13,18 @@ import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { nestingFileName, nestingLayout, nestingSheetSvg, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { nestingPrintHtml } from '../../utils/documentSet'
+import { printHtml } from '../../utils/printHtml'
+import { currentRowSettings } from '../../utils/drillingRows'
+import { STATE_CLASSES } from '../../utils/stateColors'
 
 /** Inputs settle for this long before the layout is recomputed */
 const RECOMPUTE_DEBOUNCE_MS = 300
 
-function efficiencyColor(pct: number): string {
-  if (pct >= 0.8) return 'text-success'
-  if (pct >= 0.6) return 'text-accent'
-  return 'text-danger'
-}
-
-function efficiencyBar(pct: number): string {
-  if (pct >= 0.8) return 'bg-success'
-  if (pct >= 0.6) return 'bg-accent'
-  return 'bg-danger'
-}
-
 export function NestingPanel() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language as 'de' | 'en'
   const project = useProjectStore((s) => s.project)
   const showNestingPanel = useUIStore((s) => s.showNestingPanel)
   const setShowNestingPanel = useUIStore((s) => s.setShowNestingPanel)
@@ -79,11 +72,15 @@ export function NestingPanel() {
   const unplacedNames = (g: NestingGroup): string => unplacedOf(g, labels)
   // the sheet as a script writes it (utils/nestingDocument): its parts, what fits on no sheet, the release mark
   const svgContent = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, t, release) : null
+  // on the screen the release mark stands once, in the dialog's bar; the file and the print carry it on the sheet
+  const preview = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, t, release, false) : null
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
     void exportFile(svgContent, nestingFileName(project, group, sheetIdx, { t, release }), 'image/svg+xml')
   }
+  // every sheet of every group in one print, as the binder prints its sheet layout alone (utils/nestingDocument)
+  const handlePrint = () => printHtml(nestingPrintHtml(project, { t, lang, release, date: new Date(), rows: currentRowSettings() }))
 
   return (
     <Dialog
@@ -95,10 +92,12 @@ export function NestingPanel() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" role="status">
           {pending ? t('dlg.computing') : result
-            ? <>{t('cutting.total')}: <span className="font-mono text-chrome-text">{result.totalSheets}</span> {t('nesting.sheets')} · {t('nesting.efficiency')} <span className={`font-mono font-semibold ${efficiencyColor(result.overallEfficiency)}`}>{(result.overallEfficiency * 100).toFixed(1)} %</span></>
+            // the yield is a figure, not a state: low is normal for a one-off piece, so neutral text, never the critical red
+            ? <>{t('cutting.total')}: <span className="font-mono text-chrome-text">{result.totalSheets}</span> {t('nesting.sheets')} · {t('nesting.efficiency')} <span className="font-mono font-semibold text-chrome-text" data-testid="nesting-yield">{percentText(result.overallEfficiency, lang, 1)}</span></>
             : null}
         </span>
-        <Button variant="primary" onClick={handleExportSvg} disabled={!svgContent}>{t('nesting.export')}</Button>
+        <Button onClick={handleExportSvg} disabled={!svgContent} title={t('nesting.exportSheetTitle')}>{t('nesting.exportSheet')}</Button>
+        <Button variant="primary" onClick={handlePrint} disabled={!result || result.totalSheets === 0}>{t('nesting.printAll')}</Button>
         <Button onClick={() => setShowNestingPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
@@ -123,21 +122,21 @@ export function NestingPanel() {
               >
                 <div className="truncate font-medium">
                   {g.materialName}
-                  {!g.materialKnown && <span className="text-danger"> ⚠ {t('calc.unknownMaterial')}</span>}
+                  {!g.materialKnown && <span className={STATE_CLASSES.unknown.soft}> ⚠ {t('calc.unknownMaterial')}</span>}
                 </div>
                 <div className="flex items-center gap-1 text-chrome-muted">
                   <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
-                  <span className={`font-semibold ${efficiencyColor(g.efficiency)}`}>· {(g.efficiency * 100).toFixed(0)} %</span>
+                  <span className="font-semibold text-chrome-secondary">· {percentText(g.efficiency, lang, 0)}</span>
                 </div>
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep">
-                  <div className={`h-full rounded-full ${efficiencyBar(g.efficiency)}`} style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
+                  <div className="h-full rounded-full bg-chrome-muted" style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
                 </div>
                 {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
                 {(g.allowanceMm > 0 || g.trimMm > 0) && (
                   <div className="mt-0.5" data-testid="nesting-rough">{sheetGroupNotes({ ...g, oneOff: false }, t).join(' ')}</div>
                 )}
                 {g.unplacedCount > 0 && (
-                  <div className="mt-0.5 text-danger" data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
+                  <div className={`mt-0.5 ${STATE_CLASSES.critical.soft}`} data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
                 )}
               </button>
               {groupIdx === gi && g.sheets.map((sh, si) => (
@@ -146,7 +145,7 @@ export function NestingPanel() {
                   type="button"
                   aria-current={sheetIdx === si ? 'true' : undefined}
                   onClick={() => setActiveSheet(si)}
-                  className={`w-full rounded px-3 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${sheetIdx === si ? 'font-medium text-accent' : 'text-chrome-muted hover:text-chrome-text'}`}
+                  className={`w-full rounded px-3 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${sheetIdx === si ? 'bg-chrome-surface/60 font-medium text-chrome-text' : 'text-chrome-muted hover:text-chrome-text'}`}
                 >
                   {t('nesting.sheet')} {si + 1} <span className="text-chrome-hint">({sh.placed.length} {t('cutting.pieces')})</span>
                 </button>
@@ -171,14 +170,14 @@ export function NestingPanel() {
             <p className="mb-2 shrink-0 text-center text-xs text-chrome-muted">
               <span className="text-chrome-text">{group.materialName}</span> · {group.thickness} mm · {t('nesting.sheet')} {sheetIdx + 1}/{group.sheets.length}
               {' · '}{currentSheet.width} × {currentSheet.height} mm
-              {' · '}{t('nesting.waste')} <span className="text-danger">{group.wastePercent.toFixed(1)} %</span>
+              {' · '}{t('nesting.waste')} <span className="text-chrome-text">{percentText(group.wastePercent / 100, lang, 1)}</span>
             </p>
           )}
-          {svgContent ? (
+          {preview ? (
             <div
               className="min-h-0 flex-1 [&>svg]:h-full [&>svg]:w-full"
               data-testid="nesting-preview"
-              dangerouslySetInnerHTML={{ __html: svgContent }}
+              dangerouslySetInnerHTML={{ __html: preview }}
             />
           ) : (
             <p className="m-auto text-xs italic text-chrome-hint">
