@@ -83,6 +83,8 @@ After the rating, a label shows the most serious of its notes, also on a board r
 
 A board without adequate support or not checked gets no rating text unless it is selected; its colour and the legend say it. Its notes still show. A click on a label selects its part.
 
+Only what fails is loud: a label is bright, with a shadow, for a part that breaks or bends too far, has no adequate support, overloads its shelf pins, whose load does not reach the floor, that has a joint across air or a contact that is a real problem. A warning, a doubt or a contact to look at gets a quiet, grey label: it is still there, nothing is hidden. In the four-view layout the labels (and the gap and load tags) are drawn in the 3D view only, so each shows once.
+
 ### The selected board
 
 - It always has a label, also when it is OK.
@@ -106,9 +108,13 @@ The arrow next to the × folds the legend to its title row; the app remembers th
 
 ### The static summary (overview)
 
-Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off.
+Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Übersicht**). It works also while the colours are off. It has three levels, with breadcrumbs between them: **1 Does it hold?** (**Hält es?**), **2 Where does it break?** (**Wo bricht es?**) and **3 Why, what to do?** (**Warum, was tun?**). `Esc` goes back one level, and from the first it closes ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)).
 
-- The header has the same counts as the legend, and **Issues only** (**Nur Probleme**).
+**Level 1** is the summary described here.
+
+- One sentence answers the question: "Does not hold: 1 part without support." (**Hält nicht: 1 Teil ohne Auflager.**) when a part is critical, has no support or its load does not reach the floor, with "Also: …" for what is unsure; "Not sure: nothing breaks, but 1 part not checked." (**Nicht sicher: …**) when nothing fails but a part is not checked or unsure, load does not reach the floor, or a weight is unknown; "Holds as far as this calculation goes" only when none of that is so, and parts near their limit are counted.
+- Below it the counts: by rating "0 critical · 1 unsupported · 0 warning · 5 OK" (every part has exactly one), and apart from them, when there are any, "not checked", "unsure", "load path broken" and the contacts. A click on a count shows only those parts; a second click shows all again.
+- **Issues only** (**Nur Probleme**) sits in the header.
 - A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor." (**Lastbilanz: alle … kg kommen am Boden an.**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share.
 - One row per part with a result, worst first: Critical, No adequate support, not checked, Warning, OK; within each, the highest utilisation first.
 
@@ -126,7 +132,11 @@ Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Ü
 
 **Issues only** keeps every part that is not a clean OK: every rating other than OK (also not checked), every part marked unsure, every part whose load path is broken, every part with a joint across air, and every part with a contact report other than a harmless one. When nothing is left but the load balance is unsure, it says "No single part stands out – but the load balance above is unsure." (**Kein einzelnes Teil fällt auf – aber die Lastbilanz oben ist unsicher.**)
 
-A click on a row selects the part, switches the colours on and closes the summary. The camera is not moved to the part.
+An OK part that says nothing is grey, its rating too: an "OK" is no proof, so it is never shown in green.
+
+**Level 2.** A click on a row (or `Enter` on it) selects the part, switches the colours on, frames the camera on the part in every view, and keeps the summary open, docked on the right beside the model. It shows the part's load path: the chain of parts its load goes through, breadth first, each with its rating and what it hands on ("→ Cabinet 1 Side Left: 6.4 kg", "→ floor: 9.1 kg"), down to the floor or to where it ends ("ends here: no adequate support"). A part lying on the floor hands its load to the floor. On the model the chain is outlined in light blue and every other part steps back. Below it, **Other places** (**Weitere Stellen**) lists what else asks for a look, worst first; a click goes to that part's level 2. A part picked on the model while the summary is docked becomes its part.
+
+**Level 3.** "Why here and what to do?", or a click on a part of the chain: the part's numbers (load, own weight, payload, span, utilisation, deflection, thickness), where it hands its load, everything said about it (the same sentences as in the table), and **What to do** (**Was tun**): give it a support, make it thicker (or shorten the span), give the load a way to the floor where it ends, close the gap of a joint across air, more or stronger shelf pins, enter what is missing for the check, and each contact's own advice. Nothing here is a proof; the limits are said below it.
 
 Appliance placeholders are not in the table (see [Parts without a rating](#parts-without-a-rating)). Parts without a known material are, as not checked.
 

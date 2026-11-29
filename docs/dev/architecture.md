@@ -90,6 +90,9 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The drawer box from a runner's rules, and what does not fit | `utils/drawerBox.ts` `planDrawerBox`, `drawerBoxParts` ([decision 0050](../decisions/0050-runner-data-lives-on-the-hardware-item.md)) |
 | A drawer moved along its travel, in use and when put in | `utils/drawerTravel.ts`, on the collision rule of `utils/collision.ts` ([decision 0051](../decisions/0051-travel-direction-comes-from-the-drawer.md)) |
 | What to order: hardware by article number with accessories, sheets, bars; a missing price stays missing | `utils/orderList.ts` ([decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)) |
+| Whether the workshop outputs are released for cutting, and what changed since; the words of the mark on every output, print and export | `utils/release.ts` `releaseState`, `utils/releaseText.ts` `releaseMarkOf` (decisions [0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)) |
+| What the three levels of the statics view say: the answer, the counts, the load chain, the places, the advice — read from the one simulation | `utils/staticLevels.ts` ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)) |
+| How a room description is read in the window and by a script, and what is refused | `utils/roomImport.ts` `roomReadingChanges` ([decision 0083](../decisions/0083-the-room-is-edited-in-the-window.md)) |
 
 ## Model sheets and decisions
 

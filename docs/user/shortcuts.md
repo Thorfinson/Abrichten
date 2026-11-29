@@ -62,6 +62,9 @@ In the assembly workspace the arrow keys step instead of moving boards. `D`, `De
 | `D`, `Delete`, `J` | Context menu: duplicate, delete, create joint (Design only) |
 | `Esc` or `Tab` | Context menu: close |
 | `↑ ↓`, `Enter` | Command palette: choose and run a command |
+| `Enter` | Static summary: on a row, go to its part's load path (level 2) |
+| `Esc` | Static summary: one level back (level 3 → 2 → 1), from level 1 close it |
+| `Esc` | Room list: while an element is edited or a room is read, back to the list (what was typed is dropped) |
 | `Enter` | Text field: take the value |
 | `Esc` | Text field: put the old value back |
 

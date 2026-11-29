@@ -37,7 +37,7 @@ When a guard test builds a path to a source file, it uses `srcPath` and `relativ
 
 ## Headless editing
 
-`scripts/edit-project.mjs` is tested as a module and as a command line in `tests/unit/project-file-edit.test.mjs` (spec [01](../specs/01-headless-editing.md)), its room actions in `tests/unit/room-headless.test.mjs` (spec [07](../specs/07-room-reference.md)).
+`scripts/edit-project.mjs` is tested as a module and as a command line in `tests/unit/project-file-edit.test.mjs` (spec [01](../specs/01-headless-editing.md)), its room actions in `tests/unit/room-headless.test.mjs` (spec [07](../specs/07-room-reference.md)); the rule it shares with the window's room import in `tests/unit/room-import.test.mjs`, the release for cutting through it in `tests/unit/release-gate.test.mjs`.
 
 ## What the tests do not cover
 
