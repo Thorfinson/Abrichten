@@ -117,10 +117,11 @@ test('the problems are the window\'s filter in its order and words; the findings
   assert.deepEqual(r.statics.problems.map((p) => p.text), ['Regal 3 Boden: ' + de('sim.level.place.unsupported'), 'Regal 4 Strebe: ' + de('sim.level.place.unsure')])
   assert.equal(r.statics.limits, de('sim.limits'))
   assert.equal((await evaluateProject(file, { lang: 'en' })).statics.problems[0].text, 'Regal 3 Boden: unsupported')
-  // the statics' findings are in the list; the drilling list was not worked out here, and there are no design entries
-  // and no cross-checks in this run: each said, never read as "none found"
+  // the statics' findings are in the list; the drilling list was not worked out here, nor — no steps are planned — was
+  // the suggested order asked whether every part can be put in (decision 0206); and there are no design entries and no
+  // cross-checks in this run: each said, never read as "none found"
   assert.ok(r.findings.list.some((f) => f.key === 'statics:boden' && f.severity === 'critical'))
-  assert.deepEqual(r.findings.pending, ['drilling'])
+  assert.deepEqual(r.findings.pending, ['drilling', 'insertion'])
   assert.deepEqual(sorted(r.findings.absent), ['crossCheck', 'design'])
 })
 

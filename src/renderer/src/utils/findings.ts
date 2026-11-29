@@ -129,7 +129,9 @@ export interface FindingSources {
   design?: DesignFinding[] | null
   crossChecks?: CrossCheckFinding[] | null
   /** Without planned steps: the parts that cannot be put in along the suggested order, or whose way is not known
-   *  (utils/insertionSuggested). Missing or null: not asked, and nothing is said (with planned steps it is `steps`). */
+   *  (utils/insertionSuggested). Missing: not asked yet — without planned steps the check is then pending, never read
+   *  as "every part goes in". Null: not there (steps are planned, and `steps` holds the plan's own check; or no order
+   *  can be suggested), and nothing is said. */
   suggested?: PartInsertion[] | null
 }
 
@@ -288,6 +290,8 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // without planned steps the insertion paths have no order to judge by: the suggested order was asked instead
   // (utils/insertionSuggested). What cannot go in along it is a warning, not a verdict on a plan: there is none yet
   if (!hasSteps) {
+    // a caller that did not ask (the first stage of the window's list, a script that runs part of the checks)
+    if (sources.suggested === undefined) pending.push('insertion')
     for (const p of sources.suggested ?? []) {
       if (p.state === 'free') continue
       const by = [...new Set(p.state === 'blocked' ? p.closedBy ?? [] : INSERT_WAYS.flatMap((way) => (p.ways[way].state === 'unknown' ? p.ways[way].by.map((b) => b.id) : [])))]

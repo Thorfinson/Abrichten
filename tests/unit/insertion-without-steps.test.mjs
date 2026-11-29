@@ -55,8 +55,13 @@ test('the list of findings says it as a warning and points to planning the steps
   assert.deepEqual(said.map((f) => [f.key, f.severity, f.partIds, f.step, f.detail]), [['insertion:suggested:fach', 'warning', ['fach'], undefined, { view: 'card' }]])
   assert.equal(said[0].text, 'Regal 7 Fachboden lässt sich in der vorgeschlagenen Reihenfolge nicht einsetzen: Regal 2 Seite links, Regal 3 Seite rechts, Regal 4 Deckel schließen jeden geraden Weg. '
     + 'Es sind noch keine Schritte geplant; im Arbeitsbereich Montage planen, um zu sehen, wo das Teil früher hineinmuss.')
-  // not asked: nothing is said, as before
-  assert.deepEqual(collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null }).findings.filter((f) => f.kind === 'insertion'), [])
+  // not asked: no finding, and the check is named as not worked out — never read as "every part goes in"
+  const notAsked = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null })
+  assert.deepEqual(notAsked.findings.filter((f) => f.kind === 'insertion'), [])
+  assert.deepEqual(notAsked.pending, ['insertion'])
+  // asked, with or without a finding: nothing is pending
+  assert.deepEqual(collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: insertionBySuggestedOrder(p).problems }).pending, [])
+  assert.deepEqual(collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null, suggested: null }).pending, [])
   // the document of the export set asks
   const list = findingsOfProject(p, t, 'de', DEFAULT_FINDINGS_SETTINGS, null)
   assert.ok(list.findings.some((f) => f.key === 'insertion:suggested:fach'))
