@@ -23,7 +23,7 @@ const metres = (mm: number, lang: string): string =>
 const groupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${f.fmt(g.width)} × ${f.fmt(g.thickness)} ${f.unit}`
 
 const groupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t: TFunction): string =>
-  t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(s.stockMm, f.lang) })
+  t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(g.stockMm ?? s.stockMm, f.lang) })
 
 const lengths = (b: BarGroup['bars'][number], f: LengthFormat): string => b.pieces.map((p) => f.fmt(p.length)).join(' + ')
 /** The pieces of a bar: label and name, "Unterbau 12 Leiste hinten · Unterbau 13 …" */

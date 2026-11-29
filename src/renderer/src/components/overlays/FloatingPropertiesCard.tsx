@@ -24,6 +24,7 @@ import { RoomPartSection } from './RoomPartSection'
 import { DesignPartSection } from '../../design/DesignPartSection'
 import { MachiningEditor } from './MachiningEditor'
 import { PartFrontFields } from './PartFrontFields'
+import { PartOriginField } from './PartOriginField'
 import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
@@ -603,6 +604,8 @@ export function FloatingPropertiesCard() {
           </select>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
           <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
+          {/* where it comes from: stock, bought, the supplier's cut, after a site survey, bought ready (decision 0135) */}
+          <PartOriginField assemblyId={assembly.id} board={board} />
           {/* Weight of the part for the load simulation (statics mode; an appliance from its datasheet) */}
           {showStaticOverlay && (
             <div className="mt-2">

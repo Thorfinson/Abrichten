@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useProjectStore } from '../../store/useProjectStore'
+import { Button, FIELD_CLASS } from '../ui/Dialog'
+import { STOCK_KINDS, type Material, type StockForm, type StockKind } from '../../types/furniture'
+import { statesStock, stockFormsOf, MAX_STOCK_MM } from '../../utils/stockForms'
+import { numberFieldValue } from '../../utils/units'
+
+/** One form as typed */
+interface Row { kind: StockKind; length: string; width: string; supplier: string }
+const rowOf = (f: StockForm): Row => ({ kind: f.kind, length: f.lengthMm ? String(f.lengthMm) : '', width: f.widthMm ? String(f.widthMm) : '', supplier: f.supplier ?? '' })
+
+/**
+ * How a material is bought (decision 0134), for catalogue and project materials alike, stored in the project
+ * (Project.materialStock): sheets of a size, bars of a length, by the piece, by the m², cut by a supplier. Without one
+ * the material is bought as its category says. A size left empty takes the panel's.
+ */
+// design-lock-ok: shown only inside MaterialsPanel, which the assembly workspace leaves out
+export function StockFormFields({ material }: { material: Material }) {
+  const { t } = useTranslation()
+  const stock = useProjectStore((s) => s.project.materialStock)
+  const setMaterialStock = useProjectStore((s) => s.setMaterialStock)
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState<Row[]>([])
+  const [error, setError] = useState('')
+  const stated = statesStock(material.id, stock)
+  const forms = stockFormsOf(material.id, material, stock)
+
+  const words = (f: StockForm): string => [
+    t(`stock.kind.${f.kind}`),
+    f.kind === 'sheet' && (f.lengthMm || f.widthMm) ? `${f.lengthMm ?? '…'} × ${f.widthMm ?? '…'} mm` : '',
+    f.kind === 'bar' && f.lengthMm ? `${f.lengthMm} mm` : '',
+    f.supplier ?? ''
+  ].filter(Boolean).join(' ')
+
+  const start = (): void => { setRows(forms.map(rowOf)); setError(''); setOpen(true) }
+  const set = (i: number, patch: Partial<Row>): void => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)))
+  const save = (): void => {
+    const out: StockForm[] = []
+    for (const r of rows) {
+      const size = (s: string): number | undefined | null => {
+        if (s.trim() === '') return undefined
+        const n = numberFieldValue(s)
+        return n !== null && n > 0 && n <= MAX_STOCK_MM ? n : null
+      }
+      const length = size(r.length), width = size(r.width)
+      if (length === null || width === null) { setError(t('stock.badSize', { max: MAX_STOCK_MM })); return }
+      out.push({ kind: r.kind, ...(length !== undefined && (r.kind === 'sheet' || r.kind === 'bar') ? { lengthMm: length } : {}),
+        ...(width !== undefined && r.kind === 'sheet' ? { widthMm: width } : {}), ...(r.supplier.trim() ? { supplier: r.supplier.trim() } : {}) })
+    }
+    setMaterialStock(material.id, out)
+    setOpen(false)
+  }
+
+  return (
+    <div className="pl-6 text-[11px] text-chrome-muted" data-testid={`stock-${material.id}`}>
+      {!open ? (
+        <div className="flex items-center gap-2">
+          <span data-testid="stock-summary">{t(stated ? 'stock.stated' : 'stock.byCategory', { forms: forms.map(words).join('; ') })}</span>
+          <Button variant="ghost" size="sm" onClick={start} data-testid="stock-edit">{t('stock.edit')}</Button>
+        </div>
+      ) : (
+        <div className="my-1 flex flex-col gap-1 rounded border border-chrome-border p-2" data-testid="stock-form">
+          {rows.map((r, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-1">
+              <select value={r.kind} onChange={(e) => set(i, { kind: e.target.value as StockKind })} className={FIELD_CLASS} aria-label={t('stock.kindOf', { n: i + 1 })}>
+                {STOCK_KINDS.map((k) => <option key={k} value={k}>{t(`stock.kind.${k}`)}</option>)}
+              </select>
+              {(r.kind === 'sheet' || r.kind === 'bar') && (
+                <input value={r.length} onChange={(e) => set(i, { length: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
+                  placeholder={t('stock.panelSize')} aria-label={t(r.kind === 'sheet' ? 'stock.sheetLength' : 'stock.barLength', { n: i + 1 })} />
+              )}
+              {r.kind === 'sheet' && (
+                <input value={r.width} onChange={(e) => set(i, { width: e.target.value })} className={`${FIELD_CLASS} w-20 text-right`} inputMode="decimal"
+                  placeholder={t('stock.panelSize')} aria-label={t('stock.sheetWidth', { n: i + 1 })} />
+              )}
+              <input value={r.supplier} onChange={(e) => set(i, { supplier: e.target.value })} className={`${FIELD_CLASS} w-32`}
+                placeholder={t('stock.supplier')} aria-label={t('stock.supplierOf', { n: i + 1 })} />
+              <Button variant="ghost" size="sm" onClick={() => setRows((x) => x.filter((_, k) => k !== i))} aria-label={t('stock.remove', { n: i + 1 })}>×</Button>
+            </div>
+          ))}
+          <p className="text-chrome-hint">{t('stock.hint')}</p>
+          {error && <p role="alert" className="text-danger">{error}</p>}
+          <div className="flex gap-1">
+            <Button size="sm" onClick={() => setRows((x) => [...x, { kind: 'sheet', length: '', width: '', supplier: '' }])} data-testid="stock-add">+ {t('stock.add')}</Button>
+            <Button size="sm" onClick={() => { setMaterialStock(material.id, undefined); setOpen(false) }} data-testid="stock-reset">{t('stock.reset')}</Button>
+            <span className="flex-1" />
+            <Button size="sm" onClick={() => setOpen(false)}>{t('stock.cancel')}</Button>
+            <Button size="sm" variant="primary" onClick={save} data-testid="stock-save">{t('stock.save')}</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

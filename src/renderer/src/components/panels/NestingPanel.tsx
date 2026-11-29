@@ -3,7 +3,7 @@ import { activeAssemblies } from '../../utils/activeParts'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { nestBoards, nestingToSvg } from '../../utils/nesting'
+import { LEFT_OUT_REASONS, nestBoards, nestingToSvg } from '../../utils/nesting'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
@@ -75,11 +75,12 @@ export function NestingPanel() {
     wasOpen.current = true
     setPending(true)
     const timer = setTimeout(() => {
-      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials, { sheetGrain }) : null)
+      // each material on its own sheet size where the project states one (Project.materialStock, decision 0134)
+      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials, { sheetGrain, stock: project.materialStock }) : null)
       setPending(false)
     }, delay)
     return () => clearTimeout(timer)
-  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project.customMaterials])
+  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project.customMaterials, project.materialStock])
 
   const isPreset = SHEET_PRESETS.some((p) => p.w === sheetW && p.h === sheetH)
 
@@ -217,7 +218,7 @@ export function NestingPanel() {
                   {!g.materialKnown && <span className="text-danger"> ⚠ {t('calc.unknownMaterial')}</span>}
                 </div>
                 <div className="flex items-center gap-1 text-chrome-muted">
-                  <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}</span>
+                  <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
                   <span className={`font-semibold ${efficiencyColor(g.efficiency)}`}>· {(g.efficiency * 100).toFixed(0)} %</span>
                 </div>
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep">
@@ -241,7 +242,7 @@ export function NestingPanel() {
             </div>
           ))}
           {/* what is not laid out on sheets, and why (utils/nesting leftOut): never left out silently */}
-          {result && (['notSawn', 'barStock'] as const).map((reason) => {
+          {result && LEFT_OUT_REASONS.map((reason) => {
             const parts = result.leftOut.filter((p) => p.reason === reason)
             if (parts.length === 0) return null
             return (

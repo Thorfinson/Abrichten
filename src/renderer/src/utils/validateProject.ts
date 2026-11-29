@@ -14,6 +14,7 @@ import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
 import { isPartFront } from './partFront'
+import { cleanMaterialStock, isPartOrigin } from './stockForms'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
@@ -58,10 +59,10 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets']),
+    'release', 'keyDimensions', 'planSets', 'materialStock']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'origin', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
   wallFixing: fieldsOf<WallFixing>()(['id', 'kind', 'side', 'wallId', 'quantity', 'capacityKg', 'heightMm', 'note']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
@@ -167,6 +168,8 @@ export function validateProject(raw: unknown): Project {
     assemblySteps: Array.isArray(raw.assemblySteps) ? validateSteps(raw.assemblySteps, boardIds) : undefined,
     parameters,
     materialPrices: numberRecord(raw.materialPrices),
+    // how each material is bought (decision 0134): usable forms by material id; missing: by category, as before
+    materialStock: cleanMaterialStock(raw.materialStock),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
     hardwareBridges: cleanBridgeMap(raw.hardwareBridges),
@@ -241,6 +244,7 @@ export function validateBoard(b: unknown, path: string): Board {
     thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
     front: isPartFront(b.front) ? b.front : undefined,
+    origin: isPartOrigin(b.origin) ? b.origin : undefined,
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,

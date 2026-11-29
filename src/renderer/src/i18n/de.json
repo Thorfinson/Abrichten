@@ -91,6 +91,36 @@
     "hint_appliance": "Platzhalter für ein Einbaugerät",
     "hint_bought": "fertig gekauft, nicht gesägt (Glasboden, Stahlrahmen …)"
   },
+  "stock": {
+    "kind": {"sheet": "Platten", "bar": "Stäbe", "piece": "Stückware", "area": "nach m²", "supplierCut": "Zuschnitt beim Lieferanten"},
+    "stated": "Bezugsform: {{forms}}",
+    "byCategory": "Bezugsform nach Kategorie: {{forms}}",
+    "edit": "Bezugsform…",
+    "kindOf": "Bezugsform {{n}}",
+    "sheetLength": "Plattenlänge (in Faserrichtung) von Bezugsform {{n}}",
+    "sheetWidth": "Plattenbreite von Bezugsform {{n}}",
+    "barLength": "Stablänge von Bezugsform {{n}}",
+    "panelSize": "wie im Fenster",
+    "supplier": "Lieferant",
+    "supplierOf": "Lieferant von Bezugsform {{n}}",
+    "remove": "Bezugsform {{n}} entfernen",
+    "add": "Bezugsform",
+    "reset": "nach Kategorie",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "hint": "Platten werden in ihrer Größe zugeschnitten (Länge in Faserrichtung), Stäbe in ihrer Länge geplant; Stückware wird gezählt, Ware nach m² summiert, Lieferantenzuschnitt mit Fertigmaßen bestellt. Leer: das Maß aus dem Plattenzuschnitt oder der Zuschnittliste.",
+    "badSize": "Ein Maß ist eine Zahl über 0 bis {{max}} mm, oder leer."
+  },
+  "origin": {
+    "label": "Herkunft",
+    "auto": "aus gekaufter Ware (nach der Bezugsform des Werkstoffs)",
+    "stock": "aus dem Lager",
+    "purchase": "aus gekaufter Ware",
+    "supplier": "vom Lieferanten zugeschnitten",
+    "survey": "nach Aufmaß vor Ort",
+    "ready": "fertig gekauft",
+    "hint": "Die Bestellliste gruppiert danach; Lager wird nicht bestellt, Lieferantenzuschnitt und Aufmaß nicht auf Platten gelegt, fertig Gekauftes nicht gesägt."
+  },
   "front": {
     "part": "Vorderseite des Teils zeigt",
     "assembly": "Vorderseite der Baugruppe „{{name}}“ zeigt",
@@ -769,7 +799,15 @@
       "notSawn_one": "{{count}} Teil nicht gesägt (Einbaugerät, Kaufteil), nicht auf Platten",
       "notSawn_other": "{{count}} Teile nicht gesägt (Einbaugeräte, Kaufteile), nicht auf Platten",
       "barStock_one": "{{count}} Teil aus Stangenware, im Stangenplan der Zuschnittliste",
-      "barStock_other": "{{count}} Teile aus Stangenware, im Stangenplan der Zuschnittliste"
+      "barStock_other": "{{count}} Teile aus Stangenware, im Stangenplan der Zuschnittliste",
+      "supplierCut_one": "{{count}} Teil vom Lieferanten zugeschnitten (Bestellliste), nicht auf Platten",
+      "supplierCut_other": "{{count}} Teile vom Lieferanten zugeschnitten (Bestellliste), nicht auf Platten",
+      "piece_one": "{{count}} Teil als Stückware, nicht auf Platten",
+      "piece_other": "{{count}} Teile als Stückware, nicht auf Platten",
+      "area_one": "{{count}} Teil als Ware nach m², nicht auf Platten",
+      "area_other": "{{count}} Teile als Ware nach m², nicht auf Platten",
+      "survey_one": "{{count}} Teil nach Aufmaß, später zugeschnitten",
+      "survey_other": "{{count}} Teile nach Aufmaß, später zugeschnitten"
     },
     "result": "Ergebnis",
     "presets": {
@@ -803,8 +841,14 @@
   },
   "order": {
     "title": "Bestellliste",
-    "group": {"hardware": "Beschläge und Zubehör", "sheet": "Plattenware", "bar": "Stabware", "fastener": "Verbindungsmittel", "item": "Kaufteile und Geräte"},
-    "unit": {"piece": "Stück", "sheet": "Platte {{w}} × {{h}} × {{t}} mm", "bar": "Stab {{l}} × {{w}} × {{t}} mm"},
+    "group": {"hardware": "Beschläge und Zubehör", "sheet": "Plattenware", "bar": "Stabware", "fastener": "Verbindungsmittel", "item": "Kaufteile und Geräte", "piece": "Stückware", "area": "Ware nach m²", "supplier": "Zuschnitt beim Lieferanten (Fertigmaße)", "survey": "Nach Aufmaß vor Ort (geplante Maße)", "stock": "Aus dem Lager (nicht bestellt)"},
+    "unit": {"piece": "Stück", "sheet": "Platte {{w}} × {{h}} × {{t}} mm", "bar": "Stab {{l}} × {{w}} × {{t}} mm", "area": "m², {{t}} mm dick", "cut": "Teil {{l}} × {{w}} × {{t}} mm"},
+    "supplier": "Lieferant {{name}}",
+    "supplierNone": "Lieferant nicht genannt",
+    "fromStock": "aus Lager",
+    "groupBy": "Gruppieren nach",
+    "groupByKind": "Art der Ware",
+    "groupByOrigin": "Herkunft der Teile",
     "col": {"group": "Gruppe", "qty": "Menge", "unit": "Einheit", "unitPrice": "Einzelpreis"},
     "forItems": "Zubehör zu {{names}}",
     "alsoNames": "auch: {{names}}",
@@ -816,7 +860,7 @@
     "settingsHint": "Plattenformat, Schnittfuge und Stablänge wie im Plattenzuschnitt und in der Zuschnittliste; die Mengen sind deren Platten und Stäbe.",
     "settingsLine": "Platten {{w}} × {{h}} mm, Schnittfuge {{kerf}} mm; Stäbe {{bar}} mm",
     "empty": "Nichts zu bestellen: keine Teile, Beschläge oder Verbindungen in den gezählten Baugruppen.",
-    "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stabware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenzuschnitt).", "tooLong": "Teile länger als ein Stab sind nicht gezählt (siehe Stabplan der Zuschnittliste).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder."}
+    "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stabware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenzuschnitt).", "tooLong": "Teile länger als ein Stab sind nicht gezählt (siehe Stabplan der Zuschnittliste).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder.", "supplierCut": "Zuschnitt beim Lieferanten: je Teil das Fertigmaß, ohne Preis; nichts davon liegt im Plattenzuschnitt.", "survey": "Nach Aufmaß: die Maße sind geplant, nicht bestellreif – erst vor Ort messen.", "stock": "Aus dem Lager: zugeschnitten, aber nicht bestellt und nicht in der Summe.", "areaPrice": "Ware nach m² = Preis je m² × Fläche der Teile, auf 0,01 m² aufgerundet, ohne Verschnitt."}
   },
   "ai": {
     "title": "KI-Assistent",

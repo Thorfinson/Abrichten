@@ -73,6 +73,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0131](0131-the-part-front-names-its-edges.md) | Where a part's or assembly's front faces names its edges and faces, lays out its drawing and gives the front edge | modelling, workshop documents |
 | [0132](0132-cutouts-that-share-an-edge-are-one-shape.md) | Cutouts that share a stretch of edge are one shape; overlapping, slivers and corner points are still refused | modelling, workshop documents |
 | [0133](0133-room-tolerance-per-side-and-zones-of-several-boxes.md) | A room element's tolerance may differ per side, and it may keep several zones free; a finding is judged on the side that matters | room |
+| [0134](0134-each-material-says-how-it-is-bought.md) | Each material says how it is bought (sheets of its size, bars of its length, pieces, m², a supplier's cut); only sheet material is nested | workshop documents, order list |
+| [0135](0135-where-a-part-comes-from.md) | A part says where it comes from (stock, bought material, supplier, site survey, bought ready); the order list groups by it | workshop documents, order list |
 
 ## When to write one
 

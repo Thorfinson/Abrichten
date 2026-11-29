@@ -235,6 +235,7 @@ const WORDS_DE: Record<string, string> = {
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
   // modelling (decisions 0131–0137)
   front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
+  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -269,6 +270,7 @@ const WORDS_EN: Record<string, string> = {
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
   // modelling (decisions 0131–0137)
   front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
+  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
