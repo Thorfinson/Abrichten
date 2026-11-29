@@ -85,6 +85,14 @@ test('the fixture holds every known field of the file format (a new field must b
   assert.deepEqual(missing, [])
 })
 
+test('the fields of the release, key dimensions, plan sets, wall fixings and fastener places are named in words in the load report', () => {
+  // German words differ from the field names, so a field without a word shows as its raw name
+  const kinds = ['release', 'keyDimension', 'keyDimensionEnd', 'planSets', 'planSetRevision', 'planSetChange', 'wallFixing']
+  const fields = [...kinds.flatMap((kind) => [...KNOWN_FIELDS[kind]]), 'positions', 'positionsFrom', 'keyDimensions', 'wallFixings']
+  const raw = fields.filter((k) => formatLoadChange({ kind: 'removed', where: 'Regal', field: k, before: 1 }, 'de').startsWith(`Regal: ${k} `))
+  assert.deepEqual(raw.filter((k) => k !== 'id'), [])
+})
+
 test('every field the check writes is a known field (a new field must be listed in KNOWN_FIELDS)', () => {
   for (const raw of [full(), { assemblies: [{ boards: [{ width: 1, height: 1, depth: 1, position: { x: 0, y: 0, z: 0 } }] }] }]) {
     const checked = validateProject(structuredClone(raw))

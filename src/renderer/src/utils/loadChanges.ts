@@ -235,6 +235,8 @@ const WORDS_DE: Record<string, string> = {
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
+  // the small fields of a release and of a printed plan set (its number, date, what changed)
+  at: 'Zeitpunkt', n: 'Nummer', date: 'Datum', label: 'Bezeichnung', what: 'was sich änderte',
   release: 'Freigabe zum Zuschnitt', fingerprint: 'Fingerabdruck', parts: 'Teil der Freigabe', groups: 'Feldgruppe', hash: 'Prüfwert', data: 'Projektdaten',
   wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
   heightMm: 'Höhe über der Unterkante', note: 'Notiz'
@@ -265,6 +267,8 @@ const WORDS_EN: Record<string, string> = {
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
+  // the small fields of a release and of a printed plan set (its number, date, what changed)
+  at: 'time', n: 'number', date: 'date', label: 'label', what: 'what changed',
   release: 'release for cutting', fingerprint: 'fingerprint', parts: 'released part', groups: 'field group', hash: 'check value', data: 'project data',
   wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
   heightMm: 'height above the bottom edge', note: 'note'
