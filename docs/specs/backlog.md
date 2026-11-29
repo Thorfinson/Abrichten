@@ -58,6 +58,21 @@ Wishes from the same sources that the code in this repository already does.
 | macOS shortcuts and menu, trackpad gestures | `utils/shortcutKeys.ts`, `src/main/appMenu.ts`, `utils/canvasInput.ts` |
 | A marquee no longer selects parts the step view hides | `components/tools/MarqueeSelect.tsx:89-95` |
 | A part can be picked out with the X-ray, per part | `components/ui/PartsToggles.tsx:72-75` |
+| A missing item in the cost list says what is missing, on which parts and how to fix it; an unpriced material reads "No price" in print and CSV (W25) | `components/panels/CostPanel.tsx`, `utils/usage.ts` |
+| **One list of findings for all checks** (statics, stability, collisions and those not judged, room, drilling notes, machining, cut-outs, glue, putting in, reach, build state, key dimensions, installation, design entries, release, cross-checks where the build has them): severity, parts, a short reason in the check's words, a jump to the part and to the check's view; filters by check, severity and part; next and previous; one HUD light; a check not worked out is said as pending | `utils/findings.ts`, `components/findings/` ([decision 0180](../decisions/0180-one-list-of-findings.md)) |
+| **One colour, one meaning:** one palette of states (critical, warning, unknown, not checked, ok grey, draft, released) in the HUD lights, the 3D overlays, the card's check lines, the layout, the assembly workspace, the findings list, the release mark on screen and paper; guarded, with the views still to move listed | `utils/stateColors.ts`, `index.css` `--color-state-*`, `tests/unit/state-colors.test.mjs` ([decision 0181](../decisions/0181-one-colour-per-state.md)) |
+| Every workshop output is a draft until released; a release that no longer holds names what changed; readable by scripts; the binder, the plan set and the drawings carry the same mark | `utils/release.ts` `releaseState`, `utils/releaseText.ts` `releaseMarkOf`, `components/release/` (decisions [0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md), [0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)) |
+| Plan sets from the model with dimension chains, printed sets as revisions with what changed since; headless | `utils/planSet.ts`, `utils/planSetLog.ts`, `scripts/export-documents.mjs --only planSet` (decisions [0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md), [0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md)) |
+| An order list from one model state: hardware by article number with accessories, sheets, bars, pieces, m², a supplier's cut, survey parts, stock on hand apart | `utils/orderList.ts`, `components/panels/OrderListPanel.tsx` (decisions [0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md), [0134](../decisions/0134-each-material-says-how-it-is-bought.md), [0135](../decisions/0135-where-a-part-comes-from.md)) |
+| The workshop binder: one print with the same labels throughout, also without the window and as PDF | `utils/binder.ts`, `components/panels/BinderPanel.tsx`, `scripts/export-documents.mjs` (decisions [0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md), [0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md)) |
+| **A manufacturing workspace** beside design and assembly: the outputs (cut list and bar plan, sheet layout, drilling list and diagrams, shop drawings, DXF, order list, binder, plan set, key dimensions), the release gate, the cross-checks of the outputs, the findings for the workshop; the design read only | `components/manufacturing/ManufacturingWorkspace.tsx`, `store/useUIStore.ts` `WORKSPACES`, `designLockedIn` ([decision 0182](../decisions/0182-a-manufacturing-workspace-reads-the-design.md)) |
+| **Workshop help with experience knowledge, as a framework:** a tip per kind of step or per part with a statement, a reason, a named public source and its kind, in three tiers (short line, hint, the whole tip); five tips with their sources | `utils/workshopTips.ts`, `components/panels/WorkshopTips.tsx`, words under `tips` in `i18n/` ([decision 0185](../decisions/0185-workshop-tips-carry-their-source.md)) |
+| **The assembly workspace in three levels:** the overview of every step with its marks, the step, the hand move of one fastener line or one part with its picture and check; a hold point where a step cannot be undone (check list, two people, temporary support, what if it does not fit) | `utils/assemblyLevels.ts`, `components/panels/AssemblyLevels.tsx`, `components/panels/AssemblyModePanel.tsx` ([decision 0183](../decisions/0183-the-assembly-workspace-has-three-levels.md)) |
+| The suggested order bottom-up along what carries what; split, merge, suggest from the shown step | `utils/assemblySteps.ts` `supportGraph`, `suggestSteps`, `splitStep`, `mergeWithNext` ([decision 0140](../decisions/0140-the-suggested-order-follows-what-carries-what.md)) |
+| Every step checked as built (temporary support, a partial piece that tips, a load path not closed yet), with its check list and crew; a large substructure suggested bay by bay | `utils/buildStates.ts`, `utils/assemblySteps.ts` `substructureBays` ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)) |
+| Every part of every step must come in along a straight way past what is installed before; the order within a step is said | `utils/insertionPaths.ts` ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md)) |
+| **A view per step** for the pictures of the printed instruction and the binder | `AssemblyStep.view`, `utils/stepView.ts`, `utils/assemblySnapshots.ts`, `utils/assemblyLinePictures.ts` ([decision 0184](../decisions/0184-a-step-may-choose-its-picture-view.md)) |
+| An empty step shows the parts not planned yet, to be picked (E30) | `utils/assemblySteps.ts` `boardStepState`, `stepHiddenIds` ([decision 0186](../decisions/0186-an-empty-step-shows-the-parts-not-planned.md)) |
 
 ## Open ideas
 
@@ -314,7 +329,7 @@ A third workspace beside design and assembly:
 - the exports.
 
 The fork mocked it up and half built it, then removed it; that code is not published.
-Today: workspaces are `'design' | 'assembly'` (`store/useUIStore.ts:175`).
+Today: **built as a first form** ([decision 0182](../decisions/0182-a-manufacturing-workspace-reads-the-design.md)): the outputs, the release gate, the cross-checks and the findings for the workshop, the design read only. Still open: the model coloured by role, nesting with a grain rule per role and the saw cut, releasing from there (an open decision; it is a design change, decision 0081).
 Size: M.
 Source: the fork's workspace mock-ups.
 
@@ -323,7 +338,7 @@ Source: the fork's workspace mock-ups.
 - **Each piece of knowledge** has a statement, a reason, a source and the kind of source.
 - **Three tiers:** a short line at the input, a hint when something happens, an expandable tip.
 - **A part points to the steps it needs.** Assembly moves and the check list per step use the same form.
-Today: nothing of the kind; hints are plain translation strings.
+Today: **the framework is built** ([decision 0185](../decisions/0185-workshop-tips-carry-their-source.md)): tips per kind of step and per part, each with a statement, a reason, a named public source and its kind, in three tiers; five tips. Still open: the moves in order per work step (plane, cut to length, drill, notch), tips at the input fields, more content — each with its source.
 Size: L; the content is the risk, not the code.
 Source: wish list.
 
@@ -347,7 +362,7 @@ Source: wish list; the fork's check scripts.
 - **The record of a step** names the persons, the insertion direction, the temporary supports (as parts with a role), the fastener totals (which are the order quantity), and the later steps that depend on it.
 - **Prefer parts that place themselves:** a stop, a spacer block, a pre-drilled hole. Report a step that needs measuring or marking out on site.
 Open decision: the form of the instruction (pictures, numbers on the parts, hardware bagged per step, paper or tablet, one person or two).
-Today: a step has a title, a note and its boards (`types/furniture.ts:165-171`).
+Today: a step has a title, a note and its boards (`types/furniture.ts:165-171`). **Built in part** ([decision 0183](../decisions/0183-the-assembly-workspace-has-three-levels.md)): three levels in the window — the overview with every step's marks, the step, the hand move of one fastener line or one part with its picture and check — and a hold point where a step glues (check list, two people, temporary support, what if it does not fit), with workshop tips. Still open: build sections ending in a stable, measurable state, the fixed form of every step, the record of a step (persons, insertion direction, temporary supports as parts, dependent steps), parts that place themselves.
 Size: L.
 Source: the fork's requirement notes (draft); wish list.
 
@@ -380,11 +395,6 @@ A first version is built ([decision 0141](../decisions/0141-a-part-must-come-in-
 Size: L. Drawers pulled out are in [04](04-drawer-runners.md); fastener reach in [05](05-drillings-from-joints.md).
 Source: fork review; a story drafted in the fork; the fork's check scripts.
 
-**Finer step suggestion.**
-Split a large substructure by bay or compartment instead of proposing it as one step.
-Today: built ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): a substructure of more than six parts is suggested bay by bay, by its frame lines of posts, and a substructure in several assemblies per assembly (`utils/assemblySteps.ts` `substructureBays`). Carcasses stay one step per assembly. Since [decision 0140](../decisions/0140-the-suggested-order-follows-what-carries-what.md) the whole suggestion goes bottom-up along what carries what (the plinth first), a group that cannot go in whole is split, and the steps can be split, merged and suggested again from the shown step in the window.
-Source: the fork's working notes; reliability card.
-
 **Check list per step.**
 For every manufacturing and assembly step: what must be right here (with limits and how to check), where there is play, which later step depends on it, and who does it. Shown in the assembly workspace and the workshop help.
 Today: built in part for assembly steps ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md), `utils/buildStates.ts` `stepChecks`): per step the joints made, glue (cannot be undone), plumb, level, the diagonals of a frame closed in the step with their length, the wall fixings, a temporary support, the later steps that depend on it, and one person or two (25 kg, 2 m). The key dimensions to check at a step are listed with their limits ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)), whether its parts can be put in ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md)), and, with design entries, the entries that name the step; per part, the cut list and the shop drawings carry a check list from the design's requirements ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)). Still open: where there is play, who does it, manufacturing steps.
@@ -400,7 +410,7 @@ Source: wish list.
   - exploded views;
   - a short animation per step and per part;
   - a switchable parts list and a small overview map in the assembly workspace.
-Today: one camera direction for all pictures (`utils/assemblySnapshots.ts:11-12`). Edges are drawn solid (`components/views3d/Board3D.tsx:567-578`). Earlier steps are ghosted (`Board3D.tsx:80-93`).
+Today: one camera direction for all pictures (`utils/assemblySnapshots.ts:11-12`). Edges are drawn solid (`components/views3d/Board3D.tsx:567-578`). Earlier steps are ghosted (`Board3D.tsx:80-93`). **A view per step is built** ([decision 0184](../decisions/0184-a-step-may-choose-its-picture-view.md)): a direction and a framing per step, in the 3D and the line pictures; a picture of a hand move with its parts in colour. Still open: the wishes for the assembly view.
 Size: S for the view per step; the rest M.
 Source: the fork's working notes.
 
@@ -436,25 +446,20 @@ Source: fork review.
 
 ### UI and wording
 
-**"Missing" in the cost list says what to do.**
-A row for an item that no longer exists says what is missing, why, and how to fix it. An unpriced material is marked in print and CSV as well ([W25](../known-defects.md)).
-Today: the row is marked missing and priced 0, with one general note (`utils/usage.ts:29-30, 54`).
-Built: the missing row says which item is missing (its id, neither in the catalogue nor in the project), on which parts by their labels, and how to fix it; the note under the table, in print and CSV too, says what to do; "No price" says where to enter one; an unpriced material reads "Kein Preis" in print and CSV with the note (W25) (`components/panels/CostPanel.tsx`).
-Size: S.
-Source: defect survey; reliability card.
-
 **One list of findings for all checks.**
 - **One list** holds the findings of statics, collision and joints. Each has a rank, a place, a certainty and a state: open, seen, accepted with a reason, or resolved.
 - **Getting around:** next and previous keys, a filter by source, the value on hover.
 - **Two ways back and forth.** A finding leads to its part, and the part shows its findings.
 - **The AI context reads the same list.**
 Today: separate overlays. The collision overlay names nothing ([E26](../known-defects.md)), the statics labels pile up ([S30](../known-defects.md)), and the joint markers have no legend ([E29](../known-defects.md)).
+Built since: the list, its filters, next and previous, the jump to the part and its check, one light (see "Already built", [decision 0180](../decisions/0180-one-list-of-findings.md)). Still open: a finding's state (open, seen, accepted with a reason, resolved), its certainty apart from its severity, the value on hover, the part's findings in the properties card, the AI context reading the same list.
 Size: M.
 Source: the fork's analysis of the views.
 
 **One colour, one meaning.**
 Every colour is explained, and each has one meaning. A status key (for example "black measured or decided, red estimated, grey planned") is used the same way in every view.
 Today: a part has a colour of its own beside its material's colour, and the two can drift (`types/furniture.ts:87, 158`). Most joint markers share one grey ([E29](../known-defects.md)).
+Built since: one palette of states, guarded (see "Already built", [decision 0181](../decisions/0181-one-colour-per-state.md)); the joint markers have a colour per type and a legend (E29). Still open: the views the guard still lists (the statics summary, the outputs' panels and print builders, the room's 3D layers, the design module), a status key of how a value is known, and a part's own colour drifting from its material's.
 Size: S.
 Source: the fork's notes on pictures.
 
@@ -464,7 +469,7 @@ Source: the fork's notes on pictures.
 - **Overview and detail** can be switched in the same picture, in one reference frame.
 - **Forms have a hierarchy**, and a hint sits next to what it belongs to.
 The fork rated the current interface poorly and deferred a redesign; it should start from what users need to understand.
-Today: not looked at in the code.
+Today: built in part: the statics labels are loud only where something fails ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)), the list of findings and its light show only what needs attention by default, the assembly workspace shows overview and detail in three levels. Still open: each view saying what it shows and leaves out, the hierarchy of the forms.
 Size: L.
 Source: the fork's working notes.
 
