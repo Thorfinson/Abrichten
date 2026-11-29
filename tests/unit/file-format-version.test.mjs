@@ -134,7 +134,8 @@ test('a file for format 1 leaves out what format 1 does not know, by name, and k
 
 test('raising the format freezes the fields of the one before: every older format has its list', () => {
   for (let v = 1; v < FORMAT_VERSION; v++) assert.ok(FORMAT_FIELDS[v], `the fields of format ${v} (utils/fileFormat FORMAT_FIELDS)`)
-  // format 1 is everything this app knew before the field: only the format field itself came with format 2
+  // format 1 is everything this app knew before the field; the format field came with format 2, and so did the fields
+  // other changes added since (file-format-new-fields.test.mjs)
   const added = Object.entries(KNOWN_FIELDS).flatMap(([kind, fields]) => [...fields].filter((f) => !(FORMAT_FIELDS[1][kind] ?? []).includes(f)).map((f) => `${kind}.${f}`))
   assert.ok(added.includes('project.formatVersion'))
 })
