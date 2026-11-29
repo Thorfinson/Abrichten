@@ -110,10 +110,10 @@ Wishes from the same sources that the code in this repository already does.
 
 ### Modelling
 
-What waves 1 to 5 built of this section is in "Already built" above; what is left of each item is here.
+What waves 1 to 6 built of this section is in "Already built" above; what is left of each item is here. What was judged not to fit [what the app is for](../intent.md) is under "Not planned" at the end of the section.
 
 **Surface finish, exposure and ageing per part: what is left.**
-The first step is built (a finish per part or role, glue on a face that takes none reported; see "Already built"). Still open: a finish per face, a check that cut edges which must be sealed are sealed (today only said), and the second step: each part's material rated against what it faces — heat, water, how often it is used, stains, smells — and how the material ages.
+The first step is built (a finish per part or role, glue on a face that takes none reported; see "Already built"). Still open: a finish per face, and a check that cut edges which must be sealed are sealed (today only said). The second step, rating a material against what it faces, is under "Not planned".
 Source: wish list; the fork's working notes.
 
 **Installation requirements of appliances: what is left.**
@@ -136,12 +136,12 @@ Source: use on a real project.
 
 **Key dimensions and tolerances: stages 2 to 4.**
 Stage 1, a key dimension between two faces of two parts, is built (see "Already built"), a part can be marked as taking up a tolerance that a key dimension names ([decision 0153](../decisions-log/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)), and an appliance's niche sizes are key dimensions under the same limits rule ([decision 0222](../decisions-log/0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md)). Still open, in stages, each useful alone:
-2. **A joint gap** between two parts as an annotation with target and limits; the app checks it. A first form is a report of the gaps between all visible parts that face each other.
+2. **A joint gap.** The annotation is there: a key dimension between the two faces that face each other is a gap with a target and limits, checked. Open: a report of the gaps between all visible parts that face each other, from which such key dimensions are taken, and a limit on one side only ("at least 3").
 3. **Tolerance chains** along the contacts, worst case: which parts are in a chain, how much each may deviate, and a warning for a chain without a compensating element — and that the compensating part is fitted last and the chains of the item above end at it. This also tells which cross-sections must be exact and which may vary.
 4. **Measured sizes.** Enter the sizes measured after machining, and recompute what depends on them.
 
 Angles, twist and statistics stay out; they remain check steps in assembly. The fork's scripts did stages 2 and 3 outside the app, but with heights written into the code, so they stopped finding chains when the model changed.
-Today: nothing names a gap; a compensating part's range is compared with a key dimension's deviation, not with a chain (`utils/compensation.ts`).
+Today: a gap is named by a key dimension between its two faces, and no report lists the gaps there are; a compensating part's range is compared with a key dimension's deviation, not with a chain (`utils/compensation.ts`).
 Size: stages 3 and 4 L with high risk. They need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
 Source: wish list; the fork's check scripts.
 
@@ -152,7 +152,7 @@ Source: wish list.
 **Material grades and consumables: what is left.**
 Timber strength classes with the source of the grading, "unknown" not checked, and consumables estimated into the order list are built (see "Already built"). Still open:
 - **Other grades:** a veneer quality class, a bond class.
-- **Fasteners:** an aluminium fastener can be entered (fastener materials are steel, stainless and brass only, `utils/validateProject.ts`).
+- **Fasteners:** a fastener's material and head are read from the file and printed (aluminium is among the materials since), but the joint dialog sets neither: steel and countersunk unless a script says otherwise.
 - **Quality groups:** pieces of one cross-section sorted into quality groups.
 - **Consumables as items:** a consumable with its own article number and price (today estimated without a price).
 Source: fork review.
@@ -165,10 +165,14 @@ Source: the fork's check scripts (script 6).
 
 **Design variants: what is left.**
 Two variants compared side by side, and choosing one, are built (see "Already built"). Still open:
-- **Named variants** with the rejected ones and their reasons.
 - **"What if" checks**, such as swapping two shelves: what they would hit, rest on and be joined to (the fork's script 16).
-- **Context comes along.** When a chosen variant enters the model, its context, validity, affected parts and open decisions come with it.
+Named variants with their reasons, and a variant's context coming along, are under "Not planned".
 Source: the fork's requirement notes; the fork's check scripts.
+
+**Not planned.**
+- **A material rated against what it faces** (heat, water, wear, stains, smells) **and how it ages:** none of the app's four questions, and it would need material knowledge the app cannot give a source for. A need such as "takes water here" is a requirement in the design entries, with its source and a criterion the app checks.
+- **Named variants with the rejected ones and their reasons:** a rejected alternative and why is a decision, and decisions live in the entries file beside the project, not a second time in the model ([intent](../intent.md), "Where the reasons live"). The model compares what is drawn.
+- **A variant's context coming along when it is chosen** (validity, affected parts, open decisions): entries point at parts by id and stay with them; what a change touches is the design module's change propagation ([09](09-design-module.md)), not a property of a variant.
 
 ### Statics
 

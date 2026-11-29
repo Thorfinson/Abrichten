@@ -610,6 +610,7 @@
     "fmat_steel": "Stahl",
     "fmat_stainless": "Edelstahl",
     "fmat_brass": "Messing",
+    "fmat_aluminium": "Aluminium",
     "qty": "Anzahl",
     "edgeBandingM": "m Kantenband",
     "bandMissing_one": "{{count}} Teil mit Kantenband hat keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, wird es pro Kante um die Kantenstärke zu groß gesägt.",
