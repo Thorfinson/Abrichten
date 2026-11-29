@@ -94,6 +94,8 @@ Item 5, the check list per part in the cut list, is built since ([decision 0142]
 
 Writing entries in the window is built since (decision 0142): a new entry with kind, statement, wording, date, how known, variants considered and rejected, the parts selected in the model, a step, a relation and a criterion; its fields edited; parts and steps linked and unlinked; relations added and removed — through the script's actions (`design/DesignEntryForm.tsx`, `design/DesignPanel.tsx`, `tests/e2e/117-design-window-edit.spec.ts`). Superseding and bundles stay with the script.
 
+The decisions log as a page is built since ([decision 0191](../decisions-log/0191-a-projects-decisions-log-is-a-page-built-from-its-entries.md)): `decisions-log.md`, every entry in the order written with who decided, who entered it, the parts it points at and what it supersedes, a superseded entry kept and struck through; with a switch that leaves out the provenance (names, times, sources, wording; one rule, `withoutProvenance`). One builder for the entries panel and the export command (`design/decisionsLog.ts`, `tests/unit/design-decisions-log.test.mjs`, `tests/e2e/140-design-decisions-log.spec.ts`).
+
 Further requirements:
 - **Who decided:** built. Who wrote and who set each status is recorded (person, AI, tool); a decision taken by an AI or a tool and not by a person reads as uncertain ([decision 0072](../decisions-log/0072-four-kinds-of-not-ok-and-typed-criteria.md)). The wording field holds the wording or where it is kept.
 - **Stored is not released:** partly: bundles of entries are released by a person only, with who and when; a release names its entries, not a source.

@@ -2597,6 +2597,26 @@
       "superseded": "Abgelöst, nicht verwenden: {{ids}}",
       "supersededBy": "{{id}} (abgelöst durch {{by}})",
       "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
+    },
+    "log": {
+      "title": "Entscheidungsprotokoll: {{project}}",
+      "intro": "Erzeugt aus den Entwurfseinträgen ({{name}}), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt.",
+      "counts": "Einträge: {{total}}, davon abgelöst: {{superseded}}.",
+      "withoutProvenance": "Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.",
+      "none": "Die Eintragsdatei hat keine Einträge.",
+      "notValid": "gilt nicht mehr",
+      "supersededBy": "Abgelöst durch {{ids}}",
+      "supersededByNone": "Abgelöst (wodurch, ist nicht gesagt)",
+      "superseded": "Abgelöst",
+      "supersedes": "Löst ab",
+      "decided": "Entschieden",
+      "decidedUnknown": "von wem, ist nicht festgehalten",
+      "entered": "Eingetragen",
+      "notOk": "Noch nicht OK",
+      "export": "Entscheidungsprotokoll (.md)",
+      "exportTitle": "Die Einträge als Seite zum Lesen: jeder Eintrag in der Reihenfolge, in der er geschrieben wurde; abgelöste bleiben stehen und sind als solche markiert",
+      "noProvenance": "ohne Herkunft",
+      "noProvenanceTitle": "Namen, Zeitpunkte, Quellen und Wortlaut weglassen – für ein Protokoll, das veröffentlicht werden darf"
     }
   },
   "cutout": {

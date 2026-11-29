@@ -5,7 +5,7 @@ import { boardFace } from '../utils/boardFace'
 import { buildState, finishedState, installedUpTo, type BuildState } from '../utils/buildStates'
 import type { StaticSimulation } from '../services/static-sim'
 import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
-import type { Agent, DesignCheck, DesignEntry, DesignFile, DesignLink, HowKnown, RelationKind } from './designModel'
+import type { Agent, DesignCheck, DesignEntry, DesignFile, DesignHistoryRecord, DesignLink, HowKnown, RelationKind } from './designModel'
 
 /*
  * What the entries say against the model as it is now (decisions 0071, 0072), computed every time and never
@@ -192,11 +192,15 @@ function evaluateFinished(check: DesignCheck, board: Board, index: ModelIndex, a
   }
 }
 
+/** The record that decided an entry: the last one that set it to decided, else to "in the model"; none while it never was */
+export function decidedRecord(e: DesignEntry): DesignHistoryRecord | undefined {
+  const history = e.history ?? []
+  return [...history].reverse().find((h) => h.status === 'decided') ?? [...history].reverse().find((h) => h.status === 'inModel')
+}
+
 /** The agent that decided an entry: who set it to decided (or straight to "in the model"), else who wrote it */
 export function decidedBy(e: DesignEntry): Agent | undefined {
-  const history = e.history ?? []
-  const record = [...history].reverse().find((h) => h.status === 'decided') ?? [...history].reverse().find((h) => h.status === 'inModel')
-  return record?.agent ?? e.provenance?.agent
+  return decidedRecord(e)?.agent ?? e.provenance?.agent
 }
 
 const reportCache = new WeakMap<DesignFile, WeakMap<Project, DesignReport>>()

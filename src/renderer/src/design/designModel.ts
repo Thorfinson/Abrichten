@@ -385,6 +385,50 @@ export function readDesignText(content: string): DesignReading {
   return readDesign(raw)
 }
 
+// ── Without provenance ─────────────────────────────────────────────────────────
+
+/** A stamp without who and when: the name and the time go, the kind of agent stays */
+function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
+  const { at: _at, by: _by, ...rest } = s
+  return rest
+}
+
+/**
+ * The entries without their provenance, for a log or a file that may be published (decision 0191). The one rule of
+ * what counts as provenance; the decisions log's switch "without provenance" (decisionsLog.ts) and a script that
+ * writes an entries file to publish both call it.
+ *
+ * Left out, wherever it stands: who (`by`), when (`at`, the entry's `date`), the source (`provenance.source`,
+ * `sourceKind`, `version`) and the wording (`wording`) — in the entry, in its provenance, in every record of its
+ * history, in its `checked` mark and in a bundle's `released` mark.
+ *
+ * Kept: id, kind, status, statement, how it is known, variants, links with their fingerprints, relations, criterion,
+ * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
+ * Kept too is the kind of agent (`agent`: person, AI, tool): it names nobody, and without it a decision an AI took
+ * would read as a person's. A mark stays as a mark: `checked` and `released` stay, without who and when (empty if
+ * nothing else is in them), so an entry checked against the model does not read as never checked. The result reads
+ * as a valid entries file; the file given is not touched.
+ */
+export function withoutProvenance(design: DesignFile): DesignFile {
+  const entries = design.entries.map((entry): DesignEntry => {
+    // field by field, so what stays keeps its place in the entry
+    const next: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(entry) as [keyof DesignEntry, unknown][]) {
+      if (k === 'wording' || k === 'date') continue
+      if (k === 'provenance') {
+        const { source: _source, sourceKind: _sourceKind, version: _version, ...who } = v as DesignProvenance
+        const bare = bareStamp(who)
+        if (Object.keys(bare).length) next[k] = bare
+      } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
+      else if (k === 'checked') next[k] = bareStamp(v as DesignStamp)
+      else next[k] = v
+    }
+    return next as unknown as DesignEntry
+  })
+  if (!design.bundles) return { ...design, entries }
+  return { ...design, entries, bundles: design.bundles.map((b) => (b.released ? { ...b, released: bareStamp(b.released) } : b)) }
+}
+
 // ── Actions ────────────────────────────────────────────────────────────────────
 
 /** What an action is applied against: the model as loaded, the date it stamps, and who acts */

@@ -118,6 +118,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0185](0185-workshop-tips-carry-their-source.md) | Workshop tips are a framework; every tip carries a statement, a reason and a named public source | assembly |
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 | [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
+| [0191](0191-a-projects-decisions-log-is-a-page-built-from-its-entries.md) | A project's decisions log is a page built from its entries by one builder, for the window and the export; superseded entries stay, marked; one rule says what provenance is and leaves it out | design module |
 
 ## When to write one
 

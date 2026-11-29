@@ -86,7 +86,9 @@ test('the whole set: every document, each with the release mark, and a manifest 
   assert.equal(r.ok, true, JSON.stringify(r.error))
   const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
   const kinds = new Set(manifest.documents.map((d) => d.document))
-  assert.deepEqual([...kinds].sort(), [...DOCUMENT_KINDS].sort(), 'every kind of document')
+  // every kind but the decisions log: that page is made from the entries file beside the project, and here is none
+  assert.deepEqual([...kinds].sort(), DOCUMENT_KINDS.filter((k) => k !== 'decisionsLog').sort(), 'every kind of workshop document')
+  assert.ok(manifest.notes.includes('decisionsLog: not written (no entries file beside the project)'), 'the manifest says why there is no decisions log')
   const by = (kind) => manifest.documents.filter((d) => d.document === kind)
   assert.equal(by('partDrawings').length, 6, 'a shop drawing per sawn part (not the fridge)')
   assert.deepEqual(by('partDrawings').map((d) => d.part), ['Regal 1', 'Regal 2', 'Regal 3', 'Regal 4', 'Regal 5', 'Regal 6'])

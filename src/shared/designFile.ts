@@ -20,6 +20,12 @@ export function designFileName(projectFileName: string): string {
   return `${projectFileName.replace(/\.json$/i, '')}.entwurf.json`
 }
 
+/**
+ * The name of a project's decisions log as a page to read (decisions 0190, 0191): generated from the entries file,
+ * never kept by hand beside it. The same name from the window and from scripts/export-documents.mjs.
+ */
+export const DECISIONS_LOG_FILE = 'decisions-log.md'
+
 /** The file content of an entries file: the one serialisation, used by the window and by the script */
 export function designFileContent(design: object): string {
   return JSON.stringify(design, null, 2)

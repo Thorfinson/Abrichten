@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, Button, FIELD_CLASS, segmentClass } from '../components/ui/Dialog'
+import { Dialog, Button, CHECK_CLASS, FIELD_CLASS, segmentClass } from '../components/ui/Dialog'
 import { useDesignLocked } from '../hooks/useDesignLocked'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
@@ -11,6 +11,9 @@ import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignRe
 import { applyInWindow, notWritable } from './designSync'
 import { useDesignStore } from './useDesignStore'
 import { DesignEntryForm } from './DesignEntryForm'
+import { decisionsLogMarkdown } from './decisionsLog'
+import { exportFile } from '../services/exportFile'
+import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
 
 /**
  * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, wording and date, the
@@ -21,7 +24,8 @@ import { DesignEntryForm } from './DesignEntryForm'
  * (DesignEntryForm), its fields, the parts selected in the model and a step it is checked at, relations to other
  * entries, marking it checked against the model and its status; superseding and bundles stay with the script
  * (scripts/edit-design.mjs). Read only in the assembly workspace, for a file with problems and for one of a newer
- * build.
+ * build. The footer exports the entries as the project's decisions log, a page to read (decisionsLog.ts, the builder
+ * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -44,6 +48,12 @@ function DesignDialog() {
   // the form open: 'new' for a new entry, else the id of the entry whose fields are edited
   const [editing, setEditing] = useState<string | null>(null)
   const entries = s.design?.entries ?? []
+  // the decisions log without who, when, source and wording: for one that may be published
+  const [noProvenance, setNoProvenance] = useState(false)
+  const exportLog = (): void => {
+    if (!s.design) return
+    void exportFile(decisionsLogMarkdown(s.design, words, { provenance: !noProvenance, name: s.name ?? '' }), DECISIONS_LOG_FILE, 'text/markdown')
+  }
 
   return (
     // Esc closes the panel: the app's key handler closes only the modals of the UI store
@@ -56,6 +66,13 @@ function DesignDialog() {
         headerExtra={s.name ? <span className="text-xs text-chrome-muted truncate" data-testid="design-file">{t('design.panel.file', { name: s.name })}</span> : undefined}
         footer={<>
           <span className="mr-auto text-xs text-chrome-muted">{t('design.panel.count', { count: report?.entries.length ?? 0 })}</span>
+          {s.design && s.status === 'loaded' && <>
+            <label className="flex items-center gap-1 text-xs text-chrome-muted" title={t('design.log.noProvenanceTitle')}>
+              <input type="checkbox" className={CHECK_CLASS} checked={noProvenance} onChange={(e) => setNoProvenance(e.target.checked)} data-testid="design-log-no-provenance" />
+              {t('design.log.noProvenance')}
+            </label>
+            <Button onClick={exportLog} title={t('design.log.exportTitle')} data-testid="design-log-export">{t('design.log.export')}</Button>
+          </>}
           <Button onClick={close}>{t('ui.close')}</Button>
         </>}
       >

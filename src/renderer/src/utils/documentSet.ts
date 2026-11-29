@@ -36,7 +36,7 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
  */
 
 /** The documents a set holds, as `--only` names them */
-export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder'] as const
+export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder', 'decisionsLog'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 /** The instruction's pictures: the window's 3D pictures (drawn for the set by a script that has WebGL, and handed in as
@@ -65,6 +65,8 @@ export interface DocumentSettings {
   cutList: CutListView
   /** the order list's headings: what the lines are (the panel's start) or where the parts come from (decision 0135) */
   order: { groupBy: 'kind' | 'origin' }
+  /** the decisions log: with who, when, source and wording (the entries panel's start), or without, for a log that may be published */
+  decisionsLog: { provenance: boolean }
 }
 
 /** The panels' start values; the day is the one of the project's last change (so the same file gives the same set) */
@@ -79,7 +81,8 @@ export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): Do
     binderSections: [...DEFAULT_SECTIONS],
     pictures: 'auto',
     cutList: { ...DEFAULT_CUT_LIST_VIEW },
-    order: { groupBy: 'kind' }
+    order: { groupBy: 'kind' },
+    decisionsLog: { provenance: true }
   }
 }
 
@@ -182,6 +185,9 @@ export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updat
   sub('order', (v, s) => {
     if (v.groupBy !== undefined) { if (v.groupBy !== 'kind' && v.groupBy !== 'origin') problems.push('"order.groupBy" is "kind" or "origin"'); else s.groupBy = v.groupBy }
   })
+  sub('decisionsLog', (v, s) => {
+    if (v.provenance !== undefined) { if (typeof v.provenance !== 'boolean') problems.push('"decisionsLog.provenance" is true or false'); else s.provenance = v.provenance }
+  })
   return { settings, problems }
 }
 
@@ -233,8 +239,10 @@ export interface DocumentFile {
   /** the file's name in the folder, as the window would suggest it, made safe (utils/changedFile safeFileName) */
   file: string
   document: DocumentKind
-  format: 'csv' | 'html' | 'svg' | 'dxf'
+  format: 'csv' | 'html' | 'svg' | 'dxf' | 'md'
   content: string
+  /** false: no workshop document, so it carries no release mark and no draft word in its name (the decisions log) */
+  releaseMark?: false
   /** the part a per-part file is about, by label */
   part?: string
   /** a sheet of the layout: material, thickness and number */
@@ -251,6 +259,9 @@ export interface DocumentSetContext {
   notes?: PartNotesInput
   /** What it says at an assembly step (by its id), on that step's page of the instruction, as the step panel prints it */
   designSteps?: (stepId: string) => StepLine[]
+  /** The project's decisions log as the optional design module builds it from the entries file beside the project
+   *  (design/decisionsLog, the builder the entries panel calls), under its fixed name; or why there is none to write */
+  decisionsLog?: { file: string; content: string } | { none: string }
 }
 
 export interface DocumentSet {
@@ -345,6 +356,13 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   if (want('instruction') || (want('binder') && settings.binderSections.includes('assembly'))) {
     if (drawn) notes.push(ctx.images ? 'pictures: the window\'s 3D pictures, drawn with WebGL in a hidden window; they can differ on other graphics hardware' : 'pictures: none (the 3D pictures were not drawn)')
     else if (settings.pictures !== 'none') notes.push('pictures: line pictures from the model geometry (each part as its box), not the 3D rendering of the window')
+  }
+
+  // the decisions log is the design module's page, handed in built: without an entries file that reads there is none
+  if (want('decisionsLog')) {
+    const log = ctx.decisionsLog
+    if (log && 'content' in log) add({ file: log.file, document: 'decisionsLog', format: 'md', content: log.content, releaseMark: false })
+    else notes.push(`decisionsLog: not written (${log?.none ?? 'no entries file beside the project'})`)
   }
 
   return {

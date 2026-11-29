@@ -2599,6 +2599,26 @@
       "superseded": "Superseded, do not use: {{ids}}",
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
+    },
+    "log": {
+      "title": "Decisions log: {{project}}",
+      "intro": "Generated from the design entries ({{name}}), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model.",
+      "counts": "Entries: {{total}}, superseded: {{superseded}}.",
+      "withoutProvenance": "Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.",
+      "none": "The entries file has no entries.",
+      "notValid": "no longer valid",
+      "supersededBy": "Superseded by {{ids}}",
+      "supersededByNone": "Superseded (by what is not said)",
+      "superseded": "Superseded",
+      "supersedes": "Supersedes",
+      "decided": "Decided",
+      "decidedUnknown": "by whom is not recorded",
+      "entered": "Entered",
+      "notOk": "Not OK yet",
+      "export": "Decisions log (.md)",
+      "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
+      "noProvenance": "without provenance",
+      "noProvenanceTitle": "Leave out names, times, sources and wording – for a log that may be published"
     }
   },
   "cutout": {
