@@ -132,7 +132,7 @@ test.describe('Every workshop document without the window', () => {
 
     // the drilling list and the first part's drilling diagram
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-    const boring = dialog(page, '32mm-Raster')
+    const boring = dialog(page, 'Bohrliste')
     same(await download(page, () => boring.getByRole('button', { name: 'Bohrliste exportieren' }).click()), of('drillingList', '.csv')[0], 'drilling list')
     const diagrams = of('drillingDiagrams', '.svg')
     await expect(boring.getByTestId('drilling-diagram')).toHaveCount(diagrams.length)

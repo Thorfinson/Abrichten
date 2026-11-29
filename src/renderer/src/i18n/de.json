@@ -780,7 +780,7 @@
     "detailsTitle": "Artikelnummer, Nennlänge, Tragkraft, Zubehör, Kastenregeln"
   },
   "boring": {
-    "title": "32mm-Raster",
+    "title": "Bohrliste",
     "show": "Raster anzeigen",
     "spacing": "Rasterabstand (mm)",
     "startOffset": "Startabstand (mm)",
@@ -890,7 +890,7 @@
   },
   "binder": {
     "title": "Werkstattmappe",
-    "desc": "Deckblatt, Zuschnittliste, Plattenbelegung, Stabplan, Teilzeichnungen, Bohrliste, Montageanleitung, Plansatz, Etiketten – ein Druck",
+    "desc": "Deckblatt, Zuschnittliste, Plattenbelegung, Stabplan, Werkstattzeichnungen, Bohrliste, Montageanleitung, Plansatz, Etiketten – ein Druck",
     "page": "Seite",
     "of": "von",
     "section": {
@@ -921,6 +921,7 @@
     "nothing": "Kein Abschnitt gewählt.",
     "sections": "Abschnitte",
     "all": "Alle",
+    "none": "Keine",
     "only": "nur dieser",
     "print": "Mappe drucken",
     "preview": "Vorschau der Werkstattmappe",
@@ -1389,7 +1390,7 @@
     "title": "Toleranzen"
   },
   "shopDrawings": {
-    "title": "Werkstattzeichnung",
+    "title": "Werkstattzeichnungen",
     "part": "Teil",
     "partSheets": "Teilblätter",
     "onePerPage": "ein Teil je Seite",
@@ -1725,9 +1726,9 @@
     "sheetPreset": "Plattenformat",
     "unplaced_one": "{{count}} Teil passt nicht auf die Platte",
     "unplaced_other": "{{count}} Teile passen nicht auf die Platte",
-    "shopPreview": "Vorschau Werkstattzeichnung",
-    "shopSummary_one": "{{count}} Bauteilzeichnung + Zuschnittliste",
-    "shopSummary_other": "{{count}} Bauteilzeichnungen + Zuschnittliste",
+    "shopPreview": "Vorschau der Werkstattzeichnungen",
+    "shopSummary_one": "{{count}} Teil gezeichnet, mit Zuschnittliste",
+    "shopSummary_other": "{{count}} Teile gezeichnet, mit Zuschnittliste",
     "hardwareTarget": "+ fügt den Beschlag dem gewählten Bauteil hinzu",
     "hardwareSelectBoard": "Ein Bauteil auswählen, um Beschläge hinzuzufügen",
     "toleranceNudgeTarget_one": "Verschiebt {{count}} gewähltes Bauteil",

@@ -121,7 +121,7 @@ test.describe('Calculation panels', () => {
   test('a cleared spacing field does not hang the boring list', async ({ page }) => {
     await bootWithSample(page)
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-    const dialog = page.getByRole('dialog', { name: /32mm/ })
+    const dialog = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
     const spacing = dialog.locator('input[type="number"]').first()

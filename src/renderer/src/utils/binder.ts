@@ -41,6 +41,16 @@ import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
 
 export const BINDER_SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'assembly', 'planSet', 'labels'] as const
 export type BinderSection = (typeof BINDER_SECTIONS)[number]
+/**
+ * The title of each section: the title key of the document it is (decision 0269), so the panel hub, the document's
+ * dialog and the binder say one name — "Zuschnittliste", "Plattenbelegung", "Stabplan", "Werkstattzeichnungen",
+ * "Bohrliste", "Plansatz". The cover, the assembly instruction and the labels are sections of the binder only.
+ */
+export const BINDER_SECTION_TITLE: Readonly<Record<BinderSection, string>> = Object.freeze({
+  cover: 'binder.section.cover', cutList: 'cutting.title', nesting: 'nesting.title', bars: 'cutting.barPlan', drawings: 'shopDrawings.title',
+  drillings: 'boring.title', assembly: 'binder.section.assembly', planSet: 'planSet.title', labels: 'binder.section.labels'
+})
+
 /** What a new binder holds: everything but the labels, which are printed on their own when wanted */
 export const DEFAULT_SECTIONS: BinderSection[] = BINDER_SECTIONS.filter((s) => s !== 'labels')
 
@@ -141,7 +151,7 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
   const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
   const head = (section: BinderSection): string =>
-    `<div class="head"><h1>${e(t(`binder.section.${section}`))}</h1><small>${e(project.name)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
+    `<div class="head"><h1>${e(t(BINDER_SECTION_TITLE[section]))}</h1><small>${e(project.name)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
   const wanted = BINDER_SECTIONS.filter((s) => opts.sections.includes(s))
 
   const build: Record<BinderSection, () => string> = {
@@ -158,7 +168,7 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
 <dt>${e(t('binder.parts'))}</dt><dd data-part-count>${e(t('binder.partCount', { count: counting.length, sawn: sawn.length, items: counting.length - sawn.length }))}</dd>
 <dt>${e(t('binder.fingerprint'))}</dt><dd>${e(modelFingerprint(project))}</dd>
 ${printed ? `<dt>${e(t('binder.lastPlanSet'))}</dt><dd>${e(t('planSet.rev', { n: printed.n }))} · ${e(new Date(printed.date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB'))}</dd>` : ''}
-<dt>${e(t('binder.contents'))}</dt><dd><ol>${wanted.filter((s) => s !== 'cover').map((s) => `<li>${e(t(`binder.section.${s}`))}</li>`).join('')}</ol></dd>
+<dt>${e(t('binder.contents'))}</dt><dd><ol>${wanted.filter((s) => s !== 'cover').map((s) => `<li>${e(t(BINDER_SECTION_TITLE[s]))}</li>`).join('')}</ol></dd>
 </dl>
 ${hidden > 0 ? `<p class="warn">${e(t('cutting.hiddenExcluded', { count: hidden }))}</p>` : ''}
 ${doubled.length ? `<p class="warn">${e(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}

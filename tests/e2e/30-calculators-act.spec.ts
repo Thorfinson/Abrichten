@@ -44,7 +44,7 @@ test.describe('Calculators that act on the model', () => {
 
     // the boring list shows two Ø35 cups on the door
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-    const boring = page.getByRole('dialog', { name: /32mm/ })
+    const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('checkbox', { name: /Auto aus Beschlägen|Auto from hardware/ })).toBeChecked()
     const cups = boring.locator('tbody tr').filter({ hasText: 'Tür' }).filter({ has: page.locator('td', { hasText: /^35$/ }) })
     await expect(cups).toHaveCount(2)

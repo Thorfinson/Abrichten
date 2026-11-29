@@ -24,7 +24,7 @@ async function loadRegal(page: Page): Promise<void> {
   }, [part('seite', 'Seite', 0, 0, 0, 18, 720, 300), part('boden', 'Boden', 18, 0, 0, 564, 18, 300)])
 }
 
-const drillingRows = (page: Page) => page.getByRole('dialog', { name: /32mm/ }).locator('tbody tr[data-source="joint"]')
+const drillingRows = (page: Page) => page.getByRole('dialog', { name: /Bohrliste|Drilling list/ }).locator('tbody tr[data-source="joint"]')
 
 test('the bracket screws are drilled into each part once the fastener says so', async ({ page }) => {
   await bootWithSample(page)
@@ -32,7 +32,7 @@ test('the bracket screws are drilled into each part once the fastener says so', 
 
   // as entered: through-screws, too short, with the hint how to enter them
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
-  const boring = page.getByRole('dialog', { name: /32mm/ })
+  const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
   await expect(boring).toContainText(/zu kurz/)
   await expect(boring).toContainText(/„in jedes Teil“ wählen/)
   await expect(drillingRows(page)).toHaveCount(0)

@@ -10,7 +10,7 @@ import { bootWithSample } from './helpers'
 
 const open = (page: Page, setter: string) =>
   page.evaluate((s) => (window.__uiStore.getState() as any)[s](true), setter)
-const boringDialog = (page: Page) => page.getByRole('dialog', { name: /32mm/ })
+const boringDialog = (page: Page) => page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
 
 test.describe('Drillings from joints', () => {
   test('the sample cabinet: the Confirmat joints drill the sides and the edges of bottom and top', async ({ page }) => {

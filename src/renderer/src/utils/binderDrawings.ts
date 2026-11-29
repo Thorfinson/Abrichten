@@ -401,7 +401,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <html>
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(project.name)} – ${lang === 'de' ? 'Werkstattzeichnung' : 'Shop Drawings'}${partName ? ` – ${escapeHtml(partName)}` : ''}</title>
+<title>${escapeHtml(project.name)} – ${escapeHtml(t('shopDrawings.title'))}${partName ? ` – ${escapeHtml(partName)}` : ''}</title>
 <style>
   body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#222;background:#fff}
   h1{font-size:16px;margin-bottom:4px}
@@ -414,11 +414,11 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>
 ${doubled.length ? `<p style="color:${STATE_COLORS.critical.print};font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 ${ctx.notes?.problem ? `<p style="color:${STATE_COLORS.unknown.print};font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
-<h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings')}</h2>
+<h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : t('shopDrawings.title'))}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${partDrawingsSection(project, ctx, only)}</div>
 ${ctx.sheets ?? only !== undefined ? '' : '<div style="page-break-before:always"></div>'}
-<h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
+<h2>${escapeHtml(t('cutting.title'))}</h2>
 ${partsListSection(project, ctx, only)}
 </body>
 </html>`, ctx.release)

@@ -14,7 +14,7 @@ registerHooks({
     }
   }
 })
-const { binderHtml, cssString, BINDER_SECTIONS, DEFAULT_SECTIONS } = await import('../../src/renderer/src/utils/binder.ts')
+const { binderHtml, cssString, BINDER_SECTIONS, BINDER_SECTION_TITLE, DEFAULT_SECTIONS } = await import('../../src/renderer/src/utils/binder.ts')
 const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
 const { planSetSpecs } = await import('../../src/renderer/src/utils/planSet.ts')
 const { releaseMarkOf } = await import('../../src/renderer/src/utils/releaseText.ts')
@@ -56,8 +56,12 @@ test('every section in its order, each on pages of its own, with what it is', ()
   const html = binderHtml(p, options(p), { t, lang: 'de', release: releaseState(p) })
   assert.deepEqual(sectionsOf(html), [...BINDER_SECTIONS])
   assert.match(html, /section\.binder\{break-before:page/)
-  // every section but the cover says what it is, with the project and the draft mark
-  assert.equal(count(html, /<div class="head"><h1>binder\.section\./g), BINDER_SECTIONS.length - 1)
+  // every section but the cover says what it is, with the project and the draft mark; by the title key of the document
+  // it is, so the hub, the document's dialog and the binder say one name (decision 0269)
+  assert.equal(count(html, /<div class="head"><h1>/g), BINDER_SECTIONS.length - 1)
+  for (const s of BINDER_SECTIONS.filter((x) => x !== 'cover')) assert.ok(html.includes(`<div class="head"><h1>${BINDER_SECTION_TITLE[s]}</h1>`), s)
+  assert.deepEqual([BINDER_SECTION_TITLE.cutList, BINDER_SECTION_TITLE.nesting, BINDER_SECTION_TITLE.bars, BINDER_SECTION_TITLE.drawings, BINDER_SECTION_TITLE.drillings, BINDER_SECTION_TITLE.planSet],
+    ['cutting.title', 'nesting.title', 'cutting.barPlan', 'shopDrawings.title', 'boring.title', 'planSet.title'])
   assert.doesNotMatch(html, /<script/i)
   assert.doesNotMatch(html, /<1>/, 'the project name is escaped')
   // the title starts with the mark while the outputs are not released (utils/releaseText withReleaseMark)
@@ -94,7 +98,8 @@ test('the cover: project, date, part count, release state, contents', () => {
   assert.match(html, /data-part-count>binder\.partCount\{&quot;count&quot;:6,&quot;sawn&quot;:5,&quot;items&quot;:1\}/)
   assert.match(html, /29\.11\.2026/)
   assert.match(html, /<p class="draft"[^>]*data-release="draft" data-draft>release\.draft<\/p>/)
-  assert.equal(count(html, /<li>binder\.section\./g), BINDER_SECTIONS.length - 1)
+  assert.equal(count(html.slice(html.indexOf('binder.contents')), /<li>/g) >= BINDER_SECTIONS.length - 1, true)
+  for (const s of BINDER_SECTIONS.filter((x) => x !== 'cover')) assert.ok(html.includes(`<li>${BINDER_SECTION_TITLE[s]}</li>`), s)
 })
 
 test('the workshop sections: cut list, sheets, bars, drawings, drillings, with the same part labels', () => {
