@@ -62,6 +62,7 @@ scripts/
 ├── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
 ├── export-documents.mjs  # every workshop document without a window, into a folder with a manifest
 ├── check-project.mjs     # a file's format, load report, outputs against each other; the impact of a change; a copy for an older format
+├── check-cases.mjs       # hand check cases against the app's structural check: each case in itself and against the app (dev/check-cases.md)
 ├── app-state.mjs         # what a running app holds (its state file)
 ├── verify.mjs            # the local checks in order (no CI); install-hooks.mjs: the opt-in pre-commit hook
 ├── build-stamp.mjs       # the build's source hash; the test runs refuse an old build

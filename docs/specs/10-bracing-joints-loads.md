@@ -118,6 +118,16 @@ One more case belongs to [spec 04](04-drawer-runners.md): a runner travels along
 
 ## Built
 
-Nothing of the five points yet. The cases of "Further requirements" are recorded as open rows S40 to S51 in [known defects](../known-defects.md), with their tests in `tests/unit/sim-spec10.test.mjs`.
+Of the five points of "What to build", the fifth. The cases of "Further requirements" are recorded as open rows S40 to S51 in [known defects](../known-defects.md), with their tests in `tests/unit/sim-spec10.test.mjs`.
+
+| Point | State | Where | Test |
+|---|---|---|---|
+| 1. Bracing per connected top plate | not built | – | todo tests for S40 |
+| 2. A capacity per joint | not built | – | – |
+| 3. Loads as project settings with a source | not built | – | todo test for the payload per area (S43) |
+| 4. Assumptions with every result | not built | – | – |
+| 5. Hand check cases against the app | built: a public format (`abrichten-check-cases/1`: id, source, parts, load case, formula, inputs, expected values, a tolerance per value, limit, the mapping to the app) and a runner that checks every case in itself (the formula recomputed by a small parser of arithmetic, no code run) and against the app's structural check of the named parts; "not comparable" with the reason where the app has no comparable quantity, a part is missing or the loads cannot be set; a table or JSON; exit code 1 on a deviation or a case that contradicts itself ([decision 0196](../decisions-log/0196-a-hand-check-case-is-checked-in-itself-and-against-the-app.md)) | `scripts/check-cases.mjs`, [dev/check-cases.md](../dev/check-cases.md) | `tests/unit/check-cases.test.mjs` |
+
+Acceptance criterion "Test": met by point 5 for the quantities the app has (load, span, deflection with and without creep, utilisation, stress of a material that is the same in every direction, reactions, the tipping factor). Bracing and joint capacities have nothing to compare until points 1 and 2 are built.
 
 - **A bearing that followed the grid** (S52, a regression the same piece showed): fixed, [decision 0195](../decisions-log/0195-the-bearing-on-a-top-edge-is-all-a-part-hands-there-over-its-whole-contact.md), `tests/unit/sim-order.test.mjs`.
