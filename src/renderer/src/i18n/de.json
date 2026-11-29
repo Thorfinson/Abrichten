@@ -514,7 +514,11 @@
   "cost": {
     "hardwareMissing": "fehlt",
     "hardwareMissingTitle": "Diesen Beschlag gibt es im Projekt nicht mehr. Er hat keinen Preis.",
-    "hardwareMissingNote": "Ein Beschlag fehlt im Projekt und hat keinen Preis. Die Summe ist darum zu niedrig.",
+    "hardwareMissingNote": "Ein Beschlag fehlt im Projekt und hat keinen Preis. Die Summe ist darum zu niedrig. Abhilfe: den Beschlag unter Beschläge › Eigene wieder anlegen oder an den Teilen ersetzen; ein eben gelöschter kommt mit Rückgängig zurück.",
+    "hardwareMissingWhat_one": "Den Beschlag „{{id}}“ gibt es weder im Katalog noch im Projekt (gelöscht, oder aus einer älteren Datei); {{count}} Teil trägt ihn: {{parts}}.",
+    "hardwareMissingWhat_other": "Den Beschlag „{{id}}“ gibt es weder im Katalog noch im Projekt (gelöscht, oder aus einer älteren Datei); {{count}} Teile tragen ihn: {{parts}}.",
+    "hardwareMissingFix": "Abhilfe: ihn unter Beschläge › Eigene wieder anlegen, oder an diesen Teilen ersetzen oder entfernen.",
+    "noPriceFix": "Kein Preis, weder eigener noch Richtwert: unter „Preise bearbeiten“ einen Preis je m² eintragen.",
     "title": "Kalkulation",
     "materialCost": "Materialkosten",
     "hardwareCost": "Beschlagskosten",

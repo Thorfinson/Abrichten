@@ -514,7 +514,11 @@
   "cost": {
     "hardwareMissing": "missing",
     "hardwareMissingTitle": "This hardware item no longer exists in the project. It has no price.",
-    "hardwareMissingNote": "A hardware item is missing from the project and has no price, so the total is too low.",
+    "hardwareMissingNote": "A hardware item is missing from the project and has no price, so the total is too low. To fix it: add the item again under Hardware › Custom, or replace it on the parts; one just deleted comes back with Undo.",
+    "hardwareMissingWhat_one": "The hardware item “{{id}}” is neither in the catalogue nor in the project (deleted, or from an older file); {{count}} part carries it: {{parts}}.",
+    "hardwareMissingWhat_other": "The hardware item “{{id}}” is neither in the catalogue nor in the project (deleted, or from an older file); {{count}} parts carry it: {{parts}}.",
+    "hardwareMissingFix": "To fix it: add it again under Hardware › Custom, or replace or remove it on these parts.",
+    "noPriceFix": "No price, neither the project's nor a guide price: enter a price per m² under “Edit Prices”.",
     "title": "Cost Estimate",
     "materialCost": "Material Cost",
     "hardwareCost": "Hardware Cost",
