@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, suggestSteps, hardwareLines, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, instructionChecks, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type PlacedBoard } from '../../utils/assemblySteps'
+import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, instructionChecks, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { insertionPaths } from '../../utils/insertionPaths'
 import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
@@ -70,6 +71,11 @@ export function AssemblyModePanel() {
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
   // fasteners whose tool path a part installed before crosses (spec 05, utils/drillingReach)
   const reach = useMemo(() => reachProblems(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  // how each part of each step can be put in, past what is installed before (utils/insertionPaths)
+  const insertion = useMemo(() => (on ? insertionPaths(project) : []), [on, project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the steps a key dimension is checked at (utils/keyDims): splitting, merging and suggesting keep those ids where they can
+  const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
   const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -112,11 +118,24 @@ export function AssemblyModePanel() {
   }
   const current = plan.steps[index]
 
-  const suggest = (): void => {
-    // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker
-    const steps = suggestSteps(project, (kind, path, bay) => t(`montage.s_${kind}`, { path, bay }), undefined, { finished: finished ?? undefined })
-    store().setAssemblySteps(steps)
-    setAssemblyStep(0)
+  const stepTitle = (kind: Parameters<Parameters<typeof suggestSteps>[1]>[0], path?: string, bay?: number): string => t(`montage.s_${kind}`, { path, bay })
+  // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
+  // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
+  const suggest = (keep = 0): void => {
+    const steps = suggestSteps(project, stepTitle, undefined, { keep, finished: finished ?? undefined })
+    store().setAssemblySteps(carryStepIds(project.assemblySteps ?? [], steps, named))
+    setAssemblyStep(keep)
+  }
+  // the selected parts of the shown step into a new step right after it; this step and the next as one
+  const inStep = current ? selectedBoardIds.filter((id) => current.step.boardIds.includes(id)) : []
+  const canSplit = !!current && inStep.length > 0 && inStep.length < current.step.boardIds.length
+  const split = (): void => {
+    if (!current || !canSplit) return
+    store().setAssemblySteps(splitStep(project.assemblySteps ?? [], current.step.id, inStep, { id: crypto.randomUUID(), title: t('montage.splitStepTitle', { title: current.step.title }) }))
+  }
+  const merge = (): void => {
+    if (!current || index >= total - 1) return
+    store().setAssemblySteps(mergeWithNext(project.assemblySteps ?? [], current.step.id, named))
   }
   const addStep = (): void => {
     store().addAssemblyStep(t('montage.newStep'), total ? index + 1 : 0)
@@ -151,7 +170,12 @@ export function AssemblyModePanel() {
   const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined), tr, partName, lang) : []
   const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
   // the key dimensions checked at this step (utils/keyDims, decision 0102), in the words the print and the binder use
-  const keyDims = current ? keyDimensionStepLines(keyDimensionChecks(project), current.step.id, tr, lang, partName) : []
+  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang, partName) : []
+  // key dimensions whose check step is gone (a step deleted, merged away, or a suggestion that could not keep it)
+  const stepIds = new Set(plan.steps.map((s) => s.step.id))
+  const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
+  // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
+  const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
   const lineClass = (l: StepLine): string => (l.warn ? 'text-amber-200' : 'text-white/70')
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
@@ -196,7 +220,7 @@ export function AssemblyModePanel() {
           <div className="space-y-2">
             <p className="text-[11px] text-white/60">{t('montage.noSteps')}</p>
             <div className="flex gap-1.5">
-              <button type="button" className={`${BTN} bg-action! text-action-text!`} onClick={suggest} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>
+              <button type="button" className={`${BTN} bg-action! text-action-text!`} onClick={() => suggest()} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>
                 {t('montage.suggest')}
               </button>
               <button type="button" className={BTN} onClick={addStep}>{t('montage.addStep')}</button>
@@ -232,7 +256,16 @@ export function AssemblyModePanel() {
                 <button type="button" className={`${BTN} text-red-300!`} onClick={() => store().removeAssemblyStep(current.step.id)} title={t('montage.removeStepTitle')}>
                   {t('montage.removeStep')}
                 </button>
+                <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
+                  {t('montage.split')}
+                </button>
+                <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
+                  {t('montage.merge')}
+                </button>
               </div>
+              {keysGone.length > 0 && (
+                <p className="text-[10px] text-amber-200" data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
+              )}
             </div>
 
             {/* Parts of this step */}
@@ -337,6 +370,19 @@ export function AssemblyModePanel() {
               <p className="mt-1 text-[9px] text-white/35">{t('montage.state.limits')}</p>
             </section>
 
+            {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
+            {current.boards.length > 0 && (
+              <section data-testid="assembly-step-insert">
+                <h3 className={`${LABEL} mb-1`}>{t('montage.insert.title')}</h3>
+                <ul className="space-y-0.5 text-[10px]">
+                  {insertLines.length === 0
+                    ? <li className="text-white/70">{t('montage.insert.free')}</li>
+                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
+                </ul>
+                <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
+              </section>
+            )}
+
             {/* What must be right at this step, and who does it */}
             <section data-testid="assembly-step-checks">
               <h3 className={`${LABEL} mb-1`}>{t('montage.check.title')}</h3>
@@ -385,7 +431,10 @@ export function AssemblyModePanel() {
       {/* Footer: re-suggest, print */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
         {total > 0 && (
-          <button type="button" className={BTN} onClick={suggest} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{t('montage.suggest')}</button>
+          <button type="button" className={BTN} onClick={() => suggest()} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{t('montage.suggest')}</button>
+        )}
+        {total > 0 && index > 0 && (
+          <button type="button" className={BTN} onClick={() => suggest(index)} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
         )}
         <span className="flex-1 text-[9px] text-white/35">{total > 0 ? t('montage.keysHint') : ''}</span>
         <button
