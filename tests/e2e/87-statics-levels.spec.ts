@@ -3,7 +3,7 @@ import { bootWithSample, setView, fitView } from './helpers'
 
 /**
  * The statics view in three levels (backlog "A statics view in three levels", S30, S31), on the sample cabinet,
- * whose loose shelf has no support:
+ * whose loose shelf is laid in without its shelf pins (the sample has four since S7), so it has no support:
  *  1 does it hold — one sentence, the counts by rating with the unsure and not checked apart, each a filter;
  *  2 where does it break — a row selects its part, frames the camera on it and keeps the view open, docked; the
  *    chain of parts down to the floor is listed and highlighted on the model, the rest steps back;
@@ -14,9 +14,14 @@ import { bootWithSample, setView, fitView } from './helpers'
 const open = (page: Page) => page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
 const row = (page: Page, id: string) => page.getByTestId('static-row').and(page.locator(`[data-board-id="${id}"]`))
 const focus = (page: Page) => page.getByTestId('static-focus')
+/** The sample with its loose shelf laid in without the shelf pins it has: nothing holds it */
+async function bootWithLooseShelf(page: Page): Promise<void> {
+  await bootWithSample(page)
+  await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
+}
 
 test('level 1: the answer in one sentence, the counts by rating, unsure apart, each a filter', async ({ page }) => {
-  await bootWithSample(page)
+  await bootWithLooseShelf(page)
   await open(page)
   const answer = page.getByTestId('static-answer')
   await expect(answer).toHaveAttribute('data-verdict', 'fails')
@@ -37,7 +42,7 @@ test('level 1: the answer in one sentence, the counts by rating, unsure apart, e
 })
 
 test('level 2: a row selects the part, frames the camera on it and keeps the view open; its load path is highlighted', async ({ page }) => {
-  await bootWithSample(page)
+  await bootWithLooseShelf(page)
   await setView(page, '3d')
   await fitView(page)
   const before = await page.evaluate(() => (window as any).__r3f.controls.target.toArray())
@@ -75,7 +80,7 @@ test('level 2: a row selects the part, frames the camera on it and keeps the vie
 })
 
 test('level 3: why and what to do; breadcrumbs between the levels, Esc one level back, then closed', async ({ page }) => {
-  await bootWithSample(page)
+  await bootWithLooseShelf(page)
   await open(page)
   await row(page, 'b-einlegeboden').click()
   await page.getByTestId('static-to-level3').click()
@@ -99,7 +104,7 @@ test('level 3: why and what to do; breadcrumbs between the levels, Esc one level
 })
 
 test('the four-view layout shows each label once (S30); only what fails is loud', async ({ page }) => {
-  await bootWithSample(page)
+  await bootWithLooseShelf(page)
   await page.evaluate(() => { const ui = window.__uiStore.getState(); if (!ui.showStaticOverlay) ui.toggleStaticOverlay() })
   await page.waitForTimeout(150)
   const single = await page.getByTestId('static-label').evaluateAll((els) => els.map((e) => e.getAttribute('data-board-id')))

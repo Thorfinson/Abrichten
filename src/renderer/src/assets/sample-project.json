@@ -151,7 +151,8 @@
           "materialId": "multiplex-birke",
           "color": "#E8D5B0",
           "grainDirection": "width",
-          "edgeBanding": { "e1": true }
+          "edgeBanding": { "e1": true },
+          "hardware": [{ "hardwareId": "shelf-pin-5mm", "quantity": 4 }]
         },
         {
           "id": "b-rueckwand",

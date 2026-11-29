@@ -18,6 +18,9 @@ const { detectCollisions3D } = await import('../../src/renderer/src/utils/collis
 const { drawerBoxParts } = await import('../../src/renderer/src/utils/geometry.ts')
 const { withHinges } = await import('../../src/renderer/src/data/hardware.ts')
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
+const { simulateStatics } = await import('../../src/renderer/src/services/static-sim.ts')
+const { staticInputs } = await import('../../src/renderer/src/utils/activeParts.ts')
+globalThis.performance ??= { now: () => Date.now() }
 
 const sample = JSON.parse(await readFile(new URL('../../src/renderer/src/assets/sample-project.json', import.meta.url), 'utf8'))
 const store = () => useProjectStore.getState()
@@ -48,6 +51,26 @@ test('every sample part has a material, panels have grain and edge banding where
   for (const b of boards()) assert.ok(b.materialId, b.id)
   assert.equal(byId('b-boden').grainDirection, 'width')
   assert.equal(byId('b-links').edgeBanding?.e1, true)
+})
+
+test('the sample shelf is a loose shelf on four shelf pins: carried, compared with the pins, never told to take a screw (S7)', () => {
+  // an "Einlegeboden" is laid in on pins and meant to come out: it rests on four catalogue pins, two per side panel
+  store().loadProject(sample)
+  const shelf = byId('b-einlegeboden')
+  assert.deepEqual(shelf.hardware, [{ hardwareId: 'shelf-pin-5mm', quantity: 4 }])
+  const { boards: parts, options } = staticInputs(store().project)
+  const sim = simulateStatics(parts, { ...options, payloadKg: 20 })
+  const r = sim.results.get('b-einlegeboden')
+  assert.equal(r.status, 'ok', 'carried by its pins, with the default payload')
+  assert.equal(r.loadPath, undefined, 'its load reaches the floor')
+  assert.deepEqual([...new Set(r.reactions.map((x) => x.to))].sort(), ['b-links', 'b-rechts'], 'on the two side panels')
+  assert.equal(r.reactions.length, 4, 'at four pins')
+  assert.ok(r.pinLoad && r.pinLoad.kg < r.pinLoad.capacityKg, `the most loaded pin ${r.pinLoad?.kg} kg of ${r.pinLoad?.capacityKg} kg`)
+  // no part of the sample is unsupported or critical, and no contact report asks for a fastener into the shelf
+  assert.deepEqual([...sim.results.values()].filter((x) => x.status === 'unsupported' || x.status === 'critical').map((x) => x.boardId), [])
+  for (const c of sim.contacts.filter((x) => x.a === 'b-einlegeboden' || x.b === 'b-einlegeboden')) {
+    assert.ok(!c.remedies.some((m) => m.remedy === 'screw' || m.remedy === 'bracket' || m.remedy === 'dowel'), `${c.key}: no fastener`)
+  }
 })
 
 test('drawer box parts touch but do not overlap', () => {
