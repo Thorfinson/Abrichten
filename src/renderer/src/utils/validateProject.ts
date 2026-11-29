@@ -72,7 +72,7 @@ export const KNOWN_FIELDS = {
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
-    'compensation', 'materialReason']),
+    'compensation', 'materialReason', 'carriesNothing']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
   // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
@@ -300,6 +300,8 @@ export function validateBoard(b: unknown, path: string): Board {
     // the tolerance it takes up (decision 0153) and the reason its material differs (decision 0152); else dropped (reported)
     compensation: cleanCompensation(b.compensation),
     materialReason: cleanName(b.materialReason, '') || undefined,
+    // the part carries nothing but itself (decision 0220): yes or no; anything else dropped (reported)
+    carriesNothing: typeof b.carriesNothing === 'boolean' ? b.carriesNothing : undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)
       : undefined,

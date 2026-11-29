@@ -18,6 +18,7 @@ import { keyDimensionChecks, keyDimensionLine } from './keyDims'
 import { installationChecks, type InstallationCheck } from './installation'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
+import { facingGuessText, facingGuesses, idleNoteText, idleNotes } from './carriesNothing'
 import { getMaterialById } from '../data/materials'
 import { releaseMarkOf } from './releaseText'
 import { activeAssemblies } from './activeParts'
@@ -198,6 +199,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       add({ key: `statics:${r.boardId}`, kind: 'statics', severity: 'warning', partIds: [r.boardId],
         text: `${w.part(r.boardId)}: ${t('findings.text.warningRated', { u: Math.round(r.uMax * 100) })}`, detail: { view: 'statics', boardId: r.boardId } })
     }
+    // parts that carry nothing (decision 0220): what lies on one, for the record or — carried by nothing else — beside its
+    // "unsupported"; and the guess where an unmarked facing is counted as a support
+    for (const n of idleNotes(sim)) add({ key: `statics:onIdle:${n.partId}`, kind: 'statics', severity: n.carried ? 'info' : 'warning', partIds: [n.partId, ...n.on], text: idleNoteText(n, t, w.part), detail: { view: 'statics', boardId: n.partId } })
+    for (const g of facingGuesses(activeAssemblies(project).flatMap((a) => a.boards), sim)) add({ key: `statics:facing:${g.partId}`, kind: 'statics', severity: 'unknown', partIds: [g.partId, ...g.carries], text: facingGuessText(g, t, w.part), detail: { view: 'card' } })
     const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / 9.81
     if (lostKg > 0.5) {
       add({ key: 'statics:balance', kind: 'statics', severity: 'unknown', partIds: [],

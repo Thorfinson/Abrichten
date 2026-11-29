@@ -12,9 +12,10 @@ const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rou
 const OPTION = 'bg-gray-800 text-white'
 
 /**
- * Two fields of the properties card for the modelling tools: whether the part takes up a tolerance (a shim, a foot, a
+ * Fields of the properties card for the modelling tools: whether the part takes up a tolerance (a shim, a foot, a
  * levelling strip: Board.compensation, decision 0153) with how much along which axis, and the key dimensions that name
- * it; and why its material differs from the others of its role (Board.materialReason, decision 0152).
+ * it; whether it carries what rests on it or nothing but itself (Board.carriesNothing, decision 0220); and why its
+ * material differs from the others of its role (Board.materialReason, decision 0152).
  */
 // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
 export function PartModellingFields({ assemblyId, board }: { assemblyId: string; board: Board }) {
@@ -23,6 +24,7 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
   const project = useProjectStore((s) => s.project)
   const setCompensation = useProjectStore((s) => s.setCompensation)
   const setMaterialReason = useProjectStore((s) => s.setMaterialReason)
+  const updateBoard = useProjectStore((s) => s.updateBoard)
   const title = usePartTitle()
   const c = board.compensation
   const put = (next: Partial<Compensation>): void => setCompensation(assemblyId, board.id, { ...(c ?? { kind: 'shim', axis: 'y' }), ...next })
@@ -58,6 +60,15 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
           {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title)}
         </div>
       ))}
+      {/* whether the part carries what rests on it, or nothing but itself (Board.carriesNothing, decision 0220) */}
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.idle.label')}</div>
+      <select value={board.carriesNothing === undefined ? '' : board.carriesNothing ? 'nothing' : 'carries'} aria-label={t('modelling.idle.label')} className={SELECT}
+        data-testid="carries-nothing" title={t('modelling.idle.hint')}
+        onChange={(e) => updateBoard(assemblyId, board.id, { carriesNothing: e.target.value === '' ? undefined : e.target.value === 'nothing' })}>
+        <option value="" className={OPTION}>{t('modelling.idle.unset')}</option>
+        <option value="carries" className={OPTION}>{t('modelling.idle.carries')}</option>
+        <option value="nothing" className={OPTION}>{t('modelling.idle.nothing')}</option>
+      </select>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.same.reason')}</div>
       <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
         className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />

@@ -2693,6 +2693,16 @@
     }
   },
   "modelling": {
+    "idle": {
+      "label": "Trägt",
+      "unset": "nicht angegeben (trägt, wie bisher)",
+      "carries": "trägt, was aufliegt",
+      "nothing": "trägt nichts (Blende, Verkleidung)",
+      "hint": "Eine Blende, eine Verkleidung oder ein Deckstreifen trägt nichts: Die Statik zählt das Teil dann nie als Auflager, legt keine Nutzlast darauf und rechnet es nicht als Standfläche gegen Kippen. Sein Eigengewicht braucht weiter einen Weg zum Boden.",
+      "restsOn": "{{part}} liegt auf {{on}} auf – das trägt nichts und zählt nicht als Auflager",
+      "restsOnOnly": "{{part}} liegt nur auf {{on}} auf – das trägt nichts und zählt nicht als Auflager: Nichts trägt das Teil",
+      "guess": "{{part}} sieht nach einer Blende aus, und die Statik lässt {{carries}} darauf aufliegen: Trägt es wirklich? Am Teil angeben („Trägt“)."
+    },
     "grade": {
       "unknown": "Festigkeitsklasse unbekannt",
       "none": "Sortierklasse: keine (die Werte des Werkstoffs)",

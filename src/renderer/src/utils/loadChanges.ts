@@ -271,6 +271,8 @@ const WORDS_DE: Record<string, string> = {
   min: 'mindestens', max: 'höchstens',
   // modelling tools (decisions 0152–0155)
   compensation: 'Ausgleich', axis: 'Achse', minusMm: 'Ausgleich nach unten', plusMm: 'Ausgleich nach oben', materialReason: 'Grund für den abweichenden Werkstoff',
+  // a part that carries nothing but itself (decision 0220)
+  carriesNothing: 'trägt nichts (Blende, Verkleidung)',
   materialGrades: 'Sortierklasse des Werkstoffs', strengthClass: 'Festigkeitsklasse', consumables: 'Verbrauchsmaterial', glueKgPerSqm: 'Leim je m²',
   finishLPerSqm: 'Oberflächenmittel je m² und Schicht', finishCoats: 'Schichten', beadMlPerM: 'Fugenraupe je m', piecesPerBox: 'Stück je Paket',
   // the release for cutting (decision 0080)
@@ -319,6 +321,7 @@ const WORDS_EN: Record<string, string> = {
   min: 'at least', max: 'at most',
   // modelling tools (decisions 0152–0155)
   compensation: 'compensation', axis: 'axis', minusMm: 'compensation down', plusMm: 'compensation up', materialReason: 'reason for the other material',
+  carriesNothing: 'carries nothing (facing, cladding)',
   materialGrades: 'grade of the material', strengthClass: 'strength class', consumables: 'consumables', glueKgPerSqm: 'glue per m²',
   finishLPerSqm: 'finish per m² and coat', finishCoats: 'coats', beadMlPerM: 'bead per m', piecesPerBox: 'pieces per box',
   // the release for cutting (decision 0080)

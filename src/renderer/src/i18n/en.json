@@ -2695,6 +2695,16 @@
     }
   },
   "modelling": {
+    "idle": {
+      "label": "Carries",
+      "unset": "not said (carries, as before)",
+      "carries": "carries what rests on it",
+      "nothing": "carries nothing (facing, cladding)",
+      "hint": "A facing, a cladding or a cover strip carries nothing: the statics then never counts the part as a support, puts no payload on it and does not take it as standing ground against tipping. Its own weight still needs its way to the floor.",
+      "restsOn": "{{part}} lies on {{on}} – which carries nothing and is not counted as a support",
+      "restsOnOnly": "{{part}} lies only on {{on}} – which carries nothing and is not counted as a support: nothing carries the part",
+      "guess": "{{part}} looks like a facing, and the statics lets {{carries}} rest on it: does it really carry? Say so on the part (\"Carries\")."
+    },
     "grade": {
       "unknown": "strength class unknown",
       "none": "Grade: none (the material's own values)",
