@@ -2,7 +2,10 @@ import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample } from './helpers'
 
 /*
- * The frame of the assembly workspace: one word leaves either workspace (decision 0292).
+ * The frame of the assembly workspace (decision 0291): the step timeline numbers its pills — every tenth of 75 here,
+ * the first, the last and the shown one —, marks the shown step and colours a step with a mark in its state's colour,
+ * the same as the step list; wider than the canvas it scrolls and keeps its ‹ › buttons. A step's name keeps its end in
+ * the list and the band. One word leaves either workspace (decision 0292).
  * Invented data: "Musterküche", a frame of two posts and a rail put in before them, and 72 blocks, one step each.
  */
 const STEPS = 75
@@ -38,6 +41,81 @@ async function loadRow(page: Page): Promise<void> {
     window.__uiStore.getState().setAssemblyLevel(2)
   }, STEPS)
 }
+
+test('the timeline numbers its pills, marks the shown step, colours a step with a mark, and scrolls rather than clip its buttons', async ({ page }) => {
+  await loadRow(page)
+  const timeline = page.getByTestId('assembly-timeline')
+  const pills = timeline.getByTestId('assembly-timeline-step')
+  await expect(pills).toHaveCount(STEPS)
+  // the numbers: every tenth, the first, the last and the shown one; the other pills carry none
+  const numbered = async (): Promise<number[]> => (await pills.allTextContents()).flatMap((text, i) => (text.trim() ? [i + 1] : []))
+  expect(await numbered()).toEqual([1, 10, 20, 30, 40, 50, 60, 70, 75])
+  for (const [i, text] of (await pills.allTextContents()).entries()) if (text.trim()) expect(text.trim()).toBe(String(i + 1))
+  // the shown step: marked as such, taller than the others
+  await expect(pills.nth(0)).toHaveAttribute('aria-current', 'step')
+  await expect(timeline.locator('[aria-current="step"]')).toHaveCount(1)
+  expect((await pills.nth(0).boundingBox())!.height).toBeGreaterThan((await pills.nth(3).boundingBox())!.height)
+
+  // a step with a mark in its state's colour, the same as the step list once the checks of every step are there
+  await expect(page.getByTestId('assembly-marks-computing')).toHaveCount(0, { timeout: 30_000 })
+  await expect(timeline).not.toHaveAttribute('data-computing', 'true')
+  const list = page.getByTestId('assembly-step-list')
+  await expect(list.getByTestId('assembly-step-mark').first()).toHaveAttribute('data-marks', /support/)
+  await expect(pills.nth(0)).toHaveAttribute('data-state', 'warning')
+  await expect.poll(() => pills.nth(0).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(245, 158, 11)')
+  const marked = await list.getByRole('listitem').evaluateAll((items) => items.map((li) => !!li.querySelector('[data-testid="assembly-step-mark"]')))
+  expect(await pills.evaluateAll((els) => els.map((el) => el.hasAttribute('data-state')))).toEqual(marked)
+  // a step without a mark is neutral: no state colour
+  expect(await pills.nth(5).getAttribute('data-state')).toBe(null)
+
+  // another step: the mark moves, its number shows, the band says it
+  await pills.nth(19).click()
+  await expect(pills.nth(19)).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByTestId('assembly-band')).toContainText(/(Schritt|Step) 20 (von|of) 75/)
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(32))
+  await expect(pills.nth(32)).toHaveAttribute('aria-current', 'step')
+  expect(await numbered()).toEqual([1, 10, 20, 30, 33, 40, 50, 60, 70, 75])
+
+  // a narrow window: the strip scrolls, the ‹ › buttons stay whole inside the canvas, the shown step stays in sight
+  await page.setViewportSize({ width: 1024, height: 768 })
+  const strip = timeline.getByTestId('assembly-timeline-steps')
+  await expect.poll(() => strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  const main = (await page.locator('main').boundingBox())!
+  for (const button of [timeline.getByTestId('assembly-timeline-prev'), timeline.getByTestId('assembly-timeline-next')]) {
+    await expect(button).toBeVisible()
+    const box = (await button.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(main.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(main.x + main.width)
+  }
+  const inSight = async (i: number): Promise<boolean> => {
+    const [s, p] = [(await strip.boundingBox())!, (await pills.nth(i).boundingBox())!]
+    return p.x >= s.x - 1 && p.x + p.width <= s.x + s.width + 1
+  }
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(74))
+  await expect.poll(() => inSight(74)).toBe(true)
+  await timeline.getByTestId('assembly-timeline-prev').click()
+  await expect(pills.nth(73)).toHaveAttribute('aria-current', 'step')
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
+  await expect.poll(() => inSight(0)).toBe(true)
+})
+
+test('a step\'s name keeps its end in the list and the band', async ({ page }) => {
+  await loadRow(page)
+  const list = page.getByTestId('assembly-step-list')
+  // the part that tells the steps apart is shown whole, the path they share gives way; the whole name is the tooltip
+  for (const n of [1, 2, 12]) {
+    const name = list.locator(`[data-step-name="Unterkonstruktion: Musterküche › Gestell, Feld ${n}"]`)
+    await expect(name).toHaveAttribute('title', `Unterkonstruktion: Musterküche › Gestell, Feld ${n}`)
+    const tail = name.locator('[data-part="tail"]')
+    await expect(tail).toHaveText(`Feld ${n}`)
+    expect(await tail.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(await name.locator('[data-part="head"]').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  }
+  // the band too
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(5))
+  const band = page.getByTestId('assembly-band')
+  await expect(band.locator('[data-part="tail"]')).toHaveText('Feld 4')
+})
 
 test('one word leaves the assembly and the manufacturing workspace', async ({ page }) => {
   await loadRow(page)

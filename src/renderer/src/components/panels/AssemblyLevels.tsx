@@ -19,6 +19,7 @@ import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { SEVERITY_STATE } from '../../utils/findings'
 import { WorkshopTips } from './WorkshopTips'
+import { StepName } from './AssemblyWorkspace'
 
 /*
  * The three levels of the assembly workspace's step panel (decision 0183): the overview of every step with its marks
@@ -82,7 +83,7 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
                 className={`w-full text-left px-2 py-1 rounded ${i === index ? 'bg-ws-assembly/20' : 'hover:bg-white/5'}`}>
                 <div className="flex items-center gap-1.5 text-[11px]">
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-[10px]">{i + 1}</span>
-                  <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
+                  <StepName title={s.step.title} className="flex-1" />
                   {m.map((x) => (
                     <span key={x.kind} className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[x.severity]].bg} ${STATE_CLASSES[SEVERITY_STATE[x.severity]].soft}`}
                       title={t(x.kind === 'support' ? 'montage.markSupport' : x.kind === 'reach' ? 'montage.markReach' : 'montage.markInsert')} data-mark={x.kind} data-severity={x.severity}>!</span>
