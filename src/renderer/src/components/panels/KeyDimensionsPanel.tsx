@@ -12,6 +12,8 @@ import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
 import { endText, keyDimensionCheck, keyDimensionChecks, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
 import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
+import { chainText, isChainProblem, toleranceChains } from '../../utils/toleranceChains'
+import { CommitInput } from '../ui/CommitInput'
 import { PART_FACES, type Board, type KeyDimension, type PartFace } from '../../types/furniture'
 
 const STATE_CLASS: Record<KeyDimCheck['state'], string> = {
@@ -78,6 +80,8 @@ export function KeyDimensionsPanel() {
 
   const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the chain of parts behind each key dimension, worst case (utils/toleranceChains, decision 0226)
+  const chains = useMemo(() => (show ? toleranceChains(project, checks) : []), [show, checks, project.tolerances, project.measured]) // eslint-disable-line react-hooks/exhaustive-deps
   const gaps = useMemo(() => (show && showGaps ? gapReport(project, allParts ? {} : { roles: ['visible'] }) : null), [show, showGaps, allParts, project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!show) return null
 
@@ -170,7 +174,7 @@ export function KeyDimensionsPanel() {
             <th className={TH_CLASS} />
           </tr></thead>
           <tbody>
-            {checks.map((c) => (
+            {checks.map((c, i) => (
               <tr key={c.dim.id} data-state={c.state}>
                 <td className={`${TD_CLASS} font-mono`}>K{c.n}</td>
                 <td className={TD_CLASS}>
@@ -181,7 +185,14 @@ export function KeyDimensionsPanel() {
                   {c.dim.compensatedBy && <div className="text-[10px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
                 </td>
                 <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{toleranceText(c.dim, t, lang)}</td>
-                <td className={TD_CLASS}>{endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}</td>
+                <td className={TD_CLASS}>
+                  {endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}
+                  {chains[i] && chainText(chains[i], t, lang, label) && (
+                    <div className={`text-[10px] ${isChainProblem(chains[i]) ? STATE_CLASS.unknown : 'text-chrome-muted'}`} data-testid="key-dimension-chain" data-chain={chains[i].state}>
+                      {chainText(chains[i], t, lang, label)}
+                    </div>
+                  )}
+                </td>
                 <td className={`${TD_CLASS} ${STATE_CLASS[c.state]}`} data-testid="key-dimension-state">{stateText(c, t, lang)}</td>
                 <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>
                 <td className={`${TD_CLASS} whitespace-nowrap`}>
@@ -248,6 +259,21 @@ export function KeyDimensionsPanel() {
           </div>
         </div>
       )}
+
+      {/* how exactly the workshop holds a size (Project.tolerances, decision 0226): what the chains are taken with */}
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-chrome-border pt-3 text-xs" data-testid="workshop-tolerances">
+        <span>{t('keyDims.tolerances.label')}</span>
+        {(['cutMm', 'thicknessMm', 'positionMm'] as const).map((field) => (
+          <label key={field} className="flex items-center gap-1.5">
+            <span className="text-chrome-muted">{t(`keyDims.tolerances.${field}`)}</span>
+            <CommitInput key={`${field}-${project.tolerances?.[field]}`} inputMode="decimal" disabled={locked} value={mmField(project.tolerances?.[field], lang)}
+              aria-label={`${t('keyDims.tolerances.label')}: ${t(`keyDims.tolerances.${field}`)}`} className={`${FIELD_CLASS} w-20`} data-testid={`tolerance-${field}`}
+              // design-lock-ok: disabled while the design is read only, and the store refuses the change there
+              onCommit={(text) => { const n = parseNumber(text); useProjectStore.getState().setTolerances({ ...project.tolerances, [field]: n !== null && n >= 0 ? n : undefined }) }} />
+          </label>
+        ))}
+        <span className="text-chrome-muted">{t('keyDims.tolerances.hint')}</span>
+      </div>
 
       {/* the gaps there are between parts that face each other (decision 0225): a report, from which key dimensions are taken */}
       <div className="mt-4 border-t border-chrome-border pt-3" data-testid="gap-report">

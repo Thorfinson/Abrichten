@@ -8,6 +8,8 @@ import { usePartTitle } from './ToolDialog'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { activeAssemblies } from '../../utils/activeParts'
 import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
+import { chainSizes, toleranceChains } from '../../utils/toleranceChains'
+import { mmText } from '../../utils/keyDims'
 
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
@@ -39,6 +41,11 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
   const isMain = piece?.main.id === board.id
   const mains = (project.assemblies.find((a) => a.id === assemblyId)?.boards ?? []).filter((b) => b.id !== board.id && !b.pieceOf)
   const problems = pieceProblemTexts(found, (k, v) => t(k, v ?? {}), title).filter((x) => x.partIds.includes(board.id))
+  // the sizes measured after machining (Project.measured, decision 0226), and which of the part's sizes lie in a
+  // tolerance chain of a key dimension
+  const setMeasured = useProjectStore((s) => s.setMeasured)
+  const measured = project.measured?.[board.id]
+  const inChains = project.keyDimensions?.length || counting.some((b) => b.installation?.niche) ? chainSizes(toleranceChains(project)).get(board.id) ?? [] : []
 
   return (
     <div data-testid="part-modelling">
@@ -89,6 +96,20 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
       </select>
       {piece && <div className="mt-0.5 text-[9px] text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title)}</div>}
       {problems.map((x, i) => <div key={i} className={`mt-0.5 text-[9px] ${STATE_CLASSES.warning.soft}`} data-testid="piece-problem">{x.text}</div>)}
+      <div className="text-[9px] text-white/40 mt-2 mb-1" title={t('modelling.measured.hint')}>{t('modelling.measured.label')}</div>
+      <div className="flex items-center gap-1 text-[10px] text-white/60" data-testid="measured-sizes">
+        {(['width', 'height', 'depth'] as const).map((dim) => (
+          <CommitInput key={`${dim}-${measured?.[dim]}`} type="number" min={0} step="0.1" value={measured?.[dim] ?? ''} placeholder={String(board[dim])}
+            aria-label={`${t('modelling.measured.label')}: ${t(`keyDims.chain.dim.${dim}`)}`} title={t(`keyDims.chain.dim.${dim}`)} className={FIELD} data-testid={`measured-${dim}`}
+            onCommit={(text) => { const n = numberFieldValue(text); setMeasured(board.id, { ...measured, [dim]: n !== null && n > 0 ? n : undefined }) }} />
+        ))}
+      </div>
+      {inChains.map((r) => (
+        <div key={r.dim} className="mt-0.5 text-[9px] text-white/50" data-testid="chain-size">
+          {t(r.exact ? (r.share === null ? 'modelling.measured.exactNoShare' : 'modelling.measured.exact') : 'modelling.measured.free',
+            { dim: t(`keyDims.chain.dim.${r.dim}`), dims: r.dims.map((n) => `K${n}`).join(', '), share: r.share === null ? '' : mmText(r.share, lang) })}
+        </div>
+      ))}
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.same.reason')}</div>
       <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
         className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />

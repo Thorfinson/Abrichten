@@ -933,6 +933,37 @@
     "compensatedShort": "taken up by {{part}}",
     "toleranced": "Key dimension",
     "stepChecks": "Check dimensions at this step",
+    "chain": {
+      "label": "Chain",
+      "direct": "the two faces meet without a link",
+      "size": "{{part}} ({{dim}} {{mm}})",
+      "sizeMeasured": "{{part}} ({{dim}} {{mm}}, measured {{measured}})",
+      "sizeCompensates": "{{part}} ({{dim}} {{mm}}, compensates)",
+      "position": "place of {{part}} on {{on}}",
+      "dim": { "width": "width", "height": "height", "depth": "depth", "thickness": "thickness" },
+      "band": "worst case ±{{worst}} ({{low}}–{{high}})",
+      "bandNoWorst": "expected {{forecast}}, tolerances not stated",
+      "later": "{{part}} is installed at step {{step}}, and {{parts}} come after it: the chain is not closed yet when it is fitted",
+      "state": {
+        "open": "Chain: not linked by parts that touch – the dimension is set at the room or by hand",
+        "notJudged": "not judged: no limits, or to be marked",
+        "modelOut": "the model itself lies outside the limits",
+        "holds": "{{band}}: holds without compensation",
+        "noTolerances": "tolerances of the workshop not stated, no worst case: each of the {{n}} links may be off by at most ±{{share}}",
+        "noTolerancesNoShare": "tolerances of the workshop not stated: no worst case",
+        "compensated": "{{band}} exceeds the limits by {{by}}; {{parts}} takes that up",
+        "beyond": "{{band}} exceeds the limits by {{by}}: more than {{parts}} can take up",
+        "uncompensated": "{{band}} exceeds the limits by {{by}}, and no part of the chain compensates",
+        "forecastOut": "expected from the measured sizes: {{forecast}} – outside the limits, and no part compensates"
+      }
+    },
+    "tolerances": {
+      "label": "Workshop tolerances (± mm)",
+      "cutMm": "cut size",
+      "thicknessMm": "thickness",
+      "positionMm": "position",
+      "hint": "What each link of a chain is taken with. Empty: not stated, and no worst case is given."
+    },
     "limit": {
       "label": "Limits",
       "both": "on both sides: smaller by … and larger by …",
@@ -3011,6 +3042,13 @@
     "sameMaterial": {
       "title": "Same function, same material",
       "desc": "Checks that parts of one role and size share their material"
+    },
+    "measured": {
+      "label": "Measured after machining (mm)",
+      "hint": "Width, height and depth of the workpiece as measured. The part and every list keep the model's sizes; the chains of the key dimensions take the measured size.",
+      "exact": "{{dim}}: in the chain of {{dims}} – hold to ±{{share}} mm",
+      "exactNoShare": "{{dim}}: in the chain of {{dims}} – must be held",
+      "free": "{{dim}}: in the chain of {{dims}} – compensated or not judged, may vary"
     },
     "same": {
       "hint": "Parts of one role and about one size, and visible parts in one plane, should have the same material and thickness – or a reason why not. A reason makes the finding accepted.",
