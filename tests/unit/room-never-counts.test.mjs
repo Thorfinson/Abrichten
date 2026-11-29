@@ -117,6 +117,7 @@ const ALLOWED = {
   'components/room/RoomElementEditor.tsx': 'edits one room element in the window',
   'components/room/RoomImport.tsx': 'reads a room from a JSON description in the window',
   'utils/roomImport.ts': 'reads a room description as a file is read, for the window and the headless path',
+  'components/panels/WallFixingForm.tsx': 'offers the walls a wall fixing can name and takes the side from the wall it names (decision 0091); counts nothing of the room',
   'components/panels/CuttingList.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
   'components/panels/ShopDrawingsPanel.tsx': 'prints what a cutout is for (roomText cutoutPurposeText); counts nothing of the room',
   'design/designRefs.ts': 'a design entry may point at a room element by its id: whether it is there, and a fingerprint of it (spec 06)'

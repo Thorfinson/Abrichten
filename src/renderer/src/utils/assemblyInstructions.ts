@@ -6,6 +6,7 @@ import { joinLabels, partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { formatNumber } from './units'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
+import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, type BuildState, type StepChecks } from './buildStates'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
@@ -41,6 +42,56 @@ export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en'):
   return `${name}${l.articleNo ? ` (${t('montage.articleNo', { no: l.articleNo })})` : ''}${l.missing ? ` (${t('montage.hardwareMissing')})` : ''}`
 }
 
+/** One line of a step's build state or check list: its words, and whether it asks for attention */
+export interface StepLine { text: string; warn: boolean }
+
+/** A step's build state (utils/buildStates) in words, the same in the window and the print. */
+export function buildStateLines(s: BuildState, t: Translate, nameOf: (id: string) => string): StepLine[] {
+  const names = (ids: string[]): string => ids.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+  const out: StepLine[] = []
+  for (const n of s.needSupport) out.push({ warn: true, text: t('montage.state.needSupport', { parts: nameOf(n.id) }) + (n.until !== undefined ? t('montage.state.until', { step: n.until + 1 }) : '') })
+  if (s.pathBroken.length) out.push({ warn: true, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
+  for (const x of s.tips) out.push({ warn: true, text: t('montage.state.tips', { parts: names(x.ids), dirs: x.dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }) })
+  for (const ids of s.held) out.push({ warn: true, text: t('montage.state.held', { parts: names(ids) }) })
+  if (s.notChecked.length) out.push({ warn: true, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
+  if (!out.length) out.push({ warn: false, text: t('montage.state.stands') })
+  return out
+}
+
+/** A step's check list and crew (utils/buildStates stepChecks) in words, the same in the window and the print. */
+export function checkLines(c: StepChecks, t: Translate, nameOf: (id: string) => string, lang: 'de' | 'en'): StepLine[] {
+  const names = (ids: string[]): string => ids.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+  const n = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
+  const out: StepLine[] = []
+  if (c.twoPeople) {
+    out.push({ warn: true, text: c.twoPeople.reason === 'weight'
+      ? t('montage.twoPeople', { part: nameOf(c.twoPeople.id), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
+      : t('montage.twoPeopleSize', { part: nameOf(c.twoPeople.id), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM }) })
+  } else if (c.heaviestKg > 0) out.push({ warn: false, text: t('montage.onePerson', { kg: n(c.heaviestKg) }) })
+  if (c.weightUnknown.length) out.push({ warn: true, text: t('montage.weightUnknown', { parts: names(c.weightUnknown) }) })
+  for (const i of c.items) {
+    switch (i.kind) {
+      case 'joints': out.push({ warn: false, text: t('montage.check.joints', { joints: i.joints, fasteners: i.fasteners }) }); break
+      case 'glue': out.push({ warn: true, text: t('montage.check.glue', { joints: i.joints }) }); break
+      case 'plumb': out.push({ warn: false, text: t('montage.check.plumb', { parts: names(i.ids) }) }); break
+      case 'level': out.push({ warn: false, text: t('montage.check.level', { parts: names(i.ids) }) }); break
+      case 'square': out.push({ warn: false, text: t('montage.check.square', { w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }) }); break
+      case 'wall': out.push({ warn: i.unknownCapacity > 0, text: t('montage.check.wall', { pieces: i.pieces }) + (i.unknownCapacity ? t('montage.check.wallUnknown', { count: i.unknownCapacity }) : '') }); break
+      case 'support': out.push({ warn: true, text: t(i.tips ? 'montage.check.supportTips' : 'montage.check.support', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.state.until', { step: i.until + 1 }) : '') }); break
+      case 'later': out.push({ warn: false, text: t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
+    }
+  }
+  return out
+}
+
+/** The wall fixings made with these parts, one line per fixing: "2 × Schrankaufhänger (hinten), hält je 40 kg" */
+export function wallFixingLines(boards: Board[], t: Translate, nameOf: (id: string) => string, lang: 'de' | 'en'): string[] {
+  return boards.flatMap((b) => (b.wallFixings ?? []).map((f) => `${nameOf(b.id)}: ${t('montage.wallFixingLine', {
+    count: f.quantity, kind: t(`wallFixing.kinds.${f.kind}`), side: t(`wallFixing.sides.${f.side ?? 'back'}`),
+    cap: f.capacityKg !== undefined ? t('montage.wallCap', { kg: f.capacityKg.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') }) : t('montage.wallCapUnknown')
+  })}${f.note ? `, ${f.note}` : ''}`))
+}
+
 /** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
  *  (utils/drillingReach), said on the page of their step. */
 export function assemblyInstructionHtml(
@@ -49,7 +100,9 @@ export function assemblyInstructionHtml(
   images: InstructionImages,
   t: Translate,
   lang: 'de' | 'en',
-  reach: ReachProblem[] = []
+  reach: ReachProblem[] = [],
+  /** Per step (by index): its build state and its check list (utils/buildStates), printed on its page when given */
+  checks: { states?: BuildState[]; lists?: StepChecks[] } = {}
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
@@ -94,6 +147,18 @@ export function assemblyInstructionHtml(
       fastener: t(`joints.f_${r.fastenerType}`), part: partWord(r.throughId), blocker: partWord(r.blockerId), step: r.blockerStep + 1, count: r.count
     }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
   }
+  // the build state, the check list and the wall fixings of a step (utils/buildStates, decision 0093)
+  const lineList = (lines: StepLine[]): string => `<ul class="fx">${lines.map((l) => `<li${l.warn ? ' class="warn"' : ''}>${e(l.text)}</li>`).join('')}</ul>`
+  const stateOf = (i: number): string => {
+    const state = checks.states?.find((x) => x.step === i)
+    const list = checks.lists?.[i]
+    const fixings = wallFixingLines(boardsOf(plan.steps[i].boards), t, partWord, lang)
+    return [
+      state ? `<h3>${e(t('montage.state.title'))}</h3>${lineList(buildStateLines(state, t, partWord))}` : '',
+      list ? `<h3>${e(t('montage.check.title'))}</h3>${lineList(checkLines(list, t, partWord, lang))}` : '',
+      fixings.length ? `<h3>${e(t('montage.wallFixings'))}</h3><ul class="fx">${fixings.map((f) => `<li>${e(f)}</li>`).join('')}</ul>` : ''
+    ].join('')
+  }
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
 <h2>${e(t('montage.instruction'))}</h2>
@@ -116,6 +181,7 @@ ${picture(images.steps[i], s.step.title)}
 <div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}${reachList(i)}
 <h3>${e(t('montage.hardware'))}</h3>${hardwareList(hardwareLines(boardsOf(s.boards), project.customHardware), t('montage.noHardware'))}</div>
 </div>
+${stateOf(i)}
 </section>`)
 
   const unplanned = plan.unplanned.length ? `<section class="step">

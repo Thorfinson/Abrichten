@@ -208,12 +208,12 @@ Source: fork review; the fork's working notes.
 
 **Stability at a glance.**
 Show the total weight, the centre of gravity and the tipping edge of a free-standing piece, with and without an outside load, and with the heaviest drawer or door open. Also check sliding.
-Today: weight per board and per assembly only (`services/static-sim.ts:116-118`); no centre of gravity anywhere in `src/`.
+Today: built in part ([decision 0092](../decisions/0092-stability-of-a-free-standing-piece.md)): per free-standing piece its weight, centre of gravity, footprint and a safety factor per direction against a stated outside load, with wall fixings ([decision 0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)) counted against tipping (`utils/stability.ts`). Still open: the heaviest drawer or door open (open states are not in the model), sliding, tipping over a corner.
 Source: wish list; fork review.
 
 **Racking.**
 Say whether the piece stays square without a given back or partition.
-Today: not modelled; a standing panel is assumed to be held by the carcass (`services/static-sim.ts:1127-1128`).
+Today: a first indicator ([decision 0094](../decisions/0094-racking-is-braced-or-not-checked.md)): per free-standing piece and vertical plane, "braced by" a fastened sheet panel or diagonal, else "not checked" (`utils/stability.ts` `racking`). Not modelled: the stiffness of joints, a brace's strength; a standing panel is still assumed to be held by the carcass.
 Size: L, uncertain; the wish list defers it.
 Source: wish list.
 
@@ -221,7 +221,7 @@ Source: wish list.
 - **After each assembly step:** does what stands so far stand on its own, and can the parts of this step still be put in (from the front, the side or above)?
 - **"Load-bearing only after screwing" becomes "load-bearing only after a proven support; do not load before".**
 - **Service and removal states** are states of their own, not the finished one.
-Today: the simulation runs on the whole model only (`store/useStaticStore.ts:84-86`; review point R07 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)). The step view hides parts and does nothing more (`utils/assemblySteps.ts:50`).
+Today: built in part ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): every step is computed as built with the parts installed so far, and a part without support that the finished piece carries, a load path the finished piece closes only, and a partial piece that tips on its own are named with the temporary support they need (`utils/buildStates.ts`), in the panel and in print. Still open: whether the parts of a step can still be put in (from the front, the side or above), "do not load before", service and removal states.
 Size: L. Fastener reach at a step is in [05](05-drillings-from-joints.md).
 Source: wish list; fork review.
 
@@ -378,12 +378,12 @@ Source: fork review; a story drafted in the fork; the fork's check scripts.
 
 **Finer step suggestion.**
 Split a large substructure by bay or compartment instead of proposing it as one step.
-Today: the suggestion makes one step per kind, the whole substructure first (`utils/assemblySteps.ts:219-232`).
+Today: built ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): a substructure of more than six parts is suggested bay by bay, by its frame lines of posts, and a substructure in several assemblies per assembly (`utils/assemblySteps.ts` `substructureBays`). Carcasses stay one step per assembly.
 Source: the fork's working notes; reliability card.
 
 **Check list per step.**
 For every manufacturing and assembly step: what must be right here (with limits and how to check), where there is play, which later step depends on it, and who does it. Shown in the assembly workspace and the workshop help.
-Today: a step has a title, a note and its boards (`types/furniture.ts:165-171`).
+Today: built in part for assembly steps ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md), `utils/buildStates.ts` `stepChecks`): per step the joints made, glue (cannot be undone), plumb, level, the diagonals of a frame closed in the step with their length, the wall fixings, a temporary support, the later steps that depend on it, and one person or two (25 kg, 2 m). Still open: key dimensions with limits and play, who does it, manufacturing steps.
 Depends on "Key dimensions and tolerances".
 Source: wish list.
 

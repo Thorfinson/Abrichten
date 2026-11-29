@@ -1,0 +1,99 @@
+// Guards the checks per build state (utils/buildStates, decision 0093, review point R07): for every assembly step the
+// statics of the parts installed up to that step, against the finished piece: a part without support that the finished
+// piece carries needs a temporary support until the step that carries it; a partial piece that tips on its own needs a
+// prop. And the check list of a step and when it needs two people. Invented data: a shelf unit "Regal".
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    try { return next(spec, ctx) } catch (e) {
+      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
+      throw e
+    }
+  }
+})
+globalThis.performance ??= { now: () => Date.now() }
+const { buildState, buildStates, stepChecks, TWO_PERSON_KG, TWO_PERSON_LENGTH_MM } = await import('../../src/renderer/src/utils/buildStates.ts')
+const { planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const { clearStaticCache } = await import('../../src/renderer/src/services/static-sim.ts')
+
+const board = (id, w, h, d, pos, extra = {}) => ({
+  id, name: id, width: w, height: h, depth: d,
+  position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
+  materialId: 'multiplex-birke', color: '#fff', ...extra
+})
+const SCREWS = [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: type === 'screw' ? SCREWS : [] })
+const H = 1800
+const parts = () => [
+  board('links', 18, H, 300, [0, 0, 0], { grainDirection: 'height' }),
+  board('rechts', 18, H, 300, [582, 0, 0], { grainDirection: 'height' }),
+  board('boden', 564, 18, 300, [18, 100, 0], { grainDirection: 'width' }),
+  board('deckel', 564, 18, 300, [18, H - 18, 0], { grainDirection: 'width' })
+]
+const JOINTS = [joint('boden', 'links'), joint('boden', 'rechts'), joint('deckel', 'links'), joint('deckel', 'rechts')]
+const project = (steps, boards = parts(), joints = JOINTS) => ({
+  id: 'p', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+  assemblies: [{ id: 'a', name: 'Regal', visible: true, boards, joints }],
+  assemblySteps: steps.map((boardIds, i) => ({ id: `s${i}`, title: `Schritt ${i + 1}`, boardIds }))
+})
+
+test('a part installed before what carries it needs a temporary support until that step', () => {
+  clearStaticCache()
+  // the bottom first, on its own: nothing holds it yet, the finished unit carries it on its sides
+  const states = buildStates(project([['boden'], ['links', 'rechts'], ['deckel']]))
+  assert.deepEqual(states[0].needSupport.map((n) => [n.id, n.now, n.until]), [['boden', 'unsupported', 1]])
+  assert.equal(states[0].temporarySupport, true)
+  assert.equal(states[1].temporarySupport, false)
+  assert.equal(states[2].temporarySupport, false)
+})
+
+test('a partial piece that tips on its own needs a prop: one side with the bottom screwed to it', () => {
+  clearStaticCache()
+  const p = project([['links'], ['boden'], ['rechts', 'deckel']])
+  const one = buildState(p, 0)
+  assert.equal(one.temporarySupport, false, 'a side panel on its own stands')
+  const two = buildState(p, 1)
+  // the bottom reaches 582 mm beyond the 18 mm the side stands on: the two tip to the right
+  assert.deepEqual(two.tips, [{ ids: ['boden', 'links'], dirs: ['right'] }])
+  assert.equal(two.temporarySupport, true)
+  assert.equal(buildState(p, 2).temporarySupport, false)
+  // in the check list of step 2
+  const checks = stepChecks(p, planAssembly(p), 1, two)
+  assert.deepEqual(checks.items.find((c) => c.kind === 'support'), { kind: 'support', ids: ['boden', 'links'], tips: true })
+})
+
+test('the check list says what must be right, how to check it, and which later step depends on it', () => {
+  const p = project([['links', 'rechts', 'boden', 'deckel']])
+  const plan = planAssembly(p)
+  const items = stepChecks(p, plan, 0).items
+  assert.deepEqual(items.find((c) => c.kind === 'joints'), { kind: 'joints', joints: 4, fasteners: 16 })
+  assert.deepEqual(items.find((c) => c.kind === 'plumb').ids, ['links', 'rechts'])
+  assert.deepEqual(items.find((c) => c.kind === 'level').ids, ['boden', 'deckel'])
+  // the frame is closed here: 600 × 1800, diagonal 1897 mm
+  assert.deepEqual(items.find((c) => c.kind === 'square'), { kind: 'square', widthMm: 600, heightMm: 1800, diagonalMm: 1897 })
+  // a step whose parts later steps fasten to names them
+  const split = project([['links', 'rechts'], ['boden'], ['deckel']])
+  const later = stepChecks(split, planAssembly(split), 0).items.find((c) => c.kind === 'later')
+  assert.deepEqual(later, { kind: 'later', steps: [1, 2] })
+  // glue cannot be undone
+  const glued = project([['links', 'rechts', 'boden']], parts().slice(0, 3), [joint('boden', 'links', 'glued'), joint('boden', 'rechts', 'glued')])
+  assert.deepEqual(stepChecks(glued, planAssembly(glued), 0).items.find((c) => c.kind === 'glue'), { kind: 'glue', joints: 2 })
+})
+
+test('two people for a part from 25 kg or 2 m long; a part of unknown weight is named, not guessed', () => {
+  assert.equal(TWO_PERSON_KG, 25)
+  assert.equal(TWO_PERSON_LENGTH_MM, 2000)
+  const light = project([['links']])
+  assert.equal(stepChecks(light, planAssembly(light), 0).twoPeople, undefined)
+  const heavy = project([['platte']], [board('platte', 1200, 40, 600, [0, 0, 0], { materialId: 'granit' })], [])
+  const two = stepChecks(heavy, planAssembly(heavy), 0)
+  assert.equal(two.twoPeople.reason, 'weight')
+  assert.ok(two.twoPeople.kg > TWO_PERSON_KG)
+  const long = project([['latte']], [board('latte', 2400, 40, 60, [0, 0, 0], { materialId: 'fichte' })], [])
+  assert.deepEqual(stepChecks(long, planAssembly(long), 0).twoPeople, { reason: 'size', id: 'latte', mm: 2400 })
+  const unknown = project([['x']], [board('x', 600, 18, 300, [0, 0, 0], { materialId: 'fehlt' })], [])
+  assert.deepEqual(stepChecks(unknown, planAssembly(unknown), 0).weightUnknown, ['x'])
+})

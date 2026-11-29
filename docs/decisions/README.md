@@ -58,6 +58,11 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0082](0082-the-statics-view-has-three-levels.md) | The statics view has three levels, read from the one simulation; only what fails is loud | ui |
 | [0083](0083-the-room-is-edited-in-the-window.md) | The room is edited in the window by the same rules as without it; a measured value is replaced only with a reason | ui |
 | [0084](0084-the-statics-light-counts-with-the-overlay-off.md) | The statics light counts what fails also while its overlay is off, a moment after the last change | ui |
+| [0090](0090-one-groove-depth-in-the-statics.md) | The statics reads a groove from the joint's machining; an end in a part without a groove joint holds nothing | stability and assembly |
+| [0091](0091-a-wall-carries-only-through-a-wall-fixing.md) | A wall carries only through a wall fixing on the part | stability and assembly |
+| [0092](0092-stability-of-a-free-standing-piece.md) | Whether a free-standing piece tips is estimated about the sides of its footprint, against a stated outside load | stability and assembly |
+| [0093](0093-each-step-is-checked-as-built.md) | Each assembly step is checked as built, and its check list and crew are derived, never stored | stability and assembly |
+| [0094](0094-racking-is-braced-or-not-checked.md) | Racking is "braced by …" or "not checked", per vertical plane, never "ok" | stability and assembly |
 
 ## When to write one
 

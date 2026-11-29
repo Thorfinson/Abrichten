@@ -2,9 +2,9 @@ import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind, ProjectRelease
+  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide
 } from '../types/furniture'
-import { MACHINING_KINDS } from '../types/furniture'
+import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
 import { cleanSteps } from './assemblySteps'
@@ -57,7 +57,8 @@ export const KNOWN_FIELDS = {
     'release']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+  wallFixing: fieldsOf<WallFixing>()(['id', 'kind', 'side', 'wallId', 'quantity', 'capacityKg', 'heightMm', 'note']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
   cutout: fieldsOf<BoardCutout>()(['id', 'shape', 'x', 'z', 'width', 'depth', 'uFrom', 'vFrom', 'purpose', 'roomElementId']),
@@ -91,10 +92,10 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
     release: 'release' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing' },
   joint: { position: 'vec3', fasteners: 'fastener' },
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
-  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {},
+  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {},
   room: { elements: 'roomElement' },
   roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
@@ -220,6 +221,7 @@ export function validateBoard(b: unknown, path: string): Board {
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
+    wallFixings: Array.isArray(b.wallFixings) ? b.wallFixings.flatMap(validateWallFixing) : undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)
       : undefined,
@@ -280,6 +282,29 @@ function validateFastener(f: unknown): Fastener[] {
     quantity: f.quantity,
     headType: HEAD_TYPES.includes(f.headType as HeadType) ? (f.headType as HeadType) : 'countersunk',
     material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel'
+  }]
+}
+
+/**
+ * A wall fixing (types WallFixing, decision 0091): a known kind, or the entry is dropped. A quantity that is no whole
+ * number from 1 to MAX_QUANTITY becomes 1 (fewer fixings than claimed, the safe side); a side, a wall, a capacity (above
+ * 0, at most MAX_LOAD_KG) or a height (0 to MAX_MM) that is not usable is dropped, so it is not known. Each is reported
+ * (utils/loadChanges). Unknown fields stay.
+ */
+function validateWallFixing(f: unknown): WallFixing[] {
+  if (!isRecord(f) || !WALL_FIXING_KINDS.includes(f.kind as WallFixingKind)) return []
+  const { side: _s, wallId: _w, capacityKg: _c, heightMm: _h, note: _n, ...rest } = f
+  const note = cleanName(f.note, '')
+  return [{
+    ...rest,
+    id: str(f.id, crypto.randomUUID()),
+    kind: f.kind as WallFixingKind,
+    quantity: isFiniteNum(f.quantity) && Number.isInteger(f.quantity) && f.quantity >= 1 && f.quantity <= MAX_QUANTITY ? f.quantity : 1,
+    ...(WALL_SIDES.includes(f.side as WallSide) ? { side: f.side as WallSide } : {}),
+    ...(typeof f.wallId === 'string' && f.wallId ? { wallId: f.wallId } : {}),
+    ...(isPositive(f.capacityKg) && f.capacityKg <= MAX_LOAD_KG ? { capacityKg: f.capacityKg } : {}),
+    ...(isFiniteNum(f.heightMm) && f.heightMm >= 0 && f.heightMm <= MAX_MM ? { heightMm: f.heightMm } : {}),
+    ...(note ? { note } : {})
   }]
 }
 

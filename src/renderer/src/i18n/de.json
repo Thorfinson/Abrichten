@@ -150,6 +150,41 @@
     "head_hex": "Sechskant",
     "s_back": "Rückwände",
     "s_substructure": "Unterkonstruktion",
+    "s_substructureOf": "Unterkonstruktion: {{path}}",
+    "s_substructureBay": "Unterkonstruktion: {{path}}, Feld {{bay}}",
+    "state": {
+      "title": "Bauzustand",
+      "stands": "Was nach diesem Schritt steht, steht für sich (geprüft leer, mit den bis dahin eingebauten Teilen).",
+      "needSupport": "Braucht eine Hilfsstütze: {{parts}} – jetzt ohne Auflager, im fertigen Möbel getragen",
+      "until": " (bis Schritt {{step}})",
+      "pathBroken": "Braucht eine Hilfsstütze: die Last von {{parts}} kommt noch nicht am Boden an",
+      "tips": "Kippt für sich, abstützen: {{parts}} (nach {{dirs}})",
+      "held": "Nur von einer Wandbefestigung ohne eingetragene Tragkraft gehalten: {{parts}}",
+      "notChecked": "In diesem Schritt nicht geprüft: {{parts}}",
+      "limits": "Die Statik der bis zu diesem Schritt eingebauten Teile, ohne Nutzlast; die Standsicherheit wie für das fertige Möbel. Nicht geprüft: Kräfte beim Einsetzen, Werkzeug, wer sich anlehnt."
+    },
+    "check": {
+      "title": "Prüfliste",
+      "joints": "{{joints}} Verbindung(en), {{fasteners}} Verbindungsmittel: alle gesetzt, jede Fuge ohne Spalt geschlossen – mit Auge und Fühlerlehre prüfen",
+      "glue": "{{joints}} verleimte Verbindung(en): nicht rückgängig zu machen – erst trocken zusammenstecken, Sitz und Winkel prüfen, dann leimen",
+      "plumb": "Lot: {{parts}} – Wasserwaage an zwei Seiten jedes Teils",
+      "level": "Waage: {{parts}} – Wasserwaage längs und quer",
+      "square": "Winkel: die beiden Diagonalen der Front ({{w}} × {{h}} mm) sind gleich, je {{d}} mm – beide messen",
+      "wall": "Wandbefestigung: {{pieces}} Stück – Wand und Dübel vor Ort prüfen",
+      "wallUnknown": "; bei {{count}} ist keine Tragkraft eingetragen, was sie halten, ist nicht geprüft",
+      "support": "Hilfsstütze oder Abstützung: {{parts}}",
+      "supportTips": "Gegen Kippen abstützen: {{parts}}",
+      "later": "Spätere Schritte befestigen an Teilen dieses Schritts: Schritt {{steps}} – diesen Schritt prüfen, bevor es weitergeht"
+    },
+    "twoPeople": "Zwei Personen: {{part}} wiegt {{kg}} kg (eine Person hebt bis {{max}} kg)",
+    "twoPeopleSize": "Zwei Personen: {{part}} ist {{mm}} mm lang (ab {{max}} mm)",
+    "onePerson": "Eine Person: das schwerste Teil wiegt {{kg}} kg",
+    "twoPeopleMark": "Zwei Personen nötig (nach Gewicht oder Größe)",
+    "weightUnknown": "Gewicht nicht bekannt: {{parts}} (zwei Personen nur nach der Größe entschieden)",
+    "wallFixings": "Wandbefestigungen",
+    "wallFixingLine": "{{count}} × {{kind}}, {{side}}, {{cap}}",
+    "wallCap": "hält je {{kg}} kg",
+    "wallCapUnknown": "Tragkraft nicht eingetragen",
     "s_carcass": "Korpus: {{path}}",
     "s_endPanels": "Wangen und Blenden",
     "s_worktop": "Arbeitsplatte",
@@ -201,6 +236,41 @@
     "stoneLoad": "Steinlast auf diesem Brett",
     "totalLoad": "Gesamtlast",
     "supportRequired": "Unterkonstruktion erforderlich!"
+  },
+  "wallFixing": {
+    "partner": "— die Wand (Wandbefestigung) —",
+    "hint": "Wie „{{part}}“ an einer Wand befestigt ist. Nur eine Wandbefestigung lässt in der Statik eine Wand etwas tragen; der Raum selbst zählt nicht.",
+    "none": "Noch keine Wandbefestigung.",
+    "kind": "Befestigung",
+    "kinds": {
+      "hanger": "Schrankaufhänger (an Schiene oder Haken)",
+      "anchor": "Schrauben mit Dübeln",
+      "antiTip": "Kippsicherung (Winkel oder Band)"
+    },
+    "statics": {
+      "hanger": "Trägt das Gewicht des Teils und hält es an der Wand: die Statik hält das Teil an seiner Seite zur Wand (nicht auf dem Boden; ein Teil auf dem Boden steht auf dem Boden). Verglichen mit der Tragkraft, wenn sie eingetragen ist.",
+      "anchor": "Trägt und hält wie ein Aufhänger. Verglichen mit der Tragkraft, wenn sie eingetragen ist; die Wand selbst, Dübel und Mauerwerk, wird nicht geprüft.",
+      "antiTip": "Trägt kein Gewicht: hält das Möbel in der Standsicherheit gegen Kippen von der Wand weg, mit ihrer Tragkraft (dem Zug, den sie hält) und ihrer Höhe."
+    },
+    "wall": "Wand",
+    "wallBehind": "die Wand dahinter (nicht benannt)",
+    "side": "Seite zur Wand",
+    "sides": {
+      "back": "hinten",
+      "front": "vorn",
+      "left": "links",
+      "right": "rechts"
+    },
+    "quantity": "Stück",
+    "capacity": "Hält kg (je Stück)",
+    "notKnown": "nicht bekannt",
+    "height": "Höhe mm",
+    "atTop": "oben",
+    "note": "Notiz",
+    "notePlaceholder": "z. B. Dübel 8 × 50, Schraube 5 × 70",
+    "remove": "Wandbefestigung entfernen",
+    "add": "Wandbefestigung",
+    "save": "Wandbefestigungen speichern"
   },
   "joints": {
     "title": "Verbindungsempfehlung",
@@ -992,6 +1062,10 @@
     "gapBed": "Spalt {{mm}} mm, elastisches Bett",
     "pullNote": "Zug in der Verbindung zu {{part}}: {{kg}} kg (die Verbindung selbst wird nicht geprüft)",
     "pullFloor": "Zug am Fuß: {{kg}} kg (die Verankerung wird nicht geprüft)",
+    "pullWall": "Zug in die Wandbefestigung: {{kg}} kg (die Wand selbst wird nicht geprüft)",
+    "wallLoadNote": "Wandbefestigung: {{count}} Stück tragen {{kg}} kg, zusammen halten sie {{cap}} kg (wie eingetragen; die Wand selbst, Dübel und Mauerwerk, wird nicht geprüft)",
+    "wallLoadUnknown": "Wandbefestigung: {{count}} Stück tragen {{kg}} kg; was sie halten, ist nicht eingetragen, also nicht geprüft",
+    "wallLoadShort": "Wandbefestigung überlastet · {{kg}} kg (max. {{cap}})",
     "airShort": "Luft {{mm}} mm",
     "airNote": "Luft {{mm}} mm zu {{parts}} – kein Auflager",
     "airPins": "Luft {{mm}} mm an der Stirnseite zu {{parts}}: die Bodenträger tragen erst, wenn ihr Spiel eingetragen ist (Beschläge-Katalog › Überbrückt Spalt)",
@@ -1007,8 +1081,45 @@
     "boardWeight": "Gewicht",
     "boardWeightHint": "Leer = aus Material und Maßen ({{kg}} kg); für Geräte das Gewicht laut Datenblatt",
     "summaryTitle": "Statik-Übersicht",
-    "limits": "Nicht geprüft: Kippen des ganzen Möbels und Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog werden verglichen), Wandbefestigung und Verankerung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
-    "limitsShort": "Nicht geprüft: Kippen, Aussteifung, Verbindungen, Wandbefestigung, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
+    "limits": "Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen und durch Rutschen (das Kippen nach vorn, hinten und zur Seite wird abgeschätzt), Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog und eingetragene Tragkräfte von Wandbefestigungen werden verglichen), die Wand hinter einer Wandbefestigung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
+    "limitsShort": "Nicht geprüft: Kippen über Ecken oder mit offenen Auszügen, Aussteifung, Verbindungen, die Wand, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
+    "stability": {
+      "title": "Standsicherheit",
+      "piece": "{{name}}: {{kg}} kg leer, {{loaded}} kg beladen; Schwerpunkt x {{x}} · y {{y}} · z {{z}} mm; steht auf {{w}} × {{d}} mm.",
+      "alone": {
+        "stands": "Für sich steht es.",
+        "tips": "Für sich kippt es: sein Schwerpunkt liegt außerhalb einer Kante dessen, was auf dem Boden steht.",
+        "held": "Für sich würde es kippen; eine Wandbefestigung ohne eingetragene Tragkraft hält es: nicht bewertet."
+      },
+      "load": "Wer sich anlehnt ({{v}} kg am äußersten Punkt, {{h}} kg Druck in {{at}} mm Höhe), Sicherheit (ab {{req}} ok):",
+      "dir": {
+        "front": "vorn",
+        "back": "hinten",
+        "left": "links",
+        "right": "rechts"
+      },
+      "line": "{{dir}} {{factor}} ({{status}})",
+      "status": {
+        "ok": "ok",
+        "marginal": "knapp",
+        "tips": "kippt",
+        "held": "von einer Wandbefestigung ohne Tragkraft gehalten, nicht bewertet",
+        "uncertain": "unsicher"
+      },
+      "fixings": " mit Wandbefestigung {{kgf}} kg in {{at}} mm Höhe",
+      "fixingsUnknown": " mit {{count}} Wandbefestigung(en) ohne eingetragene Tragkraft",
+      "uncertain": {
+        "unsupported": "Unsicher: {{parts}} haben kein Auflager; ihr Gewicht zählt, wo sie liegen.",
+        "notChecked": "Unsicher: {{parts}} sind nicht geprüft.",
+        "weightUnknown": "Unsicher: das Gewicht von {{parts}} ist nicht bekannt.",
+        "turned": "Unsicher: {{parts}} sind schräg gedreht; gerechnet wird ihr umschließender Quader.",
+        "onWall": "Unsicher: {{parts}} hängen an einer Wandbefestigung; ihr Gewicht zählt, als stünde es auf dem Boden."
+      },
+      "onWall": "{{name}} hängt allein an der Wand: kein frei stehendes Möbel; was es hält, ist seine Wandbefestigung.",
+      "racking": {"front": "Frontebene", "side": "Seitenebene", "braced": "Aussteifung, {{plane}}: ausgesteift durch {{parts}} (eine befestigte Platte oder Diagonale; ihre Festigkeit und Befestigung werden nicht geprüft)", "notChecked": "Aussteifung, {{plane}}: keine befestigte Platte oder Diagonale steift aus, nicht geprüft"},
+      "none": "Kein frei stehendes Möbel.",
+      "limits": "Abgeschätzt über die vier Seiten dessen, was auf dem Boden steht, das Gewicht jedes Teils in der Mitte seines Quaders. Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen, Rutschen, Stöße, der Boden."
+    },
     "duplicateIds": "Unsicher: mehrere Teile haben dieselbe Kennung ({{ids}}); die Statik kann sie nicht auseinanderhalten und rechnet nur eines davon.",
     "payloadNote": "Nutzlast: {{kg}} kg je Fachboden, einstellbar in der Legende der Statik-Ansicht, auf jedem liegenden Teil mit freier Oberseite außer Unterkonstruktion, Sockel, Rückwand, Sichtteil und Einbaugerät (nach Bauteilart; Teile ohne Bauteilart bekommen sie). Je Teil im Feld Nutzlast änderbar. Eigengewicht und aufliegende Bauteile werden mitgerechnet.",
     "onlyIssues": "Nur Probleme",
@@ -1024,7 +1135,9 @@
       "kippen": "unsicher: allein auf seinen Auflagern würde es kippen oder abheben; gerechnet, als hielte der Korpus es am Fuß fest. Kippen und Verankerung werden nicht geprüft",
       "eingespannt": "unsicher: hängt als Kragarm an seiner Verbindung zu {{part}}; das Moment in den Verbindungsmitteln und im tragenden Teil wird nicht geprüft",
       "einspannung": "unsicher: {{part}} hängt als Kragarm daran; dieses Moment ist in seiner Rechnung nicht enthalten, ob es kippt, wird nicht geprüft",
-      "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)"
+      "gewicht": "unsicher: trägt Last von {{part}}, dessen Gewicht unbekannt ist ({{count}} Teil(e) mit unbekanntem Gewicht darüber)",
+      "wand": "unsicher: hängt an seiner Wandbefestigung ({{count}} Stück, {{kg}} kg), deren Tragkraft nicht eingetragen ist: Befestigung und Wand werden nicht geprüft"
+
     },
     "countNotChecked": "{{count}} nicht geprüft",
     "countUnsure": "{{count}} unsicher",
@@ -1032,10 +1145,10 @@
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
-    "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an.",
+    "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",
@@ -1049,7 +1162,7 @@
       "recommend": "Empfehlung: {{list}}.",
       "noFastener": "Keine Schraube, kein Winkel, kein Dübel an das feste Teil.",
       "class": { "unproven": "Tragfähigkeit nicht nachgewiesen", "harmless": "unkritischer Kontakt", "movable": "bewusst lösbar oder beweglich", "problem": "statisches Problem", "unknown": "Einstufung unbekannt" },
-      "kind": { "end": "Stirnkontakt ohne Verbindung, die Stirnseite liegt nur an", "butt": "stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge", "screwless": "Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung", "dado": "Nut oder Falz, in die das Teil nicht eingreift, hält ohne Verbindungsmittel nicht", "bed": "elastisches Bett, drückt nur und hält keine Stirnseite", "loose": "lose eingelegt, drückt nur und hält keine Stirnseite" },
+      "kind": { "end": "Stirnkontakt ohne Verbindung, die Stirnseite liegt nur an", "butt": "stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge", "screwless": "Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung", "dado": "Nut oder Falz, in die das Teil nicht eingreift, hält ohne Verbindungsmittel nicht", "grooveFault": "Nut oder Falz, die so nicht gefräst werden kann (durch das erste Teil der Verbindung, das die Nut bekommt, oder außerhalb davon; siehe Zuschnittliste), hält ohne Verbindungsmittel nicht", "overlap": "die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet: die Werkstattausgabe hat keine Nut, also hält sie nichts", "bed": "elastisches Bett, drückt nur und hält keine Stirnseite", "loose": "lose eingelegt, drückt nur und hält keine Stirnseite" },
       "why": {
         "carried": "beide Teile sind ohne diesen Kontakt getragen, der Lastweg hängt nicht daran",
         "elsewhere": "{{part}} hat einen eigenen Befund oder liegt auf einem Teil mit Befund, eine Verbindung hier ändert das nicht",

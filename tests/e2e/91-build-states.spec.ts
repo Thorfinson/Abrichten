@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test'
+import { bootWithSample } from './helpers'
+
+/*
+ * Checks per build state (decision 0093): the step panel of the assembly workspace says whether what stands after the
+ * shown step stands on its own, gives the step's check list, and marks a step that needs two people. Invented
+ * "Musterregal": one side and the bottom first (they tip), then the other side and the top.
+ */
+test('the step panel says what stands after each step, what to check, and when two people are needed', async ({ page }) => {
+  await bootWithSample(page)
+  await page.evaluate(() => {
+    const board = (id: string, w: number, h: number, d: number, x: number, y: number, extra = {}) => ({ id, name: id, width: w, height: h, depth: d,
+      position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#eeddcc', ...extra })
+    const screws = [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+    const joint = (a: string, b: string) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: screws })
+    window.__projectStore.getState().loadProject({
+      id: 'steps', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'r', name: 'Regal', shortName: 'Regal', visible: true, boards: [
+        board('links', 18, 1800, 300, 0, 0, { grainDirection: 'height', name: 'Seite links' }),
+        board('rechts', 18, 1800, 300, 582, 0, { grainDirection: 'height', name: 'Seite rechts' }),
+        board('boden', 564, 18, 300, 18, 100, { grainDirection: 'width', name: 'Boden' }),
+        board('deckel', 564, 18, 300, 18, 1782, { grainDirection: 'width', name: 'Deckel' }),
+        board('platte', 1200, 40, 600, 2000, 0, { materialId: 'granit', name: 'Platte' })
+      ], joints: [joint('boden', 'links'), joint('boden', 'rechts'), joint('deckel', 'links'), joint('deckel', 'rechts')] }],
+      assemblySteps: [
+        { id: 's1', title: 'Seite und Boden', boardIds: ['links', 'boden'] },
+        { id: 's2', title: 'Zweite Seite und Deckel', boardIds: ['rechts', 'deckel'] },
+        { id: 's3', title: 'Platte', boardIds: ['platte'] }
+      ]
+    })
+    window.__uiStore.getState().setWorkspace('assembly')
+    window.__uiStore.getState().setAssemblyStep(0)
+  })
+  const panel = page.getByTestId('assembly-panel')
+  const state = panel.getByTestId('assembly-step-state')
+  await expect(state).toContainText(/Kippt für sich, abstützen: .*Seite links.*Boden.* \(nach rechts\)|Tips on its own, prop it/)
+  const checks = panel.getByTestId('assembly-step-checks')
+  await expect(checks).toContainText(/Lot: .*Seite links|Plumb: .*Seite links/)
+  await expect(checks).toContainText(/Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2|Later steps fasten to the parts of this step: step 2/)
+
+  await panel.getByRole('button', { name: /Nächster|Next/ }).click()
+  await expect(state).toContainText(/steht für sich|stands on its own/)
+  // the frame is closed here: both diagonals of the front, 600 × 1800 mm
+  await expect(checks).toContainText(/Winkel: die beiden Diagonalen der Front \(600 × 1\.?800 mm\)|Square: the two diagonals of the front \(600 × 1,?800 mm\)/)
+
+  // the granite slab weighs more than one person lifts: the step says so, and the step list marks it
+  await panel.getByRole('button', { name: /Nächster|Next/ }).click()
+  await expect(checks).toContainText(/Zwei Personen: .*Platte wiegt|Two people: .*Platte weighs/)
+  await expect(page.getByTestId('assembly-step-list').getByTestId('assembly-two-people')).toHaveCount(1)
+})

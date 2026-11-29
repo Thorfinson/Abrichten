@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyInstructionHtml, fastenerLabel, hardwareLabel, type Translate } from '../../utils/assemblyInstructions'
+import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildState, buildStates, finishedState, stepChecks } from '../../utils/buildStates'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -71,6 +72,12 @@ export function AssemblyModePanel() {
   const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
+  // the build state of the shown step against the finished piece (utils/buildStates, decision 0093): the statics of the
+  // parts installed so far, empty; the finished piece once per version of the design
+  const finished = useMemo(() => (on ? finishedState(project) : null), // eslint-disable-line react-hooks/exhaustive-deps
+    [on, project.assemblies, project.customMaterials, project.customHardware, project.hardwareBridges])
+  const state = useMemo(() => (on && finished && index < total ? buildState(project, index, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
+    [on, finished, project.assemblySteps, index, total])
 
   // keep the shown step inside the list (after deleting the last one, loading another project …)
   useEffect(() => { if (on && stepIndex !== index) setAssemblyStep(index) }, [on, stepIndex, index, setAssemblyStep])
@@ -105,7 +112,7 @@ export function AssemblyModePanel() {
   const current = plan.steps[index]
 
   const suggest = (): void => {
-    const steps = suggestSteps(project, (kind, path) => t(`montage.s_${kind}`, { path }))
+    const steps = suggestSteps(project, (kind, path, bay) => t(`montage.s_${kind}`, { path, bay }))
     store().setAssemblySteps(steps)
     setAssemblyStep(0)
   }
@@ -120,7 +127,10 @@ export function AssemblyModePanel() {
   }
   const print = (): void => {
     const images = renderAssemblySnapshots(project, plan)
-    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach))
+    // every step's build state and check list on its page (utils/buildStates)
+    const states = buildStates(project)
+    const lists = plan.steps.map((_, i) => stepChecks(project, plan, i, states[i]))
+    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, { states, lists }))
   }
 
   const stepOptions = (
@@ -136,6 +146,11 @@ export function AssemblyModePanel() {
   // the hardware the step fits: what is on its parts (a drawer's runner), with its accessories
   const hardware = current ? hardwareLines(current.boards.map((p) => p.board), project.customHardware) : []
   const blocked = current ? reach.filter((r) => r.step === current.index) : []
+  const partName = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
+  const stateLines: StepLine[] = state ? buildStateLines(state, tr, partName) : []
+  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined), tr, partName, lang) : []
+  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
+  const lineClass = (l: StepLine): string => (l.warn ? 'text-amber-200' : 'text-white/70')
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
     return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
@@ -303,6 +318,27 @@ export function AssemblyModePanel() {
                   ))}
                 </ul>
               )}
+            </section>
+
+            {/* Wall fixings made with the parts of this step (decision 0091) */}
+            {fixings.length > 0 && (
+              <section data-testid="assembly-step-wall">
+                <h3 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h3>
+                <ul className="space-y-0.5 text-[10px]">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+              </section>
+            )}
+
+            {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
+            <section data-testid="assembly-step-state">
+              <h3 className={`${LABEL} mb-1`}>{t('montage.state.title')}</h3>
+              <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+              <p className="mt-1 text-[9px] text-white/35">{t('montage.state.limits')}</p>
+            </section>
+
+            {/* What must be right at this step, and who does it */}
+            <section data-testid="assembly-step-checks">
+              <h3 className={`${LABEL} mb-1`}>{t('montage.check.title')}</h3>
+              <ul className="space-y-0.5 text-[10px]">{checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
             </section>
           </>
         )}
