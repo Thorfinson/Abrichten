@@ -9,15 +9,18 @@ import { drillingNoteText } from './drillingText'
 import type { DrillingPlan, DrillingNote } from './drillings'
 import { describeMachining, jointMachining } from './machining'
 import { cutoutWarnings } from './geometry'
-import { glueProblemText, glueProblems } from './surfaceFinish'
+import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
 import { insertionLines } from './assemblyInstructions'
 import type { PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
-import { installationChecks, type InstallationCheck } from './installation'
+import { installationChecks, unjoinedFixings, type InstallationCheck } from './installation'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
+import { chainText, isChainProblem, toleranceChains } from './toleranceChains'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
+import { facingGuessText, facingGuesses, idleNoteText, idleNotes } from './carriesNothing'
+import { pieceProblemTexts, pieces } from './pieces'
 import { getMaterialById } from '../data/materials'
 import { releaseMarkOf } from './releaseText'
 import { activeAssemblies } from './activeParts'
@@ -144,19 +147,13 @@ const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesT
 
 const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
 
-const rangeText = (r: { min?: number; max?: number }): string =>
-  (r.min !== undefined && r.max !== undefined ? `${r.min}–${r.max}` : r.min !== undefined ? `≥ ${r.min}` : `≤ ${r.max}`)
-
 /** What an appliance's installation requirements are not met by, and what is not known, in the card's words */
 function installationLines(c: InstallationCheck, w: FindingWords): { out: string[]; unknown: string[] } {
   const { t } = w
   const side = (s: string): string => t(`install.side.${s}`)
   const out: string[] = [], unknown: string[] = []
   if (c.turned) unknown.push(t('install.turned'))
-  for (const n of c.niche) {
-    if (n.state === 'out') out.push(t('install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: rangeText(n.range) }))
-    else if (n.state === 'unknown') unknown.push(t('install.nicheUnknown', { dim: t(`install.niche.${n.dim}`), why: t(`install.why.${n.why}`) }))
-  }
+  // the niche sizes are key dimensions the appliance states (decision 0222): listed there, once
   for (const g of c.gaps) if (g.state === 'out' && g.gap !== null) out.push(t('install.gapOut', { side: side(g.side), need: g.need, mm: g.gap, part: w.part(g.partId!) }))
   for (const z of c.connections) if (z.state === 'out') out.push(t('install.zoneOut', { name: z.name, parts: z.parts.map(w.part).join(', ') }))
   for (const f of c.fixings) if (f.state === 'out') out.push(t('install.fixingOut', { side: side(f.side) }))
@@ -198,6 +195,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       add({ key: `statics:${r.boardId}`, kind: 'statics', severity: 'warning', partIds: [r.boardId],
         text: `${w.part(r.boardId)}: ${t('findings.text.warningRated', { u: Math.round(r.uMax * 100) })}`, detail: { view: 'statics', boardId: r.boardId } })
     }
+    // parts that carry nothing (decision 0220): what lies on one, for the record or — carried by nothing else — beside its
+    // "unsupported"; and the guess where an unmarked facing is counted as a support
+    for (const n of idleNotes(sim)) add({ key: `statics:onIdle:${n.partId}`, kind: 'statics', severity: n.carried ? 'info' : 'warning', partIds: [n.partId, ...n.on], text: idleNoteText(n, t, w.part), detail: { view: 'statics', boardId: n.partId } })
+    for (const g of facingGuesses(activeAssemblies(project).flatMap((a) => a.boards), sim)) add({ key: `statics:facing:${g.partId}`, kind: 'statics', severity: 'unknown', partIds: [g.partId, ...g.carries], text: facingGuessText(g, t, w.part), detail: { view: 'card' } })
     const lostKg = (sim.balance.droppedN + sim.balance.stuckN) / 9.81
     if (lostKg > 0.5) {
       add({ key: 'statics:balance', kind: 'statics', severity: 'unknown', partIds: [],
@@ -274,6 +275,11 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     add({ key: `glue:${g.jointId}:${g.boardId}`, kind: 'glue', severity: 'critical', partIds: [g.boardId, g.partnerId], text: glueProblemText(g, t, w.part), detail: { view: 'card' } })
   }
 
+  // the cut edges of a board that came coated, neither banded nor sealed (decision 0228): a film face's is to look at
+  for (const o of openCutEdges(project)) {
+    add({ key: `openEdges:${o.boardId}`, kind: 'machining', severity: isOpenEdgeWarning(o) ? 'warning' : 'info', partIds: [o.boardId], text: `${w.part(o.boardId)}: ${openCutEdgesText(o, t)}`, detail: { view: 'card' } })
+  }
+
   // the assembly steps: putting a part in, the reach of a fastener, the build state (each step as built)
   const hasSteps = (project.assemblySteps?.length ?? 0) > 0
   const steps = sources.steps
@@ -320,11 +326,27 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part), detail: { view: 'keyDimensions' } })
   }
 
+  // tolerance chains (decision 0226): a key dimension whose chain, worst case, lies outside its limits with nothing to
+  // take it up is to look at; one the measured sizes put outside its limits is out, as the key dimension itself would be
+  for (const c of toleranceChains(project, keyChecks)) {
+    if (!isChainProblem(c)) continue
+    add({ key: `chain:${c.check.dim.id}`, kind: c.state === 'forecastOut' ? 'keyDimension' : 'compensation', severity: c.state === 'forecastOut' ? 'critical' : 'warning', partIds: c.parts,
+      text: `K${c.check.n} ${c.check.dim.name}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } })
+  }
+
+  // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials
+  pieceProblemTexts(pieces(activeAssemblies(project).flatMap((a) => a.boards)), t, w.part).forEach((x, i) =>
+    add({ key: `piece:${x.partIds.join(',')}:${i}`, kind: 'statics', severity: 'warning', partIds: x.partIds, text: x.text, detail: { view: 'card' } }))
+
   // an appliance's installation requirements against the furniture around it (decision 0137)
   for (const c of installationChecks(project)) {
     const { out: notMet, unknown } = installationLines(c, w)
     if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
     if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })
+    // a fixing side with a part to fix into and no joint (decision 0229): the fixing is in no list, step or drilling yet
+    const open = unjoinedFixings(c)
+    if (open.length) add({ key: `installation:joint:${c.boardId}`, kind: 'installation', severity: 'warning', partIds: [c.boardId, ...open.map((f) => f.partId!)],
+      text: `${w.part(c.boardId)}: ${open.map((f) => t('install.fixingNoJoint', { side: t(`install.side.${f.side}`), part: w.part(f.partId!) })).join('; ')}`, detail: { view: 'card' } })
   }
 
   // same function, same material (decision 0152): a group whose parts differ without a reason is to look at; a group

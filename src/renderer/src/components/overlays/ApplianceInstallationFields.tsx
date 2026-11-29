@@ -2,8 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { PART_FACES, type ApplianceInstallation, type Board, type PartFace, type SizeRange } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
-import { installationCheck, type InstallationCheck } from '../../utils/installation'
-import { activeAssemblies } from '../../utils/activeParts'
+import { fixingJoints, installationCheck, nicheAxes, nicheDimensionId, unjoinedFixings, type InstallationCheck } from '../../utils/installation'
+import { keyDimensionChecks } from '../../utils/keyDims'
+import { limitsText } from '../../utils/limits'
+import { partFront } from '../../utils/partFront'
+import { activeAssemblies, countingJoints } from '../../utils/activeParts'
 import { numberFieldValue } from '../../utils/units'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
@@ -39,7 +42,14 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
     write({ ...req, niche: DIMS.some((d) => niche[d]) ? niche : undefined })
   }
   const others = activeAssemblies(project).flatMap((a) => a.boards)
-  const check: InstallationCheck | null = installationCheck(board, others)
+  // the part as the outputs see it, with its assembly's front: the niche's width and depth follow it (decision 0222)
+  const seen = others.find((b) => b.id === board.id) ?? board
+  const check: InstallationCheck | null = installationCheck(seen, others, countingJoints(project.assemblies))
+  // the joints its fixing sides ask for and the model does not have (decision 0229)
+  const toJoin = check ? unjoinedFixings(check) : []
+  const axes = nicheAxes(partFront(seen))
+  // the niche sizes as key dimensions: their numbers, to find them in the lists and at the step
+  const keys = check?.niche.length ? keyDimensionChecks(project).filter((c) => c.from?.boardId === board.id).map((c) => `K${c.n}`) : []
   const name = (id: string): string => { const b = others.find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
   const side = (f: PartFace): string => t(`install.side.${f}`)
   const sideSelect = (value: PartFace, onChange: (f: PartFace) => void, label: string) => (
@@ -110,11 +120,12 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
       {check && (
         <div className="mt-2 flex flex-col gap-0.5" data-testid="install-checks">
           {check.turned && <div className={STATE_CLASSES.unknown.soft}>{t('install.turned')}</div>}
+          {check.niche.length > 0 && partFront(seen) !== '+z' && <div className="text-white/40" data-testid="install-axes">{t('install.nicheAxes', { width: axes.width, depth: axes.depth })}</div>}
           {check.niche.map((n) => (
             <div key={n.dim} data-state={n.state} className={n.state === 'out' ? STATE_CLASSES.critical.soft : n.state === 'unknown' ? STATE_CLASSES.unknown.soft : 'text-white/60'}>
               {n.value === null
                 ? t('install.nicheUnknown', { dim: t(`install.niche.${n.dim}`), why: t(`install.why.${n.why}`) })
-                : t(n.state === 'ok' ? 'install.nicheOk' : 'install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: rangeText(n.range) }) + (n.fromFloor ? ` ${t('install.fromFloor')}` : '')}
+                : t(n.state === 'ok' ? 'install.nicheOk' : 'install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: limitsText(n.range) }) + (n.fromFloor ? ` ${t('install.fromFloor')}` : '')}
             </div>
           ))}
           {check.gaps.map((g, i) => (
@@ -124,18 +135,23 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
           ))}
           {check.connections.map((c, i) => (
             <div key={`c${i}`} data-state={c.state} className={c.state === 'out' ? STATE_CLASSES.critical.soft : 'text-white/60'}>
-              {c.state === 'ok' ? t('install.zoneOk', { name: c.name }) : t('install.zoneOut', { name: c.name, parts: c.parts.map(name).join(', ') })}
+              {c.state === 'out' ? t('install.zoneOut', { name: c.name, parts: c.parts.map(name).join(', ') })
+                : c.freedBy?.length ? t('install.zoneFreed', { name: c.name, parts: c.freedBy.map(name).join(', ') }) : t('install.zoneOk', { name: c.name })}
             </div>
           ))}
           {check.fixings.map((f, i) => (
             <div key={`f${i}`} data-state={f.state} className={f.state === 'out' ? STATE_CLASSES.critical.soft : 'text-white/60'}>
-              {f.state === 'ok' ? t('install.fixingOk', { side: side(f.side), part: name(f.partId!) }) : t('install.fixingOut', { side: side(f.side) })}
+              {f.state === 'ok' ? t(f.jointId ? 'install.fixingJoined' : 'install.fixingNoJoint', { side: side(f.side), part: name(f.partId!) }) : t('install.fixingOut', { side: side(f.side) })}
             </div>
           ))}
+          {toJoin.length > 0 && (
+            // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out; the store refuses the change there
+            <button type="button" className="mt-0.5 self-start rounded border border-white/15 px-1.5 py-0.5 text-white/70 hover:text-white" data-testid="install-add-joints"
+              onClick={() => useProjectStore.getState().addJoints(fixingJoints(project, board.id))}>{t('install.addJoints', { count: toJoin.length })}</button>
+          )}
+          {keys.length > 0 && <div className="text-white/40" data-testid="install-keys" data-ids={check.niche.map((n) => nicheDimensionId(board.id, n.dim)).join(' ')}>{t('install.asKeyDims', { keys: keys.join(', ') })}</div>}
         </div>
       )}
     </div>
   )
 }
-
-const rangeText = (r: SizeRange): string => (r.min !== undefined && r.max !== undefined ? `${r.min}–${r.max}` : r.min !== undefined ? `≥ ${r.min}` : `≤ ${r.max}`)

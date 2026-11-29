@@ -58,6 +58,18 @@ export function describeDifferences(before: unknown, after: unknown): LoadChange
   return describe(before, after, false)
 }
 
+/**
+ * What an edit did, from the project before and after it: what it changed and removed (describeDifferences), and what
+ * it added — an entry, or a field that was not there before (a grade, a compensation, a limit set for the first time).
+ * An edit's report reads this, never describeDifferences alone, which sees only what `before` holds: a field set for
+ * the first time would be no change (scripts/edit-project.mjs, utils/impactReport).
+ */
+export function describeEdit(before: unknown, after: unknown): LoadChange[] {
+  const added = describe(after, before, false).filter((c) => c.kind === 'removed')
+    .map((c): LoadChange => ({ kind: 'added', where: c.where, field: c.field, before: undefined, after: c.before }))
+  return [...describe(before, after, false), ...added]
+}
+
 /** `load`: `cleaned` is `raw` as the check on loading made it (which never adds or reorders entries). */
 function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   const out: LoadChange[] = []
@@ -243,6 +255,10 @@ const WORDS_DE: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
+  // a key dimension's limit on one side only (decision 0225)
+  limit: 'einseitige Grenze',
+  // the workshop's tolerances and the measured sizes (decision 0226)
+  tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
@@ -266,11 +282,15 @@ const WORDS_DE: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'Durchbiegungsgrenze (Statik)',
   materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
-  finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
+  finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', faces: 'Oberfläche je Fläche', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
   // modelling tools (decisions 0152–0155)
   compensation: 'Ausgleich', axis: 'Achse', minusMm: 'Ausgleich nach unten', plusMm: 'Ausgleich nach oben', materialReason: 'Grund für den abweichenden Werkstoff',
+  // a part that carries nothing but itself (decision 0220)
+  carriesNothing: 'trägt nichts (Blende, Verkleidung)',
+  // a leg of a piece of several plates (decision 0223)
+  pieceOf: 'ein Stück mit (Profil aus mehreren Platten)',
   materialGrades: 'Sortierklasse des Werkstoffs', strengthClass: 'Festigkeitsklasse', consumables: 'Verbrauchsmaterial', glueKgPerSqm: 'Leim je m²',
   finishLPerSqm: 'Oberflächenmittel je m² und Schicht', finishCoats: 'Schichten', beadMlPerM: 'Fugenraupe je m', piecesPerBox: 'Stück je Paket',
   // the release for cutting (decision 0080)
@@ -291,6 +311,8 @@ const WORDS_EN: Record<string, string> = {
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',
+  limit: 'limit on one side',
+  tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -314,11 +336,13 @@ const WORDS_EN: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'deflection limit (statics)',
   materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
-  finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
+  finish: 'surface finish', sealedEdges: 'edges sealed', faces: 'finish per face', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',
   // modelling tools (decisions 0152–0155)
   compensation: 'compensation', axis: 'axis', minusMm: 'compensation down', plusMm: 'compensation up', materialReason: 'reason for the other material',
+  carriesNothing: 'carries nothing (facing, cladding)',
+  pieceOf: 'one piece with (a profile of several plates)',
   materialGrades: 'grade of the material', strengthClass: 'strength class', consumables: 'consumables', glueKgPerSqm: 'glue per m²',
   finishLPerSqm: 'finish per m² and coat', finishCoats: 'coats', beadMlPerM: 'bead per m', piecesPerBox: 'pieces per box',
   // the release for cutting (decision 0080)

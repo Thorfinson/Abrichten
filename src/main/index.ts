@@ -4,6 +4,7 @@ import { safeWriteFile, writeProjectFile, writeTarget } from './safeWrite'
 import { appMenuTemplate } from './appMenu'
 import { LastFile } from './lastFile'
 import { AppState } from './appState'
+import { startFileFrom } from './startFile'
 import { readDesignFile, writeDesignFile } from './designFile'
 import type { AppStateReport } from '../shared/projectFile'
 
@@ -52,6 +53,15 @@ function filesFor(event: IpcMainInvokeEvent): LastFile {
   }
   return files
 }
+
+/** The file the app was started with (startFile.ts, decision 0221), until the window has asked for it once */
+let startPath: string | null = startFileFrom(process.argv, process.cwd())
+// macOS hands a file opened with the app (a double click, "open with") to the running app, also before it is ready
+app.on('open-file', (event, path) => {
+  event.preventDefault()
+  startPath = path
+  if (projectWindow && !projectWindow.isDestroyed()) projectWindow.webContents.send('file:start')
+})
 
 /** Tell the page to check the held file (a change in its folder, the timer, window focus) */
 const noticeFile = (): void => {
@@ -226,6 +236,17 @@ app.whenReady().then(() => {
     filesFor(event)
     lastDir = dirname(filePaths[0])
     return session.observe(filePaths[0])
+  })
+
+  // IPC: the file the app was started with, as read, once (startFile.ts): offered like the open dialog's choice, nothing
+  // is held until file:accept. The path comes from the command line or the system, never from the page
+  ipcMain.handle('file:start', (event) => {
+    const session = filesFor(event)
+    const path = startPath
+    startPath = null
+    if (!path) return null
+    lastDir = dirname(path)
+    return session.observe(path)
   })
 
   // IPC: the held file and the answers about it (src/shared/projectFile.ts ElectronAPI)

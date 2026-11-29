@@ -54,7 +54,7 @@ const full = () => ({
   assemblies: [
     { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1,
+        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', faces: { min: 'raw' }, sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1,
         edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
         cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min', purpose: 'Kabel', roomElementId: 'r1' }],
         // the machining of spec 08: a stopped groove and a chamfer
@@ -65,7 +65,7 @@ const full = () => ({
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
         // the tolerance it takes up, and why its material differs (decisions 0153, 0152)
-        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite' },
+        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite', carriesNothing: false, pieceOf: 'boden' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field
@@ -75,8 +75,10 @@ const full = () => ({
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
   ],
+  // the workshop's tolerances and a measured size (utils/toleranceChains)
+  tolerances: { cutMm: 0.5, thicknessMm: 0.2, positionMm: 0.5 }, measured: { b1: { width: 18.2 } },
   // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
-  keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1,
+  keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1, limit: 'atMost',
     source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],
   // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
   planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],

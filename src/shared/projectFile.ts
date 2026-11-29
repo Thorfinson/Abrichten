@@ -92,6 +92,11 @@ export interface ElectronAPI extends DesignAPI {
   fileExport: (content: string, defaultName: string) => Promise<string | null>
   /** Startup: the remembered file and what it holds now */
   restoreFile: () => Promise<RestoreResult>
+  /** The file the app was started with (a command-line argument, a double click), as read, once; null: none. Nothing
+   *  is held until acceptFile (decision 0221) */
+  startFile: () => Promise<FileObservation | null>
+  /** The system handed a file to the running app (macOS): ask startFile for it; returns the unsubscribe */
+  onStartFile: (handler: () => void) => () => void
   /**
    * The window takes the file of this token. The main process accepts first: it reads the file again and
    * refuses ('abrichten:project-file-changed') when it no longer holds the token's revision. `baseline`

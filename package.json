@@ -11,6 +11,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build && node scripts/build-stamp.mjs write",
     "preview": "electron-vite preview",
+    "start": "electron .",
     "typecheck": "tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "screenshot": "node scripts/screenshot.mjs",
     "test": "playwright test",
@@ -24,7 +25,8 @@
     "hooks:install": "node scripts/install-hooks.mjs",
     "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall",
     "trust-map": "node scripts/trust-map.mjs",
-    "check-project": "node scripts/check-project.mjs"
+    "check-project": "node scripts/check-project.mjs",
+    "evaluate-project": "node scripts/evaluate-project.mjs"
   },
   "keywords": [
     "woodworking",

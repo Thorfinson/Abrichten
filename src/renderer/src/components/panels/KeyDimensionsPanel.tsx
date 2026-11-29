@@ -11,6 +11,9 @@ import { parseNumber } from '../../utils/units'
 import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
 import { endText, keyDimensionCheck, keyDimensionChecks, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
+import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
+import { chainText, isChainProblem, toleranceChains } from '../../utils/toleranceChains'
+import { CommitInput } from '../ui/CommitInput'
 import { PART_FACES, type Board, type KeyDimension, type PartFace } from '../../types/furniture'
 
 const STATE_CLASS: Record<KeyDimCheck['state'], string> = {
@@ -24,6 +27,8 @@ interface Draft {
   aBoard: string; aFace: PartFace
   bBoard: string; bFace: PartFace
   target: string; minus: string; plus: string
+  /** '' both sides, else a limit on one side only (decision 0225) */
+  limit: '' | 'atLeast' | 'atMost'
   source: string
   compensatedBy: string
   checkStepId: string
@@ -35,7 +40,7 @@ const mmField = (v: number | undefined, lang: string): string => (v === undefine
 function draftOf(d: KeyDimension, lang: string): Draft {
   return {
     id: d.id, name: d.name, aBoard: d.a.boardId, aFace: d.a.face, bBoard: d.b.boardId, bFace: d.b.face,
-    target: mmField(d.target, lang), minus: mmField(d.minus, lang), plus: mmField(d.plus, lang),
+    target: mmField(d.target, lang), minus: mmField(d.minus, lang), plus: mmField(d.plus, lang), limit: d.limit ?? '',
     source: d.source ?? '', compensatedBy: d.compensatedBy ?? '', checkStepId: d.checkStepId ?? '', mark: !!d.mark
   }
 }
@@ -69,9 +74,15 @@ export function KeyDimensionsPanel() {
   const labels = usePartLabels()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [problem, setProblem] = useState('')
+  // the gaps there are (utils/gapReport, decision 0225): worked out only while shown; between the visible parts, or all
+  const [showGaps, setShowGaps] = useState(false)
+  const [allParts, setAllParts] = useState(false)
 
-  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the chain of parts behind each key dimension, worst case (utils/toleranceChains, decision 0226)
+  const chains = useMemo(() => (show ? toleranceChains(project, checks) : []), [show, checks, project.tolerances, project.measured]) // eslint-disable-line react-hooks/exhaustive-deps
+  const gaps = useMemo(() => (show && showGaps ? gapReport(project, allParts ? {} : { roles: ['visible'] }) : null), [show, showGaps, allParts, project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!show) return null
 
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
@@ -88,10 +99,18 @@ export function KeyDimensionsPanel() {
     const first = a ?? boards[0], second = b ?? boards[1] ?? first
     if (!first) return
     const [fa, fb] = second && second !== first ? facingFaces(first, second) : (['-y', '+y'] as [PartFace, PartFace])
-    const d: Draft = { name: '', aBoard: first.id, aFace: fa, bBoard: second.id, bFace: fb, target: '', minus: '0', plus: '0', source: '', compensatedBy: '', checkStepId: '', mark: false }
+    const d: Draft = { name: '', aBoard: first.id, aFace: fa, bBoard: second.id, bFace: fb, target: '', minus: '0', plus: '0', limit: '', source: '', compensatedBy: '', checkStepId: '', mark: false }
     setProblem('')
     setDraft(d)
   }
+
+  // a gap of the report as a draft: its two faces and its size as the target; the limits are the designer's to give
+  const fromGap = (g: Gap): void => {
+    setProblem('')
+    setDraft({ name: t('keyDims.gaps.name', { a: label(g.a.boardId), b: label(g.b.boardId) }), aBoard: g.a.boardId, aFace: g.a.face, bBoard: g.b.boardId, bFace: g.b.face,
+      target: mmText(g.mm, lang), minus: '', plus: '', limit: '', source: '', compensatedBy: '', checkStepId: '', mark: false })
+  }
+  const odd = gaps ? new Set(oddGaps(gaps)) : new Set<Gap>()
 
   /** The draft as a key dimension, or the sentence why not */
   const read = (d: Draft): KeyDimension | string => {
@@ -104,6 +123,7 @@ export function KeyDimensionsPanel() {
       id: d.id ?? crypto.randomUUID(), name: d.name.trim() || t('keyDims.defaultName'),
       a: { boardId: d.aBoard, face: d.aFace }, b: { boardId: d.bBoard, face: d.bFace }, target,
       ...(minus !== undefined && { minus }), ...(plus !== undefined && { plus }),
+      ...(d.limit && { limit: d.limit }),
       ...(d.source.trim() && { source: d.source.trim() }),
       ...(d.compensatedBy && { compensatedBy: d.compensatedBy }),
       ...(d.checkStepId && { checkStepId: d.checkStepId }),
@@ -154,20 +174,29 @@ export function KeyDimensionsPanel() {
             <th className={TH_CLASS} />
           </tr></thead>
           <tbody>
-            {checks.map((c) => (
+            {checks.map((c, i) => (
               <tr key={c.dim.id} data-state={c.state}>
                 <td className={`${TD_CLASS} font-mono`}>K{c.n}</td>
                 <td className={TD_CLASS}>
                   {c.dim.name}
+                  {/* a niche size an appliance states (decision 0222): derived, edited on the appliance */}
+                  {c.from && <div className="text-[10px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
                   {c.dim.source && <div className="text-[10px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
                   {c.dim.compensatedBy && <div className="text-[10px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
                 </td>
                 <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{toleranceText(c.dim, t, lang)}</td>
-                <td className={TD_CLASS}>{endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}</td>
+                <td className={TD_CLASS}>
+                  {endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}
+                  {chains[i] && chainText(chains[i], t, lang, label) && (
+                    <div className={`text-[10px] ${isChainProblem(chains[i]) ? STATE_CLASS.unknown : 'text-chrome-muted'}`} data-testid="key-dimension-chain" data-chain={chains[i].state}>
+                      {chainText(chains[i], t, lang, label)}
+                    </div>
+                  )}
+                </td>
                 <td className={`${TD_CLASS} ${STATE_CLASS[c.state]}`} data-testid="key-dimension-state">{stateText(c, t, lang)}</td>
                 <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>
                 <td className={`${TD_CLASS} whitespace-nowrap`}>
-                  {!locked && <>
+                  {!locked && !c.from && <>
                     <Button size="sm" onClick={() => { setProblem(''); setDraft(draftOf(c.dim, lang)) }}>{t('keyDims.edit')}</Button>
                     {/* design-lock-ok: the button is shown only in the design workspace */}
                     <Button size="sm" variant="ghost" onClick={() => useProjectStore.getState().removeKeyDimension(c.dim.id)} aria-label={t('keyDims.remove', { n: c.n })}>✕</Button>
@@ -197,6 +226,12 @@ export function KeyDimensionsPanel() {
             <input className={FIELD_CLASS} value={draft.minus} onChange={(e) => upd({ minus: e.target.value })} inputMode="decimal" /></label>
           <label><span className={LABEL_CLASS}>{t('keyDims.plus')}</span>
             <input className={FIELD_CLASS} value={draft.plus} onChange={(e) => upd({ plus: e.target.value })} inputMode="decimal" /></label>
+          <label className="col-span-4"><span className={LABEL_CLASS}>{t('keyDims.limit.label')}</span>
+            <select className={FIELD_CLASS} value={draft.limit} onChange={(e) => upd({ limit: e.target.value as Draft['limit'] })} data-testid="key-dimension-limit">
+              <option value="">{t('keyDims.limit.both')}</option>
+              <option value="atLeast">{t('keyDims.limit.atLeast')}</option>
+              <option value="atMost">{t('keyDims.limit.atMost')}</option>
+            </select></label>
           <div className="flex items-end">
             <Button size="sm" onClick={() => { const v = draftActual(draft); if (v !== null) upd({ target: mmText(v, lang) }) }} disabled={draftActual(draft) === null}>
               {t('keyDims.fromModel', { mm: draftActual(draft) === null ? '–' : mmText(draftActual(draft)!, lang) })}
@@ -224,6 +259,78 @@ export function KeyDimensionsPanel() {
           </div>
         </div>
       )}
+
+      {/* how exactly the workshop holds a size (Project.tolerances, decision 0226): what the chains are taken with */}
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-chrome-border pt-3 text-xs" data-testid="workshop-tolerances">
+        <span>{t('keyDims.tolerances.label')}</span>
+        {(['cutMm', 'thicknessMm', 'positionMm'] as const).map((field) => (
+          <label key={field} className="flex items-center gap-1.5">
+            <span className="text-chrome-muted">{t(`keyDims.tolerances.${field}`)}</span>
+            <CommitInput key={`${field}-${project.tolerances?.[field]}`} inputMode="decimal" disabled={locked} value={mmField(project.tolerances?.[field], lang)}
+              aria-label={`${t('keyDims.tolerances.label')}: ${t(`keyDims.tolerances.${field}`)}`} className={`${FIELD_CLASS} w-20`} data-testid={`tolerance-${field}`}
+              // design-lock-ok: disabled while the design is read only, and the store refuses the change there
+              onCommit={(text) => { const n = parseNumber(text); useProjectStore.getState().setTolerances({ ...project.tolerances, [field]: n !== null && n >= 0 ? n : undefined }) }} />
+          </label>
+        ))}
+        <span className="text-chrome-muted">{t('keyDims.tolerances.hint')}</span>
+      </div>
+
+      {/* the gaps there are between parts that face each other (decision 0225): a report, from which key dimensions are taken */}
+      <div className="mt-4 border-t border-chrome-border pt-3" data-testid="gap-report">
+        <div className="flex items-center gap-3 text-xs">
+          <Button size="sm" onClick={() => setShowGaps((v) => !v)} data-testid="gap-report-toggle">{t(showGaps ? 'keyDims.gaps.hide' : 'keyDims.gaps.show')}</Button>
+          {showGaps && (
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" className={CHECK_CLASS} checked={allParts} onChange={(e) => setAllParts(e.target.checked)} data-testid="gap-report-all" />
+              {t('keyDims.gaps.allParts')}
+            </label>
+          )}
+          <span className="text-chrome-muted">{t('keyDims.gaps.hint')}</span>
+        </div>
+        {gaps && (
+          <div className="mt-2">
+            <p className="text-xs text-chrome-muted" data-testid="gap-report-summary">
+              {gaps.gaps.length === 0
+                ? t(allParts ? 'keyDims.gaps.noneAll' : 'keyDims.gaps.noneVisible', { parts: gaps.parts })
+                : t('keyDims.gaps.summary', { count: gaps.gaps.length, parts: gaps.parts, sizes: gaps.sizes.map((x) => `${mmText(x.mm, lang)} mm × ${x.count}`).join(' · ') })}
+              {gaps.turned.length > 0 && ` ${t('keyDims.gaps.turned', { parts: gaps.turned.map(label).join(', ') })}`}
+            </p>
+            {gaps.gaps.length > 0 && (
+              <table className="mt-1 w-full text-xs" data-testid="gap-table">
+                <thead><tr>
+                  <th className={TH_CLASS}>{t('keyDims.gaps.gap')}</th>
+                  <th className={TH_CLASS}>{t('keyDims.between')}</th>
+                  <th className={TH_CLASS}>{t('keyDims.gaps.facing')}</th>
+                  <th className={TH_CLASS} />
+                </tr></thead>
+                <tbody>
+                  {gaps.gaps.slice(0, 200).map((g) => {
+                    const named = checks.find((c) => c.dim.id === g.keyDimensionId)
+                    return (
+                      <tr key={`${g.a.boardId}:${g.b.boardId}:${g.axis}`} data-odd={odd.has(g) ? 'true' : undefined}>
+                        <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>
+                          {mmText(g.mm, lang)}
+                          {odd.has(g) && <span className="ml-1 text-chrome-muted" title={t('keyDims.gaps.odd')}>≠</span>}
+                        </td>
+                        <td className={TD_CLASS}>
+                          {endText(g.a, t, label)} – {endText(g.b, t, label)}
+                          {g.between.length > 0 && <div className="text-[10px] text-chrome-muted">{t('keyDims.gaps.between', { parts: g.between.map(label).join(', ') })}</div>}
+                        </td>
+                        <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{mmText(g.along, lang)} × {mmText(g.across, lang)}</td>
+                        <td className={`${TD_CLASS} whitespace-nowrap`}>
+                          {named ? <span className="font-mono" data-testid="gap-named">K{named.n}</span>
+                            : !locked && <Button size="sm" onClick={() => fromGap(g)} data-testid="gap-as-key-dimension">{t('keyDims.gaps.take')}</Button>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+            {gaps.gaps.length > 200 && <p className="mt-1 text-xs text-chrome-muted">{t('keyDims.gaps.more', { count: gaps.gaps.length - 200 })}</p>}
+          </div>
+        )}
+      </div>
     </Dialog>
   )
 }

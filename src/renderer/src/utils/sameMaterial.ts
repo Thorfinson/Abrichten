@@ -17,7 +17,9 @@ import type { RoomAxis } from './cutoutPlace'
  * In a group the material and thickness most of its parts have is the reference; every part that differs is a finding,
  * unless it records why (Board.materialReason): then the finding is accepted with that reason. A group with no majority
  * (one part each way) is a finding naming all of them. Parts without a role are not compared, and the result says how
- * many. A check, never a change: nothing here writes the model.
+ * many. Neither are the layers of one build-up (decision 0227): parts of one role that lie face on face over nearly
+ * their whole area — a carrier board, a separating layer, a covering — differ on purpose; the result says how many were
+ * left out for that. A check, never a change: nothing here writes the model.
  */
 
 /** Each face side within this share of the group's (or 20 mm, the larger) is "the same size" */
@@ -25,6 +27,10 @@ export const SIZE_TOLERANCE = 0.1
 export const SIZE_TOLERANCE_MM = 20
 /** Outer faces closer than this lie in one plane, mm */
 export const PLANE_TOLERANCE_MM = 1
+/** Faces this close (mm) lie on each other */
+export const LAYER_TOUCH_MM = 0.5
+/** Two parts are layers of one build-up when the area both cover is at least this share of the larger one's face */
+export const LAYER_SHARE = 0.9
 
 export interface SameMaterialFinding {
   /** what the group is */
@@ -44,6 +50,9 @@ export interface SameMaterialResult {
   findings: SameMaterialFinding[]
   /** sawn parts that count without a role: not compared */
   noRole: number
+  /** parts left out because they are layers of one build-up: face on face with another part of their role over nearly
+   *  their whole area (decision 0227); their ids, in the order of the parts */
+  layered: string[]
   /** groups of two or more compared */
   groups: number
 }
@@ -73,14 +82,40 @@ function judge(kind: SameMaterialFinding['kind'], role: BoardRole, group: Part[]
   }
 }
 
+/**
+ * The layers of build-ups among the parts (decision 0227): a part that lies face on face with another part of its role —
+ * both square to the room with their thickness along the same axis, their faces touching, and the area both cover at
+ * least LAYER_SHARE of the larger face. A small block glued flat onto a panel is no layer: it covers little of the panel.
+ */
+function layersOf(parts: Part[]): Set<string> {
+  const out = new Set<string>()
+  const boxes = new Map(parts.filter((p) => p.axis).map((p) => [p.b.id, boardBox(p.b)]))
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      const p = parts[i], q = parts[j], k = p.axis
+      if (!k || q.axis !== k || p.b.role !== q.b.role) continue
+      const A = boxes.get(p.b.id)!, B = boxes.get(q.b.id)!
+      if (Math.abs(A.max[k] - B.min[k]) > LAYER_TOUCH_MM && Math.abs(B.max[k] - A.min[k]) > LAYER_TOUCH_MM) continue
+      const [u, v] = (['x', 'y', 'z'] as RoomAxis[]).filter((x) => x !== k)
+      const cover = Math.max(0, Math.min(A.max[u], B.max[u]) - Math.max(A.min[u], B.min[u])) * Math.max(0, Math.min(A.max[v], B.max[v]) - Math.max(A.min[v], B.min[v]))
+      if (cover >= LAYER_SHARE * Math.max(p.sides[0] * p.sides[1], q.sides[0] * q.sides[1])) { out.add(p.b.id); out.add(q.b.id) }
+    }
+  }
+  return out
+}
+
 /** The findings of the rule over the parts that count (see above) */
 export function sameMaterialFindings(project: Pick<Project, 'assemblies'>): SameMaterialResult {
   const sawn = activeAssemblies(project).flatMap((a) => a.boards).filter(isSawn)
   const noRole = sawn.filter((b) => !b.role).length
-  const parts: Part[] = sawn.filter((b) => b.role).map((b) => {
+  const withRole: Part[] = sawn.filter((b) => b.role).map((b) => {
     const f = boardFace(b)
     return { b, t: f.thickness, axis: squareToRoom(b) ? roomAxisOfDim(b, f.thicknessAxis).room : null, sides: [Math.max(f.u, f.v), Math.min(f.u, f.v)] as [number, number] }
   })
+  // the layers of a build-up differ on purpose: left out of every group, and counted
+  const layers = layersOf(withRole)
+  const parts = withRole.filter((p) => !layers.has(p.b.id))
+  const layered = withRole.filter((p) => layers.has(p.b.id)).map((p) => p.b.id)
   const findings: SameMaterialFinding[] = []
   let groups = 0
   const roles = [...new Set(parts.map((p) => p.b.role!))]
@@ -114,7 +149,7 @@ export function sameMaterialFindings(project: Pick<Project, 'assemblies'>): Same
       if (f && !findings.some((g) => g.kind === 'size' && f.differ.every((d) => g.differ.some((e) => e.id === d.id)))) findings.push(f)
     }
   }
-  return { findings, noRole, groups }
+  return { findings, noRole, layered, groups }
 }
 
 /** The open findings (those not accepted with a reason) */

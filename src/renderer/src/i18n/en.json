@@ -93,7 +93,7 @@
   },
   "install": {
     "title": "Installation requirements",
-    "hint": "From the appliance's installation manual, entered per project; the app carries no maker's data. Sides in the room's axes.",
+    "hint": "From the appliance's installation manual, entered per project; the app carries no maker's data. Sides in the room's axes; the niche's width and depth across and along the appliance's front.",
     "source": "Source (manual, page)",
     "min": "at least",
     "max": "at most",
@@ -118,13 +118,20 @@
     "nicheOut": "Niche {{dim}} {{mm}} mm – needs {{range}} mm",
     "nicheUnknown": "Niche {{dim}}: unknown – {{why}}",
     "fromFloor": "(from the floor, y = 0)",
+    "nicheAxes": "The niche's width and depth follow the appliance's front: width along {{width}}, depth along {{depth}}.",
+    "asKeyDims": "The niche sizes are key dimensions ({{keys}}): in 3D, on the part drawings and at the step that installs the appliance.",
     "why": {"nothingAbove": "nothing above it in the model", "nothingBeside": "no part on both sides in the model", "nothingBehind": "nothing behind it in the model"},
     "gapFree": "{{side}}: free, no part in the model (needs {{need}} mm)",
     "gapOk": "{{side}}: {{mm}} mm to {{part}} – meets {{need}} mm",
     "gapOut": "{{side}}: only {{mm}} mm to {{part}} – needs {{need}} mm",
     "zoneOk": "{{name}}: free",
+    "zoneFreed": "{{name}}: free – cut-out in {{parts}}",
     "zoneOut": "{{name}}: not free – {{parts}}",
     "fixingOk": "Fixing {{side}}: to {{part}}",
+    "fixingJoined": "Fixing {{side}}: to {{part}}, by a joint",
+    "fixingNoJoint": "Fixing {{side}}: {{part}} is there to fix it to, but no joint yet – the fixing is in no list",
+    "addJoints_one": "Add {{count}} fixing joint",
+    "addJoints_other": "Add {{count}} fixing joints",
     "fixingOut": "Fixing {{side}}: no part to fix it to"
   },
   "finish": {
@@ -133,6 +140,12 @@
     "asRole": "as the role: {{finish}}",
     "ofRole": "Finish of every part “{{role}}”",
     "edgesSealed": "edges sealed",
+    "face": {"min": "first face", "max": "second face"},
+    "ofFace": "Finish of the face {{face}}",
+    "asPart": "as the part",
+    "openEdges": "cut edges open ({{finish}}): {{what}} – band them or seal them, the coating is cut through there",
+    "openCutouts_one": "{{count}} cut-out",
+    "openCutouts_other": "{{count}} cut-outs",
     "kind": {"raw": "raw (sanded)", "oiled": "oiled", "waxed": "waxed", "lacquered": "lacquered", "painted": "painted", "filmFaced": "film-faced", "melamine": "melamine-faced", "sealed": "sealed"},
     "glueOnFace": "{{type}} with {{part}}: glue on a “{{finish}}” face does not hold – leave the glue face raw or join it otherwise",
     "glueOnEdge": "{{type}} with {{part}}: glue on a sealed edge does not hold – leave the glue face raw or join it otherwise"
@@ -607,6 +620,7 @@
     "fmat_steel": "steel",
     "fmat_stainless": "stainless steel",
     "fmat_brass": "brass",
+    "fmat_aluminium": "aluminium",
     "qty": "Qty",
     "edgeBandingM": "m edge banding",
     "bandMissing_one": "{{count}} banded part has no band thickness: cut size = model size. If the model holds the finished size, it is sawn too large by the band on each edge.",
@@ -925,9 +939,64 @@
     "checkNow": "Check:",
     "noLimitsShort": "limits not given",
     "sourceShort": "source: {{source}}",
+    "fromAppliance": "installation requirement of {{part}}",
     "compensatedShort": "taken up by {{part}}",
     "toleranced": "Key dimension",
     "stepChecks": "Check dimensions at this step",
+    "chain": {
+      "label": "Chain",
+      "direct": "the two faces meet without a link",
+      "size": "{{part}} ({{dim}} {{mm}})",
+      "sizeMeasured": "{{part}} ({{dim}} {{mm}}, measured {{measured}})",
+      "sizeCompensates": "{{part}} ({{dim}} {{mm}}, compensates)",
+      "position": "place of {{part}} on {{on}}",
+      "dim": { "width": "width", "height": "height", "depth": "depth", "thickness": "thickness" },
+      "band": "worst case ±{{worst}} ({{low}}–{{high}})",
+      "bandNoWorst": "expected {{forecast}}, tolerances not stated",
+      "later": "{{part}} is installed at step {{step}}, and {{parts}} come after it: the chain is not closed yet when it is fitted",
+      "state": {
+        "open": "Chain: not linked by parts that touch – the dimension is set at the room or by hand",
+        "notJudged": "not judged: no limits, or to be marked",
+        "modelOut": "the model itself lies outside the limits",
+        "holds": "{{band}}: holds without compensation",
+        "noTolerances": "tolerances of the workshop not stated, no worst case: each of the {{n}} links may be off by at most ±{{share}}",
+        "noTolerancesNoShare": "tolerances of the workshop not stated: no worst case",
+        "compensated": "{{band}} exceeds the limits by {{by}}; {{parts}} takes that up",
+        "beyond": "{{band}} exceeds the limits by {{by}}: more than {{parts}} can take up",
+        "uncompensated": "{{band}} exceeds the limits by {{by}}, and no part of the chain compensates",
+        "forecastOut": "expected from the measured sizes: {{forecast}} – outside the limits, and no part compensates"
+      }
+    },
+    "tolerances": {
+      "label": "Workshop tolerances (± mm)",
+      "cutMm": "cut size",
+      "thicknessMm": "thickness",
+      "positionMm": "position",
+      "hint": "What each link of a chain is taken with. Empty: not stated, and no worst case is given."
+    },
+    "limit": {
+      "label": "Limits",
+      "both": "on both sides: smaller by … and larger by …",
+      "atLeast": "at least: not smaller than the target less \"smaller by\", open above",
+      "atMost": "at most: not larger than the target plus \"larger by\", open below"
+    },
+    "gaps": {
+      "show": "Show the gaps",
+      "hide": "Hide the gaps",
+      "allParts": "all parts (else the visible parts)",
+      "hint": "Faces of two parts that face each other up to 10 mm apart. A gap is checked once it is a key dimension.",
+      "summary": "{{count}} gaps between {{parts}} parts: {{sizes}}.",
+      "noneVisible": "No gap between the {{parts}} parts with the role \"visible\".",
+      "noneAll": "No gap between the {{parts}} parts.",
+      "turned": "Turned at an angle, not measured: {{parts}}.",
+      "gap": "Gap (mm)",
+      "facing": "Facing (mm)",
+      "between": "in the gap: {{parts}}",
+      "odd": "differs from the most frequent gap",
+      "take": "as key dimension",
+      "name": "Gap {{a}} – {{b}}",
+      "more": "{{count}} more gaps not shown."
+    },
     "face": {
       "+x": "right face",
       "-x": "left face",
@@ -947,7 +1016,8 @@
       "notCounting": "a part does not count (its assembly's tick)",
       "turned": "a part is turned at an angle",
       "axes": "the two faces do not lie across the same direction",
-      "noLimits": "limits not given, {{actual}} in the model"
+      "noLimits": "limits not given, {{actual}} in the model",
+      "nicheOpen": "no part in the model on one side of the niche"
     }
   },
   "nesting": {
@@ -1279,6 +1349,7 @@
     "again": "“{{name}}” has changed once more meanwhile. The app asks again.",
     "stale": "“{{name}}” was not loaded: a newer change was made in the app meanwhile.",
     "openRefused": "“{{name}}” was not loaded: the file changed while it was being opened. The app keeps its state; open the file again.",
+    "startUnsaved": "“{{name}}” was not opened: the app has unsaved changes. Save or discard them, then open the file with “Open”.",
     "conflict_changed": "“{{name}}” was changed outside the app since the app read or saved it. Nothing was written. Load the file, keep the app’s state or save under another name.",
     "conflict_busy": "“{{name}}” is being written by another Abrichten process (a script, say). Nothing was written. Try again in a moment.",
     "conflict_readback": "“{{name}}” was written but reads back different. The project stays unsaved; check the file."
@@ -2736,6 +2807,34 @@
     }
   },
   "modelling": {
+    "piece": {
+      "label": "One piece with",
+      "own": "a part of its own",
+      "main": "main plate of a piece",
+      "hint": "An angle, a channel, a T or a tube profile is modelled as its plates; every further plate names the main plate here. Together they are one part, bought or made as one. The statics takes the plates as rigidly joined.",
+      "note": "one piece with {{others}}: {{section}}, {{length}} long – not to be cut or ordered one by one",
+      "noteNoSection": "one piece with {{others}} – not to be cut or ordered one by one",
+      "stray": {
+        "missing": "{{part}}: the piece's main plate is missing or does not count – the part stands for itself",
+        "chain": "{{part}}: the main plate it names is itself a leg of a piece – the part stands for itself",
+        "self": "{{part}}: names itself as its main plate – the part stands for itself"
+      },
+      "problem": {
+        "turned": "{{part}}: a plate of the piece is turned at an angle – no section can be read, not joined in the statics",
+        "apart": "{{part}}: a plate of the piece touches no other",
+        "materials": "{{part}}: the plates of the piece are of different materials"
+      }
+    },
+    "idle": {
+      "label": "Carries",
+      "unset": "not said (carries, as before)",
+      "carries": "carries what rests on it",
+      "nothing": "carries nothing (facing, cladding)",
+      "hint": "A facing, a cladding or a cover strip carries nothing: the statics then never counts the part as a support, puts no payload on it and does not take it as standing ground against tipping. Its own weight still needs its way to the floor.",
+      "restsOn": "{{part}} lies on {{on}} – which carries nothing and is not counted as a support",
+      "restsOnOnly": "{{part}} lies only on {{on}} – which carries nothing and is not counted as a support: nothing carries the part",
+      "guess": "{{part}} looks like a facing, and the statics lets {{carries}} rest on it: does it really carry? Say so on the part (\"Carries\")."
+    },
     "grade": {
       "unknown": "strength class unknown",
       "none": "Grade: none (the material's own values)",
@@ -2995,6 +3094,13 @@
       "title": "Same function, same material",
       "desc": "Checks that parts of one role and size share their material"
     },
+    "measured": {
+      "label": "Measured after machining (mm)",
+      "hint": "Width, height and depth of the workpiece as measured. The part and every list keep the model's sizes; the chains of the key dimensions take the measured size.",
+      "exact": "{{dim}}: in the chain of {{dims}} – hold to ±{{share}} mm",
+      "exactNoShare": "{{dim}}: in the chain of {{dims}} – must be held",
+      "free": "{{dim}}: in the chain of {{dims}} – compensated or not judged, may vary"
+    },
     "same": {
       "hint": "Parts of one role and about one size, and visible parts in one plane, should have the same material and thickness – or a reason why not. A reason makes the finding accepted.",
       "kind": {
@@ -3016,6 +3122,8 @@
       "none": "No difference found.",
       "noRole_one": "{{count}} part without a role is not compared",
       "noRole_other": "{{count}} parts without a role are not compared",
+      "layered_one": "{{count}} part is a layer of a build-up (face on face over nearly its whole area) and is not compared: {{parts}}",
+      "layered_other": "{{count}} parts are layers of one build-up (face on face over nearly their whole area) and are not compared: {{parts}}",
       "summary": "{{open}} open of {{total}} findings · {{groups}} groups compared"
     },
     "variants": {
