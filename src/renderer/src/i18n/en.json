@@ -280,6 +280,9 @@
       "wallUnknown": "; the capacity of {{count}} is not entered, so what they hold is not checked",
       "support": "Temporary support or prop: {{parts}}",
       "supportTips": "Prop it against tipping: {{parts}}",
+      "noLoad": "Do not load yet: {{parts}} – not carried yet as in the finished piece",
+      "noLoadUntil": ", only after step {{step}}",
+      "noLoadEnd": ", only when the piece is finished",
       "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on"
     },
     "twoPeople": "Two people: {{part}} weighs {{kg}} kg (one person lifts up to {{max}} kg)",
