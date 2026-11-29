@@ -5,7 +5,8 @@ import { useUIStore } from '../../store/useUIStore'
 import { isLoadKg, MAX_LOAD_KG } from '../../utils/validateProject'
 import { getMaterialById } from '../../data/materials'
 import { boardWeightKg, takesPayload } from '../../services/static-sim'
-import type { Board, PlacedLoad } from '../../types/furniture'
+import { DEFLECTION_CASES, type Board, type DeflectionCase, type PlacedLoad } from '../../types/furniture'
+import { DEFLECTION_CASES as DEFLECTION_CASES_LIMITS, isDeflectionLimit, OWN_DEFLECTION_RANGE } from '../../services/static-calc'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 
@@ -26,13 +27,17 @@ interface KgFieldProps {
   step?: number | 'any'
   testId: string
   onCommit: (kg: number | undefined) => void
+  /** Which numbers it takes (default: a load in kg, utils/validateProject isLoadKg) and its bounds */
+  valid?: (v: number) => boolean
+  min?: number
+  max?: number
 }
 
 /**
  * A kg field that commits on blur or Enter (one undo step); Esc puts the stored value
  * back. A half-typed or out-of-range number keeps the stored value.
  */
-function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId, onCommit }: KgFieldProps) {
+function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId, onCommit, valid = isLoadKg, min = 0, max = MAX_LOAD_KG }: KgFieldProps) {
   const stored = value === undefined ? '' : String(value)
   const [draft, setDraft] = useState(stored)
   const editing = useRef(false)
@@ -43,7 +48,7 @@ function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId
     if (input.validity.badInput) { setDraft(stored); return }
     const text = draft.trim()
     const kg = text === '' ? undefined : (numberFieldValue(text) ?? NaN)
-    if ((kg === undefined && !optional) || (kg !== undefined && !isLoadKg(kg))) { setDraft(stored); return }
+    if ((kg === undefined && !optional) || (kg !== undefined && !valid(kg))) { setDraft(stored); return }
     if (kg !== value) onCommit(kg)
   }
 
@@ -51,8 +56,8 @@ function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId
     <input
       id={id}
       type="number"
-      min={0}
-      max={MAX_LOAD_KG}
+      min={min}
+      max={max}
       step={step}
       inputMode="decimal"
       value={draft}
@@ -163,7 +168,9 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
 
   // a weight is part of the design: no field in the assembly workspace (store/designLock.ts)
   if (locked) return null
+  // with the weight, the deflection limit the part is checked against (decision 0163), for every part
   return (
+    <>
     <div className="flex items-center gap-2" title={t('sim.boardWeightHint', { kg: fromMaterial })}>
       <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
         {t('sim.boardWeight')}
@@ -178,6 +185,58 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
         onCommit={(kg) => useProjectStore.getState().updateBoard(assemblyId, board.id, { weightKg: kg })}
       />
       <span className="text-[10px] text-chrome-muted">kg</span>
+    </div>
+    <BoardDeflectionField assemblyId={assemblyId} board={board} />
+    </>
+  )
+}
+
+/**
+ * The part's deflection limit for the load simulation (Board.deflectionLimit, decision 0163): empty = by its material
+ * (span/300, stone and what carries it span/720), a case with its sourced limit, or its own span divisor N (span/N).
+ */
+export function BoardDeflectionField({ assemblyId, board }: BoardLoadFieldProps) {
+  const { t } = useTranslation()
+  const id = useId()
+  const locked = useDesignLocked()
+  // a limit is part of the design: no field in the assembly workspace (store/designLock.ts)
+  if (locked) return null
+  const v = board.deflectionLimit
+  const choice = v === undefined ? '' : typeof v === 'number' ? 'own' : v
+  const set = (next: Board['deflectionLimit']): void => useProjectStore.getState().updateBoard(assemblyId, board.id, { deflectionLimit: next })
+  return (
+    <div className="flex items-center gap-2 mt-2" title={t('sim.deflectionLimitHint')}>
+      <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
+        {t('sim.deflectionLimit')}
+      </label>
+      <select
+        id={id}
+        value={choice}
+        data-testid="board-deflection-limit"
+        onChange={(e) => {
+          const c = e.target.value
+          set(c === '' ? undefined : c === 'own' ? (typeof v === 'number' ? v : DEFLECTION_CASES_LIMITS.shelf.warning) : (c as DeflectionCase))
+        }}
+        className="min-w-0 flex-1 text-[10px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-1 outline-none focus:border-action"
+      >
+        <option value="">{t('sim.deflectionCase.default')}</option>
+        {DEFLECTION_CASES.map((c) => <option key={c} value={c}>{t(`sim.deflectionCase.${c}`)}</option>)}
+        <option value="own">{t('sim.deflectionCase.own')}</option>
+      </select>
+      {typeof v === 'number' && (
+        <>
+          <span className="text-[10px] text-chrome-muted">L /</span>
+          <KgField
+            value={v}
+            ariaLabel={t('sim.deflectionCase.own')}
+            testId="board-deflection-own"
+            valid={(n) => typeof n === 'number' && isDeflectionLimit(n)}
+            min={OWN_DEFLECTION_RANGE[0]}
+            max={OWN_DEFLECTION_RANGE[1]}
+            onCommit={(n) => { if (n !== undefined) set(n) }}
+          />
+        </>
+      )}
     </div>
   )
 }

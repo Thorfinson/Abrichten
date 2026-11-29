@@ -280,6 +280,9 @@
       "wallUnknown": "; bei {{count}} ist keine Tragkraft eingetragen, was sie halten, ist nicht geprüft",
       "support": "Hilfsstütze oder Abstützung: {{parts}}",
       "supportTips": "Gegen Kippen abstützen: {{parts}}",
+      "noLoad": "Noch nicht belasten: {{parts}} – noch nicht so getragen wie im fertigen Stück",
+      "noLoadUntil": ", erst nach Schritt {{step}}",
+      "noLoadEnd": ", erst im fertigen Stück",
       "later": "Spätere Schritte befestigen an Teilen dieses Schritts: Schritt {{steps}} – diesen Schritt prüfen, bevor es weitergeht"
     },
     "twoPeople": "Zwei Personen: {{part}} wiegt {{kg}} kg (eine Person hebt bis {{max}} kg)",
@@ -1415,6 +1418,19 @@
     "boardLoadHintNone": "Leer = keine Nutzlast: die Bauteilart {{role}} trägt nichts ab. Eintragen, wenn doch etwas darauf liegt.",
     "boardWeight": "Gewicht",
     "boardWeightHint": "Leer = aus Material und Maßen ({{kg}} kg); für Geräte das Gewicht laut Datenblatt",
+    "deflectionLimit": "Durchbiegungsgrenze",
+    "deflectionLimitHint": "Die Durchbiegung, die die Statik bei diesem Teil zulässt, nach dem Kriechen. Leer: Stützweite/300, für Stein und was Stein trägt Stützweite/720. Ein Teil aus Stein oder unter Stein behält mindestens Stützweite/720.",
+    "deflectionLimitIs": "Stützweite/{{n}} ({{case}})",
+    "deflectionCaseName": { "general": "allgemein", "shelf": "Fachboden mit Dauerlast", "tile": "Fliesen darauf", "stone": "Stein", "own": "eigene Grenze" },
+    "deflectionFromPart": "am Teil eingestellt",
+    "deflectionCase": {
+      "default": "nach dem Werkstoff (Stützweite/300, Stein /720)",
+      "general": "allgemein: Stützweite/300",
+      "shelf": "Fachboden mit Dauerlast: Stützweite/400",
+      "tile": "Fliesen darauf: Stützweite/360",
+      "stone": "Stein darauf: Stützweite/720",
+      "own": "eigene Grenze: Stützweite/…"
+    },
     "summaryTitle": "Statik-Übersicht",
     "limits": "Nicht geprüft: Kippen über eine Ecke, mit offenen Türen oder Auszügen und durch Rutschen (das Kippen nach vorn, hinten und zur Seite wird abgeschätzt), Aussteifung (Verschieben), Festigkeit von Verbindungen, Schrauben und Beschlägen (nur Bodenträger aus dem Katalog, Auszugspaare und eingetragene Tragkräfte von Wandbefestigungen werden verglichen), die Wand hinter einer Wandbefestigung, Lasten quer auf stehende Teile, Stöße und bewegte Lasten, Schub in dicken Platten. Alle Lasten gelten als Dauerlast, die Auflager als starr. Ein „OK“ ist kein Nachweis.",
     "limitsShort": "Nicht geprüft: Kippen über Ecken oder mit offenen Auszügen, Aussteifung, Verbindungen, die Wand, Querlasten, Stöße. Ein „OK“ ist kein Nachweis.",
@@ -1483,6 +1499,35 @@
     "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
+    "loadPathChain": "Lastweg unterbrochen: die Last geht über {{chain}} und endet dort: {{why}}. Die Bewertung oben gilt nur für dieses Teil selbst.",
+    "unsupportedNote": "kein ausreichendes Auflager: {{why}}",
+    "unsupportedWhy": {
+      "nothing": "nichts hält {{part}}",
+      "offCentre": "der Schwerpunkt der Last von {{part}} liegt neben seinen Auflagern",
+      "narrow": "die Auflager von {{part}} decken weniger als ein Zehntel seiner Länge",
+      "noState": "für {{part}} findet sich kein Zustand, in dem die Auflager nur drücken",
+      "noWay": "{{part}} hat ein Auflager, aber von dort erreicht nichts den Boden"
+    },
+    "proof": {
+      "title": "Wie jedes Auflager belegt ist",
+      "line": "{{to}}: {{kg}} kg, {{by}} – {{proof}}",
+      "to": { "floor": "auf dem Boden", "wall": "an der Wand", "part": "an {{part}}" },
+      "by": { "floor": "stehend", "rests": "aufliegend", "end": "an der Stirnseite", "joint": "durch eine Verbindung", "groove": "in einer Nut", "pins": "auf Bodenträgern", "runner": "auf dem Auszugspaar", "wall": "durch die Wandbefestigung" },
+      "compared": { "pins": "der am stärksten belastete Träger", "runner": "das Paar", "wall": "die Befestigungen zusammen" },
+      "status": {
+        "proven": "nachgewiesen: {{what}} {{kg}} kg von {{cap}} kg, die er hält",
+        "exceeded": "überschritten: {{what}} {{kg}} kg, er hält {{cap}} kg",
+        "assumed": "angenommen: {{basis}}",
+        "unknown": "nicht bekannt: {{basis}}"
+      },
+      "basis": {
+        "capacity": "mit der Tragkraft verglichen",
+        "rigid": "der Boden gilt als starr",
+        "bearing": "die Pressung in der Auflagefläche wird nicht geprüft",
+        "joint": "die Festigkeit der Verbindung wird nicht geprüft",
+        "noCapacity": "die Tragkraft ist nicht eingetragen"
+      }
+    },
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",

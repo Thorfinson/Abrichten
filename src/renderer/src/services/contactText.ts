@@ -102,6 +102,27 @@ export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Transla
   return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
 }
 
+/**
+ * Why a part has no adequate support (services/static-sim BoardStatic.unsupported, decision 0164), in words: the window and
+ * the AI context. Null when it has one.
+ */
+export function unsupportedText(r: Pick<BoardStatic, 'boardId' | 'unsupported' | 'status'>, t: Translate, titleOf: (id: string) => string): string | null {
+  if (r.status !== 'unsupported' || !r.unsupported) return null
+  return t('sim.unsupportedNote', { why: t(`sim.unsupportedWhy.${r.unsupported}`, { part: titleOf(r.boardId) }) })
+}
+
+/**
+ * Where a part's load ends when it does not reach the floor (services/static-sim BoardStatic.loadPath, decision 0164), in
+ * words: the chain it goes through and why the last part of it carries it no further. The window and the AI context.
+ */
+export function loadPathText(r: Pick<BoardStatic, 'loadPath'>, t: Translate, titleOf: (id: string) => string): string | null {
+  const p = r.loadPath
+  if (!p) return null
+  if (!p.chain?.length) return t('sim.loadPathNote', { parts: p.endsIn.map(titleOf).join(', ') })
+  const end = p.chain[p.chain.length - 1]
+  return t('sim.loadPathChain', { chain: p.chain.map(titleOf).join(' → '), why: t(`sim.unsupportedWhy.${p.why}`, { part: titleOf(end) }) })
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked
@@ -168,4 +189,26 @@ export function contactCountList(sim: Pick<StaticSimulation, 'contactCounts'>, t
  */
 export function needsLook(c: Pick<StaticContact, 'class'>): boolean {
   return c.class !== 'harmless'
+}
+
+/**
+ * What carries a part and how each support's capacity is known (services/static-sim BoardStatic.carriedBy, decision
+ * 0162), one line per support: "on Seite links: 5.6 kg, on shelf pins – proven: the most loaded 1.4 kg of 20 kg". The
+ * window's level 3 and the AI context. `onlyOpen`: only the supports whose capacity is not known or is exceeded.
+ */
+export function carriedByLines(r: Pick<BoardStatic, 'carriedBy'>, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String, onlyOpen = false): string[] {
+  return (r.carriedBy ?? []).filter((c) => !onlyOpen || c.proof === 'unknown' || c.proof === 'exceeded').map((c) => t('sim.proof.line', {
+    to: c.wall ? t('sim.proof.to.wall') : c.to === null ? t('sim.proof.to.floor') : t('sim.proof.to.part', { part: titleOf(c.to) }),
+    kg: kg(c.kg), by: t(`sim.proof.by.${c.by}`),
+    proof: t(`sim.proof.status.${c.proof}`, { basis: t(`sim.proof.basis.${c.basis}`), kg: kg(c.comparedKg ?? 0), cap: kg(c.capacityKg ?? 0), what: c.comparedKg === undefined ? '' : t(`sim.proof.compared.${c.by}`) })
+  }))
+}
+
+/**
+ * The deflection limit a part is checked against (services/static-sim BoardStatic.deflectionLimit, decision 0163), in
+ * words: "span/400 (shelf under load for years, set on the part)". The window's level 3.
+ */
+export function deflectionLimitText(r: Pick<BoardStatic, 'deflectionLimit' | 'deflectionCase' | 'deflectionFrom'>, t: Translate): string {
+  const name = t(`sim.deflectionCaseName.${r.deflectionCase}`)
+  return t('sim.deflectionLimitIs', { n: Math.round(r.deflectionLimit), case: r.deflectionFrom === 'part' ? `${name}, ${t('sim.deflectionFromPart')}` : name })
 }
