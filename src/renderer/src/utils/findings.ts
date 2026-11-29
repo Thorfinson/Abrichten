@@ -341,7 +341,8 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       if (p.state === 'free') continue
       const by = [...new Set(p.state === 'blocked' ? p.closedBy ?? [] : INSERT_WAYS.flatMap((way) => (p.ways[way].state === 'unknown' ? p.ways[way].by.map((b) => b.id) : [])))]
         .map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
-      add({ key: `insertion:suggested:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'warning' : 'unknown', partIds: [p.id],
+      // blocked along an order the app assumed, not one that was planned: the check says itself that it is a hint (decision 0216)
+      add({ key: `insertion:suggested:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'warning' : 'unknown', ...(p.state === 'blocked' ? { certainty: 'unsure' as const } : {}), partIds: [p.id],
         text: t(p.state === 'blocked' ? 'findings.insertSuggestedBlocked' : 'findings.insertSuggestedUnknown', { part: w.part(p.id), by }), detail: { view: 'card' } })
     }
   }
