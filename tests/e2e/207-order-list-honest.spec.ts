@@ -77,7 +77,7 @@ test('the settings are one line; the consumables and the stock on hand fold behi
   const order = page.getByRole('dialog', { name: 'Bestellliste' })
   await expect(order.getByTestId('workshop-line')).toContainText('Platte 2800 × 2070 mm')
   const more = order.getByTestId('order-more')
-  await expect(more).toContainText(/Verbrauchsmaterial: Richtwerte/)
+  await expect(more).toContainText(/Verbrauchsmaterial:\s*Richtwerte/)
   await expect(order.getByTestId('consumable-fields')).toHaveCount(0)
   await more.getByRole('button', { name: /ändern/ }).click()
   await expect(order.getByTestId('consumable-fields')).toBeVisible()

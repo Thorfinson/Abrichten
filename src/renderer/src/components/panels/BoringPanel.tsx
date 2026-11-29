@@ -43,7 +43,7 @@ function DrillingDiagram({ board, holes, scale, describe, fileName, release }: {
         <div className="font-mono text-chrome-muted">{drawn.width} × {drawn.height}</div>
         {/* X from the left side, Y from the bottom side: both named in the room */}
         <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} → · ↓ {sides.bottom}</div>
-        <button type="button" className="mt-0.5 text-[10px] text-chrome-muted underline-offset-2 hover:text-chrome-text hover:underline" data-testid="drilling-diagram-svg"
+        <button type="button" className="mt-0.5 text-[11px] text-chrome-muted underline-offset-2 hover:text-chrome-text hover:underline" data-testid="drilling-diagram-svg"
           aria-label={`${partTitle(board.label, board.name)}: ${t('boring.exportSvg')}`}
           onClick={() => void exportFile(drillingDiagramFile(board, holes, scale, describe, release), fileName, 'image/svg+xml')}>{t('boring.exportSvg')}</button>
       </figcaption>

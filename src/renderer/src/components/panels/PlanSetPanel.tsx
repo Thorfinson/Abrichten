@@ -83,7 +83,7 @@ export function PlanSetPanel() {
           <input className={FIELD_CLASS} value={at} onChange={(e) => setAt(e.target.value)} inputMode="decimal"
             placeholder={range ? t('planSet.sectionRange', { from: Math.round(range[0]), to: Math.round(range[1]) }) : ''}
             aria-label={t('planSet.sectionAt', { axis: VIEW_FRAME[view].d })} aria-invalid={bad || undefined} /></label>
-        <Button onClick={addSection} data-testid="plan-set-add-section">{t('planSet.addSection')}</Button>
+        <Button size="sm" onClick={addSection} data-testid="plan-set-add-section">{t('planSet.addSection')}</Button>
         {bad && <span className="text-danger" role="alert">{t('planSet.badSection')}</span>}
         <ul className="ml-2 flex flex-wrap gap-1" data-testid="plan-set-sections">
           {sections.map((s, i) => (
