@@ -19,6 +19,36 @@ export type CostLine =
  *  price): panel, print and CSV alike */
 export const NO_PRICE = '–'
 
+/** A line without a price: a material with neither an own nor a guide price, a hardware item that is missing or has
+ *  none (utils/usage HardwareCostRow.noPrice). It adds nothing to the total, and the total says it is incomplete. */
+export const lineHasNoPrice = (l: CostLine): boolean => (l.kind === 'material' ? !!l.noPrice : l.row.noPrice || l.row.missing)
+
+/** What a total leaves out: the names of the materials and of the hardware items without a price, each once */
+export interface CostGaps { materials: string[]; hardware: string[] }
+
+/** The materials and hardware items of a table that have no price (decision 0272), each named once, although grouped
+ *  by role one may stand on several lines */
+export function costGaps(t: CostTable): CostGaps {
+  const materials = new Map<string, string>(), hardware = new Map<string, string>()
+  for (const l of lines(t)) {
+    if (!lineHasNoPrice(l)) continue
+    if (l.kind === 'material') materials.set(l.row.materialId, l.row.name)
+    else hardware.set(l.row.hardwareId, l.row.name)
+  }
+  return { materials: [...materials.values()], hardware: [...hardware.values()] }
+}
+
+/** Whether a total is complete: every line has a price */
+export const costComplete = (g: CostGaps): boolean => g.materials.length === 0 && g.hardware.length === 0
+
+/** The total as it is shown, printed and exported: the amount, or, when a line has no price, the amount as a lower
+ *  bound that says it is incomplete and what has no price ("mind. €926,51 – unvollständig (3 Materialien,
+ *  2 Beschläge ohne Preis)"). A sum with a missing price is never shown as the sum. */
+export function costTotalText(t: CostTable, x: CostTableText): string {
+  const gaps = costGaps(t)
+  return costComplete(gaps) ? x.money(t.total) : x.incompleteTotal(x.money(t.total), gaps)
+}
+
 /** An amount as it is shown: whole cents. Every line is rounded so, and headings and totals add up the
  *  rounded lines, so a heading never reads 64.99 above lines of 50.00 and 15.00. */
 export const cents = (v: number): number => Math.round(v * 100) / 100
@@ -35,8 +65,11 @@ export interface CostTableText {
   guidePrice: string
   /** "Kein Preis", in the unit price cell of a material without a price */
   noPrice?: string
-  /** guide prices used; a hardware item missing; a material without a price (each: the total is too low) */
-  notes: { guide: string; missing: string; noPrice?: string }
+  /** guide prices used; a hardware item missing; a material without a price; a hardware item without a price (each:
+   *  the total is too low). The two "without a price" notes name what has none. */
+  notes: { guide: string; missing: string; noPrice?: string; hardwareNoPrice?: string }
+  /** The total when a line has no price: the amount as a lower bound, "incomplete", and what has none */
+  incompleteTotal: (amount: string, gaps: CostGaps) => string
   /** heading of labour and overhead when the table is grouped by role ("Arbeitskosten & Overhead") */
   extrasHeading: string
 }
@@ -67,9 +100,11 @@ export function costLineCells(l: CostLine, x: CostTableText): CostCells {
     }
   }
   const r = l.row
+  // a hardware item without a price says so like a material, never "0,00"; a missing one keeps its sign
+  const unit = r.missing ? NO_PRICE : r.noPrice ? (x.noPrice ?? NO_PRICE) : x.money(r.unitPrice)
   return {
     type: x.type.hardware, name: r.missing ? `${r.name} (${x.missing})` : r.name, qty: r.qty,
-    unit: r.missing ? NO_PRICE : x.money(r.unitPrice), total: r.missing ? NO_PRICE : x.money(cents(r.cost)), guide: false
+    unit, total: lineHasNoPrice(l) ? NO_PRICE : x.money(cents(r.cost)), guide: false
   }
 }
 
@@ -83,6 +118,7 @@ export function costNotes(t: CostTable, x: CostTableText): string[] {
     ...(all.some((l) => l.kind === 'material' && l.guide) ? [x.notes.guide] : []),
     ...(all.some((l) => l.kind === 'hardware' && l.row.missing) ? [x.notes.missing] : []),
     ...(all.some((l) => l.kind === 'material' && l.noPrice) && x.notes.noPrice ? [x.notes.noPrice] : []),
+    ...(all.some((l) => l.kind === 'hardware' && l.row.noPrice && !l.row.missing) && x.notes.hardwareNoPrice ? [x.notes.hardwareNoPrice] : []),
     ...(t.extraNotes ?? [])
   ]
 }
@@ -102,13 +138,14 @@ export function costCsvRows(t: CostTable, x: CostTableText, header: { type: stri
     }
   }
   for (const e of t.extras) push([e.label, e.detail, '', '', x.money(cents(e.amount))])
-  push(['', '', '', '', x.money(t.total)])
+  push(['', '', '', '', costTotalText(t, x)])
   for (const n of costNotes(t, x)) rows.push([n])
   return rows
 }
 
-/** The printed table body (with a row per role when grouped, and labour and overhead) and the notes as HTML */
-export function costPrintParts(t: CostTable, x: CostTableText): { body: string; notes: string } {
+/** The printed table body (with a row per role when grouped, and labour and overhead) and the notes as HTML; the total
+ *  as text (costTotalText) and whether it is complete, so the print can colour an incomplete one */
+export function costPrintParts(t: CostTable, x: CostTableText): { body: string; notes: string; total: string; complete: boolean } {
   const td = (s: string): string => `<td>${escapeHtml(s)}</td>`
   const body = t.groups.map((g) =>
     (t.byRole ? `<tr class="g"><td colspan="3">${escapeHtml(x.roleLabel(g.role))}</td>${td(x.money(groupTotal(g)))}</tr>` : '') +
@@ -123,5 +160,5 @@ export function costPrintParts(t: CostTable, x: CostTableText): { body: string; 
       : '') +
     t.extras.map((e) => `<tr>${td(e.label)}${td(e.detail)}<td></td>${td(x.money(cents(e.amount)))}</tr>`).join('')
   const notes = costNotes(t, x).map((n) => `<p>${escapeHtml(n === x.notes.guide ? `* ${n}` : n)}</p>`).join('')
-  return { body, notes }
+  return { body, notes, total: costTotalText(t, x), complete: costComplete(costGaps(t)) }
 }

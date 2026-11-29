@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../store/useProjectStore'
 import type { Translate } from '../services/contactText'
 import { modelIndex } from './designRefs'
-import { designReport, type CheckResult, type DesignReport, type NotOkKind } from './designChecks'
+import { designReport, NOT_OK_KINDS, type CheckResult, type DesignReport, type NotOkKind } from './designChecks'
 import type { DesignWords } from './designText'
 import type { EntryStatus } from './designModel'
 import { useDesignStore } from './useDesignStore'
+import { STATE_CLASSES, type UiState } from '../utils/stateColors'
 
 /*
  * Small pieces the card section, the entries panel and the HUD light share: the report of the entries against
@@ -30,33 +31,47 @@ export function useDesignWords(): DesignWords {
 
 /** The sign of each kind of "not OK yet"; the word is in the title and in the panel */
 export const NOT_OK_SIGN: Record<NotOkKind, string> = { unchecked: '?', uncertain: '~', outdated: '⟳', contradictory: '✕' }
-export const notOkTone = (k: NotOkKind): string => (k === 'contradictory' ? 'text-red-400' : 'text-amber-400')
+
+/**
+ * The state each kind of "not OK yet" is shown in (decision 0181, 0274): never checked against the model is "not
+ * checked", unsure is "not known", outdated (something it rests on changed) is "to look at", a contradiction is critical.
+ */
+export const NOT_OK_STATE: Record<NotOkKind, UiState> = { unchecked: 'notChecked', uncertain: 'unknown', outdated: 'warning', contradictory: 'critical' }
+export const notOkTone = (k: NotOkKind): string => STATE_CLASSES[NOT_OK_STATE[k]].soft
+/** The worst kind an entry is not OK for (contradictory first), or null */
+export const worstNotOk = (kinds: readonly NotOkKind[]): NotOkKind | null =>
+  [...NOT_OK_KINDS].reverse().find((k) => kinds.includes(k)) ?? null
 
 export function NotOkMarks({ kinds, t }: { kinds: readonly NotOkKind[]; t: Translate }) {
   if (!kinds.length) return null
   return (
-    <span className="inline-flex gap-1 shrink-0" data-testid="design-not-ok">
-      {kinds.map((k) => (
-        <span key={k} className={`font-mono ${notOkTone(k)}`} title={t(`design.notOk.${k}`)} aria-label={t(`design.notOk.${k}`)}>{NOT_OK_SIGN[k]}</span>
-      ))}
+    <span className="inline-flex shrink-0 items-center gap-1" data-testid="design-not-ok">
+      {kinds.map((k) => k === 'contradictory'
+        // a contradiction is not a small sign among others: said, on the critical tint
+        ? <span key={k} className={`rounded border px-1 text-[11px] font-semibold ${STATE_CLASSES.critical.border} ${STATE_CLASSES.critical.bg} ${notOkTone(k)}`} title={t(`design.notOk.${k}`)} data-kind={k}>
+            {NOT_OK_SIGN[k]} {t(`design.notOk.${k}`)}
+          </span>
+        : <span key={k} className={`font-mono ${notOkTone(k)}`} title={t(`design.notOk.${k}`)} aria-label={t(`design.notOk.${k}`)} data-kind={k}>{NOT_OK_SIGN[k]}</span>)}
     </span>
   )
 }
 
+/** The status of an entry is where it stands in deciding, not a check's result: calm, no state colour (decision 0274) */
 const STATUS_TONE: Record<EntryStatus, string> = {
-  proposed: 'border-sky-400/50 text-sky-300',
-  decided: 'border-amber-400/50 text-amber-300',
-  inModel: 'border-white/25 text-white/70',
-  superseded: 'border-white/10 text-white/35 line-through'
+  proposed: 'border-dashed border-chrome-divider text-chrome-secondary',
+  decided: 'border-chrome-divider text-chrome-text',
+  inModel: 'border-chrome-border text-chrome-muted',
+  superseded: 'border-chrome-border text-chrome-hint line-through'
 }
 
 export function StatusChip({ status, t }: { status: EntryStatus; t: Translate }) {
   return (
-    <span className={`shrink-0 rounded border px-1 text-[9px] leading-[14px] ${STATUS_TONE[status]}`} data-testid="design-status" data-status={status}>
+    <span className={`shrink-0 rounded border px-1 text-[11px] leading-4 ${STATUS_TONE[status]}`} title={t('design.panel.statusTitle')} data-testid="design-status" data-status={status}>
       {t(`design.status.${status}`)}
     </span>
   )
 }
 
 export const RESULT_SIGN: Record<CheckResult, string> = { met: '✓', notMet: '✕', unknown: '?' }
-export const resultTone = (r: CheckResult): string => (r === 'notMet' ? 'text-red-400' : r === 'unknown' ? 'text-amber-400' : 'text-white/70')
+/** A criterion's result: not met is critical, not known is unknown, met is the ok grey (no proof, never green) */
+export const resultTone = (r: CheckResult): string => STATE_CLASSES[r === 'notMet' ? 'critical' : r === 'unknown' ? 'unknown' : 'ok'].soft

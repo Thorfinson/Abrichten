@@ -34,6 +34,8 @@ test('battens bought rough are ordered at their raw section; a stone top from st
   // the spruce is bought rough: 5 mm on the section, 30 mm per piece
   await page.evaluate(() => window.__uiStore.getState().setShowMaterialsPanel(true))
   const materials = page.getByRole('dialog', { name: 'Materialien' })
+  // the lines of how a material is bought show when the project states it; else one control per row opens them (MaterialsPanel)
+  await materials.getByTestId('material-row-fichte').getByTestId('material-supply').click()
   const spruce = materials.getByTestId('stock-fichte')
   await spruce.getByTestId('stock-edit').click()
   const kinds = spruce.getByRole('combobox')

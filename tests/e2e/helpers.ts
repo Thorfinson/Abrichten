@@ -75,8 +75,8 @@ export async function bootWithSample(page: Page): Promise<{ assemblyId: string; 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
 
-  // Welcome dialog is present — click "Beispielprojekt laden"
-  const sampleBtn = page.getByRole('button', { name: /Beispielprojekt laden|Load Sample Project/i })
+  // Welcome dialog is present — click the small sample ("Kleines Beispiel: Wandschrank")
+  const sampleBtn = page.getByRole('button', { name: /Kleines Beispiel|Small sample/i })
   await expect(sampleBtn).toBeVisible({ timeout: 10_000 })
   await sampleBtn.click()
 

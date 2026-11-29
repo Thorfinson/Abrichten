@@ -4,10 +4,11 @@ import { Dialog, Button, CHECK_CLASS, FIELD_CLASS, segmentClass } from '../compo
 import { useDesignLocked } from '../hooks/useDesignLocked'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
-import { DESIGN_FILTERS, filterEntries, type EntryReport } from './designChecks'
+import { DESIGN_FILTERS, NOT_OK_KINDS, filterEntries, type DesignFilter, type EntryReport } from './designChecks'
 import { checkText, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
 import { ENTRY_STATUSES, RELATION_KINDS, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { STATE_CLASSES, knownClass } from '../utils/stateColors'
 import { applyInWindow, notWritable } from './designSync'
 import { useDesignStore } from './useDesignStore'
 import { DesignEntryForm } from './DesignEntryForm'
@@ -27,6 +28,8 @@ import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
  * (scripts/edit-design.mjs). Read only in the assembly workspace, for a file with problems and for one of a newer
  * build. The footer exports the entries as the project's decisions log, a page to read (decisionsLog.ts, the builder
  * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
+ * Each entry is one line that opens to the rest; contradictions come first, and "not OK" can be filtered by its kind
+ * (decision 0274).
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -41,10 +44,27 @@ function DesignDialog() {
   useDesignLocked()   // read only in the assembly workspace: re-render when it changes
   const close = (): void => s.setShowPanel(false)
   const why = notWritable()
-  const list = report ? filterEntries(report, s.filter) : []
-  const counts = report ? Object.fromEntries(DESIGN_FILTERS.map((f) => [f, filterEntries(report, f).length])) : {}
+  // contradictions first, else in the file's order; superseded ones stay last
+  const contradicts = (r: EntryReport): boolean => !r.superseded && r.notOk.includes('contradictory')
+  const filtered = report ? filterEntries(report, s.filter) : []
+  const list = [...filtered.filter(contradicts), ...filtered.filter((r) => !contradicts(r))]
+  const counts: Partial<Record<DesignFilter, number>> = report
+    ? Object.fromEntries([...DESIGN_FILTERS, ...NOT_OK_KINDS].map((f) => [f, filterEntries(report, f).length])) : {}
+  // the kinds of "not OK" to filter by: those there are, and the one chosen
+  const kinds = NOT_OK_KINDS.filter((k) => (counts[k] ?? 0) > 0 || s.filter === k)
+  const notice = `text-xs ${STATE_CLASSES.warning.soft}`
   const focusRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => { focusRef.current?.scrollIntoView({ block: 'nearest' }) }, [s.focus])
+  // the entries opened to their detail, kept while the panel is open (a filter, an edit, a write keep them open);
+  // one opened from elsewhere (the card, a relation, a finding) opens
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(s.focus ? [s.focus] : []))
+  useEffect(() => { if (s.focus) setOpened((o) => (o.has(s.focus!) ? o : new Set([...o, s.focus!]))) }, [s.focus])
+  const setOpen = (id: string, open: boolean): void => setOpened((o) => {
+    if (o.has(id) === open) return o
+    const next = new Set(o)
+    if (open) next.add(id); else next.delete(id)
+    return next
+  })
   const heading = 'text-[11px] font-semibold uppercase tracking-wide text-chrome-muted mt-3 mb-1'
   // the form open: 'new' for a new entry, else the id of the entry whose fields are edited
   const [editing, setEditing] = useState<string | null>(null)
@@ -78,10 +98,10 @@ function DesignDialog() {
         </>}
       >
         <p className="text-xs text-chrome-muted" data-testid="design-limits">{t('design.panel.limits')}</p>
-        {why && s.status === 'loaded' && <p className="mt-1 text-xs text-amber-400" data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
-        {s.status === 'unavailable' && <p className="mt-2 text-xs text-amber-400" data-testid="design-unavailable">{t('design.panel.unavailable', { name: s.name ?? '', reason: s.reason ?? '' })}</p>}
+        {why && s.status === 'loaded' && <p className={`mt-1 ${notice}`} data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
+        {s.status === 'unavailable' && <p className={`mt-2 ${notice}`} data-testid="design-unavailable">{t('design.panel.unavailable', { name: s.name ?? '', reason: s.reason ?? '' })}</p>}
         {s.status === 'invalid' && (
-          <div className="mt-2 text-xs text-amber-400" data-testid="design-problems">
+          <div className={`mt-2 ${notice}`} data-testid="design-problems">
             <p>{t('design.panel.problems', { name: s.name ?? '' })}</p>
             <ul className="mt-1 list-disc pl-5">
               {s.problems.map((p, i) => <li key={i} data-testid="design-problem">{problemText(p, words.t)}</li>)}
@@ -89,7 +109,7 @@ function DesignDialog() {
           </div>
         )}
         {s.unknown.length > 0 && <p className="mt-1 text-xs text-chrome-muted" data-testid="design-unknown">{t('design.panel.unknown', { fields: s.unknown.join(', ') })}</p>}
-        {report?.otherProject && <p className="mt-1 text-xs text-amber-400" data-testid="design-other-project">{t('design.panel.otherProject', { id: report.otherProject })}</p>}
+        {report?.otherProject && <p className={`mt-1 ${notice}`} data-testid="design-other-project">{t('design.panel.otherProject', { id: report.otherProject })}</p>}
 
         {report && (
           <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label={t('design.panel.title')}>
@@ -97,6 +117,14 @@ function DesignDialog() {
               <button key={f} type="button" aria-pressed={s.filter === f} title={t(`design.filterTitle.${f}`)}
                 onClick={() => s.setFilter(f)} className={segmentClass(s.filter === f)} data-testid="design-filter" data-filter={f}>
                 {t(`design.filter.${f}`)} <span className="font-mono text-chrome-muted">{counts[f]}</span>
+              </button>
+            ))}
+            {/* "not OK" by its kind, each in its state's colour */}
+            {kinds.length > 0 && <span className="mx-1 self-center text-chrome-hint" aria-hidden="true">·</span>}
+            {kinds.map((k) => (
+              <button key={k} type="button" aria-pressed={s.filter === k} title={t('design.filterKindTitle', { kind: t(`design.notOk.${k}`) })}
+                onClick={() => s.setFilter(k)} className={segmentClass(s.filter === k)} data-testid="design-filter" data-filter={k}>
+                <span className={notOkTone(k)}>{t(`design.notOk.${k}`)}</span> <span className="font-mono text-chrome-muted">{counts[k]}</span>
               </button>
             ))}
           </div>
@@ -115,6 +143,7 @@ function DesignDialog() {
               {editing === r.entry.id && !why
                 ? <DesignEntryForm entry={r.entry} entries={entries} onDone={() => setEditing(null)} />
                 : <EntryCard r={r} words={words} writable={!why} focused={r.entry.id === s.focus} entries={entries}
+                    open={opened.has(r.entry.id)} onOpen={(open) => setOpen(r.entry.id, open)}
                     onFocus={(id) => s.setShowPanel(true, id)} onEdit={() => setEditing(r.entry.id)} />}
             </div>
           ))}
@@ -126,7 +155,7 @@ function DesignDialog() {
             {s.design!.bundles!.map((b) => (
               <div key={b.id} className="text-xs" data-testid="design-bundle" data-id={b.id} data-released={b.released ? 'true' : 'false'}>
                 <span className="font-mono text-chrome-muted">{b.id}</span> {b.title} · {b.entries.join(', ')} ·{' '}
-                <span className={b.released ? '' : 'text-amber-400'}>{b.released ? [t('design.panel.bundleReleased', { at: b.released.at ?? '—' }), viaWord(b.released, t)].filter(Boolean).join(', ') : t('design.panel.bundleOpen')}</span>
+                <span className={b.released ? '' : STATE_CLASSES.warning.soft}>{b.released ? [t('design.panel.bundleReleased', { at: b.released.at ?? '—' }), viaWord(b.released, t)].filter(Boolean).join(', ') : t('design.panel.bundleOpen')}</span>
               </div>
             ))}
           </>
@@ -136,8 +165,18 @@ function DesignDialog() {
   )
 }
 
-function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
-  r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; entries: DesignEntry[]; onFocus: (id: string) => void; onEdit: () => void
+/** How sure a value the entry rests on is known, as every view shows it (decision 0218): assumed with care, open not known */
+const knownTone = (known: NonNullable<DesignEntry['known']>): string => knownClass(known === 'open' ? 'open' : known === 'assumed' ? 'estimated' : 'known')
+
+/**
+ * One entry: a line — id, kind, statement, status, the marks of what is not OK yet — that opens on a click to the rest
+ * (decision 0274). Each reason it is not OK yet is said once, in the list of reasons in its kind's colour: that it came
+ * in by a script and is not confirmed in the window is that list's line, with the button that confirms it; that it was
+ * never checked against the model is said there and not again beside its date.
+ */
+function EntryCard({ r, words, writable, focused, entries, open, onOpen, onFocus, onEdit }: {
+  r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; entries: DesignEntry[]
+  open: boolean; onOpen: (open: boolean) => void; onFocus: (id: string) => void; onEdit: () => void
 }) {
   const t = words.t
   const e = r.entry
@@ -152,163 +191,182 @@ function EntryCard({ r, words, writable, focused, entries, onFocus, onEdit }: {
   const linkSelection = async (): Promise<void> => {
     for (const id of toLink) if (!(await applyInWindow('link', [e.id, { kind: 'part', id }]))) return
   }
+  // through which door it came; when that is a reason it is not OK yet, it is said in the list of reasons, once
+  const doorIsReason = r.reasons.some((x) => x.code === 'viaScript')
+  const reasons = r.reasons.filter((x) => x.code !== 'viaScript')
+  const neverChecked = r.reasons.some((x) => x.code === 'neverChecked')
+  const doorOpen = r.door === 'script' || r.door === 'unknown'
+  const door = !r.superseded && (
+    <span className={`inline-flex flex-wrap items-center gap-2 ${doorOpen ? notOkTone('uncertain') : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
+      <span>{doorText(r.door, e, t)}</span>
+      {edit && doorOpen && (
+        <Button size="sm" onClick={() => { void applyInWindow('confirmInWindow', [e.id]) }} title={t('design.action.confirmInWindowTitle')} data-testid="design-confirm-in-window">
+          {t('design.action.confirmInWindow')}
+        </Button>
+      )}
+    </span>
+  )
   return (
-    <div className={`mb-2 rounded border px-2 py-1.5 text-xs ${focused ? 'border-action' : 'border-chrome-border'} ${muted}`}
+    <details open={open} onToggle={(ev) => onOpen(ev.currentTarget.open)}
+      className={`mb-1 rounded border text-xs ${focused ? 'border-action' : 'border-chrome-border'} ${muted}`}
       data-testid="design-entry" data-id={e.id} data-status={e.status} data-not-ok={r.notOk.join(' ')}
       data-open={r.open ? 'true' : 'false'} data-to-check={r.toCheck ? 'true' : 'false'} data-missing={r.missing ? 'true' : 'false'}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span className="font-mono text-chrome-muted">{e.id}</span>
-        <span className="text-chrome-muted">{t(`design.kind.${e.kind}`)}</span>
-        <span className="font-semibold flex-1 min-w-[12rem] break-words">{e.statement}</span>
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-1 outline-none hover:bg-chrome-surface/40 focus-visible:ring-2 focus-visible:ring-action [&::-webkit-details-marker]:hidden"
+        data-testid="design-entry-row" title={e.statement}>
+        <span aria-hidden="true" className="w-2 shrink-0 text-chrome-hint">{open ? '▾' : '▸'}</span>
+        <span className="shrink-0 font-mono text-chrome-muted">{e.id}</span>
+        <span className="shrink-0 text-chrome-muted">{t(`design.kind.${e.kind}`)}</span>
+        <span className="min-w-0 flex-1 truncate font-semibold">{e.statement}</span>
         <StatusChip status={e.status} t={t} />
         <NotOkMarks kinds={r.notOk} t={t} />
-      </div>
-      {r.superseded && (
-        <div className="text-chrome-muted" data-testid="design-superseded">
-          {t('design.panel.superseded')} · {r.supersededBy.length ? t('design.panel.supersededBy', { ids: r.supersededBy.join(', ') }) : t('design.panel.supersededByNone')}
-        </div>
-      )}
-      {e.reason && <div className="mt-0.5 text-chrome-secondary whitespace-pre-wrap" data-testid="design-reason-why">{t('design.panel.reason', { reason: e.reason })}</div>}
-      {e.wording && <div className="mt-0.5 italic text-chrome-secondary whitespace-pre-wrap" data-testid="design-wording">{t('design.panel.wording')}: {e.wording}</div>}
-      <div className="mt-0.5 flex flex-wrap gap-x-3 text-chrome-muted">
-        {e.date && <span>{t('design.panel.date', { date: e.date })}</span>}
-        {e.known && <span className={e.known === 'assumed' || e.known === 'open' ? 'text-amber-400' : ''}>{t('design.panel.known', { known: t(`design.known.${e.known}`) })}</span>}
-        {p && (
-          <span data-testid="design-provenance">
-            {t('design.panel.provenance')}:{' '}
-            {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: p.source }) : '',
-              p.by ? t('design.panel.by', { by: p.by }) : '', p.agent ? `(${t(`design.agent.${p.agent}`)})` : '', p.at ? t('design.panel.at', { at: p.at }) : '',
-              viaWord(p, t), p.version ?? ''].filter(Boolean).join(' ')}
-          </span>
+      </summary>
+      <div className="border-t border-chrome-border px-2 py-1.5" data-testid="design-entry-detail">
+        {r.superseded && (
+          <div className="text-chrome-muted" data-testid="design-superseded">
+            {t('design.panel.superseded')} · {r.supersededBy.length ? t('design.panel.supersededBy', { ids: r.supersededBy.join(', ') }) : t('design.panel.supersededByNone')}
+          </div>
         )}
-        {!r.superseded && <span>{e.checked ? [t('design.panel.checked', { at: e.checked.at ?? '—' }), viaWord(e.checked, t)].filter(Boolean).join(', ') : r.links.length ? t('design.panel.neverChecked') : ''}</span>}
-        {(e.groups ?? []).length > 0 && <span data-testid="design-groups">{t('design.panel.groups')}: {e.groups!.map((g) => t(`design.group.${g}`)).join(', ')}</span>}
-      </div>
+        {e.reason && <div className="mt-0.5 whitespace-pre-wrap text-chrome-secondary" data-testid="design-reason-why">{t('design.panel.reason', { reason: e.reason })}</div>}
+        {e.wording && <div className="mt-0.5 whitespace-pre-wrap italic text-chrome-secondary" data-testid="design-wording">{t('design.panel.wording')}: {e.wording}</div>}
+        <div className="mt-0.5 flex flex-wrap gap-x-3 text-chrome-muted">
+          {e.date && <span>{t('design.panel.date', { date: e.date })}</span>}
+          {e.known && <span className={knownTone(e.known)} data-testid="design-known" data-known={e.known}>{t('design.panel.known', { known: t(`design.known.${e.known}`) })}</span>}
+          {p && (
+            <span data-testid="design-provenance">
+              {t('design.panel.provenance')}:{' '}
+              {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: p.source }) : '',
+                p.by ? t('design.panel.by', { by: p.by }) : '', p.agent ? `(${t(`design.agent.${p.agent}`)})` : '', p.at ? t('design.panel.at', { at: p.at }) : '',
+                viaWord(p, t), p.version ?? ''].filter(Boolean).join(' ')}
+            </span>
+          )}
+          {/* "never checked" is one of its reasons, said below; checked, it says when */}
+          {!r.superseded && e.checked && !neverChecked && <span>{[t('design.panel.checked', { at: e.checked.at ?? '—' }), viaWord(e.checked, t)].filter(Boolean).join(', ')}</span>}
+          {(e.groups ?? []).length > 0 && <span data-testid="design-groups">{t('design.panel.groups')}: {e.groups!.map((g) => t(`design.group.${g}`)).join(', ')}</span>}
+        </div>
 
-      {!r.superseded && (
-        <div className={`mt-0.5 flex flex-wrap items-center gap-2 ${r.door === 'script' || r.door === 'unknown' ? 'text-amber-400' : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
-          <span>{doorText(r.door, e, t)}</span>
-          {edit && (r.door === 'script' || r.door === 'unknown') && (
-            <Button size="sm" onClick={() => { void applyInWindow('confirmInWindow', [e.id]) }} title={t('design.action.confirmInWindowTitle')} data-testid="design-confirm-in-window">
-              {t('design.action.confirmInWindow')}
-            </Button>
-          )}
-        </div>
-      )}
-      {r.links.length > 0 && (
-        <div className="mt-1">
-          <span className="text-chrome-muted">{t('design.panel.points')}: </span>
-          {r.links.map((l, i) => {
-            const value = linkValueText(l.link, words)
-            const tone = !l.found.exists ? 'text-amber-400' : l.changed.length ? 'text-amber-400' : ''
-            return (
-              <span key={i} className={`mr-2 ${tone}`} data-testid="design-link" data-kind={l.link.kind} data-id={l.link.id} data-exists={l.found.exists ? 'true' : 'false'}>
-                {linkTitle(l.link, words)}{value ? ` · ${value}` : ''}
-                {edit && (
-                  <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unlink', [e.id, l.link.kind, l.link.id]) }}
-                    aria-label={t('design.action.unlink', { object: linkTitle(l.link, words) })} title={t('design.action.unlink', { object: linkTitle(l.link, words) })} data-testid="design-unlink">✕</button>
+        {!doorIsReason && door && <div className="mt-0.5">{door}</div>}
+        {r.links.length > 0 && (
+          <div className="mt-1">
+            <span className="text-chrome-muted">{t('design.panel.points')}: </span>
+            {r.links.map((l, i) => {
+              const value = linkValueText(l.link, words)
+              // what it points at is gone or has changed since: outdated, to look at
+              const tone = !l.found.exists || l.changed.length ? notOkTone('outdated') : ''
+              return (
+                <span key={i} className={`mr-2 ${tone}`} data-testid="design-link" data-kind={l.link.kind} data-id={l.link.id} data-exists={l.found.exists ? 'true' : 'false'}>
+                  {linkTitle(l.link, words)}{value ? ` · ${value}` : ''}
+                  {edit && (
+                    <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unlink', [e.id, l.link.kind, l.link.id]) }}
+                      aria-label={t('design.action.unlink', { object: linkTitle(l.link, words) })} title={t('design.action.unlink', { object: linkTitle(l.link, words) })} data-testid="design-unlink">✕</button>
+                  )}
+                  {i < r.links.length - 1 ? ';' : ''}
+                </span>
+              )
+            })}
+          </div>
+        )}
+        {(e.relations ?? []).length > 0 && (
+          <div className="mt-0.5">
+            <span className="text-chrome-muted">{t('design.panel.relations')}: </span>
+            {e.relations!.map((rel, i) => (
+              <span key={i} className="mr-2">
+                <button type="button" onClick={() => onFocus(rel.to)} className="underline decoration-dotted hover:text-chrome-text" data-testid="design-relation" data-kind={rel.kind} data-to={rel.to}>
+                  {t(`design.relation.${rel.kind}`)} {rel.to}
+                </button>
+                {edit && rel.kind !== 'supersedes' && (
+                  <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unrelate', [e.id, rel.kind, rel.to]) }}
+                    aria-label={t('design.action.unrelate', { relation: t(`design.relation.${rel.kind}`), entry: rel.to })} data-testid="design-unrelate">✕</button>
                 )}
-                {i < r.links.length - 1 ? ';' : ''}
               </span>
-            )
-          })}
-        </div>
-      )}
-      {(e.relations ?? []).length > 0 && (
-        <div className="mt-0.5">
-          <span className="text-chrome-muted">{t('design.panel.relations')}: </span>
-          {e.relations!.map((rel, i) => (
-            <span key={i} className="mr-2">
-              <button type="button" onClick={() => onFocus(rel.to)} className="underline decoration-dotted hover:text-chrome-text" data-testid="design-relation" data-kind={rel.kind} data-to={rel.to}>
-                {t(`design.relation.${rel.kind}`)} {rel.to}
-              </button>
-              {edit && rel.kind !== 'supersedes' && (
-                <button type="button" className="ml-0.5 text-chrome-muted hover:text-chrome-text" onClick={() => { void applyInWindow('unrelate', [e.id, rel.kind, rel.to]) }}
-                  aria-label={t('design.action.unrelate', { relation: t(`design.relation.${rel.kind}`), entry: rel.to })} data-testid="design-unrelate">✕</button>
-              )}
-            </span>
-          ))}
-        </div>
-      )}
-      {e.check && (
-        <div className="mt-0.5" data-testid="design-check">
-          <span className="text-chrome-muted">{t('design.check.label')}: </span>{checkText(e.check, words)}
-          {!r.superseded && r.results.map((p, i) => (
-            <span key={i} className={`ml-2 ${resultTone(p.result)}`} data-testid="design-result" data-result={p.result} data-part={p.partId}>
-              {RESULT_SIGN[p.result]} {resultText(p, words)}
-            </span>
-          ))}
-        </div>
-      )}
-      {(e.variants ?? []).length > 0 && (
-        <div className="mt-0.5">
-          <span className="text-chrome-muted">{t('design.panel.variants')}: </span>
-          {e.variants!.map((v, i) => (
-            <span key={i} className="mr-2" data-testid="design-variant" data-rejected={v.rejected ? 'true' : 'false'}>
-              {v.text} ({t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}{v.reason ? `; ${t('design.panel.reason', { reason: v.reason })}` : ''})
-            </span>
-          ))}
-        </div>
-      )}
-      {r.reasons.length > 0 && (
-        <ul className="mt-1 space-y-0.5" data-testid="design-reasons">
-          {r.reasons.map((x, i) => (
-            <li key={i} className={notOkTone(x.kind)} data-testid="design-reason" data-kind={x.kind} data-code={x.code}>
-              {t(`design.notOk.${x.kind}`)}: {reasonText(x, words)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {(e.history ?? []).length > 0 && (
-        <div className="mt-0.5 text-chrome-muted">
-          {t('design.panel.history')}:{' '}
-          {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
-        </div>
-      )}
-      {edit && relating && (
-        <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="design-relate">
-          <select className={FIELD_CLASS} value={relating.kind} onChange={(ev) => setRelating({ ...relating, kind: ev.target.value as typeof relating.kind })} aria-label={t('design.form.relationKind')} data-testid="design-relate-kind">
-            {RELATION_KINDS.filter((k) => k !== 'supersedes').map((k) => <option key={k} value={k}>{t(`design.relation.${k}`)}</option>)}
-          </select>
-          <select className={FIELD_CLASS} value={relating.to} onChange={(ev) => setRelating({ ...relating, to: ev.target.value })} aria-label={t('design.form.relationTo')} data-testid="design-relate-to">
-            <option value="">—</option>
-            {entries.filter((x) => x.id !== e.id && x.status !== 'superseded').map((x) => <option key={x.id} value={x.id}>{`${x.id} ${x.statement}`.slice(0, 60)}</option>)}
-          </select>
-          <Button size="sm" disabled={!relating.to} data-testid="design-relate-add"
-            onClick={() => { void applyInWindow('relate', [e.id, relating.kind, relating.to]).then((ok) => { if (ok) setRelating(null) }) }}>{t('design.form.saveEdit')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => setRelating(null)}>{t('design.form.cancel')}</Button>
-        </div>
-      )}
-      {edit && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={onEdit} data-testid="design-edit">{t('design.action.edit')}</Button>
-          <Button size="sm" onClick={() => { void linkSelection() }} disabled={!toLink.length} title={t('design.action.linkSelectionTitle')} data-testid="design-link-selection">
-            {t('design.action.linkSelection')}{toLink.length ? ` (${toLink.length})` : ''}
-          </Button>
-          {steps.length > 0 && (
-            <select className={FIELD_CLASS} value="" aria-label={t('design.action.linkStep')} title={t('design.action.linkStep')} data-testid="design-link-step"
-              onChange={(ev) => { if (ev.target.value) void applyInWindow('link', [e.id, { kind: 'step', id: ev.target.value }]) }}>
-              <option value="">{t('design.action.linkStep')}</option>
-              {steps.filter((st) => !(e.links ?? []).some((l) => l.kind === 'step' && l.id === st.id)).map((st) => <option key={st.id} value={st.id}>{`${steps.indexOf(st) + 1} · ${st.title}`}</option>)}
+            ))}
+          </div>
+        )}
+        {e.check && (
+          <div className="mt-0.5" data-testid="design-check">
+            <span className="text-chrome-muted">{t('design.check.label')}: </span>{checkText(e.check, words)}
+            {!r.superseded && r.results.map((p, i) => (
+              <span key={i} className={`ml-2 ${resultTone(p.result)}`} data-testid="design-result" data-result={p.result} data-part={p.partId}>
+                {RESULT_SIGN[p.result]} {resultText(p, words)}
+              </span>
+            ))}
+          </div>
+        )}
+        {(e.variants ?? []).length > 0 && (
+          <div className="mt-0.5">
+            <span className="text-chrome-muted">{t('design.panel.variants')}: </span>
+            {e.variants!.map((v, i) => (
+              <span key={i} className="mr-2" data-testid="design-variant" data-rejected={v.rejected ? 'true' : 'false'}>
+                {v.text} ({t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}{v.reason ? `; ${t('design.panel.reason', { reason: v.reason })}` : ''})
+              </span>
+            ))}
+          </div>
+        )}
+        {(reasons.length > 0 || doorIsReason) && (
+          <ul className="mt-1 space-y-0.5" data-testid="design-reasons">
+            {/* the worst first: a contradiction leads */}
+            {[...reasons].sort((a, b) => NOT_OK_KINDS.indexOf(b.kind) - NOT_OK_KINDS.indexOf(a.kind)).map((x, i) => (
+              <li key={i} className={notOkTone(x.kind)} data-testid="design-reason" data-kind={x.kind} data-code={x.code}>
+                {t(`design.notOk.${x.kind}`)}: {reasonText(x, words)}
+              </li>
+            ))}
+            {doorIsReason && (
+              <li className={notOkTone('uncertain')} data-testid="design-reason" data-kind="uncertain" data-code="viaScript">
+                {t('design.notOk.uncertain')}: {door}
+              </li>
+            )}
+          </ul>
+        )}
+        {(e.history ?? []).length > 0 && (
+          <div className="mt-0.5 text-chrome-muted">
+            {t('design.panel.history')}:{' '}
+            {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
+          </div>
+        )}
+        {edit && relating && (
+          <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="design-relate">
+            <select className={FIELD_CLASS} value={relating.kind} onChange={(ev) => setRelating({ ...relating, kind: ev.target.value as typeof relating.kind })} aria-label={t('design.form.relationKind')} data-testid="design-relate-kind">
+              {RELATION_KINDS.filter((k) => k !== 'supersedes').map((k) => <option key={k} value={k}>{t(`design.relation.${k}`)}</option>)}
             </select>
-          )}
-          {!relating && entries.length > 1 && <Button size="sm" onClick={() => setRelating({ kind: 'dependsOn', to: '' })} data-testid="design-relate-open">{t('design.action.relate')}</Button>}
-          <Button size="sm" onClick={() => { void applyInWindow('confirm', [e.id]) }} title={t('design.action.confirmTitle')} data-testid="design-confirm">
-            {t('design.action.confirm')}
-          </Button>
-          <label className="flex items-center gap-1 text-chrome-muted">
-            {t('design.action.status')}
-            <select
-              value={e.status}
-              onChange={(ev) => { void applyInWindow('setStatus', [e.id, ev.target.value as EntryStatus]) }}
-              className={FIELD_CLASS}
-              data-testid="design-set-status"
-            >
-              {ENTRY_STATUSES.filter((x) => x !== 'superseded').map((x) => <option key={x} value={x}>{t(`design.status.${x}`)}</option>)}
+            <select className={FIELD_CLASS} value={relating.to} onChange={(ev) => setRelating({ ...relating, to: ev.target.value })} aria-label={t('design.form.relationTo')} data-testid="design-relate-to">
+              <option value="">—</option>
+              {entries.filter((x) => x.id !== e.id && x.status !== 'superseded').map((x) => <option key={x.id} value={x.id}>{`${x.id} ${x.statement}`.slice(0, 60)}</option>)}
             </select>
-          </label>
-        </div>
-      )}
-    </div>
+            <Button size="sm" disabled={!relating.to} data-testid="design-relate-add"
+              onClick={() => { void applyInWindow('relate', [e.id, relating.kind, relating.to]).then((ok) => { if (ok) setRelating(null) }) }}>{t('design.form.saveEdit')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setRelating(null)}>{t('design.form.cancel')}</Button>
+          </div>
+        )}
+        {edit && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={onEdit} data-testid="design-edit">{t('design.action.edit')}</Button>
+            <Button size="sm" onClick={() => { void linkSelection() }} disabled={!toLink.length} title={t('design.action.linkSelectionTitle')} data-testid="design-link-selection">
+              {t('design.action.linkSelection')}{toLink.length ? ` (${toLink.length})` : ''}
+            </Button>
+            {steps.length > 0 && (
+              <select className={FIELD_CLASS} value="" aria-label={t('design.action.linkStep')} title={t('design.action.linkStep')} data-testid="design-link-step"
+                onChange={(ev) => { if (ev.target.value) void applyInWindow('link', [e.id, { kind: 'step', id: ev.target.value }]) }}>
+                <option value="">{t('design.action.linkStep')}</option>
+                {steps.filter((st) => !(e.links ?? []).some((l) => l.kind === 'step' && l.id === st.id)).map((st) => <option key={st.id} value={st.id}>{`${steps.indexOf(st) + 1} · ${st.title}`}</option>)}
+              </select>
+            )}
+            {!relating && entries.length > 1 && <Button size="sm" onClick={() => setRelating({ kind: 'dependsOn', to: '' })} data-testid="design-relate-open">{t('design.action.relate')}</Button>}
+            <Button size="sm" onClick={() => { void applyInWindow('confirm', [e.id]) }} title={t('design.action.confirmTitle')} data-testid="design-confirm">
+              {t('design.action.confirm')}
+            </Button>
+            <label className="flex items-center gap-1 text-chrome-muted">
+              {t('design.action.status')}
+              <select
+                value={e.status}
+                onChange={(ev) => { void applyInWindow('setStatus', [e.id, ev.target.value as EntryStatus]) }}
+                className={FIELD_CLASS}
+                data-testid="design-set-status"
+              >
+                {ENTRY_STATUSES.filter((x) => x !== 'superseded').map((x) => <option key={x} value={x}>{t(`design.status.${x}`)}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+      </div>
+    </details>
   )
 }

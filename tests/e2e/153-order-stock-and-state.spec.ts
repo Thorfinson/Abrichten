@@ -86,6 +86,8 @@ test('a line says whether it is ready to order; a one-off material says so where
   // the plywood cannot be bought again
   await page.evaluate(() => window.__uiStore.getState().setShowMaterialsPanel(true))
   const materials = page.getByRole('dialog', { name: 'Materialien' })
+  // the lines of how a material is bought show when the project states it; else one control per row opens them (MaterialsPanel)
+  await materials.getByTestId('material-row-multiplex-birke').getByTestId('material-supply').click()
   const ply = materials.getByTestId('stock-multiplex-birke')
   await ply.getByTestId('stock-edit').click()
   await ply.getByRole('checkbox', { name: 'Einzelstück, Bezugsform 1' }).check()

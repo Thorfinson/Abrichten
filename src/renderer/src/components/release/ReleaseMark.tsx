@@ -25,6 +25,8 @@ const LOOK: Record<Mark['state'], string> = {
   void: DRAFT_LOOK,
   released: 'border-chrome-border bg-chrome-deep/60 text-chrome-secondary'
 }
+/** The look of a release state: tinted in the draft colour until released (the mark, and the release gate's banner) */
+export const releaseLook = (state: Mark['state']): string => LOOK[state]
 
 /**
  * The mark on top of every workshop output (cut list, nesting, drilling list, shop drawings, order list; the DXF

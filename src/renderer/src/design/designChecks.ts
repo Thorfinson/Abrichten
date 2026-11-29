@@ -388,7 +388,8 @@ export function partSummary(report: DesignReport, partId: string): PartSummary {
 }
 
 export const DESIGN_FILTERS = ['all', 'open', 'toCheck', 'missing', 'notOk', 'proposed'] as const
-export type DesignFilter = (typeof DESIGN_FILTERS)[number]
+/** A filter of the panel: one of the list above, or one kind of "not OK yet" (the panel splits "not OK" by kind) */
+export type DesignFilter = (typeof DESIGN_FILTERS)[number] | NotOkKind
 
 /** The entries a filter shows; superseded ones only under "all", after the others */
 export function filterEntries(report: DesignReport, filter: DesignFilter): EntryReport[] {
@@ -400,6 +401,7 @@ export function filterEntries(report: DesignReport, filter: DesignFilter): Entry
     case 'missing': return live.filter((r) => r.missing)
     case 'notOk': return live.filter((r) => r.notOk.length > 0)
     case 'proposed': return live.filter((r) => r.entry.status === 'proposed')
+    case 'unchecked': case 'uncertain': case 'outdated': case 'contradictory': return live.filter((r) => r.notOk.includes(filter))
   }
 }
 

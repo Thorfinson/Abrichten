@@ -7,7 +7,7 @@ import { hardwareById, getHardwareByCategory, cleanBridgesMm, HARDWARE_CATEGORIE
 import type { HardwareCategory, HardwareItem } from '../../data/hardware'
 import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { parseNumber, numberFieldValue } from '../../utils/units'
+import { parseNumber, numberFieldValue, formatValue } from '../../utils/units'
 import { askRemoval } from '../../services/confirmRemoval'
 import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
@@ -24,8 +24,14 @@ const CATEGORIES: readonly HardwareCategory[] = HARDWARE_CATEGORIES
 type TabType = HardwareCategory | 'custom'
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
+/** A price in the locale's currency format: "3,20 €", "€3.20" (the catalogue's prices are in euros) */
+const priceText = (n: number, lang: string): string =>
+  n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { style: 'currency', currency: 'EUR' })
+/** A load in kg in the locale's numbers, with a space before the unit ("30 kg"); sizes take utils/units formatValue ("35 mm") */
+const kgText = (n: number, lang: string): string => `${n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })} kg`
+
 /** Which optional columns the catalogue table shows (one of its items has the value). */
-interface HardwareColumns { article: boolean; drilling: boolean; angle: boolean; length: boolean; nominal: boolean; load: boolean }
+interface HardwareColumns { article: boolean; drilling: boolean; angle: boolean; length: boolean; nominal: boolean; load: boolean; ownCopy: boolean }
 
 function HardwareRow({
   item, lang, canAdd, onAdd, columns
@@ -46,14 +52,14 @@ function HardwareRow({
       <td className={`${TD_CLASS} text-chrome-muted`}>{item.manufacturer}</td>
       {/* a cell for every column the table shows, empty when this item has no value (rows stay aligned) */}
       {columns.article && <td className={`${TD_CLASS} font-mono`}>{item.articleNo ?? '—'}</td>}
-      {columns.drilling && <td className={NUM}>{item.drillingDiameter !== undefined ? `${item.drillingDiameter}mm` : '—'}</td>}
+      {columns.drilling && <td className={NUM}>{item.drillingDiameter !== undefined ? formatValue(item.drillingDiameter, 'mm', lang) : '—'}</td>}
       {columns.angle && <td className={NUM}>{item.openingAngle !== undefined ? `${item.openingAngle}°` : '—'}</td>}
-      {columns.length && <td className={NUM}>{item.length !== undefined ? `${item.length}mm` : '—'}</td>}
-      {columns.nominal && <td className={NUM}>{item.nominalLengthMm !== undefined ? `${item.nominalLengthMm}mm` : '—'}</td>}
-      {columns.load && <td className={NUM}>{item.loadCapacityKg !== undefined ? `${item.loadCapacityKg}kg` : '—'}</td>}
+      {columns.length && <td className={NUM}>{item.length !== undefined ? formatValue(item.length, 'mm', lang) : '—'}</td>}
+      {columns.nominal && <td className={NUM}>{item.nominalLengthMm !== undefined ? formatValue(item.nominalLengthMm, 'mm', lang) : '—'}</td>}
+      {columns.load && <td className={NUM}>{item.loadCapacityKg !== undefined ? kgText(item.loadCapacityKg, lang) : '—'}</td>}
       <td className={`${TD_CLASS} whitespace-nowrap`}><CatalogBridges item={item} lang={lang} /></td>
-      <td className={`${NUM} font-medium`}>
-        {t('cost.currency')}{item.unitPrice.toFixed(2)}
+      <td className={`${NUM} font-medium`} data-testid="hardware-price">
+        {priceText(item.unitPrice, lang)}
       </td>
       <td className={`${TD_CLASS} text-center`}>
         <Button
@@ -63,11 +69,11 @@ function HardwareRow({
           onClick={onAdd}
           className="font-bold"
           aria-label={`${t('hardware.addToBoard')}: ${name}`}
-          title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : (lang === 'de' ? 'Brett auswählen' : 'Select a board first'))}
+          title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : t('dlg.hardwareSelectBoard'))}
         >+</Button>
       </td>
-      {/* a runner copied as the project's own gets its box rules (the catalogue gives none) */}
-      <td className={`${TD_CLASS} text-center`}>{item.category === 'slides' && <CopyAsOwn item={item} name={name} />}</td>
+      {/* a runner copied as the project's own gets its box rules (the catalogue gives none); the column only for runners */}
+      {columns.ownCopy && <td className={`${TD_CLASS} text-center`}>{item.category === 'slides' && <CopyAsOwn item={item} name={name} />}</td>}
     </tr>
   )
 }
@@ -98,7 +104,8 @@ const mmNumber = (v: string): number | null => {
  * in place: only such a range lets the statics count a support or a joint across air
  * (services/static-sim). Stored when focus leaves the pair (or on Enter), as one undo step;
  * "to" empty means exactly "from"; both empty removes it; a wrong entry falls back to what
- * is stored; leaving it unchanged stores nothing.
+ * is stored; leaving it unchanged stores nothing. Without a range it reads "kein Spalt", with an action that opens the
+ * pair ("Spalt angeben …"): two empty fields with a dash between read as missing data (review notes, panel 26).
  */
 function BridgesField({ range, name, lang, locked, onCommit }: {
   range: [number, number] | undefined
@@ -112,29 +119,41 @@ function BridgesField({ range, name, lang, locked, onCommit }: {
   const [from, setFrom] = useState(shown(0))
   const [to, setTo] = useState(shown(1))
   const [was, setWas] = useState(range)
+  // the pair is open to type a range into; without one it is closed to the words "kein Spalt"
+  const [editing, setEditing] = useState(false)
   if (was !== range) { setWas(range); setFrom(shown(0)); setTo(shown(1)) }
   const commit = () => {
+    if (from.trim() === '' && to.trim() === '') { setEditing(false); if (range) onCommit(undefined); return }
     if (from === shown(0) && to === shown(1)) return
-    if (from.trim() === '' && to.trim() === '') { if (range) onCommit(undefined); return }
     const a = mmNumber(from), b = mmNumber(to.trim() === '' ? from : to)
     const next = a !== null && b !== null ? cleanBridgesMm([a, b]) : undefined
     if (next && (next[0] !== range?.[0] || next[1] !== range?.[1])) onCommit(next)
     else { setFrom(shown(0)); setTo(shown(1)) }
   }
-  const field = (value: string, set: (v: string) => void, which: string) => (
+  const field = (value: string, set: (v: string) => void, which: string, first = false) => (
     <input
       value={value} onChange={(e) => set(e.target.value)}
       onKeyDown={(e) => { if (e.key === 'Enter') commit() }}
-      disabled={locked} inputMode="decimal" aria-label={`${t('hardware.bridges')} ${which}: ${name}`} placeholder="—"
+      autoFocus={first && editing && !range}
+      disabled={locked} inputMode="decimal" aria-label={`${t('hardware.bridges')} ${which}: ${name}`}
       className={`${FIELD_CLASS} w-12 text-right font-mono`}
     />
   )
+  if (!range && !editing) {
+    return (
+      <span className="inline-flex items-center gap-1.5" title={t('hardware.bridgesHint')} data-testid="hardware-bridges">
+        <span className="text-chrome-muted" data-testid="hardware-no-gap">{t('hardware.noGap')}</span>
+        <Button variant="ghost" size="sm" disabled={locked} onClick={() => setEditing(true)} aria-label={`${t('hardware.setGap')}: ${name}`}
+          data-testid="hardware-set-gap">{t('hardware.setGap')}</Button>
+      </span>
+    )
+  }
   return (
     <span
       className="inline-flex items-center gap-1" title={t('hardware.bridgesHint')} data-testid="hardware-bridges"
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit() }}
     >
-      {field(from, setFrom, t('hardware.bridgesFrom'))}
+      {field(from, setFrom, t('hardware.bridgesFrom'), true)}
       <span className="text-chrome-muted">–</span>
       {field(to, setTo, t('hardware.bridgesTo'))}
     </span>
@@ -218,9 +237,7 @@ function CustomHardwareSection({
   return (
     <div className="space-y-2">
       {customHardware.length === 0 && !showForm && (
-        <p className="text-xs italic text-chrome-hint">
-          {lang === 'de' ? 'Keine eigenen Beschläge.' : 'No custom hardware items.'}
-        </p>
+        <p className="text-xs italic text-chrome-hint">{t('hardware.noCustom')}</p>
       )}
 
       {customHardware.length > 0 && (
@@ -232,10 +249,10 @@ function CustomHardwareSection({
               <th className={TH_CLASS}>{t('hardware.category')}</th>
               <th className={TH_CLASS}>{t('hardware.articleNo')}</th>
               <th className={TH_CLASS} title={t('hardware.bridgesHint')}>{t('hardware.bridges')}</th>
-              <th className={`${TH_CLASS} text-right`}>{t('hardware.unitPrice')}</th>
-              <th className={`${TH_CLASS} w-8`}></th>
-              <th className={`${TH_CLASS} w-8`}></th>
-              <th className={`${TH_CLASS} w-8`}></th>
+              <th className={`${TH_CLASS} text-right`}>{t('hardware.priceColumn')}</th>
+              <th className={`${TH_CLASS} text-center`}>{t('hardware.addColumn')}</th>
+              <th className={`${TH_CLASS} w-8`}><span className="sr-only">{t('hardware.remove')}</span></th>
+              <th className={`${TH_CLASS} w-8`}><span className="sr-only">{t('hardware.details')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -252,7 +269,7 @@ function CustomHardwareSection({
                 </td>
                 <td className={`${TD_CLASS} font-mono`}>{item.articleNo ?? '—'}</td>
                 <td className={`${TD_CLASS} whitespace-nowrap`}><CustomBridges item={item} lang={lang} /></td>
-                <td className={NUM}>{t('cost.currency')}{item.unitPrice.toFixed(2)}</td>
+                <td className={NUM}>{priceText(item.unitPrice, lang)}</td>
                 <td className={`${TD_CLASS} text-center`}>
                   <Button
                     variant="ghost"
@@ -260,7 +277,7 @@ function CustomHardwareSection({
                     disabled={!canAdd}
                     onClick={() => onAdd(item.id)}
                     className="font-bold"
-                    title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : (lang === 'de' ? 'Brett auswählen' : 'Select a board first'))}
+                    title={lockedTitle ?? (canAdd ? t('hardware.addToBoard') : t('dlg.hardwareSelectBoard'))}
                     aria-label={t('hardware.addToBoard')}
                   >+</Button>
                 </td>
@@ -270,8 +287,8 @@ function CustomHardwareSection({
                     size="sm"
                     disabled={locked}
                     onClick={() => askRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn)}
-                    aria-label={lang === 'de' ? 'Löschen' : 'Delete'}
-                    title={lang === 'de' ? 'Löschen' : 'Delete'}
+                    aria-label={t('hardware.remove')}
+                    title={t('hardware.remove')}
                   >×</Button>
                 </td>
                 <td className={`${TD_CLASS} text-center`}>
@@ -291,15 +308,15 @@ function CustomHardwareSection({
 
       {showForm ? (
         <div className="space-y-2 rounded border border-action/50 bg-chrome-deep/60 p-3">
-          <p className="text-xs font-semibold text-chrome-text">{lang === 'de' ? 'Neuer Beschlag' : 'New Custom Item'}</p>
+          <p className="text-xs font-semibold text-chrome-text">{t('hardware.newItem')}</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-0.5 block text-[11px] text-chrome-muted">{lang === 'de' ? 'Name (DE)' : 'Name'}</label>
+              <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.nameDe')}</label>
               <input value={name} onChange={(e) => setName(e.target.value)}
                 className={`${FIELD_CLASS} w-full`} />
             </div>
             <div>
-              <label className="mb-0.5 block text-[11px] text-chrome-muted">{lang === 'de' ? 'Name (EN)' : 'Name (optional alt.)'}</label>
+              <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.nameEn')}</label>
               <input value={nameEn} onChange={(e) => setNameEn(e.target.value)}
                 className={`${FIELD_CLASS} w-full`} />
             </div>
@@ -341,24 +358,24 @@ function CustomHardwareSection({
               <label className="mb-0.5 block text-[11px] text-chrome-muted">{t('hardware.bridges')} (opt.)</label>
               <span className="inline-flex items-center gap-1">
                 <input value={bridgesFrom} onChange={(e) => setBridgesFrom(e.target.value)} inputMode="decimal"
-                  aria-label={`${t('hardware.bridges')} ${t('hardware.bridgesFrom')}: ${lang === 'de' ? 'Neuer Beschlag' : 'New item'}`} className={`${FIELD_CLASS} w-16 text-right font-mono`} />
+                  aria-label={`${t('hardware.bridges')} ${t('hardware.bridgesFrom')}: ${t('hardware.newItem')}`} className={`${FIELD_CLASS} w-16 text-right font-mono`} />
                 <span className="text-chrome-muted">–</span>
                 <input value={bridgesTo} onChange={(e) => setBridgesTo(e.target.value)} inputMode="decimal"
-                  aria-label={`${t('hardware.bridges')} ${t('hardware.bridgesTo')}: ${lang === 'de' ? 'Neuer Beschlag' : 'New item'}`} className={`${FIELD_CLASS} w-16 text-right font-mono`} />
+                  aria-label={`${t('hardware.bridges')} ${t('hardware.bridgesTo')}: ${t('hardware.newItem')}`} className={`${FIELD_CLASS} w-16 text-right font-mono`} />
               </span>
             </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button size="sm" onClick={() => setShowForm(false)}>{t('actions.cancel')}</Button>
             <Button size="sm" variant="primary" onClick={handleCreate} disabled={!name.trim()}>
-              {lang === 'de' ? 'Anlegen' : 'Create'}
+              {t('hardware.create')}
             </Button>
           </div>
         </div>
       ) : (
         <button type="button" onClick={() => setShowForm(true)} disabled={locked} title={locked ? readOnly : undefined}
           className="w-full rounded border border-dashed border-chrome-divider px-3 py-1.5 text-xs text-chrome-secondary outline-none hover:border-action hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action disabled:opacity-40 disabled:pointer-events-none">
-          + {lang === 'de' ? 'Eigenen Beschlag anlegen' : 'Add Custom Hardware Item'}
+          + {t('hardware.addCustom')}
         </button>
       )}
     </div>
@@ -441,7 +458,7 @@ export function HardwarePanel() {
           onClick={() => setActiveCategory('custom')}
           className={tabClass(activeCategory === 'custom')}
         >
-          {lang === 'de' ? 'Eigene' : 'Custom'}
+          {t('hardware.customTab')}
         </button>
       </div>
 
@@ -480,9 +497,9 @@ export function HardwarePanel() {
                   <th className={`${TH_CLASS} text-right`}>{t('hardware.loadCapacityKg')}</th>
                 )}
                 <th className={TH_CLASS} title={t('hardware.bridgesHint')}>{t('hardware.bridges')}</th>
-                <th className={`${TH_CLASS} text-right`}>{t('hardware.unitPrice')}</th>
-                <th className={`${TH_CLASS} w-8`}></th>
-                <th className={`${TH_CLASS} w-8`}></th>
+                <th className={`${TH_CLASS} text-right`}>{t('hardware.priceColumn')}</th>
+                <th className={`${TH_CLASS} text-center`}>{t('hardware.addColumn')}</th>
+                {activeCategory === 'slides' && <th className={`${TH_CLASS} text-center`}>{t('hardware.ownCopyColumn')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -499,7 +516,8 @@ export function HardwarePanel() {
                     drilling: items.some((i) => i.drillingDiameter !== undefined),
                     angle: items.some((i) => i.openingAngle !== undefined),
                     length: items.some((i) => i.length !== undefined),
-                    load: items.some((i) => i.loadCapacityKg !== undefined)
+                    load: items.some((i) => i.loadCapacityKg !== undefined),
+                    ownCopy: activeCategory === 'slides'
                   }}
                 />
               ))}

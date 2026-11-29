@@ -255,7 +255,8 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
         </div>
       )}
 
-      {problem && <p className="text-amber-400" data-testid="design-form-problem">{problem}</p>}
+      {/* a refused write is an input problem: the danger token, not a state (decision 0181) */}
+      {problem && <p className="text-danger-text" data-testid="design-form-problem">{problem}</p>}
       <div className="flex justify-end gap-2">
         <Button size="sm" onClick={onDone} data-testid="design-form-cancel">{t('design.form.cancel')}</Button>
         <Button size="sm" variant="primary" onClick={() => { void save() }} data-testid="design-form-save">{entry ? t('design.form.saveEdit') : t('design.form.saveNew')}</Button>

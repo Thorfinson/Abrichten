@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the gear button ("Settings") at the right end of the toolbar, or with "Settings" in the command palette. The dialog has four sections (`components/layout/SettingsDialog.tsx`).
+Open them with the gear button ("Settings") at the right end of the toolbar, or with "Settings" in the command palette. The dialog has three sections, two on the web page (`components/layout/SettingsDialog.tsx`). Every setting applies at once; the dialog closes with "Close" ([decision 0280](../decisions-log/0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md)).
 
 ## General
 
@@ -9,6 +9,7 @@ Open them with the gear button ("Settings") at the right end of the toolbar, or 
   - "Automatic" (the default) tells for every gesture whether a mouse wheel or a trackpad sent it.
   - "Mouse": every wheel event is a wheel notch and zooms to the pointer; nothing is taken for a trackpad.
   - "Trackpad": two fingers pan, a pinch zooms to the pointer, Alt + two fingers orbits in 3D.
+- **Keyboard shortcuts**: the settings keep no list of their own; "Show the shortcuts" opens the overview that `?` opens, the one place where every key and gesture is listed ([shortcuts](shortcuts.md)).
 
 ## Export
 
@@ -20,13 +21,9 @@ Open them with the gear button ("Settings") at the right end of the toolbar, or 
 - **Test connection & load models**: checks the key and loads up to 50 models.
 - **VLM Model**: the model used for image and chat analysis. The list appears once the models are loaded. The AI assistant needs both a key and a model.
 
-## Keyboard Shortcuts
+## Applied at once
 
-A table of the main shortcuts. The full list is in [shortcuts](shortcuts.md) and on `?` in the app.
-
-## Apply and Cancel
-
-"Apply" saves the API key, the model and the CSV delimiter; "Cancel" discards changes to them. Language and input device do not wait for "Apply". All of these are kept on this computer, not in the project file.
+Each setting is kept the moment it is chosen or typed: the language, the input device, the CSV delimiter, the API key and the model. There is no "Apply" and no "Cancel"; "Close" closes the dialog. All of these are kept on this computer, not in the project file; the web page keeps none of them beyond the tab (decision 0240).
 
 ## Set elsewhere
 
