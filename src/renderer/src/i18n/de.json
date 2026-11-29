@@ -224,6 +224,8 @@
     "keysHint": "← → blättern",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
+    "suggesting": "Reihenfolge wird berechnet …",
+    "marksComputing": "Die Hinweise der Schritte werden berechnet …",
     "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt, und so, dass das Werkzeug jede Schraube noch erreicht, wo eine Reihenfolge das kann; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
     "suggestHere": "Ab hier vorschlagen",
     "suggestHereTitle": "Die Schritte vor diesem behalten und ab hier neu vorschlagen ({{shortcut}} macht es rückgängig)",
@@ -305,6 +307,7 @@
       "tips": "Kippt für sich, abstützen: {{parts}} (nach {{dirs}})",
       "held": "Nur von einer Wandbefestigung ohne eingetragene Tragkraft gehalten: {{parts}}",
       "notChecked": "In diesem Schritt nicht geprüft: {{parts}}",
+      "computing": "Wird berechnet: was nach diesem Schritt steht …",
       "limits": "Die Statik der bis zu diesem Schritt eingebauten Teile, ohne Nutzlast; die Standsicherheit wie für das fertige Möbel. Nicht geprüft: Kräfte beim Einsetzen, Werkzeug, wer sich anlehnt."
     },
     "check": {
@@ -1727,6 +1730,7 @@
       "assemblyDims": "Baugruppen-Maße",
       "assemblyDimsDesc": "Gesamtmaß der gewählten Baugruppe (orange) ein/aus",
       "staticsPending": "Statik wird gerechnet …",
+      "staticsFailed": "Statik konnte nicht gerechnet werden: {{why}}",
       "staticsProblems_one": "{{count}} Teil hält nicht:",
       "staticsProblems_other": "{{count}} Teile halten nicht:",
       "staticsNone": "Kein Teil bricht, keines ohne Auflager (kein Nachweis)",
@@ -2235,6 +2239,7 @@
     "shownOf": "{{shown}} von {{total}} gezeigt",
     "empty": "In diesen Prüfungen nichts zu sehen – kein Nachweis, dass es hält.",
     "pending": "Noch nicht berechnet: {{kinds}}",
+    "stepsWhenLooked": "Die Prüfungen der Montageschritte werden berechnet, solange die Liste der Befunde, der Montage- oder der Fertigungsbereich offen ist.",
     "absent": "Nicht vorhanden: {{kinds}}",
     "limits": "Gesammelt aus den Prüfungen der App, in ihren Worten; jede Prüfung behält ihre Grenzen (die Statik ist eine Planungshilfe). Was keine Prüfung ansieht, steht nicht hier.",
     "toPart": "Teil zeigen",
@@ -2730,7 +2735,8 @@
       "notInstalled": "dann noch nicht eingebaut",
       "stepMissing": "den Schritt gibt es nicht mehr",
       "needsSupport": "braucht eine Hilfsstütze oder ist nicht getragen",
-      "notRated": "die Statik kann es nicht beurteilen"
+      "notRated": "die Statik kann es nicht beurteilen",
+      "computing": "wird berechnet"
     },
     "reason": {
       "neverChecked": "noch nie gegen das Modell geprüft",

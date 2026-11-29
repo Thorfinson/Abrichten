@@ -2,7 +2,7 @@ import { contactCountList } from '../../services/contactText'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
-import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
+import { useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
 import { UTILISATION_GRADIENT_CSS, UTILISATION_STOPS, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR, WALL_COLOR } from '../../services/static-calc'
 import { MAX_LOAD_KG, MAX_MM } from '../../utils/validateProject'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../../utils/stability'
@@ -10,6 +10,9 @@ import { Icon } from '../layout/Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { useStatics } from '../../store/useCheckRuns'
+import type { StaticSimulation } from '../../services/static-sim'
+import { COMPUTING_DOT } from './hudLight'
 
 /** What makes the whole result unsure is unknown, not a warning (utils/stateColors, decision 0181) */
 const UNSURE_LINE = `mt-1 ${STATE_CLASSES.unknown.soft}`
@@ -67,11 +70,22 @@ export function KgInput({ value, onChange, placeholder, ariaLabel, className, ma
  * "Last setzen" mode that places loads by clicking. Rendered while the static overlay is on.
  */
 export function StaticLegend() {
+  const { t } = useTranslation()
   const showStaticOverlay = useUIStore((s) => s.showStaticOverlay)
-  return showStaticOverlay ? <LegendCard /> : null
+  // worked out in the background (store/useCheckRuns, decision 0260): the last run is shown until the next is there
+  const run = useStatics()
+  if (!showStaticOverlay) return null
+  if (!run.result) {
+    return (
+      <div data-testid="static-legend-pending" className="pointer-events-auto bg-chrome-bg/95 text-chrome-muted border border-chrome-border rounded-lg shadow-2xl px-3 py-2 text-[11px] select-none">
+        {run.error ? t('layout.hud.staticsFailed', { why: run.error }) : t('layout.hud.staticsPending')}
+      </div>
+    )
+  }
+  return <LegendCard sim={run.result} computing={run.computing} />
 }
 
-/** The payload typed in the legend applies after this pause (ms): the simulation runs on the interface's thread. */
+/** The payload typed in the legend applies after this pause (ms): every change reruns the whole simulation. */
 const PAYLOAD_DELAY_MS = 300
 
 /** A share as percent for the legend: one decimal below 10 %, whole numbers above. */
@@ -80,7 +94,7 @@ const formatPct = (share: number): string => {
   return p < 10 ? p.toLocaleString(undefined, { maximumFractionDigits: 1 }) : String(Math.round(p))
 }
 
-function LegendCard() {
+function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
   const { t, i18n } = useTranslation()
   const payloadKg = useUIStore((s) => s.staticLoadKg)
   const setStaticLoadKg = useUIStore((s) => s.setStaticLoadKg)
@@ -101,7 +115,6 @@ function LegendCard() {
   const collapsed = useUIStore((s) => s.staticLegendCollapsed)
   const setCollapsed = useUIStore((s) => s.setStaticLegendCollapsed)
   const toggleStaticOverlay = useUIStore((s) => s.toggleStaticOverlay)
-  const sim = useStaticSimulation()
   // the payload is applied once typing pauses: every change reruns the whole simulation on this thread
   const payloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const setPayloadSoon = (kg: number): void => {
@@ -149,6 +162,7 @@ function LegendCard() {
           {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
           {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
           {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, (k, p) => t(k, p ?? {})) })}`}
+          {computing && <span data-testid="static-legend-computing" className={`ml-1 ${COMPUTING_DOT}`}>· {t('layout.hud.staticsPending')}</span>}
         </span>
         {/* Fold to this row (remembered), or switch the static overlay off */}
         <button

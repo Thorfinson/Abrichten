@@ -128,9 +128,12 @@ test('the entries not OK yet are findings of the document; an unknown grade is n
   const open = (l) => l.findings.filter((f) => f.kind === 'statics' && f.partIds.includes('boden') && (f.severity === 'notChecked' || f.severity === 'unknown'))
   assert.ok(open(list).length > 0, JSON.stringify(list.findings.filter((f) => f.kind === 'statics')))
   assert.deepEqual(open(findingsOfProject(spruceBottom(musterregal()), de, 'de', DEFAULT_FINDINGS_SETTINGS, null)), [], 'graded as the catalogue says: checked')
-  // the window's list reads the graded materials too
+  // the window's list reads the graded materials too: the window's one statics run (store/useCheckRuns), whose inputs
+  // grade (tests/unit/statics-graded-inputs-guard.test.mjs)
   const hook = await readFile(srcPath('../../src/renderer/src/components/findings/useFindings.ts', import.meta.url), 'utf8')
-  assert.match(hook, /staticSimulation\(project\.assemblies, payloadKg, gradedMaterials\(project\)/)
+  assert.match(hook, /const statics = useStatics\(\)/)
+  const runs = await readFile(srcPath('../../src/renderer/src/store/useCheckRuns.ts', import.meta.url), 'utf8')
+  assert.match(runs, /const customMaterials = useProjectStore\(\(s\) => gradedMaterials\(s\.project\)\)/)
 })
 
 test('the page prints no state of a person\'s own about a finding, and the panel prints through the same builder', async () => {

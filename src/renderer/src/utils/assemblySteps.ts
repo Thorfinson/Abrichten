@@ -568,13 +568,45 @@ export function joiningOf(joints: readonly Joint[]): Joining[] {
  *
  * `title` gets, as its fourth argument, how the step joins its parts (joiningOf: the joints made in it), most used
  * first: a title may say "screw" or "glue" beside what the step installs.
+ *
+ * The order is worked out by suggestOrder, which needs no words and no new ids: the window runs it in the background
+ * (services/checkJobs) and names the steps here (stepsOfOrder), a script runs it all at once.
  */
 export function suggestSteps(
   project: Project,
-  title: (kind: SuggestedStepKind, assemblyPath?: string, bay?: number, joining?: Joining[]) => string,
+  title: StepTitle,
   newId: () => string = () => crypto.randomUUID(),
-  { keep = 0, finished, blocks, insertion = true, tipping = true }: SuggestOptions = {}
+  options: SuggestOptions = {}
 ): AssemblyStep[] {
+  const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, options.keep ?? 0))
+  return [...kept, ...stepsOfOrder(suggestOrder(project, options), title, newId)]
+}
+
+/** The title of a suggested step: what it installs (its kind, the assembly's path, the bay) and how it joins it */
+export type StepTitle = (kind: SuggestedStepKind, assemblyPath?: string, bay?: number, joining?: Joining[]) => string
+
+/** One step of a suggested order, before it is named (suggestOrder) */
+export interface SuggestedDraft {
+  kind: SuggestedStepKind
+  path?: string
+  bay?: number
+  /** How it joins its parts (joiningOf) */
+  joining: Joining[]
+  /** The how-manyth step of its group (a group that comes in parts counts them: "Carcass (2)") */
+  n: number
+  boardIds: string[]
+}
+
+/** The steps of a suggested order, named and given ids (`title` then `newId` for each, in order) */
+export function stepsOfOrder(order: readonly SuggestedDraft[], title: StepTitle, newId: () => string): AssemblyStep[] {
+  return order.map((d) => {
+    const name = title(d.kind, d.path, d.bay, d.joining)
+    return { id: newId(), title: d.n > 1 ? `${name} (${d.n})` : name, boardIds: d.boardIds }
+  })
+}
+
+/** The suggested order after the first `keep` steps (suggestSteps), as drafts: what each step installs, unnamed */
+export function suggestOrder(project: Project, { keep = 0, finished, blocks, insertion = true, tipping = true }: SuggestOptions = {}): SuggestedDraft[] {
   const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
   const placed = new Set(kept.flatMap((s) => s.boardIds))
   const assemblies = treeOrder(activeAssemblies(project))
@@ -723,12 +755,11 @@ export function suggestSteps(
   }
   // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
   const nth = new Map<Group, number>()
-  return [...kept, ...drafts.map((d, i) => {
+  return drafts.map((d, i) => {
     const n = (nth.get(d.group) ?? 0) + 1
     nth.set(d.group, n)
-    const name = title(d.group.kind, d.group.path, d.group.bay, joiningOf(made[i]))
-    return { id: newId(), title: n > 1 ? `${name} (${n})` : name, boardIds: d.ids }
-  })]
+    return { kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}), joining: joiningOf(made[i]), n, boardIds: d.ids }
+  })
 }
 
 function kindOf(b: Board): SuggestedStepKind {

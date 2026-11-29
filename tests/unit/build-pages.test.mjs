@@ -60,7 +60,7 @@ test('the page\'s index.html: marked, and its policy connects to its own origin 
   assert.match(policyOf(source), /connect-src 'self' https: /)
   const page = webPageHtml(source, ['example-kitchen'])
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
-  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'")
+  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'")
   assert.doesNotMatch(page, /https:|localhost|127\.0\.0\.1|AI endpoint/, 'nothing of the assistant\'s endpoint is left, in the policy or the comment')
   assert.match(page, /It keeps nothing and sends nothing/)
   // everything else is the build's: without the mark, the comment and the policy's one directive, the same page

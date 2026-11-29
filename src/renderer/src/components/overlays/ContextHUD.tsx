@@ -14,16 +14,14 @@ import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
 import { KeyDimsHudPill } from './KeyDimsHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
-import { staticSimulation } from '../../store/useStaticStore'
-import { gradedMaterials } from '../../utils/materialGrades'
+import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
-import { isDragActive } from '../../utils/transformLock'
 import { partTitle } from '../../utils/partLabel'
-import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
+import { COMPUTING_DOT, lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
 import { FindingsHudPill } from '../findings/FindingsHudPill'
 
 function LedPill({
-  label, active, warn, count, unknown, title, testId, onClick
+  label, active, warn, count, unknown, computing, title, testId, onClick
 }: {
   label: string
   active: boolean
@@ -33,6 +31,8 @@ function LedPill({
   count?: number
   /** How many are not known (not checked, unsure): amber "?N" beside the count, never green for those */
   unknown?: number
+  /** A result for the model now is being worked out: the counts shown are the last ones (decision 0260) */
+  computing?: boolean
   title?: string
   testId?: string
   onClick: () => void
@@ -48,47 +48,16 @@ function LedPill({
       data-testid={testId}
       data-warn={warn ? 'true' : undefined}
       data-unknown={unknown ? String(unknown) : undefined}
+      data-computing={computing ? 'true' : undefined}
       // one look for every light, coloured by the worst state it counts (./hudLight, utils/stateColors)
       className={`rounded ${lightClass(warn ? 'critical' : null, active)}`}
     >
-      <span aria-hidden="true" className={lightDot(warn ? 'critical' : null, active)} />
+      <span aria-hidden="true" className={`${lightDot(warn ? 'critical' : null, active)}${computing ? ` ${COMPUTING_DOT}` : ''}`} />
       {label}
       {count ? <span className="font-mono tabular-nums" data-testid={testId && `${testId}-count`}>{count}</span> : null}
       {unknown ? <span className={UNKNOWN_COUNT} data-testid={testId && `${testId}-unknown`}>?{unknown}</span> : null}
     </button>
   )
-}
-
-/** The light waits this long after a change before it runs the statics with the overlay off (it runs on the interface thread) */
-const HUD_STATICS_DELAY_MS = 400
-
-/**
- * The statics for the HUD light, also while its overlay is off (E34): the one memoised run the overlay and the
- * summary share (store/useStaticStore staticSimulation), started a moment after the last change and never during a
- * drag, so typing and dragging stay smooth. With the overlay on it is the run the overlay already made.
- */
-function useHudStatics(): StaticSimulation | null {
-  const assemblies = useProjectStore((s) => s.project.assemblies)
-  // graded materials as their grade says (utils/materialGrades, decision 0154), as the statics view and the list of
-  // findings read them: a timber graded "unknown" is not checked here either
-  const customMaterials = useProjectStore((s) => gradedMaterials(s.project))
-  const customHardware = useProjectStore((s) => s.project.customHardware)
-  const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
-  const payloadKg = useUIStore((s) => s.staticLoadKg)
-  // the same inputs as the overlay's run, so both share the one memoised result
-  const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
-  const overlay = useUIStore((s) => s.showStaticOverlay)
-  const [sim, setSim] = useState<StaticSimulation | null>(null)
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
-    const run = (): void => {
-      if (isDragActive()) { timer = setTimeout(run, HUD_STATICS_DELAY_MS); return }
-      setSim(staticSimulation(assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad))
-    }
-    timer = setTimeout(run, overlay ? 0 : HUD_STATICS_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [assemblies, payloadKg, customMaterials, customHardware, hardwareBridges, outsideLoad, overlay])
-  return sim
 }
 
 /** The statics light's counts: parts that fail (critical, no support, load path broken) and parts not known (not checked, unsure) apart */
@@ -141,8 +110,11 @@ export function ContextHUD() {
     const used = new Set(joints.map((j) => j.type))
     return (Object.keys(JOINT_COLORS) as JointType[]).filter((type) => used.has(type))
   }, [joints])
-  // the statics light counts what fails and, apart, what is not known (E34); its words as the statics view's
-  const sim = useHudStatics()
+  // the statics light counts what fails and, apart, what is not known (E34); its words as the statics view's. Worked out
+  // in the background (store/useCheckRuns, decision 0260), also while the overlay is off: until the run of the model now
+  // is there, the light shows the last counts and says it is computing
+  const run = useStatics()
+  const sim: StaticSimulation | null = run.result
   const statics = useMemo(() => (sim ? hudStaticCounts(sim) : null), [sim])
   const names = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
   const failKind = (id: string): string => {
@@ -153,6 +125,8 @@ export function ContextHUD() {
     statics.problems.length ? t('layout.hud.staticsProblems', { count: statics.problems.length }) : t('layout.hud.staticsNone'),
     ...statics.problems.map((id) => `${names.get(id) ?? id}: ${t(`sim.level.place.${failKind(id)}`)}`),
     ...(statics.unknown.length ? [t('layout.hud.staticsUnknown', { count: statics.unknown.length })] : []),
+    ...(run.computing ? [t('layout.hud.staticsPending')] : []),
+    ...(run.error ? [t('layout.hud.staticsFailed', { why: run.error })] : []),
     t('layout.hud.staticsClick')
   ].join('\n')
   const jointTitle = joints.length === 0 ? t('layout.hud.noJoints') : [
@@ -234,6 +208,7 @@ export function ContextHUD() {
           warn={!!statics?.problems.length}
           count={statics?.problems.length}
           unknown={statics?.unknown.length}
+          computing={run.computing}
           testId="hud-statics"
           title={staticTitle}
           onClick={toggleStaticOverlay}

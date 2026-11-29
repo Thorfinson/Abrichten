@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
-import { buildStates, stepChecks } from '../../utils/buildStates'
-import { reachProblems } from '../../utils/drillingReach'
-import { insertionPaths } from '../../utils/insertionPaths'
-import type { AssemblyStep, Project } from '../../types/furniture'
+import { stepChecks } from '../../utils/buildStates'
 import { stepMarksOf, type StepMarkLevel } from '../../utils/assemblyLevels'
+import { useSteps } from '../../store/useCheckRuns'
+import { COMPUTING_DOT } from '../overlays/hudLight'
 import { SEVERITY_STATE } from '../../utils/findings'
 
 /*
@@ -26,34 +25,29 @@ function usePlan() {
  *  part that cannot be put in or may not (utils/insertionPaths); with how much (utils/assemblyLevels stepMarksOf) */
 export type StepMark = StepMarkLevel['kind']
 
-/** How long after the last change of the parts or the steps the marks of every step are worked out again, ms */
-const MARKS_AFTER_MS = 400
-
 /**
- * The marks of every step, worked out a moment after the last change (every step's statics costs a run; the shown step's
- * checks in the step panel follow at once). Null while the steps they were worked out for are not the steps shown.
+ * The marks of every step, from the checks of every step worked out in the background (store/useCheckRuns, decision
+ * 0260): one run for the step list and the step panel's overview. Null while the steps they were worked out for are
+ * not the steps shown (the parts of a step changed); `computing` says that they are being worked out.
  */
-/** The last marks worked out, shared by the step list and the step panel's overview (one run for both) */
-let lastMarks: { project: Project; marks: StepMarkLevel[][] } | null = null
-
 export function useStepMarks(on: boolean): StepMarkLevel[][] | null {
-  const project = useProjectStore((s) => s.project)
-  const [marks, setMarks] = useState<{ steps: AssemblyStep[] | undefined; marks: StepMarkLevel[][] } | null>(() =>
-    (lastMarks?.project === project ? { steps: project.assemblySteps, marks: lastMarks.marks } : null))
-  useEffect(() => {
-    if (!on) return
-    if (lastMarks?.project === project) { setMarks({ steps: project.assemblySteps, marks: lastMarks.marks }); return }
-    const timer = setTimeout(() => {
-      const steps = project.assemblySteps ?? []
-      const states = buildStates(project)
-      const reach = reachProblems(project)
-      const insertion = insertionPaths(project)
-      lastMarks = { project, marks: steps.map((_, i) => stepMarksOf(i, states, reach, insertion)) }
-      setMarks({ steps: project.assemblySteps, marks: lastMarks.marks })
-    }, MARKS_AFTER_MS)
-    return () => clearTimeout(timer)
-  }, [on, project]) // eslint-disable-line react-hooks/exhaustive-deps
-  return marks && marks.steps === project.assemblySteps ? marks.marks : null
+  return useStepMarksRun(on).marks
+}
+
+const marksOf = new WeakMap<object, StepMarkLevel[][]>()
+/** The marks of every step and whether they are being worked out */
+export function useStepMarksRun(on: boolean): { marks: StepMarkLevel[][] | null; computing: boolean } {
+  const run = useSteps(on)
+  const steps = run.fresh ? run.result?.steps ?? null : null
+  return useMemo(() => {
+    if (!steps) return { marks: null, computing: run.computing }
+    let marks = marksOf.get(steps)
+    if (!marks) {
+      marks = steps.states.map((_, i) => stepMarksOf(i, steps.states, steps.reach, steps.insertion))
+      marksOf.set(steps, marks)
+    }
+    return { marks, computing: false }
+  }, [steps, run.computing])
 }
 
 /** The worst of a step's marks, for its colour */
@@ -103,8 +97,8 @@ export function AssemblyStepList() {
   const project = useProjectStore((s) => s.project)
   // which steps need two people (utils/buildStates stepChecks: by weight or size), marked in the list
   const twoPeople = useMemo(() => (on ? plan.steps.map((s) => !!stepChecks(project, plan, s.index).twoPeople) : []), [on, plan, project])
-  // what each step asks attention for, a moment after the last change: support, reach, putting in
-  const marks = useStepMarks(on)
+  // what each step asks attention for, worked out in the background: support, reach, putting in
+  const { marks, computing } = useStepMarksRun(on)
   const markWord = (m: StepMarkLevel): string => (m.kind === 'support' ? t('montage.markSupport') : m.kind === 'reach' ? t('montage.markReach') : t('montage.markInsert'))
   if (!on) return null
   const total = plan.steps.length
@@ -117,6 +111,7 @@ export function AssemblyStepList() {
     >
       <div className="flex items-center h-8 px-3 border-b border-chrome-border shrink-0">
         <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{t('montage.steps')}</h3>
+        {computing && total > 0 && <span className={`ml-2 text-[10px] text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-marks-computing" title={t('montage.marksComputing')}>…</span>}
         <span className="ml-auto font-mono text-[10px] text-chrome-muted tabular-nums">{total}</span>
       </div>
       <ol className="flex-1 min-h-0 overflow-y-auto p-2 space-y-0.5">
