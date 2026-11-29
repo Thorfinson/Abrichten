@@ -105,3 +105,28 @@ test('the number a finding is about, in words: utilisation, depth of an overlap,
     assert.equal(findingValueText({ kind: 'room', value: 4 }, w), undefined, 'nor one whose number has no words')
   }
 })
+
+test('the findings the model, the output and the design module added say how sure they are', () => {
+  // the model: plates marked as one piece that are of two materials, and a film-faced board with open cut edges — decided from the model
+  const p = project([
+    board('winkel', 40, 4, 400, [0, 0, 0]), board('schenkel', 4, 40, 400, [0, 4, 0], { pieceOf: 'winkel', materialId: 'spanplatte' }),
+    board('seite', 18, 700, 300, [200, 0, 0], { finish: { kind: 'filmFaced' } })
+  ])
+  const model = collectFindings(p, words(), NONE).findings
+  const piece = model.find((f) => f.key.startsWith('piece:'))
+  assert.deepEqual([piece.severity, piece.certainty], ['warning', 'decided'])
+  const edges = model.find((f) => f.key === 'openEdges:seite')
+  assert.deepEqual([edges.severity, edges.certainty], ['warning', 'decided'])
+  // the output: a part blocked along the suggested order is a hint (unsure); one whose way is not known is open
+  const way = (state) => ({ state, by: [] })
+  const ways = Object.fromEntries(['front', 'top', 'left', 'right', 'back'].map((k) => [k, way('blocked')]))
+  const hint = (state) => collectFindings(p, words(), { ...NONE, suggested: [{ id: 'seite', step: 1, state, ways, closedBy: ['winkel'] }] }).findings.find((f) => f.key === 'insertion:suggested:seite')
+  assert.deepEqual([hint('blocked').severity, hint('blocked').certainty], ['warning', 'unsure'])
+  assert.deepEqual([hint('unknown').severity, hint('unknown').certainty], ['unknown', 'open'])
+  // the design module: an entry of the kind "uncertain" (as one a script entered and nobody confirmed) is unsure
+  const entry = (kinds) => collectFindings(p, words(), { ...NONE, design: [{ entryId: 'E1', kinds, partIds: ['seite'], text: 'E1: Seite 18 mm' }] }).findings.find((f) => f.key === 'design:E1')
+  assert.equal(entry(['uncertain']).certainty, 'unsure')
+  assert.equal(entry(['unchecked']).certainty === 'unsure', false)
+  // and every finding of the list has one of the three
+  assert.ok(model.every((f) => CERTAINTIES.includes(f.certainty)))
+})
