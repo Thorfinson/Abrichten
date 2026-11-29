@@ -110,6 +110,28 @@ test('guard: the page loads the web page\'s rule first, and only services/storag
   assert.match(await source('components/layout/SettingsDialog.tsx'), /IS_WEB_PAGE \? \[\] : \[\{ id: 'ai'/)
 })
 
+test('in the app the entries may be written: that they cannot is the web page\'s alone', async () => {
+  // the same calls as tests/unit/web-page-entries.test.mjs, which is the web page; this file is the app
+  const { notWritable, writesNoEntries } = await import('../../src/renderer/src/design/designSync.ts')
+  const { useDesignStore, OFF } = await import('../../src/renderer/src/design/useDesignStore.ts')
+  const { useUIStore } = await import('../../src/renderer/src/store/useUIStore.ts')
+  const { emptyDesign } = await import('../../src/renderer/src/design/designModel.ts')
+  assert.equal(writesNoEntries(), null)
+  const target = 'Musterregal.abrichten.json'
+  useUIStore.setState({ projectFile: { path: target, target, hash: 'p' } })
+  try {
+    // entries read beside the held project file: an entry may be changed
+    useDesignStore.setState({ ...OFF, status: 'loaded', name: 'Musterregal.abrichten.entwurf.json', hash: 'e', projectTarget: target, design: emptyDesign('musterregal') })
+    assert.equal(notWritable(), null)
+    // no entries file beside it yet: the first acceptance of a finding may make it
+    useDesignStore.setState({ ...OFF, status: 'none', projectTarget: target })
+    assert.equal(notWritable(true), null)
+  } finally {
+    useDesignStore.setState({ ...OFF })
+    useUIStore.setState({ projectFile: null })
+  }
+})
+
 // ── Files on the web page ────────────────────────────────────────────────────
 
 const PROJECT = JSON.stringify({ id: 'musterregal', name: 'Musterregal', assemblies: [] })

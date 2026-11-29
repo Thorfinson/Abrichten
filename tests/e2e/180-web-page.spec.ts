@@ -19,9 +19,12 @@ import './helpers'
  *  - it keeps nothing: no auto-save, nothing in the browser's storage, and a reload starts afresh;
  *  - "Open the example" and the link ?example=… load the published project file with its entries through the opening
  *    the app uses for a file, with the load report; the entries are shown without provenance and are not written;
+ *  - that the entries cannot be written is said before anything is typed: the entries panel is read only in words,
+ *    and a finding cannot be accepted (an acceptance is an entry, decision 0233), with the same sentence;
  *  - without a published example there is no such entry;
  *  - "Open" reads a file the person chooses, "Save" is a download.
- * The pieces without a browser: tests/unit/web-page.test.mjs, published-example.test.mjs, build-pages.test.mjs.
+ * The pieces without a browser: tests/unit/web-page.test.mjs, web-page-entries.test.mjs, published-example.test.mjs,
+ * build-pages.test.mjs.
  */
 const run = promisify(execFile)
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8' }
@@ -85,6 +88,21 @@ const projectName = (page: Page) => page.evaluate(() => window.__projectStore.ge
 const heldFile = (page: Page) => page.evaluate(() => window.__uiStore.getState().projectFile as { path: string; target: string; hash: string } | null)
 const welcome = (page: Page) => page.getByRole('dialog', { name: 'Welcome to Abrichten' })
 const notice = (page: Page) => page.getByTestId('web-page-notice')
+/** The one sentence on the entries of the web page (i18n webPage.entriesNotWritten) */
+const NOT_WRITTEN = 'the web page shows entries and cannot write any, as it keeps nothing; the desktop app can'
+/** The published entries file's hash, and the one the window holds */
+const publishedEntries = async () => createHash('sha256').update(await readFile(join(dir, 'site', 'examples', 'example-kitchen', 'example-kitchen.abrichten.entwurf.json'))).digest('hex')
+const heldEntries = (page: Page) => page.evaluate(() => (window as any).__designStore.getState().hash as string | null)
+/** The list of findings, every severity shown */
+async function openFindings(page: Page) {
+  const light = page.getByTestId('hud-findings')
+  await expect(light).not.toHaveAttribute('data-state', 'pending', { timeout: 10_000 })
+  await light.click()
+  const list = page.getByTestId('findings-panel')
+  await expect(list).toBeVisible()
+  await list.getByTestId('findings-severity-all').click()
+  return list
+}
 
 test('under a sub-path the page starts, asks for nothing outside its folder, and says once what it is', async ({ page }) => {
   const { requests, errors } = await open(page, SITE)   // without the slash: the host leads to the folder
@@ -201,10 +219,9 @@ test('"Open the example" loads the published project and its entries as a file i
   // an entry a script entered still says so: the door is no provenance
   await expect(panel.getByTestId('design-entry').and(page.locator('[data-id="E2"]')).getByTestId('design-door')).toHaveAttribute('data-door', 'script')
 
-  // the page writes no entries file: an action is refused in words, and the entries stay as published
-  await e1.getByTestId('design-confirm').click()
-  await expect(page.getByTestId('app-toast')).toHaveText('Entry not saved: the web page writes no entries file; the desktop app does')
-  expect(await page.evaluate(() => (window as any).__designStore.getState().hash)).toBe(createHash('sha256').update(await readFile(join(dir, 'site', 'examples', 'example-kitchen', 'example-kitchen.abrichten.entwurf.json'))).digest('hex'))
+  // the page writes no entries file, and says so in the panel (its own case below): the entries are as published
+  await expect(panel.getByTestId('design-read-only')).toHaveText(`Read only: ${NOT_WRITTEN}`)
+  expect(await heldEntries(page)).toBe(await publishedEntries())
 
   // the two files came from the page's own folder, by paths relative to it
   expect(requests.filter((u) => u.includes('/examples/'))).toEqual([
@@ -212,8 +229,66 @@ test('"Open the example" loads the published project and its entries as a file i
     `${origin}${SITE}/examples/example-kitchen/example-kitchen.abrichten.entwurf.json`
   ])
   expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}/`))).toEqual([])
-  // the refused write is logged, as every refused write of the entries is; nothing else went wrong
-  expect(errors.filter((e) => !e.startsWith('Writing the design entries failed'))).toEqual([])
+  // no write was tried, so none was refused: nothing went wrong
+  expect(errors).toEqual([])
+})
+
+test('the entries are shown and cannot be written, and the page says so before anything is typed', async ({ page }) => {
+  const { errors } = await open(page, `${SITE}/?example=example-kitchen`)
+  await expect.poll(() => projectName(page)).toBe('Musterregal')
+  await page.getByTestId('load-changes').getByRole('button', { name: 'Close' }).first().click()
+
+  // the entries panel: read only, in words, with nothing to write with — no new entry, no action on an entry
+  await page.getByTestId('hud-design').click()
+  const panel = page.getByRole('dialog', { name: 'Design entries' })
+  await expect(panel.getByTestId('design-read-only')).toHaveText(`Read only: ${NOT_WRITTEN}`)
+  await expect(panel.getByTestId('design-entry')).toHaveCount(4)
+  for (const action of ['design-new', 'design-edit', 'design-confirm', 'design-confirm-in-window', 'design-set-status', 'design-relate-open', 'design-link-selection', 'design-link-step', 'design-form']) {
+    await expect(panel.getByTestId(action), action).toHaveCount(0)
+  }
+  // reading stays whole: the entries can still be handed over as the decisions log
+  await expect(panel.getByTestId('design-log-export')).toBeEnabled()
+  await panel.getByRole('button', { name: 'Close' }).first().click()
+  await expect(panel).toHaveCount(0)
+
+  // the list of findings: accepting one would write an entry, so it is not offered, and the button says why before a
+  // reason could be typed; "seen", the window's own mark, is no entry and still works
+  const list = await openFindings(page)
+  const row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
+  await row.locator('button').first().click()
+  await expect(row.getByTestId('finding-accept')).toBeDisabled()
+  await expect(row.getByTestId('finding-accept')).toHaveAttribute('title', NOT_WRITTEN)
+  await expect(list.getByTestId('finding-reason-input')).toHaveCount(0)
+  await row.getByTestId('finding-seen').click()
+  await expect(row).toHaveAttribute('data-state', 'seen')
+  expect(await heldEntries(page)).toBe(await publishedEntries())
+
+  // a file of one's own comes without entries; where the app would make the entries file with the first acceptance,
+  // the page says the same sentence, not "save the project as a file first"
+  const file = await readFile(join(dir, 'privat', 'Musterregal', 'Musterregal.abrichten.json'))
+  const blocked = async () => {
+    const shown = page.getByTestId('findings-panel')
+    if (!(await shown.isVisible())) await openFindings(page)
+    await shown.getByTestId('findings-severity-all').click()
+    const again = shown.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
+    await again.locator('button').first().click()
+    await expect(again.getByTestId('finding-accept')).toBeDisabled()
+    await expect(again.getByTestId('finding-accept')).toHaveAttribute('title', NOT_WRITTEN)
+  }
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByTitle(/^Open \(/).click()   // the toolbar's "Open"; every finding has an "Open" of its own
+  await (await chooser).setFiles({ name: 'Mein Regal.abrichten.json', mimeType: 'application/json', buffer: file })
+  await expect.poll(async () => (await heldFile(page))?.target).toBe('web:file:Mein Regal.abrichten.json')
+  // (no load report this time: the field the app does not know was named for this project earlier in the visit)
+  await expect(page.getByTestId('hud-design')).toHaveCount(0)
+  await blocked()
+  // and for a project no file is held for (a new one, the sample): the same project, come in another way
+  await page.evaluate((project) => { window.__projectStore.getState().loadProject(project) }, JSON.parse(file.toString('utf8')))
+  await expect.poll(() => heldFile(page)).toBeNull()
+  await blocked()
+
+  // nothing was tried, so nothing was refused or logged
+  expect(errors).toEqual([])
 })
 
 test('the link ?example=example-kitchen opens the example at once; the command palette offers it too', async ({ page }) => {

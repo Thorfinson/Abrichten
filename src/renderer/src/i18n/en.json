@@ -1496,7 +1496,7 @@
     "openExampleNamed": "The example published with this page ({{name}}), with the decisions behind it",
     "exampleNotPublished": "the example “{{name}}” is not published on this page",
     "exampleMissing": "the example “{{name}}” could not be read from this page",
-    "entriesNotWritten": "the web page writes no entries file; the desktop app does"
+    "entriesNotWritten": "the web page shows entries and cannot write any, as it keeps nothing; the desktop app can"
   },
   "crossCheck": {
     "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
