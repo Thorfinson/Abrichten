@@ -13,6 +13,8 @@ import { boardWithFront } from '../../utils/partFront'
 import type { Board } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useNumberField } from '../../hooks/useNumberField'
+import { formatNumber } from '../../utils/units'
+import { STATE_CLASSES, knownClass } from '../../utils/stateColors'
 
 /**
  * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
@@ -49,7 +51,9 @@ const HINGE_SYSTEMS: HingeSystem[] = [
 const INPUT = 'w-20 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
 const SELECT = 'flex-1 min-w-0 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
 const LABEL = 'text-xs text-chrome-secondary w-36 shrink-0'
-const COPY_BTN = 'text-[9px] px-1 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
+const COPY_BTN = 'text-[11px] px-1.5 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
+/** A length as the panel writes it: the language's decimals, a space before the unit (utils/units formatNumber) */
+const mmOf = (v: number, lang: string): string => `${formatNumber(v, 'mm', lang)} mm`
 
 /** Epic 18b: SVG diagram showing door with hinge positions, on its hinge side (as drawn) */
 function HingeDiagram({
@@ -60,6 +64,7 @@ function HingeDiagram({
   lang: 'de' | 'en'
   side: SheetSide
 }) {
+  const { t } = useTranslation()
   // SVG dimensions — door rendered proportionally, capped at 200px tall
   const SVG_W = 200
   const SVG_H = 240
@@ -74,9 +79,7 @@ function HingeDiagram({
 
   return (
     <div>
-      <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
-        {lang === 'de' ? 'Scharnierdiagramm' : 'Hinge Diagram'}
-      </h3>
+      <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">{t('hinge.diagramTitle')}</h3>
       <svg width={SVG_W} height={SVG_H} className="border border-chrome-border rounded bg-chrome-deep block mx-auto" data-hinge-side={side}>
         {/* Door rectangle */}
         <rect x={doorX} y={doorY} width={doorW} height={doorH}
@@ -110,7 +113,7 @@ function HingeDiagram({
 
               {/* Value label */}
               <text x={lineX + 2} y={cy + 4} fontSize={9} fill="#93c5fd" fontFamily="monospace">
-                {pos}mm
+                {mmOf(pos, lang)}
               </text>
             </g>
           )
@@ -118,11 +121,11 @@ function HingeDiagram({
 
         {/* Door top label */}
         <text x={doorX + doorW / 2} y={doorY - 6} fontSize={8} fill="#a1a1aa"
-          textAnchor="middle">{lang === 'de' ? 'OK Tür' : 'Top'}</text>
+          textAnchor="middle">{t('hinge.doorTop')}</text>
 
         {/* Door bottom label */}
         <text x={doorX + doorW / 2} y={doorY + doorH + 12} fontSize={8} fill="#a1a1aa"
-          textAnchor="middle">{lang === 'de' ? 'UK Tür' : 'Bottom'}</text>
+          textAnchor="middle">{t('hinge.doorBottom')}</text>
 
         {/* Door height annotation on left */}
         <line x1={doorX - 12} y1={doorY} x2={doorX - 12} y2={doorY + doorH}
@@ -133,7 +136,7 @@ function HingeDiagram({
           stroke="#71717a" strokeWidth={1} />
         <text x={doorX - 20} y={doorY + doorH / 2 + 4} fontSize={8} fill="#a1a1aa"
           textAnchor="middle" transform={`rotate(-90, ${doorX - 20}, ${doorY + doorH / 2})`}>
-          {doorHeight}mm
+          {mmOf(doorHeight, lang)}
         </text>
       </svg>
     </div>
@@ -265,7 +268,7 @@ export function HingeCalcPanel() {
           {/* Hinge system */}
           <div className="bg-chrome-deep/60 border border-chrome-border rounded p-3 space-y-2">
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{lang === 'de' ? 'Scharnier' : 'Hinge System'}</label>
+              <label className={LABEL}>{t('hinge.system')}</label>
               <select value={hingeId} onChange={(e) => setHingeId(e.target.value)} className={SELECT}>
                 {HINGE_SYSTEMS.map((h) => (
                   <option key={h.id} value={h.id}>{h.name} ({h.manufacturer})</option>
@@ -275,9 +278,9 @@ export function HingeCalcPanel() {
             <div className="flex items-center gap-2">
               <label className={LABEL}>{t('hinge.overlay')}</label>
               <select value={overlay} onChange={(e) => setOverlay(e.target.value as OverlayType)} className={SELECT}>
-                <option value="full">{t('hinge.fullOverlay')} ({sys.fullOverlayMm}mm)</option>
-                <option value="half">{t('hinge.halfOverlay')} ({sys.halfOverlayMm}mm)</option>
-                <option value="inset">{t('hinge.inset')} ({sys.insetOffsetMm}mm)</option>
+                <option value="full">{t('hinge.fullOverlay')} ({mmOf(sys.fullOverlayMm, lang)})</option>
+                <option value="half">{t('hinge.halfOverlay')} ({mmOf(sys.halfOverlayMm, lang)})</option>
+                <option value="inset">{t('hinge.inset')} ({mmOf(sys.insetOffsetMm, lang)})</option>
               </select>
             </div>
             <div className="flex items-center gap-2">
@@ -292,24 +295,25 @@ export function HingeCalcPanel() {
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{flap ? t('hinge.doorWidth') : lang === 'de' ? 'Türhöhe' : 'Door Height'}</label>
+              <label className={LABEL}>{flap ? t('hinge.doorWidth') : t('hinge.doorHeight')}</label>
               <input type="number" value={heightField.text} min={100} onChange={heightField.onChange} className={INPUT} />
               <span className="text-xs text-chrome-muted">mm</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{lang === 'de' ? 'Türgewicht' : 'Door Weight'}</label>
+              <label className={LABEL}>{t('hinge.doorWeight')}</label>
               <input type="number" value={weightField.text} min={1} max={100} onChange={weightField.onChange} className={INPUT} />
               <span className="text-xs text-chrome-muted">kg</span>
             </div>
             <div className="flex items-center gap-2">
-              <label className={LABEL}>{lang === 'de' ? 'Anzahl Scharniere' : 'Hinge Count'}</label>
+              <label className={LABEL}>{t('hinge.count')}</label>
               <input type="number" value={countField.text} min={1} max={6} onChange={countField.onChange} className={INPUT} />
             </div>
           </div>
 
-          {/* Epic 18a — a rule of thumb, not a checked result: no "✓", and it says it has no source */}
+          {/* Epic 18a — a rule of thumb, not a checked result: no "✓", and it says it has no source; fewer hinges than it
+              gives are a warning (decision 0181), not the craft accent */}
           <div className={`flex items-center gap-2 rounded px-3 py-2 text-xs border ${
-            rec === null || (hingeCount !== null && hingeCount >= rec) ? 'bg-chrome-deep/60 border-chrome-border text-chrome-secondary' : 'bg-accent-dim/60 border-accent/40 text-accent-text'
+            rec === null || (hingeCount !== null && hingeCount >= rec) ? 'bg-chrome-deep/60 border-chrome-border text-chrome-secondary' : `${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.soft}`
           }`} data-testid="hinge-rule">
             {rec !== null && (hingeCount === null || hingeCount < rec) && <span className="text-base">⚠</span>}
             <span className="flex-1">
@@ -318,44 +322,49 @@ export function HingeCalcPanel() {
             {rec !== null && hingeCount !== rec && (
               <button
                 onClick={() => setHingeCount(rec)}
-                className="shrink-0 text-[10px] px-2 py-0.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
+                className="shrink-0 text-[11px] px-2 py-0.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
               >
-                {lang === 'de' ? 'Übernehmen' : 'Apply'}
+                {t('hinge.applyRule')}
               </button>
             )}
           </div>
 
           {/* Boring results */}
           <div className="border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-info uppercase mb-1">{lang === 'de' ? 'Bohrmaße' : 'Boring Dimensions'}</h3>
+            <h3 className="text-xs font-bold text-info uppercase mb-1">{t('hinge.boring')}</h3>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.cupDiameter')}</div>
-                <div className="font-bold text-info-text">Ø{cupDiameter}mm × {cupDepth}mm {lang === 'de' ? 'tief' : 'deep'}</div>
+                <div className="font-bold text-info-text" data-testid="hinge-cup">{cupDiameter !== undefined && cupDepth !== undefined ? t('hinge.cupValue', { d: formatNumber(cupDiameter, 'mm', lang), depth: formatNumber(cupDepth, 'mm', lang) }) : '—'}</div>
                 {/* the cup goes through a door that is not thicker than it is deep */}
                 {cupDepth !== undefined && doorThickness !== null && doorThickness > 0 && cupDepth >= doorThickness && (
-                  <div className="mt-0.5 text-danger-text" data-testid="hinge-cup-through">{t('hinge.cupThrough', { depth: cupDepth, door: doorThickness })}</div>
+                  <div className={`mt-0.5 ${STATE_CLASSES.critical.soft}`} data-testid="hinge-cup-through">{t('hinge.cupThrough', { depth: formatNumber(cupDepth, 'mm', lang), door: formatNumber(doorThickness, 'mm', lang) })}</div>
                 )}
               </div>
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.cupCenter')}</div>
                 <div className="font-bold text-info-text flex items-center gap-1">
-                  {cupEdge}mm
+                  {mmOf(cupEdge, lang)}
                   <button onClick={() => copy(`${cupEdge}`)} className={COPY_BTN}>
-                    {lang === 'de' ? 'Kop.' : 'Copy'}
+                    {t('drawer.copy')}
                   </button>
                 </div>
               </div>
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.platePos')}</div>
-                <div className="font-bold text-info-text">{overlayMm}mm {lang === 'de' ? 'Überschlag' : 'overlay'}</div>
-                <div className="mt-0.5 text-[10px] text-chrome-hint">{t('hinge.overlayNominal')}</div>
+                {/* a guide value, not a firm one: in the colour of an estimate, with what decides it (decision 0218) */}
+                <div className={`font-bold ${knownClass('estimated')}`} data-testid="hinge-overlay" data-known="estimated">
+                  {t('hinge.overlayValue', { mm: formatNumber(overlayMm, 'mm', lang) })}
+                  <span className={`ml-1.5 rounded px-1 text-[11px] font-medium ${STATE_CLASSES.warning.bg}`}>{t('hinge.guide')}</span>
+                </div>
+                <div className={`mt-0.5 text-[11px] ${knownClass('estimated')}`}>{t('hinge.overlayNominal')}</div>
               </div>
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
                 <div className="text-chrome-muted mb-0.5">{t('hinge.mountingHoles')}</div>
                 <div className="font-bold text-info-text">{t('hinge.plateRow')}</div>
-                <div className="mt-0.5 text-[10px] text-chrome-hint">{t('hinge.plateNotListed')}</div>
+                {/* a gap in the outputs: said as a warning, not in small grey */}
+                <div className={`mt-0.5 text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="hinge-plate-not-listed">⚠ {t('hinge.plateNotListed')}</div>
               </div>
             </div>
           </div>
@@ -363,22 +372,22 @@ export function HingeCalcPanel() {
           {/* Hinge positions */}
           <div>
             <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
-              {flap ? t('hinge.positionsFromLeft') : lang === 'de' ? 'Scharnierposition (ab Türoberkante)' : 'Hinge Position (from door top)'}
+              {flap ? t('hinge.positionsFromLeft') : t('hinge.positionsFromTop')}
             </h3>
             <div className="space-y-1">
               {hingePositions.map((pos, i) => (
                 <div key={i} className="flex items-center justify-between text-xs bg-chrome-deep/60 rounded px-2 py-1">
-                  <span className="text-chrome-secondary">{lang === 'de' ? 'Scharnier' : 'Hinge'} {i + 1}</span>
+                  <span className="text-chrome-secondary">{t('hinge.hingeN', { n: i + 1 })}</span>
                   <div className="flex items-center gap-1">
-                    <span className="font-bold">{pos}mm</span>
+                    <span className="font-bold" data-testid="hinge-position">{mmOf(pos, lang)}</span>
                     <button onClick={() => copy(`${pos}`)} className={COPY_BTN}>
-                      {lang === 'de' ? 'Kop.' : 'Copy'}
+                      {t('drawer.copy')}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="text-[10px] text-chrome-hint mt-1 italic">
+            <p className="text-[11px] text-chrome-muted mt-1 italic">
               {t('hinge.cupEdgeNote', { mm: HINGE_CUP_EDGE_MM })}
             </p>
           </div>
