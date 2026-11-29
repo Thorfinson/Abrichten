@@ -1,6 +1,7 @@
 import type { Board, Project } from '../types/furniture'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { assemblyPath } from './assemblyTree'
+import { STATE_COLORS } from './stateColors'
 import { escapeHtml } from './textSafety'
 import { getMaterialById } from '../data/materials'
 import { edgeBandingLengthMm } from './boardFace'
@@ -101,9 +102,9 @@ const STYLE = `
   h2{font-size:13px;margin:14px 0 6px;border-bottom:1.5px solid #333;padding-bottom:3px}
   .head{display:flex;align-items:baseline;gap:8px;border-bottom:2px solid #111;margin-bottom:8px;padding-bottom:3px}
   .head small{margin-left:auto;color:#555}
-  .draft{color:#b91c1c;font-weight:bold}
+  .draft{color:${STATE_COLORS.draft.print};font-weight:bold}
   .muted{color:#777;font-style:italic}
-  .warn{color:#b45309;font-weight:bold}
+  .warn{color:${STATE_COLORS.warning.print};font-weight:bold}
   td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   td.nr{white-space:nowrap;font-weight:bold}
   .cover h1{font-size:26px;margin-top:40mm}

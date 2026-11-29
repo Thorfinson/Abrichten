@@ -121,10 +121,6 @@ const KNOWN_LEFT = {
   'design/DesignPanel.tsx': 'the design module: not yet migrated',
   'design/DesignPartSection.tsx': 'the design module: not yet migrated',
   'design/designUi.tsx': 'the design module: not yet migrated',
-  'utils/binderDrawings.ts': 'print colours of the drawings: not yet migrated (document builders)',
-  'utils/binder.ts': 'print colours of the binder: not yet migrated (document builders)',
-  'utils/nesting.ts': 'print colour of a part that does not fit: not yet migrated (document builders)',
-  'utils/cutListDocument.ts': 'print colour of the design notes: not yet migrated (document builders)'
 }
 
 test('no view writes a state colour of its own outside the palette; the list of those left only shrinks', async () => {

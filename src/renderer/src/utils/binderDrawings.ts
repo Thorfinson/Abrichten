@@ -23,6 +23,7 @@ import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensi
 import { markFileName, markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
+import { STATE_COLORS } from './stateColors'
 
 /**
  * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
@@ -98,10 +99,10 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   const grainSheet = board.grainDirection === face.uAxis ? drawing.sheetAxis.u : board.grainDirection === face.vAxis ? drawing.sheetAxis.v : null
   if (grainSheet === 'x') {
     const cx = w / 2, cy = h / 2, len = Math.min(w, h) * 0.3
-    grainLine = `<line x1="${cx - len}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>`
+    grainLine = `<line x1="${cx - len}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#57534e" stroke-width="1.5" marker-end="url(#arrow)"/>`
   } else if (grainSheet === 'y') {
     const cx = w / 2, cy = h / 2, len = Math.min(w, h) * 0.3
-    grainLine = `<line x1="${cx}" y1="${cy - len}" x2="${cx}" y2="${cy + len}" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>`
+    grainLine = `<line x1="${cx}" y1="${cy - len}" x2="${cx}" y2="${cy + len}" stroke="#57534e" stroke-width="1.5" marker-end="url(#arrow)"/>`
   }
 
   // Edge banding marks: E1/E2 run along the first face axis (at v = 0 and v = V),
@@ -162,7 +163,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   const keyShapes = keys.map(({ check, text }) => {
     const seg = keyDimensionOnDrawing(board, check)
     if (!seg) return ''
-    const c = check.state === 'out' ? '#b91c1c' : '#0f766e'
+    const c = check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'
     const dash = check.state === 'mark' ? ' stroke-dasharray="2 1.2"' : ''
     const x1 = 30 + seg.x1 * scale, y1 = top + seg.y1 * scale, x2 = 30 + seg.x2 * scale, y2 = top + seg.y2 * scale
     const vertical = Math.abs(x2 - x1) < Math.abs(y2 - y1)
@@ -184,7 +185,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" style="display:block;margin:auto">
   <defs>
     <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-      <path d="M0,0 L6,3 L0,6 Z" fill="#d97706"/>
+      <path d="M0,0 L6,3 L0,6 Z" fill="#57534e"/>
     </marker>
   </defs>
   <!-- Board rect -->
@@ -321,16 +322,16 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     <div><strong>${escapeHtml(assemblyName)}</strong></div>
     <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
     ${finish ? `<div data-finish>${escapeHtml(t('finish.label'))}: ${escapeHtml(finish)}</div>` : ''}
-    ${glue.map((g) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-glue-problem>${escapeHtml(g)}</div>`).join('')}
+    ${glue.map((g) => `<div style="color:${STATE_COLORS.critical.print};font-weight:bold;text-align:left" data-glue-problem>${escapeHtml(g)}</div>`).join('')}
     ${edges ? `<div style="color:#2563eb">${lang === 'de' ? 'Kantenband' : 'Edge Banding'}: ${edges}</div>` : ''}
-    ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
+    ${grain ? `<div style="color:#57534e">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
     ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
-    ${warnings.map((w) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
-    ${machining.map((m) => `<div style="color:${m.warn ? '#b91c1c' : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
+    ${warnings.map((w) => `<div style="color:${STATE_COLORS.critical.print};font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
+    ${machining.map((m) => `<div style="color:${m.warn ? STATE_COLORS.critical.print : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
     ${drillLines.map((l) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(l)}</div>`).join('')}
-    ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? '#b91c1c' : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
-    ${design.lines.map((l) => `<div style="color:${design.warn ? '#b45309' : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
+    ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
+    ${design.lines.map((l) => `<div style="color:${design.warn ? STATE_COLORS.warning.print : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
   </div>
 </div>`
   }).join('')
@@ -358,7 +359,7 @@ export function partsListSection(project: Project, ctx: DrawingContext, only?: s
   const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(listed)).map((a) => {
     const boards = a.boards.filter(listed).map((b) => {
       const design = designUsed ? noteLines(ctx, b.id) : null
-      const designCell = design ? `<td${design.warn ? ' style="color:#b45309"' : ''} data-design-notes>${design.lines.map(escapeHtml).join('<br>')}</td>` : ''
+      const designCell = design ? `<td${design.warn ? ` style="color:${STATE_COLORS.warning.print}"` : ''} data-design-notes>${design.lines.map(escapeHtml).join('<br>')}</td>` : ''
       const d = cuttingDims(b)
       const matName = escapeHtml(materialName(b, lang, project.customMaterials))
       const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
@@ -411,8 +412,8 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <body>
 <h1>${escapeHtml(project.name)}${partName ? ` – ${escapeHtml(partName)}` : ''}</h1>
 <p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>
-${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
-${ctx.notes?.problem ? `<p style="color:#b45309;font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
+${doubled.length ? `<p style="color:${STATE_COLORS.critical.print};font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
+${ctx.notes?.problem ? `<p style="color:${STATE_COLORS.unknown.print};font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
 <h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings')}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${partDrawingsSection(project, ctx, only)}</div>
