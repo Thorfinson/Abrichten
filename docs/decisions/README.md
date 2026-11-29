@@ -69,6 +69,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0102](0102-a-key-dimension-is-an-annotation-checked-against-the-model.md) | A key dimension is an annotation between two faces, checked against the model; it is never ok when it cannot be checked or is to be marked | workshop documents |
 | [0103](0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md) | A plan set is drawn from the parts that count as they are now; every printed set is a revision with the model's fingerprint and what changed | workshop documents |
 | [0104](0104-one-binder-and-one-release-function-for-every-workshop-document.md) | The workshop binder is built from the outputs' own functions; every workshop document reads one release function and says "draft" until released | workshop documents |
+| [0120](0120-small-changes-give-small-changes.md) | Small changes give small changes: a layer carries no moment at its own ends, and a joint's area presses only at its nodes | statics |
+| [0122](0122-a-pull-is-handed-on-only-where-it-is-held.md) | A pull is handed on only where something holds it | statics |
 
 ## When to write one
 
