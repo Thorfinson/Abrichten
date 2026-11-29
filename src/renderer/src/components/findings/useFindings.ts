@@ -39,9 +39,6 @@ let shared: Heavy | null = null
 const sameInputs = (h: Heavy | null, project: Project, payloadKg: number, outsideLoad: OutsideLoad): h is Heavy =>
   !!h && h.project === project && h.payloadKg === payloadKg && h.outsideLoad === outsideLoad
 
-/** The last list put together, shared by every place that shows it (the light, the list, the card): one pass for all */
-let lastList: { deps: readonly unknown[]; list: NotedList } | null = null
-
 /**
  * The one list of findings of every check (utils/findings, decision 0180) for the window: the statics, the drilling
  * list and the cross-checks are worked out a moment after the last change, the checks of every step a moment later,
@@ -92,8 +89,6 @@ export function useFindings(): NotedList | null {
     if (!heavy) return null
     // results worked out for an older version of the model are not shown as this one's: those kinds are pending
     const fresh = heavy.project === project && heavy.payloadKg === payloadKg && heavy.outsideLoad === outsideLoad
-    const deps = [heavy, project, payloadKg, outsideLoad, design, names, t, lang]
-    if (lastList && lastList.deps.length === deps.length && lastList.deps.every((d, i) => d === deps[i])) return lastList.list
     const list = collectFindings(project, { t: (k, v) => t(k, v ?? {}), lang, unit: project.displayUnit, part: (id) => names.get(id) ?? id }, {
       statics: fresh ? heavy.sim : undefined,
       drillings: fresh ? heavy.drillings : undefined,
@@ -101,7 +96,6 @@ export function useFindings(): NotedList | null {
       crossChecks: fresh ? heavy.cross : undefined,
       design
     })
-    lastList = { deps, list: applyNotes(list, project.findingNotes, boardsById(project)) }
-    return lastList.list
+    return applyNotes(list, project.findingNotes, boardsById(project))
   }, [heavy, project, payloadKg, outsideLoad, design, names, t, lang])
 }
