@@ -45,6 +45,7 @@ export function PanelHub() {
   const setShowParameters     = useUIStore((s) => s.setShowParametersPanel)
   const setShowStaticSummary  = useUIStore((s) => s.setShowStaticSummary)
   const setShowMeasurement    = useUIStore((s) => s.setShowMeasurementPanel)
+  const setShowRoomPanel      = useUIStore((s) => s.setShowRoomPanel)
   const setShowCuttingList    = useUIStore((s) => s.setShowCuttingList)
   const setShowNesting        = useUIStore((s) => s.setShowNestingPanel)
   const setShowBoring         = useUIStore((s) => s.setShowBoringPanel)
@@ -166,6 +167,15 @@ export function PanelHub() {
           descDe: 'Alle Messungen verwalten',
           descEn: 'Manage all measurements',
           action: () => open(setShowMeasurement)
+        },
+        {
+          // the room (spec 07): its list, and in the design workspace its editing and import
+          icon: 'table',
+          labelDe: t('room.panel.title', { lng: 'de' }),
+          labelEn: t('room.panel.title', { lng: 'en' }),
+          descDe: t('room.hubDesc', { lng: 'de' }),
+          descEn: t('room.hubDesc', { lng: 'en' }),
+          action: () => open(setShowRoomPanel)
         }
       ]
     },
