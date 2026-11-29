@@ -92,8 +92,8 @@ Not every dimension matters equally. In stages, each useful alone:
 4. **Measured sizes.** Enter the sizes measured after machining, and recompute what depends on them.
 
 Angles, twist and statistics stay out; they remain check steps in assembly. The fork's scripts did stages 2 and 3 outside the app, but with heights written into the code, so they stopped finding chains when the model changed.
-Today: the tolerance panel is a fixed list of standard clearances (`components/panels/TolerancePanel.tsx:139-142`); nothing in the model names a dimension or a gap.
-Size: stage 1 M, stages 3 and 4 L with high risk. Stages 1 to 3 need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
+Today: the tolerance panel is a fixed list of standard clearances (`components/panels/TolerancePanel.tsx:139-142`). **Stage 1 is built:** a key dimension between two faces of two parts with target, limits, source, compensating part and check step, checked against the model (ok, out, to mark, or not checked with the reason), shown on the parts in 3D, in the shop drawings as a toleranced dimension, at its step in the assembly workspace and in the binder's instruction (`Project.keyDimensions`, `utils/keyDims.ts`, [decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). The step panel of the assembly workspace does not list them yet. Nothing names a gap (stage 2).
+Size: stage 1 M (built), stages 3 and 4 L with high risk. Stages 1 to 3 need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
 Source: wish list; the fork's check scripts.
 
 **Levelling and compensation as a modelled concept.**
@@ -253,8 +253,8 @@ Source: the fork's analysis of the views.
 - **Model or proposal.** A sheet says whether it shows the model or an undecided proposal.
 
 The fork produces such sheets outside the app, with a generator that mixes model data with parts and labels written into its code, which went stale.
-Today: orthographic views (`components/CameraController.tsx:76-80`), dimension lines on parts (`components/overlays/DimensionOverlay.tsx`) and shop drawings per part. There is no section cut (no clipping plane anywhere in `src/`).
-Size: L.
+Today: **a first version is built** ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): the "Plan set" panel draws the parts that count from the front, the right and above, and sections across a chosen plane, with dimension chains (overall, per bay, per part), as SVG in the app and in the workshop binder. Edges in the material's dark tone, hidden edges dashed, labels thin, red only for the draft mark. Every printed set is a revision in the project (`Project.planSets`) with its date, the model's fingerprint and what changed since the last set; the panel shows the changes before printing (`utils/planSet.ts`, `utils/planSetLog.ts`). Still open: a headless command, how each dimension's value is known, the decisions used, parts that rest on an uncertain value, model or proposal, the file's own checksum.
+Size: L (a first version built).
 Source: `esany/Abrichten#9`; the fork's working notes.
 
 **Outputs carry their limits and never look released.**
@@ -262,8 +262,8 @@ Source: `esany/Abrichten#9`; the fork's working notes.
 - **Release per part or per list.** A release freezes the state for cutting, and a released part that changes afterwards gives a warning.
 - **Check state per line.** Every line of a list says whether it is backed by a check or not checked, and names what it rests on.
 - **Readable by machines.** The marks can be read by a script, because the app's main reader may be a script or an AI assistant that must know what holds and what does not.
-Today: no release state anywhere in `src/`. The cut-list print header holds the project name and the title only (`components/panels/CuttingList.tsx:324-334`).
 Built ([decisions 0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)): **draft by default** on every workshop output (cut list, sheet layout, drilling list, shop drawings, DXF, order list; screen, print, CSV, SVG) until the designer releases them with a question; the release keeps a fingerprint of the parts that count (`Project.release`), and after any change the outputs say it no longer holds and name what changed — **a released part that changes gives the warning**, on every output. **Readable by machines:** `utils/release.ts` `releaseState(project)`, and `setReleased` on the fixed list of `scripts/edit-project.mjs`. Not built: a release per part or per list, the check state per line.
+Built for the workshop documents ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)): the workshop binder, the plan set and the shop drawings say "Entwurf – nicht freigegeben" on every page, from one function (`utils/binderRelease.ts`); the binder's cover and the plan set name the model's fingerprint.
 Size: M.
 Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md](ready-for-use.md)).
 
@@ -300,8 +300,8 @@ One PDF for the workshop, with the same part labels throughout:
 - a print of a story stick, as one physical reference instead of measuring.
 
 A part sheet per part brings its cutouts, drilling plan and key dimensions together.
-Today: nesting exports one SVG per sheet (`components/panels/NestingPanel.tsx:92-97`); the boring list exports CSV (`components/panels/BoringPanel.tsx:147-150`); each panel prints on its own. The printed cut list holds less than the screen ([W16](../known-defects.md)).
-Size: M, in steps that are each usable.
+Today: **the binder is built** ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)): one print with a cover, the cut list, every sheet of the sheet layout, the bar plan, a drawing per part, the drilling list, the assembly instruction with its pictures and step checks, the plan set and optional labels; each section on pages of its own, printable alone; every page with the project's name, page number and draft mark (`utils/binder.ts`, "Workshop binder" panel). Still open: the story stick, and a part sheet with a part's drawing, drilling plan and key dimensions on one page (the part drawing shows all three, but several parts share a page).
+Size: M, in steps that are each usable (the binder built).
 Source: the fork's working notes.
 
 **A manufacturing workspace.**

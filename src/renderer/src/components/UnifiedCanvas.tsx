@@ -11,6 +11,7 @@ import { OrthoGrid } from './OrthoGrid'
 import { StaticOverlay3D } from './overlays/StaticOverlay3D'
 import { CollisionOverlay3D } from './overlays/CollisionOverlay3D'
 import { DimensionOverlay } from './overlays/DimensionOverlay'
+import { KeyDimensions3D } from './overlays/KeyDimensions3D'
 import { ResizeHandles3D } from './overlays/ResizeHandles3D'
 import { RotationHandle3D } from './overlays/RotationHandle3D'
 import { TranslateHandles3D } from './overlays/TranslateHandles3D'
@@ -133,6 +134,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
         <StaticOverlay3D />
         <CollisionOverlay3D />
         <DimensionOverlay />
+        <KeyDimensions3D />
         <TranslateHandles3D />
         <ResizeHandles3D />
         <RotationHandle3D />

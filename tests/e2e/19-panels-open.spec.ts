@@ -11,6 +11,7 @@ import { bootWithSample } from './helpers'
 const PANEL_SETTERS = [
   'setShowCuttingList', 'setShowNestingPanel', 'setShowCostPanel', 'setShowHardwarePanel', 'setShowOrderListPanel',
   'setShowBoringPanel', 'setShowParametersPanel', 'setShowTolerancePanel', 'setShowShopDrawingsPanel',
+  'setShowBinderPanel', 'setShowPlanSetPanel', 'setShowKeyDimensionsPanel',
   'setShowKorpusPanel', 'setShowDrawerCalcPanel', 'setShowHingeCalcPanel', 'setShowPanelHub',
   'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
   'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen',

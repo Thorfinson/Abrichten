@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { overlapDepth, projectCollisions } from '../../utils/collision'
+import { overlapDepth, projectCollisionUnknowns, projectCollisions } from '../../utils/collision'
 import { countingJoints } from '../../utils/activeParts'
 import { JOINT_COLORS } from './jointColors'
 import type { JointType } from '../../types/furniture'
@@ -132,6 +132,8 @@ export function ContextHUD() {
   const toggleJointMarkers     = useUIStore((s) => s.toggleJointMarkers)
   // found whether the overlay is on or not (utils/collision projectCollisions)
   const collisions             = useProjectStore((s) => projectCollisions(s.project))
+  // overlaps whose groove is not known: neither a collision nor clear (decision 0100)
+  const collisionUnknowns      = useProjectStore((s) => projectCollisionUnknowns(s.project))
   const displayUnit            = useProjectStore((s) => s.project.displayUnit)
   const labels                 = usePartLabels()
   const assemblies             = useProjectStore((s) => s.project.assemblies)
@@ -240,13 +242,23 @@ export function ContextHUD() {
           active={showCollisionOverlay}
           warn={collisions.length > 0}
           count={collisions.length}
+          unknown={collisionUnknowns.length}
           testId="hud-collision"
-          title={collisions.length === 0 ? t('layout.hud.noCollision') : [
-            t('layout.hud.collisions', { count: collisions.length }),
-            ...collisions.map((c) => t('layout.hud.collisionPair', {
-              a: labels.get(c.boardIdA) ?? '?', b: labels.get(c.boardIdB) ?? '?',
-              depth: formatValue(overlapDepth(c.overlapAABB), displayUnit, lang)
-            }))
+          title={[
+            ...(collisions.length === 0 ? [t('layout.hud.noCollision')] : [
+              t('layout.hud.collisions', { count: collisions.length }),
+              ...collisions.map((c) => t('layout.hud.collisionPair', {
+                a: labels.get(c.boardIdA) ?? '?', b: labels.get(c.boardIdB) ?? '?',
+                depth: formatValue(overlapDepth(c.overlapAABB), displayUnit, lang)
+              }))
+            ]),
+            // not judged (decision 0100): named with the part the joint cuts its groove into
+            ...(collisionUnknowns.length === 0 ? [] : [
+              t('layout.hud.collisionUnknown', { count: collisionUnknowns.length }),
+              ...collisionUnknowns.map((u) => t(`layout.hud.unknown_${u.reason}`, {
+                a: labels.get(u.hostId) ?? '?', b: labels.get(u.hostId === u.boardIdA ? u.boardIdB : u.boardIdA) ?? '?'
+              }))
+            ])
           ].join('\n')}
           onClick={toggleCollisionOverlay}
         />

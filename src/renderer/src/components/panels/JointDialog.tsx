@@ -4,7 +4,10 @@ import { create } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { computeJointPosition } from '../../utils/geometry'
-import { MAX_QUANTITY } from '../../utils/validateProject'
+import { MAX_MM, MAX_QUANTITY, cleanPositions } from '../../utils/validateProject'
+import { fastenerPlaces, jointContact } from '../../utils/drillings'
+import { fastenerRule } from '../../data/fasteners'
+import { parseNumberList } from '../../utils/units'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
@@ -60,13 +63,24 @@ function cleanFastener(f: Fastener): Fastener {
   const size = (v: number, fallback: number): number =>
     Number.isFinite(v) && v > 0 ? Math.min(MAX_FASTENER_MM, v) : fallback   // as typed: 3.25 stays 3.25
   const d = FASTENER_DEFAULTS[f.type]
+  // stated places along the joint: as many pieces as places (utils/drillings fastenerPlaces)
+  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  const positions = cleanPositions(f.positions)
   return {
-    ...f,
+    ...rest,
     diameter: size(f.diameter, d.diameter),
     length: size(f.length, d.length),
-    quantity: Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1
+    quantity: positions ? positions.length : Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1,
+    ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' })
   }
 }
+
+/** The room's names of the two ends of a joint's contact ('left'/'right' …), by the axis it runs along. */
+const LINE_ENDS = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] } as const
+
+/** "50; 150; 250" in the language's decimals, as the positions field shows them. */
+const positionsText = (list: number[] | undefined, lang: string): string =>
+  (list ?? []).map((v) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { useGrouping: false, maximumFractionDigits: 1 })).join('; ')
 
 /**
  * Modal dialog for creating a joint between two boards, or editing one
@@ -135,6 +149,10 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   // which part screws and nails go through first ('' : from the parts, utils/drillings)
   const [fastenFrom, setFastenFrom] = useState<'' | 'a' | 'b'>(joint?.fastenFrom ?? '')
   const [partnerBoardId, setPartnerBoardId] = useState('')
+  // the positions fields as typed, per fastener row; an entry that is no distance is named, not taken
+  const [placeText, setPlaceText] = useState<Record<string, string>>(() =>
+    Object.fromEntries((joint?.fasteners ?? []).map((f) => [f.id, positionsText(f.positions, i18n.language)])))
+  const [placeBad, setPlaceBad] = useState<Record<string, string>>({})
   const dialogRef = useDialogFocus<HTMLDivElement>(true)
 
   const editing = joint !== undefined
@@ -318,7 +336,8 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                     <input
                       type="number" min={1} max={MAX_QUANTITY} step={1} value={Number.isFinite(f.quantity) ? f.quantity : ''}
                       onChange={(e) => updateFastener(f.id, { quantity: e.target.valueAsNumber })}
-                      className={`min-w-0 ${INPUT} px-1`}
+                      disabled={!!f.positions?.length}
+                      className={`min-w-0 ${INPUT} px-1 disabled:opacity-50`}
                       aria-label={`${t('joints.quantity')} ${i + 1}`}
                     />
                     <button
@@ -350,6 +369,38 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               </select>
               <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenFromHint')}</span>
             </label>
+          )}
+
+          {/* Where the pieces sit along the joint: spread evenly, or stated from a named end of the contact */}
+          {fasteners.length > 0 && (
+            <JointPositions
+              fasteners={fasteners}
+              boardA={boardA}
+              boardB={boardB}
+              text={placeText}
+              bad={placeBad}
+              onMode={(f, mode, len, endMm) => {
+                if (mode === 'even') {
+                  updateFastener(f.id, { positions: undefined, positionsFrom: undefined })
+                  setPlaceBad((m) => ({ ...m, [f.id]: '' }))
+                  return
+                }
+                // start from where the pieces sit now, measured from the chosen end
+                const now = f.positions?.length
+                  ? f.positions.map((p) => ((f.positionsFrom ?? 'min') === mode ? p : len - p))
+                  : fastenerPlaces({ quantity: Number.isFinite(f.quantity) ? f.quantity : 1 }, len, endMm).at.map((s) => (mode === 'min' ? s : len - s))
+                const list = now.map((v) => Math.max(0, Math.round(v * 10) / 10))
+                updateFastener(f.id, { positions: list, positionsFrom: mode, quantity: list.length })
+                setPlaceText((m) => ({ ...m, [f.id]: positionsText(list, lang) }))
+                setPlaceBad((m) => ({ ...m, [f.id]: '' }))
+              }}
+              onText={(f, value) => {
+                setPlaceText((m) => ({ ...m, [f.id]: value }))
+                const { values, bad } = parseNumberList(value, (n) => n >= 0 && n <= MAX_MM)
+                setPlaceBad((m) => ({ ...m, [f.id]: bad ?? '' }))
+                if (bad === null && values.length) updateFastener(f.id, { positions: values, quantity: values.length })
+              }}
+            />
           )}
 
           {/* Note */}
@@ -393,6 +444,71 @@ function JointForm({ ownerId, joint }: JointFormProps) {
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Where each fastener row's pieces sit along the joint (spec 05): spread evenly between the end distances, or at
+ * stated distances from a named end of the contact (Fastener.positions, utils/drillings fastenerPlaces). The ends
+ * are named in the room ("from the back") by the axis the contact runs along; the places follow the parts.
+ */
+function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }: {
+  fasteners: Fastener[]
+  boardA?: Board
+  boardB?: Board
+  text: Record<string, string>
+  bad: Record<string, string>
+  onMode: (f: Fastener, mode: 'even' | 'min' | 'max', len: number, endMm: number) => void
+  onText: (f: Fastener, value: string) => void
+}) {
+  const { t } = useTranslation()
+  const contact = boardA && boardB ? jointContact(boardA, boardB) : 'noContact'
+  const touching = contact !== 'noContact' && contact !== 'turned'
+  const len = touching ? contact.lineRange[1] - contact.lineRange[0] : 0
+  const ends = touching ? LINE_ENDS[contact.line].map((e) => t(`cutout.edge.${e}`)) : null
+  const fromWords = (mode: 'min' | 'max'): string =>
+    ends ? t('joints.positionsFrom', { end: ends[mode === 'min' ? 0 : 1] }) : t(mode === 'min' ? 'joints.positionsFromMin' : 'joints.positionsFromMax')
+  return (
+    <div data-testid="joint-positions">
+      <span className="block text-xs text-chrome-secondary mb-1">{t('joints.positions')}</span>
+      <span className="block mb-1 text-[11px] text-chrome-muted" data-testid="joint-positions-contact">
+        {touching && ends ? t('joints.positionsContact', { mm: Math.round(len * 10) / 10, from: ends[0], to: ends[1] }) : t('joints.positionsNoContact')}
+      </span>
+      <div className="flex flex-col gap-1">
+        {fasteners.map((f, i) => {
+          const mode = f.positions?.length ? (f.positionsFrom ?? 'min') : 'even'
+          const endMm = fastenerRule(f)?.endMm ?? 0
+          return (
+            <div key={f.id}>
+              <div className="grid grid-cols-[1fr_1fr] gap-1 items-center">
+                <select
+                  value={mode}
+                  onChange={(e) => onMode(f, e.target.value as 'even' | 'min' | 'max', len, endMm)}
+                  className={`min-w-0 ${INPUT} px-1`}
+                  aria-label={t('joints.positionsMode', { n: i + 1 })}
+                >
+                  <option value="even">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.positionsEven')}`}</option>
+                  <option value="min">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${fromWords('min')}`}</option>
+                  <option value="max">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${fromWords('max')}`}</option>
+                </select>
+                {mode !== 'even' && (
+                  <input
+                    type="text"
+                    value={text[f.id] ?? ''}
+                    onChange={(e) => onText(f, e.target.value)}
+                    className={`min-w-0 ${INPUT} px-1 font-mono`}
+                    aria-label={t('joints.positionsField', { n: i + 1 })}
+                    aria-invalid={bad[f.id] ? true : undefined}
+                  />
+                )}
+              </div>
+              {bad[f.id] ? <span className="block text-[11px] text-danger" role="alert">{t('joints.positionsBad', { entry: bad[f.id] })}</span> : null}
+            </div>
+          )
+        })}
+      </div>
+      <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.positionsHint')}</span>
     </div>
   )
 }

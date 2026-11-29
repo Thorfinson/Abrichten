@@ -1,0 +1,370 @@
+import type { TFunction } from 'i18next'
+import { activeAssemblies } from './activeParts'
+import { assemblyPath } from './assemblyTree'
+import { escapeHtml } from './textSafety'
+import { getMaterialById } from '../data/materials'
+import { boardFace } from './boardFace'
+import { cuttingDims, grainText as grainWords, isSawn } from './cuttingDims'
+import { doubledWords, partLabels, partTitle } from './partLabel'
+import type { Board, BoardCutout, Material, Project } from '../types/furniture'
+import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from './geometry'
+import { describeCutouts, faceSideNames } from './cutoutText'
+import { cutoutPurposeText } from './roomText'
+import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from './faceDrawing'
+import { formatNumber } from './units'
+import { hardwareById, hingeEdgeOf } from '../data/hardware'
+import type { Drilling } from './drillings'
+import { drillingColor, drillingMarks } from './drillingDiagram'
+import { drillingLine } from './drillingText'
+import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
+import type { workshopOutput } from './machiningOutput'
+import { shownFace } from './machiningFace'
+import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
+
+/**
+ * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
+ * part with its outline, cutouts, drillings, machining, grain, edges, label and key dimensions, and the parts list.
+ * Moved here from components/panels/ShopDrawingsPanel.tsx so both documents draw a part the same way.
+ */
+
+type T = (key: string, options?: Record<string, unknown>) => string
+export type WorkshopOutput = ReturnType<typeof workshopOutput>
+
+const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
+const MAX_BOARD_PX = 200    // max rendered board face in px
+
+/** Material name for print; unknown ids fall back to the raw id. Not escaped. */
+function materialName(board: Board, lang: 'de' | 'en', customMaterials?: Material[]): string {
+  const mat = getMaterialById(board.materialId, customMaterials)
+  return mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId
+}
+
+/** Shorten text to roughly fit widthPx at fontPx (SVG text does not wrap). Not escaped. */
+function fitText(text: string, widthPx: number, fontPx: number): string {
+  const max = Math.max(4, Math.floor(widthPx / (fontPx * 0.56)))
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+}
+
+/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
+ *  `drillings`: its drillings from the one list (utils/drillings), numbered as in the drilling list;
+ *  `joints`: the machining its joints ask for (a dado's groove, a miter), with its own steps;
+ *  `keys`: the key dimensions that name the part (utils/keyDims), drawn as toleranced dimensions where they lie
+ *  along its face; `draft`: the release mark of the title block ('' when released) */
+function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], draft = ''): string {
+  // Show the face (boardFace): the two dimensions besides the thickness
+  const face = boardFace(board)
+  // the sides are named only where they are read: on parts with cutouts ("0 von oben")
+  const showSides = !!sides && clampCutouts(board).length > 0
+  const top = showSides ? 24 : 10
+  // laid on the sheet as the part stands (utils/faceDrawing): standing parts upright, lying ones from above
+  const drawing = faceDrawing(board)
+  const rawW = drawing.width
+  const rawH = drawing.height
+  const scale = Math.min(SCALE, MAX_BOARD_PX / Math.max(rawW, rawH))
+  const w = rawW * scale
+  const h = rawH * scale
+  const dateStr = new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')
+  const scaleN = Math.round(1 / scale)
+
+  // Title block: strip below the drawing, two rows
+  const tbY = top + h + (showSides ? 34 : 28)
+  const tbH = 44
+  // Scale bar: 100mm reference bar
+  const sbY = top + h + (showSides ? 24 : 16)
+  const sbLen = 100 * scale  // 100mm in px
+  const sbX = 30
+
+  const svgW = Math.max(w + 60, 220)
+  const svgH = tbY + tbH + 2
+
+  // usable width of the wide title-block column; the texts are cut to it
+  const colA = svgW * 0.75 - 8
+  const colB = svgW * 0.25 - 8
+  // the part label as large as the narrow column allows
+  const labelPx = Math.max(5, Math.min(9, colB / (Math.max(1, label.length) * 0.56)))
+  const matLine = `${materialName(board, lang, customMaterials)} · t=${face.thickness}mm · ${face.u} × ${face.v} mm`
+
+  // Grain arrow along the face axis it follows, on the sheet across or up and down
+  let grainLine = ''
+  const grainSheet = board.grainDirection === face.uAxis ? drawing.sheetAxis.u : board.grainDirection === face.vAxis ? drawing.sheetAxis.v : null
+  if (grainSheet === 'x') {
+    const cx = w / 2, cy = h / 2, len = Math.min(w, h) * 0.3
+    grainLine = `<line x1="${cx - len}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>`
+  } else if (grainSheet === 'y') {
+    const cx = w / 2, cy = h / 2, len = Math.min(w, h) * 0.3
+    grainLine = `<line x1="${cx}" y1="${cy - len}" x2="${cx}" y2="${cy + len}" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>`
+  }
+
+  // Edge banding marks: E1/E2 run along the first face axis (at v = 0 and v = V),
+  // E3/E4 along the second (at u = 0 and u = U), placed on the sheet like the face
+  const eb = board.edgeBanding ?? {}
+  const edge = (pu: number, pv: number, du: number, dv: number): string => {
+    const r = drawing.rect(pu, pv, du, dv)
+    return `<line x1="${30 + r.x * scale}" y1="${top + r.y * scale}" x2="${30 + (r.x + r.w) * scale}" y2="${top + (r.y + r.h) * scale}" stroke="#2563eb" stroke-width="3"/>`
+  }
+  const edgeLines = EDGE_KEYS.map((k) => (eb[k] ? edge(...edgeSegment(board, k)) : '')).join('')
+
+  // Cutouts on the face (utils/geometry), numbered as in the editor and below the drawing
+  const cutShapes = numberedCutouts(board).map(({ n, cut: c }) => {
+    const r = cutoutOnSheet(drawing, c)
+    const x = 30 + r.x * scale, y = top + r.y * scale, cw = r.w * scale, ch = r.h * scale
+    const shape = c.shape === 'circle'
+      ? `<circle cx="${x + cw / 2}" cy="${y + ch / 2}" r="${cw / 2}" fill="#fff" stroke="#c2410c" stroke-width="0.8"/>`
+      : `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="#fff" stroke="#c2410c" stroke-width="0.8"/>`
+    return `${shape}<text x="${x + cw / 2}" y="${y + ch / 2 + 2.5}" font-size="7" text-anchor="middle" fill="#c2410c">${n}</text>`
+  }).join('')
+  // Drillings from every source (joints, hardware, rows), numbered as in the drilling list: dashed when drilled
+  // from the face the drawing does not show, a stroke from the outline when into an edge (utils/drillingDiagram)
+  const boreShapes = drillingMarks(board, drillings, scale, 1).map((m) => {
+    const x = 30 + m.cx, y = top + m.cy, c = drillingColor(m.d)
+    const stroke = m.stroke ? `<line x1="${x}" y1="${y}" x2="${30 + m.stroke.x2}" y2="${top + m.stroke.y2}" stroke="${c}" stroke-width="0.8"/>` : ''
+    return `${stroke}<circle cx="${x}" cy="${y}" r="${m.r}" fill="none" stroke="${c}" stroke-width="0.8"${m.dashed ? ' stroke-dasharray="1.5 1"' : ''}/>` +
+      `<text x="${x + m.r + 0.8}" y="${y - m.r - 0.4}" font-size="4" fill="${c}">${m.d.n}</text>`
+  }).join('')
+  // Machining (grooves and rebates as their outline, chamfers and rounds as the line where they start; dashed on
+  // the face not shown) and miters (their cut line), numbered as listed below the drawing
+  const shown = shownFace(board)
+  const sheetRect = (u0: number, u1: number, v0: number, v1: number) => drawing.rect(u0, v0, u1 - u0, v1 - v0)
+  const stepShapes = partMachining(board, joints).filter(isBuilt).map((st) => {
+    const dash = st.step.face === shown ? '' : ' stroke-dasharray="2 1.2"'
+    if (st.step.kind === 'groove' || st.step.kind === 'rebate') {
+      const r = sheetRect(st.u0, st.u1, st.v0, st.v1)
+      return `<rect x="${30 + r.x * scale}" y="${top + r.y * scale}" width="${Math.max(0.6, r.w * scale)}" height="${Math.max(0.6, r.h * scale)}" fill="#7c3aed" fill-opacity="0.15" stroke="#7c3aed" stroke-width="0.6"${dash}/>`
+    }
+    const atMax = st.step.edge === 'e2' || st.step.edge === 'e4'
+    const inner = st.along === 'u' ? (atMax ? st.v0 : st.v1) : (atMax ? st.u0 : st.u1)
+    const r = st.along === 'u' ? sheetRect(st.u0, st.u1, inner, inner) : sheetRect(inner, inner, st.v0, st.v1)
+    return `<line x1="${30 + r.x * scale}" y1="${top + r.y * scale}" x2="${30 + (r.x + r.w) * scale}" y2="${top + (r.y + r.h) * scale}" stroke="#7c3aed" stroke-width="0.6"${dash}/>`
+  }).join('')
+  const miterShapes = (joints?.miters.get(board.id) ?? []).map((m: MiterMark) => {
+    const L = m.lengthAxis === 'u' ? face.u : face.v, C = m.lengthAxis === 'u' ? face.v : face.u
+    const pos = (p: number): number => (m.atMax ? p : L - p)
+    const pt = (along: number, across: number) => {
+      const r = m.lengthAxis === 'u' ? drawing.rect(along, across, 0, 0) : drawing.rect(across, along, 0, 0)
+      return [30 + r.x * scale, top + r.y * scale]
+    }
+    const [a, b] = m.across === 'face'
+      ? [pt(pos(m.longPoint), m.outsideAtMax ? C : 0), pt(pos(m.shortPoint), m.outsideAtMax ? 0 : C)]
+      : [pt(pos(m.shortPoint), 0), pt(pos(m.shortPoint), C)]
+    return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ea580c" stroke-width="0.9"/>`
+  }).join('')
+  // Key dimensions along the part's face: a dimension line between the two faces with its toleranced value,
+  // red when the model is outside the limits, dashed when it is to be marked on the workpiece (utils/keyDims)
+  const keyShapes = keys.map(({ check, text }) => {
+    const seg = keyDimensionOnDrawing(board, check)
+    if (!seg) return ''
+    const c = check.state === 'out' ? '#b91c1c' : '#0f766e'
+    const dash = check.state === 'mark' ? ' stroke-dasharray="2 1.2"' : ''
+    const x1 = 30 + seg.x1 * scale, y1 = top + seg.y1 * scale, x2 = 30 + seg.x2 * scale, y2 = top + seg.y2 * scale
+    const vertical = Math.abs(x2 - x1) < Math.abs(y2 - y1)
+    const tick = (x: number, y: number) => vertical
+      ? `<line x1="${x - 2.5}" y1="${y}" x2="${x + 2.5}" y2="${y}" stroke="${c}" stroke-width="0.7"/>`
+      : `<line x1="${x}" y1="${y - 2.5}" x2="${x}" y2="${y + 2.5}" stroke="${c}" stroke-width="0.7"/>`
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2
+    const label = vertical
+      ? `<text x="${mx + 2}" y="${my}" font-size="4.5" fill="${c}" transform="rotate(-90,${mx + 2},${my})" text-anchor="middle">${escapeHtml(text)}</text>`
+      : `<text x="${mx}" y="${my - 1.8}" font-size="4.5" fill="${c}" text-anchor="middle">${escapeHtml(text)}</text>`
+    return `<g data-key-dimension="${check.n}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="0.7"${dash}/>${tick(x1, y1)}${tick(x2, y2)}${label}</g>`
+  }).join('')
+  // The sides named in the room (hinten, oben …), so drawing and part agree (utils/cutoutText)
+  const sideNames = showSides && sides ? `<text x="${30 + w / 2}" y="${top - 14}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.top)}</text>
+  <text x="${30 + w / 2}" y="${top + h + 10}" font-size="5.5" text-anchor="middle" fill="#888">${escapeHtml(sides.bottom)}</text>
+  <text x="${30 + w + 3}" y="${top + h / 2 + 2}" font-size="5.5" fill="#888">${escapeHtml(sides.right)}</text>
+  <text x="5" y="${top + h / 2}" font-size="5.5" text-anchor="middle" fill="#888" transform="rotate(-90,5,${top + h / 2})">${escapeHtml(sides.left)}</text>` : ''
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" style="display:block;margin:auto">
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#d97706"/>
+    </marker>
+  </defs>
+  <!-- Board rect -->
+  <rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>
+  ${cutShapes}
+  ${stepShapes}
+  ${miterShapes}
+  ${boreShapes}
+  ${keyShapes}
+  ${edgeLines}
+  ${sideNames}
+  <g transform="translate(30,${top})">${grainLine}</g>
+  <!-- First face dim (top) -->
+  <text x="${30 + w / 2}" y="${top - 2}" font-size="7" text-anchor="middle" fill="#333">${rawW}</text>
+  <line x1="30" y1="${top - 6}" x2="${30 + w}" y2="${top - 6}" stroke="#333" stroke-width="0.5"/>
+  <!-- Second face dim (left) -->
+  <text x="16" y="${top + h / 2}" font-size="7" text-anchor="middle" fill="#333" transform="rotate(-90,16,${top + h / 2})">${rawH}</text>
+  <line x1="26" y1="${top}" x2="26" y2="${top + h}" stroke="#333" stroke-width="0.5"/>
+  <!-- Scale bar: 100mm reference -->
+  <line x1="${sbX}" y1="${sbY}" x2="${sbX + sbLen}" y2="${sbY}" stroke="#666" stroke-width="1"/>
+  <line x1="${sbX}" y1="${sbY - 3}" x2="${sbX}" y2="${sbY + 3}" stroke="#666" stroke-width="1"/>
+  <line x1="${sbX + sbLen}" y1="${sbY - 3}" x2="${sbX + sbLen}" y2="${sbY + 3}" stroke="#666" stroke-width="1"/>
+  <text x="${sbX + sbLen / 2}" y="${sbY - 5}" font-size="6" text-anchor="middle" fill="#666">100 mm</text>
+  <text x="${sbX + sbLen + 4}" y="${sbY + 2}" font-size="5" fill="#999">1:${scaleN}</text>
+  <!-- Title block: part | rev, then project and material | date -->
+  <rect x="0" y="${tbY}" width="${svgW}" height="${tbH}" fill="#f8f8f8" stroke="#333" stroke-width="0.5"/>
+  <line x1="0" y1="${tbY + tbH / 2}" x2="${svgW}" y2="${tbY + tbH / 2}" stroke="#ccc" stroke-width="0.4"/>
+  <line x1="${svgW * 0.75}" y1="${tbY}" x2="${svgW * 0.75}" y2="${tbY + tbH}" stroke="#ccc" stroke-width="0.4"/>
+  <text x="4" y="${tbY + 8}" font-size="6" fill="#666">${lang === 'de' ? 'Bauteil' : 'Part'}</text>
+  <!-- part-name-ok: the label stands in the right column of the title block -->
+  <text x="4" y="${tbY + 18}" font-size="7.5" font-weight="bold" fill="#1e3a5f">${escapeHtml(fitText(board.name, colA, 7.5))}</text>
+  <text x="${svgW * 0.75 + 4}" y="${tbY + 8}" font-size="6" fill="#666">${lang === 'de' ? 'Nr.' : 'No.'}</text>
+  <text x="${svgW * 0.75 + 4}" y="${tbY + 18}" font-size="${labelPx.toFixed(1)}" font-weight="bold" fill="#111">${escapeHtml(fitText(label, colB, labelPx))}</text>
+  <text x="4" y="${tbY + 30}" font-size="6" fill="#1e3a5f">${escapeHtml(fitText(projectName, colA, 6))}</text>
+  <text x="4" y="${tbY + 39}" font-size="6" fill="#666">${escapeHtml(fitText(matLine, colA, 6))}</text>
+  <text x="${svgW * 0.75 + 4}" y="${tbY + 30}" font-size="6" fill="#666">${dateStr}</text>
+  ${draft ? `<text x="${svgW * 0.75 + 4}" y="${tbY + 39}" font-size="4.5" font-weight="bold" fill="#b91c1c" data-draft>${escapeHtml(fitText(draft, colB, 4.5))}</text>` : ''}
+</svg>`
+}
+
+/** "Anschlag links (E3)" for a part with hinges (its side named in the room), "Anschlagseite fehlt"
+ *  when a hinge has none, '' without hinges. */
+function hingeSideText(board: Board, project: Project, t: TFunction): string {
+  const hinges = (board.hardware ?? []).filter((h) => h.quantity > 0 && hardwareById(h.hardwareId, project.customHardware)?.category === 'hinges')
+  if (hinges.length === 0) return ''
+  const edge = hingeEdgeOf(board, project.customHardware)
+  if (!edge || hinges.some((h) => !h.edge)) return t('hinge.sideMissing')
+  const { sides } = faceDrawing(board)
+  return t('hinge.sideShown', { side: t(`cutout.edge.${sides[edgeSides(board)[edge]]}`), edge: edge.toUpperCase() })
+}
+
+/** What the part drawings need besides the project: the language, the words, the drillings and machining from the one
+ *  list (utils/machiningOutput workshopOutput), and the release mark ('' when released, utils/binderRelease). */
+export interface DrawingContext {
+  lang: 'de' | 'en'
+  t: TFunction | T
+  workshop: WorkshopOutput
+  draft: string
+}
+
+/**
+ * The part drawings: one card per sawn part that counts, with its outline, cutouts, drillings, machining, grain,
+ * edges, label, its key dimensions (utils/keyDims) as toleranced dimensions, and the lines below it. Every user
+ * string is escaped; the fragment needs no scripts or external resources (printHtml, preview iframe).
+ */
+export function partDrawingsSection(project: Project, ctx: DrawingContext): string {
+  const { lang, workshop, draft } = ctx
+  const t = ctx.t as TFunction
+  // what a cutout is for, with the room element it frees (spec 07)
+  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  // "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
+  const grainText = (b: Board): string =>
+    grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
+
+  // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below
+  const allBoards: { board: Board; assemblyName: string }[] = activeAssemblies(project).flatMap((a) =>
+    a.boards.filter(isSawn).map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
+  )
+  // the key dimensions, checked against the model, and the part words they name
+  const keyChecks = keyDimensionChecks(project)
+  const labels = partLabels(project.assemblies)
+  return allBoards.map(({ board, assemblyName }) => {
+    const drillings = workshop.plan.byBoard.get(board.id) ?? []
+    const keys = keyDimensionsOf(keyChecks, board.id).map((check) => ({ check, text: `K${check.n} ${toleranceText(check.dim, t, lang)}` }))
+    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, draft)
+    // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
+    const machining = workshop.machiningText(board.id)
+    const drillLines = drillings.map((d) => drillingLine(board, d, t, lang, workshop.name))
+    const cuts = describeCutouts(board, t, purposeOf)
+    // cutouts a resize cut back or left out: said under the drawing, not dropped silently
+    const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
+    // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
+    const hinge = hingeSideText(board, project, t)
+    const matName = escapeHtml(materialName(board, lang, project.customMaterials))
+    const face = boardFace(board)
+    // each banded edge with its name in the room, as on the drawing's sides: "E1 hinten · E3 links"
+    const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
+    const grain = grainText(board)
+    return `<div style="break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:12px;margin:8px;display:inline-block;vertical-align:top;width:240px">
+  ${svg}
+  <div style="font-size:9px;color:#555;margin-top:6px;text-align:center">
+    <div><strong>${escapeHtml(assemblyName)}</strong></div>
+    <div>${matName} · t=${face.thickness}mm · ${face.u} × ${face.v} mm</div>
+    ${edges ? `<div style="color:#2563eb">${lang === 'de' ? 'Kantenband' : 'Edge Banding'}: ${edges}</div>` : ''}
+    ${grain ? `<div style="color:#d97706">${escapeHtml(t('cutting.grain'))}: ${escapeHtml(grain)}</div>` : ''}
+    ${hinge ? `<div style="color:#059669" data-hinge>${escapeHtml(hinge)}</div>` : ''}
+    ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
+    ${warnings.map((w) => `<div style="color:#b91c1c;font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
+    ${machining.map((m) => `<div style="color:${m.warn ? '#b91c1c' : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
+    ${drillLines.map((l) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(l)}</div>`).join('')}
+    ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? '#b91c1c' : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
+  </div>
+</div>`
+  }).join('')
+}
+
+/** The parts list of the shop drawings in the display unit (as the cut list), with edges, cutouts and machining;
+ *  one row per sawn part, grouped by assembly, and the parts not sawn named below. */
+export function partsListSection(project: Project, ctx: DrawingContext): string {
+  const { lang, workshop } = ctx
+  const t = ctx.t as TFunction
+  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  const grainText = (b: Board): string =>
+    grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
+  const labels = partLabels(project.assemblies)
+  const items = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)))
+
+  // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
+  const unit = project.displayUnit
+  const dim = (mm: number): string => formatNumber(mm, unit, lang)
+  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column')]
+  const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(isSawn)).map((a) => {
+    const boards = a.boards.filter(isSawn).map((b) => {
+      const d = cuttingDims(b)
+      const matName = escapeHtml(materialName(b, lang, project.customMaterials))
+      const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
+      const cutoutText = describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`).join('; ')
+      const machiningText = workshop.machiningText(b.id).map((m) => `M${m.n} ${m.text}`).join('; ')
+      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td><td>${escapeHtml(machiningText)}</td></tr>`
+    }).join('')
+    return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
+  }).join('')
+  return `${assemblyGroups}
+${items.length ? `<h3>${escapeHtml(t('cutting.items'))}</h3><p>${escapeHtml(items.map((b) => partTitle(labels.get(b.id), b.name)).join(', '))}</p>` : ''}`
+}
+
+/** The styles the part drawings and the parts list need, for the shop drawings and the binder alike. */
+export const DRAWING_STYLE = `
+  h3{font-size:11px;margin:12px 0 4px}
+  table{border-collapse:collapse;width:100%;margin-bottom:12px}
+  th,td{border:1px solid #ccc;padding:3px 6px;text-align:left}
+  td.n{text-align:right}
+  th{background:#f0f0f0;font-weight:bold}`
+
+/**
+ * The printable shop drawings: one drawing per part, then the cutting list
+ * (length × width × thickness, utils/cuttingDims). Every user string is escaped;
+ * the page needs no scripts or external resources (printHtml, preview iframe).
+ */
+export function shopDrawingsHtml(project: Project, ctx: DrawingContext): string {
+  const { lang } = ctx
+  const t = ctx.t as TFunction
+  // two assemblies with the same short word: their labels are not unique, said on top
+  const doubled = doubledWords(activeAssemblies(project))
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(project.name)} – ${lang === 'de' ? 'Werkstattzeichnung' : 'Shop Drawings'}</title>
+<style>
+  body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#222;background:#fff}
+  h1{font-size:16px;margin-bottom:4px}
+  h2{font-size:13px;margin-top:20px;border-bottom:2px solid #333;padding-bottom:4px}${DRAWING_STYLE}
+  @media print{@page{size:A4;margin:15mm}}
+</style>
+</head>
+<body>
+<h1>${escapeHtml(project.name)}</h1>
+${ctx.draft ? `<p style="color:#b91c1c;font-weight:bold" data-draft>${escapeHtml(ctx.draft)}</p>` : ''}
+<p style="color:#666;font-size:9px">${new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')}</p>
+${doubled.length ? `<p style="color:#b91c1c;font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
+<h2>${lang === 'de' ? 'Bauteilzeichnungen' : 'Part Drawings'}</h2>
+<p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
+<div>${partDrawingsSection(project, ctx)}</div>
+<div style="page-break-before:always"></div>
+<h2>${lang === 'de' ? 'Zuschnittliste' : 'Cutting List'}</h2>
+${partsListSection(project, ctx)}
+</body>
+</html>`
+}
+

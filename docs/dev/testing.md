@@ -17,11 +17,11 @@ npm run typecheck        # tsc for renderer and main
 
 Playwright drives the built renderer in headless Chromium, served by `tests/e2e/static-server.mjs`; Electron is not needed. Shared drag and camera helpers are in `tests/e2e/helpers.ts`.
 
-They cover boot, selection, keyboard shortcuts, undo/redo, gizmo drags (translate, resize, rotate) and interrupting them, camera pan and zoom, view switching, the quad layout, marquee versus drag selection, cutouts, project-file validation with joint pruning and hostile files, every panel opening without a page error, hidden assemblies dropping out of the cutting list, the assembly tree, the carcass generator, printing, parameters and formulas, dialogs and the context menu from the keyboard, the static heat map, snapping to other boards, joint editing, the calculators acting on the model, and the layout (drawer, tool strip, labels never over dialogs).
+They cover boot, selection, keyboard shortcuts, undo/redo, gizmo drags (translate, resize, rotate) and interrupting them, camera pan and zoom, view switching, the quad layout, marquee versus drag selection, cutouts, project-file validation with joint pruning and hostile files, every panel opening without a page error, hidden assemblies dropping out of the cutting list, the assembly tree, the carcass generator, printing, parameters and formulas, dialogs and the context menu from the keyboard, the static heat map, snapping to other boards, joint editing, the calculators acting on the model, the layout (drawer, tool strip, labels never over dialogs), and the workshop documents: the binder, the plan set, key dimensions and fastener positions per joint (`95`–`98`).
 
 ## Unit tests (`tests/unit/`)
 
-They check the board rotation and resize maths against Three.js, the thickness rule, the solvers against closed-form plate, beam and plane-stress results (`sim-plate.test.mjs`, `sim-plane.test.mjs`) and the load paths of the simulation, nesting, export escaping, collision with grooves, joint and groove positions, file validation, formulas, store actions, snapping, the sample project and cutting dimensions.
+They check the board rotation and resize maths against Three.js, the thickness rule, the solvers against closed-form plate, beam and plane-stress results (`sim-plate.test.mjs`, `sim-plane.test.mjs`) and the load paths of the simulation, nesting, export escaping, collision with grooves (the outputs' groove, unknown said apart), joint and groove positions, fastener positions, key dimensions, plan sets and the binder, file validation, formulas, store actions, snapping, the sample project and cutting dimensions.
 
 ### Guard tests
 

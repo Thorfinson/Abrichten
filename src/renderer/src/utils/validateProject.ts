@@ -4,9 +4,12 @@ import type {
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide
 } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
+import { validateKeyDimensions } from './keyDims'
+import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
@@ -54,7 +57,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release']),
+    'release', 'keyDimensions', 'planSets']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
@@ -66,7 +69,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -82,7 +85,14 @@ export const KNOWN_FIELDS = {
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
   keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
-  release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data'])
+  release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
+  // key dimensions (utils/keyDims validateKeyDimension)
+  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
+  keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
+  // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
+  planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash']),
+  planSetRevision: fieldsOf<PlanSetRevision>()(['n', 'date', 'fingerprint', 'changes']),
+  planSetChange: fieldsOf<PlanSetChange>()(['kind', 'label', 'what'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
@@ -90,7 +100,7 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing' },
   joint: { position: 'vec3', fasteners: 'fastener' },
@@ -102,7 +112,12 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
-  release: {}
+  release: {},
+  keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
+  keyDimensionEnd: {},
+  planSets: { revisions: 'planSetRevision' },
+  planSetRevision: { changes: 'planSetChange' },
+  planSetChange: {}
 }
 
 /**
@@ -156,7 +171,11 @@ export function validateProject(raw: unknown): Project {
     // reference geometry, never counted (spec 07); missing: no room, as before
     room: validateRoom(raw.room),
     // the release for cutting (decision 0080); missing or unusable: a draft
-    release: cleanRelease(raw.release)
+    release: cleanRelease(raw.release),
+    // annotations between faces of parts (utils/keyDims); missing: none, as before
+    keyDimensions: validateKeyDimensions(raw.keyDimensions),
+    // the printed plan sets (utils/planSetLog); missing: none printed yet
+    planSets: validatePlanSets(raw.planSets)
   }
 }
 
@@ -273,15 +292,21 @@ function validateJoint(j: unknown, boardIds: Set<string>): Joint[] {
 function validateFastener(f: unknown): Fastener[] {
   if (!isRecord(f) || !FASTENER_TYPES.includes(f.type as FastenerType)) return []
   if (!isBounded(f.diameter) || !isBounded(f.length) || !isQuantity(f.quantity)) return []
+  // positions stated along the joint (spec 05): each a distance of 0 up to MAX_MM from the named end, at most
+  // MAX_POSITIONS; an entry that is none is dropped, and the pieces are as many as the positions (reported)
+  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  const positions = cleanPositions(f.positions)
   return [{
-    ...f,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
+    ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
     id: str(f.id, crypto.randomUUID()),
     type: f.type as FastenerType,
     diameter: f.diameter,
     length: f.length,
-    quantity: f.quantity,
+    quantity: positions ? positions.length : f.quantity,
     headType: HEAD_TYPES.includes(f.headType as HeadType) ? (f.headType as HeadType) : 'countersunk',
-    material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel'
+    material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel',
+    ...(positions && { positions }),
+    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom })
   }]
 }
 
@@ -306,6 +331,16 @@ function validateWallFixing(f: unknown): WallFixing[] {
     ...(isFiniteNum(f.heightMm) && f.heightMm >= 0 && f.heightMm <= MAX_MM ? { heightMm: f.heightMm } : {}),
     ...(note ? { note } : {})
   }]
+}
+
+/** The most positions one fastener row may state (as many as the even spread places, utils/drillings spreadAlong). */
+export const MAX_POSITIONS = 100
+
+/** Stated fastener positions: the entries that are distances of 0 up to MAX_MM, at most MAX_POSITIONS; none: undefined. */
+export function cleanPositions(v: unknown): number[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const kept = v.filter((p): p is number => isFiniteNum(p) && p >= 0 && p <= MAX_MM).slice(0, MAX_POSITIONS)
+  return kept.length ? kept : undefined
 }
 
 function validateCutout(c: unknown): BoardCutout[] {

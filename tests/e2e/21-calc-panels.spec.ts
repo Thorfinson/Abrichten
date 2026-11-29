@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample } from './helpers'
-import { detectCollisions3D } from '../../src/renderer/src/utils/collision'
+import { detectCollisions3D, detectCollisionsAndUnknowns } from '../../src/renderer/src/utils/collision'
 
 /**
  * Calculation panels:
@@ -37,6 +37,8 @@ test.describe('Calculation panels', () => {
       // sides, bottom, top, back, one shelf
       expect(result.boards.length).toBe(6)
       expect(detectCollisions3D(result.boards, result.joints)).toEqual([])
+      // every groove overlap is the groove the outputs cut: nothing left unknown (decision 0100)
+      expect(detectCollisionsAndUnknowns(result.boards, result.joints).unknowns).toEqual([])
       expect(result.steps).toBe(1)
       expect(result.boards.every((b: any) => ['spanplatte', 'mdf'].includes(b.materialId))).toBe(true)
 

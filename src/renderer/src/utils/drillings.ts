@@ -1,4 +1,4 @@
-import type { Board, CustomHardwareItem, FastenerType, Joint, JointType, Project, Vec3 } from '../types/furniture'
+import type { Board, CustomHardwareItem, Fastener, FastenerType, Joint, JointType, Project, Vec3 } from '../types/furniture'
 import { NEEDS_FASTENER, fastenerRule, fastenerSized, type FastenerProblem, type HoleKind, type HoleSpec, type PartAt } from '../data/fasteners'
 import { hardwareById, hasShelfPins } from '../data/hardware'
 import { hardwareBoring, shelfPinPanels, systemBoringRows, type BoringNoteReason } from '../services/boring-calc'
@@ -59,6 +59,8 @@ export type JointNoteReason =
   | 'endDistance'       // the contact is too short for the end distances: spread over its length
   | 'pitchLarge'        // fasteners further apart than the guide value
   | 'overCutout'        // a fastener over a cutout: into air, not placed
+  | 'positionOutside'   // a stated position past the end of the contact: not placed
+  | 'positionNearEnd'   // a stated position closer to an end of the contact than the guide end distance
   | 'jig'               // pocket holes: drilled with a jig; positions only
   | 'noDrilling'        // drilled nowhere (a nail, a bracket with its own screws); for the record
   | FastenerProblem
@@ -163,6 +165,30 @@ export function spreadAlong(len: number, count: number, endMm: number): { at: nu
   return { at: Array.from({ length: n }, (_, i) => e + i * step), endShort }
 }
 
+/**
+ * Where a joint's fastener pieces sit along a contact of length `len` (mm from the contact's start in the room,
+ * Contact.lineRange[0]): the positions the fastener states (Fastener.positions, from the end `positionsFrom`
+ * names), or else its quantity spread evenly between the end distances (spreadAlong). Stated positions past the
+ * contact are `outside` (as typed) and not placed; those closer to an end than the end distance are `nearEnd`.
+ */
+export function fastenerPlaces(f: Pick<Fastener, 'quantity' | 'positions' | 'positionsFrom'>, len: number, endMm: number): { at: number[]; endShort: boolean; stated: boolean; outside: number[]; nearEnd: number[] } {
+  if (!f.positions?.length) return { ...spreadAlong(len, f.quantity, endMm), stated: false, outside: [], nearEnd: [] }
+  const at: number[] = [], outside: number[] = [], nearEnd: number[] = []
+  for (const p of f.positions) {
+    const s = f.positionsFrom === 'max' ? len - p : p
+    if (s < -1e-6 || s > len + 1e-6) { outside.push(p); continue }
+    if (Math.min(s, len - s) < Math.min(endMm, len / 2) - 1e-6) nearEnd.push(p)
+    at.push(Math.max(0, Math.min(len, s)))
+  }
+  return { at, endShort: false, stated: true, outside, nearEnd }
+}
+
+/** The largest distance between two neighbouring pieces (0 for one or none). */
+const largestGap = (at: number[]): number => {
+  const s = [...at].sort((x, y) => x - y)
+  return s.reduce((m, v, i) => (i ? Math.max(m, v - s[i - 1]) : m), 0)
+}
+
 // ── Joint drillings ───────────────────────────────────────────────────────────
 
 const r1 = (n: number): number => Math.round(n * 10) / 10
@@ -258,9 +284,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board): { drillings: O
       if (!pick) { note('directionMissing', fx); continue }
       first = pick; second = pick === a ? b : a
     }
-    const spread = spreadAlong(l1 - l0, f.quantity, rule.endMm)
+    // stated positions (from a named end of the contact), or the count spread evenly
+    const spread = fastenerPlaces(f, l1 - l0, rule.endMm)
     if (spread.endShort) note('endDistance', { ...fx, mm: rule.endMm })
-    if (spread.at.length > 1 && spread.at[1] - spread.at[0] > rule.maxPitchMm + 1e-6) note('pitchLarge', { ...fx, mm: r1(spread.at[1] - spread.at[0]), count: rule.maxPitchMm })
+    if (spread.outside.length) note('positionOutside', { ...fx, mm: r1(l1 - l0), positions: spread.outside.map(r1) })
+    if (spread.nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: spread.nearEnd.map(r1) })
+    const gap = largestGap(spread.at)
+    if (spread.at.length > 1 && gap > rule.maxPitchMm + 1e-6) note('pitchLarge', { ...fx, mm: r1(gap), count: rule.maxPitchMm })
     const place = (s: number, placed: boolean): FastenerPlace => ({
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(s),
       normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed
