@@ -51,7 +51,15 @@ export function linkTitle(link: Pick<DesignLink, 'kind' | 'id'>, w: DesignWords)
   if (r.board) return partTitleOf(w.index, r.board.id)
   if (r.joint) return w.t('design.link.joint', { type: w.t(`joints.${r.joint.type}`), a: partTitleOf(w.index, r.joint.boardA), b: partTitleOf(w.index, r.joint.boardB) })
   if (r.cutout) return w.t('design.link.cutout', { what: r.cutout.purpose ?? link.id, part: r.host ? partTitleOf(w.index, r.host.id) : '?' })
+  if (r.step) return w.t('design.link.step', { n: (r.stepIndex ?? 0) + 1, title: r.step.title })
   return w.t('design.link.roomElement', { name: r.element?.name ?? link.id })
+}
+
+/** "nach Schritt 3": where a result was checked, for one that names a step; '' for the finished piece */
+export function atStepText(step: string | undefined, w: DesignWords): string {
+  if (!step) return ''
+  const s = w.index.steps.get(step)
+  return s ? w.t('design.atStep', { n: s.index + 1 }) : w.t('design.atStepMissing', { id: step })
 }
 
 /** The value a link reads (a field of a part), live from the model: "Tiefe 300 mm"; null for a whole object */
@@ -79,6 +87,7 @@ export function checkText(check: DesignCheck, w: DesignWords): string {
       return t('design.check.machining', { kind: t(`machining.kind.${check.machining}`), where })
     }
     case 'role': return t('design.check.role', { role: t(roleKey(check.role)) })
+    case 'stands': return t('design.check.stands')
   }
 }
 
@@ -86,7 +95,7 @@ export const whyText = (why: UnknownWhy, t: Translate): string => t(`design.why.
 
 /** A criterion's result on one part, with the value it read: "Regal 2 Boden: nicht erfüllt (16 mm)" */
 export function resultText(r: PartResult, w: DesignWords): string {
-  const part = r.partId ? partTitleOf(w.index, r.partId) : w.t('design.why.noPart')
+  const part = (r.partId ? partTitleOf(w.index, r.partId) : w.t('design.why.noPart')) + (r.step ? ` ${atStepText(r.step, w)}` : '')
   const result = w.t(`design.result.${r.result}`)
   const detail = [r.value !== undefined ? mm(r.value, w) : '', r.why && r.partId ? whyText(r.why, w.t) : ''].filter(Boolean).join(', ')
   return detail ? w.t('design.resultDetail', { part, result, detail }) : w.t('design.resultLine', { part, result })
@@ -98,7 +107,7 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
   switch (r.code) {
     case 'neverChecked': case 'noCriterion': case 'isolated': case 'openQuestion': case 'cycle':
       return t(`design.reason.${r.code}`)
-    case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: r.part ? partTitleOf(w.index, r.part) : '—', why: whyText(r.why, t) })
+    case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: (r.part ? partTitleOf(w.index, r.part) : '—') + (r.step ? ` ${atStepText(r.step, w)}` : ''), why: whyText(r.why, t) })
     case 'known': return t(`design.reason.${r.known}`)
     case 'decidedBy': return t(r.agent === 'ai' ? 'design.reason.decidedByAi' : 'design.reason.decidedByTool')
     case 'restsOnProposal': case 'restsOnQuestion': case 'supersededSource': case 'supersedesLive':
@@ -107,7 +116,7 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
     case 'missing': return t('design.reason.missing', { object: linkTitle(r.link, w) })
     case 'missingEntry': return t('design.reason.missingEntry', { relation: t(`design.relation.${r.relation}`), entry: r.entry })
     case 'marked': return t('design.reason.marked', { reason: r.reason })
-    case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) })
+    case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) + (r.step ? ` ${atStepText(r.step, w)}` : '') })
   }
 }
 

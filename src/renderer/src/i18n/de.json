@@ -1859,12 +1859,14 @@
       "part": "Teil",
       "joint": "Verbindung",
       "cutout": "Ausschnitt",
-      "roomElement": "Raumelement"
+      "roomElement": "Raumelement",
+      "step": "Montageschritt"
     },
     "link": {
       "joint": "{{type}} {{a}} – {{b}}",
       "cutout": "Ausschnitt „{{what}}“ in {{part}}",
       "roomElement": "Raum: {{name}}",
+      "step": "Schritt {{n}} „{{title}}“",
       "missing": "{{kind}} {{id}} – fehlt im Modell",
       "ambiguous": "{{kind}} {{id}} – mehrere Teile haben diese Kennung"
     },
@@ -1878,8 +1880,11 @@
       "machining": "Bearbeitung „{{kind}}“{{where}} vorhanden",
       "onFace": " auf {{face}}",
       "atEdge": " an {{edge}}",
-      "role": "Bauteilart „{{role}}“"
+      "role": "Bauteilart „{{role}}“",
+      "stands": "steht ohne Hilfsstütze"
     },
+    "atStep": "nach Schritt {{n}}",
+    "atStepMissing": "nach einem Schritt, den es nicht mehr gibt ({{id}})",
     "result": {
       "met": "erfüllt",
       "notMet": "nicht erfüllt",
@@ -1892,7 +1897,11 @@
       "notCounted": "Baugruppe nicht angehakt, ihre Verbindungen zählen nicht",
       "notBuilt": "vorhanden, aber so nicht ausführbar",
       "noRole": "keine Bauteilart angegeben",
-      "noPart": "zeigt auf kein Teil"
+      "noPart": "zeigt auf kein Teil",
+      "notInstalled": "dann noch nicht eingebaut",
+      "stepMissing": "den Schritt gibt es nicht mehr",
+      "needsSupport": "braucht eine Hilfsstütze oder ist nicht getragen",
+      "notRated": "die Statik kann es nicht beurteilen"
     },
     "reason": {
       "neverChecked": "noch nie gegen das Modell geprüft",
@@ -1973,10 +1982,68 @@
     "action": {
       "confirm": "Geprüft",
       "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
-      "status": "Status"
+      "status": "Status",
+      "new": "Neuer Eintrag",
+      "newTitle": "Einen Eintrag anlegen – Entscheidung, Anforderung, Frage, Befund, Messung oder Quelle –, auf Wunsch mit den im Modell ausgewählten Teilen",
+      "edit": "Bearbeiten",
+      "linkSelection": "Auswahl verknüpfen",
+      "linkSelectionTitle": "Die im Modell ausgewählten Teile mit diesem Eintrag verknüpfen",
+      "linkStep": "Schritt verknüpfen",
+      "unlink": "Bezug lösen: {{object}}",
+      "relate": "+ Bezug",
+      "unrelate": "Bezug entfernen: {{relation}} {{entry}}"
+    },
+    "form": {
+      "kind": "Art",
+      "known": "Stand",
+      "date": "Datum",
+      "datePlaceholder": "JJJJ-MM-TT",
+      "statement": "Aussage",
+      "wording": "Wortlaut der Entscheidung, oder wo er steht",
+      "variant": "Erwogene Variante",
+      "reason": "Grund",
+      "addVariant": "+ Variante",
+      "removeVariant": "Variante entfernen",
+      "noCheck": "kein Kriterium",
+      "checkKind": {
+        "dimension": "Maßbereich",
+        "jointType": "Verbindungsart",
+        "machining": "Bearbeitung",
+        "role": "Bauteilart",
+        "stands": "steht ohne Hilfsstütze"
+      },
+      "field": "Maß",
+      "min": "min",
+      "max": "max",
+      "jointType": "Verbindungsart",
+      "machining": "Bearbeitung",
+      "face": "Fläche",
+      "edge": "Kante",
+      "linkSelection": "Ausgewählte Teile verknüpfen ({{count}})",
+      "step": "Prüfen nach Schritt",
+      "relation": "Bezug",
+      "relationKind": "Art des Bezugs",
+      "relationTo": "zu Eintrag",
+      "needStatement": "Die Aussage fehlt.",
+      "badCheck": {
+        "min": "Das Minimum ist keine Zahl.",
+        "max": "Das Maximum ist keine Zahl.",
+        "range": "Ein Maßbereich braucht ein Minimum oder ein Maximum."
+      },
+      "saveNew": "Eintrag anlegen",
+      "saveEdit": "Speichern",
+      "cancel": "Abbrechen"
     },
     "step": {
       "title": "Entwurf an diesem Schritt"
+    },
+    "list": {
+      "column": "Prüfliste (Entwurf)",
+      "columnTitle": "Anforderungen aus den Entwurfseinträgen, die das Teil nennen, mit dem Ergebnis im Modell, und was an ihnen noch nicht OK ist – am Werkstück prüfen",
+      "model": "Modell",
+      "notOk": "Nicht OK",
+      "problems": "Die Eintragsdatei {{name}} hat Fehler: die Prüfliste aus dem Entwurf fehlt hier.",
+      "unavailable": "Die Eintragsdatei {{name}} kann nicht gelesen werden ({{reason}}): die Prüfliste aus dem Entwurf fehlt hier."
     },
     "part": {
       "title": "Entwurf",

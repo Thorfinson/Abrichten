@@ -9,7 +9,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 - **Where:** in the folder of the project file, named after it: the project file's final `.json` (any case) replaced by `.entwurf.json`, or `.entwurf.json` appended when it has none (`src/shared/designFile.ts` `designFileName`). `Musterregal.abrichten.json` → `Musterregal.abrichten.entwurf.json`.
 - **Text:** JSON in UTF-8, written with `JSON.stringify(design, null, 2)` (`designFileContent`). A byte order mark makes it unreadable, as for the project file. At most 10,000,000 bytes (`src/main/designFile.ts`).
 - **Optional:** without it the module is off and shows nothing. A project file opened without one behaves as without the module.
-- **Written:** by the window (a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
+- **Written:** by the window (a new entry, its fields, links, relations, a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
 - **Read:** by the main process next to the project file the window holds (`src/main/designFile.ts` `readDesignFile`, IPC `design:read`), when the window takes another project file, on window focus and every 2.5 s (`design/designSync.ts`); an unchanged file (same SHA-256) is not read again.
 - **Checked** as it is (`design/designModel.ts` `readDesign`); nothing is repaired or dropped. A file with a problem is shown with its problems and is never written, by the window or the script, until it is corrected by hand. Unknown fields are kept, written back and named.
 - **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out.
@@ -50,12 +50,12 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
 | Field | Type | | Meaning |
 |---|---|---|---|
-| `kind` | `part` · `joint` · `cutout` · `roomElement` | required | What it points at |
-| `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`) |
+| `kind` | `part` · `joint` · `cutout` · `roomElement` · `step` | required | What it points at |
+| `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`, `AssemblyStep.id`) |
 | `field` | `width` · `height` · `depth` · `thickness` · `material` · `role` · `grain` · `x` · `y` · `z` | parts only | The one field it reads (live, from the model) |
-| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`. No value |
+| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`; a step `self`, what is built after it (its parts and those of the steps before). No value |
 
-A link is written only to an object that is there. One whose object is gone later stays and is reported.
+A link is written only to an object that is there. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
 
 ## Criterion
 
@@ -65,8 +65,9 @@ A link is written only to an object that is there. One whose object is gone late
 | `jointType` | `type`: a joint type of the model | a joint that counts, of that type, touches the part (unknown for a part of an unticked assembly) |
 | `machining` | `machining`: `groove` · `rebate` · `chamfer` · `round`; `face`?: `min` · `max`; `edge`?: `e1`–`e4` | the part has such a step (its own or one a joint asks for) that can be made as given |
 | `role` | `role`: a part role | the part has that role |
+| `stands` | – | the part is carried without a temporary support: in the finished piece (not without support, its load reaches the floor), and with a step named, also as built after that step (no temporary support, no prop, `utils/buildStates`); unknown where the statics cannot rate it |
 
-Each part is met, not met or unknown; unknown is never met ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)).
+Each part is met, not met or unknown; unknown is never met ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)). With a step named, a part not installed by then does not meet any criterion, and a joint counts only once both its parts are installed.
 
 ## Bundle
 
@@ -93,7 +94,7 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 | `markToCheck` | id, reason | marks it to be looked at again |
 | `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
 
-The window offers `confirm` and `setStatus`; the rest goes through the script.
+The window offers `addEntry`, `updateEntry` (kind, statement, wording, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step), `relate` and `unrelate`, `confirm` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
 
 ## Writing without a window
 
@@ -131,4 +132,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts` and `81-design-writes.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts` and `118-design-outputs.spec.ts` (the window).

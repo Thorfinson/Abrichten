@@ -15,6 +15,7 @@ import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drill
 import { shopDrawingsHtml } from '../../utils/binderDrawings'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { markDxf, markFileName } from '../../utils/releaseText'
+import { usePartNotes } from '../../design/DesignMarks'
 
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
@@ -26,6 +27,8 @@ export function ShopDrawingsPanel() {
   const rowFields = useRowFields()
   // draft or released for cutting (decision 0080): on the screen, in the drawings and the print, in the DXF
   const release = useReleaseMark(showShopDrawingsPanel)
+  // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
+  const notes = usePartNotes()
 
   if (!showShopDrawingsPanel) return null
 
@@ -33,7 +36,7 @@ export function ShopDrawingsPanel() {
   const totalBoards = activeAssemblies(project).reduce((s, a) => s + a.boards.filter(isSawn).length, 0)
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
-  const html = shopDrawingsHtml(project, { lang, t, workshop, release })
+  const html = shopDrawingsHtml(project, { lang, t, workshop, release, ...(notes ? { notes } : {}) })
 
   const handleDxf = () => {
     const boards = activeAssemblies(project).flatMap((a) => a.boards)

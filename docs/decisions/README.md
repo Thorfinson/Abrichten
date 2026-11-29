@@ -71,6 +71,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0104](0104-one-binder-and-one-release-function-for-every-workshop-document.md) | The workshop binder is built from the outputs' own functions; every workshop document reads one release function and says "draft" until released | workshop documents |
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
+| [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
 
 ## When to write one
 

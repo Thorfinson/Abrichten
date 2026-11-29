@@ -26,8 +26,9 @@ export const AGENTS = ['person', 'ai', 'tool'] as const
 export type Agent = (typeof AGENTS)[number]
 export const SOURCE_KINDS = ['model', 'decisionLog', 'review', 'expert', 'manufacturer', 'site', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
-/** What in the model an entry can point at, by its id */
-export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement'] as const
+/** What in the model an entry can point at, by its id; a step (Project.assemblySteps) makes its criterion be checked as
+ *  built after that step (designChecks.ts) */
+export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement', 'step'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 /** A field of a part an entry reads (designRefs.ts linkValue); x, y, z: its position */
 export const PART_FIELDS = ['width', 'height', 'depth', 'thickness', 'material', 'role', 'grain', 'x', 'y', 'z'] as const
@@ -35,19 +36,24 @@ export type PartField = (typeof PART_FIELDS)[number]
 /** Typed relations between entries; 'supersedes' only through the action supersede */
 export const RELATION_KINDS = ['concerns', 'reads', 'dependsOn', 'raises', 'supersedes'] as const
 export type RelationKind = (typeof RELATION_KINDS)[number]
-/** The criteria the app can evaluate against the model (designChecks.ts evaluateCheck) */
-export const CHECK_KINDS = ['dimension', 'jointType', 'machining', 'role'] as const
+/** The criteria the app can evaluate against the model (designChecks.ts evaluateCheck); `stands`: the part is carried
+ *  without a temporary support, in the finished piece or, with a step, as built after that step (utils/buildStates) */
+export const CHECK_KINDS = ['dimension', 'jointType', 'machining', 'role', 'stands'] as const
+export type CheckKind = (typeof CHECK_KINDS)[number]
 export const DIMENSION_FIELDS = ['width', 'height', 'depth', 'thickness'] as const
 export type DimensionField = (typeof DIMENSION_FIELDS)[number]
 /** The competence groups whose view a check or finding asks for (spec 09 part 5) */
 export const COMPETENCE_GROUPS = ['geometry', 'carpentry', 'statics', 'installation', 'manufacturer', 'design', 'use', 'ordering'] as const
 export type CompetenceGroup = (typeof COMPETENCE_GROUPS)[number]
-const EDGES = ['e1', 'e2', 'e3', 'e4'] as const
+/** The edges a machining criterion can name */
+export const EDGES = ['e1', 'e2', 'e3', 'e4'] as const
 /** Every joint type of the model; a Record, so the typecheck names one that is missing */
 const JOINT_TYPE_SET: Record<JointType, true> = {
   butt: true, miter: true, dado: true, rabbet: true, dowel: true, biscuit: true, screw: true, pocket_screw: true,
   dovetail: true, lap: true, glued: true, bed: true, loose: true
 }
+/** The joint types a criterion "joint of this type" can name */
+export const JOINT_TYPES = Object.keys(JOINT_TYPE_SET) as JointType[]
 
 export interface DesignProvenance {
   /** Where it comes from, one line (a measuring sheet, a maker's data sheet, a conversation) */
@@ -91,6 +97,7 @@ export type DesignCheck =
   | { kind: 'jointType'; type: JointType }
   | { kind: 'machining'; machining: MachiningKind; face?: 'min' | 'max'; edge?: (typeof EDGES)[number] }
   | { kind: 'role'; role: BoardRole }
+  | { kind: 'stands' }
 
 export interface DesignStamp {
   at?: string
@@ -231,6 +238,8 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
     c.word(v, 'machining', MACHINING_KINDS, where, true)
     c.word(v, 'face', ['min', 'max'], where)
     c.word(v, 'edge', EDGES, where)
+  } else if (v.kind === 'stands') {
+    c.fields(v, ['kind'], where)
   } else {
     c.fields(v, ['kind', 'role'], where)
     c.word(v, 'role', BOARD_ROLES, where, true)
