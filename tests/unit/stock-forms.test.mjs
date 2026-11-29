@@ -142,6 +142,48 @@ test('a part from stock of a material the supplier cuts is not ordered: listed w
   assert.deepEqual(supply({ ...top, origin: 'supplier' }), { kind: 'supplierCut' })
 })
 
+// Raw and finished sizes (decision 0202): solid wood bought rough is ordered wider and thicker than the finished part and
+// cut longer than it; the order list ordered the finished section, and the bar plan packed the finished lengths.
+test('bars bought rough: the raw section is ordered, each piece takes its allowance in length on the bar', async () => {
+  const { cleanStockForm } = await import('../../src/renderer/src/utils/stockForms.ts')
+  const { barRawText } = await import('../../src/renderer/src/utils/cutListDocument.ts')
+  const { orderLineCells } = await import('../../src/renderer/src/utils/orderList.ts')
+  const battens = [1, 2, 3, 4].map(() => board(45, 45, 1480, { materialId: 'fichte' }))
+  const bars = (stock) => planBars(battens.map((b) => ({ name: b.name, materialId: b.materialId, length: 1480, width: 45, thickness: 45 })), DEFAULT_BAR_SETTINGS, undefined, stock)
+  // bought at the finished section: two pieces of 1480 on a 3 m bar (2 × 1480 + a 5 mm cut within 2980)
+  const plain = bars({ fichte: [{ kind: 'bar', lengthMm: 3000 }] })
+  assert.deepEqual(plain.map((g) => [g.bars.length, g.allowanceMm, g.lengthAllowanceMm]), [[2, 0, 0]])
+  // bought rough, 5 mm on the section and 30 mm per piece: 2 × 1510 + 5 no longer fits, one piece per bar
+  const stock = { fichte: [{ kind: 'bar', lengthMm: 3000, allowanceMm: 5, lengthAllowanceMm: 30 }] }
+  const rough = bars(stock)
+  assert.deepEqual(rough.map((g) => [g.bars.length, g.width, g.thickness, g.allowanceMm, g.lengthAllowanceMm]), [[4, 45, 45, 5, 30]])
+  assert.deepEqual(rough[0].bars.map((b) => [b.pieces.length, b.restMm]), Array(4).fill([1, 1465]), 'the rest after a piece of 1510 and its cut')
+  const de = (k, o) => (o ? `${k} ${JSON.stringify(o)}` : k)
+  assert.equal(barRawText(rough[0], de), 'cutting.barRaw {"width":50,"thickness":50,"mm":5}, cutting.barRawLength {"mm":30}')
+  assert.equal(barRawText(plain[0], de), '')
+  // a piece that fits a bar only without its allowance is too long for it
+  const long = planBars([{ name: 'Holm', materialId: 'fichte', length: 2970, width: 45, thickness: 45 }], DEFAULT_BAR_SETTINGS, undefined, stock)
+  assert.deepEqual([long[0].bars.length, long[0].tooLong.length], [0, 1])
+  // the order list orders the raw section and names the finished one; its key stays the finished section's
+  const list = orderList(project(battens, { materialStock: stock }), DEFAULT_ORDER_SETTINGS, 'de')
+  const line = lines(list, 'bar')[0]
+  assert.deepEqual([line.key, line.qty, line.unit], ['bar:fichte:45:45', 4, { kind: 'bar', lengthMm: 3000, widthMm: 50, thicknessMm: 50 }])
+  assert.deepEqual(line.rough, { widthMm: 45, thicknessMm: 45, allowanceMm: 5, lengthAllowanceMm: 30 })
+  assert.ok(list.notes.includes('rough'))
+  const cells = orderLineCells(line, { group: {}, unit: (u) => `${u.widthMm}x${u.thicknessMm}`, money: String, noPrice: '-', missing: '', guide: '', forItems: String, alsoNames: String,
+    notCounted: String, rounded: String, fastener: String, notes: {}, rough: (r) => `fertig ${r.widthMm}x${r.thicknessMm}` })
+  assert.deepEqual([cells.unit, cells.name], ['50x50', 'Fichte (fertig 45x45)'])
+  const before = orderList(project(battens, { materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000 }] } }), DEFAULT_ORDER_SETTINGS, 'de')
+  assert.deepEqual([lines(before, 'bar')[0].qty, lines(before, 'bar')[0].unit.widthMm, lines(before, 'bar')[0].rough, before.notes.includes('rough')], [2, 45, undefined, false])
+  // an allowance is a bar's: on a sheet it is dropped, and one out of range too
+  assert.deepEqual(cleanStockForm({ kind: 'sheet', lengthMm: 2500, allowanceMm: 5, lengthAllowanceMm: 30 }), [{ kind: 'sheet', lengthMm: 2500 }])
+  assert.deepEqual(cleanStockForm({ kind: 'bar', allowanceMm: 0, lengthAllowanceMm: 5000 }), [{ kind: 'bar' }])
+  assert.deepEqual(cleanStockForm({ kind: 'bar', allowanceMm: 4, lengthAllowanceMm: 50 }), [{ kind: 'bar', allowanceMm: 4, lengthAllowanceMm: 50 }])
+  const raw = project(battens, { materialStock: { fichte: [{ kind: 'bar', allowanceMm: -3 }] } })
+  const changes = describeLoadChanges(raw, validateProject(structuredClone(raw))).filter((c) => /materialStock/.test(c.field))
+  assert.deepEqual(changes.map((c) => [c.kind, c.field]), [['removed', 'materialStock.fichte[0].allowanceMm']])
+})
+
 test('loading keeps usable stock forms and origins and reports the rest', () => {
   const raw = project([board(800, 18, 600, { origin: 'cellar' })], {
     materialStock: { spanplatte: [{ kind: 'sheet', lengthMm: 2500, widthMm: -3 }, { kind: 'roll' }], mdf: [{ kind: 'beam' }], kork: 'none' }

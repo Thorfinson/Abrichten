@@ -339,6 +339,8 @@ How a material is bought (`Project.materialStock`, [decision 0134](../decisions-
 | `kind` | `"sheet"`, `"bar"`, `"piece"`, `"area"`, `"supplierCut"` | – | Sheets (nested at their size), bars (planned at their length), by the piece (counted per finished size), by the m² (summed, priced per m²), cut by the supplier (a cut order with finished sizes) | **yes** | Entry dropped (reported) |
 | `lengthMm` | number | mm | A sheet's size along its grain (sheet X), a bar's length. Missing: the sheet layout's or the bar plan's | no | Dropped (reported) unless above 0 and at most 100,000; on another kind dropped |
 | `widthMm` | number | mm | A sheet's size across the grain. Missing: the sheet layout's | no | As `lengthMm`; only on a sheet |
+| `allowanceMm` | number | mm | A bar's planing allowance on the section: it is bought rough, this much wider and thicker than the finished part ([decision 0202](../decisions-log/0202-bars-bought-rough-and-a-list-that-names-its-model.md)). The order list orders the raw section and names the finished one. Missing: bought at the finished section. An older build keeps the field unread | no | Dropped (reported) unless above 0 and at most 100; only on a bar |
+| `lengthAllowanceMm` | number | mm | A bar's allowance in length per piece: each piece takes this much more of its bar in the bar plan. Missing: none | no | Dropped (reported) unless above 0 and at most 1000; only on a bar |
 | `supplier` | string | – | Who sells or cuts it, one line; the cut order groups by it | no | Cleaned to one line; empty dropped |
 
 ## Material grade

@@ -265,7 +265,7 @@ const WORDS_DE: Record<string, string> = {
   front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'Durchbiegungsgrenze (Statik)',
-  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
+  materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant', allowanceMm: 'Hobelzugabe', lengthAllowanceMm: 'Längenzugabe je Stück',
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
@@ -314,7 +314,7 @@ const WORDS_EN: Record<string, string> = {
   front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'deflection limit (statics)',
-  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
+  materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier', allowanceMm: 'planing allowance', lengthAllowanceMm: 'allowance in length per piece',
   finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',

@@ -117,3 +117,22 @@ test('guard: the panel prints and exports through orderList, and keeps no rule o
   assert.match(doc, /orderPrintParts\(list, text\)/)
   assert.doesNotMatch(doc, /nestBoards|planBars|hardwareById/)
 })
+
+// "A list states its model version" (backlog, decision 0202): the print and the CSV name the model state the list was
+// made from, the fingerprint a release of that state would keep; another model, another fingerprint.
+test('the list states the model it was made from, in the print and the CSV', async () => {
+  const { orderListCsv, orderListPrintHtml, orderModelLine } = await import('../../src/renderer/src/utils/orderListDocument.ts')
+  const { releaseSnapshot } = await import('../../src/renderer/src/utils/release.ts')
+  const p = project(2)
+  const list = order.orderList(p, settings, 'de')
+  assert.match(list.model, /^[0-9a-f]{8,}$/)
+  assert.equal(list.model, releaseSnapshot(p).fingerprint, 'the fingerprint a release of this state would keep')
+  assert.notEqual(order.orderList(project(3), settings, 'de').model, list.model, 'one drawer more is another model')
+  assert.equal(order.orderList(structuredClone(p), { ...settings, kerfMm: 4 }, 'en').model, list.model, 'the same model, whatever the list is made for')
+  const t = (k, o) => (o ? `${k} ${JSON.stringify(o)}` : k)
+  const ctx = { t, lang: 'de', release: { state: 'draft', title: 'Entwurf', changes: [], line: 'Entwurf' }, csvDelimiter: ';' }
+  const fields = { sheetW: '2800', sheetH: '2070', kerf: '3', bar: '4000' }
+  assert.equal(orderModelLine(t, list), `order.model {"hash":"${list.model}"}`)
+  assert.ok(orderListCsv(list, fields, ctx).includes(list.model))
+  assert.match(orderListPrintHtml(p, list, fields, ctx), new RegExp(`data-order-model>order\.model \{&quot;hash&quot;:&quot;${list.model}&quot;\}<`))
+})

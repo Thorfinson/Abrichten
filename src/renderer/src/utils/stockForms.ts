@@ -89,21 +89,28 @@ export const isStockKind = (v: unknown): v is StockKind => STOCK_KINDS.includes(
 export const isPartOrigin = (v: unknown): v is PartOrigin => PART_ORIGINS.includes(v as PartOrigin)
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isSize = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= MAX_STOCK_MM
+/** The largest planing allowance on a section, and in length per piece, mm */
+export const MAX_ALLOWANCE_MM = 100
+export const MAX_LENGTH_ALLOWANCE_MM = 1000
+const isAllowance = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max
 
 /**
  * One stock form as a file or the store gives it: a known kind (else dropped); a length and a width above 0 (only a
- * sheet has a width, only a sheet and a bar a length); a supplier one line. Unknown fields stay. The one rule for
- * loading and the store (setMaterialStock).
+ * sheet has a width, only a sheet and a bar a length); a planing allowance on the section (up to MAX_ALLOWANCE_MM) and
+ * in length per piece (up to MAX_LENGTH_ALLOWANCE_MM), only on a bar; a supplier one line. Unknown fields stay. The
+ * one rule for loading and the store (setMaterialStock).
  */
 export function cleanStockForm(v: unknown): StockForm[] {
   if (!isRecord(v) || !isStockKind(v.kind)) return []
-  const { kind, lengthMm, widthMm, supplier, ...rest } = v
+  const { kind, lengthMm, widthMm, supplier, allowanceMm, lengthAllowanceMm, ...rest } = v
   const name = cleanName(supplier, '')
   return [{
     ...rest,
     kind,
     ...((kind === 'sheet' || kind === 'bar') && isSize(lengthMm) ? { lengthMm } : {}),
     ...(kind === 'sheet' && isSize(widthMm) ? { widthMm } : {}),
+    ...(kind === 'bar' && isAllowance(allowanceMm, MAX_ALLOWANCE_MM) ? { allowanceMm } : {}),
+    ...(kind === 'bar' && isAllowance(lengthAllowanceMm, MAX_LENGTH_ALLOWANCE_MM) ? { lengthAllowanceMm } : {}),
     ...(name ? { supplier: name } : {})
   }]
 }
