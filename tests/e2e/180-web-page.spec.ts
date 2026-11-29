@@ -1,0 +1,279 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createServer, type Server } from 'node:http'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { extname, join, normalize } from 'node:path'
+import { promisify } from 'node:util'
+import './helpers'
+
+/**
+ * The web page (decisions 0240, 0241): the built window part as plain files in a browser, under a sub-path of a
+ * host, as a project page is served. The folder is the one the scripts make, for real: an invented private project
+ * (tests/example-shelf.mjs) goes through scripts/publish-example.mjs, and scripts/build-pages.mjs assembles the folder
+ * from this worktree's build. A small server in this file serves it as a static host does: no fallback page, a
+ * missing file is 404.
+ *  - the page starts under the sub-path, asks nothing outside its own folder, and says once what it is;
+ *  - it keeps nothing: no auto-save, nothing in the browser's storage, and a reload starts afresh;
+ *  - "Open the example" and the link ?example=… load the published project file with its entries through the opening
+ *    the app uses for a file, with the load report; the entries are shown without provenance and are not written;
+ *  - without a published example there is no such entry;
+ *  - "Open" reads a file the person chooses, "Save" is a download.
+ * The pieces without a browser: tests/unit/web-page.test.mjs, published-example.test.mjs, build-pages.test.mjs.
+ */
+const run = promisify(execFile)
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8' }
+
+let dir = ''
+let server: Server
+let origin = ''
+/** The page with the example, and the page of a repository that publishes none */
+const SITE = '/abrichten'
+const BARE = '/ohne'
+
+test.beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'abrichten-web-page-e2e-'))
+  const script = (...args: string[]) => run(process.execPath, args, { cwd: process.cwd(), windowsHide: true })
+  await script('tests/example-shelf.mjs', join(dir, 'privat', 'Musterregal'))
+  await script('scripts/publish-example.mjs', join(dir, 'privat', 'Musterregal'), '--projects', join(dir, 'projects'))
+  await script('scripts/build-pages.mjs', '--out', join(dir, 'site'), '--projects', join(dir, 'projects'))
+  await script('scripts/build-pages.mjs', '--out', join(dir, 'bare'), '--projects', join(dir, 'keine'))
+  const roots: Record<string, string> = { [SITE]: join(dir, 'site'), [BARE]: join(dir, 'bare') }
+  server = createServer(async (req, res) => {
+    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    // a page of the same origin that is not the app: to look at what the origin's storage holds
+    if (path === '/probe.html') { res.writeHead(200, { 'Content-Type': MIME['.html'] }); res.end('<!doctype html><title>probe</title>'); return }
+    if (path === '/favicon.ico') { res.writeHead(204); res.end(); return }
+    const prefix = Object.keys(roots).find((p) => path === p || path.startsWith(`${p}/`))
+    if (!prefix) { res.writeHead(404); res.end('not found'); return }
+    // as a host does for a project page: the folder's address without a slash leads to the one with it
+    if (path === prefix) { res.writeHead(301, { Location: `${prefix}/` }); res.end(); return }
+    const rel = normalize(path.slice(prefix.length + 1) || 'index.html')
+    if (rel.startsWith('..')) { res.writeHead(403); res.end(); return }
+    try {
+      const body = await readFile(join(roots[prefix], rel.endsWith('/') || rel.endsWith('\\') ? join(rel, 'index.html') : rel))
+      res.writeHead(200, { 'Content-Type': MIME[extname(rel)] ?? 'application/octet-stream' })
+      res.end(body)
+    } catch {
+      res.writeHead(404)
+      res.end('not found')
+    }
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+})
+
+test.afterAll(async () => {
+  await new Promise((done) => server?.close(done))
+  if (dir) await rm(dir, { recursive: true, force: true })
+})
+
+/** Open the page and wait for the app; what it asked the network for and what went wrong are collected */
+async function open(page: Page, path: string): Promise<{ requests: string[]; errors: string[] }> {
+  const requests: string[] = []
+  const errors: string[] = []
+  page.on('request', (r) => { if (/^https?:/.test(r.url())) requests.push(r.url()) })
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.goto(origin + path)
+  await page.waitForFunction(() => !!window.__projectStore && !!window.__uiStore)
+  return { requests, errors }
+}
+const projectName = (page: Page) => page.evaluate(() => window.__projectStore.getState().project.name as string)
+const heldFile = (page: Page) => page.evaluate(() => window.__uiStore.getState().projectFile as { path: string; target: string; hash: string } | null)
+const welcome = (page: Page) => page.getByRole('dialog', { name: 'Welcome to Abrichten' })
+const notice = (page: Page) => page.getByTestId('web-page-notice')
+
+test('under a sub-path the page starts, asks for nothing outside its folder, and says once what it is', async ({ page }) => {
+  const { requests, errors } = await open(page, SITE)   // without the slash: the host leads to the folder
+  expect(page.url()).toBe(`${origin}${SITE}/`)
+  await expect(welcome(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Empty project' }).click()
+
+  // once, quietly: a band under the toolbar
+  await expect(notice(page)).toContainText('Web page. Abrichten runs here in your browser only. Nothing is uploaded, and nothing is kept, on a server or in this browser: your work ends with the tab, and “Save” hands you the project as a file.')
+  await expect(page.getByTestId('web-page-desktop-list')).toHaveCount(0)
+  await page.getByTestId('web-page-desktop-only').click()
+  await expect(page.getByTestId('web-page-desktop-list').locator('li')).toHaveText([
+    /^It works on a project file on your disk: it saves into the file, keeps an auto-save and notices changes made outside the app\./,
+    /^It reads and writes the entries beside a project file/,
+    /^It has the assistant, which needs a key of yours and sends the design to an AI service\. This page sends nothing\.$/,
+    /^It comes with the scripts/
+  ])
+  // closed, it stays closed; the status bar keeps one line, where the app says "auto-saved", and brings it back
+  await page.getByTestId('web-page-notice-close').click()
+  await expect(notice(page)).toHaveCount(0)
+  await expect(page.getByTestId('web-page-status')).toHaveText('Web page: nothing is kept')
+  await page.getByTestId('web-page-status').click()
+  await expect(notice(page)).toBeVisible()
+
+  // the assistant is the desktop app's: not to be opened here, and no key to enter
+  const assistant = page.getByRole('button', { name: 'AI Assistant' })
+  await expect(assistant).toBeDisabled()
+  await expect(assistant).toHaveAttribute('title', /The assistant is part of the desktop app/)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export', 'Keyboard Shortcuts'])
+  await page.keyboard.press('Escape')
+
+  // every request went to the page's own folder, and the policy lets it connect nowhere else
+  expect(requests.length).toBeGreaterThanOrEqual(3)
+  expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}`))).toEqual([])
+  expect(await page.evaluate(() => fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'sent', () => 'refused'))).toBe('refused')
+  expect(errors.filter((e) => !/Content Security Policy|example\.com/.test(e))).toEqual([])
+})
+
+test.describe('in German', () => {
+  test.use({ locale: 'de-DE' })
+  test('no language is stored, so the page starts in the browser\'s', async ({ page }) => {
+    await open(page, `${SITE}/`)
+    await page.getByRole('dialog', { name: 'Willkommen bei Abrichten' }).getByRole('button', { name: 'Leeres Projekt' }).click()
+    await expect(notice(page)).toContainText('Webseite. Abrichten läuft hier nur in deinem Browser. Nichts wird hochgeladen, und nichts wird aufbewahrt')
+    await expect(page.getByTestId('web-page-status')).toHaveText('Webseite: nichts wird aufbewahrt')
+  })
+})
+
+test('the page keeps nothing: no auto-save, nothing in the browser\'s storage, and a reload starts afresh', async ({ page, context }) => {
+  await open(page, `${SITE}/`)
+  await welcome(page).getByRole('button', { name: /Load Sample Project/ }).click()
+  await expect(welcome(page)).toHaveCount(0)
+  // work: a change of the project, a preference, a setting
+  await page.evaluate(() => window.__projectStore.getState().setProjectName('Mein Regal'))
+  await page.evaluate(() => window.__uiStore.getState().setHudCollapsed(true))
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Deutsch' }).click()
+  await page.getByRole('button', { name: 'Übernehmen' }).click()
+  await expect(page.getByTestId('web-page-status')).toHaveText('Webseite: nichts wird aufbewahrt')
+  // longer than the auto-save waits (3 s): nothing says "auto-saved", because nothing was
+  await page.waitForTimeout(3600)
+  await expect(page.getByText(/Automatisch gesichert|Auto-saved/)).toHaveCount(0)
+  await expect(page.getByText('Ungespeicherte Änderungen')).toBeVisible()
+  // the page itself sees what it set, for as long as it lives
+  expect(await page.evaluate(() => [localStorage.getItem('abrichten-welcomed'), localStorage.getItem('abrichten-language')])).toEqual(['1', 'de'])
+
+  // the origin's own storage, seen from a page that is not the app: nothing
+  const probe = await context.newPage()
+  await probe.goto(`${origin}/probe.html`)
+  expect(await probe.evaluate(async () => ({ local: Object.keys(localStorage), databases: (await indexedDB.databases()).map((d) => d.name), caches: await caches.keys() }))).toEqual({ local: [], databases: [], caches: [] })
+  expect(await context.cookies()).toEqual([])
+  await probe.close()
+
+  // leaving with unsaved work asks, as nothing would bring it back; after the reload the page is as on a first visit
+  const asked: string[] = []
+  page.on('dialog', (d) => { asked.push(d.type()); void d.accept() })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__projectStore)
+  expect(asked).toEqual(['beforeunload'])
+  await expect(welcome(page)).toBeVisible()
+  expect(await projectName(page)).not.toBe('Mein Regal')
+  expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies.length)).toBe(0)
+})
+
+test('"Open the example" loads the published project and its entries as a file is opened, with the load report', async ({ page }) => {
+  const { requests, errors } = await open(page, `${SITE}/`)
+  await welcome(page).getByTestId('welcome-example').click()
+  await expect.poll(() => projectName(page)).toBe('Musterregal')
+  // held as the file it is: the published bytes, under the example's name
+  const published = await readFile(join(dir, 'site', 'examples', 'example-kitchen', 'example-kitchen.abrichten.json'))
+  expect(await heldFile(page)).toEqual({ path: 'example-kitchen/example-kitchen.abrichten.json', target: 'web:example:example-kitchen', hash: createHash('sha256').update(published).digest('hex') })
+  await expect(page).toHaveTitle(/^example-kitchen\.abrichten\.json .*— example-kitchen — Abrichten$/)
+  expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards.length)).toBe(4)
+  // the load report, as for any file: what loading says about it (a field the app does not know, kept)
+  const report = page.getByTestId('load-changes')
+  await expect(report).toContainText('werkstattNotiz – unknown field, kept as it is')
+  await expect(page.getByTestId('load-changes-format')).toBeVisible()
+  await report.getByRole('button', { name: 'Close' }).first().click()
+  await expect(report).toHaveCount(0)
+
+  // the entries beside it: shown, without who, when, source and wording
+  await page.getByTestId('hud-design').click()
+  const panel = page.getByRole('dialog', { name: 'Design entries' })
+  await expect(panel.getByTestId('design-file')).toContainText('example-kitchen.abrichten.entwurf.json')
+  await expect(panel.getByTestId('design-entry')).toHaveCount(4)
+  const e1 = panel.getByTestId('design-entry').and(page.locator('[data-id="E1"]'))
+  await expect(e1).toContainText('Seiten aus 18 mm Multiplex')
+  await expect(e1.getByTestId('design-reason-why')).toContainText('Die Kanten bleiben sichtbar.')
+  await expect(e1.getByTestId('design-wording')).toHaveCount(0)
+  await expect(panel).not.toContainText('K. Meier')
+  await expect(panel).not.toContainText('Chat vom')
+  await expect(panel).not.toContainText('2026-03')
+  // an entry a script entered still says so: the door is no provenance
+  await expect(panel.getByTestId('design-entry').and(page.locator('[data-id="E2"]')).getByTestId('design-door')).toHaveAttribute('data-door', 'script')
+
+  // the page writes no entries file: an action is refused in words, and the entries stay as published
+  await e1.getByTestId('design-confirm').click()
+  await expect(page.getByTestId('app-toast')).toHaveText('Entry not saved: the web page writes no entries file; the desktop app does')
+  expect(await page.evaluate(() => (window as any).__designStore.getState().hash)).toBe(createHash('sha256').update(await readFile(join(dir, 'site', 'examples', 'example-kitchen', 'example-kitchen.abrichten.entwurf.json'))).digest('hex'))
+
+  // the two files came from the page's own folder, by paths relative to it
+  expect(requests.filter((u) => u.includes('/examples/'))).toEqual([
+    `${origin}${SITE}/examples/example-kitchen/example-kitchen.abrichten.json`,
+    `${origin}${SITE}/examples/example-kitchen/example-kitchen.abrichten.entwurf.json`
+  ])
+  expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}/`))).toEqual([])
+  // the refused write is logged, as every refused write of the entries is; nothing else went wrong
+  expect(errors.filter((e) => !e.startsWith('Writing the design entries failed'))).toEqual([])
+})
+
+test('the link ?example=example-kitchen opens the example at once; the command palette offers it too', async ({ page }) => {
+  await open(page, `${SITE}/?example=example-kitchen`)
+  await expect.poll(() => projectName(page)).toBe('Musterregal')
+  // the example is what was asked for: no welcome over it; the page still says what it is
+  await page.getByTestId('load-changes').getByRole('button', { name: 'Close' }).first().click()
+  await expect(welcome(page)).toHaveCount(0)
+  expect(await page.evaluate(() => window.__uiStore.getState().hasSeenWelcome)).toBe(true)
+  await expect(notice(page)).toBeVisible()
+  expect((await heldFile(page))?.target).toBe('web:example:example-kitchen')
+  await expect(page.getByTestId('hud-design')).toBeVisible()
+
+  // from the palette, over another project: asked first when there is unsaved work, then opened the same way
+  await page.evaluate(() => { window.__projectStore.getState().resetProject(); window.__projectStore.getState().setProjectName('Anderes') })
+  expect(await heldFile(page)).toBeNull()
+  const asked: string[] = []
+  page.on('dialog', (d) => { asked.push(d.message()); void d.accept() })
+  await page.keyboard.press('Control+k')
+  await page.getByPlaceholder(/^Tools, calculators/).fill('example')
+  await page.getByText('Open the example', { exact: true }).click()
+  await expect.poll(() => projectName(page)).toBe('Musterregal')
+  expect(asked).toHaveLength(1)
+})
+
+test('a page published without an example offers none, and says so for a link that names one', async ({ page }) => {
+  await open(page, `${BARE}/?example=example-kitchen`)
+  // the welcome as in the app: the sample is the main action, no example entry
+  await expect(welcome(page)).toBeVisible()
+  await expect(page.getByTestId('welcome-example')).toHaveCount(0)
+  await expect(page.getByTestId('app-toast')).toHaveText('Invalid project file: the example “example-kitchen” is not published on this page')
+  expect(await heldFile(page)).toBeNull()
+  await welcome(page).getByRole('button', { name: 'Empty project' }).click()
+  await expect(notice(page)).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await page.getByPlaceholder(/^Tools, calculators/).fill('example')
+  await expect(page.getByText('Open the example', { exact: true })).toHaveCount(0)
+})
+
+test('"Open" reads a file the person chooses inside the browser, and "Save" hands the project over as a download', async ({ page }) => {
+  const { requests } = await open(page, `${SITE}/`)
+  await welcome(page).getByRole('button', { name: 'Empty project' }).click()
+  const file = await readFile(join(dir, 'privat', 'Musterregal', 'Musterregal.abrichten.json'))
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await (await chooser).setFiles({ name: 'Mein Regal.abrichten.json', mimeType: 'application/json', buffer: file })
+  await expect.poll(() => projectName(page)).toBe('Musterregal')
+  expect(await heldFile(page)).toEqual({ path: 'Mein Regal.abrichten.json', target: 'web:file:Mein Regal.abrichten.json', hash: createHash('sha256').update(file).digest('hex') })
+  await page.getByTestId('load-changes').getByRole('button', { name: 'Close' }).first().click()
+  // a file of one's own comes without the entries beside it: the design module stays off, as the page says
+  await expect(page.getByTestId('hud-design')).toHaveCount(0)
+  // the file went nowhere: the page asked the network for nothing more
+  const before = requests.length
+  await page.evaluate(() => window.__projectStore.getState().setProjectName('Mein Regal'))
+  await expect(page.getByText('Unsaved changes')).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  const saved = await download
+  expect(saved.suggestedFilename()).toBe('Mein Regal.abrichten.json')
+  expect(JSON.parse(await readFile((await saved.path())!, 'utf8')).name).toBe('Mein Regal')
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0)
+  expect(requests.length).toBe(before)
+})
