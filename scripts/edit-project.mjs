@@ -75,6 +75,8 @@ export const ACTIONS = Object.freeze({
   removeAssembly: ['asm'],
   renameAssembly: ['asm', 'str'],
   setAssemblyShortName: ['asm', 'str'],
+  // where the front of the assembly's parts faces (decision 0131); null: as its parent says
+  setAssemblyFront: ['asm', ['+z', '-z', '+x', '-x', null]],
   renumberParts: [],
   moveAssembly: ['asm', 'asm|null', ['before', 'after', 'inside']],
   toggleAssemblyVisibility: ['asm'],

@@ -29,7 +29,8 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   size: (b) => [b.width, b.height, b.depth, b.thicknessAxis ?? null],
   place: (b) => [b.position, b.rotation],
   material: (b) => [b.materialId, b.grainDirection ?? null],
-  edges: (b) => b.edgeBanding ?? null,
+  // where the part's front faces names its edges in every output (decision 0131); only when set, so an older release holds
+  edges: (b) => (b.front ? [b.edgeBanding ?? null, b.front] : b.edgeBanding ?? null),
   cutouts: (b) => b.cutouts ?? [],
   machining: (b) => b.machining ?? [],
   hardware: (b) => b.hardware ?? [],

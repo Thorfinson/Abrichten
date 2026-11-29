@@ -13,6 +13,7 @@ import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
+import { isPartFront } from './partFront'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
@@ -58,9 +59,9 @@ export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
     'release', 'keyDimensions', 'planSets']),
-  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
+  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
   wallFixing: fieldsOf<WallFixing>()(['id', 'kind', 'side', 'wallId', 'quantity', 'capacityKg', 'heightMm', 'note']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
@@ -193,6 +194,8 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
       visible: assemblyCounts(a),
       shortName: cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || undefined,
       lastPartNo: isPartNo(a.lastPartNo) ? a.lastPartNo : undefined,
+      // where its parts' front faces (decision 0131): one of four, else dropped (reported)
+      front: isPartFront(a.front) ? a.front : undefined,
       boards,
       joints: []
     },
@@ -233,6 +236,7 @@ export function validateBoard(b: unknown, path: string): Board {
     grainDirection: GRAIN_DIRECTIONS.includes(b.grainDirection as GrainDirection) ? (b.grainDirection as GrainDirection) : undefined,
     thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
+    front: isPartFront(b.front) ? b.front : undefined,
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,

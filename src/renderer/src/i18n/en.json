@@ -91,6 +91,19 @@
     "hint_appliance": "Placeholder for a built-in appliance",
     "hint_bought": "bought ready-made, not sawn (glass shelf, steel frame …)"
   },
+  "front": {
+    "part": "Front of the part faces",
+    "assembly": "Front of the assembly “{{name}}” faces",
+    "asAssembly": "as the assembly ({{dir}})",
+    "asParent": "as the parent assembly, else forward (+z)",
+    "hint": "Edges and faces (E1 front, left …), how the drawing lies and the front edge for runners follow it; left and right as seen from the front.",
+    "dir": {
+      "+z": "forward (+z, back wall behind)",
+      "-z": "backward (−z)",
+      "+x": "right (+x, a run along the left wall)",
+      "-x": "left (−x, a run along the right wall)"
+    }
+  },
   "montage": {
     "title": "Assembly",
     "modeTitle": "Assembly mode",

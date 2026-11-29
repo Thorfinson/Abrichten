@@ -91,6 +91,19 @@
     "hint_appliance": "Platzhalter für ein Einbaugerät",
     "hint_bought": "fertig gekauft, nicht gesägt (Glasboden, Stahlrahmen …)"
   },
+  "front": {
+    "part": "Vorderseite des Teils zeigt",
+    "assembly": "Vorderseite der Baugruppe „{{name}}“ zeigt",
+    "asAssembly": "wie die Baugruppe ({{dir}})",
+    "asParent": "wie die übergeordnete Baugruppe, sonst nach vorn (+z)",
+    "hint": "Kanten und Flächen (E1 vorne, links …), die Lage der Zeichnung und die Vorderkante für Führungen richten sich danach; links und rechts von vorn gesehen.",
+    "dir": {
+      "+z": "nach vorn (+z, Rückwand dahinter)",
+      "-z": "nach hinten (−z)",
+      "+x": "nach rechts (+x, Zeile an der linken Wand)",
+      "-x": "nach links (−x, Zeile an der rechten Wand)"
+    }
+  },
   "montage": {
     "title": "Montage",
     "modeTitle": "Montage-Modus",

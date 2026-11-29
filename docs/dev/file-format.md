@@ -144,6 +144,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
 | `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
 | `shortName` | string | – | Word for the part labels (`Herd` in `Herd 2`). Missing: the first word of the name. | no | Control characters and runs of spaces become one space, trimmed, cut to 64 characters (`utils/partLabel.ts`); empty dropped |
+| `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the front of its parts faces ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)), for its parts and those of its sub-assemblies that state none: `"+x"` for a run along the left wall. Missing: as its parent says, else `"+z"`, as before. An older build keeps the field unread and names every edge as for `"+z"`. | no | Dropped (reported) |
 | `boards` | array of Board | – | The boards of this assembly | **yes** | Not an array: file rejected |
 | `joints` | array of Joint | – | Joints stored in this assembly | filled | `[]` |
 
@@ -163,6 +164,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `grainDirection` | `"width"`, `"height"`, `"depth"` | – | The dimension the grain runs along | no | Dropped |
 | `thicknessAxis` | `"width"`, `"height"`, `"depth"` | – | The dimension that is the sheet thickness. Missing: the smallest ([decision 0028](../decisions/0028-a-part-may-name-its-thickness.md)). An older build ignores it. | no | Dropped (reported) |
 | `role` | `"visible"`, `"carcass"`, `"back"`, `"substructure"`, `"drawer"`, `"worktop"`, `"plinth"`, `"appliance"`, `"bought"` | – | Part role for lists and cost (`BOARD_ROLES`). Missing: not assigned. `appliance` and `bought` are not sawn: out of cut list, sheet layout and sheet cost, listed as items. An older build drops `"bought"` on load (and reports it). | no | Dropped |
+| `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the part's front faces in the room ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md)): the names of its edges and faces ("E4 vorne"), how its drawing lies and the front edge a runner's holes are measured from follow it; left and right as seen from in front. Missing: as its assembly says (`Assembly.front`), else `"+z"`, as before. An older build keeps the field unread. | no | Dropped (reported) |
 | `partNo` | integer | – | Part number within its assembly, 1 to 99,999 | filled | See [Part numbers](#part-numbers) |
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
@@ -194,6 +196,8 @@ Placement from `utils/faceDrawing.ts` `edgeSegment`. On an unrotated board that 
 | Back, front | bottom | top | left | right |
 
 `tests/unit/boardGeometry.test.mjs` checks the lying and the side panel case. The comments in `types/furniture.ts` (and the unused `edgeE1`… keys in the language files) call E1 the front edge and E2 the back edge. The code does not match them; this page follows the code.
+
+The names in the table are for a part whose front faces +z. A part or assembly whose front faces elsewhere (`front`) names its edges from there: on a run along the left wall (`"+x"`), the edge at the larger x is the front ([decision 0131](../decisions/0131-the-part-front-names-its-edges.md), `utils/partFront.ts`; `tests/unit/part-front.test.mjs`).
 
 ### Cutout
 
@@ -562,6 +566,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Assembly.shortName` | First word of the name |
 | `Board.partNo` | Numbered on load (older files: 1, 2, 3 … per assembly) |
 | `Board.role` | No role |
+| `Board.front`, `Assembly.front` | As the assembly (up the tree) says, else the front faces +z, as before |
 | `Board.rotation` | Not rotated |
 | `Board.loadKg` | The global payload per shelf |
 | `Board.weightKg` | Volume × density |

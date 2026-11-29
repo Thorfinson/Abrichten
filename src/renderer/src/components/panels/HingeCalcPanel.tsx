@@ -9,6 +9,7 @@ import { partTitle } from '../../utils/partLabel'
 import { boardFace } from '../../utils/boardFace'
 import { edgeAtSide, edgeSides, faceDrawing, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
+import { boardWithFront } from '../../utils/partFront'
 import type { Board } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useNumberField } from '../../hooks/useNumberField'
@@ -146,7 +147,8 @@ function useSelectedDoor(): { assemblyId: string; board: Board } | null {
   const selectedAssemblyId = useUIStore((s) => s.selectedAssemblyId)
   if (selectedBoardIds.length !== 1) return null
   const board = project.assemblies.find((a) => a.id === selectedAssemblyId)?.boards.find((b) => b.id === selectedBoardIds[0])
-  return board && selectedAssemblyId ? { assemblyId: selectedAssemblyId, board } : null
+  // its sides named and drawn as the outputs do: with its assembly's front when it states none (utils/partFront)
+  return board && selectedAssemblyId ? { assemblyId: selectedAssemblyId, board: boardWithFront(project.assemblies, board) } : null
 }
 
 export function HingeCalcPanel() {

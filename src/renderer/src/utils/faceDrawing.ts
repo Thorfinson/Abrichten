@@ -1,11 +1,13 @@
 import type { Board, BoardCutout } from '../types/furniture'
 import { boardFace } from './boardFace'
 import { faceAxesInRoom, type EdgeName, type RoomAxis } from './cutoutPlace'
+import { isLowEnd, partFront, roomEnds } from './partFront'
 
 /**
  * How a board's face is laid on the drawing sheet, so the drawing agrees with the part as
  * it stands (the "Passer" between drawing and part): a standing part is drawn standing —
  * up is up; a lying part as seen from above, with its back (the wall side) at the top.
+ * Back, front, left and right are the part's own, from where its front faces (utils/partFront).
  * One rule for every part drawing (shop drawings); x runs right, y runs down on the sheet.
  */
 export interface FaceDrawing {
@@ -20,20 +22,24 @@ export interface FaceDrawing {
   sides: { left: EdgeName; right: EdgeName; top: EdgeName; bottom: EdgeName }
 }
 
-const ROOM_MIN: Record<RoomAxis, EdgeName> = { x: 'left', y: 'bottom', z: 'back' }
-const ROOM_MAX: Record<RoomAxis, EdgeName> = { x: 'right', y: 'top', z: 'front' }
-
 export function faceDrawing(board: Board): FaceDrawing {
   const face = boardFace(board)
   const { u, v } = faceAxesInRoom(board)
+  // the names of the room's axis ends as seen from in front of the part (utils/partFront): its left on the
+  // left of the sheet, its back at the top of a lying part, whichever way its front faces
+  const ends = roomEnds(partFront(board))
+  const low = (r: RoomAxis): EdgeName => (isLowEnd(ends[r][0]) ? ends[r][0] : ends[r][1])
+  const high = (r: RoomAxis): EdgeName => (isLowEnd(ends[r][0]) ? ends[r][1] : ends[r][0])
+  // the room axis of the part's left and right: x for a front toward ±z, z for a front toward ±x
+  const sideways: RoomAxis = ends.x[0] === 'left' || ends.x[0] === 'right' ? 'x' : 'z'
   // which face axis runs across the sheet and which up and down: a standing part with the
-  // height up the sheet, a lying part with the room's x across and the back at the top. The
+  // height up the sheet, a lying part with its left–right across and its back at the top. The
   // direction comes from the room too, so a part turned over is still drawn up the right way.
   const lying = u.room !== 'y' && v.room !== 'y'
-  const across = lying ? (u.room === 'x' ? 'u' : 'v') : (u.room === 'y' ? 'v' : 'u')
+  const across = lying ? (u.room === sideways ? 'u' : 'v') : (u.room === 'y' ? 'v' : 'u')
   const A = across === 'u' ? u : v, B = across === 'u' ? v : u
   const lenA = across === 'u' ? face.u : face.v, lenB = across === 'u' ? face.v : face.u
-  const fwdA = A.minEdge === ROOM_MIN[A.room], fwdB = B.minEdge === ROOM_MIN[B.room]
+  const fwdA = isLowEnd(A.minEdge), fwdB = isLowEnd(B.minEdge)
   return {
     width: lenA, height: lenB,
     rect: (pu, pv, du, dv) => {
@@ -45,8 +51,8 @@ export function faceDrawing(board: Board): FaceDrawing {
     },
     sheetAxis: { u: across === 'u' ? 'x' : 'y', v: across === 'v' ? 'x' : 'y' },
     sides: {
-      left: ROOM_MIN[A.room], right: ROOM_MAX[A.room],
-      top: lying ? ROOM_MIN[B.room] : ROOM_MAX[B.room], bottom: lying ? ROOM_MAX[B.room] : ROOM_MIN[B.room]
+      left: low(A.room), right: high(A.room),
+      top: lying ? low(B.room) : high(B.room), bottom: lying ? high(B.room) : low(B.room)
     }
   }
 }

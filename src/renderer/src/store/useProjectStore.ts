@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
-import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
+import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront } from '../types/furniture'
+import { isPartFront } from '../utils/partFront'
 import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
@@ -165,6 +166,9 @@ interface ProjectState {
   /** Short word for the part labels ("Regal" → "Regal 2"); '' goes back to the first word of the name.
    *  False (and nothing changes) when another assembly with parts already uses it. */
   setAssemblyShortName: (id: string, shortName: string) => boolean
+  /** Where the front of the assembly's parts faces (decision 0131), for its parts and sub-assemblies that state none;
+   *  undefined: as its parent says, else +z. Anything but the four directions is ignored. */
+  setAssemblyFront: (id: string, front: PartFront | undefined) => void
   /** Every assembly's parts numbered 1, 2, 3 … in list order, without gaps (one undo step) */
   renumberParts: () => void
   /** Places an assembly before/after a sibling or inside a group (targetId null + inside = top level). */
@@ -427,6 +431,16 @@ export const useProjectStore = create<ProjectState>()(
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) =>
           (a.shortName === cleaned ? a : { ...a, shortName: cleaned }))))
         return !refused
+      },
+
+      setAssemblyFront: (id, given) => {
+        const front = given ?? undefined   // null from a script: as the parent says
+        if (front !== undefined && !isPartFront(front)) return
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) => {
+          if (a.front === front) return a
+          const { front: _old, ...rest } = a
+          return front ? { ...rest, front } : rest
+        })))
       },
 
       renumberParts: () =>

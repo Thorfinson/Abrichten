@@ -233,6 +233,8 @@ const WORDS_DE: Record<string, string> = {
   // kind: 'Art' above, for a room element and a machining step alike
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
+  // modelling (decisions 0131–0137)
+  front: 'Vorderseite zeigt nach',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -265,6 +267,8 @@ const WORDS_EN: Record<string, string> = {
   // kind: 'kind' above, for a room element and a machining step alike
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
+  // modelling (decisions 0131–0137)
+  front: 'front faces',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
