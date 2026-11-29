@@ -1054,6 +1054,8 @@
       "imageUploaded": "Image uploaded",
       "apply": "Apply",
       "applied": "{{count}} boards imported",
+      "materialNotes": "Chipboard taken where the material names nothing the app or the project knows: {{list}} – change it after applying",
+      "noMaterial": "no material given",
       "context": "Project context is included",
       "newChat": "New Chat",
       "error": "Request failed"
