@@ -18,5 +18,5 @@ The order list's lines without a price read "Kein Preis", and a note said the su
 
 ## Consequences
 
-- The cost panel reads hardware prices too (`CostPanel.tsx`, another branch's file); it should take the same rule — a price of 0 is no price — so that one rule holds in both, and its total the same words.
+- The cost panel takes the same rule for hardware (`hardwarePrice(item)` in `data/hardware.ts`, from the branch that made the cost total honest): loading turns a missing price into 0 and the item's form saves an empty field as 0, so 0 cannot be told from "not given". The order list keeps the rule locally (`givenPrice`) until the two are made one. A material's own price of 0 is an explicit key of `Project.materialPrices` and stays a price in both.
 - A project that really has a free article has to say so another way (a note); the list will not count it as priced.
