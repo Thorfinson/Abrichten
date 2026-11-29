@@ -1,20 +1,24 @@
 /*
  * An invented private project folder, for the tests of the published example (scripts/publish-example.mjs,
  * scripts/build-pages.mjs, tests/e2e/180-web-page.spec.ts): the shelf unit "Musterregal" with a few entries, some
- * carrying provenance, notes that tell of the way of working, and files that are nobody's to publish. Every name, size
- * and sentence is made up; "K. Meier" and "R. Vogel" are no one.
+ * carrying provenance, one that accepts a finding of the checks, notes that tell of the way of working, and files that
+ * are nobody's to publish. Every name, size and sentence is made up; "K. Meier" and "R. Vogel" are no one.
  *
  *   node tests/example-shelf.mjs FOLDER     writes the folder (the end-to-end spec starts it: it cannot import the app)
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app } from '../scripts/lib/app.mjs'
+import { app, translator } from '../scripts/lib/app.mjs'
 
 const { projectFileContent } = await app('shared/projectFile.ts')
 const { designFileContent, designFileName } = await app('shared/designFile.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const model = await app('renderer/src/design/designModel.ts')
+// the list of findings, every check worked out as the scripts work it out, for the entry that accepts one (decision 0233)
+const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
+const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
+const t = await translator('de')
 
 /** The project file's name in the private folder: not the name it is published under */
 export const SOURCE_FILE = 'Musterregal.abrichten.json'
@@ -24,6 +28,12 @@ export const SOURCE = 'Chat vom 1. März, Abschnitt Material'
 export const WORDING = 'Nimm für die Seiten das Multiplex.'
 /** An invented person named in a part's name: that is the project's own text, which is reported and never changed */
 export const NAMED_IN_PART = 'Vogel'
+/**
+ * The finding of the checks the invented person accepted, by its key, which names what it is about by id: the bottom
+ * and the shelf, two parts of one role and one size that differ in thickness. And the reason she gave
+ */
+export const ACCEPTED_FINDING = 'sameMaterial:size:carcass:bo,fb'
+export const ACCEPTED_REASON = 'Der Fachboden ist aus einem Reststück in 19 mm.'
 
 const board = (id, name, [x, y, z], [w, h, d], partNo) => ({
   id, name, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex', color: '#d2b48c', role: 'carcass', partNo
@@ -49,9 +59,11 @@ export const shelf = () => validateProject({
 })
 
 /**
- * Four entries and a bundle, written with the app's actions: a decision a named person took, with her wording and its
+ * Five entries and a bundle, written with the app's actions: a decision a named person took, with her wording and its
  * source, checked against the model; a requirement an assistant entered through a script; an open question with a
- * rejected variant; a finding. The provenance is what must not be published; the statements and reasons are.
+ * rejected variant; a finding; and a decision that accepts a finding of the checks, as the window writes it (a
+ * decision that stands as the model is, with its reason, pointing at the finding by its key, checked against the
+ * finding as it is). The provenance is what must not be published; the statements, the reasons and the pointers are.
  */
 export function entries(project) {
   let design = model.emptyDesign(project.id)
@@ -68,6 +80,11 @@ export function entries(project) {
     links: [{ kind: 'part', id: 'fb' }], relations: [{ kind: 'dependsOn', to: 'E1' }] }], { agent: 'ai', by: 'Assistent', via: 'script' })
   apply('addEntry', [{ kind: 'question', statement: 'Rückwand genagelt oder genutet?', variants: [{ text: 'genagelt' }, { text: 'genutet', rejected: true, reason: 'keine Fräse' }] }])
   apply('addEntry', [{ kind: 'finding', statement: 'Boden trägt die Seiten nicht allein', reason: 'Er steht zwischen ihnen.', status: 'decided', links: [{ kind: 'part', id: 'bo' }] }])
+  // the findings as they are now: what a pointer at a finding is written and checked against
+  const findings = findingsNow(findingsOfProject(project, t, 'de', { payloadKg: DEFAULT_FINDINGS_SETTINGS.payloadKg }, null), project)
+  apply('addEntry', [{ kind: 'decision', status: 'inModel', statement: 'Boden und Fachboden bleiben verschieden dick', reason: ACCEPTED_REASON, date: '2026-03-04',
+    links: [{ kind: 'finding', id: ACCEPTED_FINDING }] }], { at: '2026-03-04', findings })
+  apply('confirm', ['E5'], { at: '2026-03-04', findings })
   apply('addBundle', [{ title: 'Korpus', entries: ['E1', 'E2'] }])
   apply('releaseBundle', ['B1'], { at: '2026-03-05' })
   return design

@@ -7,6 +7,9 @@
 //    (withoutProvenance), the decisions log through the export's document kind with the setting, a README with the
 //    hashes; the same input gives the same bytes; the source is only read;
 //  - no who, when, source or wording in anything published;
+//  - an entry that accepts a finding of the checks (decision 0233) is carried through whole: its pointer at the
+//    finding, a key that names parts by id and the finding's mark, is no provenance, is not flagged, and published it
+//    still accepts the finding as the published project gives it;
 //  - the report names what still looks like provenance or process in what is published, and changes none of it;
 //  - a file loading would change, entries with problems, a folder with someone else's files: refused, nothing written;
 //  - .gitignore lets in exactly the example's four files, and the privacy scan leaves out exactly that folder.
@@ -24,10 +27,17 @@ const { LOOKS, lookOver, publishExample, reportText } = await import('../../scri
 const { exportDocuments } = await import('../../scripts/export-documents.mjs')
 const { EXAMPLE, EXAMPLE_FOLDER, exampleFiles, inPublishedExample, isExampleName, statedHashes } = await import('../../scripts/lib/example.mjs')
 const { scanRepository } = await import('../../scripts/privacy-scan.mjs')
-const { NAMED_IN_PART, PERSON, SOURCE, SOURCE_FILE, WORDING, entries, shelf, writeExampleSource } = await import('../example-shelf.mjs')
+const { ACCEPTED_FINDING, ACCEPTED_REASON, NAMED_IN_PART, PERSON, SOURCE, SOURCE_FILE, WORDING, entries, shelf, writeExampleSource } = await import('../example-shelf.mjs')
 const { DECISIONS_LOG_FILE, designFileContent, designFileName } = await import('../../src/shared/designFile.ts')
 const { projectFileContent } = await import('../../src/shared/projectFile.ts')
-const { readDesignText, withoutProvenance, entryDoor } = await import('../../src/renderer/src/design/designModel.ts')
+const { readDesignText, withoutProvenance, entryDoor, acceptedFindings } = await import('../../src/renderer/src/design/designModel.ts')
+// an acceptance as the window and the scripts read it: the entries against the findings of the checks as they are
+const { designReport } = await import('../../src/renderer/src/design/designChecks.ts')
+const { findingAcceptancesOf } = await import('../../src/renderer/src/components/findings/designFindingList.ts')
+const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await import('../../src/renderer/src/utils/findingsDocument.ts')
+const { applyStates, boardsById, findingsNow } = await import('../../src/renderer/src/utils/findingStates.ts')
+const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
+const { translator } = await import('../../scripts/lib/app.mjs')
 const { EXAMPLE_NAME } = await import('../../src/renderer/src/services/webPage.ts')
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -75,7 +85,22 @@ test('four files and nothing else: the project byte for byte, the entries and th
   assert.deepEqual(back.problems, [], 'what is published reads as a valid entries file')
   assert.deepEqual(back.design.entries.map((e) => [e.id, e.kind, e.status, e.statement]), entries(shelf()).entries.map((e) => [e.id, e.kind, e.status, e.statement]), 'every entry, with what it says')
   assert.deepEqual(back.design.entries.map(entryDoor), privateEntries.entries.map(entryDoor), 'each entry reads through the same door as before')
-  assert.deepEqual(r.leftOut, { by: 15, at: 15, date: 1, source: 1, sourceKind: 1, version: 1, wording: 1 })
+  assert.deepEqual(r.leftOut, { by: 19, at: 19, date: 2, source: 1, sourceKind: 1, version: 1, wording: 1 })
+
+  // the entry that accepts a finding: its pointer is carried through unchanged, key and mark
+  const accepting = (design) => design.entries.find((e) => (e.links ?? []).some((l) => l.kind === 'finding'))
+  const [link] = accepting(privateEntries).links
+  assert.equal(link.id, ACCEPTED_FINDING)
+  assert.match(link.seen.self, /^[0-9a-f]{14}$/)
+  assert.deepEqual(accepting(back.design).links, [{ kind: 'finding', id: ACCEPTED_FINDING, seen: { self: link.seen.self } }])
+  assert.deepEqual(acceptedFindings(accepting(back.design)), accepting(back.design).links, 'published, it is still a decision in force with its reason: it accepts')
+  // read as the window reads it, against the findings of the published project: the finding is accepted by that entry
+  const publishedProject = validateProject(JSON.parse(project.toString('utf8')))
+  const list = findingsOfProject(publishedProject, await translator('de'), 'de', { payloadKg: DEFAULT_FINDINGS_SETTINGS.payloadKg }, null)
+  const report = designReport(back.design, publishedProject, findingsNow(list, publishedProject))
+  const finding = applyStates(list, boardsById(publishedProject), { acceptances: findingAcceptancesOf(report) }).findings.find((f) => f.key === ACCEPTED_FINDING)
+  assert.deepEqual([finding.state, finding.acceptance], ['accepted', { key: ACCEPTED_FINDING, entryId: accepting(back.design).id, reason: ACCEPTED_REASON, mark: link.seen.self }])
+  assert.deepEqual(report.entries.find((e) => e.entry.id === accepting(back.design).id).notOk, [], 'and the entry has nothing to check')
 
   // the decisions log: the export's document kind with the setting, from the published pair
   const log = await readFile(join(target, NAMES.log), 'utf8')
@@ -85,6 +110,7 @@ test('four files and nothing else: the project byte for byte, the entries and th
   assert.equal(log, await readFile(join(again, DECISIONS_LOG_FILE), 'utf8'))
   assert.match(log, /Ohne Herkunft/)
   assert.match(log, /\(example-kitchen\.abrichten\.entwurf\.json\)/, 'the page names the published entries file, not the private one')
+  assert.ok(log.includes(ACCEPTED_REASON) && log.includes(ACCEPTED_FINDING), 'the log holds the acceptance: its reason, and the finding by its key')
 
   // nothing published says who, when, from where or in which words
   for (const [file, text] of [[NAMES.entries, published], [NAMES.log, log], [NAMES.readme, await readFile(join(target, NAMES.readme), 'utf8')]]) {
@@ -141,11 +167,16 @@ test('the report names what still looks like provenance or process, and changes 
   assert.deepEqual(r.look.entries.flags, [])
   assert.deepEqual(r.look.entries.stamps, [])
   assert.ok(r.look.entries.texts.some((x) => x.key === 'statement' && x.value === 'Seiten aus 18 mm Multiplex'))
+  // the acceptance of a finding: its reason is a text to read; its pointer — the finding's key and mark — is neither
+  // flagged nor listed as a text or a name
+  assert.ok(r.look.entries.texts.some((x) => x.key === 'reason' && x.value === ACCEPTED_REASON))
+  assert.ok(![...r.look.entries.texts, ...r.look.entries.names].some((x) => x.value.includes(ACCEPTED_FINDING) || x.value === 'finding'))
   // reported, never changed: the note is published as it is
   assert.ok((await readFile(join(target, NAMES.project), 'utf8')).includes('Reihenfolge wie im Chat besprochen, siehe #12.'))
   const text = reportText(r)
   assert.match(text, /^publish-example: wrote 4 files into /)
-  assert.match(text, /4 entries; provenance left out: by 15, at 15, date 1, source 1, sourceKind 1, version 1, wording 1/)
+  assert.match(text, /5 entries; provenance left out: by 19, at 19, date 2, source 1, sourceKind 1, version 1, wording 1/)
+  assert.ok(!text.includes(ACCEPTED_FINDING), 'the report does not name the finding an entry points at: a pointer is not a text')
   assert.match(text, /2 other file\(s\) of the project folder were not copied\./)
   assert.match(text, /Nothing was changed: change the project in the app, then run this again\./)
   assert.match(text, /project file: 2 place\(s\) that look like provenance or the way of working/)
@@ -173,6 +204,12 @@ test('what the look-over finds: each kind of trace, and what is no text someone 
   assert.deepEqual(look.flags, [])
   assert.deepEqual(look.stamps, [{ path: 'releasedAt', kind: 'when', example: '2026-03-01T10:00:00.000Z', count: 1 }, { path: 'by', kind: 'who', example: 'Planerin', count: 1 }])
   assert.deepEqual(look.names, [{ value: 'Boden', first: 'parts[0].name', count: 2 }])
+  // a pointer at a finding of the checks (decision 0233): the key names parts, joints and steps by id, whatever those
+  // ids read like, and the mark is a fingerprint — neither is a text someone wrote, so neither is flagged or listed
+  const pointer = lookOver({ entries: [{ id: 'E1', kind: 'decision', links: [{ kind: 'finding', id: 'collision:chat-12:ki', seen: { self: '0a1b2c3d4e5f60' } }, { kind: 'finding', id: 'build:todo#12:notChecked' }] }] })
+  assert.deepEqual(pointer, { flags: [], stamps: [], names: [], texts: [] })
+  // the same words in a text someone wrote are flagged, as before
+  assert.deepEqual(lookOver({ reason: 'collision:chat-12:ki' }).flags.map((f) => f.why), [['a chat, a session or an assistant']])
 })
 
 test('refused, with nothing written: a file loading would change, entries with problems, someone else\'s folder', async (t) => {
