@@ -31,6 +31,10 @@
  *               between runs
  *   --dry-run   say what would be written, write nothing (and print no PDF)
  *
+ * With the design module's entries file beside PROJECT (<name>.entwurf.json, decision 0070), the cut list and the shop
+ * drawings carry each part's check list and the instruction's steps what the entries say at them, as in the window; a
+ * file with problems is said in those lists instead. The file is read, never written; the manifest names it.
+ *
  * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
  * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
  * refuses a folder that holds anything but the set of the same project (another project's, or files without a
@@ -57,6 +61,12 @@ const { formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, isRepair } = await app('renderer/src/utils/changedFile.ts')
 const { partLabels } = await app('renderer/src/utils/partLabel.ts')
 const { DOCUMENT_KINDS, documentSet, readDocumentSettings } = await app('renderer/src/utils/documentSet.ts')
+// the design module's entries beside the project file, read as the window reads them (design/designSync)
+const { readDesignFile } = await app('main/designFile.ts')
+const { readDesignText } = await app('renderer/src/design/designModel.ts')
+const { designReport } = await app('renderer/src/design/designChecks.ts')
+const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+const { designStepLines, partNotesInput } = await app('renderer/src/design/designOutputs.ts')
 
 /** What a manifest says it is, so a folder of this command is told from any other */
 export const MANIFEST = 'manifest.json'
@@ -85,6 +95,25 @@ async function folderManifest(dir) {
 
 /** A name the manifest lists that is a plain file name in the folder (never a path out of it) */
 const plainName = (name) => typeof name === 'string' && name !== '' && name !== MANIFEST && basename(name) === name && name !== '.' && name !== '..'
+
+/**
+ * The design module's entries file beside the project file, read as the window reads it (design/designSync take): what
+ * the cut list and the shop drawings get per part and the instruction at each step (design/designOutputs, the rule the
+ * window's panels use), and what the manifest says of the file. Without one: nothing, and the documents are as before.
+ */
+async function designInput(file, project, t, lang) {
+  const obs = await readDesignFile(file)
+  if (obs.kind !== 'file' && obs.kind !== 'unavailable') return { manifest: null }
+  const reading = obs.kind === 'file' ? readDesignText(obs.content) : null
+  const read = { status: obs.kind === 'unavailable' ? 'unavailable' : reading.design ? 'loaded' : 'invalid', name: obs.name, reason: obs.kind === 'unavailable' ? obs.reason : null }
+  const report = reading?.design ? designReport(reading.design, project) : null
+  const words = { t, lang, unit: project.displayUnit, index: modelIndex(project) }
+  return {
+    manifest: { file: obs.name, state: read.status, ...(obs.kind === 'file' ? { sha256: obs.hash } : {}) },
+    notes: partNotesInput(read, report, words) ?? undefined,
+    steps: designStepLines(read, report, words) ?? undefined
+  }
+}
 
 /** Write a file through a temporary one beside it, so a file is either the old one or the new one */
 async function writeAtomic(path, data) {
@@ -173,7 +202,14 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
         picturesFailed = err.message
       }
     }
-    const set = documentSet(project, settings, { t, lang, images }, kinds)
+    // the design module's entries beside the project file, when there are any: the same check lists as in the window
+    const design = await designInput(file, project, t, lang)
+    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}) }, kinds)
+    if (design.manifest) {
+      set.notes.push(design.manifest.state === 'loaded'
+        ? `design module: ${design.manifest.file} beside the project is read; the cut list and the shop drawings carry each part's check list, the instruction what the entries say at a step`
+        : `design module: ${design.manifest.file} beside the project cannot be used (${design.manifest.state}); the cut list and the shop drawings say so`)
+    }
     if (picturesFailed) set.notes.push(`pictures: the 3D pictures could not be drawn (${picturesFailed}); line pictures instead`)
     const files = set.files.map((f) => ({ ...f, data: Buffer.from(f.content, 'utf8') }))
     if (pdf) {
@@ -201,6 +237,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
       release: { state: set.releaseState, title: set.release.title, changes: set.release.changes },
       modelFingerprint: set.modelFingerprint, releaseFingerprint: set.releaseFingerprint,
       planSet: { revision: set.planRevision.n, printed: set.planRevision.printed },
+      design: design.manifest,
       settings, only: only ? kinds : null, partNumbersAssigned,
       documents, notes: set.notes
     }

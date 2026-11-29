@@ -413,3 +413,58 @@ test('the set reads how a material is bought, where a part comes from, its finis
   // the shop drawings print the finish too
   assert.match(await text(/shop|werkstatt/i), /data-finish/)
 })
+
+// the design module's entries file beside the project (decisions 0070, 0142): the command reads it as the window does
+// (design/designOutputs partNotesInput, designStepLines), so the cut list, the shop drawings and the instruction carry
+// the same check lists; a file with problems is said there; without one the documents are as before
+const entriesFile = (extra = []) => JSON.stringify({
+  format: 'abrichten-entwurf', version: 1, project: { id: 'musterregal' }, lastEntryNo: 2,
+  entries: [
+    { id: 'E1', kind: 'requirement', statement: 'Fachboden mindestens 19 mm', status: 'decided', check: { kind: 'dimension', field: 'thickness', min: 19 },
+      links: [{ kind: 'part', id: 'fach' }], history: [{ status: 'decided', agent: 'person', at: '2026-03-01' }] },
+    { id: 'E2', kind: 'requirement', statement: 'Fachboden nach dem Korpus', status: 'decided', check: { kind: 'jointType', type: 'butt' },
+      links: [{ kind: 'step', id: 's2' }, { kind: 'part', id: 'fach' }], history: [{ status: 'decided', agent: 'person' }] },
+    ...extra
+  ]
+}, null, 2)
+
+test('with the design entries beside the project, the lists, drawings and steps carry them as in the window', async (t) => {
+  const { dir, file, out } = await place(t)
+  const only = ['cutList', 'shopDrawings', 'instruction']
+  const plain = await exportDocuments(file, join(dir, 'ohne'), { settings: LINES, only })
+  assert.equal(plain.ok, true, JSON.stringify(plain.error))
+  const plainManifest = JSON.parse(await readFile(join(dir, 'ohne', 'manifest.json'), 'utf8'))
+  assert.equal(plainManifest.design, null, 'no entries file: none named')
+  const name = 'Musterregal.abrichten.entwurf.json'
+  await writeFile(join(dir, name), entriesFile())
+  const r = await exportDocuments(file, out, { settings: LINES, only })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.deepEqual({ ...manifest.design, sha256: undefined }, { file: name, state: 'loaded', sha256: undefined })
+  assert.equal(manifest.design.sha256, sha(await readFile(join(dir, name))))
+  const text = async (dirOf, re) => (await read(dirOf, (await files(dirOf)).find((f) => re.test(f)))).toString('utf8')
+  const csv = await text(out, /_zuschnittliste_.*\.csv$/)
+  assert.match(csv.split('\n')[0], /"Prüfliste \(Entwurf\)"/)
+  assert.match(csv, /☐ E1 Fachboden mindestens 19 mm – Modell: ✕ nicht erfüllt \(18 mm\)/)
+  assert.doesNotMatch(await text(join(dir, 'ohne'), /_zuschnittliste_.*\.csv$/), /Prüfliste/)
+  assert.match(await text(out, /_shop_drawings_.*\.html$|_werkstatt.*\.html$/i), /data-design-note>☐ E1 Fachboden mindestens 19 mm/)
+  // the entry that names the step "s2", on that step's page
+  const instruction = await text(out, /_assembly_.*\.html$/)
+  assert.match(instruction, /<h3>Entwurf an diesem Schritt<\/h3>/)
+  assert.match(instruction, /E2 Fachboden nach dem Korpus/)
+  assert.doesNotMatch(await text(join(dir, 'ohne'), /_assembly_.*\.html$/), /Entwurf an diesem Schritt/)
+  // the entries file is read, never written
+  assert.equal(await readFile(join(dir, name), 'utf8'), entriesFile())
+
+  // a file with a mistake: no check list, and the lists say why
+  const bad = JSON.parse(entriesFile())
+  bad.entries[0].status = 'decidd'
+  await writeFile(join(dir, name), JSON.stringify(bad, null, 2))
+  const again = await exportDocuments(file, out, { settings: LINES, only })
+  assert.equal(again.ok, true, JSON.stringify(again.error))
+  assert.equal(JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')).design.state, 'invalid')
+  const badCsv = await text(out, /_zuschnittliste_.*\.csv$/)
+  assert.match(badCsv, /Die Eintragsdatei Musterregal\.abrichten\.entwurf\.json hat Fehler: die Prüfliste aus dem Entwurf fehlt hier\./)
+  assert.doesNotMatch(badCsv.split('\n')[0], /Prüfliste/)
+  assert.match(await text(out, /_shop_drawings_.*\.html$|_werkstatt.*\.html$/i), /data-design-problem>Die Eintragsdatei/)
+})
