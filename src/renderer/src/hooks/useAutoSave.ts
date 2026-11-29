@@ -7,6 +7,7 @@ const DEBOUNCE_MS = 3000
 
 /**
  * Auto-saves the project to IndexedDB whenever it changes (debounced 3s).
+ * Where nothing is stored (the web page keeps nothing, services/storage.ts), nothing says "auto-saved".
  */
 export function useAutoSave() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -20,7 +21,8 @@ export function useAutoSave() {
         // Schedule new save
         timerRef.current = setTimeout(() => {
           saveProjectToDB(state.project, state.savedProject)
-            .then(() => {
+            .then((stored) => {
+              if (!stored) return
               useUIStore.getState().setSaveStatus('saved')
               setTimeout(() => useUIStore.getState().setSaveStatus('idle'), 2000)
             })

@@ -1479,6 +1479,25 @@
     "impactCommand": "Auswirkung der ungespeicherten Änderungen",
     "impactCommandDesc": "Welche Ausgaben und Prüfungen sich seit dem letzten Speichern ändern"
   },
+  "webPage": {
+    "label": "Über diese Webseite",
+    "title": "Webseite.",
+    "keepsNothing": "Abrichten läuft hier nur in deinem Browser. Nichts wird hochgeladen, und nichts wird aufbewahrt, weder auf einem Server noch in diesem Browser: Mit dem Tab endet deine Arbeit, und „Speichern“ gibt dir das Projekt als Datei.",
+    "desktopOnly": "Was nur die Desktop-App kann",
+    "desktopFiles": "Sie arbeitet an einer Projektdatei auf deiner Festplatte: Sie speichert in die Datei, hält eine automatische Sicherung und bemerkt Änderungen von außen. Hier liest „Öffnen“ eine Datei, die du wählst, im Browser, und „Speichern“ ist ein Download.",
+    "desktopEntries": "Sie liest und schreibt die Einträge neben einer Projektdatei: Entscheidungen, Anforderungen, offene Fragen und Befunde. Hier werden die Einträge des Beispiels gezeigt und nicht geändert, und eine eigene Datei wird ohne ihre Einträge geöffnet.",
+    "desktopAssistant": "Sie hat den Assistenten: Er braucht einen Schlüssel von dir und schickt den Entwurf an einen KI-Dienst. Diese Seite schickt nichts.",
+    "desktopScripts": "Sie bringt die Skripte mit, die ein Projekt ohne Fenster ändern und alle Werkstattunterlagen schreiben.",
+    "status": "Webseite: nichts wird aufbewahrt",
+    "statusTitle": "Zeigen, was diese Webseite tut und was nur die Desktop-App kann",
+    "assistant": "Der Assistent gehört zur Desktop-App: Er braucht einen Schlüssel und schickt den Entwurf an einen KI-Dienst. Die Webseite schickt nichts.",
+    "openExample": "Das Beispiel öffnen",
+    "openExampleDesc": "Ein Projekt, wie es gebaut wird, mit den Entscheidungen dahinter",
+    "openExampleNamed": "Das Beispiel, das mit dieser Seite veröffentlicht ist ({{name}}), mit den Entscheidungen dahinter",
+    "exampleNotPublished": "das Beispiel „{{name}}“ ist auf dieser Seite nicht veröffentlicht",
+    "exampleMissing": "das Beispiel „{{name}}“ ließ sich von dieser Seite nicht lesen",
+    "entriesNotWritten": "die Webseite schreibt keine Eintragsdatei; das kann die Desktop-App"
+  },
   "crossCheck": {
     "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },
     "check": {

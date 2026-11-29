@@ -5,6 +5,7 @@ import { Icon, type IconName } from './Icon'
 import { SwitchTrack } from './Switch'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useModellingStore } from '../../store/useModellingStore'
+import { IS_WEB_PAGE } from '../../services/webPage'
 
 interface PanelItem {
   labelDe: string
@@ -389,8 +390,8 @@ export function PanelHub() {
           <div className="border-t border-chrome-border mt-2 pt-2">
             <button
               onClick={() => { setShowChatPanel(true); setShowPanelHub(false) }}
-              disabled={locked}
-              title={locked ? readOnly : undefined}
+              disabled={locked || IS_WEB_PAGE}
+              title={IS_WEB_PAGE ? t('webPage.assistant') : locked ? readOnly : undefined}
               className="group w-full flex items-center gap-3 px-4 py-1.5 hover:bg-chrome-surface transition-colors text-left disabled:opacity-40 disabled:hover:bg-transparent"
             >
               <span className="w-7 h-7 flex items-center justify-center rounded-md shrink-0 bg-ai-dim text-ai-text">

@@ -15,8 +15,9 @@ interface ImportMeta {
 
 /**
  * API exposed by src/preload/index.ts via contextBridge, typed once in src/shared/projectFile.ts.
- * Optional because the renderer also runs without Electron (E2E tests, which may stand in for
- * only some of it: callers use `?.` on the members a stand-in may leave out).
+ * Optional because the renderer also runs without Electron: in the E2E tests, which may stand in for
+ * only some of it, and as the web page, where services/webFiles.ts provides the part a browser can
+ * keep. Callers use `?.` on the members that may be left out.
  */
 interface Window {
   electronAPI?: Partial<import('../../shared/projectFile').ElectronAPI>
