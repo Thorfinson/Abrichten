@@ -99,3 +99,32 @@ test('an oven facing +x states its niche across and along its front; the niche s
   await expect(panel.getByTestId('key-dimension-state').first()).toHaveText('✗ 552 im Modell (−8)')
   await expect(checks.locator('[data-state="out"]')).toHaveText(['Nische Breite 552 mm – verlangt 560–568 mm'])
 })
+
+test('two plates marked as one piece are an angle with its section, and the statics joins them', async ({ page }) => {
+  await bootWithSample(page)
+  await page.evaluate(() => {
+    const box = (id: string, name: string, x0: number, x1: number, y0: number, y1: number, extra = {}) => ({ id, name, width: x1 - x0, height: y1 - y0, depth: 300,
+      position: { x: x0, y: y0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'aluminium', color: '#cccccc', ...extra })
+    const screws = [{ id: 's', type: 'wood_screw', diameter: 4, length: 16, quantity: 3, headType: 'pan', material: 'steel' }]
+    window.__projectStore.getState().loadProject({
+      id: 'winkel', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'r', name: 'Regal', visible: true, boards: [
+        box('links', 'Seite links', 0, 18, 0, 720, { materialId: 'multiplex-birke', grainDirection: 'height' }),
+        box('steht', 'Winkel stehend', 18, 21, 300, 330), box('liegt', 'Winkel liegend', 21, 48, 300, 303)
+      ], joints: [{ id: 'j', type: 'screw', boardA: 'steht', boardB: 'links', position: { x: 0, y: 0, z: 0 }, fasteners: screws }] }]
+    })
+  })
+  const status = (id: string) => page.evaluate((x) => window.__staticSimulation?.()?.results.get(x)?.status, id)
+  await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+  await expect.poll(() => status('liegt')).toBe('unsupported')
+  await selectBoard(page, 'r', 'liegt')
+  const card = page.getByTestId('part-modelling')
+  await card.getByTestId('piece-of').selectOption('steht')
+  await expect(card.getByTestId('piece-section')).toHaveText(/^ein Stück mit Regal \d+ Winkel stehend: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen$/)
+  expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards[2].pieceOf)).toBe('steht')
+  await expect.poll(() => status('liegt')).not.toBe('unsupported')
+  // the main plate is no leg of another: its own field says what it is
+  await selectBoard(page, 'r', 'steht')
+  await expect(card.getByTestId('piece-of')).toBeDisabled()
+  await expect(card.getByTestId('piece-section')).toContainText('L 30 × 30 × 3')
+})

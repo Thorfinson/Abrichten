@@ -72,7 +72,7 @@ export const KNOWN_FIELDS = {
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
-    'compensation', 'materialReason', 'carriesNothing']),
+    'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
   // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
@@ -302,6 +302,9 @@ export function validateBoard(b: unknown, path: string): Board {
     materialReason: cleanName(b.materialReason, '') || undefined,
     // the part carries nothing but itself (decision 0220): yes or no; anything else dropped (reported)
     carriesNothing: typeof b.carriesNothing === 'boolean' ? b.carriesNothing : undefined,
+    // the main plate of the piece it is a leg of (decision 0223): an id; a main plate that is not there is kept and said
+    // by the check (utils/pieces), as a key dimension's parts are
+    pieceOf: typeof b.pieceOf === 'string' && b.pieceOf !== '' ? b.pieceOf : undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)
       : undefined,

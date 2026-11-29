@@ -267,6 +267,11 @@ export interface Board {
    *  rest on it is said (utils/carriesNothing). Its own weight still needs its way to the floor. Missing or false: it
    *  carries what rests on it, as before. An older build keeps the field unread and counts the part as a support. */
   carriesNothing?: boolean
+  /** The plate is a leg of a piece of several plates — an angle, a channel, a T or a tube profile (decision 0223): the id
+   *  of the piece's main plate (Board.id), which is no leg itself. Together they are one part, bought or made as one: the
+   *  statics takes them as rigidly joined, and the lists say that they are one piece (utils/pieces). Missing: a part of
+   *  its own. An older build keeps the field unread and reads every plate as a part. */
+  pieceOf?: string
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
   widthFormula?: string
   heightFormula?: string

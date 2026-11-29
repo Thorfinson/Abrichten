@@ -2701,6 +2701,24 @@
     }
   },
   "modelling": {
+    "piece": {
+      "label": "One piece with",
+      "own": "a part of its own",
+      "main": "main plate of a piece",
+      "hint": "An angle, a channel, a T or a tube profile is modelled as its plates; every further plate names the main plate here. Together they are one part, bought or made as one. The statics takes the plates as rigidly joined.",
+      "note": "one piece with {{others}}: {{section}}, {{length}} long – not to be cut or ordered one by one",
+      "noteNoSection": "one piece with {{others}} – not to be cut or ordered one by one",
+      "stray": {
+        "missing": "{{part}}: the piece's main plate is missing or does not count – the part stands for itself",
+        "chain": "{{part}}: the main plate it names is itself a leg of a piece – the part stands for itself",
+        "self": "{{part}}: names itself as its main plate – the part stands for itself"
+      },
+      "problem": {
+        "turned": "{{part}}: a plate of the piece is turned at an angle – no section can be read, not joined in the statics",
+        "apart": "{{part}}: a plate of the piece touches no other",
+        "materials": "{{part}}: the plates of the piece are of different materials"
+      }
+    },
     "idle": {
       "label": "Carries",
       "unset": "not said (carries, as before)",

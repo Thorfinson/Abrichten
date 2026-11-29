@@ -18,6 +18,7 @@ import { bandedEdges } from './faceDrawing'
 import { describeMachining, jointMachining } from './machining'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
+import { pieceNote, pieces } from './pieces'
 
 /**
  * The cut list as a document (CSV and print), for the cut list panel (components/panels/CuttingList.tsx) and for a
@@ -196,6 +197,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   const joints = jointMachining(project)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
+  // the pieces of several plates among the parts that count (utils/pieces): each plate's row says so
+  const onePiece = pieces(activeAssemblies(project).flatMap((a) => a.boards)).pieces
   for (const assembly of activeAssemblies(project)) {
     for (const board of assembly.boards) {
       if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
@@ -222,7 +225,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         // each with what it is for (spec 07)
         cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => cutoutWarningText(w, t))].join('; '),
         // its surface finish first (decision 0136), then the machining
-        machLabel: [finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
+        // that it is one piece with other plates (decision 0223), then its surface finish, then the machining
+        machLabel: [pieceNote(onePiece, board.id, t, partWord), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
         machWarn: machining.some((m) => m.warn),
         designLines: partNoteLines(note, words),
         designWarn: partNoteWarn(note),

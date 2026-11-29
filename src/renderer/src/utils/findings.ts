@@ -19,6 +19,7 @@ import { installationChecks, type InstallationCheck } from './installation'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
 import { facingGuessText, facingGuesses, idleNoteText, idleNotes } from './carriesNothing'
+import { pieceProblemTexts, pieces } from './pieces'
 import { getMaterialById } from '../data/materials'
 import { releaseMarkOf } from './releaseText'
 import { activeAssemblies } from './activeParts'
@@ -318,6 +319,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     const severity: Severity | null = isCompensationWarning(n) ? 'warning' : n.state === 'within' ? 'info' : null
     if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part), detail: { view: 'keyDimensions' } })
   }
+
+  // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials
+  pieceProblemTexts(pieces(activeAssemblies(project).flatMap((a) => a.boards)), t, w.part).forEach((x, i) =>
+    add({ key: `piece:${x.partIds.join(',')}:${i}`, kind: 'statics', severity: 'warning', partIds: x.partIds, text: x.text, detail: { view: 'card' } }))
 
   // an appliance's installation requirements against the furniture around it (decision 0137)
   for (const c of installationChecks(project)) {
