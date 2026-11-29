@@ -88,6 +88,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
+| [0170](0170-a-project-file-names-its-format.md) | A project file names its format; a newer one is read only, a file for an older app leaves out, and names, what it does not know | files |
+| [0171](0171-the-running-app-says-what-it-holds.md) | The running app writes what it holds (file, hash, unsaved, last save) into a state file; a script does not edit over unsaved work | files, scripts |
+| [0172](0172-the-outputs-are-checked-against-each-other.md) | The workshop outputs are checked against each other, and every change has an impact report on the outputs and the checks | workshop documents, tooling |
+| [0173](0173-a-trust-map-per-function-and-code-version.md) | A trust map per function, its light from the tests and the known defects, tied to a hash of its sources | tooling |
 
 ## When to write one
 

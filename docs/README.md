@@ -15,6 +15,7 @@ Start with the part for what you want to do.
 - [File format](dev/file-format.md): the `*.abrichten.json` project file, its fields and IDs, and what loading checks.
 - [Design module format](dev/design-module-format.md): the optional entries file beside the project file (decisions, requirements and their reasons), and the script that writes it.
 - [Testing](dev/testing.md): how to run the tests, what they cover, guard tests, Windows paths.
+- [Trust map](dev/trust-map.md): each function of the app with its light, tests and known limits, generated for a code version.
 - [Model sheets](dev/model/README.md): one sheet per rule whose correctness is not obvious from the code.
 - [Decisions](decisions/README.md): why the app behaves as it does, one record per decision.
 
