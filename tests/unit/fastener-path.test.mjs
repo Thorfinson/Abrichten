@@ -116,3 +116,25 @@ test('a screw fixed into each part does not go through a third part: said, not d
   const s = sim.simulateStatics(boards, { payloadKg: 0, joints: [joint('batten', 'post', [screw(60)]), joint('cladding', 'post', [screw(80, { fastenFrom: 'each' })])] })
   assert.equal(sim.jointAir(s.results.get('cladding')).mm, 40)
 })
+
+// the reach check (utils/drillingReach) reads the same places as the drilling list: a screw through a third part is
+// driven from the outer face of the part it goes in through, and a part installed before in front of it is in the way
+test('a screw through a third part is checked for its reach like any other', async () => {
+  const { reachProblems } = await import('../../src/renderer/src/utils/drillingReach.ts')
+  const { fastenerBodies } = await import('../../src/renderer/src/utils/drillingBodies.ts')
+  // a door 50 mm in front of the cladding, installed before it
+  const door = bd('door', -100, 160, 0, 800, 166, 184)
+  const project = (joints) => ({ assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: [...boards, door], joints }], customHardware: [],
+    assemblySteps: [{ id: 's1', title: 'Pfosten', boardIds: ['post', 'batten', 'door'] }, { id: 's2', title: 'Verkleidung', boardIds: ['cladding'] }] })
+  const through = joint('cladding', 'post', [screw(80, { fastenFrom: 'a' })])
+  const problems = reachProblems(project([joint('batten', 'post', [screw(60)]), through]))
+  const of = problems.filter((p) => p.jointId === through.id)
+  assert.equal(of.length, 1, JSON.stringify(problems))
+  assert.deepEqual([of[0].throughId, of[0].blockerId, of[0].count, of[0].sameStep], ['cladding', 'door', 3, false])
+  // the bodies in 3D are brackets and plates only (data/fasteners body); neither goes through a part, so the way through
+  // has none to draw, and the drilling list says why
+  const bracket = { id: 'w', type: 'angle_bracket', diameter: 20, length: 40, quantity: 2, headType: 'countersunk', material: 'steel' }
+  assert.deepEqual(fastenerBodies(joint('cladding', 'post', [bracket], { type: 'screw' }), cladding, post), [])
+  const plan = collectDrillings({ assemblies: [{ id: 'a', name: 'Regal', visible: true, boards, joints: [joint('cladding', 'post', [bracket], { type: 'screw' })] }], customHardware: [] })
+  assert.deepEqual(plan.notes.map((n) => n.reason), ['throughPart'])
+})
