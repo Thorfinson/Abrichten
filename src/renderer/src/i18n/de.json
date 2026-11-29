@@ -1366,10 +1366,6 @@
     "chatAborted": "Antwort abgebrochen: Das KI-Fenster wurde geschlossen, bevor sie fertig war."
   },
   "func": {
-    "confirmRemoveMaterial_one": "Ein Brett nutzt „{{name}}“. Ohne Werkstoff wiegt es nichts und fehlt in der Statik. Trotzdem löschen? Rückgängig holt alles zurück.",
-    "confirmRemoveMaterial_other": "{{count}} Bretter nutzen „{{name}}“. Ohne Werkstoff wiegen sie nichts und fehlen in der Statik. Trotzdem löschen? Rückgängig holt alles zurück.",
-    "confirmRemoveHardware_one": "Ein Brett trägt „{{name}}“. In der Kostenliste steht er dann ohne Preis. Trotzdem löschen? Rückgängig holt alles zurück.",
-    "confirmRemoveHardware_other": "{{count}} Bretter tragen „{{name}}“. In der Kostenliste steht er dann ohne Preis. Trotzdem löschen? Rückgängig holt alles zurück.",
     "savedTo": "Gespeichert: {{path}}",
     "saveFailed": "Speichern fehlgeschlagen: {{reason}}",
     "fileReadOnly": "„{{name}}“ ist schreibgeschützt: Die App darf die Datei nicht ändern. Nichts wurde geschrieben. Speichere unter einem anderen Namen oder gib die Datei im Finder unter „Informationen“ frei.",

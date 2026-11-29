@@ -1366,10 +1366,6 @@
     "chatAborted": "Reply stopped: the AI panel was closed before it finished."
   },
   "func": {
-    "confirmRemoveMaterial_one": "1 board uses “{{name}}”. Without a material it weighs nothing and drops out of the statics. Delete anyway? Undo brings everything back.",
-    "confirmRemoveMaterial_other": "{{count}} boards use “{{name}}”. Without a material they weigh nothing and drop out of the statics. Delete anyway? Undo brings everything back.",
-    "confirmRemoveHardware_one": "1 board carries “{{name}}”. The cost list then shows it without a price. Delete anyway? Undo brings everything back.",
-    "confirmRemoveHardware_other": "{{count}} boards carry “{{name}}”. The cost list then shows it without a price. Delete anyway? Undo brings everything back.",
     "savedTo": "Saved: {{path}}",
     "saveFailed": "Saving failed: {{reason}}",
     "fileReadOnly": "“{{name}}” is read-only: the app may not change the file. Nothing was written. Save under another name, or unlock the file in Finder under “Get Info”.",
