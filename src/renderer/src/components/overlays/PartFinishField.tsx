@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { SURFACE_FINISHES, type Board, type SurfaceFinish, type SurfaceFinishKind } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
-import { finishOf, finishText, glueProblemText, glueProblems } from '../../utils/surfaceFinish'
+import { FACE_SIDES, finishOf, finishText, glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from '../../utils/surfaceFinish'
+import { faceRoomName } from '../../utils/machiningFace'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { roleKey } from '../../utils/boardRole'
@@ -28,6 +29,15 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
   const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
   const problems = glueProblems(project).filter((p) => p.boardId === board.id)
   const setOwn = (f: SurfaceFinish | undefined): void => updateBoard(assemblyId, board.id, { finish: f })
+  // one face with a finish of its own (SurfaceFinish.faces, decision 0228); '' takes the part's
+  const setFace = (side: 'min' | 'max', kind: string): void => {
+    if (!own) return
+    const { [side]: _old, ...others } = own.faces ?? {}
+    const faces = kind && kind !== own.kind ? { ...others, [side]: kind as SurfaceFinishKind } : others
+    const { faces: _all, ...rest } = own
+    setOwn(Object.keys(faces).length ? { ...rest, faces } : rest)
+  }
+  const open = openCutEdges(project).filter((o) => o.boardId === board.id)
   return (
     <div data-testid="part-finish">
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.label')}</div>
@@ -46,6 +56,16 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
           {t('finish.edgesSealed')}
         </label>
       )}
+      {own && FACE_SIDES.map((side) => (
+        <label key={side} className="mt-1 flex items-center gap-1 text-[10px] text-white/60">
+          <span className="w-12 shrink-0">{t(`cutout.edge.${faceRoomName(board, side)}`)}</span>
+          <select value={own.faces?.[side] ?? ''} onChange={(e) => setFace(side, e.target.value)} className={SELECT} data-testid={`finish-face-${side}`}
+            aria-label={t('finish.ofFace', { face: t(`cutout.edge.${faceRoomName(board, side)}`) })}>
+            <option value="" className={OPTION_DARK}>{t('finish.asPart')}</option>
+            {SURFACE_FINISHES.filter((k) => k !== own.kind).map((k) => <option key={k} value={k} className={OPTION_DARK}>{t(`finish.kind.${k}`)}</option>)}
+          </select>
+        </label>
+      ))}
       {board.role && (
         <>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.ofRole', { role: t(roleKey(board.role)) })}</div>
@@ -60,7 +80,10 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
           </select>
         </>
       )}
-      {shown && <div className="text-[9px] text-white/40 mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt)}</div>}
+      {shown && <div className="text-[9px] text-white/40 mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt, board)}</div>}
+      {open.map((o) => (
+        <div key={o.boardId} className={`mt-1 text-[10px] ${isOpenEdgeWarning(o) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="open-cut-edges">{openCutEdgesText(o, tt)}</div>
+      ))}
       {problems.map((p, i) => (
         <div key={i} className={`mt-1 text-[10px] ${STATE_CLASSES.critical.soft}`} role="alert" data-testid="glue-problem">{glueProblemText(p, tt, name)}</div>
       ))}

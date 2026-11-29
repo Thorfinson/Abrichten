@@ -136,6 +136,12 @@
     "asRole": "as the role: {{finish}}",
     "ofRole": "Finish of every part “{{role}}”",
     "edgesSealed": "edges sealed",
+    "face": {"min": "first face", "max": "second face"},
+    "ofFace": "Finish of the face {{face}}",
+    "asPart": "as the part",
+    "openEdges": "cut edges open ({{finish}}): {{what}} – band them or seal them, the coating is cut through there",
+    "openCutouts_one": "{{count}} cut-out",
+    "openCutouts_other": "{{count}} cut-outs",
     "kind": {"raw": "raw (sanded)", "oiled": "oiled", "waxed": "waxed", "lacquered": "lacquered", "painted": "painted", "filmFaced": "film-faced", "melamine": "melamine-faced", "sealed": "sealed"},
     "glueOnFace": "{{type}} with {{part}}: glue on a “{{finish}}” face does not hold – leave the glue face raw or join it otherwise",
     "glueOnEdge": "{{type}} with {{part}}: glue on a sealed edge does not hold – leave the glue face raw or join it otherwise"

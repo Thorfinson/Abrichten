@@ -282,7 +282,7 @@ const WORDS_DE: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'Durchbiegungsgrenze (Statik)',
   materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
-  finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
+  finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', faces: 'Oberfläche je Fläche', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
   // modelling tools (decisions 0152–0155)
@@ -336,7 +336,7 @@ const WORDS_EN: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'deflection limit (statics)',
   materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
-  finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
+  finish: 'surface finish', sealedEdges: 'edges sealed', faces: 'finish per face', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',
   // modelling tools (decisions 0152–0155)

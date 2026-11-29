@@ -136,6 +136,12 @@
     "asRole": "wie die Bauteilart: {{finish}}",
     "ofRole": "Oberfläche aller Teile „{{role}}“",
     "edgesSealed": "Kanten versiegelt",
+    "face": {"min": "erste Fläche", "max": "zweite Fläche"},
+    "ofFace": "Oberfläche der Fläche {{face}}",
+    "asPart": "wie das Teil",
+    "openEdges": "Schnittkanten offen ({{finish}}): {{what}} – bekanten oder versiegeln, dort ist die Beschichtung durchtrennt",
+    "openCutouts_one": "{{count}} Ausschnitt",
+    "openCutouts_other": "{{count}} Ausschnitte",
     "kind": {"raw": "roh (geschliffen)", "oiled": "geölt", "waxed": "gewachst", "lacquered": "lackiert", "painted": "deckend gestrichen", "filmFaced": "filmbeschichtet", "melamine": "melaminbeschichtet", "sealed": "versiegelt"},
     "glueOnFace": "{{type}} mit {{part}}: Leim auf einer Fläche „{{finish}}“ hält nicht – Leimfläche roh lassen oder anders verbinden",
     "glueOnEdge": "{{type}} mit {{part}}: Leim auf einer versiegelten Kante hält nicht – Leimfläche roh lassen oder anders verbinden"
