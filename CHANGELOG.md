@@ -80,6 +80,9 @@ Runners are hardware with their real data, set the drawer box, and travel into t
 - New Order List panel: hardware by article number with accessories, sheets and bars of the sheet layout and the bar plan, fasteners and bought parts, with unit, quantity and price where known ("no price" otherwise); print and CSV.
 - The load report pairs list entries without an id by their name, so a dropped accessory no longer reads as the next one renamed.
 
+### Statics — spec 10, check cases, counter-cases
+- [Spec 10](docs/specs/10-bracing-joints-loads.md) (story `esany/Abrichten#10`): bracing, joints and loads in the structural check, written as the difference to what the check does today. Twelve cases a frame of posts and rails with a stone top showed are open rows S40 to S51 in [known defects](docs/known-defects.md), each with an invented model and a test of what is wanted, marked todo (`tests/unit/sim-spec10.test.mjs`).
+
 ### Statics
 The structural check no longer shows "ok" where it does not know, and says what it does not check. See the [statics guide](docs/user/statics.md) and decisions [0020](docs/decisions-log/0020-a-joint-holds-only-when-it-can.md)–[0027](docs/decisions-log/0027-joints-hinge-first-the-pull-is-shown.md).
 - The summary, the legend and the AI context say what is not checked: tipping, racking, joint and fastener strength, wall fixing, loads across standing parts, impact.

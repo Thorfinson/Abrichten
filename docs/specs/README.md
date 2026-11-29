@@ -2,7 +2,7 @@
 
 What the app should learn next, written so that one spec can be picked up and built on its own. Every spec serves [what Abrichten is for](../intent.md); where a spec and that page disagree, the page holds.
 
-Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story.
+Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8 and #10). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story.
 - **"Today" sections** were checked against the code in this repository. File and line references are for that code.
 - **Where the check contradicted the original story,** the spec says so.
 - **Extra requirement points.** Each spec ends with a section of requirement points that the fork's reviews add. They are not acceptance criteria yet.
@@ -19,6 +19,7 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 | [07 Room as reference](07-room-reference.md) | Walls, sockets, pipes and keep-free zones that are shown and checked but never counted | 01 | fitted furniture checked against the real room |
 | [08 Machining on parts](08-machining.md) | Grooves, chamfers, rebates and miters in model, cut list and DXF | – | workshop output without side notes |
 | [09 Design module](09-design-module.md) | Overview of the optional design module: entries with provenance, typed relations, checks per relation and build state, "not OK yet" in every output, views for people and AI | 01, 06, 07 | A02, A04, A06 of "ready for use" |
+| [10 Bracing, joints and loads](10-bracing-joints-loads.md) | Written as the difference to what the structural check does: bracing per connected top plate, a capacity per joint, loads as project settings with a source, the assumptions with every result, hand check cases run against the app | – | a structural check that replaces the hand calculation beside it |
 
 ## Suggested order
 
@@ -31,6 +32,10 @@ Specs 01–08 each come from a user story filed on the fork (`esany/Abrichten`, 
 4. **07, then 06.** Both add an optional kind of data and need the write path from 01. 06 has an open decision: entries in the project file, or beside it.
 5. **09.** Mostly drafts. It needs 06 and 07 as its first parts, and several open decisions to be taken before it can be split into buildable specs.
 6. **03 and 04.** Self-contained; pick by need. The load-simulation defects (S1–S33) and the open review points on the contact reports (R01–R08 in [known defects](../known-defects.md#one-report-per-contact-open-review-points)) matter more for trust than either.
+7. **10.** After the load-simulation defects, and before anyone relies on the check for a frame of posts and rails.
+   - **First what makes a false "ok":** the open rows S40 to S51 in [known defects](../known-defects.md), above all a post with nothing under it (S49), a support read as hung (S41) and layers that do not share load (S43).
+   - **Then the check cases:** they tell whether a change moved the app towards the hand calculation or away from it.
+   - **Then bracing, joint capacities and the load settings,** each a piece of its own; the load settings touch the file format.
 
 ## Rules that apply to every spec
 
