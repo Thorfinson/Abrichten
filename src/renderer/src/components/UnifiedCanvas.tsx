@@ -166,11 +166,12 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
           <meshBasicMaterial transparent opacity={0} />
         </mesh>
 
-        {/* OrbitControls only for 3D perspective view.
-            Left-button reserved for selection + TC gizmos (Blender-style).
-            Middle button rotates, right button pans. Damping turned off so
-            middle-drag feels responsive instead of "lagging" after release.
-            Trackpad gestures and ⌥-drag are CameraController's. */}
+        {/* OrbitControls only for 3D perspective view: they keep the orbit
+            target and take the touch gestures. Every mouse gesture is
+            CameraController's (decision 0256): the left button selects and
+            drives the gizmos, a right drag orbits round the part under the
+            pointer, ⇧ + right drag pans, ⌥ + left drag the same, the wheel
+            zooms towards the cursor. Damping off: no "lag" after release. */}
         {activeView === '3d' && (
           <OrbitControls
             ref={orbitRef}
@@ -181,8 +182,8 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
             maxDistance={50000}
             mouseButtons={{
               LEFT: undefined as any,
-              MIDDLE: THREE.MOUSE.ROTATE,
-              RIGHT: THREE.MOUSE.PAN
+              MIDDLE: undefined as any,
+              RIGHT: undefined as any
             }}
           />
         )}

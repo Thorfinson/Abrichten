@@ -12,6 +12,7 @@ import { boardStepState } from '../../utils/assemblySteps'
 import { getMaterialById } from '../../data/materials'
 import { beginTransform, endTransform } from '../../utils/transformLock'
 import { setHoveringGizmo, isHoveringGizmo } from '../../utils/gizmoHover'
+import { rightPress } from '../../utils/canvasInput'
 import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
 import type { Board, Vec3 } from '../../types/furniture'
 import type { ViewMode } from '../../types/measurement'
@@ -544,14 +545,12 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
         const nativeEvent = e.nativeEvent as MouseEvent
         nativeEvent.preventDefault()
         // On Windows contextmenu fires on right-button release, i.e. after a
-        // right-drag pan too — that is not a request for the menu.
+        // right-drag orbit or pan too — that is not a request for the menu.
         if (e.delta > CONTEXT_MENU_MAX_DELTA) return
-        useUIStore.getState().setContextMenu({
-          x: nativeEvent.clientX,
-          y: nativeEvent.clientY,
-          boardId: board.id,
-          assemblyId
-        })
+        // Elsewhere it fires on the press: the menu waits for the release and
+        // opens only when the press did not move (canvasInput RightPress)
+        const menu = { x: nativeEvent.clientX, y: nativeEvent.clientY, boardId: board.id, assemblyId }
+        rightPress.whenClick(() => useUIStore.getState().setContextMenu(menu))
       }}
       geometry={boardGeometry}
     >

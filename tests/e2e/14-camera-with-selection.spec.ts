@@ -12,7 +12,8 @@ import {
 // prevent the camera from panning/rotating.
 
 test.describe('Camera controls work even with a selection and gizmos visible', () => {
-  test('3D view + selected board + translate gizmo: middle-click rotates camera', async ({ page }) => {
+  // decision 0256: a right drag orbits in 3D, ⇧ + right drag pans (the middle button orbited before)
+  test('3D view + selected board + translate gizmo: right-click drag orbits camera', async ({ page }) => {
     const { assemblyId, firstBoardId } = await bootWithSample(page)
     await setView(page, '3d')
     await selectBoard(page, assemblyId, firstBoardId)
@@ -26,7 +27,7 @@ test.describe('Camera controls work even with a selection and gizmos visible', (
     const end = { x: start.x + 250, y: start.y + 150 }
 
     const before = await getCameraInfo(page)
-    await dragCanvas(page, start, end, 35, 'middle')
+    await dragCanvas(page, start, end, 35, 'right')
     const after = await getCameraInfo(page)
 
     const moved = Math.abs(after.position.x - before.position.x)
@@ -35,7 +36,7 @@ test.describe('Camera controls work even with a selection and gizmos visible', (
     expect(moved).toBeGreaterThan(20)
   })
 
-  test('3D view + selected board: right-click pans camera', async ({ page }) => {
+  test('3D view + selected board: ⇧ + right-click drag pans camera', async ({ page }) => {
     const { assemblyId, firstBoardId } = await bootWithSample(page)
     await setView(page, '3d')
     await selectBoard(page, assemblyId, firstBoardId)
@@ -47,7 +48,9 @@ test.describe('Camera controls work even with a selection and gizmos visible', (
     const end = { x: start.x + 200, y: start.y + 100 }
 
     const before = await getCameraInfo(page)
+    await page.keyboard.down('Shift')
     await dragCanvas(page, start, end, 25, 'right')
+    await page.keyboard.up('Shift')
     const after = await getCameraInfo(page)
 
     const moved = Math.abs(after.position.x - before.position.x)

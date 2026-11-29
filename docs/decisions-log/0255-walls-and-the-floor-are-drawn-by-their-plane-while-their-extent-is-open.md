@@ -1,0 +1,24 @@
+# 0255. Walls and the floor are drawn by their plane while their extent is open; an element whose position is known is drawn flat where its size is open
+
+- **Status:** Accepted, 2026-11-29. Extends [0042](0042-the-room-is-shown-and-checked-never-counted.md) (the room is shown in every view, never counted). It replaces, for the views, the rule that an element whose box is not wholly known is not drawn (spec 07, "Built"); the plan set keeps "open is said, not drawn" ([0201](0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)).
+- **Code:** `utils/roomDrawing.ts` (`roomDrawing`, `partsExtent`, `seenFromBehind`, `ROOM_DRAW_MARGIN_MM`, `ROOM_DRAW_THICKNESS_MM`), `components/views3d/RoomGeometry3D.tsx`, `components/panels/RoomPanel.tsx` (what the list says is drawn), the words `room.view.*`, `room.panel.drawnSurface`, `room.panel.drawnMarker`
+- **Guard:** `tests/unit/room-drawing.test.mjs`, `tests/unit/room-never-counts.test.mjs` (the source scan names `utils/roomDrawing.ts`), `tests/e2e/195-room-walls-drawn.spec.ts`, `tests/e2e/65-room-shown.spec.ts`, `tests/e2e/67-room-list.spec.ts`
+
+## Context
+
+A room measured on site rarely has every value at once. The plane of a wall is what matters first: where its finished surface lies and which way it faces. Its length runs past the piece, and its height and thickness are often not taken at all. The views drew an element only when its box was known on every side, so such a wall was not drawn, nor the floor whose extent nobody measures. Opened on the web page, the example kitchen stood in empty space: its outlets were drawn on walls that were not there, and the connections whose depth out of the wall was still open were not drawn at all. Someone planning a fitted piece needs to see the walls and the floor they put it against, and where the connections are.
+
+## Decision
+
+- **A wall or a floor whose finished surface is known is drawn**, also a ceiling: it says the side it faces, and the position of that side is known ([decision 0040](0040-room-axes-and-the-finished-surface.md)). A known extent is drawn as it is. An open length or height runs past the model by 500 mm. The model is the parts that count and every known value of the room along that axis; without a part it is the first 2 m from the corner. An open thickness is drawn 50 mm behind the surface. Such an element has a lighter fill and dashed edges, and its label names the open values in the room's words ("Wand hinten – offen: Breite, Tiefe · bis über das Modell gezeichnet").
+- **Another element whose position is known on all three axes** while a size is open is drawn where it is known and flat along each axis whose size is open, with the same label ("· flach gezeichnet"). A valve whose depth out of the wall is open is its rosette on the wall. It is never drawn at a stand-in size: a size that is open gets no number, not even in the picture.
+- **Anything else with an open value is not drawn**, as before. An element whose position is open is one of them. The room list says, for every element with an open value, whether it is drawn past the model, drawn flat or not drawn.
+- **Back walls only.** In every view, a wall or floor that the camera sees from behind is faded to a trace of its edges, and its label hides. The camera is then on the side of the finished surface where the element's body is, so the element stands between the camera and the room. A wall between the camera and the piece never hides the piece. The room is drawn behind the parts: translucent, without depth written, before the other see-through things.
+- **The drawing is not the room.** What is drawn past the model is for the eye. The checks read the values as they are known (`utils/roomModel` `elementBox`), and a check that needs an open value still says "unknown" ([decision 0041](0041-room-values-open-and-within-tolerance.md)). Nothing drawn takes a click, enters a list or a total, or meets a part in the collision check. The plan set does not read this drawing.
+
+## Consequences
+
+- A room written with only the planes of its walls and floor (a room started from its corner, [decision 0257](0257-a-new-room-starts-from-its-corner.md)) is drawn at once and grows with the model.
+- In the example kitchen the walls, the floor and every connection whose position is known are drawn now; an element whose position is open is still not drawn.
+- The plan set still names an element with an open value and draws no outline for it ([decision 0201](0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)). A printed sheet someone builds from shows only what is known. A wall the sheet needs as its reference must have its plane known there too.
+- Not built: placing an element by clicking on a wall (it is entered in the room list's form), and drawing a wall that is not square to the axes.

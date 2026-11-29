@@ -1,10 +1,11 @@
 // Guards mouse-vs-trackpad handling of the canvas (utils/canvasInput.ts): a mouse
 // wheel keeps zooming, two-finger scroll pans, a pinch zooms, ⌥ orbits in 3D,
-// and a gesture keeps what it started as through its momentum.
+// and a gesture keeps what it started as through its momentum. The mouse buttons are one layout for every device
+// and need no middle button (decision 0256); a right press opens the context menu only when it did not move.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  WheelClassifier, looksLikeMouseWheel, zoomFactor, wheelPixels, cameraDragFor, GESTURE_GAP_MS
+  WheelClassifier, looksLikeMouseWheel, zoomFactor, wheelPixels, cameraDragFor, GESTURE_GAP_MS, RightPress, RIGHT_CLICK_MAX_PX, RIGHT_CLICK_LATE_MS
 } from '../../src/renderer/src/utils/canvasInput.ts'
 
 const wheel = (over = {}) => ({
@@ -72,14 +73,64 @@ test('continuous zoom follows the pinch and is bounded per event', () => {
   assert.deepEqual(wheelPixels({ deltaX: 1, deltaY: 2, deltaMode: 1 }), { dx: 16, dy: 32 })
 })
 
-test('⌥-drag moves the camera except in mouse mode; other modifiers stay with the tools', () => {
-  const press = (over = {}) => ({ button: 0, altKey: true, shiftKey: false, ctrlKey: false, metaKey: false, ...over })
-  assert.equal(cameraDragFor(press(), '3d', 'auto'), 'orbit')
-  assert.equal(cameraDragFor(press({ shiftKey: true }), '3d', 'trackpad'), 'pan')
-  assert.equal(cameraDragFor(press(), 'front', 'auto'), 'pan')
-  assert.equal(cameraDragFor(press(), '3d', 'mouse'), null)
-  assert.equal(cameraDragFor(press({ altKey: false }), '3d', 'trackpad'), null)
-  assert.equal(cameraDragFor(press({ altKey: false, shiftKey: true }), '3d', 'trackpad'), null, 'Shift alone is not a camera drag')
-  assert.equal(cameraDragFor(press({ ctrlKey: true }), '3d', 'auto'), null)
-  assert.equal(cameraDragFor(press({ button: 1 }), '3d', 'auto'), null)
+// Changed with decision 0256: ⌥-drag used to be a marquee with the "mouse" device and the middle button orbited
+// in 3D; now the layout is the same for every device and needs no middle button.
+const press = (over = {}) => ({ button: 0, altKey: false, shiftKey: false, ctrlKey: false, metaKey: false, ...over })
+
+test('a right drag orbits in 3D and pans a 2D view; ⇧ + right drag pans', () => {
+  assert.equal(cameraDragFor(press({ button: 2 }), '3d'), 'orbit')
+  assert.equal(cameraDragFor(press({ button: 2, shiftKey: true }), '3d'), 'pan')
+  for (const view of ['front', 'side', 'top']) {
+    assert.equal(cameraDragFor(press({ button: 2 }), view), 'pan', view)
+    assert.equal(cameraDragFor(press({ button: 2, shiftKey: true }), view), 'pan', view)
+  }
+})
+
+test('⌥ + left drag orbits in 3D and pans, with ⇧ or in 2D, for every device; other modifiers stay with the tools', () => {
+  assert.equal(cameraDragFor(press({ altKey: true }), '3d'), 'orbit')
+  assert.equal(cameraDragFor(press({ altKey: true, shiftKey: true }), '3d'), 'pan')
+  assert.equal(cameraDragFor(press({ altKey: true }), 'front'), 'pan')
+  assert.equal(cameraDragFor(press(), '3d'), null, 'a plain left press selects')
+  assert.equal(cameraDragFor(press({ shiftKey: true }), '3d'), null, 'Shift alone is not a camera drag')
+  assert.equal(cameraDragFor(press({ altKey: true, ctrlKey: true }), '3d'), null)
+  assert.equal(cameraDragFor(press({ altKey: true, metaKey: true }), 'top'), null)
+  assert.equal(cameraDragFor(press({ ctrlKey: true }), 'front'), null, 'Ctrl + left adds to the selection')
+})
+
+test('the middle button is needed for nothing: it pans, in every view, as a fallback', () => {
+  for (const view of ['3d', 'front', 'side', 'top']) {
+    assert.equal(cameraDragFor(press({ button: 1 }), view), 'pan', view)
+    assert.equal(cameraDragFor(press({ button: 1, shiftKey: true }), view), 'pan', view)
+  }
+  assert.equal(cameraDragFor(press({ button: 3 }), '3d'), null)
+})
+
+test('a right press opens the context menu only when it did not move, whenever the platform asks for it', () => {
+  let opened = 0
+  const open = () => { opened++ }
+  // Windows: the menu is asked for after the release
+  const r = new RightPress()
+  r.down(100, 100); r.move(102, 101); r.up(102, 101); r.whenClick(open)
+  assert.equal(opened, 1, 'a click with a shaking hand')
+  r.down(100, 100); r.move(140, 120); r.up(140, 120); r.whenClick(open)
+  assert.equal(opened, 1, 'after an orbit: no menu')
+  // macOS, Linux: asked for on the press; it waits for the release
+  r.down(100, 100); r.whenClick(open)
+  assert.equal(opened, 1, 'not while the button is down')
+  r.up(100, 100)
+  assert.equal(opened, 2)
+  r.down(100, 100); r.whenClick(open); r.move(100 + RIGHT_CLICK_MAX_PX + 1, 100); r.move(100, 100); r.up(100, 100)
+  assert.equal(opened, 2, 'a drag that came back to where it started is still a drag')
+  // the menu key: no right press at all
+  new RightPress().whenClick(open)
+  assert.equal(opened, 3)
+  // after a drag, a menu asked for by another press (Ctrl + click on macOS) or long after (the menu key) opens
+  const late = new RightPress()
+  late.down(0, 0); late.move(50, 0); late.up(50, 0, 1000)
+  late.whenClick(open, 1000 + 50)
+  assert.equal(opened, 3, 'just after the drag: its own contextmenu, no menu')
+  late.whenClick(open, 1000 + RIGHT_CLICK_LATE_MS + 1)
+  assert.equal(opened, 4)
+  late.down(0, 0); late.move(50, 0); late.up(50, 0); late.reset(); late.whenClick(open)
+  assert.equal(opened, 5, 'a left press since')
 })
