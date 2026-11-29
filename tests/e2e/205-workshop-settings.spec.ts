@@ -28,7 +28,7 @@ test.describe('Workshop settings', () => {
     await width.fill('')
     await width.press('Tab')
     await expect(width).toHaveValue('2500')
-    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).click()
+    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
 
     // the order list: one line, the sheets of the layout
     await ui(page, 'setShowOrderListPanel')
@@ -41,7 +41,7 @@ test.describe('Workshop settings', () => {
     await order.getByTestId('workshop-change').click()
     await expect(order).toHaveCount(0)
     await expect(nesting).toBeVisible()
-    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).click()
+    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
 
     // the binder lays out the same sheet, and has no sheet fields of its own
     await ui(page, 'setShowBinderPanel')
@@ -49,7 +49,7 @@ test.describe('Workshop settings', () => {
     await expect(binder.getByTestId('workshop-line')).toContainText(/Platte 2500 × 2070 mm/)
     await expect(binder.getByLabel(/Plattenbreite|Schnittfuge/)).toHaveCount(0)
     await expect(page.frameLocator('iframe[title="Vorschau der Werkstattmappe"]').locator('[data-section="nesting"]')).toContainText('Platte 2500 × 2070 mm, Schnittfuge 3 mm')
-    await binder.getByRole('button', { name: /^(Schließen|Close)$/ }).click()
+    await binder.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
 
     // the cut list's bar plan says the bar length in its line
     await ui(page, 'setShowCuttingList')
@@ -70,7 +70,7 @@ test.describe('Workshop settings', () => {
     // a change of the settings voids the release and is named
     await expect(nesting.getByTestId('release-mark')).toHaveAttribute('data-state', 'void')
     await expect(nesting.getByTestId('release-changes')).toContainText(/Werkstatt-Einstellungen|workshop settings/)
-    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).click()
+    await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
 
     // in the manufacturing workspace the fields are greyed and the store refuses a change
     await page.evaluate(() => window.__uiStore.getState().setWorkspace('manufacturing'))
