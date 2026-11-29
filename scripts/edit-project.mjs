@@ -101,6 +101,8 @@ export const ACTIONS = Object.freeze({
   setMaterialPrice: ['str', 'num'],
   // how a material is bought (decision 0134): [{ kind: 'sheet' | 'bar' | 'piece' | 'area' | 'supplierCut', lengthMm, widthMm, supplier }]; null: by category
   setMaterialStock: ['str', 'objs|null'],
+  // the surface finish of every part of a role (decision 0136): { kind, sealedEdges?, note? }; null: none
+  setRoleFinish: [['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'], 'obj|null'],
   addCustomMaterial: ['obj'],
   removeCustomMaterial: ['id'],
   updateCustomMaterial: ['id', 'obj'],

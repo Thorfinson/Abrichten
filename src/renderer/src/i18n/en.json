@@ -91,6 +91,16 @@
     "hint_appliance": "Placeholder for a built-in appliance",
     "hint_bought": "bought ready-made, not sawn (glass shelf, steel frame …)"
   },
+  "finish": {
+    "label": "Surface finish",
+    "none": "not given",
+    "asRole": "as the role: {{finish}}",
+    "ofRole": "Finish of every part “{{role}}”",
+    "edgesSealed": "edges sealed",
+    "kind": {"raw": "raw (sanded)", "oiled": "oiled", "waxed": "waxed", "lacquered": "lacquered", "painted": "painted", "filmFaced": "film-faced", "melamine": "melamine-faced", "sealed": "sealed"},
+    "glueOnFace": "{{type}} with {{part}}: glue on a “{{finish}}” face does not hold – leave the glue face raw or join it otherwise",
+    "glueOnEdge": "{{type}} with {{part}}: glue on a sealed edge does not hold – leave the glue face raw or join it otherwise"
+  },
   "stock": {
     "kind": {"sheet": "sheets", "bar": "bars", "piece": "by the piece", "area": "by the m²", "supplierCut": "cut by the supplier"},
     "stated": "Stock form: {{forms}}",

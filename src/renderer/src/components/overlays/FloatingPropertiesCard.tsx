@@ -25,6 +25,7 @@ import { DesignPartSection } from '../../design/DesignPartSection'
 import { MachiningEditor } from './MachiningEditor'
 import { PartFrontFields } from './PartFrontFields'
 import { PartOriginField } from './PartOriginField'
+import { PartFinishField } from './PartFinishField'
 import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
@@ -606,6 +607,8 @@ export function FloatingPropertiesCard() {
           <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
           {/* where it comes from: stock, bought, the supplier's cut, after a site survey, bought ready (decision 0135) */}
           <PartOriginField assemblyId={assembly.id} board={board} />
+          {/* its surface finish, or its role's, and glue on a face that takes none (decision 0136) */}
+          <PartFinishField assemblyId={assembly.id} board={board} />
           {/* Weight of the part for the load simulation (statics mode; an appliance from its datasheet) */}
           {showStaticOverlay && (
             <div className="mt-2">

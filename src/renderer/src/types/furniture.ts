@@ -188,6 +188,22 @@ export interface PlacedLoad {
 export const PART_FRONTS = ['+z', '-z', '+x', '-x'] as const
 export type PartFront = (typeof PART_FRONTS)[number]
 
+/**
+ * How a part's faces are finished (decision 0136): raw (sanded, untreated), oiled, waxed, lacquered, painted,
+ * film-faced (a phenolic film, as on shuttering plywood), melamine (a decor coating) or sealed. Only a raw face takes
+ * glue: a glued joint on any other face is reported (utils/surfaceFinish). An older build keeps the field unread.
+ */
+export const SURFACE_FINISHES = ['raw', 'oiled', 'waxed', 'lacquered', 'painted', 'filmFaced', 'melamine', 'sealed'] as const
+export type SurfaceFinishKind = (typeof SURFACE_FINISHES)[number]
+export interface SurfaceFinish {
+  /** The finish of its faces */
+  kind: SurfaceFinishKind
+  /** Its cut edges are sealed too (lacquer, edge sealant): they take no glue either. Missing: the edges are not sealed */
+  sealedEdges?: boolean
+  /** The finish as bought or done ("Hartwachsöl, 2 Schichten"), one line */
+  note?: string
+}
+
 export interface Board {
   id: string
   name: string
@@ -211,6 +227,9 @@ export interface Board {
    *  made to measure after a site survey, bought ready. Missing: from bought material by its material's stock form
    *  (utils/stockForms partSupply), as before. An older build keeps the field unread. */
   origin?: PartOrigin
+  /** How its faces and edges are finished (SurfaceFinish, decision 0136). Missing: as its role says
+   *  (Project.roleFinishes), else not given. */
+  finish?: SurfaceFinish
   /**
    * Part number within its assembly (1, 2, 3 …), fixed once given. With the
    * assembly's short word it is the part's label in every list and print:
@@ -660,6 +679,8 @@ export interface Project {
   /** How each material is bought, by material id, catalogue and project materials alike (StockForm, decision 0134):
    *  its forms in order. Missing for a material: by its category (utils/stockForms defaultStockForms). */
   materialStock?: Record<string, StockForm[]>
+  /** The finish of every part of a role that states none of its own (SurfaceFinish, decision 0136). Missing: none. */
+  roleFinishes?: Partial<Record<BoardRole, SurfaceFinish>>
   customMaterials?: Material[]
   customHardware?: CustomHardwareItem[]
   /**

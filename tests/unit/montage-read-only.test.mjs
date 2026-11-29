@@ -116,7 +116,8 @@ const DESIGN_ACTIONS = {
   removeKeyDimension: ['k0'],
   // modelling (decisions 0131–0137): the front of an assembly's parts
   setAssemblyFront: ['A', '+x'],
-  setMaterialStock: [materials[0].id, [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }]]
+  setMaterialStock: [materials[0].id, [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250 }]],
+  setRoleFinish: ['visible', { kind: 'lacquered' }]
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {

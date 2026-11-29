@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
-import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm } from '../types/furniture'
+import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
 import { isPartFront } from '../utils/partFront'
 import { cleanStockForm } from '../utils/stockForms'
+import { cleanFinish } from '../utils/surfaceFinish'
 import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
@@ -218,6 +219,8 @@ interface ProjectState {
   /** How a material is bought (decision 0134): its stock forms in order, cleaned as on loading
    *  (utils/stockForms cleanStockForm); none or undefined: by its category again. */
   setMaterialStock: (materialId: string, forms: StockForm[] | undefined | null) => void
+  /** The finish of every part of a role that states none (decision 0136), cleaned as on loading; undefined or null: none */
+  setRoleFinish: (role: BoardRole, finish: SurfaceFinish | undefined | null) => void
 
   // Custom materials
   addCustomMaterial: (mat: Omit<Material, 'id'>) => string
@@ -710,6 +713,16 @@ export const useProjectStore = create<ProjectState>()(
         if (sameJson(next, s.project.materialStock ?? {})) return s
         const { materialStock: _all, ...rest } = s.project
         return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { materialStock: next } : {}) } }
+      }),
+
+      setRoleFinish: (role, finish) => set((s) => {
+        if (!isBoardRole(role)) return s
+        const clean = cleanFinish(finish)
+        const { [role]: _old, ...others } = s.project.roleFinishes ?? {}
+        const next = clean ? { ...others, [role]: clean } : others
+        if (sameJson(next, s.project.roleFinishes ?? {})) return s
+        const { roleFinishes: _all, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { roleFinishes: next } : {}) } }
       }),
 
       addCustomMaterial: (mat) => {

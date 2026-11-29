@@ -18,6 +18,7 @@ import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './Ba
 import { groupByRole, roleKey } from '../../utils/boardRole'
 import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type FastenerMaterial, type HeadType, type PartOrigin } from '../../types/furniture'
 import { cutoutPurposeText } from '../../utils/roomText'
+import { finishOf, finishText } from '../../utils/surfaceFinish'
 import { fastenerSummary } from '../../utils/usage'
 import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
@@ -139,6 +140,8 @@ export function CuttingList() {
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
+  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}))}` : '' }
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows = useMemo<Row[]>(() => {
@@ -173,7 +176,8 @@ export function CuttingList() {
           // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
           // each with what it is for (spec 07)
           cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
-          machLabel: machining.map((m) => m.text).join('; '),
+          // its surface finish first (decision 0136), then the machining
+          machLabel: [finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
           machWarn: machining.some((m) => m.warn),
           ebMm: edgeBandingLengthMm(board),
           bandMissing: dims.bandMissing
@@ -181,7 +185,7 @@ export function CuttingList() {
       }
     }
     return result
-  }, [project.assemblies, project.customMaterials, project.room, lang, t])
+  }, [project.assemblies, project.customMaterials, project.room, project.roleFinishes, lang, t])
 
   // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
   const itemRows = useMemo(() => {
