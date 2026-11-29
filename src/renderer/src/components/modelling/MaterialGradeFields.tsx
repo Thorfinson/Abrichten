@@ -4,12 +4,14 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import { STRENGTH_CLASSES, UNKNOWN_GRADE, strengthClassById } from '../../data/materials'
 import { gradeApplies, gradeText } from '../../utils/materialGrades'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import type { Material } from '../../types/furniture'
 
 /**
  * The grade of a solid wood, catalogue or project alike (decision 0154): a strength class of EN 338 with who graded it,
  * or "unknown" for old or ungraded stock. The statics computes the material with its class's values; "unknown" leaves
  * its parts not checked. Without a grade the material's own values, as before. Nothing for other categories.
+ * An unknown grade leads with what it means, in the colour of what is not known (decision 0181): not the grey of "no grade".
  */
 // design-lock-ok: shown only inside MaterialsPanel, which the assembly workspace leaves out
 export function MaterialGradeFields({ material }: { material: Material }) {
@@ -29,7 +31,12 @@ export function MaterialGradeFields({ material }: { material: Material }) {
     <div className="pl-6 text-[11px] text-chrome-muted" data-testid={`grade-${material.id}`}>
       {!open ? (
         <div className="flex items-center gap-2">
-          <span data-testid="grade-summary">{grade ? t('modelling.grade.stated', { grade: gradeText(grade, t), values }) : t('modelling.grade.none')}</span>
+          {grade?.strengthClass === UNKNOWN_GRADE
+            ? <span data-testid="grade-summary" data-state="unknown" className={STATE_CLASSES.unknown.soft}>
+                <span className="font-semibold">{t('modelling.grade.unknownLead')}</span>
+                {grade.source ? <> · {t('modelling.grade.unknownSource', { source: grade.source })}</> : null}
+              </span>
+            : <span data-testid="grade-summary">{grade ? t('modelling.grade.stated', { grade: gradeText(grade, t), values }) : t('modelling.grade.none')}</span>}
           <Button variant="ghost" size="sm" onClick={start} data-testid="grade-edit">{t('modelling.grade.edit')}</Button>
         </div>
       ) : (
