@@ -238,6 +238,26 @@ test('the log without provenance is the log of the entries without it, and says 
   assert.match(log, /\*\*Rückwand entfällt\*\*\n\n- Entschieden: KI, per Skript\n- Eingetragen: KI, per Skript\n- Per Skript eingetragen, im Fenster nicht bestätigt\n- Bezüge zu Einträgen: betrifft E1\n- Noch nicht OK: unsicher: von einer KI entschieden, nicht von einer Person\n/)
 })
 
+// a finding is named from its key alone (the page is built without the checks' findings): the kind of check in the words
+// of the list of findings, the parts by their labels, the key at the end in code form
+test('a finding an entry points at is named by its kind of check and its parts, the key at the end; a key that cannot be read stays as it was', () => {
+  const project = shelf()
+  const pointing = (...ids) => ({ ...model.emptyDesign(project.id), entries: [{ id: 'E1', kind: 'decision', statement: 'Befund angenommen', status: 'inModel', reason: 'so gewollt',
+    links: ids.map((id) => ({ kind: 'finding', id })), history: [{ status: 'inModel', agent: 'person' }] }] })
+  const line = (design, w = words(project)) => decisionsLogMarkdown(design, w, { provenance: true, name: NAME }).split('\n').find((l) => /^- (Zeigt|Points)/.test(l))
+  assert.equal(line(pointing('sameMaterial:size:carcass:fb,sl')), '- Zeigt im Modell auf: Befund „Gleiches Material“ zu Regal 3 Fachboden, Regal 1 Seite links (`sameMaterial:size:carcass:fb,sl`)')
+  assert.equal(line(pointing('collision:fb:sl#2'), words(project, en, 'en')), '- Points in the model at: finding “Collisions” on Regal 3 Fachboden, Regal 1 Seite links (`collision:fb:sl#2`)')
+  // no value of the model, and no word of the finding's own text: the page stays a function of the two files
+  assert.doesNotMatch(line(pointing('sameMaterial:size:carcass:fb,sl')), /\d{3}|mm/)
+
+  // what cannot be read back into a kind with words and its parts is named by its key, as before
+  assert.equal(line(pointing('contact:fb:sl')), '- Zeigt im Modell auf: Befund contact:fb:sl', 'a key no check of the list makes (an old key)')
+  assert.equal(line(pointing('statics:balance')), '- Zeigt im Modell auf: Befund statics:balance', 'a key that names no part')
+  assert.equal(line(pointing('statics:weg')), '- Zeigt im Modell auf: Befund statics:weg', 'a part that is no longer in the model')
+  const wordless = { ...words(project), t: (key, o) => (key.startsWith('findings.kind.') ? key : de(key, o)) }
+  assert.equal(line(pointing('collision:fb:sl'), wordless), '- Zeigt im Modell auf: Befund collision:fb:sl', 'a kind without words')
+})
+
 test('an entry\'s text cannot break the page: markup characters are escaped, a statement stays on one line', () => {
   const project = shelf()
   const design = model.applyDesignAction(model.emptyDesign(project.id), 'addEntry', [{ kind: 'finding', statement: 'Kante # 1 <b>fett</b>\n[x] _unten_' }], { project, at: '2026-03-02', agent: 'person' }).design

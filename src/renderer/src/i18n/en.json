@@ -2933,6 +2933,7 @@
       "entered": "Entered",
       "notOk": "Not OK yet",
       "finding": "finding {{id}}",
+      "findingOf": "finding “{{kind}}” on {{parts}}",
       "export": "Decisions log (.md)",
       "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
       "noProvenance": "without provenance",
