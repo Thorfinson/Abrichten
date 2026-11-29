@@ -14,6 +14,9 @@ test('the room list colours each value by how it is known, with one key, and an 
   const dialog = page.getByRole('dialog', { name: 'Raum' })
   const socket = dialog.getByTestId('room-element').and(page.locator('[data-id="socket"]'))
   const known = (field: string) => socket.getByTestId('room-value').and(page.locator(`[data-field="${field}"]`)).locator('[data-known]')
+  // the cards show their known values once opened (decision 0282)
+  await socket.getByTestId('room-element-toggle').click()
+  await dialog.getByTestId('room-element').and(page.locator('[data-id="wall-back"]')).getByTestId('room-element-toggle').click()
   await expect(known('position.x')).toHaveAttribute('data-known', 'estimated')   // read from a photo
   await expect(known('depth')).toHaveAttribute('data-known', 'estimated')
   await expect(known('height')).toHaveAttribute('data-known', 'open')

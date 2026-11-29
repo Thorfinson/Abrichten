@@ -171,6 +171,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0256](0256-one-mouse-layout-without-the-middle-button.md) | One mouse layout for every device, without the middle button: a right drag orbits round the part under the pointer, ⇧ + right drag pans, ⌥ + left drag does the same, a right click that does not move opens the menu, the wheel zooms towards the cursor in every view | ui |
 | [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
 | [0278](0278-every-view-is-framed-on-its-first-showing-after-a-load.md) | Every view is framed the first time it is shown after a project load, in both layouts, and a view the person moved is left alone; the web page opens its example in 3D | UI |
+| [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
 
 ## When to write one
 
