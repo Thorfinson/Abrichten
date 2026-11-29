@@ -1,8 +1,9 @@
+import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../store/useProjectStore'
 import type { Translate } from '../services/contactText'
 import { modelIndex } from './designRefs'
-import { designReport, NOT_OK_KINDS, type CheckResult, type DesignReport, type NotOkKind } from './designChecks'
+import { designReport, NOT_OK_KINDS, staticsVersion, subscribeStatics, type CheckResult, type DesignReport, type NotOkKind } from './designChecks'
 import type { DesignWords } from './designText'
 import type { EntryStatus } from './designModel'
 import { useDesignStore } from './useDesignStore'
@@ -19,6 +20,8 @@ export function useDesignReport(): DesignReport | null {
   const design = useDesignStore((s) => s.design)
   const findings = useDesignStore((s) => s.findings)
   const project = useProjectStore((s) => s.project)
+  // made again once a run of the statics an entry reads arrives (designChecks StaticsSource, decision 0260)
+  useSyncExternalStore(subscribeStatics, staticsVersion)
   return design ? designReport(design, project, findings) : null
 }
 

@@ -64,6 +64,7 @@ const WEB_COMMENT = `<!--
       The web page of Abrichten, assembled by scripts/build-pages.mjs. It keeps nothing and sends nothing:
       connect-src 'self' lets it read its own folder (the example project) and nothing else.
       style-src 'unsafe-inline': React/drei style attributes, inline <style>/SVG in the print iframe.
+      worker-src 'self': the checks that cost a run, in a worker of the page's own folder.
     -->`
 
 /**

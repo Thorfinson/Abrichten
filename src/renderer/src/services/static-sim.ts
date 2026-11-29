@@ -1545,20 +1545,29 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
   return transfers.map((t) => ({ x: (t.load.rect.x0 + t.load.rect.x1) / 2, y: t.load.y, z: (t.load.rect.z0 + t.load.rect.z1) / 2, F: t.load.F, to: t.toId, ...(t.runner ? { runner: true as const } : {}) }))
 }
 
-/** Everything a member's solution depends on, as a cache key. */
-function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
+/**
+ * Everything a member's solution depends on but the loads it receives, as the first part of its cache key (memberKey):
+ * the same through every pass of a run, so it is written once per run (simulateOnce), and again only where a pull round
+ * marks a support as pressing only.
+ */
+function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
     m.raw.id, m.raw.deflectionLimit ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
-    m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null]),
     m.covers,
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
     own
   ])
+}
+
+/** Everything a member's solution depends on, as a cache key: its shape (memberShape) and the loads it receives. A JSON
+ *  array ends where its brackets close, so two keys are equal only where both parts are. */
+function memberKey(shape: string, m: Member): string {
+  return shape + JSON.stringify(m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null]))
 }
 
 const solutionCache = new Map<string, Outcome>()
@@ -1775,6 +1784,15 @@ function byKey<T>(p: T, q: T, key: (x: T) => string): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
+/** Sorts `list` in place by a text key as byKey does, each key written once instead of at every comparison; the sort
+ *  is stable, so the order is the one byKey gives. */
+function sortByKey<T>(list: T[], key: (x: T) => string): void {
+  if (list.length < 2) return
+  const keyed = list.map((x) => ({ x, k: key(x) }))
+  keyed.sort((p, q) => (p.k < q.k ? -1 : p.k > q.k ? 1 : 0))
+  for (let i = 0; i < keyed.length; i++) list[i] = keyed[i].x
+}
+
 /**
  * Every list a board brings into its computation is put in an order that follows from the boards' ids and
  * geometry, never from their place in the file: the same model gives the same numbers whatever order its
@@ -1784,13 +1802,13 @@ function canonicalLists(members: Member[]): void {
   const id = (i: number): string => (i >= 0 ? members[i].raw.id : '')
   const r = (x: Rect): string => `${x.x0}|${x.z0}|${x.x1}|${x.z1}`
   for (const m of members) {
-    m.supports.sort((p, q) => byKey(p, q, (s) => `${s.kind}|${id(s.by)}|${r(s.rect)}|${s.y0}|${s.y1}`))
-    m.layers.sort((p, q) => byKey(p, q, (l) => `${id(l.index)}|${r(l.rect)}`))
-    m.covers.sort((p, q) => byKey(p, q, r))
-    m.joints.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
-    m.braces.sort((p, q) => byKey(p, q, (j) => JSON.stringify(j)))
-    m.air.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.kind}|${x.mm}`))
-    m.unproven.sort((p, q) => byKey(p, q, (x) => `${id(x.by)}|${x.at.x}|${x.at.y}|${x.at.z}`))
+    sortByKey(m.supports, (s) => `${s.kind}|${id(s.by)}|${r(s.rect)}|${s.y0}|${s.y1}`)
+    sortByKey(m.layers, (l) => `${id(l.index)}|${r(l.rect)}`)
+    sortByKey(m.covers, r)
+    sortByKey(m.joints, (j) => JSON.stringify(j))
+    sortByKey(m.braces, (j) => JSON.stringify(j))
+    sortByKey(m.air, (x) => `${id(x.by)}|${x.kind}|${x.mm}`)
+    sortByKey(m.unproven, (x) => `${id(x.by)}|${x.at.x}|${x.at.y}|${x.at.z}`)
   }
 }
 
@@ -2175,6 +2193,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     unsure.set(id, list)
   }
   const order = processingOrder(members, desc)
+  // a member's own loads and the shape of its cache key do not change from pass to pass (memberShape)
+  const owns = members.map((m) => ownLoads(m, Math.max(0, options.payloadKg)))
+  let shapes: (string | undefined)[] = []
 
   /**
    * One pass down the processing order. `feed`: the loads the previous pass handed to boards it had already
@@ -2193,11 +2214,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
     for (const i of order) {
       const m = members[i]
-      const own = ownLoads(m, Math.max(0, options.payloadKg))
+      const own = owns[i]
       if (!weightKnown(m)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
-      m.received.sort((x, y) => byKey(x, y, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`))
+      sortByKey(m.received, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`)
       p.balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0)
-      const key = memberKey(m, own, members)
+      const key = memberKey(shapes[i] ??= memberShape(m, own, members), m)
       let outcome = cached(key)
       if (!outcome) {
         outcome = solveMember(m, own, members)
@@ -2286,6 +2307,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       for (const s of members[g].supports) if (s.by === r && s.kind === 'joint' && !s.pushOnly) { s.pushOnly = true; marked = true }
     }
     if (!marked) break
+    shapes = []
     const again = loopPasses(pass, mutual)
     final = { ...again.final, solved: final.solved + again.final.solved }
     residual = again.residual

@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard } from '../../utils/assemblySteps'
+import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard, type StepTitle } from '../../utils/assemblySteps'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths } from '../../utils/insertionPaths'
 import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
-import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
+import { stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
@@ -26,6 +26,10 @@ import { stepIsEmpty } from '../../utils/assemblySteps'
 import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
+import { useSteps } from '../../store/useCheckRuns'
+import { runInBackground } from '../../services/checkWorker'
+import { stepsProject } from '../../services/checkJobs'
+import { COMPUTING_DOT } from '../overlays/hudLight'
 import { AssemblyHandgrip, AssemblyOverview, HoldPoint, LevelCrumbs } from './AssemblyLevels'
 import { StepViewPicker } from './StepViewPicker'
 import { WorkshopTips } from './WorkshopTips'
@@ -100,15 +104,17 @@ export function AssemblyModePanel() {
   const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
-  // the build state of the shown step against the finished piece (utils/buildStates, decision 0093): the statics of the
-  // parts installed so far, empty; the finished piece once per version of the design
-  const finished = useMemo(() => (on ? finishedState(project) : null), // eslint-disable-line react-hooks/exhaustive-deps
-    [on, project.assemblies, project.customMaterials, project.customHardware, project.hardwareBridges])
-  const state = useMemo(() => (on && finished && index < total ? buildState(project, index, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
-    [on, finished, project.assemblySteps, index, total])
+  // the build state of every step against the finished piece (utils/buildStates, decision 0093): the statics of the
+  // parts installed so far, empty, worked out in the background once per version of the design and the steps
+  // (store/useCheckRuns, decision 0260); a step shown reads its own and the one before, so stepping through costs nothing
+  const stepRun = useSteps(on)
+  const states = stepRun.fresh ? stepRun.result?.steps?.states : undefined
+  const statesComputing = !states && stepRun.computing
+  const state = states && index < total ? states[index] ?? null : null
   // the build state of the step before: what was propped then and stands now can lose its support after this step
-  const stateBefore = useMemo(() => (on && finished && index > 0 && index < total ? buildState(project, index - 1, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
-    [on, finished, project.assemblySteps, index, total])
+  const stateBefore = states && index > 0 && index < total ? states[index - 1] ?? null : null
+  // the suggested order is worked out in the background too: the buttons wait while it is
+  const [suggesting, setSuggesting] = useState(false)
 
   // where in the piece the shown step works: a small map from the model's geometry (decision 0217), no WebGL
   const stepMap = useMemo(() => (on && level === 2 && index < total ? stepMapSvg(project, plan, index, '') : undefined), // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,16 +166,28 @@ export function AssemblyModePanel() {
 
   // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
   // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
-  const stepTitle = (kind: Parameters<Parameters<typeof suggestSteps>[1]>[0], path?: string, bay?: number, joining: Joining[] = []): string => {
+  const stepTitle: StepTitle = (kind, path?: string, bay?: number, joining: Joining[] = []): string => {
     const what = t(`montage.s_${kind}`, { path, bay })
     return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
   }
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
+  // (utils/assemblySteps suggestOrder in the background, named here as suggestSteps names it); taken only when the parts
+  // and the steps are still those it was worked out for
   const suggest = (keep = 0): void => {
-    const steps = suggestSteps(project, stepTitle, undefined, { keep, finished: finished ?? undefined })
-    store().setAssemblySteps(carryStepIds(project.assemblySteps ?? [], steps, named))
-    setAssemblyStep(keep)
+    if (suggesting) return
+    const asked = useProjectStore.getState().project
+    setSuggesting(true)
+    void runInBackground({ kind: 'suggest', project: stepsProject(asked), keep }).then((o) => {
+      setSuggesting(false)
+      if (!('result' in o)) return
+      const now = useProjectStore.getState().project
+      if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
+      const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
+      const steps = [...kept, ...stepsOfOrder(o.result, stepTitle, () => crypto.randomUUID())]
+      store().setAssemblySteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
+      setAssemblyStep(keep)
+    })
   }
   // the selected parts of the shown step into a new step right after it; this step and the next as one
   const inStep = current ? selectedBoardIds.filter((id) => current.step.boardIds.includes(id)) : []
@@ -196,7 +214,8 @@ export function AssemblyModePanel() {
     // every step's build state, check list and key dimensions on its page (the checks the binder prints too), and the
     // release mark of the project, as on every workshop document: the document a script writes too (utils/instructionDocument);
     // with an entries file beside the project, what the design module says at each step
-    printHtml(assemblyInstructionDocument(project, { t: tr, lang, release: releaseMarkOf(project, tr, lang), images, ...(designLines ? { design: designLines } : {}) }))
+    // the build states of the background run where they are of the model now (else the document works them out)
+    printHtml(assemblyInstructionDocument(project, { t: tr, lang, release: releaseMarkOf(project, tr, lang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
   }
 
   const stepOptions = (
@@ -287,8 +306,8 @@ export function AssemblyModePanel() {
           <div className="space-y-2">
             <p className="text-[11px] text-white/60">{t('montage.noSteps')}</p>
             <div className="flex gap-1.5">
-              <button type="button" className={`${BTN} bg-action! text-action-text!`} onClick={() => suggest()} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>
-                {t('montage.suggest')}
+              <button type="button" className={`${BTN} bg-action! text-action-text!`} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>
+                {suggesting ? t('montage.suggesting') : t('montage.suggest')}
               </button>
               <button type="button" className={BTN} onClick={addStep}>{t('montage.addStep')}</button>
             </div>
@@ -502,8 +521,10 @@ export function AssemblyModePanel() {
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3>
             {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
-            <section data-testid="assembly-step-state">
-              <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+            <section data-testid="assembly-step-state" data-computing={statesComputing || undefined}>
+              {statesComputing
+                ? <p className={`text-[10px] text-white/55 ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
+                : <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>}
             </section>
             {afterLines.length > 0 && (
               <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
@@ -557,10 +578,10 @@ export function AssemblyModePanel() {
       {/* Footer: re-suggest, print */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
         {total > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest()} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{t('montage.suggest')}</button>
+          <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
         )}
         {total > 0 && index > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest(index)} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
+          <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
         )}
         <span className="flex-1 text-[9px] text-white/35">{total > 0 ? t('montage.keysHint') : ''}</span>
         <button

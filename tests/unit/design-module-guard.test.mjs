@@ -37,7 +37,10 @@ const MOUNTS = {
   // and the entries that accept a finding, the same way (utils/findings FindingAcceptance, decision 0233); the findings
   // as they are now go the other way, and accepting a finding writes an entry through the module's own action
   'components/findings/designFindings.ts': 'the entries not OK yet and the entries that accept a finding in the list of findings, handed over as the list\'s own types; the findings as they are now, handed to the module',
-  'components/findings/designFindingList.ts': 'the rules of that hand-over without the window, so the export command reads them for the findings document'
+  'components/findings/designFindingList.ts': 'the rules of that hand-over without the window, so the export command reads them for the findings document',
+  // the statics a criterion "stands" reads, from the window's background runs, so a report never runs them on the
+  // window's thread (decision 0260)
+  'components/findings/designStatics.ts': 'hands the module the statics of the finished piece and the build states the window works out in the background'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {

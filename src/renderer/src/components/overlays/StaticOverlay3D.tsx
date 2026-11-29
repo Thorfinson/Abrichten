@@ -9,7 +9,7 @@ import { useViewHidden } from '../../hooks/useViewHidden'
 import { chainIds, loadChain } from '../../utils/staticLevels'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
-import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type UnsureReason } from '../../services/static-sim'
+import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type StaticSimulation, type UnsureReason } from '../../services/static-sim'
 import { notCheckedText } from '../../services/contactText'
 import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR, WALL_COLOR } from '../../services/static-calc'
 import { MAX_LOADS_PER_BOARD } from '../../utils/validateProject'
@@ -554,7 +554,12 @@ function usePlacementMode(placing: boolean): void {
 
 /** Heat map of the load simulation, drawn on the boards. */
 function StaticHeatMap() {
+  // worked out in the background (store/useCheckRuns, decision 0260): the last run stays drawn until the next is there
   const sim = useStaticSimulation()
+  return sim ? <StaticHeatMapOf sim={sim} /> : null
+}
+
+function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
   const showDeformation = useStaticStore((s) => s.showDeformation)
   const mode = useStaticStore((s) => s.resultType)
   const contours = useStaticStore((s) => s.showContours)
