@@ -1344,5 +1344,48 @@
       "fromEnd": "from the end",
       "remove": "Remove machining step"
     }
+  },
+  "release": {
+    "title": "Release for cutting",
+    "hubDesc": "Workshop outputs: draft or released, with a fingerprint of the parts",
+    "draft": "Draft – not released",
+    "released": "Released for cutting on {{at}} · state {{fp}}",
+    "void": "the release of {{at}} no longer holds",
+    "changedSince": "Changed since the release: {{list}}",
+    "changedSinceHead": "Changed since the release:",
+    "more": "and {{count}} more",
+    "manage": "Release …",
+    "toGate": "To the release …",
+    "fileWord": "draft",
+    "change": {
+      "added": "{{part}} new",
+      "removed": "{{part}} removed",
+      "changed": "{{part}} ({{groups}})",
+      "jointAdded": "joint {{a}} – {{b}} new",
+      "jointRemoved": "joint {{a}} – {{b}} removed",
+      "jointChanged": "joint {{a}} – {{b}} changed",
+      "materials": "custom materials",
+      "hardware": "custom hardware"
+    },
+    "group": {
+      "name": "number, name, assembly",
+      "size": "sizes",
+      "place": "position",
+      "material": "material, grain",
+      "edges": "edges",
+      "cutouts": "cutouts",
+      "machining": "machining",
+      "hardware": "hardware"
+    },
+    "covers": "The release holds for the cut list, sheet layout, drilling list, shop drawings, DXF and order list. It keeps what these read of the parts that count: {{parts}} parts, {{joints}} joints, the custom materials and hardware. When any of it changes, the release no longer holds, and every output says what changed.",
+    "notFrozen": "Not kept, as the project does not hold them: the settings of the panels (sheet format and saw kerf of the sheet layout, the drilling rows, the bar length). Not touched: prices, statics loads, the room, the assembly plan.",
+    "noCheck": "Releasing checks nothing: what the statics, the room and the collisions report still stands.",
+    "start": "Release for cutting …",
+    "again": "Release again …",
+    "withdraw": "Withdraw the release",
+    "cancel": "Cancel",
+    "confirm": "Yes, release",
+    "confirmQuestion": "Really release?",
+    "confirmText": "From now on every workshop output carries “Released for cutting” – until a part changes. Then the release no longer holds, and the outputs say what changed."
   }
 }

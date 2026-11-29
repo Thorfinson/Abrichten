@@ -105,7 +105,9 @@ const DESIGN_ACTIONS = {
   addHardwareToBoard: ['A', 'a1', hardwareItems[0].id, 1],
   setRoom: [{ elements: [wallElement('r1')] }],
   setRoomElement: [wallElement('r2')],
-  removeRoomElement: ['r0']
+  removeRoomElement: ['r0'],
+  // the release for cutting is a statement about the design (decision 0080)
+  setReleased: [true]
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {

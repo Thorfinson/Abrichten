@@ -1342,5 +1342,48 @@
       "fromEnd": "vom Ende",
       "remove": "Bearbeitung entfernen"
     }
+  },
+  "release": {
+    "title": "Freigabe zum Zuschnitt",
+    "hubDesc": "Werkstatt-Ausgaben: Entwurf oder freigegeben, mit Fingerabdruck der Teile",
+    "draft": "Entwurf – nicht freigegeben",
+    "released": "Freigegeben zum Zuschnitt am {{at}} · Stand {{fp}}",
+    "void": "Freigabe vom {{at}} gilt nicht mehr",
+    "changedSince": "Seit der Freigabe geändert: {{list}}",
+    "changedSinceHead": "Seit der Freigabe geändert:",
+    "more": "und {{count}} weitere",
+    "manage": "Freigabe …",
+    "toGate": "Zur Freigabe …",
+    "fileWord": "Entwurf",
+    "change": {
+      "added": "{{part}} neu",
+      "removed": "{{part}} entfernt",
+      "changed": "{{part}} ({{groups}})",
+      "jointAdded": "Verbindung {{a}} – {{b}} neu",
+      "jointRemoved": "Verbindung {{a}} – {{b}} entfernt",
+      "jointChanged": "Verbindung {{a}} – {{b}} geändert",
+      "materials": "eigene Werkstoffe",
+      "hardware": "eigene Beschläge"
+    },
+    "group": {
+      "name": "Nummer, Name, Baugruppe",
+      "size": "Maße",
+      "place": "Lage",
+      "material": "Werkstoff, Faser",
+      "edges": "Kanten",
+      "cutouts": "Ausschnitte",
+      "machining": "Bearbeitung",
+      "hardware": "Beschläge"
+    },
+    "covers": "Die Freigabe gilt für Zuschnittliste, Plattenbelegung, Bohrliste, Werkstattzeichnungen, DXF und Bestellliste. Sie hält fest, was diese von den zählenden Teilen lesen: {{parts}} Teile, {{joints}} Verbindungen, die eigenen Werkstoffe und Beschläge. Ändert sich daran etwas, gilt sie nicht mehr, und jede Ausgabe sagt, was sich geändert hat.",
+    "notFrozen": "Nicht festgehalten, weil das Projekt sie nicht enthält: die Einstellungen der Fenster (Plattenformat und Schnittfuge der Plattenbelegung, Lochreihen der Bohrliste, Stablänge). Nicht berührt: Preise, Lasten der Statik, Raum, Montageplan.",
+    "noCheck": "Freigeben prüft nichts: was Statik, Raum und Kollisionen melden, gilt weiter.",
+    "start": "Zum Zuschnitt freigeben …",
+    "again": "Neu freigeben …",
+    "withdraw": "Freigabe zurückziehen",
+    "cancel": "Abbrechen",
+    "confirm": "Ja, freigeben",
+    "confirmQuestion": "Wirklich freigeben?",
+    "confirmText": "Ab jetzt tragen alle Werkstatt-Ausgaben den Vermerk „Freigegeben zum Zuschnitt“ – bis sich ein Teil ändert. Dann gilt die Freigabe nicht mehr, und die Ausgaben sagen, was sich geändert hat."
   }
 }
