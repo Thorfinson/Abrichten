@@ -1,5 +1,5 @@
 import type { Project } from '../types/furniture'
-import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProject'
+import { FIELD_KINDS, KNOWN_FIELDS, MAP_KINDS, type FileObjectKind } from './validateProject'
 import { FORMAT_VERSION, formatState, isReadOnlyFormat } from '../../../shared/projectFile'
 
 /*
@@ -22,6 +22,8 @@ export const FORMAT_FIELDS: Readonly<Record<number, Fields>> = Object.freeze({
     assembly: ['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints'],
     board: ['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis', 'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula'],
     finish: ['kind', 'sealedEdges', 'note'],
+    // the forms a material is bought in, in Project.materialStock by material id (validateProject MAP_KINDS)
+    stockForm: ['kind', 'lengthMm', 'widthMm', 'supplier'],
     installation: ['source', 'niche', 'gaps', 'connections', 'fixings'],
     niche: ['width', 'height', 'depth'],
     sizeRange: ['min', 'max'],
@@ -113,7 +115,11 @@ export function projectForFormat(project: Project, version: number): FormatExpor
       if (!known.has(k)) { kept.push({ where, path: p, field: k, value: x }); out[k] = x; continue }
       if (!older || !older.has(k)) { leftOut.push({ where, path: p, field: k, value: x }); continue }
       const inner = FIELD_KINDS[kind][k]
-      out[k] = inner ? walk(x, inner, where, p) : x
+      // a map by id: its keys are ids, what they hold is of the map's kind
+      const each = MAP_KINDS[kind]?.[k]
+      out[k] = inner ? walk(x, inner, where, p)
+        : each && isRecord(x) ? Object.fromEntries(Object.entries(x).map(([id, held]) => [id, walk(held, each, where, `${p}.${id}`)]))
+          : x
     }
     return out
   }
