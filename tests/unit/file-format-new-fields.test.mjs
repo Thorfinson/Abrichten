@@ -8,7 +8,7 @@
 // limit on one side (0225), the workshop's tolerances and the measured sizes (0226), how a fastener's pieces are split
 // between its two parts (0200), the room's hash of a plan set (0201) and the stock on hand (0203); and, in a stock
 // form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
-// material that cannot be bought again (0204).
+// material that cannot be bought again (0204); and the notes on findings of the checks (0211).
 // Known answers, on an invented shelf unit "Musterregal" that sets every one of them:
 //  - validated, the project keeps them all (the test is not about fields the loader drops);
 //  - the copy for format 1 holds none of them and no format field, and names each with the part, the step or the
@@ -35,10 +35,11 @@ const NEW_IN_FORMAT_2 = [
   ['board', 'carriesNothing'], ['board', 'pieceOf'], ['finish', 'faces'], ['keyDimension', 'limit'],
   ['project', 'tolerances'], ['project', 'measured'],
   ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
-  ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff']
+  ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff'],
+  ['project', 'findingNotes']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
-const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand']
+const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 const musterregal = () => validateProject({
@@ -47,6 +48,7 @@ const musterregal = () => validateProject({
   consumables: { glueKgPerSqm: 0.2, piecesPerBox: 100 },
   stockOnHand: [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }],
   tolerances: { cutMm: 0.5 }, measured: { boden: { width: 561.5 } },
+  findingNotes: [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }],
   // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
@@ -82,6 +84,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.stockOnHand, [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }])
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
+  assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
   assert.deepEqual(p.materialStock.fichte[0], { kind: 'bar', lengthMm: 3000, allowanceMm: 4, lengthAllowanceMm: 20, supplier: 'Holzhandel', oneOff: true })
   for (const [kind, field] of NEW_IN_FORMAT_2) assert.ok(KNOWN_FIELDS[kind].has(field), `${kind}.${field} is a field this app knows`)
 })
@@ -97,7 +100,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('materialReason' in seite, false)
   assert.equal('deflectionLimit' in boden, false)
   assert.equal('view' in file.assemblySteps[0], false)
-  for (const field of ['stockOnHand', 'tolerances', 'measured']) assert.equal(field in file, false, field)
+  for (const field of ['stockOnHand', 'tolerances', 'measured', 'findingNotes']) assert.equal(field in file, false, field)
   assert.equal('carriesNothing' in file.assemblies[0].boards[3], false)
   assert.equal('pieceOf' in file.assemblies[0].boards[5], false)
   assert.deepEqual(seite.finish, { kind: 'oiled' }, 'the finish stays, without its faces')
@@ -117,6 +120,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
+    ['Projekt', 'findingNotes'],
     ['Fuge am Boden', 'keyDimensions[0].limit'],
     ['Projekt', 'materialGrades'],
     ['Projekt', 'materialStock.fichte[0].allowanceMm'],
