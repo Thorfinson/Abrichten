@@ -2,7 +2,8 @@ import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange
+  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
+  Compensation, ConsumableSettings
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
@@ -17,6 +18,9 @@ import { isPartFront } from './partFront'
 import { cleanMaterialStock, isPartOrigin } from './stockForms'
 import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
 import { cleanInstallation } from './installation'
+import { cleanCompensation } from './compensation'
+import { cleanConsumables } from './consumables'
+import { cleanMaterialGrades } from './materialGrades'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
@@ -62,10 +66,15 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
+    'compensation', 'materialReason']),
+  // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
+  compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
+  // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
+  consumables: fieldsOf<ConsumableSettings>()(['glueKgPerSqm', 'finishLPerSqm', 'finishCoats', 'beadMlPerM', 'piecesPerBox']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
   finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
@@ -117,9 +126,11 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
+    compensation: 'compensation' },
+  compensation: {}, consumables: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -187,6 +198,10 @@ export function validateProject(raw: unknown): Project {
     materialStock: cleanMaterialStock(raw.materialStock),
     // the finish of every part of a role (decision 0136); missing: none
     roleFinishes: cleanRoleFinishes(raw.roleFinishes),
+    // the grade of each graded material (decision 0154); missing: the materials' own values, as before
+    materialGrades: cleanMaterialGrades(raw.materialGrades),
+    // how the order list estimates the consumables (decision 0155); missing: the guide values
+    consumables: cleanConsumables(raw.consumables),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
     hardwareBridges: cleanBridgeMap(raw.hardwareBridges),
@@ -273,6 +288,9 @@ export function validateBoard(b: unknown, path: string): Board {
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
     deflectionLimit: isDeflectionLimit(b.deflectionLimit) ? b.deflectionLimit : undefined,
     wallFixings: Array.isArray(b.wallFixings) ? b.wallFixings.flatMap(validateWallFixing) : undefined,
+    // the tolerance it takes up (decision 0153) and the reason its material differs (decision 0152); else dropped (reported)
+    compensation: cleanCompensation(b.compensation),
+    materialReason: cleanName(b.materialReason, '') || undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)
       : undefined,

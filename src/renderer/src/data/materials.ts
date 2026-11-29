@@ -429,6 +429,44 @@ export const DEFAULT_STOCK: Record<MaterialCategory, readonly StockForm[]> = {
   metal: [{ kind: 'supplierCut' }]
 }
 
+/**
+ * The timber strength classes of EN 338:2009, Table 1 (decision 0154): characteristic bending strength f_m,k, compressive
+ * strength along the grain f_c,0,k, the mean modulus along the grain E_0,mean (N/mm²) and the mean density ρ_mean
+ * (kg/m³). C: softwood, D: hardwood. The same edition the catalogue's solid wood is taken from (spruce = C24, beech = D35).
+ * A material graded with a class (Project.materialGrades) is computed with these values (utils/materialGrades); the
+ * class "unknown" has none, so its parts are not checked.
+ */
+export interface StrengthClass {
+  id: string
+  bendingStrength: number
+  compressiveStrength: number
+  eModul: number
+  density: number
+}
+export const STRENGTH_CLASSES: readonly StrengthClass[] = Object.freeze([
+  { id: 'C14', bendingStrength: 14, compressiveStrength: 16, eModul: 7000, density: 350 },
+  { id: 'C16', bendingStrength: 16, compressiveStrength: 17, eModul: 8000, density: 370 },
+  { id: 'C18', bendingStrength: 18, compressiveStrength: 18, eModul: 9000, density: 380 },
+  { id: 'C20', bendingStrength: 20, compressiveStrength: 19, eModul: 9500, density: 390 },
+  { id: 'C22', bendingStrength: 22, compressiveStrength: 20, eModul: 10000, density: 410 },
+  { id: 'C24', bendingStrength: 24, compressiveStrength: 21, eModul: 11000, density: 420 },
+  { id: 'C27', bendingStrength: 27, compressiveStrength: 22, eModul: 11500, density: 450 },
+  { id: 'C30', bendingStrength: 30, compressiveStrength: 23, eModul: 12000, density: 460 },
+  { id: 'C35', bendingStrength: 35, compressiveStrength: 25, eModul: 13000, density: 480 },
+  { id: 'C40', bendingStrength: 40, compressiveStrength: 26, eModul: 14000, density: 500 },
+  { id: 'D18', bendingStrength: 18, compressiveStrength: 18, eModul: 9500, density: 570 },
+  { id: 'D24', bendingStrength: 24, compressiveStrength: 21, eModul: 10000, density: 580 },
+  { id: 'D30', bendingStrength: 30, compressiveStrength: 23, eModul: 11000, density: 640 },
+  { id: 'D35', bendingStrength: 35, compressiveStrength: 25, eModul: 12000, density: 650 },
+  { id: 'D40', bendingStrength: 40, compressiveStrength: 26, eModul: 13000, density: 660 },
+  { id: 'D50', bendingStrength: 50, compressiveStrength: 29, eModul: 14000, density: 750 },
+  { id: 'D60', bendingStrength: 60, compressiveStrength: 32, eModul: 17000, density: 840 },
+  { id: 'D70', bendingStrength: 70, compressiveStrength: 34, eModul: 20000, density: 1080 }
+])
+/** The grade of old or ungraded stock: no class, no strength (its parts are not checked) */
+export const UNKNOWN_GRADE = 'unknown'
+export const strengthClassById = (id: string): StrengthClass | undefined => STRENGTH_CLASSES.find((c) => c.id === id)
+
 export function getMaterialById(id: string, customMaterials?: Material[]): Material | undefined {
   if (customMaterials?.length) {
     const custom = customMaterials.find(m => m.id === id)

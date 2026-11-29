@@ -131,6 +131,15 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The instruction's pictures without the window: the window's code in a window never shown (`scripts/lib/hidden-window.mjs`), else line pictures from the model geometry, said as such, accepted only when declared | `utils/assemblyLinePictures.ts`, `utils/assemblyInstructions.ts` `instructionPicture` ([decision 0112](../decisions/0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)) |
 | Where a new id and the time of a change come from: random and now in the window, named by a script's request | `store/idSource.ts`, `scripts/edit-project.mjs` ([decision 0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)) |
 | How a script loads the app's code (every import form) and its words | `scripts/lib/app.mjs` (`tests/unit/script-loader.test.mjs`) |
+| A bulk edit by a plane: what moves, what stretches, what keeps its reference edge, and the joints that follow | `utils/bulkEdit.ts` `planeEditPlan`, `applyPlaneEdit` ([decision 0150](../decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)) |
+| Splitting a part, a notch around another, joints proposed from contacts | `utils/splitPart.ts`, `utils/notchAround.ts`, `utils/jointsFromContacts.ts` ([decision 0151](../decisions/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md)) |
+| Same function, same material: the groups, the reference, the findings and their reasons | `utils/sameMaterial.ts` `sameMaterialFindings` ([decision 0152](../decisions/0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md)) |
+| What a compensating part takes up, and the key dimensions and steps that name it | `utils/compensation.ts` ([decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)) |
+| A material's grade and the values the statics takes from it | `data/materials.ts` `STRENGTH_CLASSES`, `utils/materialGrades.ts` `gradedMaterials`, read by `utils/activeParts.ts` `staticInputs` ([decision 0154](../decisions/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md)) |
+| The consumables the order list estimates, and their guide values | `utils/consumables.ts` ([decision 0155](../decisions/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md)) |
+| What uses a material or hardware item, and replacing it everywhere before it is deleted | `utils/replaceItem.ts`, `services/confirmRemoval.ts` `askRemoval` ([decision 0156](../decisions/0156-a-used-item-is-replaced-before-it-is-deleted.md)) |
+| Two variants summed up as the outputs count them | `utils/variants.ts` ([decision 0157](../decisions/0157-variants-are-compared-as-the-outputs-count-them.md)) |
+| A part's drawing as the cut-out editor shows it, and a drag on it as a move on the face | `utils/cutoutDrawing.ts` ([decision 0158](../decisions/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md)) |
 
 ## Model sheets and decisions
 

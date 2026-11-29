@@ -4,9 +4,10 @@ import { bootWithSample } from './helpers'
 
 /**
  * Deleting hardware that boards carry, and the project file, through the real panels:
- *  - deleting a project hardware item that boards carry asks first (× in the hardware panel, confirmRemoval);
- *    after Yes the cost panel, the print and the CSV all show it as missing with "–" and the note that the
- *    total is too low (before, the CSV had empty cells and no note); undo brings it back;
+ *  - deleting a project hardware item that boards carry offers a replacement first (× in the hardware panel,
+ *    askRemoval, decision 0156), and "Keep" leaves it; an item removed all the same (a file, a script) shows in
+ *    the cost panel, the print and the CSV as missing with "–" and the note that the total is too low (before,
+ *    the CSV had empty cells and no note); undo brings it back;
  *  - ⌘S suggests the file the project was opened from, the title names that file with a bullet while unsaved;
  *    after New the bare name; a file main refuses as read-only is said in the status bar, the project stays unsaved.
  */
@@ -26,15 +27,22 @@ test.describe('Missing hardware and the project file', () => {
     const boards = await page.evaluate((a) => window.__projectStore.getState().project.assemblies.find((x) => x.id === a)!.boards.slice(0, 2).map((b) => b.id), assemblyId)
     const id = await addProjectHandle(page, assemblyId, boards)
 
-    // × in the hardware panel asks with the number of boards and the name; Yes deletes
+    // × in the hardware panel no longer deletes an item boards carry (decision 0156): it offers a replacement, and
+    // "Keep" leaves it; nothing asks through the browser's confirm any more
     await page.evaluate(() => window.__uiStore.getState().setShowHardwarePanel(true))
     const asked: string[] = []
     page.on('dialog', (d) => { asked.push(d.message()); void d.accept() })
     await page.getByRole('tab', { name: 'Eigene' }).click()
     await page.getByRole('row', { name: /Prüfgriff/ }).getByRole('button', { name: 'Löschen' }).click()
-    expect(asked).toEqual([expect.stringMatching(/^2 Bretter tragen „Prüfgriff“.*Rückgängig holt alles zurück\.$/)])
-    expect(await page.evaluate(() => (window.__projectStore.getState().project.customHardware ?? []).length)).toBe(0)
+    const replace = page.getByRole('dialog', { name: 'Beschlag Prüfgriff ersetzen und löschen' })
+    await expect(replace.getByTestId('replace-users')).toHaveText('4 Stück an 2 Teilen.')
+    await replace.getByRole('button', { name: 'Behalten' }).click()
+    expect(asked).toEqual([])
+    expect(await page.evaluate(() => (window.__projectStore.getState().project.customHardware ?? []).length)).toBe(1)
     await page.evaluate(() => window.__uiStore.getState().setShowHardwarePanel(false))
+    // a missing item still comes from a file or a script that removed it: the store's own removal stands for it
+    await page.evaluate((hw) => window.__projectStore.getState().removeCustomHardware(hw), id)
+    expect(await page.evaluate(() => (window.__projectStore.getState().project.customHardware ?? []).length)).toBe(0)
 
     // panel: "fehlt", "–" for unit price and total, the note
     await page.evaluate(() => window.__uiStore.getState().setShowCostPanel(true))

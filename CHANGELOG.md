@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Modelling tools
+The rest of the backlog's modelling section that fits a local planning tool, each a store action on the list of `scripts/edit-project.mjs`, under the design lock, one undo step, with a dialog in the window ("Modelling tools" in the Panels menu, the command palette, the board's context menu). See decisions [0150](docs/decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)–[0158](docs/decisions/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md) and the [file format](docs/dev/file-format.md).
+- Stretch or move by a plane: what lies beyond a plane moves by a distance, what crosses it stretches; joints follow, cut-outs, machining and stated fasteners keep their reference edges, and a preview says what changes and warns where that contradicts where they lie (`editByPlane`).
+- Split a part across a direction with a joint gap, its cut-outs, machining, edges, joints, fasteners and key dimensions shared by where they lie (`splitBoard`); notch one part around another with a clearance, open to a chosen edge or as a hole (`notchAround`); joints from contacts, proposed for the touching pairs without one and added only when ticked (`addJoints`).
+- Same function, same material: parts of one role and size, or fronts in one plane, that differ in material or thickness are findings; a reason recorded on the part (`materialReason`) makes one accepted.
+- Grades: a solid wood graded with an EN 338 strength class and its source (`materialGrades`); the statics computes with the class's values, and "unknown" is not checked, never a silent C24. Materials panel: "Grade…".
+- Consumables in the order list: glue, oil, wax, lacquer, paint, sealer, edge sealant and silicone estimated from the model, screws and nails by the box, guide values said; the project's own rates under "Consumables" (`consumables`).
+- Compensation: a shim, a foot or a levelling strip marked with what it takes up along which direction (`compensation`); the card says what the key dimensions that name it need, the step panel where compensation is planned.
+- Compare variants: two sets of ticked assemblies, or another project file, side by side — parts, materials, cost, weight, statics, collisions, key dimensions, findings; "Use B" ticks B (`setCountingAssemblies`).
+- Replace before delete: a material or hardware item that parts use is moved to another item on every part, with its price, stock forms, grade or bridged gap, before it is deleted, and kept otherwise; the question that could leave parts without a material is gone (`replaceMaterial`, `replaceHardware`).
+- Cut-outs on the part drawing: in the shop drawings, one part chosen, a cut-out is dragged on the drawing that shows what the DXF cuts, and its distances from its reference edges typed (`updateCutout`).
+
 ### Model
 Gaps a real kitchen model ran into, closed so the model can say what is real and the outputs follow. See decisions [0130](docs/decisions/0130-a-bracket-screw-goes-into-one-part.md)–[0137](docs/decisions/0137-an-appliance-states-its-installation.md) and the [file format](docs/dev/file-format.md).
 - A fastener has its own direction (`Fastener.fastenFrom`): through part A or B, or "into each part" for an angle bracket's or a plate's own screws, which then go from the bracket's side into each part — drilled as pilot holes on the bracket's legs, never as through-screws called "too short". The drilling list, the DXF and the reach check (from inside the corner) follow; a short screw on a bracket's joint says how to enter it. Joint dialog: "Direction per fastener".

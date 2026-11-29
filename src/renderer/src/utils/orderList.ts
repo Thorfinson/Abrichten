@@ -10,6 +10,7 @@ import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
+import { boxesOf, consumableQty, consumables, type Consumable, type ConsumableUnit } from './consumables'
 
 /**
  * The order list (spec 04): what must be bought for the assemblies that count (the tick, utils/activeParts), one
@@ -51,7 +52,7 @@ export const DEFAULT_ORDER_SETTINGS: OrderSettings = { sheetWidthMm: 2800, sheet
 
 /** What a line is: hardware, sheets, bars, pieces, m², a supplier's cut order, parts after a site survey, sheets and
  *  bars from stock on hand, fasteners, parts bought ready (decisions 0134, 0135) */
-export type OrderGroup = 'hardware' | 'sheet' | 'bar' | 'piece' | 'area' | 'supplier' | 'survey' | 'stock' | 'fastener' | 'item'
+export type OrderGroup = 'hardware' | 'sheet' | 'bar' | 'piece' | 'area' | 'supplier' | 'survey' | 'stock' | 'fastener' | 'consumable' | 'item'
 export type OrderUnit =
   | { kind: 'piece' }
   | { kind: 'sheet'; widthMm: number; heightMm: number; thicknessMm: number }
@@ -60,6 +61,8 @@ export type OrderUnit =
   | { kind: 'area'; thicknessMm: number }
   /** one finished part: a supplier's cut, a part after a site survey, a part counted by the piece */
   | { kind: 'cut'; lengthMm: number; widthMm: number; thicknessMm: number }
+  /** an amount of a consumable (utils/consumables, decision 0155): kg of glue, litres of oil, cartridges of silicone */
+  | { kind: 'amount'; unit: ConsumableUnit }
 
 export interface OrderLine {
   group: OrderGroup
@@ -89,6 +92,10 @@ export interface OrderLine {
   notCounted?: number
   /** A fastener line: what it is, for the words */
   fastener?: FastenerRow
+  /** Screws and nails: the boxes they are bought in (utils/consumables boxesOf, decision 0155) */
+  box?: { per: number; count: number; guide: boolean }
+  /** A consumable estimated from the model (utils/consumables): what it is estimated from, for the words */
+  consumable?: Consumable
   /** An item line: the parts, by label */
   parts?: string[]
   /** Where what the line orders comes from (decision 0135): hardware, fasteners and items are bought ready */
@@ -100,7 +107,7 @@ export interface OrderLine {
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
-  | 'supplierCut' | 'survey' | 'stock' | 'areaPrice'
+  | 'supplierCut' | 'survey' | 'stock' | 'areaPrice' | 'consumable'
 
 export interface OrderList {
   lines: OrderLine[]
@@ -112,7 +119,7 @@ export interface OrderList {
 
 const EPS = 1e-9
 const cents = (v: number): number => Math.round(v * 100) / 100
-export const ORDER_GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'piece', 'area', 'supplier', 'survey', 'stock', 'fastener', 'item']
+export const ORDER_GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'piece', 'area', 'supplier', 'survey', 'stock', 'fastener', 'consumable', 'item']
 const GROUPS = ORDER_GROUPS
 
 /** One contribution to a hardware line: an item or an accessory of one item */
@@ -262,8 +269,17 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
 
   // ── fasteners, and parts bought ready ────────────────────────────────────
   for (const f of fastenerSummary(activeJoints(project).map((j) => j.joint))) {
+    // screws and nails by the box as well (decision 0155): the pieces stay what the plan uses
+    const box = boxesOf(f.type, Math.ceil(f.qty - EPS), project)
     lines.push({ group: 'fastener', key: `f:${f.type}:${f.diameter}:${f.length}:${f.headType ?? ''}:${f.material ?? ''}`, name: f.type, unit: { kind: 'piece' },
-      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, origin: 'ready' })
+      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, ...(box ? { box } : {}), origin: 'ready' })
+  }
+  // consumables estimated from the model (utils/consumables, decision 0155): no price, said as an estimate
+  for (const c of consumables(project)) {
+    notes.add('consumable')
+    const qty = consumableQty(c)
+    lines.push({ group: 'consumable', key: `c:${c.kind}:${c.finish ?? ''}`, name: c.kind, unit: { kind: 'amount', unit: c.unit }, qty,
+      ...(Math.abs(c.amount - qty) > EPS ? { exactQty: c.amount } : {}), consumable: c, origin: 'ready' })
   }
   const items = new Map<string, OrderLine>()
   for (const b of boards.filter((x) => !isSawn(x))) {
@@ -284,7 +300,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   lines.sort((a, b) => order(a).localeCompare(order(b)))
   return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'unplaced', 'tooLong', 'rounded', 'notListed']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'consumable', 'unplaced', 'tooLong', 'rounded', 'notListed']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 
@@ -317,6 +333,10 @@ export interface OrderText {
   supplierNone?: string
   /** what a line from stock on hand reads where a price would stand ("aus Lager") */
   fromStock?: string
+  /** a consumable in words, with what it is estimated from (utils/consumables consumableText); missing: its kind */
+  consumable?: (c: Consumable) => string
+  /** "2 Pakete à 200" after a fastener line bought by the box; missing: not said */
+  box?: (b: { per: number; count: number; guide: boolean }) => string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
@@ -330,11 +350,13 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
     l.alsoNames ? x.alsoNames(l.alsoNames.join(', ')) : '',
     l.parts ? l.parts.join(', ') : '',
     l.notCounted ? x.notCounted(l.notCounted) : '',
-    l.exactQty !== undefined ? x.rounded(l.exactQty) : ''
+    l.exactQty !== undefined ? x.rounded(l.exactQty) : '',
+    l.box && x.box ? x.box(l.box) : ''
   ].filter(Boolean)
   // a supplier's cut order names its supplier, or says that none is named
   const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''
-  const name = (l.fastener ? x.fastener(l.fastener) : l.name) + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
+  const what = l.fastener ? x.fastener(l.fastener) : l.consumable && x.consumable ? x.consumable(l.consumable) : l.name
+  const name = what + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
   const none = l.group === 'stock' ? x.fromStock ?? x.noPrice : x.noPrice
   return {
     group: x.group[l.group], articleNo: l.articleNo ?? '', name, qty: l.qty, unit: x.unit(l.unit),

@@ -8,8 +8,9 @@ import type { Material, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue, parseNumberList } from '../../utils/units'
 import { isDimension } from '../../utils/validateProject'
-import { confirmRemoval } from '../../services/confirmRemoval'
+import { askRemoval } from '../../services/confirmRemoval'
 import { StockFormFields } from './StockFormFields'
+import { MaterialGradeFields } from '../modelling/MaterialGradeFields'
 
 const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
   solid_wood: { de: 'Massivholz',  en: 'Solid Wood' },
@@ -74,7 +75,6 @@ export function MaterialsPanel() {
   const customMaterialsRaw = useProjectStore((s) => s.project.customMaterials)
   const customMaterials = customMaterialsRaw ?? []
   const addCustomMaterial = useProjectStore((s) => s.addCustomMaterial)
-  const removeCustomMaterial = useProjectStore((s) => s.removeCustomMaterial)
   const updateCustomMaterial = useProjectStore((s) => s.updateCustomMaterial)
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -342,7 +342,7 @@ export function MaterialsPanel() {
                         variant="danger"
                         size="sm"
                         disabled={locked}
-                        onClick={() => confirmRemoval('material', mat.id, lang === 'de' ? mat.name : mat.nameEn) && removeCustomMaterial(mat.id)}
+                        onClick={() => askRemoval('material', mat.id, lang === 'de' ? mat.name : mat.nameEn)}
                         title={lang === 'de' ? 'Löschen' : 'Delete'}
                         aria-label={lang === 'de' ? 'Löschen' : 'Delete'}
                       >×</Button>
@@ -350,6 +350,8 @@ export function MaterialsPanel() {
                   )}
                   {/* how it is bought: sheets, bars, pieces, m², a supplier's cut (decision 0134) */}
                   <StockFormFields material={mat} />
+                  {/* its grade: a strength class with its source, or unknown (decision 0154) */}
+                  <MaterialGradeFields material={mat} />
                 </div>
               ))}
             </div>
@@ -375,6 +377,8 @@ export function MaterialsPanel() {
                 </div>
                 {/* how it is bought in this project (decision 0134) */}
                 <StockFormFields material={mat} />
+                {/* its grade in this project (decision 0154) */}
+                <MaterialGradeFields material={mat} />
               </div>
             ))}
           </div>

@@ -88,6 +88,14 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
+| [0151](0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md) | Splitting, notching around a part and joints from contacts follow where things lie; proposed joints wait for confirmation | modelling tools |
+| [0152](0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md) | Same function, same material is a finding; an exception gives its reason | modelling tools |
+| [0153](0153-compensation-is-stated-on-the-part-that-takes-it-up.md) | Compensation is stated on the part that takes it up, and the assembly says where it is planned | modelling tools, assembly |
+| [0154](0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md) | A material's grade names its strength class and who graded it; an unknown class is not checked | modelling tools, statics |
+| [0155](0155-consumables-are-estimated-from-the-model-said-as-guide-values.md) | Consumables are estimated from the model, each with what it rests on, the guide values said as such | modelling tools, workshop output |
+| [0156](0156-a-used-item-is-replaced-before-it-is-deleted.md) | A material or hardware item in use is replaced before it is deleted, and stays otherwise (replaces the question of 0012) | modelling tools, editing |
+| [0157](0157-variants-are-compared-as-the-outputs-count-them.md) | Two design variants are compared as the outputs count them; choosing one ticks exactly its assemblies | modelling tools |
+| [0158](0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md) | A cutout dragged on the part drawing keeps its reference edges; the drawing shows what the DXF cuts | modelling tools, workshop output |
 | [0160](0160-two-touching-limits-for-two-questions.md) | Two touching limits for two questions (collision 0.01 mm, statics 0.5 mm and the rest); where they must agree, they do | statics |
 | [0161](0161-a-screwed-groove-holds-as-a-line-and-braces.md) | A groove engaged and screwed holds an end as the groove alone does, as a line; the screws brace the host; a ventilation gap is air that is meant | statics |
 | [0162](0162-each-support-says-how-its-capacity-is-known.md) | Each support says how its capacity is known: proven, exceeded, assumed or not known | statics |
@@ -96,7 +104,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0165](0165-a-joint-braces-only-in-the-direction-it-holds.md) | A joint braces a panel only in the direction it holds; a groove alone does not hold its host | statics |
 | [0166](0166-the-whole-structure-is-not-solved-at-once-yet.md) | The whole structure is not solved at once yet; why, and what it would need | statics |
 | [0167](0167-load-bearing-only-once-carried-as-finished.md) | A part is load-bearing at a step only once it is carried as in the finished piece; service and removal states are not built | statics, assembly |
-| [0168](0168-a-narrow-load-is-read-as-it-spreads.md) | A standing board reads a narrow load as it spreads, and what rests on its top for its bearing | statics |
+| [0168](0168-a-narrow-load-is-read-as-it-spreads.md) | A standing board reads a narrow load as it spreads, and what rests on its top for its bearing | statics [0150](0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md) | A bulk edit by a plane moves what lies beyond it and stretches what crosses it; what is measured keeps its reference edge | modelling tools |
 
 ## When to write one
 

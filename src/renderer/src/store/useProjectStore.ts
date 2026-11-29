@@ -1,10 +1,18 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade } from '../types/furniture'
+import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
+import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
+import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
+import { cleanMaterialGrade } from '../utils/materialGrades'
+import { cleanConsumables } from '../utils/consumables'
+import { cleanCompensation } from '../utils/compensation'
+import { withHardwareReplaced, withMaterialReplaced } from '../utils/replaceItem'
 import { isPartFront } from '../utils/partFront'
 import { cleanStockForm } from '../utils/stockForms'
 import { cleanFinish } from '../utils/surfaceFinish'
-import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
+import { validateProject, cleanName, MAX_QUANTITY, MAX_MM, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { subtreeIds } from '../utils/assemblyTree'
@@ -139,6 +147,26 @@ function unloadableBoard(before: Assembly[], after: Assembly[]): Board | undefin
 }
 
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
+
+// ── What the modelling tools take (decisions 0150–0158): anything else is refused before it reaches the rules ──
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isAxis = (v: unknown): boolean => v === 'x' || v === 'y' || v === 'z'
+const isPlaneOptions = (o: PlaneEditOptions): boolean => !!o && isAxis(o.axis) && finite(o.at) && Math.abs(o.at) <= MAX_MM && finite(o.by) && Math.abs(o.by) <= MAX_MM &&
+  (o.side === undefined || o.side === '+' || o.side === '-') && (o.boardIds === undefined || (Array.isArray(o.boardIds) && o.boardIds.every((id) => typeof id === 'string')))
+const isSplitOptions = (o: SplitOptions): boolean => !!o && isAxis(o.axis) && finite(o.at) && Math.abs(o.at) <= MAX_MM &&
+  (o.gap === undefined || (finite(o.gap) && o.gap >= 0 && o.gap <= 1000)) && (o.joinWith === undefined || typeof o.joinWith === 'string')
+const isNotchOptions = (o: NotchOptions): boolean => !!o && finite(o.clearance) && o.clearance >= 0 && o.clearance <= 1000 &&
+  (o.openTo === undefined || ['e1', 'e2', 'e3', 'e4', 'nearest', 'closed'].includes(o.openTo)) && (o.purpose === undefined || typeof o.purpose === 'string')
+const isJointInput = (j: Omit<Joint, 'id'>): boolean => !!j && typeof j.type === 'string' && typeof j.boardA === 'string' && typeof j.boardB === 'string' &&
+  !!j.position && finite(j.position.x) && finite(j.position.y) && finite(j.position.z) && Array.isArray(j.fasteners)
+/** A cutout's place and size as a file holds them: within ±MAX_MM, sizes above 0, reference edges 'min' or 'max'; the rest left out */
+function cleanCutoutUpdates(u: Partial<Pick<BoardCutout, 'x' | 'z' | 'width' | 'depth' | 'uFrom' | 'vFrom'>>): Partial<BoardCutout> {
+  const out: Partial<BoardCutout> = {}
+  for (const k of ['x', 'z'] as const) if (finite(u?.[k]) && Math.abs(u[k]!) <= MAX_MM) out[k] = Math.round(u[k]! * 1000) / 1000
+  for (const k of ['width', 'depth'] as const) if (finite(u?.[k]) && u[k]! > 0 && u[k]! <= MAX_MM) out[k] = Math.round(u[k]! * 1000) / 1000
+  for (const k of ['uFrom', 'vFrom'] as const) if (u?.[k] === 'min' || u?.[k] === 'max') out[k] = u[k]
+  return out
+}
 
 /** Joint with `updates` merged in, or the same joint when every field already has that value. */
 function patchJoint(j: Joint, updates: Partial<Omit<Joint, 'id'>>): Joint {
@@ -283,6 +311,34 @@ interface ProjectState {
   /** Records a printed plan set: a new revision with the date, the model's fingerprint and what changed since the
    *  last; returns its number (0 when refused). Allowed in both workspaces: it is about the documents. */
   recordPlanSet: () => number
+
+  // ── Modelling tools (decisions 0150–0158): each one change, one undo step; design, so the lock applies ──
+  /** Bulk edit by a plane (utils/bulkEdit): the parts beyond it move, those across it stretch, their joints follow;
+   *  returns how many parts changed (0: nothing to change, or refused) */
+  editByPlane: (options: PlaneEditOptions) => number
+  /** Splits a part across a room axis into two (utils/splitPart); returns the new piece's id ('' when refused) */
+  splitBoard: (assemblyId: string, boardId: string, options: SplitOptions) => string
+  /** A notch (or a hole) in a part around another one, with a clearance (utils/notchAround); returns the cutout's id ('' when refused) */
+  notchAround: (assemblyId: string, boardId: string, otherId: string, options: NotchOptions) => string
+  /** Several joints at once (joints from contacts, utils/jointsFromContacts), each stored in the assembly of its part A;
+   *  joints whose parts are not in the project are left out; returns the ids of those added ([] when refused) */
+  addJoints: (joints: (Omit<Joint, 'id'> & { id?: string })[]) => string[]
+  /** The reason the parts' material differs from the others of their role (utils/sameMaterial); '' or null removes it */
+  setMaterialReason: (assemblyId: string, boardIds: string[], reason: string | null) => void
+  /** A material's grade (utils/materialGrades): { strengthClass, source? }, cleaned as on loading; null removes it */
+  setMaterialGrade: (materialId: string, grade: MaterialGrade | null | undefined) => void
+  /** How the order list estimates the consumables (utils/consumables), cleaned as on loading; null: the guide values */
+  setConsumables: (settings: ConsumableSettings | null | undefined) => void
+  /** The tolerance a part takes up (utils/compensation), cleaned as on loading; null removes it */
+  setCompensation: (assemblyId: string, boardId: string, compensation: Compensation | null | undefined) => void
+  /** Exactly these assemblies count, the others not (the variant chosen, utils/variants); unknown ids are ignored */
+  setCountingAssemblies: (ids: string[]) => void
+  /** Every part of material `fromId` made of `toId`; `remove`: the project's own material deleted with what is kept by its id (utils/replaceItem) */
+  replaceMaterial: (fromId: string, toId: string, remove?: boolean) => void
+  /** Hardware item `fromId` replaced by `toId` on every part, or taken off (null); `remove`: the project's own item deleted */
+  replaceHardware: (fromId: string, toId: string | null, remove?: boolean) => void
+  /** A cutout's place, size, reference edges or purpose (the part drawing's editor); values a file would refuse are ignored */
+  updateCutout: (assemblyId: string, boardId: string, cutoutId: string, updates: Partial<Pick<BoardCutout, 'x' | 'z' | 'width' | 'depth' | 'uFrom' | 'vFrom'>>) => void
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -971,6 +1027,139 @@ export const useProjectStore = create<ProjectState>()(
       recordPlanSet: () => {
         set((s) => ({ project: { ...s.project, updatedAt: now(), planSets: withPrintedSet(s.project, now()) } }))
         return refused ? 0 : (get().project.planSets?.revisions.at(-1)?.n ?? 0)
+      },
+
+      // ── Modelling tools (decisions 0150–0158) ──
+      editByPlane: (options) => {
+        if (!isPlaneOptions(options)) return 0
+        let changed = 0
+        set((s) => {
+          const plan = planeEditPlan(s.project, options)
+          if (planChangesNothing(plan)) return s
+          changed = plan.parts.filter((p) => p.kind !== 'blocked').length
+          return withAssemblies(s, applyPlaneEdit(s.project, plan))
+        })
+        return refused ? 0 : changed
+      },
+
+      splitBoard: (assemblyId, boardId, options) => {
+        if (!isSplitOptions(options)) return ''
+        const id = uid()
+        let made = false
+        set((s) => {
+          if (!s.project.assemblies.find((a) => a.id === assemblyId)?.boards.some((b) => b.id === boardId)) return s
+          const plan = splitPlan(s.project, boardId, options)
+          if ('problem' in plan) return s
+          // the joints it copies or adds get ids of the new piece's (the same request gives the same file)
+          let n = 0
+          const out = applySplit(s.project, plan, options, () => `${id}-j${++n}`, id)
+          made = true
+          return { project: { ...s.project, updatedAt: now(), assemblies: out.assemblies,
+            ...(out.assemblySteps ? { assemblySteps: out.assemblySteps } : {}), ...(out.keyDimensions ? { keyDimensions: out.keyDimensions } : {}) } }
+        })
+        return refused || !made ? '' : id
+      },
+
+      notchAround: (assemblyId, boardId, otherId, options) => {
+        if (!isNotchOptions(options)) return ''
+        const id = uid()
+        let made = false
+        set((s) => {
+          const host = s.project.assemblies.find((a) => a.id === assemblyId)?.boards.find((b) => b.id === boardId)
+          const other = s.project.assemblies.flatMap((a) => a.boards).find((b) => b.id === otherId)
+          if (!host || !other) return s
+          const plan = notchAroundPlan(host, other, options)
+          if ('problem' in plan) return s
+          made = true
+          return withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
+            mapBoards(a, (b) => ({ ...b, cutouts: [...(b.cutouts ?? []), { ...plan.cutout, id }] }), new Set([boardId]))))
+        })
+        return refused || !made ? '' : id
+      },
+
+      addJoints: (list) => {
+        const ids = list.map(() => uid())
+        const added: string[] = []
+        set((s) => {
+          added.length = 0
+          const home = new Map(s.project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, a.id] as const)))
+          const byAssembly = new Map<string, Joint[]>()
+          list.forEach((j, i) => {
+            if (!isJointInput(j) || !home.has(j.boardA) || !home.has(j.boardB) || j.boardA === j.boardB) return
+            const { id: _named, ...rest } = j
+            const at = home.get(j.boardA)!
+            byAssembly.set(at, [...(byAssembly.get(at) ?? []), { ...rest, id: ids[i] }])
+            added.push(ids[i])
+          })
+          if (added.length === 0) return s
+          return withAssemblies(s, s.project.assemblies.map((a) => (byAssembly.has(a.id) ? { ...a, joints: [...a.joints, ...byAssembly.get(a.id)!] } : a)))
+        })
+        return refused ? [] : [...added]
+      },
+
+      setMaterialReason: (assemblyId, boardIds, reason) => {
+        const materialReason = reason == null ? undefined : cleanName(reason, '') || undefined
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
+          mapBoards(a, (b) => patch(b, { materialReason }), new Set(boardIds)))))
+      },
+
+      setMaterialGrade: (materialId, grade) => set((s) => {
+        if (!materialId) return s
+        const clean = grade == null ? undefined : cleanMaterialGrade(grade)
+        if (grade != null && !clean) return s   // a grade the file check would drop changes nothing
+        const { [materialId]: _old, ...others } = s.project.materialGrades ?? {}
+        const next = clean ? { ...others, [materialId]: clean } : others
+        if (sameJson(next, s.project.materialGrades ?? {})) return s
+        const { materialGrades: _all, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { materialGrades: next } : {}) } }
+      }),
+
+      setConsumables: (settings) => set((s) => {
+        const clean = settings == null ? undefined : cleanConsumables(settings)
+        if (sameJson(clean ?? {}, s.project.consumables ?? {})) return s
+        const { consumables: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(clean ? { consumables: clean } : {}) } }
+      }),
+
+      setCompensation: (assemblyId, boardId, compensation) => {
+        const clean = compensation == null ? undefined : cleanCompensation(compensation)
+        if (compensation != null && !clean) return
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => mapBoards(a, (b) => {
+          if (sameJson(b.compensation, clean)) return b
+          const { compensation: _old, ...rest } = b
+          return clean ? { ...rest, compensation: clean } : rest
+        }, new Set([boardId])))))
+      },
+
+      setCountingAssemblies: (ids) => set((s) => {
+        const on = new Set(ids)
+        // no known assembly named: nothing changes (never every assembly switched off by a wrong id)
+        if (!s.project.assemblies.some((a) => on.has(a.id))) return s
+        const assemblies = s.project.assemblies.map((a) => (assemblyCounts(a) === on.has(a.id) ? a : { ...a, visible: on.has(a.id) }))
+        return withAssemblies(s, assemblies.every((a, i) => a === s.project.assemblies[i]) ? s.project.assemblies : assemblies)
+      }),
+
+      replaceMaterial: (fromId, toId, remove = false) => set((s) => {
+        const next = withMaterialReplaced(s.project, fromId, toId, remove)
+        return next === s.project ? s : { project: { ...next, updatedAt: now() } }
+      }),
+
+      replaceHardware: (fromId, toId, remove = false) => set((s) => {
+        const next = withHardwareReplaced(s.project, fromId, toId, remove)
+        return next === s.project ? s : { project: { ...next, updatedAt: now() } }
+      }),
+
+      updateCutout: (assemblyId, boardId, cutoutId, updates) => {
+        const clean = cleanCutoutUpdates(updates)
+        if (Object.keys(clean).length === 0) return
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => mapBoards(a, (b) => {
+          const list = b.cutouts ?? []
+          const i = list.findIndex((c) => c.id === cutoutId)
+          if (i < 0) return b
+          const merged = { ...list[i], ...clean }
+          const next = merged.shape === 'circle' ? { ...merged, depth: merged.width } : merged
+          return sameJson(next, list[i]) ? b : { ...b, cutouts: list.map((c, k) => (k === i ? next : c)) }
+        }, new Set([boardId])))))
       },
 
     })},

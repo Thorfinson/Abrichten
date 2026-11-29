@@ -914,7 +914,7 @@
   },
   "order": {
     "title": "Order List",
-    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "item": "Bought parts and appliances", "piece": "By the piece", "area": "By the m²", "supplier": "Cut by the supplier (finished sizes)", "survey": "After a site survey (planned sizes)", "stock": "From stock on hand (not ordered)"},
+    "group": {"hardware": "Hardware and accessories", "sheet": "Sheet material", "bar": "Bar stock", "fastener": "Fasteners", "consumable": "Consumables (estimated)", "item": "Bought parts and appliances", "piece": "By the piece", "area": "By the m²", "supplier": "Cut by the supplier (finished sizes)", "survey": "After a site survey (planned sizes)", "stock": "From stock on hand (not ordered)"},
     "unit": {"piece": "piece", "sheet": "sheet {{w}} × {{h}} × {{t}} mm", "bar": "bar {{l}} × {{w}} × {{t}} mm", "area": "m², {{t}} mm thick", "cut": "part {{l}} × {{w}} × {{t}} mm"},
     "supplier": "supplier {{name}}",
     "supplierNone": "supplier not named",
@@ -2390,6 +2390,351 @@
       "fromStart": "from the start",
       "fromEnd": "from the end",
       "remove": "Remove machining step"
+    }
+  },
+  "modelling": {
+    "grade": {
+      "unknown": "strength class unknown",
+      "none": "Grade: none (the material's own values)",
+      "stated": "Grade: {{grade}} – {{values}}",
+      "values": "the statics computes with f_m {{fm}}, E {{e}}, ρ {{rho}}",
+      "notChecked": "strength unknown: its parts are not checked",
+      "edit": "Grade…",
+      "class": "Strength class",
+      "own": "none (the material's values)",
+      "source": "Graded by, how (dealer, visually)",
+      "hint": "Strength classes of EN 338. \"Unknown\" for old or ungraded stock: the statics then does not check its parts instead of silently taking C24."
+    },
+    "comp": {
+      "text": "{{kind}}, {{axis}} {{range}} mm",
+      "kind": {
+        "shim": "shim or packer",
+        "foot": "adjustable foot",
+        "strip": "levelling strip",
+        "other": "compensating part"
+      },
+      "axis": {
+        "x": "width (left–right)",
+        "y": "height",
+        "z": "depth (back–front)"
+      },
+      "state": {
+        "missing": "{{k}} {{name}}: the compensating part {{part}} is not in the project",
+        "notCounting": "{{k}} {{name}}: the compensating part {{part}} does not count (its assembly is unticked)",
+        "notMarked": "{{k}} {{name}}: {{part}} is to take up the deviation but is not marked as compensating",
+        "otherAxis": "{{k}} {{name}}: {{part}} compensates in another direction ({{range}})",
+        "within": "{{k}} {{name}}: {{deviation}} mm off in the model – {{part}} can take it up ({{range}})",
+        "beyond": "{{k}} {{name}}: {{deviation}} mm off in the model – more than {{part}} can take up ({{range}})",
+        "planned": "{{k}} {{name}}: compensation planned by {{part}} ({{range}})"
+      },
+      "label": "Compensation",
+      "none": "compensates nothing",
+      "hint": "A shim, an adjustable foot or a levelling strip takes up a deviation: how much less and more, in which direction",
+      "axisLabel": "Direction",
+      "minus": "less by",
+      "plus": "more by",
+      "note": "what is meant",
+      "stepTitle": "Compensation at this step",
+      "atStep": "{{part}} compensates: {{range}}",
+      "stepHint": "Set the compensating parts last, before the parts on them are fixed."
+    },
+    "consumable": {
+      "glue": "Wood glue",
+      "edgeSealant": "Edge sealant",
+      "silicone": "Silicone for the elastic bed",
+      "finish_oiled": "Oil",
+      "finish_waxed": "Wax",
+      "finish_lacquered": "Lacquer",
+      "finish_painted": "Paint",
+      "finish_sealed": "Sealer",
+      "basis_glue_one": "for {{basis}} m² of glued contact ({{count}} joint)",
+      "basis_glue_other": "for {{basis}} m² of glued contact ({{count}} joints)",
+      "basis_finish_one": "for {{basis}} m² of surface ({{count}} part)",
+      "basis_finish_other": "for {{basis}} m² of surface ({{count}} parts)",
+      "basis_edgeSealant_one": "for {{basis}} m of edges ({{count}} part)",
+      "basis_edgeSealant_other": "for {{basis}} m of edges ({{count}} parts)",
+      "basis_silicone_one": "for {{basis}} m of joint ({{count}} bed)",
+      "basis_silicone_other": "for {{basis}} m of joint ({{count}} beds)",
+      "rateGlue": "{{rate}} kg/m²",
+      "rateFinish": "{{rate}} l/m² × {{coats}} coats",
+      "rateBead": "{{rate}} ml/m, cartridge {{cartridge}} ml",
+      "guide": "guide value",
+      "notEstimated": "{{count}} not estimated (turned at an angle or not touching)",
+      "unit_kg": "kg",
+      "unit_l": "l",
+      "unit_cartridge": "cartridges",
+      "box_one": "{{count}} box of {{per}}",
+      "box_other": "{{count}} boxes of {{per}}",
+      "note": "Consumables are estimated from the model (glued area, surfaces, sealed edges, joints) – without waste, a second glued face or primer, without a price; guide values are said as such and can be set under \"Consumables\".",
+      "title": "Consumables",
+      "edit": "Set…",
+      "hint": "Empty: the guide value. Used for the estimate in the order list.",
+      "bad": "{{field}}: a number from {{lo}} to {{hi}}",
+      "field": {
+        "glueKgPerSqm": "glue kg/m²",
+        "finishLPerSqm": "finish l/m²",
+        "finishCoats": "coats",
+        "beadMlPerM": "bead ml/m",
+        "piecesPerBox": "pieces per box"
+      }
+    },
+    "fieldEmpty": "A field is empty or no number.",
+    "part": "Part",
+    "axis": {
+      "x": "length (left–right, x)",
+      "y": "height (y)",
+      "z": "depth (back–front, z)"
+    },
+    "hub": {
+      "title": "Modelling tools",
+      "desc": "Stretch by a plane, split, notch, joints from contacts, checks, variants",
+      "needsOne": "Select exactly one part first",
+      "needsTwo": "Select exactly two parts first"
+    },
+    "plane": {
+      "title": "Stretch or move by a plane",
+      "desc": "What lies beyond a plane moves; what crosses it stretches",
+      "hint": "Every part that counts and lies beyond the plane moves by the distance; parts across the plane get longer (or shorter) by it, their other side stays. Cutouts, machining and stated fasteners keep their distance from their reference edge; joints follow their parts. Bought parts and appliances are not stretched.",
+      "axis": "Direction",
+      "at": "Plane at",
+      "by": "by",
+      "side": "beyond is",
+      "scope": "Parts",
+      "scopeAll": "Every part that counts",
+      "scopeAssembly": "Only assembly {{name}}",
+      "sidePlus": {
+        "x": "to its right",
+        "y": "above it",
+        "z": "in front of it"
+      },
+      "sideMinus": {
+        "x": "to its left",
+        "y": "below it",
+        "z": "behind it"
+      },
+      "apply": "Change",
+      "undo": "One step, Ctrl+Z takes it back",
+      "nothing": "No part lies beyond the plane or crosses it.",
+      "change": "Change",
+      "notes": "Notes",
+      "moves": "moves {{by}} mm ({{axis}})",
+      "stretches": "{{dim}} {{from}} → {{to}} mm",
+      "blocked": {
+        "ready": "stays: bought or an appliance, not stretched",
+        "turned": "stays: turned at an angle, direction not known",
+        "tooShort": "stays: would become too short"
+      },
+      "formula": "formula \"{{formula}}\" dropped (size set by hand)",
+      "cutout": {
+        "beyondStays": "cutout {{n}} lies beyond the plane but is measured from the other edge: it stays where it is – check",
+        "beforeMoves": "cutout {{n}} lies before the plane but is measured from the moving edge: it moves with it – check",
+        "crosses": "cutout {{n}} crosses the plane and keeps its size – check",
+        "moves": "cutout {{n}} moves with its reference edge"
+      },
+      "machining": {
+        "moves": "machining step {{n}} moves with its edge",
+        "keeps": "machining step {{n}}: a stopped groove keeps its start and length"
+      },
+      "loadsRemoved_one": "{{count}} placed load no longer lies on the part and is removed",
+      "loadsRemoved_other": "{{count}} placed loads no longer lie on the part and are removed",
+      "jointLost": "joint {{joint}}: the parts no longer touch afterwards – put the plane into the parts that should stretch",
+      "jointStated": "joint {{joint}}: stated places stay measured from {{from}}",
+      "end": {
+        "min": "the start (left, bottom, back)",
+        "max": "the end (right, top, front)"
+      },
+      "joints_one": "{{count}} joint follows its parts",
+      "joints_other": "{{count}} joints follow their parts",
+      "keyDim": "{{k}} {{name}}: {{before}} → {{after}} mm in the model",
+      "leftOut_one": "{{count}} part of an unticked assembly lies beyond or across the plane and stays as it is",
+      "leftOut_other": "{{count}} parts of unticked assemblies lie beyond or across the plane and stay as they are",
+      "done_one": "{{count}} part changed",
+      "done_other": "{{count}} parts changed"
+    },
+    "split": {
+      "title": "Split a part",
+      "desc": "A part cut across a direction into two pieces, with a gap",
+      "menu": "Split part…",
+      "hint": "The first piece keeps the id, the number and the step; the second comes right after it. Cutouts, machining, edges, joints and key dimensions go to the piece they lie on.",
+      "axis": "Across",
+      "at": "Cut at",
+      "gap": "Gap",
+      "join": "Joint of the pieces",
+      "joinNone": "none",
+      "range": "The part reaches along {{axis}} from {{from}} to {{to}} mm.",
+      "apply": "Split",
+      "done": "{{part}} split",
+      "pieces": "First piece {{first}}, second piece {{second}}",
+      "cutout": "Cutout {{n}}",
+      "machining": "Machining step {{n}}",
+      "to": {
+        "first": "on the first piece",
+        "second": "on the second piece",
+        "both": "split onto both",
+        "dropped": "left out"
+      },
+      "warn": {
+        "circleCrosses": "a round hole across the cut: stays with the piece holding its centre and reaches past its edge",
+        "inGap": "lies wholly in the gap",
+        "grooveCrosses": "a groove across the cut: not taken over"
+      },
+      "joint": {
+        "first": "joint with {{part}}: stays on the first piece",
+        "second": "joint with {{part}}: goes to the second piece",
+        "both": "joint with {{part}}: on both pieces, fasteners shared by contact length",
+        "neither": "joint with {{part}}: no piece touches it – stays on the first"
+      },
+      "stated": "stated places stay on the first piece, the second gets its pieces spread evenly – check",
+      "keeps": {
+        "hardware": "hardware without an edge (or at an edge along the cut) stays on the first piece",
+        "wallFixings": "wall fixings stay on the first piece"
+      },
+      "keyDims_one": "{{count}} key dimension points at the second piece afterwards",
+      "keyDims_other": "{{count}} key dimensions point at the second piece afterwards",
+      "problem": {
+        "turned": "Turned at an angle: cannot be split",
+        "ready": "A bought part or appliance: not split",
+        "thickness": "Not split across its thickness – choose a direction of its face",
+        "outside": "The cut (with the gap) does not lie in the part"
+      }
+    },
+    "notch": {
+      "title": "Notch around a part",
+      "desc": "A notch in one part around another, with clearance",
+      "menu": "Notch around the other part…",
+      "hint": "Through the whole thickness, with the clearance on every side, open to an edge (measured from it) or as a hole.",
+      "host": "Notch in",
+      "clearance": "Clearance",
+      "openTo": "open to",
+      "nearest": "the nearest edge",
+      "closed": "closed (a hole)",
+      "purpose": "Purpose",
+      "around": "around {{part}}",
+      "apply": "Notch",
+      "done": "Notch in {{part}}",
+      "openEdge": "open to {{edge}}",
+      "hole": "hole",
+      "place": "{{w}} × {{d}} mm, {{u}} from {{uEdge}}, {{v}} from {{vEdge}}",
+      "problem": {
+        "turned": "A part is turned at an angle",
+        "noOverlap": "The other part does not pass through this one",
+        "same": "The same part",
+        "splits": "Would cut the part in two",
+        "overlaps": "Overlaps another cutout",
+        "closedAtEdge": "The other part reaches the edge: no closed hole possible"
+      }
+    },
+    "contacts": {
+      "title": "Joints from contacts",
+      "desc": "Find touching parts without a joint and join them",
+      "menu": "Joints from contacts…",
+      "hint": "Proposed are pairs of parts that touch and have no joint yet. Only what is ticked is added.",
+      "scope": "Parts",
+      "scopeAll": "Every part that counts",
+      "scopeSelection": "The {{count}} selected",
+      "type": "Joint type",
+      "fastener": "Fastener",
+      "noFastener": "none",
+      "diameter": "Ø",
+      "length": "Length",
+      "spacing": "every",
+      "none": "No touching parts without a joint.",
+      "contact": "{{length}} × {{width}} mm, across {{axis}}",
+      "turned_one": "{{count}} pair with a part turned at an angle not checked",
+      "turned_other": "{{count}} pairs with a part turned at an angle not checked",
+      "count": "{{count}} of {{total}} ticked",
+      "apply_one": "Add {{count}} joint",
+      "apply_other": "Add {{count}} joints",
+      "done_one": "{{count}} joint added",
+      "done_other": "{{count}} joints added"
+    },
+    "sameMaterial": {
+      "title": "Same function, same material",
+      "desc": "Checks that parts of one role and size share their material"
+    },
+    "same": {
+      "hint": "Parts of one role and about one size, and visible parts in one plane, should have the same material and thickness – or a reason why not. A reason makes the finding accepted.",
+      "kind": {
+        "size_one": "{{role}}, same size ({{count}} part)",
+        "size_other": "{{role}}, same size ({{count}} parts)",
+        "seen_one": "{{role}}, seen together ({{count}} part)",
+        "seen_other": "{{role}}, seen together ({{count}} parts)"
+      },
+      "accepted": "accepted",
+      "tie": "No majority: as many parts one way as the other",
+      "reference": "Most of them: {{material}} {{t}} mm",
+      "what": {
+        "material": "another material",
+        "thickness": "another thickness",
+        "both": "another material and thickness"
+      },
+      "reason": "Reason for the other material",
+      "reasonPlaceholder": "Reason (empty: none)",
+      "none": "No difference found.",
+      "noRole_one": "{{count}} part without a role is not compared",
+      "noRole_other": "{{count}} parts without a role are not compared",
+      "summary": "{{open}} open of {{total}} findings · {{groups}} groups compared"
+    },
+    "variants": {
+      "title": "Compare variants",
+      "desc": "Two variants side by side: parts, materials, cost, weight, checks",
+      "hint": "Variants A and B are the project with the ticked assemblies – or B is another project file, only read. Comparing changes nothing.",
+      "a": "Variant A: assemblies",
+      "b": "Variant B: assemblies",
+      "file": "or B from a project file:",
+      "fromFile": "File {{name}}",
+      "fileError": "The file cannot be read: {{reason}}",
+      "compare": "Compare",
+      "useB": "Use B",
+      "readOnly": "Reading only; \"Use B\" ticks exactly B (one step).",
+      "row": {
+        "parts": "Parts",
+        "materials": "Materials",
+        "cost": "Cost (material and hardware)",
+        "weight": "Weight",
+        "statics": "Statics",
+        "collisions": "Collisions",
+        "keyDims": "Key dimensions",
+        "sameMaterial": "Open same-material findings"
+      },
+      "tooLow": "too low: without a price",
+      "unknownWeight": "{{count}} of unknown weight",
+      "statics": "{{critical}} critical, {{warning}} warning, {{unsupported}} without support, {{notChecked}} not checked, {{unsure}} unsure",
+      "keyDims": "{{ok}} ok, {{out}} out, {{other}} not checked",
+      "onlyA": "Only in A",
+      "onlyB": "Only in B",
+      "changed": "{{part}}: different {{what}}",
+      "what": {
+        "size": "size",
+        "material": "material"
+      }
+    },
+    "replace": {
+      "titleMaterial": "Replace and delete material {{name}}",
+      "titleHardware": "Replace and delete hardware {{name}}",
+      "usersMaterial_one": "{{count}} part is made of this material.",
+      "usersMaterial_other": "{{count}} parts are made of this material.",
+      "usersHardware_one": "{{pieces}} pieces on {{count}} part.",
+      "usersHardware_other": "{{pieces}} pieces on {{count}} parts.",
+      "notCounting_one": "{{count}} of them in an unticked assembly.",
+      "notCounting_other": "{{count}} of them in unticked assemblies.",
+      "kept": "Going with it: {{list}}.",
+      "price": "its price",
+      "stock": "its stock form",
+      "grade": "its grade",
+      "bridges": "its bridged gap",
+      "with": "Replace with",
+      "takeOff": "take it off the parts",
+      "apply": "Replace and delete",
+      "keep": "Keep",
+      "hint": "It is deleted only once every part has a replacement: a part without a material would weigh 0 kg in the statics. Ctrl+Z brings it all back."
+    },
+    "drawing": {
+      "title": "Part drawing with cutouts",
+      "toggle": "Edit cutouts on the drawing",
+      "same": "The drawing shows what the DXF cuts.",
+      "hint": "Drag a cutout to move it; type its distances from its reference edges below. It keeps its reference edges.",
+      "cutout": "Cutout {{n}}:"
     }
   },
   "release": {
