@@ -96,3 +96,39 @@ test('the underlay carries the moment at a joint: a joint 0 mm wide is a weak pl
   const open = underlay(...Object.values(worktop(1.5)))
   assert.ok(butted > 3 * one && open > 3 * one, `a joint is a weak place: 0 mm ${butted}, 3 mm ${open}, one piece ${one}`)
 })
+
+test('a board screwed onto two rails: the rail width swept in 5 mm steps changes it smoothly, and a lever pulls at the far rail', () => {
+  // a plank screwed onto two rails with 30 kg on its overhang. Before, the contact mode held the joint's area as a line, so
+  // the area clamped the plank: no pull at the far rail, and a moment that grew with the grid lines in the area
+  const plank = (w) => ({
+    boards: [
+      bd('far', 0, w, 0, 400, 0, 300, GY), bd('near', 580, 580 + w, 0, 400, 0, 300, GY),
+      bd('plank', 0, 1000, 400, 419, 0, 300, { materialId: 'spanplatte', loads: [{ id: 'p', x: 880, z: 100, kg: 30, w: 100, d: 100 }] })
+    ],
+    joints: [j('plank', 'far'), j('plank', 'near')]
+  })
+  sweep([30, 35, 40, 45, 50, 55, 60, 65, 70], plank, { step: 0.08, payloadKg: 0 })
+  for (const w of [30, 50, 70]) {
+    const { boards, joints } = plank(w)
+    sim.clearStaticCache()
+    const r = sim.simulateStatics(boards, { payloadKg: 0, joints }).results.get('plank')
+    const toFar = r.reactions.filter((x) => x.to === 'far').reduce((s, x) => s + x.F, 0)
+    assert.ok(toFar < 0, `${w} mm: the screws at the far rail pull (${toFar})`)
+  }
+})
+
+test('a rail screwed square onto a post holds its overhang by the lever, not by a clamp in the contact', () => {
+  // a stone rail screwed onto a post at one end and onto a stand, 30 kg beyond the stand: the screws over the post pull,
+  // as the lever law says (before: the contact over the stand clamped it, and the post got a push)
+  const boards = [
+    bd('post', 700, 740, 0, 200, 300, 400, GY), bd('stand', 1000, 1040, 0, 200, 300, 400, GY),
+    bd('rail', 700, 1100, 200, 240, 300, 400, { materialId: 'granit', loads: [{ id: 'p', x: 360, z: 0, kg: 30, w: 40, d: 100 }] })
+  ]
+  sim.clearStaticCache()
+  const r = sim.simulateStatics(boards, { payloadKg: 0, joints: [j('rail', 'post'), j('rail', 'stand')] }).results.get('rail')
+  const kg = (to) => r.reactions.filter((x) => x.to === to).reduce((s, x) => s + x.F, 0) / 9.81
+  const self = 400 * 40 * 100 / 1e9 * 2650
+  // moments about the stand's middle (1020): 30 kg at 1080, the rail's own weight at 900, the post at 720
+  const lever = (30 * (1080 - 1020) - self * (1020 - 900)) / (1020 - 720)
+  assert.ok(Math.abs(-kg('post') - lever) < 0.05 * lever, `pull at the post ${-kg('post')} kg, the lever law ${lever} kg`)
+})

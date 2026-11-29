@@ -596,7 +596,13 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     const s = inp.supports[si]
     if (s.pins) return false
     if (s.kind === 'end') return true
-    return s.kind === 'joint' && !(s.rect.x1 - s.rect.x0 < TOL && s.rect.z1 - s.rect.z0 < TOL) && (mode === 'contact' || fastener[n] === 1)
+    if (s.kind !== 'joint') return false
+    const lineA = s.rect.x1 - s.rect.x0 < TOL, lineB = s.rect.z1 - s.rect.z0 < TOL
+    if (lineA && lineB) return false
+    // pressing (contact mode): a line region is a line, an area holds its nodes as a resting
+    // contact does; holding the slopes over an area would clamp the board in a contact that only presses
+    if (mode === 'contact') return lineA || lineB
+    return fastener[n] === 1
   }
   const group = (line: boolean, joint: boolean): number[] =>
     cover.flatMap((c, n) => (c.length && c.some((si) => isLine(si, n)) === line && (fastener[n] === 1) === joint ? [n] : []))
