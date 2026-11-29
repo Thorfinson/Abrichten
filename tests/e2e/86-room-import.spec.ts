@@ -39,7 +39,7 @@ test('a file from the file dialog is merged by id: a new measurement replaces a 
   const pipe = { id: 'rohr', kind: 'pipe', name: 'Rohr', position: { x: m(900), y: m(100), z: m(0) }, width: m(20), height: m(400), depth: m(20) }
   const chooser = page.waitForEvent('filechooser')
   await page.getByTestId('room-import-choose').click()
-  await (await chooser).setFiles({ name: 'raum.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([measured, pipe])) })
+  await (await chooser).setFiles({ name: 'room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([measured, pipe])) })
   await expect(page.getByTestId('room-import-summary')).toHaveText('2 übernehmbar, 0 abgelehnt')
   await expect(page.getByTestId('room-import-entry').nth(0)).toHaveAttribute('data-state', 'replaces')
   await expect(page.getByTestId('room-import-entry').nth(1)).toHaveAttribute('data-state', 'added')
