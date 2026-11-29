@@ -239,9 +239,9 @@ export interface InstructionChecks {
   design?: StepLine[][]
 }
 
-/** The checks of every step of the plan, as the step panel shows them: the one computation for every printed page. */
-export function instructionChecks(project: Project, plan: AssemblyPlan): Required<Omit<InstructionChecks, 'design'>> {
-  const states = buildStates(project)
+/** The checks of every step of the plan, as the step panel shows them: the one computation for every printed page.
+ *  `states`: every step's build state (buildStates), when already worked out (the window's background run). */
+export function instructionChecks(project: Project, plan: AssemblyPlan, states: BuildState[] = buildStates(project)): Required<Omit<InstructionChecks, 'design'>> {
   return {
     states,
     lists: plan.steps.map((_, i) => stepChecks(project, plan, i, states.find((x) => x.step === i), states.find((x) => x.step === i - 1))),

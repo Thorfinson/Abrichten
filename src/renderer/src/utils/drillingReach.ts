@@ -38,9 +38,24 @@ export interface ReachProblem {
  * Every driven fastener of the planned steps whose tool path a part already installed crosses: one report per
  * fastener and part in the way, earliest step first. Parts in no step are not installed and block nothing; joints
  * with a part in no step are not checked. The geometry is utils/toolPath toolBlocks, which the suggested order reads
- * too (utils/assemblySteps suggestSteps), so the suggestion and this check judge the same paths.
+ * too (utils/assemblySteps suggestSteps), so the suggestion and this check judge the same paths. Worked out once per
+ * version of the parts and the steps (the step panel, its pictures and their marks ask it at every step shown).
  */
 export function reachProblems(project: Project): ReachProblem[] {
+  const steps = project.assemblySteps ?? NO_STEPS
+  const hit = cache.get(project.assemblies)?.get(steps)
+  if (hit) return hit
+  const out = reachOf(project)
+  let inner = cache.get(project.assemblies)
+  if (!inner) { inner = new WeakMap(); cache.set(project.assemblies, inner) }
+  inner.set(steps, out)
+  return out
+}
+
+const cache = new WeakMap<object, WeakMap<object, ReachProblem[]>>()
+const NO_STEPS: NonNullable<Project['assemblySteps']> = []
+
+function reachOf(project: Project): ReachProblem[] {
   const plan = planAssembly(project)
   const index = stepIndexOf(project.assemblySteps)
   const boards = new Map(plan.steps.flatMap((s) => s.boards).map((p) => [p.board.id, p.board]))

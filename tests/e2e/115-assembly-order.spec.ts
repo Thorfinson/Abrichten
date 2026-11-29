@@ -46,12 +46,17 @@ async function loadKitchen(page: Page): Promise<void> {
   })
 }
 const steps = (page: Page) => page.evaluate(() => (window.__projectStore.getState().project.assemblySteps ?? []).map((s: any) => ({ id: s.id, title: s.title, boardIds: s.boardIds })))
+/** The suggested order is worked out in the background (decision 0260): the steps once it is taken */
+async function suggested(page: Page, before: unknown): Promise<Awaited<ReturnType<typeof steps>>> {
+  await expect.poll(() => steps(page)).not.toEqual(before)
+  return steps(page)
+}
 
 test('the suggestion builds bottom-up; split, merge and suggest from here, the checks follow at once', async ({ page }) => {
   await loadKitchen(page)
   const panel = page.getByTestId('assembly-panel')
   await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
-  const titles = (await steps(page)).map((s) => s.title)
+  const titles = (await suggested(page, [])).map((s) => s.title)
   expect(titles[0]).toMatch(/^(Sockel|Plinth)$/)
   expect(titles.slice(1, 4)).toEqual(titles.slice(1, 4).map((_, i) => expect.stringMatching(new RegExp(`(Feld|bay) ${i + 1}( – .+)?$`))))
   expect(titles).toHaveLength(11)
@@ -88,7 +93,7 @@ test('the suggestion builds bottom-up; split, merge and suggest from here, the c
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(1))
   const before = await steps(page)
   await panel.getByTestId('assembly-suggest-here').click()
-  now = await steps(page)
+  now = await suggested(page, before)
   expect(now[0]).toEqual(before[0])
   expect(now[1].title).toMatch(/^(Sockel|Plinth)$/)
   expect(now.slice(1).map((s) => s.id)).not.toEqual(before.slice(1).map((s) => s.id))
@@ -101,7 +106,7 @@ test('a drawer box put in after the fronts can no longer be put in: said at its 
   await loadKitchen(page)
   const panel = page.getByTestId('assembly-panel')
   await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
-  const all = await steps(page)
+  const all = await suggested(page, [])
   const drawer = all.findIndex((s) => s.boardIds.includes('kasten'))
   expect(all[drawer + 1].boardIds).toContain('front0')
   await page.evaluate((i) => window.__uiStore.getState().setAssemblyStep(i), drawer)

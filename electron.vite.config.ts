@@ -48,6 +48,8 @@ export default defineConfig({
         '@': resolve('src/renderer/src')
       }
     },
-    plugins: [react(), tailwindcss(), devServerCsp()]
+    plugins: [react(), tailwindcss(), devServerCsp()],
+    // the checks' worker (src/renderer/src/services/checks.worker.ts, decision 0260): a module of its own, from 'self'
+    worker: { format: 'es' }
   }
 })
