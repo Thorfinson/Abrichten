@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useEffect, type ReactElement, type ReactNode } from 'react'
+import { Fragment, useState, useMemo, useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore, type StaticLevel } from '../../store/useUIStore'
@@ -68,13 +68,13 @@ interface SummaryRow {
  */
 const COLUMNS = [
   { key: 'part', head: 'sim.colPart', width: '', align: 'text-left' },
-  { key: 'rating', head: 'sim.colRating', width: 'w-[7.5rem]', align: 'text-left' },
+  { key: 'rating', head: 'sim.colRating', width: 'w-[7rem]', align: 'text-left' },
   { key: 'utilisation', head: 'sim.colUtilisation', width: 'w-[6rem]', align: 'text-right' },
-  { key: 'group', head: 'sim.colGroup', width: 'w-[8rem]', align: 'text-left' },
+  { key: 'group', head: 'sim.colGroup', width: 'w-[7rem]', align: 'text-left' },
   { key: 'load', head: 'sim.colLoad', width: 'w-[4.5rem]', align: 'text-right' },
-  { key: 'span', head: 'sim.colSpan', width: 'w-[6.5rem]', align: 'text-right' },
+  { key: 'span', head: 'sim.colSpan', width: 'w-[6rem]', align: 'text-right' },
   { key: 'location', head: 'sim.colLocation', width: 'w-[6.5rem]', align: 'text-right' },
-  { key: 'deflection', head: 'sim.colDeflection', width: 'w-[6.5rem]', align: 'text-right' },
+  { key: 'deflection', head: 'sim.colDeflection', width: 'w-[6rem]', align: 'text-right' },
   { key: 'thickness', head: 'sim.colMinThickness', width: 'w-[6.5rem]', align: 'text-right' }
 ] as const
 
@@ -295,6 +295,9 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   const payloadKg = useUIStore((s) => s.staticLoadKg)
   const [onlyIssues, setOnlyIssues] = useState(false)
   const [chip, setChip] = useState<Chip | null>(null)
+  // "Annahmen und Grenzen": closed by default; the stability's line opens it at its block
+  const [assumptionsOpen, setAssumptionsOpen] = useState(false)
+  const stabilityRef = useRef<HTMLDivElement>(null)
   // whose notes are open under their row: closed by default; "all notes" opens them all, also those of a part that gets
   // notes after the next run; a row's count turns its own against that
   const [allNotes, setAllNotes] = useState(false)
@@ -317,6 +320,13 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   // the one format of a weight, the same as in the answer (utils/staticLevels kgText)
   const kgOfN = (N: number): string => kgText(N / GRAVITY, lang)
   const lost = sim.balance.droppedN + sim.balance.stuckN
+  const balanceUnsure = lost > BALANCE_SLACK_N
+  // a piece that tips is critical, one that is marginal or not sure is not known (never "stands")
+  const stabState: UiState | null = stab.tips ? 'critical' : stab.unsure ? 'unknown' : null
+  const showStability = (): void => {
+    setAssumptionsOpen(true)
+    requestAnimationFrame(() => stabilityRef.current?.scrollIntoView({ block: 'nearest' }))
+  }
 
   const close = (): void => setShowStaticSummary(false)
   const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
@@ -345,6 +355,30 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   const notesOpen = (id: string): boolean => allNotes !== turned.has(id)
   const toggleNotes = (id: string): void => setTurned((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next })
   const verdict = staticAnswer(sim).verdict
+  /**
+   * What the answer rests on and what the check does not look at, the sections of "Annahmen und Grenzen": the payload in
+   * use, what is not checked, the load balance (the self-check of the whole run, services/static-sim StaticBalance) and
+   * whether each free-standing piece tips (utils/stability, decision 0092; the words: services/contactText stabilityLines).
+   * Each in its state's colour; behind the disclosure, never gone (they were 390 px of paragraphs before the table).
+   */
+  const assumptions = [
+    <div key="payload" data-testid="static-payload" className="px-4 py-2 text-chrome-secondary">{t('sim.payloadNote', { kg: payloadKg })}</div>,
+    <div key="limits" data-testid="static-limits" className={`border-t border-chrome-border/60 px-4 py-2 ${STATE_CLASSES.notChecked.soft}`}>{t('sim.limits')}</div>,
+    <div key="balance" data-testid="static-balance" className={`border-t border-chrome-border/60 px-4 py-2 ${balanceUnsure ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'}`}>
+      {balanceUnsure
+        ? t('sim.balanceUnsure', { lost: kgOfN(lost), total: kgOfN(sim.balance.inN), loop: kgOfN(sim.balance.droppedN), stuck: kgOfN(sim.balance.stuckN) })
+        : t('sim.balanceOk', { total: kgOfN(sim.balance.inN) })}
+      {sim.balance.unknownWeight > 0 && (
+        <span className={STATE_CLASSES.unknown.soft} data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
+      )}
+    </div>,
+    <div key="stability" ref={stabilityRef} data-testid="static-stability" data-state={stab.tips ? 'tips' : stab.unsure ? 'unsure' : 'stands'}
+      className={`border-t border-chrome-border/60 px-4 py-2 ${stateText(stabState)}`}>
+      <div className="font-semibold">{t('sim.stability.title')}</div>
+      {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, w.title), w.title,
+        (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
+    </div>
+  ]
   const chipText = (c: Chip): string => c === 'notChecked' ? t('sim.countNotChecked', { count: counts.notChecked })
     : c === 'unsure' ? t('sim.countUnsure', { count: counts.unsure })
       : c === 'pathBroken' ? t('sim.countPathBroken', { count: counts.pathBroken })
@@ -397,155 +431,172 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
         <Button onClick={close}>{t('ui.close')}</Button>
       </>}
     >
+      {/* Level 1: the answer, and the counters (by rating; unsure and not checked apart), each a filter */}
+      <div className="px-4 py-2 border-b border-chrome-border shrink-0">
+        <p data-testid="static-answer" data-verdict={verdict}
+          className={`text-sm ${VERDICT_CLASS[verdict]}`}>
+          {answerText(sim, tr, lang)}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs" data-testid="static-counts">
+          {RATING_CHIPS.map(chipButton)}
+          {APART_CHIPS.some((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0) && <span aria-hidden="true" className="mx-1 text-chrome-hint">|</span>}
+          {APART_CHIPS.filter((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0).map(chipButton)}
+        </div>
+      </div>
 
-        {/* Level 1: the answer, and the counters (by rating; unsure and not checked apart), each a filter */}
-        <div className="px-4 py-2 border-b border-chrome-border shrink-0">
-          <p data-testid="static-answer" data-verdict={verdict}
-            className={`text-sm ${VERDICT_CLASS[verdict]}`}>
-            {answerText(sim, tr, lang)}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs" data-testid="static-counts">
-            {RATING_CHIPS.map(chipButton)}
-            {APART_CHIPS.some((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0) && <span aria-hidden="true" className="mx-1 text-chrome-hint">|</span>}
-            {APART_CHIPS.filter((c) => (c === 'contacts' ? sim.unprovenCount : counts[c]) > 0).map(chipButton)}
-          </div>
-        </div>
-
-        <div className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-secondary shrink-0">
-          {t('sim.payloadNote', { kg: payloadKg })}
-        </div>
-        {/* what the check does not look at, in plain words next to the result */}
-        <div data-testid="static-limits" className="px-4 py-2 border-b border-chrome-border text-xs text-chrome-muted shrink-0">
-          {t('sim.limits')}
-        </div>
-        {sim.duplicateIds.length > 0 && (
-          <div data-testid="static-duplicate-ids" className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${STATE_CLASSES.unknown.soft}`}>
-            {t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}
-          </div>
+      {/* What the answer rests on and what is not checked: one disclosure, closed, its count and what in it is unsure on its
+          head. A piece that tips or is not sure is one line above it (the answer's "see below"), which opens it there. */}
+      <div className="shrink-0 border-b border-chrome-border">
+        {stabState && (
+          <button
+            type="button"
+            data-testid="static-stability-line"
+            data-state={stab.tips ? 'tips' : 'unsure'}
+            onClick={showStability}
+            className={`flex w-full items-center gap-2 px-4 py-1.5 text-left text-xs outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action ${STATE_CLASSES[stabState].soft}`}
+          >
+            <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_CLASSES[stabState].dot}`} />
+            <span>{stab.tips ? t('sim.assumptions.stabilityTips', { count: stab.tips }) : t('sim.assumptions.stabilityUnsure', { count: stab.unsure })}</span>
+            <span className="text-chrome-secondary underline decoration-dotted underline-offset-2">{t('sim.assumptions.show')}</span>
+          </button>
         )}
-        {/* self-check of the whole run: where the load ends up (services/static-sim StaticBalance) */}
-        <div
-          data-testid="static-balance"
-          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${lost > BALANCE_SLACK_N ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'}`}
+        <button
+          type="button"
+          data-testid="static-assumptions-toggle"
+          aria-expanded={assumptionsOpen}
+          aria-controls="static-assumptions"
+          title={t('sim.assumptions.hint')}
+          onClick={() => setAssumptionsOpen(!assumptionsOpen)}
+          className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-xs text-chrome-secondary outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-action"
         >
-          {lost > BALANCE_SLACK_N
-            ? t('sim.balanceUnsure', { lost: kgOfN(lost), total: kgOfN(sim.balance.inN), loop: kgOfN(sim.balance.droppedN), stuck: kgOfN(sim.balance.stuckN) })
-            : t('sim.balanceOk', { total: kgOfN(sim.balance.inN) })}
-          {sim.balance.unknownWeight > 0 && (
-            <span className={STATE_CLASSES.unknown.soft} data-testid="static-unknown-weight"> {t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</span>
+          <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 transition-transform ${assumptionsOpen ? 'rotate-90' : ''}`} aria-hidden="true">
+            <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="font-medium text-chrome-text">{t('sim.assumptions.title', { count: assumptions.length })}</span>
+          {balanceUnsure && (
+            <span className={`inline-flex items-center gap-1 ${STATE_CLASSES.unknown.soft}`} data-testid="static-assumptions-unsure">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES.unknown.dot}`} />{t('sim.assumptions.balanceUnsure')}
+            </span>
           )}
+          {sim.balance.unknownWeight > 0 && (
+            <span className={`inline-flex items-center gap-1 ${STATE_CLASSES.unknown.soft}`}>
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES.unknown.dot}`} />{t('sim.assumptions.weightUnknown', { count: sim.balance.unknownWeight })}
+            </span>
+          )}
+        </button>
+        <div id="static-assumptions" data-testid="static-assumptions" hidden={!assumptionsOpen}
+          className="max-h-[30vh] overflow-y-auto border-t border-chrome-border/60 text-xs">
+          {assumptions}
         </div>
-        {/* whether each free-standing piece tips (utils/stability, decision 0092; the words: services/contactText stabilityLines);
-            it scrolls on its own, so the parts' table below keeps its room however many pieces there are */}
-        <div data-testid="static-stability" data-state={stab.tips ? 'tips' : stab.unsure ? 'unsure' : 'stands'}
-          className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 max-h-28 overflow-y-auto ${stateText(stab.tips ? 'critical' : stab.unsure ? 'unknown' : null)}`}>
-          <div className="font-semibold">{t('sim.stability.title')}</div>
-          {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, w.title), w.title,
-            (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
+      </div>
+      {sim.duplicateIds.length > 0 && (
+        <div data-testid="static-duplicate-ids" className={`px-4 py-2 border-b border-chrome-border text-xs shrink-0 ${STATE_CLASSES.unknown.soft}`}>
+          {t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}
         </div>
+      )}
 
-        {/* Table: a fixed layout, so it fits the dialog; a long name is cut (whole on hover), never the rating */}
-        <div className="min-h-0 flex-1 overflow-auto" data-testid="static-table-wrap">
-          {displayed.length === 0 ? (
-            <div className="p-8 text-center text-sm text-chrome-muted">
-              {/* no single board stands out, but the balance is unsure: never a plain "no problems" next to it */}
-              {onlyIssues || chip ? (lost > BALANCE_SLACK_N ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
-            </div>
-          ) : (
-            <table className="w-full table-fixed border-collapse text-xs" data-testid="static-table">
-              <colgroup>{COLUMNS.map((c) => <col key={c.key} className={c.width} />)}</colgroup>
-              <thead className="sticky top-0 z-10 bg-chrome-deep text-chrome-muted">
-                <tr>
-                  {COLUMNS.map((c) => (
-                    <th key={c.key} data-col={c.key} className={`border-b border-chrome-border bg-chrome-deep px-2 py-1.5 align-bottom font-medium leading-tight ${c.align}`}>{t(c.head)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {displayed.map((row) => {
-                  const { r } = row
-                  const id = row.board.id
-                  const spans = rated(r) && r.allowableDeflectionMm > 0
-                  // calm: a part that is fine and says nothing stays grey
-                  const quiet = r.status === 'ok' && !r.unsure && !r.loadPath && !jointAir(r) && !looks(row)
-                  const notes = notesOf.get(id) ?? []
-                  const open = notes.length > 0 && notesOpen(id)
-                  const worst = notes.reduce<UiState | null>((m, n) => (n.state && (!m || STATE_RANK[n.state] < STATE_RANK[m]) ? n.state : m), null)
-                  const notesLabel = open ? t('sim.notesHide') : t('sim.notesShow', { count: notes.length })
-                  // the row and its notes read as one: the line between them only below the notes
-                  const td = `px-2 py-1 truncate ${open ? '' : 'border-b border-chrome-border/60'}`
-                  const span = spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'
-                  const minThickness = rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
-                    ? (Number.isFinite(r.minThicknessMm) ? String(r.minThicknessMm) : t('sim.thickerNoHelp')) : null
-                  return (
-                    <Fragment key={id}>
-                      <tr
-                        tabIndex={0}
-                        title={t('sim.selectHint')}
-                        onClick={() => goTo(id, 2)}
-                        onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) goTo(id, 2) }}
-                        data-testid="static-row"
-                        data-board-id={id}
-                        className={`cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none ${quiet ? 'text-chrome-muted' : ''}`}
-                      >
-                        <td className={`${td} font-medium`}>
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="min-w-0 flex-1 truncate" title={partTitle(labels.get(id), row.board.name)}>
-                              <PartName label={labels.get(id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
-                            </span>
-                            {notes.length > 0 && (
-                              <button
-                                type="button"
-                                data-testid="static-notes-toggle"
-                                aria-expanded={open}
-                                aria-controls={`static-notes-${id}`}
-                                aria-label={notesLabel}
-                                title={notesLabel}
-                                onClick={(e) => { e.stopPropagation(); toggleNotes(id) }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[11px] font-normal text-chrome-secondary outline-none hover:bg-chrome-surface hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
-                              >
-                                {worst && worst !== 'ok' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES[worst].dot}`} />}
-                                <span className="tabular-nums">{notes.length}</span>
-                                <svg viewBox="0 0 16 16" className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
-                                  <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td className={td}>{w.badge(r.status)}</td>
-                        <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
-                          {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
-                        </td>
-                        <td className={`${td} text-chrome-muted`} title={row.assembly.name}>{row.assembly.name}</td>
-                        <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
-                        <td className={`${td} text-right tabular-nums`} title={span}>{span}</td>
-                        <td className={`${td} text-right tabular-nums text-chrome-secondary`}>
-                          {rated(r) && r.model !== 'none' && r.uMax > 0 ? location(r) : '—'}
-                        </td>
-                        <td className={`${td} text-right tabular-nums`}>
-                          {spans ? `${num(r.deflectionMm)} / ${num(r.allowableDeflectionMm)}` : '—'}
-                        </td>
-                        <td className={`${td} text-right tabular-nums`} title={minThickness ? `${minThickness} / ${num(r.thicknessMm, 0)}` : undefined}>
-                          {minThickness ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{minThickness}</span> : '—'}
-                          <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
+      {/* Table: a fixed layout, so it fits the dialog; a long name is cut (whole on hover), never the rating */}
+      <div className="min-h-0 flex-1 overflow-auto" data-testid="static-table-wrap">
+        {displayed.length === 0 ? (
+          <div className="p-8 text-center text-sm text-chrome-muted">
+            {/* no single board stands out, but the balance is unsure: never a plain "no problems" next to it */}
+            {onlyIssues || chip ? (balanceUnsure ? t('sim.noIssuesButBalance') : t('sim.noIssues')) : t('sim.noBoards')}
+          </div>
+        ) : (
+          <table className="w-full table-fixed border-collapse text-xs" data-testid="static-table">
+            <colgroup>{COLUMNS.map((c) => <col key={c.key} className={c.width} />)}</colgroup>
+            <thead className="sticky top-0 z-10 bg-chrome-deep text-chrome-muted">
+              <tr>
+                {COLUMNS.map((c) => (
+                  <th key={c.key} data-col={c.key} className={`border-b border-chrome-border bg-chrome-deep px-2 py-1.5 align-bottom font-medium leading-tight ${c.align}`}>{t(c.head)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {displayed.map((row) => {
+                const { r } = row
+                const id = row.board.id
+                const spans = rated(r) && r.allowableDeflectionMm > 0
+                // calm: a part that is fine and says nothing stays grey
+                const quiet = r.status === 'ok' && !r.unsure && !r.loadPath && !jointAir(r) && !looks(row)
+                const notes = notesOf.get(id) ?? []
+                const open = notes.length > 0 && notesOpen(id)
+                const worst = notes.reduce<UiState | null>((m, n) => (n.state && (!m || STATE_RANK[n.state] < STATE_RANK[m]) ? n.state : m), null)
+                const notesLabel = open ? t('sim.notesHide') : t('sim.notesShow', { count: notes.length })
+                // the row and its notes read as one: the line between them only below the notes
+                const td = `px-2 py-1 truncate ${open ? '' : 'border-b border-chrome-border/60'}`
+                const span = spans && r.spanMm > 0 ? `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}` : '—'
+                const minThickness = rated(r) && r.status !== 'ok' && r.minThicknessMm !== null
+                  ? (Number.isFinite(r.minThicknessMm) ? String(r.minThicknessMm) : t('sim.thickerNoHelp')) : null
+                return (
+                  <Fragment key={id}>
+                    <tr
+                      tabIndex={0}
+                      title={t('sim.selectHint')}
+                      onClick={() => goTo(id, 2)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) goTo(id, 2) }}
+                      data-testid="static-row"
+                      data-board-id={id}
+                      className={`cursor-pointer hover:bg-chrome-hover focus:bg-chrome-hover outline-none ${quiet ? 'text-chrome-muted' : ''}`}
+                    >
+                      <td className={`${td} font-medium`}>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate" title={partTitle(labels.get(id), row.board.name)}>
+                            <PartName label={labels.get(id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
+                          </span>
+                          {notes.length > 0 && (
+                            <button
+                              type="button"
+                              data-testid="static-notes-toggle"
+                              aria-expanded={open}
+                              aria-controls={`static-notes-${id}`}
+                              aria-label={notesLabel}
+                              title={notesLabel}
+                              onClick={(e) => { e.stopPropagation(); toggleNotes(id) }}
+                              className="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[11px] font-normal text-chrome-secondary outline-none hover:bg-chrome-surface hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
+                            >
+                              {worst && worst !== 'ok' && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES[worst].dot}`} />}
+                              <span className="tabular-nums">{notes.length}</span>
+                              <svg viewBox="0 0 16 16" className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
+                                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className={td}>{w.badge(r.status)}</td>
+                      <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
+                        {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
+                      </td>
+                      <td className={`${td} text-chrome-muted`} title={row.assembly.name}>{row.assembly.name}</td>
+                      <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
+                      <td className={`${td} text-right tabular-nums`} title={span}>{span}</td>
+                      <td className={`${td} text-right tabular-nums text-chrome-secondary`}>
+                        {rated(r) && r.model !== 'none' && r.uMax > 0 ? location(r) : '—'}
+                      </td>
+                      <td className={`${td} text-right tabular-nums`}>
+                        {spans ? `${num(r.deflectionMm)} / ${num(r.allowableDeflectionMm)}` : '—'}
+                      </td>
+                      <td className={`${td} text-right tabular-nums`} title={minThickness ? `${minThickness} / ${num(r.thicknessMm, 0)}` : undefined}>
+                        {minThickness ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{minThickness}</span> : '—'}
+                        <span className="text-chrome-hint"> / {num(r.thicknessMm, 0)}</span>
+                      </td>
+                    </tr>
+                    {/* what is said about the part, the whole width under its row: it can no longer widen a column */}
+                    {open && (
+                      <tr data-testid="static-row-notes" data-board-id={id} id={`static-notes-${id}`}>
+                        <td colSpan={COLUMNS.length} className="border-b border-chrome-border/60 bg-chrome-deep/50 px-3 pb-2 pt-1 text-xs font-normal leading-snug">
+                          <div className="space-y-0.5">{notes.map((n) => n.el)}</div>
                         </td>
                       </tr>
-                      {/* what is said about the part, the whole width under its row: it can no longer widen a column */}
-                      {open && (
-                        <tr data-testid="static-row-notes" data-board-id={id} id={`static-notes-${id}`}>
-                          <td colSpan={COLUMNS.length} className="border-b border-chrome-border/60 bg-chrome-deep/50 px-3 pb-2 pt-1 text-xs font-normal leading-snug">
-                            <div className="space-y-0.5">{notes.map((n) => n.el)}</div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
     </Dialog>
   )
 }

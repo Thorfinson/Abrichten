@@ -9,6 +9,8 @@ import { largeKitchen } from './large-fixture'
  *  - the table fits its dialog (a fixed layout, set widths), with the rating and the highest utilisation right after
  *    the part; what is said about a part is a row under it, the whole width, opened on its count;
  *  - the states take the palette's colours (decision 0181);
+ *  - the answer and its counts come first; what it rests on (payload, what is not checked, the load balance, the
+ *    stability) is one disclosure "Annahmen und Grenzen (4)", closed, and a piece that tips is one line that opens it;
  *  - it is a dialog like every other (components/ui/Dialog): focus stays in it, the shared ×, closed with a secondary
  *    button (it is read-only); levels 2 and 3 keep their docked panel with the same ×;
  *  - the crumbs show what can be reached: only "1 Hält es?" at level 1, all three once a part is chosen.
@@ -59,6 +61,9 @@ test.describe('on a kitchen-size model', () => {
     const rowHeight = (await page.getByTestId('static-row').first().boundingBox())!.height
     expect(rowHeight).toBeLessThan(32)
     for (const th of await page.getByTestId('static-table').locator('th').all()) expect((await th.boundingBox())!.height).toBeLessThan(48)
+    // the paragraphs before it are folded: at least 15 rows are in view below the answer (4 were)
+    const wrap = (await page.getByTestId('static-table-wrap').boundingBox())!
+    expect(wrap.height / rowHeight).toBeGreaterThan(15)
     // and in a smaller window
     await page.setViewportSize({ width: 1280, height: 720 })
     await expectTableFits(page)
@@ -126,6 +131,76 @@ test('the states take the palette\'s colours: no support critical, not checked s
   await page.getByTestId('static-notes-all').check()
   await expect(page.getByTestId('static-unsure').first()).toHaveClass(/text-state-unknown-soft/)
   await expect(page.getByTestId('static-not-checked')).toHaveClass(/text-state-not-checked-soft/)
+})
+
+test('the answer and its counts come first; payload, limits, balance and stability are one closed disclosure, nothing gone from it', async ({ page }) => {
+  await bootWithLooseShelf(page)
+  await open(page)
+  const answer = page.getByTestId('static-answer')
+  const toggle = page.getByTestId('static-assumptions-toggle')
+  const box = page.getByTestId('static-assumptions')
+  await expect(answer).toContainText('Hält nicht: 1 Teil ohne Auflager.')
+  await expect(toggle).toHaveText(/^Annahmen und Grenzen \(4\)/)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(box).toBeHidden()
+  // order: the answer, its counts, the disclosure, the table
+  const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y
+  expect(await y('static-answer')).toBeLessThan(await y('static-counts'))
+  expect(await y('static-counts')).toBeLessThan(await y('static-assumptions-toggle'))
+  expect(await y('static-assumptions-toggle')).toBeLessThan(await y('static-table'))
+  // the load stuck in the loose shelf: the answer says it, and the closed disclosure says something in it is unsure
+  await expect(page.getByTestId('static-assumptions-unsure')).toHaveText('Lastbilanz unsicher')
+  await expect(page.getByTestId('static-assumptions-unsure')).toHaveClass(/text-state-unknown-soft/)
+  // the counts keep their numbers
+  await expect(page.getByTestId('static-chip-unsupported')).toHaveText('1 ohne Auflager')
+  await expect(page.getByTestId('static-chip-ok')).toHaveText('5 OK')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  for (const id of ['static-payload', 'static-limits', 'static-balance', 'static-stability']) await expect(box.getByTestId(id)).toBeVisible()
+  await expect(box.getByTestId('static-payload')).toContainText('Nutzlast: 20 kg je Fachboden')
+  await expect(box.getByTestId('static-limits')).toContainText(/^Nicht geprüft: Kippen über eine Ecke/)
+  await expect(box.getByTestId('static-limits')).toHaveClass(/text-state-not-checked-soft/)
+  await expect(box.getByTestId('static-balance')).toHaveClass(/text-state-unknown-soft/)
+  // one number format: the answer's weight is the balance's, with the decimal comma
+  const kg = (await answer.textContent())!.match(/(\d+,\d) kg kommen nicht am Boden an/)?.[1]
+  expect(kg, await answer.textContent() ?? '').toBeTruthy()
+  await expect(box.getByTestId('static-balance')).toContainText(`Unsicher: ${kg} von`)
+  await toggle.click()
+  await expect(box).toBeHidden()
+})
+
+test('a piece that tips is one line above the disclosure; the line opens it at the stability', async ({ page }) => {
+  await bootWithSample(page)
+  // a tall narrow shelf: pushed at worktop height it tips; nobody leaning on it, it stands (as in 90-wall-fixing)
+  await page.evaluate(() => {
+    const board = (id: string, w: number, h: number, d: number, x: number, y: number) => ({ id, name: id, width: w, height: h, depth: d,
+      position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#eeddcc' })
+    const screws = [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+    const joint = (a: string, b: string) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: screws })
+    window.__projectStore.getState().loadProject({
+      id: 'tall', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'r', name: 'Regal', visible: true, boards: [
+        board('links', 18, 1800, 250, 0, 0), board('rechts', 18, 1800, 250, 582, 0), board('fach', 564, 19, 250, 18, 900)
+      ], joints: [joint('fach', 'links'), joint('fach', 'rechts')] }]
+    })
+  })
+  await open(page)
+  await expect(page.getByTestId('static-answer')).toContainText('Standsicherheit: 1 Stück kippt (siehe unten).')
+  const line = page.getByTestId('static-stability-line')
+  await expect(line).toHaveAttribute('data-state', 'tips')
+  await expect(line).toContainText('Standsicherheit: 1 Stück kippt')
+  await expect(line).toHaveClass(/text-state-critical-soft/)
+  await expect(page.getByTestId('static-assumptions')).toBeHidden()
+  await line.click()
+  await expect(page.getByTestId('static-assumptions-toggle')).toHaveAttribute('aria-expanded', 'true')
+  const stability = page.getByTestId('static-stability')
+  await expect(stability).toBeInViewport()
+  await expect(stability).toHaveAttribute('data-state', 'tips')
+  await expect(stability).toHaveClass(/text-state-critical-soft/)
+  // nobody leaning on it: it stands, and the line is gone
+  await page.evaluate(() => window.__uiStore.getState().setStaticOutsideLoad({ verticalKg: 0, horizontalKg: 0 }))
+  await expect(stability).toHaveAttribute('data-state', 'stands')
+  await expect(line).toHaveCount(0)
 })
 
 test('level 1 is a dialog like every other: focus stays in it, the shared ×, closed with a secondary button', async ({ page }) => {

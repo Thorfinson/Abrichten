@@ -2227,6 +2227,18 @@
     "notesShow_one": "Show {{count}} note",
     "notesShow_other": "Show {{count}} notes",
     "notesHide": "Hide the notes",
+    "assumptions": {
+      "title": "Assumptions and limits ({{count}})",
+      "hint": "What the answer assumes and what the statics does not check: the payload, what is not checked, the load balance, the stability.",
+      "balanceUnsure": "load balance unsure",
+      "weightUnknown_one": "weight of {{count}} part unknown",
+      "weightUnknown_other": "weight of {{count}} parts unknown",
+      "stabilityTips_one": "Stability: {{count}} piece tips",
+      "stabilityTips_other": "Stability: {{count}} pieces tip",
+      "stabilityUnsure_one": "Stability: {{count}} piece marginal or not sure",
+      "stabilityUnsure_other": "Stability: {{count}} pieces marginal or not sure",
+      "show": "show"
+    },
     "noIssues": "No issues found.",
     "unsureLoop": "unsure: hands {{kg}} kg in a loop to {{part}}, not counted there",
     "noIssuesButBalance": "No single part stands out – but the load balance above is unsure.",
