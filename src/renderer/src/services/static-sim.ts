@@ -267,6 +267,8 @@ interface RunnerPair {
   /** Per side across the travel, low then high: the parts it is mounted on (indices) and the gap to them (mm) */
   sides: [number[], number[]]
   gaps: [number | null, number | null]
+  /** The gap range it bridges (data/hardware bridgesOf: its own, the project's for a catalogue item); missing: not given */
+  range?: [number, number]
 }
 
 /** A force handed down to a supporting board (world point of its centre, N); to null: the floor, or the wall when `wall` */
@@ -2319,38 +2321,52 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
   }
   const pairsFound = carriers.map((c) => ({ c, unit: unitOf(c), ...runnerOf(c.raw, options.customHardware)! }))
   const moving = new Set(pairsFound.flatMap((p) => p.unit))
-  for (const { c, unit, hardwareId, item, quantity } of pairsFound) {
-    const base = { hardwareId, item, quantity, unit, sides: [[], []] as [number[], number[]], gaps: [null, null] as [number | null, number | null] }
+  // a box with its runner on two of its parts is one pair, bound once (by the first part in id order)
+  const boundUnits = new Set<string>()
+  for (const { c, unit, hardwareId, item, quantity } of [...pairsFound].sort((p, q) => byKey(p, q, (x) => x.c.raw.id))) {
+    const range = bridgesOf(hardwareId, ranges)
+    const base = { hardwareId, item, quantity, unit, range, sides: [[], []] as [number[], number[]], gaps: [null, null] as [number | null, number | null] }
+    const unitKey = unit.join('|')
+    if (boundUnits.has(unitKey)) continue
+    boundUnits.add(unitKey)
     const d = dimDirection(c.raw, 'depth')
     const axis: HAxis | null = Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.x) - 1) < 1e-9 ? 'x' : Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.z) - 1) < 1e-9 ? 'z' : null
     if (!axis) { c.runner = { ...base, state: 'noAxis' }; continue }
     const across = other(axis)
     const parts = unit.map((i) => members[i])
-    const U = parts.reduce((u, m) => ({ x0: Math.min(u.x0, m.box.x0), x1: Math.max(u.x1, m.box.x1), y0: Math.min(u.y0, m.box.y0), y1: Math.max(u.y1, m.box.y1), z0: Math.min(u.z0, m.box.z0), z1: Math.max(u.z1, m.box.z1) }),
-      { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity } as StaticBox)
-    const range = bridgesOf(hardwareId, ranges)
     const fits = (gap: number): boolean => (range ? gap >= range[0] - 1e-6 && gap <= range[1] + 1e-6 : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
-    const sideAt = (low: boolean): { at: number[]; gap: number | null } => {
+    // the box beside part s: its parts that overlap s along the travel and in height (a front in front of the carcass is
+    // not beside its sides), and how far out they reach on that side
+    const beside = (s: Member, low: boolean): { parts: Member[]; edge: number } | null => {
+      const by = parts.filter((m) => overlap(lo(m.box, axis), hi(m.box, axis), lo(s.box, axis), hi(s.box, axis)) > MIN_OVERLAP_MM && overlap(m.box.y0, m.box.y1, s.box.y0, s.box.y1) > MIN_OVERLAP_MM)
+      if (!by.length) return null
+      const edge = low ? Math.min(...by.map((m) => lo(m.box, across))) : Math.max(...by.map((m) => hi(m.box, across)))
+      return { parts: by.filter((m) => Math.abs((low ? lo(m.box, across) : hi(m.box, across)) - edge) <= GAP_SHOWN_MM + GAP_EPS_MM), edge }
+    }
+    const sideAt = (low: boolean): { at: { i: number; face: Member[] }[]; gap: number | null } => {
       const found = members.flatMap((s) => {
         if (moving.has(s.index) || s.lying) return []
-        if (overlap(lo(U, axis), hi(U, axis), lo(s.box, axis), hi(s.box, axis)) <= MIN_OVERLAP_MM) return []
-        if (overlap(U.y0, U.y1, s.box.y0, s.box.y1) <= MIN_OVERLAP_MM) return []
-        const gap = low ? lo(U, across) - hi(s.box, across) : lo(s.box, across) - hi(U, across)
-        return fits(gap) ? [{ i: s.index, gap }] : []
+        const b = beside(s, low)
+        if (!b) return []
+        // s stands beside the box, on this side of it
+        const gap = low ? b.edge - hi(s.box, across) : lo(s.box, across) - b.edge
+        return fits(gap) ? [{ i: s.index, gap, face: b.parts }] : []
       })
       if (!found.length) return { at: [], gap: null }
       const near = Math.min(...found.map((f) => f.gap))
-      return { at: found.filter((f) => f.gap <= near + RUNNER_SIDE_TOL_MM).map((f) => f.i).sort((p, q) => p - q), gap: near }
+      return { at: found.filter((f) => f.gap <= near + RUNNER_SIDE_TOL_MM).sort((p, q) => p.i - q.i).map((f) => ({ i: f.i, face: f.face })), gap: near }
     }
     const lowSide = sideAt(true), highSide = sideAt(false)
-    const pair: RunnerPair = { ...base, axis, sides: [lowSide.at, highSide.at], gaps: [lowSide.gap, highSide.gap], state: lowSide.at.length && highSide.at.length ? 'carried' : 'noSide' }
+    const pair: RunnerPair = {
+      ...base, axis, sides: [lowSide.at.map((x) => x.i), highSide.at.map((x) => x.i)], gaps: [lowSide.gap, highSide.gap],
+      state: lowSide.at.length && highSide.at.length ? 'carried' : 'noSide'
+    }
     c.runner = pair
     if (pair.state !== 'carried') continue
-    // the box's parts at its outer face on each side rest on the runner along their lower edge, beside each part it is on
+    // the box's parts at its outer face beside each part it is mounted on rest on the runner along their lower edge
     for (const [low, side] of [[true, lowSide], [false, highSide]] as const) {
-      const face = parts.filter((m) => Math.abs((low ? lo(m.box, across) : hi(m.box, across)) - (low ? lo(U, across) : hi(U, across))) <= GAP_SHOWN_MM + GAP_EPS_MM)
-      for (const m of face) {
-        for (const si of side.at) {
+      for (const { i: si, face } of side.at) {
+        for (const m of face) {
           const s = members[si]
           // a joint of the pair connects them as the model has it
           if (joints.get(idPair(m.raw.id, s.raw.id))?.holds) continue
@@ -2378,7 +2394,7 @@ function runnerOf(b: Board, customHardware?: CustomHardwareItem[]): { hardwareId
 /** A runner pair as the result shows it (BoardStatic.runner): what reaches it from the box, against its capacity */
 function runnerStatic(p: RunnerPair, members: Member[], results: Map<string, BoardStatic>): RunnerStatic {
   const ids = (is: number[]): string[] => is.map((i) => members[i].raw.id).sort()
-  const range = p.item?.bridgesMm
+  const range = p.range
   const capacity = typeof p.item?.loadCapacityKg === 'number' && p.item.loadCapacityKg > 0 ? p.quantity * p.item.loadCapacityKg : undefined
   const base: RunnerStatic = { hardwareId: p.hardwareId, state: p.state, parts: ids(p.unit), quantity: p.quantity }
   if (p.state === 'noAxis') return base
