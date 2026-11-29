@@ -171,3 +171,16 @@ test('a front of the box wider than it, in front of the carcass, does not hide t
   assert.equal(r.runner.capacityKg, 30)
   assert.equal((r.unsure ?? []).length, 0)
 })
+
+test('a runner without a range is mounted across the gap its box rule takes off each side; it runs its nominal length from the front', () => {
+  const { bridgesMm, ...noRange } = RUNNER
+  // the box rule takes 12.7 mm off each side: that is the gap, no doubt about it
+  const ruled = cabinet({ runner: { ...noRange, drawerBox: { sideDeductionMm: 12.7 } } }).results.get('boxBottom')
+  assert.deepEqual([ruled.runner.state, ruled.runner.deductionMm, ruled.unsure], ['carried', 12.7, undefined])
+  // a rule of 5 mm does not fit a 12.7 mm gap: not mounted there
+  assert.equal(cabinet({ runner: { ...noRange, drawerBox: { sideDeductionMm: 5 } } }).results.get('boxBottom').runner.state, 'noSide')
+  // a runner 300 mm long carries the box over the front 300 mm of it (the box runs from z 20 to 470, its front at 470)
+  const short = cabinet({ runner: { ...RUNNER, nominalLengthMm: 300 } })
+  const at = short.results.get('boxL').reactions.filter((x) => x.to === 'sideL').map((x) => x.z)
+  assert.ok(at.length && Math.min(...at) >= 170 - 1e-6 && Math.max(...at) <= 470 + 1e-6, JSON.stringify(at))
+})
