@@ -1403,7 +1403,8 @@
     "partSheets": "Teilblätter",
     "onePerPage": "ein Teil je Seite",
     "partSheetsHint": "Teilblätter: jedes Teil allein auf seiner Seite in größerem Maßstab, mit seinen Ausschnitten, Bohrungen, Bearbeitungen und Schlüsselmaßen. Ein einzeln gewähltes Teil wird ohnehin als sein Blatt gezeichnet.",
-    "allParts": "Alle Teile"
+    "allParts": "Alle Teile",
+    "exportDxf": "Als DXF exportieren"
   },
   "korpus": {
     "title": "Korpus-Generator",

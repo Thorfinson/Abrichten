@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { printHtml } from '../../utils/printHtml'
-import { Dialog, Button, FIELD_CLASS } from '../ui/Dialog'
+import { Dialog, Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
@@ -18,6 +18,7 @@ export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
   const project = useProjectStore((s) => s.project)
+  // what is shown is chosen above the preview, so the footer stays one row of actions (decision 0271)
   const showShopDrawingsPanel = useUIStore((s) => s.showShopDrawingsPanel)
   const setShowShopDrawingsPanel = useUIStore((s) => s.setShowShopDrawingsPanel)
   // the 32 mm rows as the drilling panel has them (utils/drillingRows), so drawings and list agree
@@ -58,28 +59,30 @@ export function ShopDrawingsPanel() {
       bodyClassName="flex flex-col bg-chrome-deep p-3"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('dlg.shopSummary', { count: totalBoards })}</span>
-        {totalBoards > 0 && (
-          <select className={FIELD_CLASS} value={part ?? ''} onChange={(e) => setOnly(e.target.value)} aria-label={t('shopDrawings.part')} data-testid="shop-drawings-part">
-            <option value="">{t('shopDrawings.allParts')}</option>
-            {parts.map((p) => <option key={p.id} value={p.id}>{partTitle(p.label, p.name)}</option>)}
-          </select>
-        )}
-        {totalBoards > 0 && !part && (
-          <label className="flex items-center gap-1 text-xs text-chrome-secondary" title={t('shopDrawings.partSheetsHint')}>
-            <input type="checkbox" checked={sheets} onChange={(e) => setSheets(e.target.checked)} data-testid="shop-drawings-sheets" />
-            {t('shopDrawings.onePerPage')}
-          </label>
-        )}
-        <Button onClick={handleDxf} disabled={totalBoards === 0}>{lang === 'de' ? 'Als DXF exportieren' : 'Export as DXF'}</Button>
-        <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{lang === 'de' ? 'PDF drucken' : 'Print PDF'}</Button>
+        <Button onClick={handleDxf} disabled={totalBoards === 0}>{t('shopDrawings.exportDxf')}</Button>
+        <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{t('cutting.printPdf')}</Button>
         <Button onClick={() => setShowShopDrawingsPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
-      {part && (
-        <div className="mb-2 flex items-center gap-2">
-          <Button size="sm" onClick={() => setEditCutouts(!editCutouts)} aria-pressed={editCutouts} data-testid="shop-edit-cutouts">{t('modelling.drawing.toggle')}</Button>
-          {editCutouts && <span className="text-[11px] text-chrome-muted">{t('modelling.drawing.same')}</span>}
+      {/* what the preview shows: every part or one, one part per page, the cutouts of the one part on its drawing */}
+      {totalBoards > 0 && (
+        <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3 text-xs" data-testid="shop-drawings-toolbar">
+          <label className="flex items-center gap-1.5 text-chrome-muted">
+            {t('shopDrawings.part')}
+            <select className={`${FIELD_CLASS} max-w-[22rem]`} value={part ?? ''} onChange={(e) => setOnly(e.target.value)} aria-label={t('shopDrawings.part')} data-testid="shop-drawings-part">
+              <option value="">{t('shopDrawings.allParts')}</option>
+              {parts.map((p) => <option key={p.id} value={p.id}>{partTitle(p.label, p.name)}</option>)}
+            </select>
+          </label>
+          {!part && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-chrome-secondary" title={t('shopDrawings.partSheetsHint')}>
+              <input type="checkbox" className={CHECK_CLASS} checked={sheets} onChange={(e) => setSheets(e.target.checked)} data-testid="shop-drawings-sheets" />
+              {t('shopDrawings.onePerPage')}
+            </label>
+          )}
+          {part && <Button size="sm" onClick={() => setEditCutouts(!editCutouts)} aria-pressed={editCutouts} data-testid="shop-edit-cutouts">{t('modelling.drawing.toggle')}</Button>}
+          {part && editCutouts && <span className="text-[11px] text-chrome-muted">{t('modelling.drawing.same')}</span>}
         </div>
       )}
       {part && editCutouts && <CutoutDrawingEditor boardId={part} />}
