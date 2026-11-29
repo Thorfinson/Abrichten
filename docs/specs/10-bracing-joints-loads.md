@@ -130,4 +130,6 @@ Of the five points of "What to build", the fifth. The cases of "Further requirem
 
 Acceptance criterion "Test": met by point 5 for the quantities the app has (load, span, deflection with and without creep, utilisation, stress of a material that is the same in every direction, reactions, the tipping factor). Bracing and joint capacities have nothing to compare until points 1 and 2 are built.
 
+- **A post with nothing under it** (S49): built where a joint marks the place: a standing part whose foot joint goes across air, with nothing else at its foot, is "no adequate support" and says why ([decision 0198](../decisions-log/0198-a-standing-part-whose-foot-joint-is-across-air-stands-on-nothing.md)). The general rule (a load path that must reach the floor through what lies under the part) is open.
+- **A screw of no size** holds nothing ([decision 0197](../decisions-log/0197-a-fastener-of-no-size-is-none.md), S53): the first step of "joints without fastener data are reported, not assumed" beyond a missing entry.
 - **A bearing that followed the grid** (S52, a regression the same piece showed): fixed, [decision 0195](../decisions-log/0195-the-bearing-on-a-top-edge-is-all-a-part-hands-there-over-its-whole-contact.md), `tests/unit/sim-order.test.mjs`.

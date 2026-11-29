@@ -16,6 +16,9 @@ registerHooks({
 })
 globalThis.performance ??= { now: () => Date.now() }
 const sim = await import('../../src/renderer/src/services/static-sim.ts')
+const { unsupportedText, translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
+const { readFileSync } = await import('node:fs')
+const en = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src/i18n/en.json', import.meta.url), 'utf8')))
 
 const board = (id, w, h, d, pos, extra = {}) => ({ id, name: id, width: w, height: h, depth: d,
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
@@ -244,12 +247,32 @@ test('S49 control: both posts stand on the sill and carry the top between them',
   assert.ok(kgTo(s.results.get('top'), 'postA') > 15)
 })
 
-// Today: with 20 mm of air under one post its screw joint to the sill is "across air", and the post stays "ok": it is
-// read as hung on the rail and the top. Only the consequence shows, on the top, now a cantilever from the other post.
-test('S49: a post with air under it, whose foot joint connects nothing, is not ok', { todo: 'open, S49 (spec 10): it hangs on what it should carry and stays ok' }, () => {
-  const s = postOverSill(20)
-  assert.deepEqual(s.results.get('postA').air.map((a) => [a.kind, a.by, a.mm]), [['joint', 'sill', 20]])
-  assert.notEqual(s.results.get('postA').status, 'ok')
+// Before: with 20 mm of air under one post its screw joint to the sill was "across air", and the post stayed "ok": it was
+// read as hung on the rail and the top. Only the consequence showed, on the top, a cantilever from the other post.
+test('S49: a post with air under it, whose foot joint connects nothing, is without support and says why (decision 0198)', () => {
+  for (const gap of [3, 20]) {
+    const s = postOverSill(gap)
+    const post = s.results.get('postA')
+    assert.deepEqual(post.air.map((a) => [a.kind, a.by, a.mm]), [['joint', 'sill', gap]])
+    assert.deepEqual([post.status, post.unsupported], ['unsupported', 'footInAir'], `${gap} mm`)
+    assert.equal(unsupportedText(post, en, (id) => id), 'no adequate support: postA stands on nothing: the joint at its foot goes across air, and only its other joints hold it')
+    assert.equal(s.unsupported, 1)
+    // the piece it belongs to is not "ok" against tipping either
+    assert.ok(s.stability.pieces.some((p) => p.uncertain.some((u) => u.reason === 'unsupported' && u.ids.includes('postA'))))
+    assert.equal(s.results.get('postB').status === 'unsupported', false, 'the post that stands is not touched')
+  }
+})
+
+test('S49: a standing part that hangs on purpose, or whose foot is held, is left as it is', () => {
+  // a panel screwed to two posts that ends 20 mm above the floor, with no joint to anything below: it hangs, by design
+  const posts = [board('p1', 60, 800, 60, [0, 0, 0], { grainDirection: 'height' }), board('p2', 60, 800, 60, [540, 0, 0], { grainDirection: 'height' })]
+  const panel = board('panel', 600, 700, 18, [0, 20, 60], { materialId: 'multiplex-birke', grainDirection: 'height' })
+  assert.notEqual(run([...posts, panel], [joint('panel', 'p1'), joint('panel', 'p2')]).results.get('panel').status, 'unsupported')
+  // the same panel with a joint across air to a strip under it is still held along its height by the posts, down to its foot
+  const strip = board('strip', 600, 17, 18, [0, 0, 60], { grainDirection: 'width' })
+  const held = run([...posts, panel, strip], [joint('panel', 'p1'), joint('panel', 'p2'), joint('panel', 'strip')]).results.get('panel')
+  assert.deepEqual(held.air.map((a) => [a.kind, a.by]), [['joint', 'strip']])
+  assert.notEqual(held.status, 'unsupported', 'its joints to the posts reach its lower end')
 })
 
 // ── S50: a runner on a carcass whose front does not face +z (spec 04) ───────────────────────────────────────────
