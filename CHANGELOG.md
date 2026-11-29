@@ -174,6 +174,15 @@ The file says its format, the running app says what it holds, and the outputs ar
 - An old file whose own access rights forbid deleting it is refused before anything is written, instead of failing with a raw error or losing those rights on save (E37).
 - Local checks without CI: `npm run verify` (typecheck, unit tests, privacy scan, build, end-to-end, the real app; `--quick`), an opt-in pre-commit hook (`npm run hooks:install`), end-to-end runs that refuse an old build and name the one they test (T8, T9), the privacy scan of what would be published (A12), and the joints guard read through the TypeScript compiler (T10).
 
+### Connected — wave 5
+Where the statics, the modelling tools, the files and tooling, and the interface meet.
+- The cross-checks of the outputs in the list of findings: a difference between two outputs (the cut list and the DXF, the sheet layout and the order list …) is a critical finding, in the report's own words and with the part it names; the manufacturing workspace counts what agrees and differs and opens the file checks, which list every check (`components/findings/crossCheckSource.ts` reads `utils/outputCrossCheck.ts`; decisions [0172](docs/decisions/0172-the-outputs-are-checked-against-each-other.md), [0180](docs/decisions/0180-one-list-of-findings.md)).
+- The modelling tools in the list of findings: "same function, same material" (an open finding is a warning, an accepted one none, parts without a role are said as not compared) and the compensation of a key dimension (a compensating part that is missing, not marked, along another direction or too small is a warning).
+- One colour language in the modelling tools: their warnings, "not checked" and "accepted" take the colours of the one palette (`utils/stateColors.ts`); an accepted finding is grey, not green.
+- The macOS menu's "Speichern …" and "Alles auswählen", fixed in two places, are one implementation with one command type (`MenuCommand` in `src/shared/projectFile.ts`).
+- The file format and the new fields: a part's deflection limit, compensation and reason for its other material, the project's material grades and consumable rates and a step's picture view are format 2; a copy for format 1 leaves each out and names it.
+- The guard for readers of `Assembly.joints`, read through the TypeScript compiler, names the modelling tools' five readers with their reasons.
+
 ### Connected — wave 4
 Where the documents without the window, the modelling fields, the assembly and design work and the statics meet.
 - Documents and the modelling fields: the cut list, bar plan, sheet layout and order list are built in utils with each material's stock forms, where a part comes from, its surface finish and its assembly's front, so the window and `scripts/export-documents.mjs` write the same; the command's settings take `order.groupBy` ("kind" or "origin", the order list's "Group by"); the sheets of parts from stock on hand are named "…_stock_sheet1…", apart from the bought sheets of the same material.
