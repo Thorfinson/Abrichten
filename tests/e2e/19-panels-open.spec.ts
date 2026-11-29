@@ -16,7 +16,9 @@ const PANEL_SETTERS = [
   'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
   'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen',
   // the release gate of the workshop outputs (decision 0080)
-  'setShowReleasePanel'
+  'setShowReleasePanel',
+  // the one list of findings, docked beside the model (decision 0180)
+  'setShowFindingsPanel'
 ]
 /** Opened from a selected joint, not by a toggle alone */
 const NOT_A_TOGGLE = ['setShowJointDialog']

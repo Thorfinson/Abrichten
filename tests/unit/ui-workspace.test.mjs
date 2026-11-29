@@ -39,6 +39,27 @@ test('the assembly workspace is assembly mode, both ways (one state, no second f
   assert.equal(shownStep(ui()), -1)
 })
 
+// decision 0182: a third workspace, manufacturing — ⌘3, the design read only as in assembly, the selection kept as
+// in design (there is no step view), the design tools closed
+test('the manufacturing workspace reads the design, keeps the selection and closes the design tools', async () => {
+  const { WORKSPACES, designLockedIn } = await import('../../src/renderer/src/store/useUIStore.ts')
+  assert.deepEqual([...WORKSPACES], ['design', 'assembly', 'manufacturing'], '⌘1, ⌘2, ⌘3')
+  ui().setWorkspace('design')
+  ui().selectBoard('a', 'b1')
+  useUIStore.setState({ showKorpusPanel: true, showChatPanel: true, showCuttingList: true })
+  ui().setWorkspace('manufacturing')
+  assert.equal(ui().workspace, 'manufacturing')
+  assert.equal(designLockedIn(ui()), true, 'the design is read only')
+  assert.equal(designLockedIn({ workspace: 'design' }), false)
+  assert.equal(shownStep(ui()), -1, 'no step view')
+  assert.deepEqual(ui().selectedBoardIds, ['b1'], 'the selection stays')
+  assert.equal(ui().showKorpusPanel, false)
+  assert.equal(ui().showChatPanel, false)
+  assert.equal(ui().showCuttingList, true, 'reading panels stay open')
+  ui().setShowCuttingList(false)
+  ui().setWorkspace('design')
+})
+
 test('an unknown or removed workspace changes nothing', () => {
   for (const w of ['production', 'kitchen']) {
     ui().setWorkspace(w)

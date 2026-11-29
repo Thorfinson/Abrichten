@@ -18,7 +18,8 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) }
 })
-const { stepHiddenIds } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const { stepHiddenIds, boardStepState, stepIsEmpty, planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const { assemblyLinePictureSvgs } = await import('../../src/renderer/src/utils/assemblyLinePictures.ts')
 const { useUIStore, shownStep } = await import('../../src/renderer/src/store/useUIStore.ts')
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 
@@ -74,4 +75,25 @@ test('stepping back drops the parts it hides from the selection, so Del cannot h
   const before = ui().selectedBoardIds
   ui().setAssemblyStep(0)
   assert.equal(ui().selectedBoardIds, before)
+})
+
+// E30 (decision 0186): an empty step left nothing to pick; now it shows the parts not planned yet, in the view only
+const carcass = () => ['sl', 'sr', 'boden', 'deckel'].map((id, i) => ({ id, name: id, width: i < 2 ? 18 : 564, height: i < 2 ? 700 : 18, depth: 300, position: { x: i === 1 ? 582 : i > 1 ? 18 : 0, y: i === 3 ? 682 : 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99' }))
+const stepped = (steps) => ({ id: 'p', name: 'Regal', assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: carcass(), joints: [] }], assemblySteps: steps.map((boardIds, i) => ({ id: `s${i}`, title: `Schritt ${i + 1}`, boardIds })) })
+test('E30: an empty step shows the parts not planned yet in the view, to be picked; the pictures never do', () => {
+  const p = stepped([[], ['sl']])
+  assert.equal(stepIsEmpty(p.assemblySteps, 0), true)
+  assert.equal(stepIsEmpty(p.assemblySteps, 1), false)
+  assert.equal(stepIsEmpty(p.assemblySteps, 5), false, 'no such step')
+  // the view: the parts in no step can be seen and picked while the shown step is empty
+  assert.equal(boardStepState(p.assemblySteps, 0, 'boden', true), 'unplanned')
+  assert.equal(boardStepState(p.assemblySteps, 0, 'sl', true), 'hidden', 'a part of a later step stays hidden')
+  assert.deepEqual([...stepHiddenIds(p, 0)], ['sl'])
+  // once the step holds a part, the view shows the build state again
+  assert.equal(boardStepState(p.assemblySteps, 1, 'boden', true), 'hidden')
+  assert.deepEqual([...stepHiddenIds(p, 1)].sort(), ['boden', 'deckel', 'sr'])
+  // the pictures and the other readers never see a part not planned
+  assert.equal(boardStepState(p.assemblySteps, 0, 'boden'), 'hidden')
+  const svgs = assemblyLinePictureSvgs(p, planAssembly(p), 'Linienbild')
+  assert.equal(svgs.steps[0].includes('<polygon'), false, 'the picture of the empty step shows nothing')
 })

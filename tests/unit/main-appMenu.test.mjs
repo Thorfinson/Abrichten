@@ -2,7 +2,8 @@
 // Save (⌘S) and Edit › Undo / Redo (⌘Z, ⇧⌘Z) are the app's commands, sent to the page; the rest are roles,
 // and no other item brings an accelerator that could take the app's shortcuts (⌘O, ⌘K …) from the page.
 // Before, undo and redo were the roles undo and redo,
-// whose click undoes only a text field's typing, never a change to the design; there was no Save.
+// whose click undoes only a text field's typing, never a change to the design; there was no Save. E34: Save says
+// "Speichern" as the rest of the app, and Select All is the app's (the parts you can see), not the role (the page's text).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 

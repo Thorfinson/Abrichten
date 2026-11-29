@@ -110,6 +110,13 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0171](0171-the-running-app-says-what-it-holds.md) | The running app writes what it holds (file, hash, unsaved, last save) into a state file; a script does not edit over unsaved work | files, scripts |
 | [0172](0172-the-outputs-are-checked-against-each-other.md) | The workshop outputs are checked against each other, and every change has an impact report on the outputs and the checks | workshop documents, tooling |
 | [0173](0173-a-trust-map-per-function-and-code-version.md) | A trust map per function, its light from the tests and the known defects, tied to a hash of its sources | tooling |
+| [0180](0180-one-list-of-findings.md) | One list of findings gathers every check in the checks' own words, with severity, parts and where its detail is; a check not worked out is pending, never "nothing found" | UI |
+| [0181](0181-one-colour-per-state.md) | One colour per state from one palette (critical, warning, unknown, not checked, ok grey, draft as critical, released green), guarded | UI |
+| [0182](0182-a-manufacturing-workspace-reads-the-design.md) | A manufacturing workspace gathers the outputs, the release gate and the cross-checks, and reads the design like the assembly workspace | UI, workshop documents |
+| [0183](0183-the-assembly-workspace-has-three-levels.md) | The assembly workspace has three levels (overview, step, hand move); a step that cannot be undone gets a hold point | assembly |
+| [0184](0184-a-step-may-choose-its-picture-view.md) | A step may choose the view of its picture in the instruction and the binder; without one it keeps the fixed view | assembly, file format |
+| [0185](0185-workshop-tips-carry-their-source.md) | Workshop tips are a framework; every tip carries a statement, a reason and a named public source | assembly |
+| [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 
 ## When to write one
 

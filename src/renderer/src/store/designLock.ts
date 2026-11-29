@@ -12,6 +12,8 @@ import { keyCombo } from '../utils/shortcutKeys'
  * Besides the plan, the assembly workspace keeps what is about the file, not the design:
  * the project's name, display unit and language, the time of the last change, and the record
  * of the printed plan sets (planSets: printing a set is about the documents, decision 0103).
+ * The manufacturing workspace is locked the same way (decision 0182): it reads the design and
+ * its outputs, and releasing for cutting waits for the design workspace (decision 0081).
  */
 const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets'])
 

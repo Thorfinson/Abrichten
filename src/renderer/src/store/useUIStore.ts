@@ -201,13 +201,32 @@ export interface UIState {
   /** A request to frame these parts in every view (CameraController); `n` counts the requests */
   frameRequest: { ids: string[]; n: number }
   frameParts: (ids: string[]) => void
+  /** The one list of findings of every check (components/findings/FindingsPanel.tsx, decision 0180): docked beside the
+   *  model, not a modal, so a finding can be followed to its part while the list stays open */
+  showFindingsPanel: boolean
+  /** The list shows only the findings about this part (the properties card's way to the list); null: all */
+  findingsPart: string | null
+  setShowFindingsPanel: (show: boolean, partId?: string | null) => void
+  /**
+   * The level of the assembly workspace's step panel (components/panels/AssemblyModePanel.tsx, decision 0183): 1 the
+   * overview of every step with its marks, 2 the shown step, 3 a hand move of it — one fastener line or one part. A step
+   * shown otherwise goes back from a hand move to its step. Esc goes back one level. Starts at 2.
+   */
+  assemblyLevel: AssemblyLevel
+  assemblyFocus: AssemblyFocus | null
+  setAssemblyLevel: (level: AssemblyLevel, focus?: AssemblyFocus | null) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
+export type AssemblyLevel = 1 | 2 | 3
+/** A hand move: a part of the shown step by id, or a line of its fasteners by its place in the step's list */
+export type AssemblyFocus = { kind: 'part'; id: string } | { kind: 'fastener'; index: number }
 export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
-export type Workspace = 'design' | 'assembly'
-export const WORKSPACES: readonly Workspace[] = ['design', 'assembly']
+/** design changes the model; assembly plans the steps; manufacturing gathers the workshop outputs, the release and the
+ *  cross-checks (components/manufacturing, decision 0182). Both of the others read the design only. */
+export type Workspace = 'design' | 'assembly' | 'manufacturing'
+export const WORKSPACES: readonly Workspace[] = ['design', 'assembly', 'manufacturing']
 export type DrawerGroupBy = 'assembly' | 'role' | 'material'
 
 /** Modal panel flags, topmost first (z-index order) so Esc closes the one on top. */
@@ -225,10 +244,11 @@ const MODAL_FLAGS = [
 
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
 
-/** The design is read-only: the assembly workspace changes only the assembly plan (store/designLock.ts). */
-export const designLockedIn = (s: Pick<UIState, 'workspace'>): boolean => s.workspace === 'assembly'
+/** The design is read-only outside the design workspace: the assembly workspace changes only the assembly plan, the
+ *  manufacturing workspace reads it like the assembly workspace does (store/designLock.ts, decisions 0005, 0182). */
+export const designLockedIn = (s: Pick<UIState, 'workspace'>): boolean => s.workspace !== 'design'
 
-/** Tools that only change the design: closed when the assembly workspace opens. */
+/** Tools that only change the design: closed when the assembly or the manufacturing workspace opens. */
 const DESIGN_TOOLS = ['showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showTolerancePanel',
   'showParametersPanel', 'showMaterialsPanel', 'showChatPanel', 'showJointDialog'] as const
 
@@ -376,12 +396,15 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (isDragActive()) return
     // entering assembly clears the selection (it may sit on parts the step view hides)
     // and closes the design tools and the context menu (they would change the design)
-    // back in design, parts the eye hides leave the selection (Del never hits a hidden part)
+    // back in design, parts the eye hides leave the selection (Del never hits a hidden part);
+    // manufacturing keeps the selection like design (no step view) and closes the design tools like assembly
     if (workspace !== 'assembly') {
+      const closed = workspace === 'manufacturing'
+        ? { contextMenu: null, ...(Object.fromEntries(DESIGN_TOOLS.map((flag) => [flag, false])) as Partial<UIState>) } : {}
       set((s) => {
         const hidden = new Set(s.hiddenParts)
         const kept = s.selectedBoardIds.filter((id) => !hidden.has(id))
-        return kept.length === s.selectedBoardIds.length ? { workspace } : { workspace, selectedBoardIds: kept }
+        return kept.length === s.selectedBoardIds.length ? { workspace, ...closed } : { workspace, selectedBoardIds: kept, ...closed }
       })
       return
     }
@@ -410,12 +433,21 @@ export const useUIStore = create<UIState>((set, get) => ({
   setStaticFocus: (level, boardId = null) => set({ staticFocus: level > 1 && boardId ? { level, boardId } : { level: 1, boardId: null } }),
   frameRequest: { ids: [], n: 0 },
   frameParts: (ids) => set((s) => ({ frameRequest: { ids: [...ids], n: s.frameRequest.n + 1 } })),
+  showFindingsPanel: false,
+  findingsPart: null,
+  setShowFindingsPanel: (show, partId = null) => set({ showFindingsPanel: show, findingsPart: show ? partId : null }),
+  assemblyLevel: 2,
+  assemblyFocus: null,
+  // a hand move needs what it is about; without one it is the step
+  setAssemblyLevel: (level, focus = null) => set(level === 3 && focus ? { assemblyLevel: 3, assemblyFocus: focus } : { assemblyLevel: level === 3 ? 2 : level, assemblyFocus: null }),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0
     const hidden = viewHiddenIds(useProjectStore.getState().project, { ...s, assemblyStep })
     const kept = s.selectedBoardIds.filter((id) => !hidden.has(id))
-    return kept.length === s.selectedBoardIds.length ? { assemblyStep } : { assemblyStep, selectedBoardIds: kept }
+    // another step: a hand move of the one before goes back to the step (decision 0183)
+    const level = assemblyStep !== s.assemblyStep && s.assemblyLevel === 3 ? { assemblyLevel: 2 as const, assemblyFocus: null } : {}
+    return kept.length === s.selectedBoardIds.length ? { assemblyStep, ...level } : { assemblyStep, selectedBoardIds: kept, ...level }
   }),
 
   setActiveView: (view) => set({ activeView: view }),

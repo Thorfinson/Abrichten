@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
 import { buildStates, stepChecks } from '../../utils/buildStates'
 import { reachProblems } from '../../utils/drillingReach'
 import { insertionPaths } from '../../utils/insertionPaths'
-import type { AssemblyStep } from '../../types/furniture'
+import type { AssemblyStep, Project } from '../../types/furniture'
+import { stepMarksOf, type StepMarkLevel } from '../../utils/assemblyLevels'
+import { SEVERITY_STATE } from '../../utils/findings'
 
 /*
  * The frame of the assembly workspace around the step panel (AssemblyModePanel):
@@ -20,8 +23,8 @@ function usePlan() {
 }
 
 /** What a step asks attention for: a temporary support (utils/buildStates), a fastener out of reach (utils/drillingReach), a
- *  part that cannot be put in or may not (utils/insertionPaths) */
-export type StepMark = 'support' | 'reach' | 'insert'
+ *  part that cannot be put in or may not (utils/insertionPaths); with how much (utils/assemblyLevels stepMarksOf) */
+export type StepMark = StepMarkLevel['kind']
 
 /** How long after the last change of the parts or the steps the marks of every step are worked out again, ms */
 const MARKS_AFTER_MS = 400
@@ -30,28 +33,32 @@ const MARKS_AFTER_MS = 400
  * The marks of every step, worked out a moment after the last change (every step's statics costs a run; the shown step's
  * checks in the step panel follow at once). Null while the steps they were worked out for are not the steps shown.
  */
-function useStepMarks(on: boolean): StepMark[][] | null {
+/** The last marks worked out, shared by the step list and the step panel's overview (one run for both) */
+let lastMarks: { project: Project; marks: StepMarkLevel[][] } | null = null
+
+export function useStepMarks(on: boolean): StepMarkLevel[][] | null {
   const project = useProjectStore((s) => s.project)
-  const [marks, setMarks] = useState<{ steps: AssemblyStep[] | undefined; marks: StepMark[][] } | null>(null)
+  const [marks, setMarks] = useState<{ steps: AssemblyStep[] | undefined; marks: StepMarkLevel[][] } | null>(() =>
+    (lastMarks?.project === project ? { steps: project.assemblySteps, marks: lastMarks.marks } : null))
   useEffect(() => {
     if (!on) return
+    if (lastMarks?.project === project) { setMarks({ steps: project.assemblySteps, marks: lastMarks.marks }); return }
     const timer = setTimeout(() => {
       const steps = project.assemblySteps ?? []
       const states = buildStates(project)
       const reach = reachProblems(project)
       const insertion = insertionPaths(project)
-      setMarks({
-        steps: project.assemblySteps,
-        marks: steps.map((_, i) => [
-          ...(states[i]?.temporarySupport ? ['support' as const] : []),
-          ...(reach.some((r) => r.step === i && !r.sameStep) ? ['reach' as const] : []),
-          ...(insertion.some((p) => p.step === i && p.state !== 'free') ? ['insert' as const] : [])
-        ])
-      })
+      lastMarks = { project, marks: steps.map((_, i) => stepMarksOf(i, states, reach, insertion)) }
+      setMarks({ steps: project.assemblySteps, marks: lastMarks.marks })
     }, MARKS_AFTER_MS)
     return () => clearTimeout(timer)
   }, [on, project]) // eslint-disable-line react-hooks/exhaustive-deps
   return marks && marks.steps === project.assemblySteps ? marks.marks : null
+}
+
+/** The worst of a step's marks, for its colour */
+export function worstMark(marks: readonly StepMarkLevel[]): StepMarkLevel['severity'] | null {
+  return marks.some((m) => m.severity === 'critical') ? 'critical' : marks.some((m) => m.severity === 'warning') ? 'warning' : marks.length ? 'unknown' : null
 }
 
 /** Amber band under the toolbar: the assembly workspace is on, which step is shown, how to leave */
@@ -98,7 +105,7 @@ export function AssemblyStepList() {
   const twoPeople = useMemo(() => (on ? plan.steps.map((s) => !!stepChecks(project, plan, s.index).twoPeople) : []), [on, plan, project])
   // what each step asks attention for, a moment after the last change: support, reach, putting in
   const marks = useStepMarks(on)
-  const markWord = (m: StepMark): string => (m === 'support' ? t('montage.markSupport') : m === 'reach' ? t('montage.markReach') : t('montage.markInsert'))
+  const markWord = (m: StepMarkLevel): string => (m.kind === 'support' ? t('montage.markSupport') : m.kind === 'reach' ? t('montage.markReach') : t('montage.markInsert'))
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -133,11 +140,11 @@ export function AssemblyStepList() {
                 <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
                 {marks && marks[i]?.length > 0 && (
                   <span
-                    className="font-mono text-[9px] px-1 rounded bg-amber-500/25 text-amber-200"
+                    className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[worstMark(marks[i])!]].bg} ${STATE_CLASSES[SEVERITY_STATE[worstMark(marks[i])!]].soft}`}
                     title={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
                     aria-label={t('montage.attentionMark', { what: marks[i].map((m) => markWord(m)).join(', ') })}
                     data-testid="assembly-step-mark"
-                    data-marks={marks[i].join(' ')}
+                    data-marks={marks[i].map((m) => m.kind).join(' ')}
                   >!</span>
                 )}
                 {twoPeople[i] && (

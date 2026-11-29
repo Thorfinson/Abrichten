@@ -24,7 +24,7 @@ Shortcuts do nothing while you type in a text field, except `Ctrl+S`: it hands o
 | `Ctrl+S` | Save project (opens the save dialog; works while a dialog is open) |
 | `1` – `4` | Select / Measure / Angle / Area tool |
 | `Alt+1` – `Alt+4` | Front / Side / Top / 3D view |
-| `Ctrl+1` / `Ctrl+2` | Design / Assembly workspace |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Design / Assembly / Manufacturing workspace |
 
 ## Board selected
 
@@ -50,8 +50,19 @@ Shortcuts do nothing while you type in a text field, except `Ctrl+S`: it hands o
 | `←` or `↑` | Previous step |
 | `→` or `↓` | Next step |
 | `Ctrl+1` | Back to Design |
+| `Esc` | Back one level of the step panel: from a hand move to its step, from a step with nothing selected to the overview |
 
 In the assembly workspace the arrow keys step instead of moving boards. `D`, `Delete` and `J` do nothing but say "Belongs to the design – change it there (Ctrl+1)". Undo and redo take back changes to the plan only (`store/designLock.ts`).
+
+## The list of findings
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Previous / next finding (selects and frames its part) |
+| `Enter` | Open the view of its check |
+| `Esc` | Close the list |
+
+The keys work while the focus is in the list. In the manufacturing workspace, as in the assembly workspace, the shortcuts that would change the design do nothing but say where it is changed.
 
 ## In menus and dialogs
 

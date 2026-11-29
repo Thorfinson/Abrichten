@@ -185,7 +185,8 @@ test('the AI assistant sees the part labels too', async () => {
   ui().setAssemblyShortName('fach', 'Regal')
   const ctx = serializeProjectContext(ui().project, 'de', 20)
   assert.match(ctx, /Teilenummer \(Kurzwort der Baugruppe und Nummer/)
-  assert.match(ctx, /\n- Regal 1 Seitenwand Regalfach links: 600x18x560mm/)
+  // the label first, then the id a tool finds it by (E33)
+  assert.match(ctx, /\n- Regal 1 Seitenwand Regalfach links \[id sw-l\]: 600x18x560mm/)
   assert.match(ctx, /\n- Schubkasten 2 sk-boden: /)
 })
 

@@ -58,6 +58,8 @@ const ICONS = {
   cost: <><path d="M4 10h12M4 14h9" /><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2" /></>,
   assembly: <><path d="M10 6h11M10 12h11M10 18h11" /><path d="M4 4.5 5.5 4v4.5M4 8.5h3M4 14.2c.3-.6 1-.9 1.6-.7.8.3.9 1.2.3 1.8L4 17.5h3" /></>,
   drawings: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2" /></>,
+  // the manufacturing workspace: a saw blade
+  manufacturing: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" /><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1" /></>,
   ai: <><path d="m12 3 1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" /><path d="m19 15 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>
 } satisfies Record<string, JSX.Element>
 

@@ -1,36 +1,38 @@
 import * as THREE from 'three'
-import type { Project } from '../types/furniture'
+import type { Project, StepView } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { boardStepState, type AssemblyPlan, type StepState } from './assemblySteps'
 import { buildBoardGeometry } from './boardGeometry'
 import type { InstructionImages } from './assemblyInstructions'
+import { stepViewDirection } from './stepView'
 
 /** Picture size in CSS pixels; rendered at twice that for print. */
 const WIDTH = 900
 const HEIGHT = 600
-/** Looking from the front right, a little from above — the way assembly sheets show a cabinet. */
-const VIEW_DIR = new THREE.Vector3(1, 0.8, 1.35).normalize()
 
-const STYLE: Record<Exclude<StepState, 'hidden'>, { fill?: string; edge: string }> = {
+const STYLE: Record<Exclude<StepState, 'hidden' | 'unplanned'>, { fill?: string; edge: string }> = {
   normal:  { edge: '#374151' },
   earlier: { fill: '#eceef1', edge: '#a3a9b3' },   // already in place: light grey
   current: { edge: '#111827' }                     // this step: in its own colour, dark outline
 }
 
+/** One picture: each part's state, from where it looks (utils/stepView) and what it frames */
+interface Shot {
+  stateOf: (id: string) => StepState
+  view?: StepView
+}
+
 /**
- * Pictures for the assembly instruction, drawn off screen with the boards as the
- * 3D view builds them (buildBoardGeometry, same position and rotation): the whole
- * model, then each step — earlier steps grey, the step's own parts in colour, later
- * parts left out. One camera for all, framed on the whole model, so the pages read
- * as one sequence. Without WebGL there are no pictures (the document still prints).
+ * Draws pictures off screen with the boards as the 3D view builds them (buildBoardGeometry, same position and
+ * rotation). Each picture looks from its view's direction (the fixed one: from the front right, a little from above)
+ * and frames the whole model, or with `frame: 'step'` the parts it shows. Null without WebGL.
  */
-export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): InstructionImages {
-  const none: InstructionImages = { steps: plan.steps.map(() => undefined) }
+function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | null {
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   } catch {
-    return none
+    return null
   }
   const disposables: { dispose: () => void }[] = []
   try {
@@ -59,41 +61,77 @@ export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): I
       scene.add(mesh)
       return { id: board.id, color: board.color, mesh, surface, line }
     })
-    if (parts.length === 0) return none
+    if (parts.length === 0) return shots.map(() => undefined)
 
-    const bounds = new THREE.Box3().setFromObject(scene)
-    const sphere = bounds.getBoundingSphere(new THREE.Sphere())
+    const whole = new THREE.Box3().setFromObject(scene).getBoundingSphere(new THREE.Sphere())
     const camera = new THREE.PerspectiveCamera(30, WIDTH / HEIGHT, 1, 1)
-    const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.05
-    camera.position.copy(sphere.center).addScaledVector(VIEW_DIR, distance)
-    camera.near = Math.max(1, distance - sphere.radius * 2)
-    camera.far = distance + sphere.radius * 2
-    camera.lookAt(sphere.center)
-    camera.updateProjectionMatrix()
 
-    const shot = (stateOf: (id: string) => StepState): string => {
+    const shot = ({ stateOf, view }: Shot): string => {
+      const shown = new THREE.Box3()
       for (const p of parts) {
         const state = stateOf(p.id)
-        p.mesh.visible = state !== 'hidden'
-        if (state === 'hidden') continue
+        // the pictures never show a part not planned yet (that is the view's, utils/assemblySteps boardStepState)
+        p.mesh.visible = state !== 'hidden' && state !== 'unplanned'
+        if (state === 'hidden' || state === 'unplanned') continue
         const style = STYLE[state]
         p.surface.color.set(style.fill ?? p.color)
         p.line.color.set(style.edge)
+        if (view?.frame === 'step') shown.expandByObject(p.mesh)
       }
+      const sphere = view?.frame === 'step' && !shown.isEmpty() ? shown.getBoundingSphere(new THREE.Sphere()) : whole
+      const dir = new THREE.Vector3(...stepViewDirection(view))
+      const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.05
+      camera.position.copy(sphere.center).addScaledVector(dir, distance)
+      // looking straight up or down: another up, so the view has a defined turn
+      camera.up.set(0, 1, 0)
+      if (Math.abs(dir.y) > 0.999) camera.up.set(0, 0, -Math.sign(dir.y))
+      camera.near = Math.max(1, distance - sphere.radius * 2)
+      camera.far = distance + sphere.radius * 2
+      camera.lookAt(sphere.center)
+      camera.updateProjectionMatrix()
       renderer.render(scene, camera)
       return renderer.domElement.toDataURL('image/png')
     }
-
-    const steps = project.assemblySteps
-    return {
-      overview: shot(() => 'normal'),
-      steps: plan.steps.map((s) => shot((id) => boardStepState(steps, s.index, id)))
-    }
+    return shots.map(shot)
   } catch {
-    return none
+    return null
   } finally {
     for (const d of disposables) d.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
   }
+}
+
+/**
+ * Pictures for the assembly instruction: the whole model, then each step — earlier steps grey, the step's own parts in
+ * colour, later parts left out. A step without a view of its own has the fixed view, framed on the whole model, so the
+ * pages read as one sequence; a step with one (AssemblyStep.view, decision 0184) is seen from where it says and framed
+ * as it says. Without WebGL there are no pictures (the document still prints).
+ */
+export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): InstructionImages {
+  const steps = project.assemblySteps
+  const out = renderShots(project, [
+    { stateOf: () => 'normal' },
+    ...plan.steps.map((s) => ({ stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view }))
+  ])
+  if (!out) return { steps: plan.steps.map(() => undefined) }
+  return { overview: out[0], steps: out.slice(1) }
+}
+
+/**
+ * One picture of step `index` in its view, for the step panel; `focus`: parts drawn in their colour with a dark outline,
+ * the rest of what stands grey — the picture of a hand move (one part, or the two parts of a joint). Undefined without
+ * WebGL or without the step.
+ */
+export function renderStepPicture(project: Project, plan: AssemblyPlan, index: number, focus?: readonly string[]): string | undefined {
+  const step = plan.steps[index]
+  if (!step) return undefined
+  const steps = project.assemblySteps
+  const only = focus?.length ? new Set(focus) : null
+  const stateOf = (id: string): StepState => {
+    const s = boardStepState(steps, index, id)
+    if (!only || s === 'hidden') return s
+    return only.has(id) ? 'current' : 'earlier'
+  }
+  return renderShots(project, [{ stateOf, view: step.step.view }])?.[0]
 }

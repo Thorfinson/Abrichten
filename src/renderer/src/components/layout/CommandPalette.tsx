@@ -34,10 +34,10 @@ interface Command {
 const CATEGORY_LABELS: Record<Category, { de: string; en: string; color: string }> = {
   board:   { de: 'Auswahl',     en: 'Selection', color: 'text-blue-300' },
   create:  { de: 'Erstellen',  en: 'Create',   color: 'text-blue-400' },
-  calc:    { de: 'Rechner',    en: 'Calc',      color: 'text-violet-400' },
-  analyse: { de: 'Analyse',    en: 'Analyse',   color: 'text-orange-400' },
-  export:  { de: 'Exportieren',en: 'Export',    color: 'text-teal-400' },
-  view:    { de: 'Ansicht',    en: 'View',      color: 'text-emerald-400' },
+  calc:    { de: 'Rechner',    en: 'Calc',      color: 'text-chrome-secondary' },
+  analyse: { de: 'Analyse',    en: 'Analyse',   color: 'text-chrome-secondary' },
+  export:  { de: 'Exportieren',en: 'Export',    color: 'text-chrome-secondary' },
+  view:    { de: 'Ansicht',    en: 'View',      color: 'text-chrome-secondary' },
   file:    { de: 'Datei',      en: 'File',      color: 'text-chrome-muted' },
 }
 
@@ -235,6 +235,18 @@ export function CommandPalette() {
       description: t('workspace.designDesc'),
       keywords: ['entwurf', 'design', 'modell', 'model', 'arbeitsbereich', 'workspace'],
       action: () => { setShow(false); ui().setWorkspace('design') } },
+    // the workshop outputs, the release and the cross-checks together; the design read only (decision 0182)
+    { id: 'workspace-manufacturing', category: 'view',
+      label: `${t('workspace.label')}: ${t('workspace.manufacturing')}`,
+      description: t('workspace.manufacturingDesc'),
+      keywords: ['fertigung', 'manufacturing', 'werkstatt', 'workshop', 'produktion', 'production', 'arbeitsbereich', 'workspace', 'zuschnitt', 'dxf'],
+      action: () => { setShow(false); ui().setWorkspace('manufacturing') } },
+    // every check in one list (decision 0180), docked beside the model in every workspace
+    { id: 'findings', category: 'analyse',
+      label: t('findings.title'),
+      description: t('findings.desc'),
+      keywords: ['befund', 'befunde', 'finding', 'findings', 'prüfung', 'check', 'fehler', 'problem', 'warnung', 'warning', 'liste', 'list'],
+      action: () => { setShow(false); ui().setShowFindingsPanel(true) } },
     { id: 'drawings', category: 'export',
       label: t('shopDrawings.title'),
       description: lang === 'de' ? 'Werkstattzeichnungen (DXF/PDF)' : 'Shop drawings export (DXF/PDF)',

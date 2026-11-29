@@ -456,6 +456,18 @@ export interface AssemblyStep {
   note?: string
   /** Boards installed in this step; a board is in at most one step */
   boardIds: string[]
+  /** The step's own picture view in the instruction and the binder (utils/stepView, decision 0184); missing: the fixed
+   *  view (from the front right, a little from above, the whole model) */
+  view?: StepView
+}
+
+/** Where a step's picture looks from, and what it frames (utils/stepView cleanStepView) */
+export interface StepView {
+  /** The direction from the model towards the camera, in the room's axes (x right, y up, z to the front); its length
+   *  does not matter, it may not be zero */
+  from: Vec3
+  /** The whole model (missing, as the fixed view), or only the parts installed up to and with the step */
+  frame?: 'model' | 'step'
 }
 
 /**

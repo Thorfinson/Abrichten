@@ -27,6 +27,7 @@ import { roomElementsById, validateRoom, validateRoomElement, withHistory } from
 import { releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { withPrintedSet } from '../utils/planSetLog'
+import { cleanStepView } from '../utils/stepView'
 import { newId, nowIso } from './idSource'
 
 /** The same content (a room as the check gives it, in the check's key order) */
@@ -279,6 +280,10 @@ interface ProjectState {
   addAssemblyStep: (title: string, atIndex?: number) => string
   /** Title (single line, never empty) and note (empty = none). */
   updateAssemblyStep: (id: string, updates: Partial<Pick<AssemblyStep, 'title' | 'note'>>) => void
+  /** The step's own picture view for the instruction and the binder (utils/stepView, decision 0184); null: the fixed view
+   *  again. A view that does not read (no direction, a zero one) changes nothing. Part of the plan: allowed in the assembly
+   *  workspace. */
+  setAssemblyStepView: (id: string, view: unknown) => void
   /** Its boards become unplanned. */
   removeAssemblyStep: (id: string) => void
   moveAssemblyStep: (id: string, toIndex: number) => void
@@ -917,6 +922,17 @@ export const useProjectStore = create<ProjectState>()(
           const title = updates.title === undefined ? st.title : cleanName(updates.title, st.title)
           const note = updates.note === undefined ? st.note : updates.note.trim() ? updates.note : undefined
           return title === st.title && note === st.note ? st : { ...st, title, note }
+        }))),
+
+      setAssemblyStepView: (id, view) =>
+        set((s) => withSteps(s, mapStep(s.project.assemblySteps ?? EMPTY_STEPS, id, (st) => {
+          if (view === null) {
+            if (!st.view) return st
+            const { view: _gone, ...rest } = st
+            return rest
+          }
+          const clean = cleanStepView(view)
+          return !clean || sameJson(clean, st.view) ? st : { ...st, view: clean }
         }))),
 
       removeAssemblyStep: (id) =>

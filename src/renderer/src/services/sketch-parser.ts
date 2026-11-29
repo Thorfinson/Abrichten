@@ -1,4 +1,4 @@
-import type { Board } from '../types/furniture'
+import type { Board, Material } from '../types/furniture'
 import { getMaterialById, materials } from '../data/materials'
 import { validateBoard, cleanName } from '../utils/validateProject'
 
@@ -13,6 +13,16 @@ export interface SketchParseResult {
   boards: Omit<Board, 'id'>[]
   /** One line per board that was left out, e.g. 'boards[2] "Seite": positionX "links" is not a number'. */
   skipped: string[]
+  /** Boards whose material word named no material the app or the project knows, or that named none: they were given
+   *  chipboard, and this says so (E32). `word` null: no material given. */
+  materialNotes: MaterialNote[]
+}
+
+/** A board taken with chipboard because its word named no known material, or because it named none */
+export interface MaterialNote {
+  /** The board's name as the import gives it */
+  board: string
+  word: string | null
 }
 
 /** Board fields as the model sends them, with their default when missing. */
@@ -42,9 +52,11 @@ function toNumber(v: unknown, field: NumberField): number | null {
  * Parse VLM JSON response into Board objects.
  * Every board goes through the same validation as a project file (validateBoard),
  * so nothing the autosave could not load again reaches the store. Boards with a
- * value that is not a number are skipped and reported in `skipped`.
+ * value that is not a number are skipped and reported in `skipped`. `customMaterials`:
+ * the project's own materials, which a word may name too (E32); a word that names
+ * nothing gives chipboard, said in `materialNotes`.
  */
-export function parseSketchResponse(response: string): SketchParseResult {
+export function parseSketchResponse(response: string, customMaterials: readonly Material[] = []): SketchParseResult {
   // Extract JSON from response (may be wrapped in markdown code blocks)
   let jsonStr = response.trim()
   const jsonMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/)
@@ -67,10 +79,13 @@ export function parseSketchResponse(response: string): SketchParseResult {
 
   const boards: Omit<Board, 'id'>[] = []
   const skipped: string[] = []
+  const materialNotes: MaterialNote[] = []
   parsed.boards.forEach((sb: unknown, i) => {
     const path = `boards[${i}]`
     try {
-      boards.push(toBoard(sb, path))
+      const { board, note } = toBoard(sb, path, customMaterials)
+      boards.push(board)
+      if (note) materialNotes.push(note)
     } catch (err) {
       const label = typeof sb === 'object' && sb !== null && 'name' in sb ? ` "${cleanName(sb.name, '?')}"` : ''
       const reason = err instanceof Error ? err.message.replace(`${path}.`, '') : String(err)
@@ -78,10 +93,10 @@ export function parseSketchResponse(response: string): SketchParseResult {
     }
   })
 
-  return { name: cleanName(parsed.name, cleanName(parsed.type, 'Import')), boards, skipped }
+  return { name: cleanName(parsed.name, cleanName(parsed.type, 'Import')), boards, skipped, materialNotes }
 }
 
-function toBoard(raw: unknown, path: string): Omit<Board, 'id'> {
+function toBoard(raw: unknown, path: string, customMaterials: readonly Material[]): { board: Omit<Board, 'id'>; note: MaterialNote | null } {
   if (typeof raw !== 'object' || raw === null) throw new Error('not an object')
   const sb = raw as Record<string, unknown>
   const num = {} as Record<NumberField, number>
@@ -92,9 +107,11 @@ function toBoard(raw: unknown, path: string): Omit<Board, 'id'> {
     num[field] = n
   }
 
-  // Find matching material or default to spanplatte
-  const materialId = findMaterialId(typeof sb.material === 'string' ? sb.material : 'spanplatte')
-  const mat = getMaterialById(materialId) || materials[0]
+  // the material the word names, the project's own ones too; a word that names none, or no word, gives chipboard and
+  // says so (E32: before, an unknown word became chipboard without a note, and the project's materials were unknown)
+  const word = typeof sb.material === 'string' && sb.material.trim() ? sb.material.trim() : null
+  const found = word ? findMaterialId(word, customMaterials) : null
+  const mat = (found ? getMaterialById(found, [...customMaterials]) : undefined) ?? getMaterialById(DEFAULT_MATERIAL) ?? materials[0]
 
   // a size outside what the import takes is a reason to leave the board out, said in `skipped`; it is
   // not cut to the nearest allowed size (a 12 m part became 10 m, a 2 mm part 3 mm, without a word)
@@ -113,23 +130,29 @@ function toBoard(raw: unknown, path: string): Omit<Board, 'id'> {
     materialId: mat.id,
     color: mat.color
   }, path)
-  return board
+  // part-name-ok: a board the AI proposes is not in the project yet and has no label; its name is all it has
+  return { board, note: found ? null : { board: board.name, word } }
 }
+
+/** The material a board gets when its word names none (as before) */
+const DEFAULT_MATERIAL = 'spanplatte'
 
 /** Sizes the import takes, in mm; a board outside is left out with a reason. */
 const SIZE_RANGE = { width: [10, 10000], height: [10, 10000], depth: [3, 10000] } as const
 
 /**
- * The catalogue material a model's word names. The longest matching word wins, so "Multiplex Birke" and
- * "birch plywood" are plywood, not solid birch, and "Eiche furniert" is the veneered panel (before, the
- * first word in the list won). Words are the synonyms below and every catalogue material's id and names.
- * Nothing matching: chipboard, as before.
+ * The material a model's word names: a catalogue material or one of the project's own (E32). The longest matching
+ * word wins, so "Multiplex Birke" and "birch plywood" are plywood, not solid birch, and "Eiche furniert" is the
+ * veneered panel (before, the first word in the list won). Words are the synonyms below and every catalogue and
+ * project material's id and names; a project material's own name wins over a catalogue word of the same length.
+ * Nothing matching: null (the board gets chipboard, and the import says so).
  */
-function findMaterialId(input: string): string {
+export function findMaterialId(input: string, customMaterials: readonly Material[] = []): string | null {
   const lower = input.toLowerCase()
   const words = new Map<string, string>(Object.entries(MATERIAL_WORDS))
   for (const m of materials) for (const w of [m.id, m.name, m.nameEn]) if (w) words.set(w.toLowerCase(), m.id)
-  let best = 'spanplatte', length = 0
+  for (const m of customMaterials) for (const w of [m.id, m.name, m.nameEn]) if (w) words.set(w.toLowerCase(), m.id)
+  let best: string | null = null, length = 0
   for (const [word, id] of words) {
     if (word.length > length && lower.includes(word)) { best = id; length = word.length }
   }

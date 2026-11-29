@@ -187,7 +187,8 @@ test('what the view hides is decided in one place (viewHiddenIds), not beside it
     if (/\bstepHiddenIds\b|\bhiddenParts\.(includes|has|filter)\b|new Set\([^)]*hiddenParts\)/.test(text)) offenders.push(rel)
   }
   // the eye's own controls and the boards read the eye's list as such; every other place goes through viewHiddenIds / useViewHidden
-  const allowed = ['components/views3d/Board3D.tsx', 'components/layout/AssemblyDrawer.tsx']
+  // findingJump shows again what the eye hid when a finding is followed to its part (decision 0180); what is seen it takes from viewHiddenIds
+  const allowed = ['components/views3d/Board3D.tsx', 'components/layout/AssemblyDrawer.tsx', 'components/findings/findingJump.ts']
   assert.deepEqual(offenders.filter((f) => !allowed.includes(f)), [])
 })
 
