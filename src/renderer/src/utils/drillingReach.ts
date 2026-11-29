@@ -4,6 +4,7 @@ import { boardFace } from './boardFace'
 import { boardBox, type SnapBox } from './snap'
 import { jointDrillings, type FastenerPlace } from './drillings'
 import { planAssembly, stepIndexOf } from './assemblySteps'
+import { activeAssemblies } from './activeParts'
 import { roomAxisOfDim } from './machiningFace'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -15,7 +16,8 @@ import type { RoomAxis } from './cutoutPlace'
  * blocks it, and is reported; a part of the same step may block it, depending on the order within the step, and
  * is reported as such. A bracket's own screws, entered as fixed into each part (Fastener.fastenFrom 'each'), are
  * driven from inside the corner, away from the part each goes into (FastenerPlace.tool); those into a face that is not
- * known (a plate across a seam) are not checked. Not checked: dowels, biscuits and the bracket itself (pushed
+ * known (a plate across a seam) are not checked. A screw that goes through a third part into the far one (utils/fastenerPath,
+ * decision 0123) is driven from the outer face of the part it goes in through, as the drilling list drills it. Not checked: dowels, biscuits and the bracket itself (pushed
  * together), the angle a tool can be tilted, and whether a hand fits beside the tool. Guide values, no rule of a maker.
  */
 export const TOOL_REACH_MM = 250
@@ -91,13 +93,15 @@ export function reachProblems(project: Project): ReachProblem[] {
   const plan = planAssembly(project)
   const index = stepIndexOf(project.assemblySteps)
   const boards = new Map(plan.steps.flatMap((s) => s.boards).map((p) => [p.board.id, p.board]))
+  // the parts a screw may go through on its way (utils/fastenerPath): the parts that count, as for the drilling list
+  const counting = activeAssemblies(project).flatMap((a) => a.boards)
   const out = new Map<string, ReachProblem>()
   for (const { index: at, joints: made } of plan.steps) {
     const installed = [...boards.values()].filter((b) => (index.get(b.id) ?? Infinity) <= at)
     for (const joint of made) {
       const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
       if (!a || !b) continue
-      for (const place of jointDrillings(joint, a, b).places) {
+      for (const place of jointDrillings(joint, a, b, counting).places) {
         const rule = FASTENER_RULES[place.type]
         if (!rule?.driven || !place.placed) continue
         const path = toolPath(place, boards)
