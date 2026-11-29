@@ -95,9 +95,13 @@ export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDim
   return [...stated, ...nicheKeyDimensions(project, stated.length + 1)]
 }
 
+/** Whether a key dimension names a part, at either end or as the part that takes up a deviation. */
+export const namesPart = (c: Pick<KeyDimCheck, 'dim'>, boardId: string): boolean =>
+  c.dim.a.boardId === boardId || c.dim.b.boardId === boardId || c.dim.compensatedBy === boardId
+
 /** The key dimensions that name a part, at either end or as the part that takes up a deviation. */
 export function keyDimensionsOf(checks: KeyDimCheck[], boardId: string): KeyDimCheck[] {
-  return checks.filter((c) => c.dim.a.boardId === boardId || c.dim.b.boardId === boardId || c.dim.compensatedBy === boardId)
+  return checks.filter((c) => namesPart(c, boardId))
 }
 
 /** The key dimensions checked at an assembly step. */

@@ -1,6 +1,6 @@
 # 0102. A key dimension is an annotation between two faces, checked against the model and never shown as ok when it cannot be
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0250](0250-the-views-draw-the-key-dimensions-not-within-their-limits-with-short-labels.md): in the design and manufacturing workspaces the views draw the key dimensions a setting asks for (by default those not within their limits) and those of a selected part, with short labels; the full line on hover and for a selected part.
 - **Code:** `utils/keyDims.ts` (`keyDimensionCheck`, `validateKeyDimension`, `keyDimensionOnDrawing`), `components/panels/KeyDimensionsPanel.tsx`, `components/overlays/KeyDimensions3D.tsx`, `utils/binderDrawings.ts`
 - **Guard:** `tests/unit/key-dimensions.test.mjs`, `tests/e2e/97-key-dimensions.spec.ts`
 

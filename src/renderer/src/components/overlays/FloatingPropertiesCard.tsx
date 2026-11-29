@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { activeJoints } from '../../utils/activeParts'
 import { assemblyPath } from '../../utils/assemblyTree'
@@ -33,6 +33,9 @@ import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
+import { CARD_FIELDS, askedFields, cardFieldFacts, fieldIsSet, fieldWaits, waitingFields, type CardFieldId, type CardSection } from '../../utils/cardFields'
+import { useFindings } from '../findings/useFindings'
+import { CardField, MoreFields, type ShowField } from './CardField'
 
 /** Dark <option>/<optgroup> styling so native dropdowns are readable on the
  *  glass card (Chromium renders option lists with the OS-default white bg,
@@ -43,13 +46,17 @@ const OPTGROUP_DARK = 'bg-gray-800 text-white/50'
 // ── Collapsible sections (open state remembered per viewer) ─────────────────
 
 type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints' | 'installation'
+/** A section, or "more": the fields that wait at their default, shown in every section (utils/cardFields, decision 0251) */
+type FoldId = SectionId | 'more'
 
 const SECTIONS_KEY = 'abrichten-card-sections'
-const DEFAULT_OPEN: Record<SectionId, boolean> = {
-  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true, installation: true
+const DEFAULT_OPEN: Record<FoldId, boolean> = {
+  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true, installation: true,
+  // calm by default: a field that is not set waits under "+ N more"
+  more: false
 }
 
-function loadOpenSections(): Record<SectionId, boolean> {
+function loadOpenSections(): Record<FoldId, boolean> {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? '{}')
     if (!saved || typeof saved !== 'object') return DEFAULT_OPEN
@@ -60,9 +67,9 @@ function loadOpenSections(): Record<SectionId, boolean> {
   }
 }
 
-function useOpenSections(): [Record<SectionId, boolean>, (id: SectionId) => void] {
+function useOpenSections(): [Record<FoldId, boolean>, (id: FoldId) => void] {
   const [open, setOpen] = useState(loadOpenSections)
-  const toggle = (id: SectionId): void => setOpen((prev) => {
+  const toggle = (id: FoldId): void => setOpen((prev) => {
     const next = { ...prev, [id]: !prev[id] }
     try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(next)) } catch { /* storage blocked: keep it for this session */ }
     return next
@@ -118,7 +125,7 @@ const SIDE_PLACE: Record<SheetSide, string> = {
  * standing part upright, a lying one seen from above, the wall side at the top. Each bar
  * toggles its edge E1–E4.
  */
-function EdgeBandingPicker({ board, onChange }: { board: Board; onChange: (eb: EdgeBanding) => void }) {
+function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: ShowField; onChange: (eb: EdgeBanding) => void }) {
   const { t } = useTranslation()
   const face = boardFace(board)
   const drawing = faceDrawing(board)
@@ -127,6 +134,7 @@ function EdgeBandingPicker({ board, onChange }: { board: Board; onChange: (eb: E
   const len = (k: EdgeKey): number => (k === 'e1' || k === 'e2' ? face.u : face.v)
   return (
     <div>
+      <CardField id="edgeBanding" show={show}>
       <div className="relative h-24" data-testid="edge-picker">
         <div className="absolute inset-5 rounded-sm border border-white/10 bg-white/5 flex items-center justify-center text-[9px] text-white/40 font-mono">
           {drawing.width} × {drawing.height}
@@ -155,7 +163,9 @@ function EdgeBandingPicker({ board, onChange }: { board: Board; onChange: (eb: E
       <div className="text-[9px] text-white/40 mt-0.5">
         {t('func.edgesTotal', { len: edgeBandingLengthMm(board) })}
       </div>
+      </CardField>
       {/* the band's thickness: each banded edge is sawn this much smaller (utils/cuttingDims cutFace) */}
+      <CardField id="edgeThickness" show={show}>
       <label className="mt-1 flex items-center gap-1.5 text-[9px] text-white/40" title={t('board.edgeThicknessTitle')}>
         {t('board.edgeThickness')}
         <input
@@ -177,6 +187,7 @@ function EdgeBandingPicker({ board, onChange }: { board: Board; onChange: (eb: E
         />
         mm
       </label>
+      </CardField>
     </div>
   )
 }
@@ -277,6 +288,11 @@ export function FloatingPropertiesCard() {
   const labels = usePartLabels()
   // the card edits the design: the assembly workspace does not show it (store/designLock.ts)
   const locked = useDesignLocked()
+  // the findings ask for a field now and then (utils/cardFields askedFields); one list for every place (useFindings)
+  const findings = useFindings()
+  // a field once shown for the selected part stays while it is selected: set back to its default, it does not vanish
+  // under the pointer
+  const shownFor = useRef<{ boardId: string; ids: Set<CardFieldId> }>({ boardId: '', ids: new Set() })
 
   if (locked || selectedBoardIds.length === 0 || !selectedAssemblyId) return null
 
@@ -449,6 +465,18 @@ export function FloatingPropertiesCard() {
   const sectionProps = (id: SectionId) => ({ id, open: openSections[id], onToggle: toggleSection })
   const fmt = (v: number) => String(Math.round(v * 10) / 10)
 
+  // which fields show (utils/cardFields, decision 0251): what is set, what a check asks about, and the rest under
+  // "+ N more" — one fold for every section, remembered with the sections
+  const facts = cardFieldFacts(project, assembly, board, askedFields(findings?.findings, board.id))
+  const kept = shownFor.current.boardId === board.id ? shownFor.current.ids : new Set<CardFieldId>()
+  for (const d of CARD_FIELDS) if (d.shows === 'whenSet' && fieldIsSet(d.id, facts)) kept.add(d.id)
+  shownFor.current = { boardId: board.id, ids: kept }
+  const allFields = openSections.more
+  const show: ShowField = (id) => allFields || kept.has(id) || !fieldWaits(id, facts)
+  const more = (section: CardSection) => (
+    <MoreFields count={waitingFields(section, facts).filter((id) => !kept.has(id)).length} open={allFields} onToggle={() => toggleSection('more')} />
+  )
+
   return (
     <div
       className="absolute bottom-4 right-4 z-30 w-60 max-h-[calc(100%-2rem)] rounded-xl border border-white/10 shadow-2xl bg-gray-900/92 backdrop-blur-md text-white flex flex-col"
@@ -463,6 +491,7 @@ export function FloatingPropertiesCard() {
         <span className="shrink-0 font-mono text-[10px] text-white/60" data-testid="card-part-label" title={t('partLabel.nrTitle')}>
           {labels.get(board.id) ?? partLabel(assembly, board)}
         </span>
+        <CardField id="name" show={show} className="flex-1 min-w-0 flex">
         <CommitInput
           key={board.id}
           type="text" /* part-name-ok: the field edits the name; the label stands just before it */
@@ -473,6 +502,7 @@ export function FloatingPropertiesCard() {
           title={lang === 'de' ? 'Name bearbeiten' : 'Edit name'}
           aria-label={lang === 'de' ? 'Name' : 'Name'}
         />
+        </CardField>
         <button
           onClick={deselectAll}
           className="text-white/40 hover:text-white/80 text-sm leading-none w-5 h-5 flex items-center justify-center rounded hover:bg-white/10 shrink-0"
@@ -490,7 +520,7 @@ export function FloatingPropertiesCard() {
           summary={`${fmt(board.width)} × ${fmt(board.height)} × ${fmt(board.depth)}`}
         >
           {/* Wrap DimInput in a dark-styled div; DimInput uses its own gray/white classes */}
-          <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_label]:text-white/50 [&_span]:text-white/40">
+          <CardField id="sizes" show={show} className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_label]:text-white/50 [&_span]:text-white/40">
             <DimInput
               label={lang === 'de' ? 'Breite' : 'Width'}
               value={board.width}
@@ -521,7 +551,7 @@ export function FloatingPropertiesCard() {
               lang={lang}
               onUpdate={handleUpdate}
             />
-          </div>
+          </CardField>
         </Section>
 
         {/* Transform: Position + Rotation */}
@@ -530,24 +560,29 @@ export function FloatingPropertiesCard() {
           title={t('func.transform')}
           summary={`${fmt(board.position.x)}, ${fmt(board.position.y)}, ${fmt(board.position.z)}`}
         >
-          <div className="text-[9px] text-white/40 mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
-          <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
-            <Vec3Input
-              name="position"
-              value={board.position}
-              onChange={(pos) => handleUpdate({ position: pos })}
-            />
-          </div>
-          <div className="text-[9px] text-white/40 mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
-          <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
-            <Vec3Input
-              name="rotation"
-              value={board.rotation}
-              onChange={(rot) => handleUpdate({ rotation: rot })}
-            />
-          </div>
+          <CardField id="position" show={show}>
+            <div className="text-[9px] text-white/40 mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
+            <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
+              <Vec3Input
+                name="position"
+                value={board.position}
+                onChange={(pos) => handleUpdate({ position: pos })}
+              />
+            </div>
+          </CardField>
+          <CardField id="rotation" show={show}>
+            <div className="text-[9px] text-white/40 mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
+            <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
+              <Vec3Input
+                name="rotation"
+                value={board.rotation}
+                onChange={(rot) => handleUpdate({ rotation: rot })}
+              />
+            </div>
+          </CardField>
           {/* where its front faces: the names of its edges and faces follow it (decision 0131) */}
-          <PartFrontFields assembly={assembly} board={board} assemblies={assemblies} />
+          <PartFrontFields assembly={assembly} board={board} assemblies={assemblies} show={show} />
+          {more('transform')}
         </Section>
 
         {/* Material + grain + part role */}
@@ -556,7 +591,7 @@ export function FloatingPropertiesCard() {
           title={lang === 'de' ? 'Material' : 'Material'}
           summary={(mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId) + (board.role ? ` · ${t(roleKey(board.role))}` : '')}
         >
-          <div className="flex items-center gap-2">
+          <CardField id="material" show={show} className="flex items-center gap-2">
             <span
               className="w-3 h-3 rounded-sm shrink-0 border border-white/20"
               style={{ background: mat?.color ?? board.color ?? '#888' }}
@@ -585,14 +620,17 @@ export function FloatingPropertiesCard() {
                 </optgroup>
               ))}
             </select>
-          </div>
-          <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.grainDirection')}</div>
-          <GrainPicker
-            board={board}
-            hasGrain={mat?.grain ?? false}
-            onChange={(grainDirection) => handleUpdate({ grainDirection })}
-          />
+          </CardField>
+          <CardField id="grain" show={show}>
+            <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.grainDirection')}</div>
+            <GrainPicker
+              board={board}
+              hasGrain={mat?.grain ?? false}
+              onChange={(grainDirection) => handleUpdate({ grainDirection })}
+            />
+          </CardField>
           {/* the sheet thickness: the smallest dimension unless the part names another (utils/boardFace) */}
+          <CardField id="thicknessAxis" show={show}>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.thicknessAxis')}</div>
           <select
             value={board.thicknessAxis ?? ''}
@@ -606,33 +644,41 @@ export function FloatingPropertiesCard() {
               <option key={axis} value={axis} className={OPTION_DARK}>{t(`board.${axis}`)} · {board[axis]} mm</option>
             ))}
           </select>
-          <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
-          <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
+          </CardField>
+          <CardField id="role" show={show}>
+            <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
+            <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
+          </CardField>
           {/* where it comes from: stock, bought, the supplier's cut, after a site survey, bought ready (decision 0135) */}
-          <PartOriginField assemblyId={assembly.id} board={board} />
+          <CardField id="origin" show={show}>
+            <PartOriginField assemblyId={assembly.id} board={board} />
+          </CardField>
           {/* its surface finish, or its role's, and glue on a face that takes none (decision 0136) */}
-          <PartFinishField assemblyId={assembly.id} board={board} />
+          <PartFinishField assemblyId={assembly.id} board={board} show={show} />
           {/* the tolerance it takes up, and why its material differs from its role's (decisions 0153, 0152) */}
-          <PartModellingFields assemblyId={assembly.id} board={board} />
+          <PartModellingFields assemblyId={assembly.id} board={board} show={show} />
           {/* Weight of the part for the load simulation (statics mode; an appliance from its datasheet) */}
           {showStaticOverlay && (
-            <div className="mt-2">
+            <CardField id="weight" show={show} className="mt-2">
               <BoardWeightField assemblyId={assembly.id} board={board} />
-            </div>
+            </CardField>
           )}
           {/* Payload on this board for the load simulation (statics mode, lying boards only —
               the simulation puts payloads on horizontal members) */}
           {showStaticOverlay && boardFace(worldAligned(board)).thicknessAxis === 'height' && (
-            <div className="mt-2">
+            <CardField id="load" show={show} className="mt-2">
               <BoardLoadField assemblyId={assembly.id} board={board} />
-            </div>
+            </CardField>
           )}
+          {more('material')}
         </Section>
 
         {/* An appliance's installation requirements and what the furniture around it gives (decision 0137) */}
         {(board.role === 'appliance' || board.installation) && (
           <Section {...sectionProps('installation')} title={t('install.title')}>
-            <ApplianceInstallationFields assemblyId={assembly.id} board={board} />
+            <CardField id="installation" show={show}>
+              <ApplianceInstallationFields assemblyId={assembly.id} board={board} />
+            </CardField>
           </Section>
         )}
 
@@ -642,7 +688,8 @@ export function FloatingPropertiesCard() {
           title={t('board.edgeBanding')}
           summary={edgeCount > 0 ? t('func.edgesSummary', { count: edgeCount }) : t('board.grainNone')}
         >
-          <EdgeBandingPicker board={shown} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
+          <EdgeBandingPicker board={shown} show={show} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
+          {more('edges')}
         </Section>
 
         {/* Cutouts */}
@@ -651,7 +698,9 @@ export function FloatingPropertiesCard() {
           title={t('board.cutouts')}
           summary={cutouts.length > 0 ? String(cutouts.length) : undefined}
         >
-          <CutoutEditor board={shown} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
+          <CardField id="cutouts" show={show}>
+            <CutoutEditor board={shown} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
+          </CardField>
         </Section>
 
         {/* Machining: grooves, rebates, chamfers, rounds (and what the joints ask for, read-only) */}
@@ -660,17 +709,20 @@ export function FloatingPropertiesCard() {
           title={t('machining.title')}
           summary={machCount > 0 ? String(machCount) : undefined}
         >
-          <MachiningEditor
-            board={shown}
-            joints={jointSteps}
-            label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
-            onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
-          />
+          <CardField id="machining" show={show}>
+            <MachiningEditor
+              board={shown}
+              joints={jointSteps}
+              label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
+              onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
+            />
+          </CardField>
         </Section>
 
         {/* Joints touching this board — click one to edit it, ✕ removes it */}
         {boardJoints.length > 0 && (
           <Section {...sectionProps('joints')} title={t('joints.list')} summary={String(boardJoints.length)}>
+            <CardField id="joints" show={show}>
             {boardJoints.map(({ j, ownerId }) => {
               const partnerId = j.boardA === board.id ? j.boardB : j.boardA
               const partner = allBoards.find((b) => b.id === partnerId)
@@ -695,6 +747,7 @@ export function FloatingPropertiesCard() {
                 </div>
               )
             })}
+            </CardField>
           </Section>
         )}
 
@@ -708,7 +761,7 @@ export function FloatingPropertiesCard() {
         <DesignPartSection board={board} />
 
         {/* Building group */}
-        {assemblyPicker}
+        {assemblyPicker && <CardField id="buildingGroup" show={show}>{assemblyPicker}</CardField>}
       </div>
 
       {/* Action buttons */}

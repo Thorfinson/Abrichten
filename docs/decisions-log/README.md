@@ -165,6 +165,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md) | The web page is the same build, marked; it keeps nothing, on a server or in the browser, and one workflow, deliberately the only automation, publishes it | web page |
 | [0241](0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md) | The example project is one folder of four files, written only by a script: the project file as it is, the entries and the decisions log without provenance; the script reports and never changes | web page |
 | [0245](0245-who-decided-an-entry-is-never-who-put-it-into-the-model.md) | Who decided an entry is read from the record that set it to decided, else from who wrote it, never from who put it into the model; that is a line of its own in the decisions log, and the mark "decided by an AI or a tool" reads the same | design module |
+| [0250](0250-the-views-draw-the-key-dimensions-not-within-their-limits-with-short-labels.md) | The views draw the key dimensions not within their limits by default, and those of a selected part, with short labels that give way to each other inside each view; a light in the HUD and the command palette set none, those or all; the full line on hover and for a selected part (supersedes 0102 in how they show in 3D) | UI |
+| [0251](0251-the-properties-card-shows-the-fields-that-are-set.md) | The properties card shows the fields that are set and those a check asks about; the rest wait under "+ N more", and one list says each field's default | UI |
 
 ## When to write one
 

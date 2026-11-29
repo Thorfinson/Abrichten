@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /*
  * A finish per face and the cut edges that must be closed (decision 0228), and the joints an appliance's fixing sides
@@ -27,6 +27,8 @@ test('a film-faced side with its glued face raw is no glue problem; its cut edge
   await bootWithSample(page)
   await loadCabinet(page)
   await selectBoard(page, 'a', 'links')
+  // no finish of its own yet: the field waits under "+ N more" (decision 0251)
+  await showAllCardFields(page)
   const finish = page.getByTestId('part-finish')
   await finish.getByRole('combobox', { name: 'Oberfläche', exact: true }).selectOption('filmFaced')
   await expect(finish.getByTestId('glue-problem')).toHaveCount(1)

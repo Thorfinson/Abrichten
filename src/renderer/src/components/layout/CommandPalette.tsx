@@ -15,6 +15,7 @@ import { isDragActive } from '../../utils/transformLock'
 import { isCmdKey, keyName, keyCombo } from '../../utils/shortcutKeys'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
+import { KEY_DIMS_SHOWN } from '../../utils/keyDimView'
 
 // ── Command definition ────────────────────────────────────────────────────────
 
@@ -301,6 +302,12 @@ export function CommandPalette() {
       description: lang === 'de' ? 'Verbindungsmarker ein/aus' : 'Joint markers on/off',
       keywords: ['verbindung', 'joint', 'dado', 'rabbet', 'marker'],
       action: () => { setShow(false); ui().toggleJointMarkers() } },
+    // what the views draw of the key dimensions (utils/keyDimView, decision 0250), the same three settings as their HUD light
+    ...KEY_DIMS_SHOWN.map((shown): Command => ({ id: `key-dims-shown-${shown}`, category: 'view',
+      label: `${t('keyDims.view.label')}: ${t(`keyDims.view.${shown}`)}`,
+      description: t('keyDims.view.paletteDesc'),
+      keywords: ['schlüsselmaß', 'schlüsselmaße', 'maß', 'key', 'dimension', 'beschriftung', 'label', 'ansicht', 'view', shown === 'none' ? 'aus' : shown === 'all' ? 'alle' : 'grenzen'],
+      action: () => { setShow(false); ui().setKeyDimsShown(shown) } })),
     { id: 'fit-view', category: 'view',
       label: lang === 'de' ? 'Ansicht einpassen' : 'Fit view',
       description: lang === 'de' ? 'Alle Bauteile in den Viewport einpassen' : 'Fit all parts in viewport',

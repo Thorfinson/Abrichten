@@ -7,6 +7,7 @@ import { faceRoomName } from '../../utils/machiningFace'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { roleKey } from '../../utils/boardRole'
+import { CardField, type ShowField } from './CardField'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
@@ -16,7 +17,7 @@ const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white 
  * edges are sealed; and the glued joints on a face that takes no glue (utils/surfaceFinish glueProblems).
  */
 // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
-export function PartFinishField({ assemblyId, board }: { assemblyId: string; board: Board }) {
+export function PartFinishField({ assemblyId, board, show }: { assemblyId: string; board: Board; show: ShowField }) {
   const { t } = useTranslation()
   const project = useProjectStore((s) => s.project)
   const updateBoard = useProjectStore((s) => s.updateBoard)
@@ -40,6 +41,9 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
   const open = openCutEdges(project).filter((o) => o.boardId === board.id)
   return (
     <div data-testid="part-finish">
+      {/* its own finish, and its role's: each shows when set, else waits under "+ N more" (utils/cardFields); what the
+          finish asks for (open cut edges, glue on a face that takes none) is said whatever is shown */}
+      <CardField id="finish" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.label')}</div>
       <select
         value={own?.kind ?? ''}
@@ -66,8 +70,9 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
           </select>
         </label>
       ))}
+      </CardField>
       {board.role && (
-        <>
+        <CardField id="roleFinish" show={show}>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.ofRole', { role: t(roleKey(board.role)) })}</div>
           <select
             value={roleFinish?.kind ?? ''}
@@ -78,7 +83,7 @@ export function PartFinishField({ assemblyId, board }: { assemblyId: string; boa
             <option value="" className={OPTION_DARK}>{t('finish.none')}</option>
             {SURFACE_FINISHES.map((k) => <option key={k} value={k} className={OPTION_DARK}>{t(`finish.kind.${k}`)}</option>)}
           </select>
-        </>
+        </CardField>
       )}
       {shown && <div className="text-[9px] text-white/40 mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt, board)}</div>}
       {open.map((o) => (
