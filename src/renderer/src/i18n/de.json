@@ -1180,6 +1180,67 @@
     "exported": "Für Format {{version}} gespeichert: {{path}}. Nichts weggelassen.",
     "exportedLeftOut": "Für Format {{version}} gespeichert: {{path}}. {{count}} Angaben weggelassen, die eine App für Format {{version}} nicht kennt: {{fields}}."
   },
+  "fileChecks": {
+    "title": "Ausgaben prüfen",
+    "crossTab": "Ausgaben gegeneinander",
+    "impactTab": "Auswirkung der Änderungen",
+    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen. Mit den Startwerten der Panels: Platte {{w}} × {{h}} mm, Schnittfuge {{kerf}} mm, Stange {{bar}} mm.",
+    "impactIntro": "Was sich seit dem zuletzt geöffneten oder gespeicherten Stand an den Ausgaben und Prüfungen ändert (Freigabevermerk ausgenommen; Statik mit {{kg}} kg je Fach).",
+    "noSaved": "Kein gespeicherter Stand zum Vergleichen.",
+    "copy": "Kopieren",
+    "close": "Schließen",
+    "crossCommand": "Ausgaben gegeneinander prüfen",
+    "crossCommandDesc": "Zuschnittliste, Platten, Stangen, Bestellung, DXF und Bohrungen: dieselben Teile, Maße und Mengen?",
+    "impactCommand": "Auswirkung der ungespeicherten Änderungen",
+    "impactCommandDesc": "Welche Ausgaben und Prüfungen sich seit dem letzten Speichern ändern"
+  },
+  "crossCheck": {
+    "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },
+    "check": {
+      "parts": "jedes gesägte Teil einmal, im Zuschnittmaß",
+      "sheets": "Platten je Werkstoff und Dicke",
+      "bars": "Stangen je Werkstoff und Querschnitt",
+      "barParts": "die Teile auf Stangen",
+      "cutOrders": "Zuschnitt durch den Lieferanten, Stückteile, Teile nach Aufmaß",
+      "items": "nicht gesägte Teile als Kaufteile",
+      "dxfParts": "dieselben Teile im selben Maß",
+      "dxfOutline": "jede Kontur so groß wie das Teil",
+      "drillings": "jede Bohrung gezeichnet",
+      "fasteners": "Verbindungsmittel"
+    },
+    "same": "{{a}} und {{b}}, {{what}}: gleich ({{count}} geprüft)",
+    "differs": "{{a}} und {{b}}, {{what}}: {{n}} Unterschied(e)",
+    "diff": {
+      "missing": "{{part}}: in {{a}} ({{expected}}), fehlt in {{b}} ({{found}})",
+      "extra": "{{part}}: in {{b}}, nicht in {{a}}",
+      "size": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}",
+      "count": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}"
+    },
+    "allSame": "Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.",
+    "differences": "{{count}} Unterschied(e) zwischen den Ausgaben.",
+    "unplaced": "passt auf keine Platte",
+    "tooLong": "länger als eine Stange",
+    "fromStock": "aus dem Lager",
+    "notSawn": "nicht gesägt, kein DXF",
+    "status": { "ok": "ok", "warning": "Warnung", "critical": "kritisch", "unsupported": "ohne Auflager", "notChecked": "nicht geprüft" },
+    "unsure": "unsicher",
+    "collision": "überschneiden sich",
+    "releaseName": "Freigabe zum Zuschnitt",
+    "critical": "kritisch",
+    "warning": "Warnung",
+    "unsupported": "ohne Auflager"
+  },
+  "impact": {
+    "design": "Am Entwurf ändert sich {{count}} Angabe(n):",
+    "noDesign": "Am Entwurf ändert sich nichts.",
+    "output": { "cutList": "Zuschnittliste", "barPlan": "Stangenplan", "nesting": "Plattenzuschnitt", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "assembly": "Montageschritte" },
+    "check": { "statics": "Statik", "collisions": "Kollisionen", "keyDimensions": "Schlüsselmaße", "release": "Freigabe", "crossChecks": "Abgleich der Ausgaben" },
+    "outputChanged": "{{output}} ändert sich ({{count}}):",
+    "outputSame": "{{output}}: unverändert",
+    "checkChanged": "{{check}}: {{before}} → {{after}}",
+    "checkSame": "{{check}}: unverändert ({{value}})",
+    "item": { "added": "neu: {{name}} {{after}}", "removed": "entfällt: {{name}} {{before}}", "changed": "{{name}}: {{before}} → {{after}}" }
+  },
   "ui": {
     "close": "Schließen",
     "deselect": "Auswahl aufheben (Esc)",
