@@ -328,7 +328,7 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
     const box = vertical ? { x0: cx - size / 2, x1: cx + size / 2, y0: cy - len / 2, y1: cy + len / 2 } : { x0: cx - len / 2, x1: cx + len / 2, y0: cy - size / 2, y1: cy + size / 2 }
     if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) return ''
     placed.push(box)
-    return `<text x="${cx.toFixed(1)}" y="${(cy + size / 3).toFixed(1)}" font-size="${size}" font-weight="300" fill="#444" text-anchor="middle"${vertical ? ` transform="rotate(-90,${cx.toFixed(1)},${cy.toFixed(1)})"` : ''} data-part-label>${e(label)}</text>`
+    return `<text x="${cx.toFixed(1)}" y="${(cy + size / 3).toFixed(1)}" font-size="${size}" font-weight="300" fill="#444" text-anchor="middle"${vertical ? ` transform="rotate(-90,${cx.toFixed(1)},${cy.toFixed(1)})"` : ''} data-plan-label>${e(label)}</text>`
   }).join('')
 
   // dimension chains: across below the drawing, up on its left; nearest the drawing per part, then bays, then overall

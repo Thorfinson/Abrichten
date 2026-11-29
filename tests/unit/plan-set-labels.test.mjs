@@ -44,7 +44,7 @@ function textBoxes(svg) {
   const out = []
   for (const g of svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) {
     const attrs = g[1]
-    if (/rotate\(/.test(attrs) || !/data-(shape-label|face-label|part-label)/.test(attrs)) continue
+    if (/rotate\(/.test(attrs) || !/data-(shape-label|face-label|plan-label)/.test(attrs)) continue
     const num = (k) => Number(attrs.match(new RegExp(`\\b${k}="([-\\d.]+)"`))[1])
     const size = num('font-size'), w = labelWidth(g[2].replace(/&amp;/g, '&'), size)
     const anchor = attrs.match(/text-anchor="(\w+)"/)?.[1] ?? 'start'
