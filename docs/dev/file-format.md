@@ -288,9 +288,9 @@ What an appliance needs of the furniture around it (`Board.installation`, [decis
 | Field | Type | Unit | Meaning | If missing or invalid |
 |---|---|---|---|---|
 | `source` | string | – | Where the values come from (the manual, its page), one line | Cleaned to one line; empty dropped |
-| `niche` | `{ width?, height?, depth? }` of `{ min?, max? }` | mm | The clear niche: between the nearest parts beside, below and above it; its depth from the part behind it to the front faces of the parts beside it. Nothing below an appliance on the floor: from the floor level y = 0. A side without a part is "not known", never met | A limit that is not 0 to 100,000 dropped (reported) |
+| `niche` | `{ width?, height?, depth? }` of `{ min?, max? }` | mm | The clear niche: between the nearest parts beside, below and above it; its width across the appliance's front and its depth from the part behind it to the front faces of the parts beside it (`front`, or the assembly's; missing: width along x, depth along z from the part at −z, [decision 0222](../decisions-log/0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md)). Each size is also a key dimension the appliance states: listed after the project's own, never stored. Nothing below an appliance on the floor: from the floor level y = 0. A side without a part is "not known", never met | A limit that is not 0 to 100,000 dropped (reported) |
 | `gaps` | array of `{ side, mm, note? }` | mm | A free gap it needs on a side (ventilation): to the nearest part there; nothing there is free in the model | An entry without a side or with no usable size dropped (reported) |
-| `connections` | array of `{ name, x, y, z, width, height, depth }` | mm | A zone that must stay free of furniture (a socket, a water connection), from the appliance's min corner; a part reaching into it is named | An entry without a usable box dropped (reported) |
+| `connections` | array of `{ name, x, y, z, width, height, depth }` | mm | A zone that must stay free of furniture (a socket, a water connection), from the appliance's min corner; a part with a cut-out over the zone frees it there; a part reaching into it is named | An entry without a usable box dropped (reported) |
 | `fixings` | array of `{ side, note? }` | – | A side where it is fixed to the furniture: a part must touch it there (within 2 mm) | An entry without a side dropped (reported) |
 
 ### Attached hardware
@@ -510,6 +510,8 @@ A short room: the back wall measured, a socket whose depth is not known yet.
 ```
 
 ## Key dimension
+
+Besides the stored ones, the app lists one key dimension per niche size of every appliance that counts (`Board.installation.niche`, [decision 0222](../decisions-log/0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md)): derived on every read with the id `niche:<part id>:<width|height|depth>`, numbered after the stored ones, never written to `keyDimensions`.
 
 A dimension between a face of one part and a face of another that the plan must hold (`utils/keyDims.ts`, [decision 0102](../decisions-log/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). It changes no part: the app measures it in the model and says whether it holds — ok, out, to be marked (never ok), or not checked with the reason. Shown on the parts in 3D, in the key dimension panel, on the shop drawings and at its assembly step. A script writes it through `scripts/edit-project.mjs` (`setKeyDimension`, `removeKeyDimension`).
 

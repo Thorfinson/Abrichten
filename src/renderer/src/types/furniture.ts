@@ -691,14 +691,17 @@ export interface SizeRange {
 /**
  * What an appliance needs of the furniture around it, entered per project from its manual (decision 0137; the app
  * carries no maker's data). Sides and places are in the room's axes from the appliance's box: '+y' above, '-z' behind,
- * a connection zone from the box's min corner (left, bottom, back). The checks (utils/installation) read the parts
+ * a connection zone from the box's min corner (left, bottom, back); the niche's width and depth follow the appliance's
+ * front (decision 0222). The checks (utils/installation) read the parts
  * that count; a requirement they cannot measure in the model is "not known", never met. An older build keeps the field
  * unread.
  */
 export interface ApplianceInstallation {
   /** Where the requirements come from (the manual, its page), one line. Missing: not said */
   source?: string
-  /** The clear niche: its width (x), height (y) and depth (z) between the parts around the appliance */
+  /** The clear niche between the parts around the appliance: its width across the appliance's front, its height, and
+   *  its depth from the part behind it to the front faces of the parts beside it (Board.front; missing '+z': width along
+   *  x, depth along z, as before). Each is also a key dimension the appliance states (decision 0222) */
   niche?: { width?: SizeRange; height?: SizeRange; depth?: SizeRange }
   /** A free gap it needs on one side (ventilation, a door that opens), mm */
   gaps?: { side: PartFace; mm: number; note?: string }[]

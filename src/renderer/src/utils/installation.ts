@@ -1,7 +1,11 @@
-import { PART_FACES, type ApplianceInstallation, type Board, type PartFace, type Project, type SizeRange } from '../types/furniture'
+import { PART_FACES, type ApplianceInstallation, type Board, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project, type SizeRange } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { boardBox, type SnapBox } from './snap'
 import { cleanName } from './validateProject'
+import { partFront } from './partFront'
+import { insideCutout } from './cutoutPlace'
+import { limitExcess, limitState, type Limits } from './limits'
+import type { KeyDimCheck } from './keyDims'
 
 /**
  * An appliance's installation requirements checked against the furniture around it (decision 0137): the clear niche
@@ -9,6 +13,12 @@ import { cleanName } from './validateProject'
  * fix it into on each fixing side. Only the parts that count are read; the room is not counted. A value the model does
  * not give (nothing beside the niche, a part turned at an angle) is "not known", never met. The one place these rules
  * live; the properties card and a script ask here.
+ *
+ * Since decision 0222: the niche's width and depth follow the appliance's front (Board.front, utils/partFront) — the
+ * width across it, the depth from the part behind it to the front faces of the parts beside it — so an appliance that
+ * faces +x or −x states them as its manual does; a part with a cut-out over a connection zone frees the zone there; and
+ * each niche size is a key dimension the appliance states (nicheKeyDimensions), judged by the one limits rule
+ * (utils/limits) and shown wherever key dimensions are: 3D, the shop drawings, the step that installs the appliance.
  */
 
 type Axis = 'x' | 'y' | 'z'
@@ -17,14 +27,34 @@ const AXES: Axis[] = ['x', 'y', 'z']
 const TOUCH_MM = 0.5
 /** A part this close (mm) on a fixing side is one to fix into */
 const FIX_GAP_MM = 2
-const SIZE_AXIS: Record<'width' | 'height' | 'depth', Axis> = { width: 'x', height: 'y', depth: 'z' }
+export type NicheDim = 'width' | 'height' | 'depth'
+export const NICHE_DIMS: readonly NicheDim[] = ['width', 'height', 'depth']
+
+/**
+ * The room axes of an appliance's niche by where its front faces (decision 0222): the width across the front, the
+ * depth along it, and the side of the appliance its back is on. '+z' (missing) is the reading before: width x, depth z,
+ * the back at −z.
+ */
+export function nicheAxes(front: Board['front']): { width: Axis; depth: Axis; back: PartFace; frontSign: 1 | -1 } {
+  const f = front ?? '+z'
+  const depth = f[1] as Axis, frontSign = f[0] === '+' ? 1 : -1
+  return { width: depth === 'z' ? 'x' : 'z', depth, back: `${frontSign > 0 ? '-' : '+'}${depth}` as PartFace, frontSign }
+}
 
 export type InstallState = 'ok' | 'out' | 'unknown'
 
-/** `fromFloor`: the height is measured from the floor level y = 0 (decision 0040), nothing being below it in the model */
-export interface NicheCheck { dim: 'width' | 'height' | 'depth'; range: SizeRange; value: number | null; state: InstallState; why?: 'nothingAbove' | 'nothingBeside' | 'nothingBehind'; fromFloor?: boolean }
+/**
+ * `fromFloor`: the height is measured from the floor level y = 0 (decision 0040), nothing being below it in the model.
+ * `axis`: the room axis it is measured along. `ends`: the two faces it is measured between, as a key dimension names
+ * them (the appliance's own bottom for a height from the floor); missing while it cannot be measured.
+ */
+export interface NicheCheck {
+  dim: NicheDim; range: SizeRange; value: number | null; state: InstallState; why?: 'nothingAbove' | 'nothingBeside' | 'nothingBehind'; fromFloor?: boolean
+  axis: Axis; ends?: { a: KeyDimensionEnd; b: KeyDimensionEnd; at: [number, number] }
+}
 export interface GapCheck { side: PartFace; need: number; gap: number | null; partId?: string; state: 'ok' | 'out' }
-export interface ZoneCheck { name: string; parts: string[]; state: 'ok' | 'out' }
+/** `parts`: the parts that reach into the zone with material; `freedBy`: those that lie over it with a cut-out there */
+export interface ZoneCheck { name: string; parts: string[]; freedBy?: string[]; state: 'ok' | 'out' }
 export interface FixingCheck { side: PartFace; partId?: string; state: 'ok' | 'out' }
 export interface InstallationCheck {
   boardId: string
@@ -54,8 +84,6 @@ function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: Par
   return best
 }
 
-const within = (v: number, r: SizeRange): boolean => (r.min === undefined || v >= r.min - 1e-6) && (r.max === undefined || v <= r.max + 1e-6)
-
 /** The checks of one appliance against the parts around it */
 export function installationCheck(board: Board, others: Board[]): InstallationCheck | null {
   const req = board.installation
@@ -64,29 +92,48 @@ export function installationCheck(board: Board, others: Board[]): InstallationCh
   if (turnedOff90(board)) return { ...base, niche: [], gaps: [], connections: [], fixings: [], turned: true }
   const box = boardBox(board)
   const parts = others.filter((o) => o.id !== board.id).map((o) => ({ id: o.id, box: boardBox(o), board: o }))
-  // the niche: between the nearest parts on each side along the axis; depth from the part behind to the front faces of
-  // the parts beside it
-  const niche: NicheCheck[] = (['width', 'height', 'depth'] as const).flatMap((dim) => {
+  // the niche: between the nearest parts on each side along the axis; its width across the appliance's front, its depth
+  // from the part behind it to the front faces of the parts beside it (nicheAxes)
+  const axes = nicheAxes(partFront(board))
+  const face = (sign: '+' | '-', k: Axis): PartFace => `${sign}${k}` as PartFace
+  const niche: NicheCheck[] = NICHE_DIMS.flatMap((dim) => {
     const range = req.niche?.[dim]
     if (!range || (range.min === undefined && range.max === undefined)) return []
-    const a = SIZE_AXIS[dim]
-    let value: number | null = null, why: NicheCheck['why'], fromFloor = false
+    const a: Axis = dim === 'height' ? 'y' : axes[dim]
+    let value: number | null = null, why: NicheCheck['why'], fromFloor = false, ends: NicheCheck['ends']
     if (dim === 'depth') {
-      const back = nearest(box, parts, '-z')
-      const sides = [nearest(box, parts, '-x'), nearest(box, parts, '+x')].flatMap((s) => (s ? [parts.find((p) => p.id === s.id)!.box.max.z] : []))
+      const back = nearest(box, parts, axes.back)
+      // the parts beside it, and of each the face toward the room (the front): the niche ends at the frontmost
+      const beside = [nearest(box, parts, face('-', axes.width)), nearest(box, parts, face('+', axes.width))].flatMap((n) => {
+        const p = n && parts.find((x) => x.id === n.id)
+        return p ? [{ id: p.id, at: axes.frontSign > 0 ? p.box.max[a] : p.box.min[a] }] : []
+      })
       if (!back) why = 'nothingBehind'
-      else if (!sides.length) why = 'nothingBeside'
-      else value = Math.max(...sides) - back.at
+      else if (!beside.length) why = 'nothingBeside'
+      else {
+        const front = beside.reduce((best, x) => (axes.frontSign * (x.at - best.at) > 0 ? x : best))
+        value = axes.frontSign * (front.at - back.at)
+        // the back part's face toward the room, the side part's front face
+        const toRoom = face(axes.frontSign > 0 ? '+' : '-', a)
+        ends = { a: { boardId: back.id, face: toRoom }, b: { boardId: front.id, face: toRoom }, at: [back.at, front.at] }
+      }
     } else {
-      let lo = nearest(box, parts, `-${a}` as PartFace)
-      const hi = nearest(box, parts, `+${a}` as PartFace)
+      let lo = nearest(box, parts, face('-', a))
+      const hi = nearest(box, parts, face('+', a))
       // standing on the floor with nothing under it: from the floor level (y = 0)
       if (dim === 'height' && !lo && box.min.y >= -TOUCH_MM) { lo = { at: 0, id: '' }; fromFloor = true }
       if (!lo || !hi) why = dim === 'height' ? 'nothingAbove' : 'nothingBeside'
-      else value = hi.at - lo.at
+      else {
+        value = hi.at - lo.at
+        // from the floor: no part to name, so the appliance's own bottom, which stands on it
+        ends = { a: fromFloor ? { boardId: board.id, face: '-y' } : { boardId: lo.id, face: face('+', a) }, b: { boardId: hi.id, face: face('-', a) }, at: [lo.at, hi.at] }
+      }
     }
     const r = Math.round((value ?? 0) * 10) / 10
-    return [{ dim, range, value: value === null ? null : r, state: value === null ? 'unknown' : within(r, range) ? 'ok' : 'out', ...(why ? { why } : {}), ...(fromFloor && value !== null ? { fromFloor } : {}) }]
+    return [{
+      dim, range, value: value === null ? null : r, state: limitState(value === null ? null : r, range), axis: a,
+      ...(why ? { why } : {}), ...(fromFloor && value !== null ? { fromFloor } : {}), ...(ends ? { ends } : {})
+    }]
   })
   // a free gap on a side: up to the nearest part there (nothing there: free in the model)
   const gaps: GapCheck[] = (req.gaps ?? []).map((g) => {
@@ -101,8 +148,17 @@ export function installationCheck(board: Board, others: Board[]): InstallationCh
       min: { x: box.min.x + c.x, y: box.min.y + c.y, z: box.min.z + c.z },
       max: { x: box.min.x + c.x + c.width, y: box.min.y + c.y + c.height, z: box.min.z + c.z + c.depth }
     }
-    const hit = parts.filter((p) => AXES.every((k) => overlap(zone, p.box, k) > TOUCH_MM)).map((p) => p.id)
-    return { name: c.name, parts: hit, state: hit.length ? 'out' : 'ok' }
+    const reach = parts.filter((p) => AXES.every((k) => overlap(zone, p.box, k) > TOUCH_MM))
+    // a part with a cut-out over the zone frees it there (decision 0222): where the zone crosses the part, it lies in the
+    // part's cut-outs (utils/cutoutPlace insideCutout: a round hole as its circle, cut-outs side by side as one opening)
+    const freed = (p: (typeof parts)[number]): boolean => insideCutout(p.board, {
+      minX: Math.max(zone.min.x, p.box.min.x), maxX: Math.min(zone.max.x, p.box.max.x),
+      minY: Math.max(zone.min.y, p.box.min.y), maxY: Math.min(zone.max.y, p.box.max.y),
+      minZ: Math.max(zone.min.z, p.box.min.z), maxZ: Math.min(zone.max.z, p.box.max.z)
+    })
+    const freedBy = reach.filter(freed).map((p) => p.id)
+    const hit = reach.filter((p) => !freedBy.includes(p.id)).map((p) => p.id)
+    return { name: c.name, parts: hit, ...(freedBy.length ? { freedBy } : {}), state: hit.length ? 'out' : 'ok' }
   })
   // a fixing side: a part touching the appliance there, overlapping it across
   const fixings: FixingCheck[] = (req.fixings ?? []).map((f) => {
@@ -118,6 +174,40 @@ export function installationCheck(board: Board, others: Board[]): InstallationCh
 export function installationChecks(project: Pick<Project, 'assemblies'>): InstallationCheck[] {
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   return boards.flatMap((b) => { const c = installationCheck(b, boards); return c ? [c] : [] })
+}
+
+/** The names of the derived key dimensions, in the project's language (they are listed beside the stated ones, whose
+ *  names are the project's own words) */
+const NICHE_NAMES: Record<'de' | 'en', Record<NicheDim, string>> = {
+  de: { width: 'Nische Breite', height: 'Nische Höhe', depth: 'Nische Tiefe' },
+  en: { width: 'Niche width', height: 'Niche height', depth: 'Niche depth' }
+}
+
+/** The id of the key dimension an appliance's niche size is (never stored: derived on every read) */
+export const nicheDimensionId = (boardId: string, dim: NicheDim): string => `niche:${boardId}:${dim}`
+
+/**
+ * Each niche size of each appliance as a key dimension (decision 0222): the same limits, the same judgement, between the
+ * faces the niche is measured between, with the manual as its source and the step that installs the appliance as the
+ * step it is checked at. Derived, never stored: the limits have one place, the appliance. `first`: the number of the
+ * first one, after the project's stated key dimensions. A size that cannot be measured is "not checked", with why.
+ */
+export function nicheKeyDimensions(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'assemblySteps' | 'language'>>, first = 1): KeyDimCheck[] {
+  const names = NICHE_NAMES[project.language === 'en' ? 'en' : 'de']
+  const stepOf = (boardId: string): string | undefined => project.assemblySteps?.find((s) => s.boardIds.includes(boardId))?.id
+  let n = first
+  return installationChecks(project).flatMap((c) => c.niche.map((x): KeyDimCheck => {
+    const self: KeyDimensionEnd[] = [{ boardId: c.boardId, face: `-${x.axis}` as PartFace }, { boardId: c.boardId, face: `+${x.axis}` as PartFace }]
+    const step = stepOf(c.boardId)
+    const dim: KeyDimension & { range: Limits } = {
+      id: nicheDimensionId(c.boardId, x.dim), name: names[x.dim], a: x.ends?.a ?? self[0], b: x.ends?.b ?? self[1],
+      target: x.range.min ?? x.range.max ?? 0, range: x.range,
+      ...(c.source ? { source: c.source } : {}), ...(step ? { checkStepId: step } : {})
+    }
+    const from = { boardId: c.boardId, dim: x.dim }
+    if (x.value === null || !x.ends) return { dim, n: n++, state: 'unknown', actual: null, deviation: null, reason: 'nicheOpen', axis: x.axis, from }
+    return { dim, n: n++, state: x.state, actual: x.value, deviation: Math.round(limitExcess(x.value, x.range) * 1000) / 1000, axis: x.axis, at: x.ends.at, from }
+  }))
 }
 
 /** What asks for a look (out), and what is not known */

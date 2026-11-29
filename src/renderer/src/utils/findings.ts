@@ -145,19 +145,13 @@ const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesT
 
 const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
 
-const rangeText = (r: { min?: number; max?: number }): string =>
-  (r.min !== undefined && r.max !== undefined ? `${r.min}–${r.max}` : r.min !== undefined ? `≥ ${r.min}` : `≤ ${r.max}`)
-
 /** What an appliance's installation requirements are not met by, and what is not known, in the card's words */
 function installationLines(c: InstallationCheck, w: FindingWords): { out: string[]; unknown: string[] } {
   const { t } = w
   const side = (s: string): string => t(`install.side.${s}`)
   const out: string[] = [], unknown: string[] = []
   if (c.turned) unknown.push(t('install.turned'))
-  for (const n of c.niche) {
-    if (n.state === 'out') out.push(t('install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: rangeText(n.range) }))
-    else if (n.state === 'unknown') unknown.push(t('install.nicheUnknown', { dim: t(`install.niche.${n.dim}`), why: t(`install.why.${n.why}`) }))
-  }
+  // the niche sizes are key dimensions the appliance states (decision 0222): listed there, once
   for (const g of c.gaps) if (g.state === 'out' && g.gap !== null) out.push(t('install.gapOut', { side: side(g.side), need: g.need, mm: g.gap, part: w.part(g.partId!) }))
   for (const z of c.connections) if (z.state === 'out') out.push(t('install.zoneOut', { name: z.name, parts: z.parts.map(w.part).join(', ') }))
   for (const f of c.fixings) if (f.state === 'out') out.push(t('install.fixingOut', { side: side(f.side) }))

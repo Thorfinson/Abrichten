@@ -93,7 +93,7 @@
   },
   "install": {
     "title": "Einbauvorgaben",
-    "hint": "Aus der Einbauanleitung des Geräts, je Projekt eingetragen; die App kennt keine Herstellerdaten. Seiten in den Achsen des Raums.",
+    "hint": "Aus der Einbauanleitung des Geräts, je Projekt eingetragen; die App kennt keine Herstellerdaten. Seiten in den Achsen des Raums; Breite und Tiefe der Nische quer und längs zur Vorderseite des Geräts.",
     "source": "Quelle (Anleitung, Seite)",
     "min": "mindestens",
     "max": "höchstens",
@@ -118,11 +118,14 @@
     "nicheOut": "Nische {{dim}} {{mm}} mm – verlangt {{range}} mm",
     "nicheUnknown": "Nische {{dim}}: unbekannt – {{why}}",
     "fromFloor": "(ab Fußboden, y = 0)",
+    "nicheAxes": "Breite und Tiefe der Nische folgen der Vorderseite des Geräts: Breite entlang {{width}}, Tiefe entlang {{depth}}.",
+    "asKeyDims": "Die Nischenmaße sind Schlüsselmaße ({{keys}}): in 3D, auf den Teilezeichnungen und am Schritt, der das Gerät einbaut.",
     "why": {"nothingAbove": "nichts darüber im Modell", "nothingBeside": "nicht auf beiden Seiten ein Teil im Modell", "nothingBehind": "nichts dahinter im Modell"},
     "gapFree": "{{side}}: frei, kein Teil im Modell (verlangt {{need}} mm)",
     "gapOk": "{{side}}: {{mm}} mm bis {{part}} – erfüllt {{need}} mm",
     "gapOut": "{{side}}: nur {{mm}} mm bis {{part}} – verlangt {{need}} mm",
     "zoneOk": "{{name}}: frei",
+    "zoneFreed": "{{name}}: frei – Ausschnitt in {{parts}}",
     "zoneOut": "{{name}}: nicht frei – {{parts}}",
     "fixingOk": "Befestigung {{side}}: an {{part}}",
     "fixingOut": "Befestigung {{side}}: kein Teil, an dem es befestigt werden kann"
@@ -925,6 +928,7 @@
     "checkNow": "Prüfen:",
     "noLimitsShort": "Grenzen fehlen",
     "sourceShort": "Quelle: {{source}}",
+    "fromAppliance": "Einbauvorgabe von {{part}}",
     "compensatedShort": "Ausgleich: {{part}}",
     "toleranced": "Schlüsselmaß",
     "stepChecks": "Prüfmaße in diesem Schritt",
@@ -947,7 +951,8 @@
       "notCounting": "ein Teil zählt nicht (Haken seiner Baugruppe)",
       "turned": "ein Teil ist schräg gedreht",
       "axes": "die beiden Flächen liegen nicht quer zur selben Richtung",
-      "noLimits": "Grenzen nicht angegeben, {{actual}} im Modell"
+      "noLimits": "Grenzen nicht angegeben, {{actual}} im Modell",
+      "nicheOpen": "an einer Seite der Nische steht kein Teil im Modell"
     }
   },
   "nesting": {

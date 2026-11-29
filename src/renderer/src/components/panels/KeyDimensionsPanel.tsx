@@ -70,7 +70,7 @@ export function KeyDimensionsPanel() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [problem, setProblem] = useState('')
 
-  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!show) return null
 
@@ -159,6 +159,8 @@ export function KeyDimensionsPanel() {
                 <td className={`${TD_CLASS} font-mono`}>K{c.n}</td>
                 <td className={TD_CLASS}>
                   {c.dim.name}
+                  {/* a niche size an appliance states (decision 0222): derived, edited on the appliance */}
+                  {c.from && <div className="text-[10px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
                   {c.dim.source && <div className="text-[10px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
                   {c.dim.compensatedBy && <div className="text-[10px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
                 </td>
@@ -167,7 +169,7 @@ export function KeyDimensionsPanel() {
                 <td className={`${TD_CLASS} ${STATE_CLASS[c.state]}`} data-testid="key-dimension-state">{stateText(c, t, lang)}</td>
                 <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>
                 <td className={`${TD_CLASS} whitespace-nowrap`}>
-                  {!locked && <>
+                  {!locked && !c.from && <>
                     <Button size="sm" onClick={() => { setProblem(''); setDraft(draftOf(c.dim, lang)) }}>{t('keyDims.edit')}</Button>
                     {/* design-lock-ok: the button is shown only in the design workspace */}
                     <Button size="sm" variant="ghost" onClick={() => useProjectStore.getState().removeKeyDimension(c.dim.id)} aria-label={t('keyDims.remove', { n: c.n })}>✕</Button>
