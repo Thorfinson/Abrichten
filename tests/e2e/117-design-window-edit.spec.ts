@@ -10,6 +10,12 @@ import { designFile, entries, startWithEntries } from './design-fixture'
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Entwurfseinträge' })
 const entry = (page: Page, id: string) => panel(page).getByTestId('design-entry').and(page.locator(`[data-id="${id}"]`))
 
+/** An entry opened to its detail: the panel shows each entry as one line that opens on a click (decision 0274) */
+async function openEntry(page: Page, id: string): Promise<void> {
+  const e = entry(page, id)
+  if ((await e.getAttribute('open')) === null) await e.getByTestId('design-entry-row').click()
+}
+
 test('a new entry is written from the window, with the selected parts, a variant, a relation and a criterion', async ({ page }) => {
   await startWithEntries(page, JSON.stringify(entries(), null, 2))
   await page.evaluate(() => { window.__uiStore.getState().selectBoard('regal', 'sl'); window.__uiStore.getState().toggleBoardSelection('regal', 'sr') })
@@ -64,6 +70,7 @@ test('an entry\'s fields are edited, a field emptied is removed; links and relat
   await startWithEntries(page, JSON.stringify(entries(), null, 2))
   await page.evaluate(() => window.__uiStore.getState().selectBoard('regal', 'fb'))
   await page.getByTestId('hud-design').click()
+  await openEntry(page, 'E1')
   await entry(page, 'E1').getByTestId('design-edit').click()
   const form = panel(page).getByTestId('design-form')
   await expect(form.getByTestId('design-form-statement')).toHaveValue('Seiten aus 18 mm Multiplex')

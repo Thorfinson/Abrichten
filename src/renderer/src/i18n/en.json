@@ -2812,6 +2812,7 @@
       "notOk": "Unchecked, uncertain, outdated or contradictory",
       "proposed": "Not decided yet – visible before the model changes"
     },
+    "filterKindTitle": "Only the entries that are {{kind}}",
     "panel": {
       "title": "Design entries",
       "file": "File: {{name}}",
@@ -2823,7 +2824,8 @@
       "supersededByNone": "superseded (by what is not said)",
       "wording": "Wording",
       "date": "Date: {{date}}",
-      "known": "Known: {{known}}",
+      "known": "How known: {{known}}",
+      "statusTitle": "Where the entry stands in deciding: proposed, decided, in the model or superseded",
       "variants": "Considered",
       "rejected": "rejected",
       "considered": "considered",
