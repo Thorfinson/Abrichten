@@ -252,6 +252,22 @@ export function binderOptions(project: Project, f: BinderFields, t: T, lang: 'de
   }
 }
 
+// ── The sheet layout as one print ────────────────────────────────────────────
+
+/**
+ * Every sheet of every group in one print, as the binder prints its sheet layout alone (its "only this"): the sheet
+ * layout's "print all sheets" and the set's nesting document, from one builder. At the project's workshop settings
+ * (decision 0265) unless a script names another sheet.
+ */
+export function nestingPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; sheet?: BinderOptions['sheet'] }): string {
+  const w = workshopOf(project)
+  const options = binderOptions(project, { sections: ['nesting'], date: ctx.date, sheet: ctx.sheet ?? w.sheet, bars: w.bars, rows: ctx.rows, planSections: [], revision: '' }, ctx.t, ctx.lang)
+  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release })
+}
+
+/** "Regal_nesting_Entwurf.html", as a script names the print of the whole sheet layout */
+export const nestingPrintFileName = (project: Pick<Project, 'name'>, ctx: { t: T; release: ReleaseMark }): string => markFileName(`${project.name}_nesting.html`, ctx.release, ctx.t)
+
 // ── The whole set ────────────────────────────────────────────────────────────
 
 export interface DocumentFile {
@@ -332,6 +348,8 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     const sheets = nestingFiles(project, { ...settings.sheet }, named)
     if (sheets.length === 0) notes.push('nesting: no sheet (no sheet parts that count, or no usable sheet size)')
     for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } })
+    // every sheet in one print, as the sheet layout's "print all sheets" makes it
+    if (sheets.length) add({ file: nestingPrintFileName(project, named), document: 'nesting', format: 'html', content: nestingPrintHtml(project, { t, lang, release, date, rows: settings.rows, sheet: settings.sheet }) })
   }
 
   const plan = collectDrillings(project, settings.rows)

@@ -49,14 +49,20 @@ export function sheetGroupNotes(g: Pick<NestingGroup, 'oneOff' | 'allowanceMm' |
   ]
 }
 
-/** One sheet of a group as SVG, with the parts of its group that fit on no sheet below it and the release mark */
-export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map<string, string>, t: T, release: ReleaseMark): string | null {
+/** One sheet of a group as SVG, with the parts of its group that fit on no sheet below it and the release mark;
+ *  `withMark` false: without the mark, for the screen, whose dialog shows it once already */
+export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map<string, string>, t: T, release: ReleaseMark, withMark = true): string | null {
   const sheet = g.sheets[sheetIndex]
   if (!sheet) return null
   // what the group says about its material (one-off, cut rough) stands on every sheet of it
   const notes = [...sheetGroupNotes(g, t), ...(g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: unplacedNames(g, labels) })] : [])]
-  return markSvg(nestingToSvg(sheet, SHEET_SCALE, labels, notes), release)
+  const svg = nestingToSvg(sheet, SHEET_SCALE, labels, notes)
+  return withMark ? markSvg(svg, release) : svg
 }
+
+/** A share as a percentage in the reader's numbers: "18,4 %" (German), "18.4 %" (English) */
+export const percentText = (fraction: number, lang: string, digits: number): string =>
+  `${(fraction * 100).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`
 
 /** "Regal_nesting_Spanplatte_19mm_sheet1_Entwurf.svg", as the window suggests it; the sheets of parts from stock on hand
  *  (Board.origin 'stock', laid out apart, decision 0135) are named so, "…_19mm_stock_sheet1…", not as the bought sheets */

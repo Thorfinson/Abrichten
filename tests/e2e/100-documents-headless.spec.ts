@@ -125,7 +125,9 @@ test.describe('Every workshop document without the window', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(true))
     const nesting = dialog(page, 'Plattenbelegung')
     await expect(nesting.getByTestId('nesting-preview')).toBeVisible()
-    same(await download(page, () => nesting.getByRole('button', { name: 'SVG exportieren' }).click()), of('nesting', '.svg')[0], 'first sheet')
+    same(await download(page, () => nesting.getByRole('button', { name: 'Diese Platte als SVG' }).click()), of('nesting', '.svg')[0], 'first sheet')
+    // every sheet in one print (decision 0268): the set's nesting document
+    expect(await print(() => nesting.getByRole('button', { name: 'Alle Platten drucken' }).click()) === of('nesting', '.html')[0].text, 'sheet layout print: the same bytes').toBe(true)
     await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(false))
 
     // the drilling list and the first part's drilling diagram
@@ -271,7 +273,7 @@ test.describe('The model\'s fields in the documents, without the window', () => 
     expect(sheets.some((s) => /_stock_sheet1_/.test(s.file)), sheets.map((s) => s.file).join(', ')).toBe(true)
     for (let gi = 0; gi < await groups.count(); gi++) {
       await groups.nth(gi).click()
-      const shown = await download(page, () => nesting.getByRole('button', { name: 'SVG exportieren' }).click())
+      const shown = await download(page, () => nesting.getByRole('button', { name: 'Diese Platte als SVG' }).click())
       same(shown, sheets.find((s) => s.file === shown.name), `group ${gi + 1}, first sheet`)
     }
     await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(false))
