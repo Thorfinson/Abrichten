@@ -18,7 +18,11 @@
     "test:e2e:headed": "playwright test --headed",
     "test:unit": "node --test tests/unit/**/*.test.mjs",
     "test:electron": "playwright test -c tests/integration/playwright.config.ts",
-    "privacy-scan": "node scripts/privacy-scan.mjs"
+    "privacy-scan": "node scripts/privacy-scan.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:quick": "node scripts/verify.mjs --quick",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall"
   },
   "keywords": [
     "woodworking",
