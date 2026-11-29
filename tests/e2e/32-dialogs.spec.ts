@@ -205,12 +205,15 @@ test.describe('Dialogs', () => {
     expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false)
   })
 
-  test('welcome: SVG icons, no dead tips button, shortcuts open the overview', async ({ page }) => {
+  test('welcome: the four questions as text, icons only on buttons, no dead tips button, shortcuts open the overview', async ({ page }) => {
     await page.addInitScript(() => { try { localStorage.removeItem('abrichten-welcomed') } catch { /* */ } })
     await page.goto('/')
     const dialog = page.getByRole('dialog', { name: /Willkommen|Welcome/ })
     await expect(dialog).toBeVisible()
-    expect(await dialog.locator('li svg').count()).toBe(3)
+    // what looks like a button is one (spec 219): the questions are plain text, the icons sit on the buttons
+    await expect(dialog.getByTestId('welcome-questions').locator('dt')).toHaveCount(4)
+    expect(await dialog.getByTestId('welcome-questions').locator('svg').count()).toBe(0)
+    expect(await dialog.locator('button svg').count()).toBeGreaterThan(0)
     await expect(dialog).not.toContainText(/Mit Hinweisen lernen|Learn with Tips/)
     await dialog.getByRole('button', { name: /Tastenkürzel|Shortcuts/ }).click()
     await expect(dialog).toBeHidden()

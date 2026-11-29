@@ -33,6 +33,7 @@ import { ModellingDialogs } from './components/modelling/ModellingDialogs'
 import { DesignModule } from './design/DesignModule'
 import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
+import { EmptyProjectHint } from './components/onboarding/EmptyProjectHint'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
 import { FileChecksDialog } from './components/onboarding/FileChecksDialog'
@@ -105,6 +106,8 @@ export default function App() {
           {/* Canvas area — overlays positioned absolutely inside */}
           <div className="flex-1 relative overflow-hidden bg-canvas">
             {viewLayout === 'quad' ? <QuadLayout /> : <UnifiedCanvas />}
+            {/* an empty project says how to start; it goes with the first part */}
+            <EmptyProjectHint />
             {/* Floating cards over the canvas (z-30) */}
             <ToolStrip />
             {/* Messages sit at the top of the canvas, under the view tabs: they never cover a control */}

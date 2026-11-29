@@ -11,7 +11,7 @@ test.describe('App boot', () => {
 
     // Welcome dialog should be visible
     await expect(page.getByText(/Willkommen bei Abrichten|Welcome to Abrichten/)).toBeVisible()
-    await expect(page.getByRole('button', { name: /Beispielprojekt laden|Load Sample Project/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Kleines Beispiel|Small sample/i })).toBeVisible()
 
     // Dev hooks must be available before the user interacts
     const hooksReady = await page.evaluate(() => {
