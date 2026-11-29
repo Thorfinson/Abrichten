@@ -69,8 +69,11 @@ test('a check not worked out is pending, never "nothing found"; one not there is
   assert.deepEqual(list.absent, ['design'])
   // a caller that does not make them says so (null): not there, never "they agree"
   assert.deepEqual(collectFindings(p, words(), { crossChecks: null }).absent, ['design', 'crossCheck'])
-  // without steps, the step checks are nothing to wait for
-  assert.deepEqual(collectFindings(project(carcass()), words()).pending, ['statics', 'stability', 'drilling', 'crossCheck'])
+  // without steps, the reach and the build states are nothing to wait for; whether every part can be put in is asked
+  // of the suggested order instead (decision 0206), and not asked yet it is pending like any other check
+  assert.deepEqual(collectFindings(project(carcass()), words()).pending, ['statics', 'stability', 'drilling', 'insertion', 'crossCheck'])
+  assert.deepEqual(collectFindings(project(carcass()), words(), { suggested: [] }).pending, ['statics', 'stability', 'drilling', 'crossCheck'])
+  assert.deepEqual(collectFindings(project(carcass()), words(), { suggested: null }).pending, ['statics', 'stability', 'drilling', 'crossCheck'])
 })
 
 test('the statics: a part without support is critical with the statics view of that part; not checked stays apart', () => {
