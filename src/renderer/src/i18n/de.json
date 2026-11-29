@@ -2141,6 +2141,20 @@
       "waiting_one": "{{count}} Annahme zu einer Prüfung, die nicht berechnet oder nicht vorhanden ist: ob ihr Befund noch gemeldet wird, ist nicht bekannt",
       "waiting_other": "{{count}} Annahmen zu Prüfungen, die nicht berechnet oder nicht vorhanden sind: ob ihre Befunde noch gemeldet werden, ist nicht bekannt"
     },
+    "ai": {
+      "head": "## Befunde der Prüfungen (die Liste, die das Fenster zeigt, in den Worten der Prüfungen; ihre Zeilen höchstens {{budget}} Zeichen)",
+      "notWorkedOut": "Die Prüfungen sind noch nicht berechnet. Über Befunde ist hier nichts gesagt; das heißt nicht, dass es keine gibt.",
+      "open_one": "Offen, braucht Aufmerksamkeit ({{count}} Befund):",
+      "open_other": "Offen, brauchen Aufmerksamkeit ({{count}} Befunde):",
+      "openNone": "Kein offener Befund in dieser Liste. Das ist kein Nachweis, dass es hält.",
+      "accepted_one": "Angenommen ({{count}} Befund): Die Person lässt ihn mit Begründung so, festgehalten als Entwurfseintrag. Behandle ihn nicht als offen und schlage nicht von dir aus vor, ihn zu beheben:",
+      "accepted_other": "Angenommen ({{count}} Befunde): Die Person lässt sie mit Begründung so, festgehalten als Entwurfseinträge. Behandle sie nicht als offen und schlage nicht von dir aus vor, sie zu beheben:",
+      "cut": "Nicht aufgeführt, weil die Zeilen sonst zu lang würden: {{open}} offene und {{accepted}} angenommene Befunde. Die ganze Liste zeigt das Fenster unter „Befunde“.",
+      "said_one": "{{count}} weiterer Befund der Statik und der Standsicherheit steht oben in den Abschnitten zur Statik, ausführlicher, und ist hier nicht wiederholt.",
+      "said_other": "{{count}} weitere Befunde der Statik und der Standsicherheit stehen oben in den Abschnitten zur Statik, ausführlicher, und sind hier nicht wiederholt.",
+      "info_one": "{{count}} Befund nur zur Kenntnis (etwa der Stand der Freigabe) ist hier nicht aufgeführt.",
+      "info_other": "{{count}} Befunde nur zur Kenntnis (etwa der Stand der Freigabe) sind hier nicht aufgeführt."
+    },
     "earlier": {
       "chip": "Frühere Vermerke",
       "intro": "Vermerke aus einer früheren Version, in der Projektdatei. Sie gelten nicht mehr: Ein angenommener Befund ist jetzt ein Eintrag in der Eintragsdatei, „gesehen“ merkt sich das Fenster.",

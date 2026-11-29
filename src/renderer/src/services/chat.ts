@@ -6,6 +6,7 @@ import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
+import type { Finding } from '../utils/findings'
 import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
@@ -92,6 +93,17 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   parts.push(...air, ...unsure)
   return `"${name}": ${parts.join(', ')}`
 }
+
+/**
+ * The findings of the one list (utils/findings) that the statics sections of this context say already, each with more
+ * than the list's one line: what the statics finds on a part (its rating with where and how much, its supports, its
+ * load path, why its numbers are in doubt), the stability and racking of each piece, and the load balance. The
+ * assistant's findings section (utils/findingsContext, decision 0236) does not repeat these and says how many they
+ * are; it adds what these sections do not cover — also from the statics: what lies on a part that carries nothing, a
+ * facing counted as a support, a piece of several plates.
+ */
+export const saidByStaticsSections = (f: Pick<Finding, 'key' | 'kind' | 'detail'>): boolean =>
+  f.kind === 'stability' || f.key === 'statics:balance' || (f.kind === 'statics' && f.detail.view === 'statics' && f.key === `statics:${f.detail.boardId}`)
 
 /**
  * The materials the AI may name in a proposal (E33: before, a fixed list of ten): every catalogue material by the word
