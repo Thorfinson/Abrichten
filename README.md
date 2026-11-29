@@ -2,6 +2,8 @@
 
 Desktop application for planning furniture, shelving, and kitchen projects in wood and stone. Combines a full-screen 3D canvas with glass-card overlays, context-aware shortcuts, and AI-assisted sketch analysis.
 
+What it is for, and what it is not: [docs/intent.md](docs/intent.md).
+
 ![Abrichten — 3D view of an L-shaped timber-frame kitchen with a slate top; the properties card lists the selected beam's joints and fasteners](docs/images/screenshot.png)
 
 *(regenerate with `npm run build && npm run screenshot [project.abrichten.json] [quad|3d] [board name]`; without a file the bundled sample project is used)*

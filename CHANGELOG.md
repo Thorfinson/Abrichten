@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Purpose and repository layout
+- One page says what the app is for and what it is not: [docs/intent.md](docs/intent.md). It settles how far the structural check goes (the one place structure is computed, still a planning aid), where the reasons behind a design live (the entries file beside the project file) and who decides (a person; scripts and AI assistants use the app's own commands). Specs are written against it.
+
 ### Modelling tools
 The rest of the backlog's modelling section that fits a local planning tool, each a store action on the list of `scripts/edit-project.mjs`, under the design lock, one undo step, with a dialog in the window ("Modelling tools" in the Panels menu, the command palette, the board's context menu). See decisions [0150](docs/decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)–[0158](docs/decisions/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md) and the [file format](docs/dev/file-format.md).
 - Stretch or move by a plane: what lies beyond a plane moves by a distance, what crosses it stretches; joints follow, cut-outs, machining and stated fasteners keep their reference edges, and a preview says what changes and warns where that contradicts where they lie (`editByPlane`).
