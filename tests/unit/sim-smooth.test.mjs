@@ -29,7 +29,7 @@ const GX = { grainDirection: 'width' }, GY = { grainDirection: 'height' }, GZ = 
 
 /**
  * A worktop of the construction behind the reported jump: a timber frame (posts, front and back rails, cross rails on top
- * every 600 mm), a 12 mm fibre cement underlay screwed onto the cross rails, and two 35 mm granite pieces glued onto it,
+ * every 600 mm), a 12 mm fibre cement underlay screwed onto the cross rails, and two 30 mm granite pieces glued onto it,
  * meeting at `at`, each `short` mm shorter for their joint.
  */
 function worktop(short, at = 900) {
@@ -39,8 +39,8 @@ function worktop(short, at = 900) {
     bd('front', 0, L, H, H + 40, 0, 60, GX), bd('back', 0, L, H, H + 40, D - 60, D, GX),
     ...[0, 600, 1200, 1800, 2340].map((x, k) => bd(`cross${k}`, x, x + 60, H + 40, H + 80, 0, D, GZ)),
     bd('underlay', 0, L, H + 80, H + 92, 0, D, { materialId: 'faserzement' }),
-    bd('stone1', 0, at - short, H + 92, H + 127, 0, D, { materialId: 'granit' }),
-    bd('stone2', at + short, L, H + 92, H + 127, 0, D, { materialId: 'granit' })
+    bd('stone1', 0, at - short, H + 92, H + 122, 0, D, { materialId: 'granit' }),
+    bd('stone2', at + short, L, H + 92, H + 122, 0, D, { materialId: 'granit' })
   ]
   const joints = [
     ...['front', 'back'].flatMap((r) => ['p1', 'p2', 'p3', 'p4'].map((p) => j(r, p))),

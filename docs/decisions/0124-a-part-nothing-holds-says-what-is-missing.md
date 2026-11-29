@@ -6,7 +6,7 @@
 
 ## Context
 
-On a real kitchen 15 parts were "unsupported", which made every stability result of their pieces uncertain. Rebuilt with invented parts of the same construction, the generic causes were: drawers on runners (a runner was no support, now decision 0121), screws through a third part (a joint "across air", now decision 0123), and parts hung by something the model does not have as a joint: an end panel on push-on fittings entered only as hardware, a cladding with no joint to its posts, an angle screwed into the part it carries but not into the post. Those are truly unsupported in the model, but they said nothing: no contact report (a standing panel has no end contacts), no note. "Unsupported" alone does not tell what to enter.
+On a large real model many parts were "unsupported", which made the stability results of their pieces uncertain. Rebuilt with invented parts of the same construction, the generic causes were: drawers on runners (a runner was no support, now decision 0121), screws through a third part (a joint "across air", now decision 0123), and parts hung by something the model does not have as a joint: an end panel on push-on fittings entered only as hardware, a cladding with no joint to its posts, an angle screwed into the part it carries but not into the post. Those are truly unsupported in the model, but they said nothing: no contact report (a standing panel has no end contacts), no note. "Unsupported" alone does not tell what to enter.
 
 ## Decision
 

@@ -6,7 +6,7 @@
 
 ## Context
 
-On a real kitchen of about 150 parts, two stone worktop pieces (35 mm, glued onto a 12 mm fibre cement underlay on a timber frame) were shortened by 3 mm each for their joint. One piece went from ok to 724 %, the underlay under it to 350 %, with the same forces and 0.01 mm of sag. The same happens on an invented model of that construction: 1 % to 41 % for a 1 mm shortening, falling again as the joint grows.
+On a large real model, two stone worktop pieces glued onto a fibre cement underlay on a timber frame were shortened by a few millimetres each for their joint. One piece went from ok to several hundred per cent, and the underlay under it too, with the same forces and almost no sag. The same happens on an invented model of that construction (30 mm granite on a 12 mm underlay): 1 % to 41 % for a 1 mm shortening, falling again as the joint grows.
 
 Two mechanisms were behind it, both in the finite-element model of a lying board:
 
