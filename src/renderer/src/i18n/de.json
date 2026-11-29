@@ -2124,6 +2124,7 @@
     },
     "deformation": "Verformung ×{{factor}}",
     "unsupported": "Kein ausreichendes Auflager",
+    "unsupportedShort": "Ohne Auflager",
     "notCheckedWhy": {
       "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
       "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}",

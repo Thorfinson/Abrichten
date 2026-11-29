@@ -2,10 +2,13 @@
 // says is put together in utils/staticLevels from the one simulation. Known answers on an invented shelf unit
 // "Musterregal":
 //  - one number format: every weight the view writes itself is kgText, so the answer says "55,2 kg" in German like
-//    the load balance below it, never "55.2 kg" (UI review 2026-11-29, 5.1).
+//    the load balance below it, never "55.2 kg" (UI review 2026-11-29, 5.1);
+//  - one colour per state (decision 0181): the view's ratings, counters and notes take the palette's colours.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
+import { readFile } from 'node:fs/promises'
+import { srcPath } from './src-paths.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -20,6 +23,7 @@ const { GRAVITY } = await import('../../src/renderer/src/services/static-calc.ts
 const { answerText, kgText } = await import('../../src/renderer/src/utils/staticLevels.ts')
 const de = (await import('../../src/renderer/src/i18n/de.json', { with: { type: 'json' } })).default
 const en = (await import('../../src/renderer/src/i18n/en.json', { with: { type: 'json' } })).default
+const PANEL = srcPath('../../src/renderer/src/components/panels/StaticSummaryPanel.tsx', import.meta.url)
 
 /** The app's words without the i18n runtime, with its plural keys (key_one / key_other) */
 const translate = (words) => (key, params = {}) => {
@@ -42,6 +46,23 @@ const musterregal = () => simulateStatics([
   board('fach', 564, 19, 300, [18, 400, 0]),
   board('lose', 400, 18, 300, [100, 900, 0], { loadKg: 50 })
 ], { payloadKg: 20, joints: [screw('fach', 'links'), screw('fach', 'rechts')] })
+
+test('the statics view takes its state colours from the palette: no support critical, unsure not known, not checked slate, ok grey', async () => {
+  const src = await readFile(PANEL, 'utf8')
+  // the AI purple for no support, the warning's amber for unsure, the danger and accent tokens, the heat map's green in the
+  // table (an ok would read green): none of them; tests/unit/state-colors.test.mjs keeps the raw hues out
+  assert.doesNotMatch(src, /\b(?:bg|text|border)-ai-/)
+  assert.doesNotMatch(src, /\b(?:bg|text|border)-danger/)
+  assert.doesNotMatch(src, /\b(?:bg|text)-accent-/)
+  assert.doesNotMatch(src, /amber-\d/)
+  assert.doesNotMatch(src, /utilisationCss/)
+  assert.match(src, /STATE_CLASSES/)
+  const table = (name) => src.match(new RegExp(`const ${name}[^=]*= \\{([^}]*)\\}`))?.[1] ?? ''
+  assert.match(table('RATING_STATE'), /critical: 'critical', unsupported: 'critical', warning: 'warning', ok: 'ok', notChecked: 'notChecked'/)
+  assert.match(table('CHIP_STATE'), /notChecked: 'notChecked', unsure: 'unknown'/)
+  // the counters "not checked" and "unsure" carry their state's dot
+  assert.match(src, /data-testid="static-chip-dot"[^>]*STATE_CLASSES\[chipState\(c\)!\]\.dot/)
+})
 
 test('a weight is written as the language writes it, to a tenth', () => {
   assert.equal(kgText(55.2, 'de'), '55,2')
