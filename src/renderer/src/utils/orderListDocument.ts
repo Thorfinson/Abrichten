@@ -1,11 +1,12 @@
 import { PART_ORIGINS, type PartOrigin, type Project } from '../types/furniture'
-import { ORDER_GROUPS, orderCsvRows, orderPrintParts, type OrderGroup, type OrderList, type OrderText } from './orderList'
+import { ORDER_GROUPS, orderCsvRows, orderPrintParts, orderTotalIncomplete, orderTotalText, type OrderGroup, type OrderList, type OrderText } from './orderList'
 import type { FastenerRow } from './usage'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
 import { consumableText } from './consumables'
 import { gradeText } from './materialGrades'
+import { STATE_COLORS } from './stateColors'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -73,6 +74,8 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     // a graded solid wood is ordered as graded (decision 0154): the class and the source of the grading
     grade: (g) => t('order.grade', { grade: gradeText(g, t) }),
     money,
+    // a sum with a line without a price is a lower bound, never a total (decision 0267)
+    atLeast: (m) => t('order.totalAtLeast', { total: m }),
     noPrice: t('cost.noPrice'),
     missing: t('cost.hardwareMissing'),
     guide: t('dlg.guidePrice'),
@@ -117,12 +120,12 @@ export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderLi
 <title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
-th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}td.o{font-weight:bold}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
+th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}td.o{font-weight:bold}tfoot td.u{color:${STATE_COLORS.unknown.print}}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(orderSettingsLine(t, fields))}</p><p data-order-model>${escapeHtml(orderModelLine(t, list))}</p>
 <table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
 <th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th><th>${escapeHtml(t('order.col.state'))}</th></tr></thead>
-<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(text.money(list.total))}</td><td></td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
+<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td${orderTotalIncomplete(list) ? ' class="u" data-incomplete' : ''}>${escapeHtml(orderTotalText(list, text))}</td><td></td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
 }
 
 /** "Regal_order_Entwurf.csv", as the window suggests it */

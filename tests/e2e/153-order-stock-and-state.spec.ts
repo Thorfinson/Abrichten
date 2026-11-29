@@ -10,6 +10,12 @@ import { entries, startWithEntries } from './design-fixture'
  * (decision 0204). Invented shelf unit "Musterregal".
  */
 
+/** The consumables and the stock on hand fold behind one "ändern" (decision 0267): opened when they are not shown */
+async function openMore(order: ReturnType<Page['getByRole']>): Promise<void> {
+  if (await order.getByTestId('stock-on-hand-summary').count()) return
+  await order.getByTestId('order-more').getByRole('button').click()
+}
+
 async function loadShelves(page: Page): Promise<void> {
   await page.evaluate(() => {
     const shelf = (n: number) => ({ id: `b${n}`, name: `Boden ${n}`, width: 1200, height: 18, depth: 600, position: { x: 0, y: n * 40, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
@@ -28,7 +34,10 @@ test('two sheets on hand of five needed: the order list orders three and says it
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
   const order = page.getByRole('dialog', { name: 'Bestellliste' })
   const sheets = order.getByTestId('order-line-sheet')
-  await expect(sheets.locator('td').nth(2)).toHaveText('5')
+  // the quantity by its column: a column empty in every line (the article number) is left out on the screen
+  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('5')
+  await expect(order.getByTestId('order-more')).toContainText('nichts angegeben')
+  await openMore(order)
   await expect(order.getByTestId('stock-on-hand-summary')).toHaveText('nichts angegeben')
 
   // half a sheet is refused with a sentence; two sheets are kept in the project
@@ -41,7 +50,7 @@ test('two sheets on hand of five needed: the order list orders three and says it
   await order.getByTestId('stock-on-hand-save').click()
   expect(await page.evaluate(() => window.__projectStore.getState().project.stockOnHand)).toEqual([{ kind: 'sheet', materialId: 'multiplex-birke', thicknessMm: 18, qty: 2 }])
 
-  await expect(sheets.locator('td').nth(2)).toHaveText('3')
+  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('3')
   await expect(sheets).toContainText('Bedarf 5, 2 auf Lager')
   await expect(order.getByTestId('stock-on-hand-summary')).toContainText('2 Platten')
   await expect(order.getByTestId('order-notes')).toContainText('Der Lagerbestand ist gegen den Bedarf gerechnet')
@@ -50,9 +59,10 @@ test('two sheets on hand of five needed: the order list orders three and says it
   // the manufacturing workspace reads it: shown, not changed there
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('manufacturing'))
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
+  await openMore(order)
   await expect(order.getByTestId('stock-on-hand-summary')).toContainText('2 Platten')
   await expect(order.getByTestId('stock-on-hand-edit')).toHaveCount(0)
-  await expect(sheets.locator('td').nth(2)).toHaveText('3')
+  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('3')
 })
 
 test('a line says whether it is ready to order; a one-off material says so where it is ordered and cut', async ({ page }) => {
@@ -67,8 +77,9 @@ test('a line says whether it is ready to order; a one-off material says so where
   await expect(sheets.getByTestId('order-state')).toHaveText('bestellreif')
   await expect(sheets.getByTestId('order-state')).toHaveAttribute('data-state', 'ready')
   const survey = order.getByTestId('order-line-survey')
-  await expect(survey.getByTestId('order-state')).toHaveText('offen: nach dem Aufmaß')
+  // open: one state chip, what it waits for in its tooltip (decision 0266)
   await expect(survey.getByTestId('order-state')).toHaveAttribute('data-state', 'open')
+  await expect(survey.getByTestId('order-state-chip').getByRole('button')).toHaveAttribute('title', /nach dem Aufmaß/)
   await expect(order.getByTestId('order-notes')).toContainText('„bestellreif“ heißt')
   await page.keyboard.press('Escape')
 
@@ -98,9 +109,12 @@ test('an entry of the design module that is not OK yet makes the lines of its pa
   // the shelf of 16 mm: E2 asks for 18 mm and is not met, E2 and E5 are not checked
   const shelf = order.getByTestId('order-line-sheet').filter({ hasText: '× 16 mm' })
   await expect(shelf.getByTestId('order-state')).toHaveAttribute('data-state', 'open')
-  await expect(shelf.getByTestId('order-state')).toContainText('ungeprüft: E2, E5')
-  await expect(shelf.getByTestId('order-state')).toContainText('E2 Fachboden mindestens 18 mm')
+  // one chip: each entry once with its title, every note it has (decision 0266)
+  const chip = shelf.getByTestId('order-state-chip')
+  await expect(chip).toHaveAttribute('data-count', '2')
+  await expect(chip.getByRole('button')).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft/)
+  await expect(chip.getByRole('button')).toHaveAttribute('title', /E5 Fachboden 19 mm – ungeprüft/)
   // the sides of 18 mm: E1 is not checked
   const sides = order.getByTestId('order-line-sheet').filter({ hasText: '× 18 mm' })
-  await expect(sides.getByTestId('order-state')).toContainText('ungeprüft: E1')
+  await expect(sides.getByTestId('order-state-chip').getByRole('button')).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
 })

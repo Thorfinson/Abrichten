@@ -39,6 +39,8 @@ test('the order list estimates glue and boxes of screws, said as guide values; t
   await expect(order.getByTestId('order-section-consumable')).toContainText('Holzleim für')
   await expect(order.getByTestId('order-section-consumable')).toContainText('(Richtwert)')
   await expect(order.getByTestId('order-line-fastener')).toContainText('1 Paket à 200 Stück')
+  // the rates fold behind one "ändern" with the stock on hand (decision 0267)
+  await order.getByTestId('order-more').getByRole('button').click()
   await order.getByTestId('consumable-edit').click()
   await order.getByTestId('consumable-piecesPerBox').fill('100')
   await order.getByTestId('consumable-save').click()

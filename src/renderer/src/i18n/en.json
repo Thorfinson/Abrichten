@@ -1243,7 +1243,7 @@
     "grade": "grade: {{grade}}",
     "notListedOf": "Not in the list: {{what}}.",
     "notListedItem": {"edgeBanding": "edge banding", "glue": "glue", "finish": "finishes", "drilling": "drilling", "otherAdhesive_one": "the adhesive of {{count}} glued joint whose parts are not both wood (stone, tile, glass, metal: no wood glue, not estimated)", "otherAdhesive_other": "the adhesive of {{count}} glued joints whose parts are not both wood (stone, tile, glass, metal: no wood glue, not estimated)"},
-    "hand": {"title": "Stock on hand", "edit": "Edit", "none": "nothing stated", "noLine": "no line in the list", "field": "On hand: {{name}}", "unit": {"sheet": "sheets", "bar": "bars", "area": "m²"}, "hint": "Whole sheets and whole bars, or m², that lie in the workshop. The list sets them against the need and orders the rest. An empty field: nothing stated.", "bad": "{{name}}: a whole number above 0 (m²: a number above 0), or empty."},
+    "hand": {"title": "Stock on hand", "edit": "change", "none": "nothing stated", "noLine": "no line in the list", "field": "On hand: {{name}}", "unit": {"sheet": "sheets", "bar": "bars", "area": "m²"}, "hint": "Whole sheets and whole bars, or m², that lie in the workshop. The list sets them against the need and orders the rest. An empty field: nothing stated.", "bad": "{{name}}: a whole number above 0 (m²: a number above 0), or empty."},
     "model": "Model state {{hash}} – the list holds for this state; make it again after a change to the model.",
     "groupBy": "Group by",
     "groupByKind": "kind of stock",
@@ -1255,9 +1255,21 @@
     "notCounted_other": "{{count}} parts not counted",
     "rounded": "rounded up from {{exact}}",
     "totalKnown": "Total of the lines with a price",
+    "totalAtLeast": "at least {{total}} – incomplete",
     "barLength": "Bar length",
     "settingsHint": "Sheet size, kerf and bar length are the project's workshop settings, as in the sheet layout and the bar plan; the quantities are their sheets and bars.",
     "settingsLine": "Sheets {{w}} × {{h}} mm, kerf {{kerf}} mm; bars {{bar}} mm",
+    "chip": {
+      "heading": "Waits for:",
+      "unknown": "unknown"
+    },
+    "more": {
+      "guideRates": "guide values",
+      "ownRates": "the project's own",
+      "onHand_one": "{{count}} item",
+      "onHand_other": "{{count}} items",
+      "close": "fold"
+    },
     "empty": "Nothing to order: no parts, hardware or joints in the assemblies that count.",
     "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling.", "supplierCut": "Cut by the supplier: the finished size of each part, without a price; none of it is in the sheet layout.", "survey": "After a site survey: the sizes are planned, not ready to order – measure on site first.", "stock": "From stock on hand: cut, but not ordered and not in the total.", "rough": "Bar stock with a planing allowance: the raw section is ordered, the finished size is named beside it; the allowance in length per piece is in the bar plan.", "stockCut": "From stock on hand, of a material the supplier otherwise cuts (stone, glass, metal): the material is not ordered; cutting it to the finished size is in no order and is still to be done.", "areaPrice": "By the m² = price per m² × the parts’ area, rounded up to 0.01 m², without waste.", "onHand": "Stock on hand is set against the need: the quantity is what is left to order, and a line that reads 0 is covered by the stock.", "stockShort": "More is marked as made from stock on hand than is on hand: what is missing is in no order. Buy it, or change where the parts come from.", "state": "State: “ready to order” says that the list knows of nothing open on the line: no part of it waits for a site survey, every part is counted, the item is known, the stock on hand suffices, and no entry of the design module that names one of its parts is open. It is no check of the design: collisions, statics and assembly are in the list of findings, and the whole list is a draft until it is released.", "oneOff": "One-off: the material cannot be bought again, so there is no second piece if a cut goes wrong. Order and cut it only when its line is ready, and check each cut before it is made.", "roughSheet": "Sheets with a planing allowance: the raw thickness is ordered, the finished one is named beside it; what each part is cut out larger by is in the sheet layout, which lays the rough parts out."}
   },
@@ -3219,7 +3231,7 @@
       "box_other": "{{count}} boxes of {{per}}",
       "note": "Consumables are estimated from the model (glued area, surfaces, sealed edges, joints) – without waste, a second glued face or primer, without a price; guide values are said as such and can be set under \"Consumables\".",
       "title": "Consumables",
-      "edit": "Set…",
+      "edit": "change",
       "hint": "Empty: the guide value. Used for the estimate in the order list.",
       "bad": "{{field}}: a number from {{lo}} to {{hi}}",
       "field": {
