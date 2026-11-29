@@ -1082,8 +1082,11 @@
         "beyond": "{{band}} exceeds the limits by {{by}}: more than {{parts}} can take up",
         "uncompensated": "{{band}} exceeds the limits by {{by}}, and no part of the chain compensates",
         "forecastOut": "expected from the measured sizes: {{forecast}} – outside the limits, and no part compensates"
-      }
+      },
+      "word": {"open": "chain open", "notJudged": "chain not judged", "modelOut": "model outside", "holds": "chain holds", "noTolerances": "chain without tolerances", "compensated": "chain compensated", "beyond": "chain beyond compensation", "uncompensated": "chain uncompensated", "forecastOut": "expected outside"}
     },
+    "removeConfirm": "Really remove",
+    "removeShort": "Remove",
     "tolerances": {
       "label": "Workshop tolerances (± mm)",
       "cutMm": "cut size",
