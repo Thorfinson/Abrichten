@@ -178,6 +178,32 @@ export interface PlacedLoad {
   d: number   // mm along the depth axis
 }
 
+/**
+ * Where the front of a part (or of an assembly's parts) faces, in the room's axes (decision 0131): '+z' toward the
+ * room's front, the back wall behind it (as every part was taken before); '-z' toward the back wall; '+x' to the right
+ * (a run along the left wall); '-x' to the left (along the right wall). The names of a part's edges and faces (E1–E4
+ * "vorne", "links" …), how its drawing is laid out, and the front edge a runner is measured from follow it: left and
+ * right as seen from in front of it. An older build keeps the field unread and names everything as for '+z'.
+ */
+export const PART_FRONTS = ['+z', '-z', '+x', '-x'] as const
+export type PartFront = (typeof PART_FRONTS)[number]
+
+/**
+ * How a part's faces are finished (decision 0136): raw (sanded, untreated), oiled, waxed, lacquered, painted,
+ * film-faced (a phenolic film, as on shuttering plywood), melamine (a decor coating) or sealed. Only a raw face takes
+ * glue: a glued joint on any other face is reported (utils/surfaceFinish). An older build keeps the field unread.
+ */
+export const SURFACE_FINISHES = ['raw', 'oiled', 'waxed', 'lacquered', 'painted', 'filmFaced', 'melamine', 'sealed'] as const
+export type SurfaceFinishKind = (typeof SURFACE_FINISHES)[number]
+export interface SurfaceFinish {
+  /** The finish of its faces */
+  kind: SurfaceFinishKind
+  /** Its cut edges are sealed too (lacquer, edge sealant): they take no glue either. Missing: the edges are not sealed */
+  sealedEdges?: boolean
+  /** The finish as bought or done ("Hartwachsöl, 2 Schichten"), one line */
+  note?: string
+}
+
 export interface Board {
   id: string
   name: string
@@ -194,6 +220,19 @@ export interface Board {
   thicknessAxis?: GrainDirection
   /** Part role (Bauteilart) for lists and costing; missing = not assigned */
   role?: BoardRole
+  /** Where the part's front faces (PartFront, decision 0131). Missing: as its assembly says (Assembly.front, up the
+   *  tree), else '+z' as before. Read through utils/partFront, never directly. */
+  front?: PartFront
+  /** Where the part comes from (PartOrigin, decision 0135): stock on hand, bought material, cut by the supplier,
+   *  made to measure after a site survey, bought ready. Missing: from bought material by its material's stock form
+   *  (utils/stockForms partSupply), as before. An older build keeps the field unread. */
+  origin?: PartOrigin
+  /** How its faces and edges are finished (SurfaceFinish, decision 0136). Missing: as its role says
+   *  (Project.roleFinishes), else not given. */
+  finish?: SurfaceFinish
+  /** An appliance's installation requirements, as its manual states them (ApplianceInstallation, decision 0137): the
+   *  furniture around it is checked against them (utils/installation). Missing: none stated, nothing checked. */
+  installation?: ApplianceInstallation
   /**
    * Part number within its assembly (1, 2, 3 …), fixed once given. With the
    * assembly's short word it is the part's label in every list and print:
@@ -230,6 +269,9 @@ export interface Assembly {
    *  next one, so the number of a deleted part is not given again (utils/partLabel numberParts).
    *  Missing: the highest number in use (older files). */
   lastPartNo?: number
+  /** Where the front of its parts faces (PartFront, decision 0131), for its parts and those of its sub-assemblies that
+   *  state none. Missing: as its parent says, else '+z' as before. */
+  front?: PartFront
   boards: Board[]
   joints: Joint[]
 }
@@ -265,7 +307,46 @@ export interface Fastener {
   /** The end of the contact the positions are measured from: 'min' its start in the room (left, bottom,
    *  back), 'max' its far end (right, top, front). Missing: 'min'. */
   positionsFrom?: 'min' | 'max'
+  /** How this fastener is driven, for a screw or nail (utils/drillings jointDrillings): 'a' or 'b' through that part
+   *  first into the other, as Joint.fastenFrom says for the whole joint; 'each' fixed into each part on its own from
+   *  outside the joint — the screws of an angle bracket or a plate, half of the pieces into each part (stated
+   *  positions: alternately A, B), never through one part into the other. Missing: as the joint says. An older
+   *  build keeps the field unread and drills the pieces as through-screws. */
+  fastenFrom?: 'a' | 'b' | 'each'
 }
+
+/**
+ * How a material is bought (decision 0134), stored in the project per material (Project.materialStock), for catalogue
+ * and project materials alike:
+ *  sheet        sheets of a size (lengthMm along the sheet's grain × widthMm); parts are nested on them
+ *  bar          bars of a length (lengthMm); parts up to 100 mm wide are planned on bars (battens, profiles)
+ *  piece        by the piece: each part is counted (shims, blocks)
+ *  area         by the m²: the parts' face area is summed (tiles, cork)
+ *  supplierCut  cut by the supplier to the finished size (stone, glass): a cut order per supplier, nothing nested
+ * A size not given takes the panel's. An older build keeps the field unread and lays every material out as sheets.
+ */
+export const STOCK_KINDS = ['sheet', 'bar', 'piece', 'area', 'supplierCut'] as const
+export type StockKind = (typeof STOCK_KINDS)[number]
+export interface StockForm {
+  kind: StockKind
+  /** sheet: its size along the grain; bar: its length (mm). Missing: the panel's size */
+  lengthMm?: number
+  /** sheet: its size across the grain (mm). Missing: the panel's size */
+  widthMm?: number
+  /** Who sells or cuts it, one line (the cut order groups by it). Missing: not named */
+  supplier?: string
+}
+
+/**
+ * Where a part comes from (decision 0135):
+ *  stock     made from stock on hand: laid out and cut, not ordered
+ *  purchase  made from bought material (a sheet, a bar), as before
+ *  supplier  cut by the supplier to its finished size: in the supplier's cut order, not nested
+ *  survey    made to measure after a site survey: listed apart with its planned size, ordered later
+ *  ready     bought ready: not sawn, listed as an item (as the role "bought")
+ */
+export const PART_ORIGINS = ['stock', 'purchase', 'supplier', 'survey', 'ready'] as const
+export type PartOrigin = (typeof PART_ORIGINS)[number]
 
 export interface Material {
   id: string
@@ -432,6 +513,21 @@ export interface RoomKeepFree {
 }
 
 /**
+ * One more zone that must stay free at a room element (decision 0133), besides `keepFree`: room for a plug in
+ * front of a socket and a strip below it for the cable are two zones. From the element's facing side out to
+ * `depth`; across, the element's extent moved out on each side by `sides` (by the side, '-y' down: a strip to the
+ * floor; below 0 it stays inside the element's extent), a side not named by `margin`, else 0. An older build keeps the
+ * field unread and checks only `keepFree`.
+ */
+export interface RoomKeepFreeZone {
+  /** What it is for, one line ("Stecker", "Kabel"). Missing: not said. */
+  name?: string
+  depth: RoomValue
+  margin?: RoomValue
+  sides?: Partial<Record<RoomFacing, RoomValue>>
+}
+
+/**
  * A piece of the room as reference geometry (spec 07): shown and checked against the parts, never counted
  * as a part (in no list, total, nesting, boring list, drawing, statics, weight or assembly step). A box along
  * the project's axes, placed like an unrotated board: `position` its min corner, `width` along x, `height`
@@ -450,7 +546,13 @@ export interface RoomElement {
   /** How far the real surfaces may lie from the stated ones, ± mm (a wall that is not plane, how well it
    *  was measured). A part within it is reported as "within the tolerance", not as clear. Missing: exact. */
   tolerance?: number
+  /** The tolerance per side of the box (decision 0133), ± mm by the side it moves ('+z' the side toward the room of
+   *  a box on the back wall: how far it may stand out more): a side named here takes this, one not named
+   *  `tolerance`. A finding is judged on the side the part is on. Missing: `tolerance` on every side, as before. */
+  toleranceSides?: Partial<Record<RoomFacing, number>>
   keepFree?: RoomKeepFree
+  /** Further zones to keep free (RoomKeepFreeZone), checked like `keepFree`. Missing: none. */
+  keepFreeZones?: RoomKeepFreeZone[]
   /** A note, one line or more */
   note?: string
 }
@@ -489,6 +591,32 @@ export interface ProjectRelease {
  */
 export const PART_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const
 export type PartFace = (typeof PART_FACES)[number]
+
+/** The smallest and largest size a niche may have, mm; a limit not given is not checked */
+export interface SizeRange {
+  min?: number
+  max?: number
+}
+
+/**
+ * What an appliance needs of the furniture around it, entered per project from its manual (decision 0137; the app
+ * carries no maker's data). Sides and places are in the room's axes from the appliance's box: '+y' above, '-z' behind,
+ * a connection zone from the box's min corner (left, bottom, back). The checks (utils/installation) read the parts
+ * that count; a requirement they cannot measure in the model is "not known", never met. An older build keeps the field
+ * unread.
+ */
+export interface ApplianceInstallation {
+  /** Where the requirements come from (the manual, its page), one line. Missing: not said */
+  source?: string
+  /** The clear niche: its width (x), height (y) and depth (z) between the parts around the appliance */
+  niche?: { width?: SizeRange; height?: SizeRange; depth?: SizeRange }
+  /** A free gap it needs on one side (ventilation, a door that opens), mm */
+  gaps?: { side: PartFace; mm: number; note?: string }[]
+  /** A zone that must stay free of furniture (a socket, a water or gas connection), mm from the appliance's min corner */
+  connections?: { name: string; x: number; y: number; z: number; width: number; height: number; depth: number }[]
+  /** Where it is fixed to the furniture: a part must touch it on that side to fix it into */
+  fixings?: { side: PartFace; note?: string }[]
+}
 
 /** One end of a key dimension: a face of a part */
 export interface KeyDimensionEnd {
@@ -577,6 +705,11 @@ export interface Project {
   updatedAt: string
   parameters?: Record<string, number>
   materialPrices?: Record<string, number>  // price per m² in currency
+  /** How each material is bought, by material id, catalogue and project materials alike (StockForm, decision 0134):
+   *  its forms in order. Missing for a material: by its category (utils/stockForms defaultStockForms). */
+  materialStock?: Record<string, StockForm[]>
+  /** The finish of every part of a role that states none of its own (SurfaceFinish, decision 0136). Missing: none. */
+  roleFinishes?: Partial<Record<BoardRole, SurfaceFinish>>
   customMaterials?: Material[]
   customHardware?: CustomHardwareItem[]
   /**

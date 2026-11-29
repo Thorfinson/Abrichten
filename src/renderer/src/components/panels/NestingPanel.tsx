@@ -6,7 +6,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
-import type { NestingResult, NestingGroup, SheetGrain } from '../../utils/nesting'
+import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup, type SheetGrain } from '../../utils/nesting'
 import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
 import { useNumberField, type NumberField } from '../../hooks/useNumberField'
 import { numberFieldValue } from '../../utils/units'
@@ -216,7 +216,7 @@ export function NestingPanel() {
                   {!g.materialKnown && <span className="text-danger"> ⚠ {t('calc.unknownMaterial')}</span>}
                 </div>
                 <div className="flex items-center gap-1 text-chrome-muted">
-                  <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}</span>
+                  <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
                   <span className={`font-semibold ${efficiencyColor(g.efficiency)}`}>· {(g.efficiency * 100).toFixed(0)} %</span>
                 </div>
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep">
@@ -240,7 +240,7 @@ export function NestingPanel() {
             </div>
           ))}
           {/* what is not laid out on sheets, and why (utils/nesting leftOut): never left out silently */}
-          {result && (['notSawn', 'barStock'] as const).map((reason) => {
+          {result && LEFT_OUT_REASONS.map((reason) => {
             const parts = result.leftOut.filter((p) => p.reason === reason)
             if (parts.length === 0) return null
             return (

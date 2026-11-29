@@ -63,6 +63,8 @@ export const ACTIONS = Object.freeze({
   removeAssembly: ['asm'],
   renameAssembly: ['asm', 'str'],
   setAssemblyShortName: ['asm', 'str'],
+  // where the front of the assembly's parts faces (decision 0131); null: as its parent says
+  setAssemblyFront: ['asm', ['+z', '-z', '+x', '-x', null]],
   renumberParts: [],
   moveAssembly: ['asm', 'asm|null', ['before', 'after', 'inside']],
   toggleAssemblyVisibility: ['asm'],
@@ -85,6 +87,10 @@ export const ACTIONS = Object.freeze({
   removeParameter: ['str'],
   renameParameter: ['str', 'str'],
   setMaterialPrice: ['str', 'num'],
+  // how a material is bought (decision 0134): [{ kind: 'sheet' | 'bar' | 'piece' | 'area' | 'supplierCut', lengthMm, widthMm, supplier }]; null: by category
+  setMaterialStock: ['str', 'objs|null'],
+  // the surface finish of every part of a role (decision 0136): { kind, sealedEdges?, note? }; null: none
+  setRoleFinish: [['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'], 'obj|null'],
   addCustomMaterial: ['obj'],
   removeCustomMaterial: ['id'],
   updateCustomMaterial: ['id', 'obj'],

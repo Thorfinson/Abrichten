@@ -1,4 +1,5 @@
-import type { Board, Project } from '../types/furniture'
+import { PART_ORIGINS, type Board, type PartOrigin, type Project } from '../types/furniture'
+import { boardSupply } from './stockForms'
 import { activeAssemblies, activeJoints } from './activeParts'
 import { hardwareById } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
@@ -16,35 +17,49 @@ import { escapeHtml } from './textSafety'
  *  - Hardware and its accessories, grouped by article number: two items, or an item and an accessory, with the
  *    same article number are one line; without one, an item is its own line and an accessory one per item.
  *    Accessories count per piece of their item (HardwareAccessory.quantity), and a share is rounded up.
- *  - Sheet material: the sheets of the sheet layout (utils/nesting nestBoards) at the sheet size given, per
- *    material and thickness, priced as price per m² × sheet area where the material has a price.
- *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section; the app
- *    keeps no price per bar, so they read "no price".
+ *  - Sheet material: the sheets of the sheet layout (utils/nesting nestBoards) at the material's own sheet size
+ *    (Project.materialStock) or the size given, per material and thickness, priced as price per m² × sheet area where
+ *    the material has a price.
+ *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section, at the
+ *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price".
+ *  - By the piece (counted per material and finished size) and by the m² (per material and thickness, priced per m²),
+ *    a cut order per supplier with the finished sizes (stone, glass, metal, or a part cut by the supplier), and the
+ *    parts made to measure after a site survey, with their planned size (utils/stockForms partSupply, decisions 0134,
+ *    0135). What is made from stock on hand is listed apart and not counted in the total.
  *  - Fasteners from the joints, as the cut list sums them (utils/usage fastenerSummary), and parts that are not sawn
- *    (appliances, bought parts) as items; neither has a price.
+ *    (appliances, bought parts, parts bought ready) as items; neither has a price.
+ * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
  * A price the app does not have is never 0: the line reads "no price" and the total says it is too low. Print and
  * CSV come from the same cells (orderLineCells), as in the cost list.
  */
 
 export interface OrderSettings {
-  /** The sheet size the sheet layout is made for, mm */
+  /** The sheet size the sheet layout is made for, mm (a material with its own size, Project.materialStock, takes that) */
   sheetWidthMm: number
   sheetHeightMm: number
   kerfMm: number
   allowRotation?: boolean
   sheetGrain?: SheetGrain
-  /** The stock bars of the bar plan */
+  /** The stock bars of the bar plan (a material with its own bar length takes that) */
   bars: BarSettings
+  /** The headings the lines stand under: what they are (missing, as before) or where the parts come from (decision 0135) */
+  groupBy?: 'kind' | 'origin'
 }
 
 /** As the sheet layout and the cut list start */
 export const DEFAULT_ORDER_SETTINGS: OrderSettings = { sheetWidthMm: 2800, sheetHeightMm: 2070, kerfMm: 3, bars: DEFAULT_BAR_SETTINGS }
 
-export type OrderGroup = 'hardware' | 'sheet' | 'bar' | 'fastener' | 'item'
+/** What a line is: hardware, sheets, bars, pieces, m², a supplier's cut order, parts after a site survey, sheets and
+ *  bars from stock on hand, fasteners, parts bought ready (decisions 0134, 0135) */
+export type OrderGroup = 'hardware' | 'sheet' | 'bar' | 'piece' | 'area' | 'supplier' | 'survey' | 'stock' | 'fastener' | 'item'
 export type OrderUnit =
   | { kind: 'piece' }
   | { kind: 'sheet'; widthMm: number; heightMm: number; thicknessMm: number }
   | { kind: 'bar'; lengthMm: number; widthMm: number; thicknessMm: number }
+  /** m² of a material and thickness (tiles, cork) */
+  | { kind: 'area'; thicknessMm: number }
+  /** one finished part: a supplier's cut, a part after a site survey, a part counted by the piece */
+  | { kind: 'cut'; lengthMm: number; widthMm: number; thicknessMm: number }
 
 export interface OrderLine {
   group: OrderGroup
@@ -76,9 +91,16 @@ export interface OrderLine {
   fastener?: FastenerRow
   /** An item line: the parts, by label */
   parts?: string[]
+  /** Where what the line orders comes from (decision 0135): hardware, fasteners and items are bought ready */
+  origin: PartOrigin
+  /** A supplier's cut order: the supplier, when the material's stock form names one */
+  supplier?: string
+  /** A sheet or bar of the material's own size (Project.materialStock) */
+  ownSize?: boolean
 }
 
 export type OrderNote = 'noPrice' | 'guidePrice' | 'sheetPrice' | 'missing' | 'unplaced' | 'tooLong' | 'rounded' | 'barNoPrice' | 'mixedPrice' | 'notListed'
+  | 'supplierCut' | 'survey' | 'stock' | 'areaPrice'
 
 export interface OrderList {
   lines: OrderLine[]
@@ -90,7 +112,8 @@ export interface OrderList {
 
 const EPS = 1e-9
 const cents = (v: number): number => Math.round(v * 100) / 100
-const GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'fastener', 'item']
+export const ORDER_GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'piece', 'area', 'supplier', 'survey', 'stock', 'fastener', 'item']
+const GROUPS = ORDER_GROUPS
 
 /** One contribution to a hardware line: an item or an accessory of one item */
 interface Part { group: 'item' | 'accessory'; qty: number; unitPrice?: number; name: string; forItem?: string; manufacturer?: string; missing?: boolean }
@@ -138,70 +161,130 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       ...(forItems.length && !e.parts.some((p) => p.group === 'item') ? { forItems } : {}),
       unit: { kind: 'piece' }, qty, ...(Math.abs(exact - qty) > EPS ? { exactQty: Math.round(exact * 1000) / 1000 } : {}),
       ...(unitPrice !== undefined ? { unitPrice, total: cents(qty * unitPrice), priceFrom: 'item' as const } : {}),
-      ...(e.parts.some((p) => p.missing) ? { missing: true } : {})
+      ...(e.parts.some((p) => p.missing) ? { missing: true } : {}),
+      origin: 'ready'
     })
   }
 
-  // ── sheet material: the sheets of the layout ─────────────────────────────
+  const materialName = (id: string): { name: string; known: boolean } => {
+    const m = getMaterialById(id, project.customMaterials)
+    return { name: m ? (lang === 'de' ? m.name : m.nameEn) : id, known: !!m }
+  }
+
+  // ── sheet material: the sheets of the layout, each material on its own size (decision 0134) ──
   const { sheetWidthMm: sw, sheetHeightMm: sh } = settings
+  const stock = project.materialStock
   if (sw > 0 && sh > 0 && boards.length) {
-    const nest = nestBoards(boards, sw, sh, settings.kerfMm, settings.allowRotation ?? false, project.customMaterials, { sheetGrain: settings.sheetGrain })
+    const nest = nestBoards(boards, sw, sh, settings.kerfMm, settings.allowRotation ?? false, project.customMaterials, { sheetGrain: settings.sheetGrain, stock })
     for (const g of nest.groups) {
-      const m = getMaterialById(g.materialId, project.customMaterials)
-      const price = m ? resolvePrice(g.materialId, project.materialPrices) : { price: 0, source: 'none' as const }
-      const unitPrice = price.source !== 'none' ? cents((price.price * sw * sh) / 1e6) : undefined
+      const m = materialName(g.materialId)
+      if (g.unplacedCount > 0) notes.add('unplaced')
+      const unit = { kind: 'sheet' as const, widthMm: g.sheetWidth, heightMm: g.sheetHeight, thicknessMm: g.thickness }
+      const base = { name: m.name, unit, qty: g.sheets.length, ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}), ...(!m.known ? { missing: true } : {}), ...(g.ownSize ? { ownSize: true } : {}) }
+      // from stock on hand: what the layout takes, not ordered
+      if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:sheet:${g.materialId}:${g.thickness}`, ...base, origin: 'stock' }); continue }
+      const price = m.known ? resolvePrice(g.materialId, project.materialPrices) : { price: 0, source: 'none' as const }
+      const unitPrice = price.source !== 'none' ? cents((price.price * g.sheetWidth * g.sheetHeight) / 1e6) : undefined
       if (price.source === 'default') notes.add('guidePrice')
       if (unitPrice !== undefined) notes.add('sheetPrice')
-      if (g.unplacedCount > 0) notes.add('unplaced')
       lines.push({
-        group: 'sheet', key: `sheet:${g.materialId}:${g.thickness}`, name: m ? (lang === 'de' ? m.name : m.nameEn) : g.materialId,
-        unit: { kind: 'sheet', widthMm: sw, heightMm: sh, thicknessMm: g.thickness }, qty: g.sheets.length,
+        group: 'sheet', key: `sheet:${g.materialId}:${g.thickness}`, ...base,
         ...(unitPrice !== undefined ? { unitPrice, total: cents(unitPrice * g.sheets.length), priceFrom: price.source === 'project' ? 'project' as const : 'guide' as const } : {}),
-        ...(g.unplacedCount > 0 ? { notCounted: g.unplacedCount } : {}),
-        ...(!m ? { missing: true } : {})
+        origin: 'purchase'
       })
     }
   }
 
-  // ── bar stock: the bars of the bar plan ──────────────────────────────────
+  // ── bar stock: the bars of the bar plan, each material on its own length ──
   const labels = partLabels(project.assemblies)
   // part-name-ok: the bar plan groups by material and section; the order list names no part here
-  const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness } })
+  const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness, role: b.role, origin: b.origin } })
   if (settings.bars.stockMm > 0) {
-    for (const g of planBars(barParts, settings.bars, project.customMaterials)) {
-      const m = getMaterialById(g.materialId, project.customMaterials)
-      notes.add('barNoPrice')
+    for (const g of planBars(barParts, settings.bars, project.customMaterials, stock)) {
+      const m = materialName(g.materialId)
       if (g.tooLong.length) notes.add('tooLong')
-      lines.push({
-        group: 'bar', key: `bar:${g.materialId}:${g.width}:${g.thickness}`, name: m ? (lang === 'de' ? m.name : m.nameEn) : g.materialId,
-        unit: { kind: 'bar', lengthMm: settings.bars.stockMm, widthMm: g.width, thicknessMm: g.thickness }, qty: g.bars.length,
-        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {})
-      })
+      const base = {
+        name: m.name, unit: { kind: 'bar' as const, lengthMm: g.stockMm, widthMm: g.width, thicknessMm: g.thickness }, qty: g.bars.length,
+        ...(g.tooLong.length ? { notCounted: g.tooLong.length } : {}), ...(g.stockMm !== settings.bars.stockMm ? { ownSize: true } : {})
+      }
+      if (g.fromStock) { notes.add('stock'); lines.push({ group: 'stock', key: `stock:bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'stock' }); continue }
+      notes.add('barNoPrice')
+      lines.push({ group: 'bar', key: `bar:${g.materialId}:${g.width}:${g.thickness}`, ...base, origin: 'purchase' })
     }
+  }
+
+  // ── by the piece, by the m², the suppliers' cut orders, parts after a site survey (decisions 0134, 0135) ──
+  const byKey = new Map<string, OrderLine & { exactArea?: number }>()
+  for (const b of boards.filter(isSawn)) {
+    const d = cuttingDims(b)
+    const supply = boardSupply(b, d, project.customMaterials, stock)
+    if (supply.kind === 'sheet' || supply.kind === 'bar' || supply.kind === 'ready') continue
+    const m = materialName(b.materialId)
+    const size = `${d.length}x${d.width}x${d.thickness}`
+    const cut = { kind: 'cut' as const, lengthMm: d.length, widthMm: d.width, thicknessMm: d.thickness }
+    const label = partTitle(labels.get(b.id), b.name)
+    const fromStock = (supply.kind === 'piece' || supply.kind === 'area') && supply.fromStock
+    const add = (key: string, line: () => OrderLine & { exactArea?: number }, area = 0): void => {
+      const l = byKey.get(key) ?? line()
+      l.qty++
+      if (area) l.exactArea = (l.exactArea ?? 0) + area
+      if (supply.kind !== 'area') l.parts = [...(l.parts ?? []), label]
+      byKey.set(key, l)
+    }
+    if (supply.kind === 'piece') {
+      add(`${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, () => ({ group: fromStock ? 'stock' : 'piece', key: `${fromStock ? 'stock:' : ''}piece:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }))
+    } else if (supply.kind === 'area') {
+      const sqm = (d.length * d.width) / 1e6
+      add(`${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, () => ({ group: fromStock ? 'stock' : 'area', key: `${fromStock ? 'stock:' : ''}area:${b.materialId}:${d.thickness}`, name: m.name, unit: { kind: 'area', thicknessMm: d.thickness }, qty: 0, origin: fromStock ? 'stock' : 'purchase', ...(!m.known ? { missing: true } : {}) }), sqm)
+    } else if (supply.kind === 'supplierCut') {
+      const who = supply.supplier ?? ''
+      add(`cut:${who}:${b.materialId}:${size}`, () => ({ group: 'supplier', key: `cut:${who}:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'supplier', ...(who ? { supplier: who } : {}), ...(!m.known ? { missing: true } : {}) }))
+      notes.add('supplierCut')
+    } else {
+      add(`survey:${b.materialId}:${size}`, () => ({ group: 'survey', key: `survey:${b.materialId}:${size}`, name: m.name, unit: cut, qty: 0, origin: 'survey', ...(!m.known ? { missing: true } : {}) }))
+      notes.add('survey')
+    }
+  }
+  for (const l of byKey.values()) {
+    const { exactArea, ...line } = l
+    if (exactArea === undefined) { lines.push(line); continue }
+    // m²: the face area of the parts as sawn, to the next 0.01 m², priced by the price per m² where there is one
+    const qty = Math.ceil(exactArea * 100 - EPS) / 100
+    const price = line.missing ? { price: 0, source: 'none' as const } : resolvePrice(line.key.split(':').slice(-2, -1)[0], project.materialPrices)
+    if (line.group === 'stock') { notes.add('stock'); lines.push({ ...line, qty }); continue }
+    if (price.source === 'default') notes.add('guidePrice')
+    if (price.source !== 'none') notes.add('areaPrice')
+    lines.push({
+      ...line, qty, ...(Math.abs(exactArea - qty) > EPS ? { exactQty: Math.round(exactArea * 10000) / 10000 } : {}),
+      ...(price.source !== 'none' ? { unitPrice: price.price, total: cents(price.price * qty), priceFrom: price.source === 'project' ? 'project' as const : 'guide' as const } : {})
+    })
   }
 
   // ── fasteners, and parts bought ready ────────────────────────────────────
   for (const f of fastenerSummary(activeJoints(project).map((j) => j.joint))) {
     lines.push({ group: 'fastener', key: `f:${f.type}:${f.diameter}:${f.length}:${f.headType ?? ''}:${f.material ?? ''}`, name: f.type, unit: { kind: 'piece' },
-      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f })
+      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, origin: 'ready' })
   }
   const items = new Map<string, OrderLine>()
   for (const b of boards.filter((x) => !isSawn(x))) {
     const key = `item:${b.name}:${b.width}x${b.height}x${b.depth}` // part-name-ok: the grouping key; the line names the labels (parts)
-    const line = items.get(key) ?? { group: 'item' as const, key, name: b.name, unit: { kind: 'piece' as const }, qty: 0, parts: [] } // part-name-ok: the labels are in parts
+    const line = items.get(key) ?? { group: 'item' as const, key, name: b.name, unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const } // part-name-ok: the labels are in parts
     line.qty++
     line.parts!.push(partTitle(labels.get(b.id), b.name))
     items.set(key, line)
   }
   lines.push(...items.values())
 
-  if (lines.some((l) => l.total === undefined)) notes.add('noPrice')
+  if (lines.some((l) => l.total === undefined && l.group !== 'stock')) notes.add('noPrice')
   const total = cents(lines.reduce((s, l) => s + (l.total ?? 0), 0))
-  const order = (l: OrderLine): string => `${GROUPS.indexOf(l.group)}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
+  // by what it is, or by where it comes from first (the order of PART_ORIGINS), then by what it is
+  const byOrigin = settings.groupBy === 'origin'
+  const order = (l: OrderLine): string =>
+    `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
   lines.sort((a, b) => order(a).localeCompare(order(b)))
   return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), total, settings }
 }
-const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed']
+const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'areaPrice', 'barNoPrice', 'supplierCut', 'survey', 'stock', 'unplaced', 'tooLong', 'rounded', 'notListed']
 
 // ── cells, print and CSV ────────────────────────────────────────────────────
 
@@ -227,6 +310,13 @@ export interface OrderText {
   /** a fastener in words */
   fastener: (f: FastenerRow) => string
   notes: Record<OrderNote, string>
+  /** Where the lines come from, as headings when the list is grouped by origin (decision 0135); missing: the kinds' words */
+  origin?: Record<PartOrigin, string>
+  /** "Lieferant Steinmetz"; a supplier's cut order whose supplier is not named reads `supplierNone` */
+  supplier?: (name: string) => string
+  supplierNone?: string
+  /** what a line from stock on hand reads where a price would stand ("aus Lager") */
+  fromStock?: string
 }
 
 /** qty stays a number, so a spreadsheet reads it as one */
@@ -242,12 +332,28 @@ export function orderLineCells(l: OrderLine, x: OrderText): OrderCells {
     l.notCounted ? x.notCounted(l.notCounted) : '',
     l.exactQty !== undefined ? x.rounded(l.exactQty) : ''
   ].filter(Boolean)
-  const name = (l.fastener ? x.fastener(l.fastener) : l.name) + (l.manufacturer ? ` · ${l.manufacturer}` : '') + (extra.length ? ` (${extra.join('; ')})` : '')
+  // a supplier's cut order names its supplier, or says that none is named
+  const supplier = l.group === 'supplier' && x.supplier ? ` · ${l.supplier ? x.supplier(l.supplier) : x.supplierNone ?? ''}` : ''
+  const name = (l.fastener ? x.fastener(l.fastener) : l.name) + (l.manufacturer ? ` · ${l.manufacturer}` : '') + supplier + (extra.length ? ` (${extra.join('; ')})` : '')
+  const none = l.group === 'stock' ? x.fromStock ?? x.noPrice : x.noPrice
   return {
     group: x.group[l.group], articleNo: l.articleNo ?? '', name, qty: l.qty, unit: x.unit(l.unit),
-    unitPrice: l.unitPrice !== undefined ? x.money(l.unitPrice) + (l.priceFrom === 'guide' ? ` (${x.guide})` : '') : x.noPrice,
-    total: l.total !== undefined ? x.money(l.total) : x.noPrice
+    unitPrice: l.unitPrice !== undefined ? x.money(l.unitPrice) + (l.priceFrom === 'guide' ? ` (${x.guide})` : '') : none,
+    total: l.total !== undefined ? x.money(l.total) : none
   }
+}
+
+/**
+ * The sections of the list in order, each with its heading and lines: by what they are (ORDER_GROUPS), or by where
+ * they come from (PART_ORIGINS) when the list was made with `groupBy: 'origin'`. The panel, the print and the CSV read it.
+ */
+export function orderSections(list: OrderList, x: OrderText): { id: string; title: string; lines: OrderLine[] }[] {
+  const byOrigin = list.settings.groupBy === 'origin' && !!x.origin
+  const ids: readonly string[] = byOrigin ? PART_ORIGINS : GROUPS
+  return ids.flatMap((id) => {
+    const lines = list.lines.filter((l) => (byOrigin ? l.origin : l.group) === id)
+    return lines.length ? [{ id, title: byOrigin ? x.origin![id as PartOrigin] : x.group[id as OrderGroup], lines }] : []
+  })
 }
 
 /** The notes under the list, worded */
@@ -256,21 +362,21 @@ export const orderNotes = (list: OrderList, x: OrderText): string[] => list.note
 /** CSV rows: header, the lines, the total, the notes */
 export function orderCsvRows(list: OrderList, x: OrderText, header: Record<keyof OrderCells, string>, totalLabel: string): (string | number)[][] {
   const keys: (keyof OrderCells)[] = ['group', 'articleNo', 'name', 'qty', 'unit', 'unitPrice', 'total']
+  // the group column says the section the line stands under: its kind, or where it comes from
+  const rows = orderSections(list, x).flatMap((s) => s.lines.map((l) => { const c = { ...orderLineCells(l, x), group: s.title }; return keys.map((k) => c[k]) }))
   return [
     keys.map((k) => header[k]),
-    ...list.lines.map((l) => { const c = orderLineCells(l, x); return keys.map((k) => c[k]) }),
+    ...rows,
     ['', '', totalLabel, '', '', '', x.money(list.total)],
     ...orderNotes(list, x).map((n) => [n])
   ]
 }
 
-/** The printed table body (a heading row per group) and the notes, as HTML; every text escaped */
+/** The printed table body (a heading row per section) and the notes, as HTML; every text escaped */
 export function orderPrintParts(list: OrderList, x: OrderText): { body: string; notes: string } {
   const td = (s: string | number, cls = ''): string => `<td${cls ? ` class="${cls}"` : ''}>${escapeHtml(String(s))}</td>`
-  const body = GROUPS.map((g) => {
-    const lines = list.lines.filter((l) => l.group === g)
-    if (!lines.length) return ''
-    return `<tr class="g"><td colspan="6">${escapeHtml(x.group[g])}</td></tr>` + lines.map((l) => {
+  const body = orderSections(list, x).map(({ title, lines }) => {
+    return `<tr class="g"><td colspan="6">${escapeHtml(title)}</td></tr>` + lines.map((l) => {
       const c = orderLineCells(l, x)
       return `<tr>${td(c.articleNo)}${td(c.name)}${td(c.qty, 'r')}${td(c.unit)}${td(c.unitPrice, 'r')}${td(c.total, 'r')}</tr>`
     }).join('')

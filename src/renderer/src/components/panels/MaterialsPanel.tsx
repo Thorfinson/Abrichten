@@ -9,6 +9,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue, parseNumberList } from '../../utils/units'
 import { isDimension } from '../../utils/validateProject'
 import { confirmRemoval } from '../../services/confirmRemoval'
+import { StockFormFields } from './StockFormFields'
 
 const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
   solid_wood: { de: 'Massivholz',  en: 'Solid Wood' },
@@ -347,6 +348,8 @@ export function MaterialsPanel() {
                       >×</Button>
                     </div>
                   )}
+                  {/* how it is bought: sheets, bars, pieces, m², a supplier's cut (decision 0134) */}
+                  <StockFormFields material={mat} />
                 </div>
               ))}
             </div>
@@ -360,14 +363,18 @@ export function MaterialsPanel() {
           </h3>
           <div className="flex flex-col">
             {builtinMaterials.map((mat) => (
-              <div key={mat.id} className="grid grid-cols-[0.875rem_minmax(0,1fr)_6rem_17.5rem] items-center gap-2 border-b border-chrome-border px-1 py-1 text-xs">
-                <div
-                  className="h-3.5 w-3.5 shrink-0 rounded-sm border border-chrome-divider"
-                  style={{ background: mat.color }}
-                />
-                <span className="truncate text-chrome-text">{lang === 'de' ? mat.name : mat.nameEn}</span>
-                <span className="text-chrome-muted">{CATEGORY_LABELS[mat.category][lang]}</span>
-                <span className="whitespace-nowrap text-right font-mono text-chrome-hint">{mat.defaultThickness.join(', ')} mm</span>
+              <div key={mat.id} className="border-b border-chrome-border">
+                <div className="grid grid-cols-[0.875rem_minmax(0,1fr)_6rem_17.5rem] items-center gap-2 px-1 py-1 text-xs">
+                  <div
+                    className="h-3.5 w-3.5 shrink-0 rounded-sm border border-chrome-divider"
+                    style={{ background: mat.color }}
+                  />
+                  <span className="truncate text-chrome-text">{lang === 'de' ? mat.name : mat.nameEn}</span>
+                  <span className="text-chrome-muted">{CATEGORY_LABELS[mat.category][lang]}</span>
+                  <span className="whitespace-nowrap text-right font-mono text-chrome-hint">{mat.defaultThickness.join(', ')} mm</span>
+                </div>
+                {/* how it is bought in this project (decision 0134) */}
+                <StockFormFields material={mat} />
               </div>
             ))}
           </div>

@@ -7,6 +7,7 @@ import { computeJointPosition } from '../../utils/geometry'
 import { MAX_MM, MAX_QUANTITY, cleanPositions } from '../../utils/validateProject'
 import { fastenerPlaces, jointContact } from '../../utils/drillings'
 import { fastenerRule } from '../../data/fasteners'
+import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
 import { parseNumberList } from '../../utils/units'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 import { usePartLabels } from '../../hooks/usePartLabels'
@@ -74,9 +75,6 @@ function cleanFastener(f: Fastener): Fastener {
     ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' })
   }
 }
-
-/** The room's names of the two ends of a joint's contact ('left'/'right' …), by the axis it runs along. */
-const LINE_ENDS = { x: ['left', 'right'], y: ['bottom', 'top'], z: ['back', 'front'] } as const
 
 /** "50; 150; 250" in the language's decimals, as the positions field shows them. */
 const positionsText = (list: number[] | undefined, lang: string): string =>
@@ -371,6 +369,30 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             </label>
           )}
 
+          {/* A direction of its own per driven fastener: through A or B, or into each part (a bracket's screws) */}
+          {fasteners.some((f) => fastenerRule(f)?.driven) && (
+            <div data-testid="joint-fastener-from">
+              <span className="block text-xs text-chrome-secondary mb-1">{t('joints.fastenerFrom')}</span>
+              <div className="flex flex-col gap-1">
+                {fasteners.map((f, i) => fastenerRule(f)?.driven ? (
+                  <select
+                    key={f.id}
+                    value={f.fastenFrom ?? ''}
+                    onChange={(e) => updateFastener(f.id, { fastenFrom: (e.target.value || undefined) as Fastener['fastenFrom'] })}
+                    className={`w-full ${INPUT} px-1`}
+                    aria-label={t('joints.fastenerFromMode', { n: i + 1 })}
+                  >
+                    <option value="">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromJoint')}`}</option>
+                    <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}`}</option>
+                    <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B' })}`}</option>
+                    <option value="each">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromEach')}`}</option>
+                  </select>
+                ) : null)}
+              </div>
+              <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenerFromHint')}</span>
+            </div>
+          )}
+
           {/* Where the pieces sit along the joint: spread evenly, or stated from a named end of the contact */}
           {fasteners.length > 0 && (
             <JointPositions
@@ -463,10 +485,13 @@ function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }
   onText: (f: Fastener, value: string) => void
 }) {
   const { t } = useTranslation()
+  const assemblies = useProjectStore((s) => s.project.assemblies)
   const contact = boardA && boardB ? jointContact(boardA, boardB) : 'noContact'
   const touching = contact !== 'noContact' && contact !== 'turned'
   const len = touching ? contact.lineRange[1] - contact.lineRange[0] : 0
-  const ends = touching ? LINE_ENDS[contact.line].map((e) => t(`cutout.edge.${e}`)) : null
+  // the ends of the contact named as seen from in front of part A (utils/partFront)
+  const lineEnds = roomEnds(boardA ? partFront(boardWithFront(assemblies, boardA)) : '+z')
+  const ends = touching ? lineEnds[contact.line].map((e) => t(`cutout.edge.${e}`)) : null
   const fromWords = (mode: 'min' | 'max'): string =>
     ends ? t('joints.positionsFrom', { end: ends[mode === 'min' ? 0 : 1] }) : t(mode === 'min' ? 'joints.positionsFromMin' : 'joints.positionsFromMax')
   return (

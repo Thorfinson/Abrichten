@@ -105,7 +105,7 @@ export function faceCutout(board: Board, c: BoardCutout): BoardCutout {
 }
 
 /** What is wrong with a cutout, or null: off the face, a cut through the whole board (alone or
- *  together with notches it meets), or overlapping or touching an earlier cutout of the board in
+ *  together with cutouts it meets), or overlapping an earlier cutout of the board, or touching it in
  *  a way that cannot be built (not built), or reaching past the board's edge (built, cut back to
  *  the edge — e.g. after the board got smaller while the cutout is measured from the other edge),
  *  or a hole inside the face so close to an edge that the web left there breaks off ('web': built,
@@ -213,21 +213,22 @@ function notchesSplit(width: number, depth: number, notches: BoardCutout[]): boo
 }
 
 /** The problem of each of the board's cutouts, in list order (`other`: the number of the earlier
- *  cutout it concerns). A hole or round hole must stand free of the others; it overlaps or
- *  touches an earlier one that is built → not built. Notches may meet: two that share a stretch
- *  of edge (side by side, not overlapping) are built as one shape (a step around a post), unless
- *  together they cut across the part — in two, or a whole strip off, reaching two opposite edges
- *  (→ splits, naming the notch that does it with this one). Notches that overlap, are closer than
- *  TOUCH_MM, or meet at a corner point only, are not built (overlaps). */
+ *  cutout it concerns). Rectangles may meet (decision 0132): two that share a stretch of edge (side
+ *  by side, not overlapping) are built as one shape — notches as one stepped notch (a step around a
+ *  post), a hole beside a notch as part of that notch, holes side by side as one stepped pocket —
+ *  unless together they cut across the part: in two, a whole strip off (reaching two opposite edges),
+ *  or an island cut loose inside a ring of holes (→ splits, naming the cutout that does it with this
+ *  one). Rectangles that overlap, are closer than TOUCH_MM, or meet at a corner point only, and a
+ *  round hole that overlaps or touches anything, are not built (overlaps). */
 export function cutoutProblems(board: Board): { problem: CutoutProblem | null; other?: number }[] {
   const face = boardFace(board)
   const U = um(face.u), V = um(face.v)
   const built: { n: number; c: BoardCutout; notch: boolean }[] = []
-  // the built notches joined to `start`, one after the other along shared edges
+  // the built rectangles joined to `start`, one after the other along shared edges
   const joined = (start: BoardCutout[]): BoardCutout[] => {
     const group = [...start]
     for (let k = 0; k < group.length; k++) {
-      for (const b of built) if (b.notch && !group.includes(b.c) && cutoutsTouch(b.c, group[k]) && rectsJoin(b.c, group[k])) group.push(b.c)
+      for (const b of built) if (b.c.shape !== 'circle' && !group.includes(b.c) && cutoutsTouch(b.c, group[k]) && rectsJoin(b.c, group[k])) group.push(b.c)
     }
     return group
   }
@@ -244,7 +245,7 @@ export function cutoutProblems(board: Board): { problem: CutoutProblem | null; o
     const c = builtShape(board, raw)
     const notch = isNotch(board, c)
     const touching = built.filter((b) => cutoutsTouch(b.c, c))
-    const clash = touching.find((b) => !notch || !b.notch || !rectsJoin(b.c, c))
+    const clash = touching.find((b) => c.shape === 'circle' || b.c.shape === 'circle' || !rectsJoin(b.c, c))
     if (clash) return { problem: 'overlaps', other: clash.n }
     if (touching.length && cutsAcross(joined([c]))) {
       // name the one whose shape cuts across together with this one; if only all of them do, the first
@@ -297,6 +298,57 @@ export function isNotch(board: Board, c: BoardCutout): boolean {
  */
 export function notchedOutline(width: number, depth: number, notches: BoardCutout[]): [number, number][] {
   const { xs, zs, solid } = notchGrid(width, depth, notches)
+  return traceCells(xs, zs, solid)
+}
+
+/** The outline of rectangles joined along their edges (a stepped pocket), counter-clockwise in the (x, z)
+ *  plane, collinear points merged; one rectangle gives its four corners. */
+export function unionOutline(rects: BoardCutout[]): [number, number][] {
+  const spans = rects.map(span)
+  const xs = [...new Set(spans.flatMap((s) => [s[0], s[1]]))].sort((a, b) => a - b)
+  const zs = [...new Set(spans.flatMap((s) => [s[2], s[3]]))].sort((a, b) => a - b)
+  const covered = (i: number, j: number): boolean => {
+    if (i < 0 || j < 0 || i >= xs.length - 1 || j >= zs.length - 1) return false
+    const cx = (xs[i] + xs[i + 1]) / 2, cz = (zs[j] + zs[j + 1]) / 2
+    return spans.some((s) => cx > s[0] && cx < s[1] && cz > s[2] && cz < s[3])
+  }
+  return traceCells(xs.map((x) => x / 1000), zs.map((z) => z / 1000), covered)
+}
+
+/**
+ * How a part's built cutouts are cut (decision 0132): the rectangles that belong to the outline — notches, and
+ * every rectangle joined to one along an edge (a hole beside a notch is part of that notch) —, the contours inside
+ * the outline — a hole on its own, or holes joined along edges as one stepped pocket, each with its outline — and
+ * the round holes. One reading for the mesh, the DXF and the cut list's kind.
+ */
+export interface CutoutLayout {
+  outline: BoardCutout[]
+  holes: { cuts: BoardCutout[]; loop: [number, number][] }[]
+  circles: BoardCutout[]
+}
+export function cutoutLayout(board: Board): CutoutLayout {
+  const cuts = clampCutouts(board)
+  const rects = cuts.filter((c) => c.shape !== 'circle')
+  // the rectangles joined along shared edges, one group each
+  const group = new Map<BoardCutout, number>()
+  rects.forEach((r, i) => {
+    if (group.has(r)) return
+    group.set(r, i)
+    const todo = [r]
+    while (todo.length) {
+      const c = todo.pop()!
+      for (const o of rects) if (!group.has(o) && cutoutsTouch(o, c) && rectsJoin(o, c)) { group.set(o, i); todo.push(o) }
+    }
+  })
+  const groups = [...new Set(group.values())].map((g) => rects.filter((r) => group.get(r) === g))
+  const outline = groups.filter((g) => g.some((c) => isNotch(board, c))).flat()
+  const holes = groups.filter((g) => !g.some((c) => isNotch(board, c))).map((g) => ({ cuts: g, loop: unionOutline(g) }))
+  return { outline, holes, circles: cuts.filter((c) => c.shape === 'circle') }
+}
+
+/** The boundary of the cells `inside` tells, as one counter-clockwise loop in the (x, z) plane, collinear points
+ *  merged. Traces one loop: cells that split into two regions or meet only at a corner point are not handled. */
+function traceCells(xs: number[], zs: number[], solid: (i: number, j: number) => boolean): [number, number][] {
   // boundary edges of the solid grid cells, each mapped start → end
   const next = new Map<string, [number, number]>()
   const key = ([x, z]: [number, number]): string => `${x},${z}`

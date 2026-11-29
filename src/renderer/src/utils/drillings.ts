@@ -63,6 +63,11 @@ export type JointNoteReason =
   | 'positionNearEnd'   // a stated position closer to an end of the contact than the guide end distance
   | 'jig'               // pocket holes: drilled with a jig; positions only
   | 'noDrilling'        // drilled nowhere (a nail, a bracket with its own screws); for the record
+  | 'eachFaceToFace'    // fixed into each part, but the parts touch face to face: where the bracket sits is not known
+  | 'eachGuidePlace'    // fixed into each part, no bracket or plate on the joint: placed at the guide distance from the seam
+  | 'eachOdd'           // fixed into each part, an odd number of pieces: the one more goes into part A
+  | 'eachComesThrough'  // fixed into each part: as long as the part is thick there, it would come out of its other face
+  | 'bracketScrews'     // a through-screw on a joint with a bracket: if they are the bracket's screws, "into each part"
   | FastenerProblem
 
 export interface DrillingNote {
@@ -105,6 +110,10 @@ export interface FastenerPlace {
   length: number
   /** placed: drilled (or fixed without drilling); false: said in a note instead */
   placed: boolean
+  /** A piece fixed into one part from outside the joint (Fastener.fastenFrom 'each', a bracket's screw): it goes
+   *  into `firstId` only, and the tool comes from `from` on `axis` going `dir` away from the part (utils/drillingReach);
+   *  null: which face it goes into is not known (a plate across a seam), so its reach is not checked */
+  tool?: { axis: RoomAxis; from: number; dir: 1 | -1 } | null
 }
 
 // ── Where two parts touch ─────────────────────────────────────────────────────
@@ -183,6 +192,23 @@ export function fastenerPlaces(f: Pick<Fastener, 'quantity' | 'positions' | 'pos
   return { at, endShort: false, stated: true, outside, nearEnd }
 }
 
+/**
+ * The inner corner of a joint where a face part meets an edge part (an angle bracket's place): the edge part's
+ * thickness axis in the room, the direction from the edge part toward the face part's middle along it, and the edge
+ * part's face on that side. One rule for the bracket's body in 3D (utils/drillingBodies) and for the screws that fix
+ * it into each part (jointDrillings, Fastener.fastenFrom 'each').
+ */
+export function bracketCorner(edgePart: Board, facePart: Board): { tE: RoomAxis; up: 1 | -1; faceE: number } {
+  const tE = roomAxisOfDim(edgePart, boardFace(edgePart).thicknessAxis).room
+  const E = boardBox(edgePart), F = boardBox(facePart)
+  const up = (F.min[tE] + F.max[tE]) / 2 >= (E.min[tE] + E.max[tE]) / 2 ? 1 : -1
+  return { tE, up, faceE: up > 0 ? E.max[tE] : E.min[tE] }
+}
+
+/** Without a bracket or plate on the joint, a screw fixed into each part sits this far from the seam (mm): the middle
+ *  of the leg of a 40 mm bracket. A guide value, and the drilling list says so. */
+export const EACH_GUIDE_MM = 20
+
 /** The largest distance between two neighbouring pieces (0 for one or none). */
 const largestGap = (at: number[]): number => {
   const s = [...at].sort((x, y) => x - y)
@@ -237,7 +263,10 @@ function overCutout(board: Board, p: Vec3, radius: number): boolean {
  * The drillings a joint's fasteners need in its two parts, and what cannot be drilled (notes). Each fastener's
  * pieces are spread along the line where the parts touch (spreadAlong, end distance and the most between two from
  * data/fasteners); a screw goes through the part that touches with its face into the edge of the other (or the
- * part the joint names, Joint.fastenFrom, where both touch face to face).
+ * part the fastener or the joint names, Fastener.fastenFrom before Joint.fastenFrom, where both touch face to face).
+ * A screw fixed into each part (Fastener.fastenFrom 'each': an angle bracket's or a plate's own screws) goes into one
+ * part only, on the bracket's leg (bracketCorner), half of the pieces into each part: a pilot hole as long as the
+ * screw, which must not come out of the part's other face; it is never a through-screw, so never "too short".
  */
 export function jointDrillings(joint: Joint, a: Board, b: Board): { drillings: Omit<Drilling, 'n'>[]; notes: DrillingNote[]; places: FastenerPlace[] } {
   const drillings: Omit<Drilling, 'n'>[] = []
@@ -270,14 +299,118 @@ export function jointDrillings(joint: Joint, a: Board, b: Board): { drillings: O
     return p
   }
 
+  // a bracket or plate on the joint: the screws fixed into each part sit on its legs
+  const body = joint.fasteners.find((x) => x.quantity > 0 && fastenerRule(x)?.body)
+  const bodyLeg = body ? Math.max(10, body.length) : 0
+  const eachOffset = !body ? EACH_GUIDE_MM : fastenerRule(body)!.body === 'plate' ? bodyLeg / 4 : bodyLeg / 2
+
+  /** A fastener fixed into each part on its own from outside the joint (Fastener.fastenFrom 'each'). */
+  const intoEach = (f: Fastener, rule: NonNullable<ReturnType<typeof fastenerRule>>): void => {
+    const fx = { fastenerType: f.type }
+    const faceIsA = contact.faceA && !contact.faceB, faceIsB = contact.faceB && !contact.faceA
+    const seam = !contact.faceA && !contact.faceB
+    if (!faceIsA && !faceIsB && !seam) { note('eachFaceToFace', fx); return }
+    if (!body) note('eachGuidePlace', { ...fx, mm: EACH_GUIDE_MM })
+    const len = l1 - l0
+    // the pieces: stated positions alternately into A and B, else half (the one more of an odd count into A)
+    // spread along the contact in each part
+    const into: { bd: Board; s: number }[] = []
+    if (f.positions?.length) {
+      const outside: number[] = [], nearEnd: number[] = []
+      f.positions.forEach((pos, i) => {
+        const s = f.positionsFrom === 'max' ? len - pos : pos
+        if (s < -1e-6 || s > len + 1e-6) { outside.push(pos); return }
+        if (Math.min(s, len - s) < Math.min(rule.endMm, len / 2) - 1e-6) nearEnd.push(pos)
+        into.push({ bd: i % 2 === 0 ? a : b, s: Math.max(0, Math.min(len, s)) })
+      })
+      if (outside.length) note('positionOutside', { ...fx, mm: r1(len), positions: outside.map(r1) })
+      if (nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: nearEnd.map(r1) })
+    } else {
+      const n = Math.max(1, Math.min(100, Math.round(f.quantity)))
+      if (n % 2) note('eachOdd', { ...fx, count: n })
+      const nA = Math.ceil(n / 2), nB = n - nA
+      const sA = spreadAlong(len, nA, rule.endMm), sB = nB ? spreadAlong(len, nB, rule.endMm) : { at: [], endShort: false }
+      if (sA.endShort || sB.endShort) note('endDistance', { ...fx, mm: rule.endMm })
+      into.push(...sA.at.map((s) => ({ bd: a, s })), ...sB.at.map((s) => ({ bd: b, s })))
+    }
+    for (const bd of [a, b]) {
+      const gap = largestGap(into.filter((x) => x.bd === bd).map((x) => x.s))
+      if (gap > rule.maxPitchMm + 1e-6) note('pitchLarge', { ...fx, mm: r1(gap), count: rule.maxPitchMm })
+    }
+    const sized = fastenerSized(f)
+    if (rule.drilling === 'none') note('noDrilling', { ...fx, count: into.length })
+    else if (!sized) note('noSize', fx)
+    const told = new Set<string>()
+    const source: DrillingSource = { kind: 'joint', jointId: joint.id, jointType: joint.type, fastenerId: f.id, fastenerType: f.type, partnerId: b.id }
+    for (const { bd, s } of into) {
+      const other = bd.id === a.id ? b : a
+      const p = point(s)
+      let faceName: 'min' | 'max' | null
+      let tool: FastenerPlace['tool'] = null
+      if (seam) {
+        // both touch with an edge (a plate across the seam): into each part's face beside the seam; which face the
+        // plate is on is not known
+        p[contact.normal] = contact.plane + sideOfPart(bd) * eachOffset
+        faceName = null
+      } else if (isFace(bd)) {
+        // the face part: into its face at the seam, on the bracket's leg beside the edge part
+        const c = bracketCorner(other, bd)
+        p[c.tE] = c.faceE + c.up * eachOffset
+        faceName = faceAt(bd, sideOfPart(bd), true)
+        tool = { axis: contact.normal, from: contact.plane, dir: sideOfPart(other) }
+      } else {
+        // the edge part: into its face toward the face part, on the bracket's other leg
+        const c = bracketCorner(bd, other)
+        p[contact.normal] = contact.plane + sideOfPart(bd) * eachOffset
+        p[c.tE] = c.faceE
+        const t = roomAxisOfDim(bd, boardFace(bd).thicknessAxis)
+        faceName = (c.up > 0) === (t.sign > 0) ? 'max' : 'min'
+        tool = { axis: c.tE, from: c.faceE, dir: c.up }
+      }
+      const thick = boardFace(bd).thickness
+      const place = (placed: boolean): FastenerPlace => ({
+        jointId: joint.id, fastenerId: f.id, type: f.type, firstId: bd.id, secondId: other.id, point: p,
+        normal: tool?.axis ?? contact.normal, firstSide: (tool ? -tool.dir : sideOfPart(bd)) as 1 | -1, firstAlong: thick,
+        line: contact.line, length: f.length, placed, tool
+      })
+      if (rule.drilling === 'none') { places.push(place(true)); continue }
+      if (!sized || !rule.intoEach) { places.push(place(false)); continue }
+      const hole = rule.intoEach(f, { edge: false, along: thick, sheet: thick })
+      if (hole.problem) {
+        // once per part, not per piece
+        const reason: JointNoteReason = hole.problem === 'comesThrough' ? 'eachComesThrough' : hole.problem
+        if (!told.has(bd.id)) { told.add(bd.id); notes.push({ boardId: bd.id, partnerId: other.id, source: 'joint', reason, jointId: joint.id, jointType: joint.type, ...fx, mm: thick }) }
+        places.push(place(false))
+        continue
+      }
+      if (overCutout(bd, p, f.diameter / 2)) {
+        note('overCutout', { ...fx, mm: r1(s) })
+        places.push(place(false))
+        continue
+      }
+      places.push(place(true))
+      for (const h of hole.holes) {
+        drillings.push({
+          boardId: bd.id, diameter: h.diameter, depth: r1(h.depth === 'through' ? thick : h.depth), through: false, kind: h.kind as DrillingKind,
+          source: { ...source, partnerId: other.id }, ...drawnAt(bd, p), into: { face: faceName }, shown: faceName === null ? null : faceName === shownFace(bd)
+        })
+      }
+    }
+  }
+
   for (const f of fasteners) {
     const rule = fastenerRule(f)
     const fx = { fastenerType: f.type }
     if (!rule) { note('noDrillingData', fx); continue }
-    // which part it goes through first: the face part, into the other's edge; face to face as the joint says
+    // fixed into each part from outside the joint (a bracket's screws, a nail through a plate): never through one
+    // part into the other
+    if (rule.driven && f.fastenFrom === 'each' && (rule.intoEach || rule.drilling === 'none')) { intoEach(f, rule); continue }
+    // which part it goes through first: the face part, into the other's edge; face to face as the fastener or the
+    // joint says
     let first = a, second = b
     if (rule.driven) {
-      const named = joint.fastenFrom === 'a' ? a : joint.fastenFrom === 'b' ? b : undefined
+      const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : joint.fastenFrom
+      const named = from === 'a' ? a : from === 'b' ? b : undefined
       const facePart = contact.faceA && !contact.faceB ? a : contact.faceB && !contact.faceA ? b : undefined
       if (facePart && named && named !== facePart) { note('driveThroughEdge', fx); continue }
       const pick = facePart ?? named
@@ -309,6 +442,8 @@ export function jointDrillings(joint: Joint, a: Board, b: Board): { drillings: O
     const holes = rule.holes!(f, partAt(first), partAt(second))
     if (holes.problem) {
       note(holes.problem, fx)
+      // a short screw on a joint with a bracket or plate is likely the bracket's own: say how to enter it
+      if (holes.problem === 'tooShort' && body && rule.intoEach && !f.fastenFrom) note('bracketScrews', fx)
       for (const s of spread.at) places.push(place(s, false))
       continue
     }

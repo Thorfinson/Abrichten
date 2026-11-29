@@ -19,10 +19,12 @@ registerHooks({
 const { validateProject, KNOWN_FIELDS, FIELD_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
-const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max' })
+const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each' })
 const full = () => ({
   id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
+  materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel' }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },
+  roleFinishes: { visible: { kind: 'lacquered', sealedEdges: true, note: 'seidenmatt' } },
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
@@ -35,16 +37,18 @@ const full = () => ({
     { id: 'r1', kind: 'socket', name: 'Steckdose', position: { x: { value: 100, status: 'measured', source: 'Aufmaß 1' }, y: { value: 340, status: 'photo', at: 'middle', life: 'toCheck', reason: 'Foto 2',
       history: [{ value: 330, status: 'estimated', source: 'Skizze', at: 'middle', life: 'superseded', reason: 'erste Schätzung' }] }, z: { value: 0, status: 'computed' } },
       width: { value: 80, status: 'estimated' }, height: { value: 80, status: 'assumed' }, depth: { status: 'open' },
-      facing: '+z', tolerance: 2, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } }, note: 'unter Putz' }
+      facing: '+z', tolerance: 2, toleranceSides: { '+z': 1 }, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } },
+      keepFreeZones: [{ name: 'Kabel', depth: { value: 20, status: 'assumed' }, margin: { value: 0, status: 'assumed' }, sides: { '-y': { value: 300, status: 'assumed' } } }],
+      note: 'unter Putz' }
   ] },
   // the release for cutting (decision 0080): a time, a fingerprint, and per part, joint and data a hash
   release: { at: '2026-01-02T10:00:00.000Z', fingerprint: '0a1b2c3d4e5f60',
     parts: { b1: { label: 'Regal 1', name: 'Seite', groups: { name: '0a0a0a0a', size: '1b1b1b1b' } } },
     joints: { j1: { a: 'b2', b: 'b1', hash: '2c2c2c2c' } }, data: { materials: '3d3d3d3d', hardware: '4e4e4e4e' } },
   assemblies: [
-    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, boards: [
+    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', partNo: 1,
+        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1,
         edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
         cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min', purpose: 'Kabel', roomElementId: 'r1' }],
         // the machining of spec 08: a stopped groove and a chamfer
@@ -55,7 +59,11 @@ const full = () => ({
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20' },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
+        materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
+        // an appliance's installation requirements (decision 0137), every field
+        installation: { source: 'Anleitung S. 4', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
+          gaps: [{ side: '+y', mm: 5, note: 'Lüftung' }], connections: [{ name: 'Steckdose', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }],
+          fixings: [{ side: '-x', note: 'zwei Schrauben' }] } }
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
   ],
@@ -139,14 +147,14 @@ test('the store: unknown fields alone leave the project saved, and each is liste
   try {
     const { useProjectStore, isProjectDirty } = await import('../../src/renderer/src/store/useProjectStore.ts')
     const raw = full()
-    raw.assemblies[0].boards[0].finish = 'oil'
+    raw.assemblies[0].boards[0].patina = 'oil'
     const first = useProjectStore.getState().loadProject(structuredClone(raw))
-    assert.deepEqual(first.map((c) => [c.kind, c.field]), [['unknown', 'finish']])
+    assert.deepEqual(first.map((c) => [c.kind, c.field]), [['unknown', 'patina']])
     assert.equal(isProjectDirty(useProjectStore.getState()), false)
     // the auto-save at the next start, or the same file again: not listed again
     assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)), [])
-    raw.assemblies[0].boards[1].finish = 'wax'
-    assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)).map((c) => [c.where, c.field]), [['Boden', 'finish']])
+    raw.assemblies[0].boards[1].patina = 'wax'
+    assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)).map((c) => [c.where, c.field]), [['Boden', 'patina']])
   } finally {
     delete globalThis.localStorage
   }

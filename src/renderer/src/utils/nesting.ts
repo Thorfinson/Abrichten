@@ -1,9 +1,9 @@
 import { escapeHtml } from './textSafety'
-import type { Board, Material } from '../types/furniture'
+import type { Board, Material, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
 import { cutFace, cuttingDims, isSawn } from './cuttingDims'
-import { isBarPart } from './barCutting'
+import { boardSupply } from './stockForms'
 
 export interface NestingRect {
   boardId: string
@@ -35,6 +35,13 @@ export interface NestingGroup {
   /** false: the id is neither built in nor a project material (name = raw id) */
   materialKnown: boolean
   thickness: number       // mm
+  /** The sheet size of this group, mm: the material's own (Project.materialStock, decision 0134) or the panel's */
+  sheetWidth: number
+  sheetHeight: number
+  /** The material states its own sheet size (its length along the grain, sheet X) */
+  ownSize: boolean
+  /** Parts made from stock on hand (Board.origin 'stock'): laid out apart, not ordered */
+  fromStock: boolean
   sheets: NestingSheet[]
   unplacedCount: number
   /** The parts that fit on no sheet, by id and name (the panel and the SVG name them) */
@@ -43,13 +50,16 @@ export interface NestingGroup {
   wastePercent: number
 }
 
-/** A part the sheet layout does not place, and why: not sawn (an appliance or bought part), or cut
- *  from bar stock (the cut list's bar plan) */
+/** A part the sheet layout does not place, and why (utils/stockForms partSupply): not sawn (an appliance, a bought
+ *  part, bought ready), cut from bar stock (the cut list's bar plan), cut by the supplier, bought by the piece or by
+ *  the m², or made to measure after a site survey */
 export interface LeftOutPart {
   boardId: string
   name: string
-  reason: 'notSawn' | 'barStock'
+  reason: LeftOutReason
 }
+export const LEFT_OUT_REASONS = ['notSawn', 'barStock', 'supplierCut', 'piece', 'area', 'survey'] as const
+export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number]
 
 export interface NestingResult {
   groups: NestingGroup[]
@@ -168,11 +178,15 @@ function placedArea(sheets: NestingSheet[]): number {
 }
 
 /**
- * Main entry point — groups boards by materialId+thickness, runs nesting per group.
+ * Main entry point — groups boards by materialId+thickness, runs nesting per group. Only sheet material is laid out
+ * (utils/stockForms partSupply, decision 0134): bars, pieces, m², supplier cuts, survey parts and what is not sawn are
+ * left out and named. A material with its own sheet size (Project.materialStock) is laid out on it, its length along
+ * the grain; parts from stock on hand are laid out in groups of their own.
  * @param allowRotation When true, boards may be rotated 90° even if they have a grain direction set, unless the
  *   structural check relies on it (utils/cuttingDims grainRequired).
  * @param customMaterials Project materials, so their boards get a name.
  * @param options.sheetGrain Which sheet dimension carries the grain (missing: its width, sheet X, as before).
+ * @param options.stock The project's stock forms per material (Project.materialStock; missing: by category).
  */
 export function nestBoards(
   boards: Board[],
@@ -181,28 +195,37 @@ export function nestBoards(
   kerf: number,
   allowRotation = false,
   customMaterials?: Material[],
-  options: { sheetGrain?: SheetGrain } = {}
+  options: { sheetGrain?: SheetGrain; stock?: Project['materialStock'] } = {}
 ): NestingResult {
   const sheetGrain = options.sheetGrain ?? 'width'
   const safeKerf = Number.isFinite(kerf) ? Math.max(0, kerf) : 0
-  // Group boards: key = "materialId::thickness"
-  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[] }>()
+  // Group boards: key = "materialId::thickness" (and "::stock" for stock on hand)
+  const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean }>()
   const leftOut: LeftOutPart[] = []
 
   for (const b of boards) {
-    // not from a sheet: appliances and bought parts, and battens cut from bar stock (planned in the cut list)
-    if (!isSawn(b)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'notSawn' }); continue } // part-name-ok: the panel adds the label
-    if (isBarPart(b, customMaterials)) { leftOut.push({ boardId: b.id, name: b.name, reason: 'barStock' }); continue } // part-name-ok: the panel adds the label
+    // not from a sheet: appliances and bought parts, battens cut from bar stock (planned in the cut list), supplier
+    // cuts, pieces and m², survey parts
+    const material = getMaterialById(b.materialId, customMaterials)
+    const supply = isSawn(b) ? boardSupply(b, cuttingDims(b), customMaterials, options.stock) : { kind: 'ready' as const }
+    if (supply.kind !== 'sheet') {
+      const reason: LeftOutReason = supply.kind === 'ready' ? 'notSawn' : supply.kind === 'bar' ? 'barStock' : supply.kind
+      leftOut.push({ boardId: b.id, name: b.name, reason }) // part-name-ok: the panel adds the label
+      continue
+    }
     const { thickness } = boardFace(b)
+    // the material's own sheet size, its length along the grain (sheet X); else the panel's
+    const ownSize = !!(supply.form.lengthMm || supply.form.widthMm)
+    const w = supply.form.lengthMm ?? sheetW, h = supply.form.widthMm ?? sheetH
     // a part with a grain direction keeps it, also on a material without grain (decor chipboard)
-    const { w, h, grainLocked } = sheetRect(b, allowRotation, sheetGrain, getMaterialById(b.materialId, customMaterials))
+    const rect = sheetRect(b, allowRotation, ownSize ? 'width' : sheetGrain, material)
     // Round thickness to nearest 0.5mm for grouping tolerance
     const thickKey = Math.round(thickness * 2) / 2
-    const key = `${b.materialId}::${thickKey}`
+    const key = `${b.materialId}::${thickKey}${supply.fromStock ? '::stock' : ''}`
     if (!groupMap.has(key)) {
-      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [] })
+      groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock })
     }
-    groupMap.get(key)!.rects.push({ boardId: b.id, name: b.name, w, h, grainLocked }) // part-name-ok: nestingToSvg adds the label
+    groupMap.get(key)!.rects.push({ boardId: b.id, name: b.name, ...rect }) // part-name-ok: nestingToSvg adds the label
   }
 
   const groups: NestingGroup[] = []
@@ -213,16 +236,17 @@ export function nestBoards(
   for (const [, g] of groupMap) {
     const mat = getMaterialById(g.materialId, customMaterials)
     const materialName = mat?.name ?? g.materialId
-    const { sheets, unplacedCount, unplaced, efficiency, wastePercent } = packGroup(g.rects, sheetW, sheetH, safeKerf)
+    const { sheets, unplacedCount, unplaced, efficiency, wastePercent } = packGroup(g.rects, g.w, g.h, safeKerf)
 
     groups.push({
-      materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness, sheets, unplacedCount,
+      materialId: g.materialId, materialName, materialKnown: !!mat, thickness: g.thickness,
+      sheetWidth: g.w, sheetHeight: g.h, ownSize: g.ownSize, fromStock: g.fromStock, sheets, unplacedCount,
       unplaced: unplaced.map((r) => ({ boardId: r.boardId, name: r.name })), // part-name-ok: the panel adds the label
       efficiency, wastePercent
     })
     totalSheets += sheets.length
     totalBoardArea += placedArea(sheets)
-    totalSheetArea += sheets.length * sheetW * sheetH
+    totalSheetArea += sheets.length * g.w * g.h
   }
 
   const overallEfficiency = totalSheetArea > 0 ? Math.min(1, totalBoardArea / totalSheetArea) : 0

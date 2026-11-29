@@ -65,14 +65,14 @@ Wishes from the same sources that the code in this repository already does.
 
 **Surface finish, exposure and ageing per part.**
 A part says how it is finished (oiled, sealed, film-faced) and what follows from it: whether glue holds on it, and whether cut edges must be sealed. Cut list and workshop output show it, and a glued joint on a face that takes no glue is reported. A second step rates each part's material against what it faces: heat, water, how often it is used, stains, smells, and how the material ages.
-Today: a board has a role but no finish (`types/furniture.ts:78-109`); a material has no surface property (`types/furniture.ts:144-160`).
+Today: **the first step is built** ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)): a part states its finish, or its role does for all its parts (`Board.finish`, `Project.roleFinishes`: raw, oiled, waxed, lacquered, painted, film-faced, melamine, sealed, and sealed edges); the cut list and every part drawing print it; a glued joint on a face that takes no glue, or on a sealed edge, is reported (`utils/surfaceFinish.ts` `glueProblems`). Still open: a finish per face, whether cut edges must be sealed (said, not checked), and the second step (exposure and ageing).
 Source: wish list; the fork's working notes.
 
 **Installation requirements of appliances.**
 - **The data.** An appliance carries its installation data: niche size, ventilation gap, connections, fixing.
 - **The check.** The app checks the furniture against it, for example a niche that became too narrow.
 - **The fork's drafted story:** check a dimension between two named faces against a limit with a source; answer "unknown" while an input is open; never block editing.
-Today: an appliance is a placeholder board, and its only special handling is its weight in the statics (`services/static-sim.ts:100-118`).
+Today: **a first form is built** ([decision 0137](../decisions/0137-an-appliance-states-its-installation.md)): an appliance part carries its installation requirements, entered per project with their source (`Board.installation`: niche width, height and depth with their limits, free gaps per side, connection zones, fixing sides); the properties card shows what the furniture around it gives, "not known" where the model gives no side, never met then (`utils/installation.ts`). Still open: the room's walls as niche sides, the appliance's fixing joints generated from it, the limits shared with key dimensions (a niche size is not a key dimension yet), and the checks in the outputs and the assembly steps.
 Size: L. Shares its limits with "Key dimensions and tolerances" below; the two need one design, or two systems appear.
 Source: wish list; a story drafted in the fork.
 
@@ -103,7 +103,7 @@ Source: the fork's check scripts.
 
 **Where a part comes from.**
 One field per part: made from stock on hand, made from a bought sheet, cut by the supplier, made to measure after a site survey, or bought ready. The order list, the workshop help and the assembly all read it. It is also the way to keep an appliance's weight in the statics without nesting it as sheet material ([W5](../known-defects.md)).
-Today: no such field (`types/furniture.ts:78-109`).
+Today: **built** ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): `Board.origin` (`stock`, `purchase`, `supplier`, `survey`, `ready`), "Comes from" in the properties card. Stock on hand is laid out apart and listed as not ordered; a supplier's part goes into the supplier's cut order with its finished size; a survey part is listed with its planned size and not nested; a part bought ready is not sawn. The order list groups by it on request (`utils/orderList.ts` `groupBy: 'origin'`, `orderSections`). Still open: the workshop help and the assembly do not read it; stock on hand as quantities set against the need.
 Source: wish list.
 
 **Material grades and consumables.**
@@ -156,7 +156,7 @@ Source: fork review.
 
 **Check the joints.**
 Report a screw too short to hold or long enough to come out the other side, and glue on a surface that takes none. Rate how many screws really grip, and where they go into end grain or a panel edge.
-Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)). How many screws grip, end grain, a panel edge and glue are not checked.
+Today: the drilling list says when a screw is too short to reach the second part or would come out of it, and a joint says which part the screw goes through first ([05](05-drillings-from-joints.md)); each fastener may say its own direction, and a bracket's screws go into each part ([decision 0130](../decisions/0130-a-bracket-screw-goes-into-one-part.md)). Glue on a surface that takes none is reported where the parts state their finish ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)). How many screws grip, end grain and a panel edge are not checked.
 Size: M.
 Source: wish list; the fork's check scripts.
 
@@ -283,10 +283,11 @@ Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md]
   2. sheet cutting after a checked assembly;
   3. made-to-measure after measuring on the standing frame.
 Today:
-- One stock bar length for all materials, kept only while the panel is open (`utils/barCutting.ts:24`, `components/panels/CuttingList.tsx:109`).
-- One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`).
+- One stock bar length for all materials, kept only while the panel is open (`utils/barCutting.ts:24`, `components/panels/CuttingList.tsx:109`) — now the default for materials that state no bar length of their own.
+- One sheet format, also panel state (`components/panels/NestingPanel.tsx:40-41`) — now the default for materials that state no sheet size of their own.
 - Cost is face area times a price per m², without waste ([W25](../known-defects.md); `components/panels/CostPanel.tsx:100-114`).
-- **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`). Still open from this item: stock length, sheet format and allowance per material stored in the project, stock on hand, supplier cuts, survey parts, waves, order readiness and a model version.
+- **A first order list is built** ([04](04-drawer-runners.md), [decision 0053](../decisions/0053-the-order-list-counts-what-the-plan-uses.md)): hardware grouped by article number with its accessories, the sheets of the sheet layout and the bars of the bar plan (waste in whole sheets and bars), fasteners and parts bought ready, with "no price" where the app has none; print and CSV (`utils/orderList.ts`, `components/panels/OrderListPanel.tsx`).
+- **Built since** (decisions [0134](../decisions/0134-each-material-says-how-it-is-bought.md), [0135](../decisions/0135-where-a-part-comes-from.md)): stock forms per material stored in the project (`Project.materialStock`: sheets of their own size, bars of their own length, by the piece, by the m², cut by a supplier), for catalogue and project materials; the sheet layout nests only sheet material at its own size; supplier cuts listed per supplier with finished sizes (stone, glass and metal by default); pieces counted, m² summed; parts after a site survey in a group of their own with their planned sizes; parts from stock on hand laid out apart and not ordered; the list grouped by where the parts come from on request. Still open from this item: the planing allowance per material, stock on hand set against the need (quantities), waves, order readiness, a model version, one-off lines and the gates.
 
 Size: M. The cutting kernels exist; the open part is the data per material.
 Source: wish list; the fork's requirement notes (draft).

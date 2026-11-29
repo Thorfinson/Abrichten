@@ -1,17 +1,19 @@
-import type { Board, Material } from '../types/furniture'
+import type { Board, BoardRole, Material, PartOrigin, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { cuttingDims } from './cuttingDims'
+import { cuttingDims, isSawn } from './cuttingDims'
+import { boardSupply, partSupply } from './stockForms'
 
 /**
- * Cut plan for bar stock (battens, rails, square timber): the parts of one material and
+ * Cut plan for bar stock (battens, rails, square timber, profiles): the parts of one material and
  * cross-section are packed onto stock lengths, longest first (first fit decreasing).
- * Bar stock is solid wood up to BAR_MAX_WIDTH_MM wide and at least BAR_MIN_THICKNESS_MM
- * thick; thinner solid wood is a board (a drawer front), cut from a panel.
+ * Which parts are bar stock is the rule of utils/stockForms partSupply (decision 0134): solid wood up to
+ * BAR_MAX_WIDTH_MM wide and at least BAR_MIN_THICKNESS_MM thick by default (thinner solid wood is a board,
+ * a drawer front, cut from a panel), and any material whose stock forms name bars (an aluminium profile),
+ * on its own bar length when it states one.
  * ponytail: first fit decreasing, within a bar or so of the optimum for furniture cut
  * lists; an exact bin packing only pays off for long runs of one length.
  */
-export const BAR_MAX_WIDTH_MM = 100
-export const BAR_MIN_THICKNESS_MM = 20
+export { BAR_MAX_WIDTH_MM, BAR_MIN_THICKNESS_MM } from './stockForms'
 
 export interface BarSettings {
   /** Length of one stock bar (mm) */
@@ -33,6 +35,9 @@ export interface BarPart {
   length: number
   width: number
   thickness: number
+  /** Its role and origin (Board.role, Board.origin): a part bought ready, cut by the supplier or after a survey is no bar part */
+  role?: BoardRole
+  origin?: PartOrigin
 }
 
 export interface Bar {
@@ -47,6 +52,10 @@ export interface BarGroup {
   materialId: string
   width: number
   thickness: number
+  /** The length of its stock bars, mm: the material's own (Project.materialStock) or the plan's */
+  stockMm: number
+  /** Parts from stock on hand (Board.origin 'stock'): planned apart, not ordered */
+  fromStock: boolean
   /** All parts of this section, the ones longer than a bar included */
   count: number
   totalMm: number
@@ -55,27 +64,33 @@ export interface BarGroup {
   tooLong: BarPart[]
 }
 
-export function isBarStock(p: Pick<BarPart, 'width' | 'thickness'>, material: Material | undefined): boolean {
-  return material?.category === 'solid_wood' && p.width <= BAR_MAX_WIDTH_MM && p.thickness >= BAR_MIN_THICKNESS_MM
+/** A part is cut from bar stock (utils/stockForms partSupply); `material` its material, `stock` the project's forms. */
+export function isBarStock(p: Pick<BarPart, 'width' | 'thickness'> & Partial<Pick<BarPart, 'materialId' | 'role' | 'origin'>>, material: Material | undefined, stock?: Project['materialStock']): boolean {
+  return partSupply({ materialId: p.materialId ?? material?.id ?? '', role: p.role, origin: p.origin, width: p.width, thickness: p.thickness }, material, stock).kind === 'bar'
 }
 
 /** A board that is cut from bar stock (the bar plan of the cut list), not from a sheet. */
-export function isBarPart(board: Board, customMaterials?: Material[]): boolean {
-  return isBarStock(cuttingDims(board), getMaterialById(board.materialId, customMaterials))
+export function isBarPart(board: Board, customMaterials?: Material[], stock?: Project['materialStock']): boolean {
+  return isSawn(board) && boardSupply(board, cuttingDims(board), customMaterials, stock).kind === 'bar'
 }
 
 const round1 = (v: number): number => Math.round(v * 10) / 10
 
-/** The bar stock among `parts`, per material and section, packed onto bars of `settings.stockMm`. */
-export function planBars(parts: BarPart[], settings: BarSettings, customMaterials?: Material[]): BarGroup[] {
-  const usable = settings.stockMm - 2 * settings.trimMm
-  const groups = new Map<string, BarPart[]>()
+/** The bar stock among `parts`, per material and section (and from stock on hand apart), packed onto bars of the
+ *  material's own length (Project.materialStock, `stock`) or `settings.stockMm`. */
+export function planBars(parts: BarPart[], settings: BarSettings, customMaterials?: Material[], stock?: Project['materialStock']): BarGroup[] {
+  const groups = new Map<string, { list: BarPart[]; stockMm: number; fromStock: boolean }>()
   for (const p of parts) {
-    if (!isBarStock(p, getMaterialById(p.materialId, customMaterials))) continue
-    const key = `${p.materialId}|${p.width}|${p.thickness}`
-    groups.set(key, [...(groups.get(key) ?? []), p])
+    const material = getMaterialById(p.materialId, customMaterials)
+    const supply = partSupply({ materialId: p.materialId, role: p.role, origin: p.origin, width: p.width, thickness: p.thickness }, material, stock)
+    if (supply.kind !== 'bar') continue
+    const key = `${p.materialId}|${p.width}|${p.thickness}${supply.fromStock ? '|stock' : ''}`
+    const g = groups.get(key) ?? { list: [], stockMm: supply.form.lengthMm ?? settings.stockMm, fromStock: supply.fromStock }
+    g.list.push(p)
+    groups.set(key, g)
   }
-  return [...groups.values()].map((list) => {
+  return [...groups.values()].map(({ list, stockMm, fromStock }) => {
+    const usable = stockMm - 2 * settings.trimMm
     const sorted = [...list].sort((a, b) => b.length - a.length || a.name.localeCompare(b.name)) // part-name-ok: sort key
     const bars: { pieces: BarPart[]; used: number }[] = []
     const tooLong: BarPart[] = []
@@ -88,6 +103,8 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
       materialId: list[0].materialId,
       width: list[0].width,
       thickness: list[0].thickness,
+      stockMm,
+      fromStock,
       count: list.length,
       totalMm: list.reduce((s, p) => s + p.length, 0),
       bars: bars.map((b) => ({ pieces: b.pieces, restMm: round1(Math.max(0, usable - b.used - settings.kerfMm)) })),

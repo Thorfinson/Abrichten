@@ -1,8 +1,8 @@
 import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
-  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide
+  EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
+  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
@@ -13,6 +13,10 @@ import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
+import { isPartFront } from './partFront'
+import { cleanMaterialStock, isPartOrigin } from './stockForms'
+import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
+import { cleanInstallation } from './installation'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
@@ -57,10 +61,19 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets']),
-  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes']),
+  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+  // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
+  finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
+  // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
+  installation: fieldsOf<ApplianceInstallation>()(['source', 'niche', 'gaps', 'connections', 'fixings']),
+  niche: fieldsOf<NonNullable<ApplianceInstallation['niche']>>()(['width', 'height', 'depth']),
+  sizeRange: fieldsOf<SizeRange>()(['min', 'max']),
+  installationGap: fieldsOf<NonNullable<ApplianceInstallation['gaps']>[number]>()(['side', 'mm', 'note']),
+  installationZone: fieldsOf<NonNullable<ApplianceInstallation['connections']>[number]>()(['name', 'x', 'y', 'z', 'width', 'height', 'depth']),
+  installationFixing: fieldsOf<NonNullable<ApplianceInstallation['fixings']>[number]>()(['side', 'note']),
   wallFixing: fieldsOf<WallFixing>()(['id', 'kind', 'side', 'wallId', 'quantity', 'capacityKg', 'heightMm', 'note']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
@@ -69,7 +82,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -79,11 +92,14 @@ export const KNOWN_FIELDS = {
   step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds']),
   // the room (spec 07, utils/roomModel validateRoom)
   room: fieldsOf<Room>()(['elements']),
-  roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'keepFree', 'note']),
+  roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'toleranceSides', 'keepFree',
+    'keepFreeZones', 'note']),
   roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
   roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
   keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
+  // a further zone to keep free (decision 0133); `sides` is a map by side
+  keepFreeZone: fieldsOf<RoomKeepFreeZone>()(['name', 'depth', 'margin', 'sides']),
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
   release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
   // key dimensions (utils/keyDims validateKeyDimension)
@@ -102,16 +118,20 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
     release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation' },
+  installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
+  niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
+  sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
   joint: { position: 'vec3', fasteners: 'fastener' },
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
-  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {},
+  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {}, finish: {},
   room: { elements: 'roomElement' },
-  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree' },
+  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
+  keepFreeZone: { depth: 'roomValue', margin: 'roomValue' },
   release: {},
   keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
   keyDimensionEnd: {},
@@ -162,6 +182,10 @@ export function validateProject(raw: unknown): Project {
     assemblySteps: Array.isArray(raw.assemblySteps) ? validateSteps(raw.assemblySteps, boardIds) : undefined,
     parameters,
     materialPrices: numberRecord(raw.materialPrices),
+    // how each material is bought (decision 0134): usable forms by material id; missing: by category, as before
+    materialStock: cleanMaterialStock(raw.materialStock),
+    // the finish of every part of a role (decision 0136); missing: none
+    roleFinishes: cleanRoleFinishes(raw.roleFinishes),
     customMaterials: Array.isArray(raw.customMaterials) ? raw.customMaterials.flatMap(validateMaterial) : undefined,
     customHardware: Array.isArray(raw.customHardware) ? raw.customHardware.flatMap(validateHardwareItem) : undefined,
     hardwareBridges: cleanBridgeMap(raw.hardwareBridges),
@@ -193,6 +217,8 @@ function validateAssembly(a: unknown, path: string): { assembly: Assembly; rawJo
       visible: assemblyCounts(a),
       shortName: cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || undefined,
       lastPartNo: isPartNo(a.lastPartNo) ? a.lastPartNo : undefined,
+      // where its parts' front faces (decision 0131): one of four, else dropped (reported)
+      front: isPartFront(a.front) ? a.front : undefined,
       boards,
       joints: []
     },
@@ -233,6 +259,10 @@ export function validateBoard(b: unknown, path: string): Board {
     grainDirection: GRAIN_DIRECTIONS.includes(b.grainDirection as GrainDirection) ? (b.grainDirection as GrainDirection) : undefined,
     thicknessAxis: GRAIN_DIRECTIONS.includes(b.thicknessAxis as GrainDirection) ? (b.thicknessAxis as GrainDirection) : undefined,
     role: isBoardRole(b.role) ? b.role : undefined,
+    front: isPartFront(b.front) ? b.front : undefined,
+    origin: isPartOrigin(b.origin) ? b.origin : undefined,
+    finish: cleanFinish(b.finish),
+    installation: cleanInstallation(b.installation),
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
@@ -294,7 +324,8 @@ function validateFastener(f: unknown): Fastener[] {
   if (!isBounded(f.diameter) || !isBounded(f.length) || !isQuantity(f.quantity)) return []
   // positions stated along the joint (spec 05): each a distance of 0 up to MAX_MM from the named end, at most
   // MAX_POSITIONS; an entry that is none is dropped, and the pieces are as many as the positions (reported)
-  const { positions: _p, positionsFrom: _pf, ...rest } = f
+  // its own direction (a bracket's screws into each part): one of 'a', 'b', 'each', else dropped (reported)
+  const { positions: _p, positionsFrom: _pf, fastenFrom: _ff, ...rest } = f
   const positions = cleanPositions(f.positions)
   return [{
     ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
@@ -306,7 +337,8 @@ function validateFastener(f: unknown): Fastener[] {
     headType: HEAD_TYPES.includes(f.headType as HeadType) ? (f.headType as HeadType) : 'countersunk',
     material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel',
     ...(positions && { positions }),
-    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom })
+    ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom }),
+    ...((f.fastenFrom === 'a' || f.fastenFrom === 'b' || f.fastenFrom === 'each') && { fastenFrom: f.fastenFrom })
   }]
 }
 

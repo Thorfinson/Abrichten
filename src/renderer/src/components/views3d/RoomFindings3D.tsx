@@ -54,12 +54,14 @@ export function RoomFindings3D() {
     <>
       {drawn.map((f) => (
         <FindingBox
-          key={`${f.kind}-${f.boardId}-${f.elementId}`}
+          key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`}
           box={f.box}
           color={f.state === 'conflict' ? CANVAS.collision : TOLERANCE_COLOR}
           label={t('layout.hud.collisionPair', {
             a: labels.get(f.boardId) ?? '?',
-            b: f.kind === 'keepFree' ? `${t('room.panel.keepFree')} ${elementName(room, f.elementId)}` : elementName(room, f.elementId),
+            b: f.kind === 'keepFree'
+              ? `${t('room.panel.keepFree')} ${elementName(room, f.elementId)}${f.zone === undefined ? '' : ` · ${f.zoneName ?? t('room.zone', { n: f.zone + 2 })}`}`
+              : elementName(room, f.elementId),
             depth: f.state === 'conflict' ? formatValue(f.depth ?? 0, unit, i18n.language) : `${formatValue(f.gap ?? 0, unit, i18n.language)} (${t('room.gap.near')})`
           })}
         />

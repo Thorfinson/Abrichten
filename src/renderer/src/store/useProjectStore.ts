@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
-import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem } from '../types/furniture'
+import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
+import { isPartFront } from '../utils/partFront'
+import { cleanStockForm } from '../utils/stockForms'
+import { cleanFinish } from '../utils/surfaceFinish'
 import { validateProject, cleanName, MAX_QUANTITY, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
@@ -168,6 +171,9 @@ interface ProjectState {
   /** Short word for the part labels ("Regal" → "Regal 2"); '' goes back to the first word of the name.
    *  False (and nothing changes) when another assembly with parts already uses it. */
   setAssemblyShortName: (id: string, shortName: string) => boolean
+  /** Where the front of the assembly's parts faces (decision 0131), for its parts and sub-assemblies that state none;
+   *  undefined: as its parent says, else +z. Anything but the four directions is ignored. */
+  setAssemblyFront: (id: string, front: PartFront | undefined) => void
   /** Every assembly's parts numbered 1, 2, 3 … in list order, without gaps (one undo step) */
   renumberParts: () => void
   /** Places an assembly before/after a sibling or inside a group (targetId null + inside = top level). */
@@ -213,6 +219,11 @@ interface ProjectState {
 
   // Material prices
   setMaterialPrice: (materialId: string, pricePerSqm: number) => void
+  /** How a material is bought (decision 0134): its stock forms in order, cleaned as on loading
+   *  (utils/stockForms cleanStockForm); none or undefined: by its category again. */
+  setMaterialStock: (materialId: string, forms: StockForm[] | undefined | null) => void
+  /** The finish of every part of a role that states none (decision 0136), cleaned as on loading; undefined or null: none */
+  setRoleFinish: (role: BoardRole, finish: SurfaceFinish | undefined | null) => void
 
   // Custom materials
   addCustomMaterial: (mat: Omit<Material, 'id'>) => string
@@ -430,6 +441,16 @@ export const useProjectStore = create<ProjectState>()(
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) =>
           (a.shortName === cleaned ? a : { ...a, shortName: cleaned }))))
         return !refused
+      },
+
+      setAssemblyFront: (id, given) => {
+        const front = given ?? undefined   // null from a script: as the parent says
+        if (front !== undefined && !isPartFront(front)) return
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) => {
+          if (a.front === front) return a
+          const { front: _old, ...rest } = a
+          return front ? { ...rest, front } : rest
+        })))
       },
 
       renumberParts: () =>
@@ -686,6 +707,26 @@ export const useProjectStore = create<ProjectState>()(
             materialPrices: { ...(s.project.materialPrices ?? {}), [materialId]: pricePerSqm }
           }
         })),
+
+      setMaterialStock: (materialId, forms) => set((s) => {
+        if (!materialId) return s
+        const kept = (forms ?? []).flatMap(cleanStockForm).slice(0, 10)
+        const { [materialId]: _old, ...others } = s.project.materialStock ?? {}
+        const next = kept.length ? { ...others, [materialId]: kept } : others
+        if (sameJson(next, s.project.materialStock ?? {})) return s
+        const { materialStock: _all, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { materialStock: next } : {}) } }
+      }),
+
+      setRoleFinish: (role, finish) => set((s) => {
+        if (!isBoardRole(role)) return s
+        const clean = cleanFinish(finish)
+        const { [role]: _old, ...others } = s.project.roleFinishes ?? {}
+        const next = clean ? { ...others, [role]: clean } : others
+        if (sameJson(next, s.project.roleFinishes ?? {})) return s
+        const { roleFinishes: _all, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { roleFinishes: next } : {}) } }
+      }),
 
       addCustomMaterial: (mat) => {
         const id = uid()

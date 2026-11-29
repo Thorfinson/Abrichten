@@ -23,6 +23,11 @@ import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
 import { DesignPartSection } from '../../design/DesignPartSection'
 import { MachiningEditor } from './MachiningEditor'
+import { PartFrontFields } from './PartFrontFields'
+import { PartOriginField } from './PartOriginField'
+import { PartFinishField } from './PartFinishField'
+import { ApplianceInstallationFields } from './ApplianceInstallationFields'
+import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
@@ -35,11 +40,11 @@ const OPTGROUP_DARK = 'bg-gray-800 text-white/50'
 
 // ── Collapsible sections (open state remembered per viewer) ─────────────────
 
-type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints'
+type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints' | 'installation'
 
 const SECTIONS_KEY = 'abrichten-card-sections'
 const DEFAULT_OPEN: Record<SectionId, boolean> = {
-  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true
+  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true, installation: true
 }
 
 function loadOpenSections(): Record<SectionId, boolean> {
@@ -377,6 +382,8 @@ export function FloatingPropertiesCard() {
 
   // ── Single board view ─────────────────────────────────────────────────────
   const board = selectedBoards[0]
+  // the part as the outputs name its edges: with its assembly's front when it states none (utils/partFront)
+  const shown = boardWithFront(assemblies, board)
   const mat = getMaterialById(board.materialId, project.customMaterials)
   const customMaterials = project.customMaterials ?? []
   const categories: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
@@ -537,6 +544,8 @@ export function FloatingPropertiesCard() {
               onChange={(rot) => handleUpdate({ rotation: rot })}
             />
           </div>
+          {/* where its front faces: the names of its edges and faces follow it (decision 0131) */}
+          <PartFrontFields assembly={assembly} board={board} assemblies={assemblies} />
         </Section>
 
         {/* Material + grain + part role */}
@@ -597,6 +606,10 @@ export function FloatingPropertiesCard() {
           </select>
           <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
           <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
+          {/* where it comes from: stock, bought, the supplier's cut, after a site survey, bought ready (decision 0135) */}
+          <PartOriginField assemblyId={assembly.id} board={board} />
+          {/* its surface finish, or its role's, and glue on a face that takes none (decision 0136) */}
+          <PartFinishField assemblyId={assembly.id} board={board} />
           {/* Weight of the part for the load simulation (statics mode; an appliance from its datasheet) */}
           {showStaticOverlay && (
             <div className="mt-2">
@@ -612,13 +625,20 @@ export function FloatingPropertiesCard() {
           )}
         </Section>
 
+        {/* An appliance's installation requirements and what the furniture around it gives (decision 0137) */}
+        {(board.role === 'appliance' || board.installation) && (
+          <Section {...sectionProps('installation')} title={t('install.title')}>
+            <ApplianceInstallationFields assemblyId={assembly.id} board={board} />
+          </Section>
+        )}
+
         {/* Edge banding */}
         <Section
           {...sectionProps('edges')}
           title={t('board.edgeBanding')}
           summary={edgeCount > 0 ? t('func.edgesSummary', { count: edgeCount }) : t('board.grainNone')}
         >
-          <EdgeBandingPicker board={board} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
+          <EdgeBandingPicker board={shown} onChange={(edgeBanding) => handleUpdate({ edgeBanding })} />
         </Section>
 
         {/* Cutouts */}
@@ -627,7 +647,7 @@ export function FloatingPropertiesCard() {
           title={t('board.cutouts')}
           summary={cutouts.length > 0 ? String(cutouts.length) : undefined}
         >
-          <CutoutEditor board={board} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
+          <CutoutEditor board={shown} onChange={(next) => handleUpdate({ cutouts: next.length ? next : undefined })} />
         </Section>
 
         {/* Machining: grooves, rebates, chamfers, rounds (and what the joints ask for, read-only) */}
@@ -637,7 +657,7 @@ export function FloatingPropertiesCard() {
           summary={machCount > 0 ? String(machCount) : undefined}
         >
           <MachiningEditor
-            board={board}
+            board={shown}
             joints={jointSteps}
             label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
             onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
