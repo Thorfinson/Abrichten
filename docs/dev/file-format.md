@@ -127,6 +127,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `room` | Room | – | The room as reference geometry: shown and checked against the parts, never counted (spec 07). Missing: no room, as before. An older build keeps it as an unknown field and names it. | no | Not an object: dropped (reported). See [Room](#room) |
 | `release` | ProjectRelease | – | The workshop outputs released for cutting: what the parts that count were then, as hashes ([decision 0080](../decisions-log/0080-outputs-are-a-draft-until-released.md)). Missing: a draft, never released, as before. An older build keeps it as an unknown field and marks no output. | no | No time or no fingerprint: dropped (reported), the outputs are a draft. See [Release](#release) |
 | `planSets` | PlanSetLog | – | The printed plan sets and the parts as the last one saw them ([decision 0103](../decisions-log/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)). Written when a plan set is printed, also in the assembly workspace. Missing: no set printed yet. An older build keeps it as an unknown field. | no | Not an object: dropped (reported). See [Plan set log](#plan-set-log) |
+| `findingNotes` | array of FindingNote | – | What the person noted on findings of the checks ([decision 0211](../decisions-log/0211-a-finding-is-open-seen-or-accepted-with-a-reason.md)): seen, or accepted with a reason. Written from the list of findings, in every workspace. Missing: nothing noted, every finding is open. An older build keeps it as an unknown field and shows every finding as open. | no | Not an array: dropped (reported). See [Finding note](#finding-note) |
 | `keyDimensions` | array of KeyDimension | – | Key dimensions between faces of parts, with their limits ([decision 0102](../decisions-log/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). Missing: none, as before. An older build keeps it as an unknown field and names it. | no | Not an array: dropped (reported). See [Key dimension](#key-dimension) |
 
 ## Release
@@ -534,6 +535,21 @@ What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decis
 | `parts` | object part id → `{ l, s, p, r, m, o }` | Each part that counted at the last set: its label and name, size `w×h×d`, place `x,y,z`, turn `x,y,z`, material id, and a hash of its cutouts, machining, edges, hardware, grain and role | filled | Not an object: `{}`; an entry without all six strings dropped (reported) |
 | `jointsHash` | string | A hash of the joints and key dimensions that counted at the last set | filled | `""` |
 
+## Finding note
+
+Where the person stands with one finding of the checks (`utils/findingNotes.ts`, [decision 0211](../decisions-log/0211-a-finding-is-open-seen-or-accepted-with-a-reason.md)). A note changes no check and no output. It holds while the finding has the severity and the basis it was written on; otherwise the finding is open again. The app writes it from the list of findings (store `setFindingNote`, also `scripts/edit-project.mjs`).
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `key` | string | The finding it is about: its check and what it is about, as the list keys it (`collision:<part>:<part>`, `statics:<part>` …). Up to 400 characters, one line. | **yes** | Note dropped (reported); a second note with the same key dropped |
+| `state` | `"seen"`, `"accepted"` | Seen: looked at, still to do (it still counts). Accepted: left as it is, with the reason (it no longer counts as needing attention). | **yes** | Note dropped (reported) |
+| `kind` | string | The check the finding comes from, one of the kinds of `utils/findings.ts` `FINDING_KINDS` | **yes** | Note dropped (reported) |
+| `severity` | `"critical"`, `"warning"`, `"unknown"`, `"notChecked"`, `"info"` | The finding's severity when it was noted. A finding with another severity now is open again. | **yes** | Note dropped (reported) |
+| `reason` | string | Why. One line, up to 600 characters. | for `accepted` | Trimmed; an accepted note without one dropped (reported) |
+| `basis` | hex string | A hash of what the note was written on: the finding's parts as they were (not name, colour, number), its number and its step. A finding with another basis now is open again. | no | Dropped unless 1–32 hex digits; without it the note holds while the severity stays |
+| `text` | string | The finding's words when it was noted, shown once the checks no longer give it (resolved) | no | Trimmed to one line; empty dropped |
+| `at` | string | When it was noted (ISO 8601); the store sets it | no | Empty dropped; the format is not checked |
+
 ## IDs and references
 
 These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices, stock forms and grades by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
@@ -681,6 +697,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `CustomHardwareItem.articleNo`, `nominalLengthMm`, `loadCapacityKg` | Not given: the order list groups the item by its id, the calculator has no box length, no capacity is shown |
 | `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |
 | `Project.assemblySteps` | Nothing planned |
+| `Project.findingNotes` | Nothing noted: every finding of the checks is open |
 | `Project.materialPrices` | Guide prices |
 | `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
 | `Board.origin` | Made from bought material, by its material's stock form |

@@ -824,4 +824,30 @@ export interface Project {
   keyDimensions?: KeyDimension[]
   /** The printed plan sets and what the last one saw (PlanSetLog). Missing: no set printed yet. */
   planSets?: PlanSetLog
+  /** What the person noted on findings of the checks (FindingNote, decision 0211). Missing: nothing noted, every finding open. */
+  findingNotes?: FindingNote[]
+}
+
+/**
+ * A note on a finding of the checks (utils/findings, utils/findingNotes; decision 0211): seen, or accepted with a reason.
+ * It changes no check, no severity and no output. It holds while the finding has the severity and the basis it was
+ * written on; a finding that changed since is open again.
+ */
+export interface FindingNote {
+  /** The finding's key (utils/findings Finding.key) */
+  key: string
+  /** seen: looked at, still to do; accepted: left as it is, with the reason */
+  state: 'seen' | 'accepted'
+  /** The check the finding comes from (utils/findings FINDING_KINDS) and its severity when noted (SEVERITIES) */
+  kind: string
+  severity: string
+  /** Why (required for accepted) */
+  reason?: string
+  /** What the note was written on: a hash of the finding's parts, number and step (utils/findingNotes findingBasis).
+   *  Missing: the note holds while the severity stays */
+  basis?: string
+  /** The finding's words when noted, for the record once the checks no longer give it */
+  text?: string
+  /** When it was noted (ISO 8601) */
+  at?: string
 }

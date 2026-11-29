@@ -119,6 +119,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0186](0186-an-empty-step-shows-the-parts-not-planned.md) | An empty step shows the parts not planned yet, faint, to be picked (E30) | assembly |
 | [0190](0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md) | The app and each project keep a decisions log of their own; neither takes the other's decisions | documentation |
 | [0210](0210-the-suggested-order-reads-the-reach-of-the-tool.md) | The suggested order reads the reach of the tool: a part in a fastener's way goes in after the joint, where an order can | assembly |
+| [0211](0211-a-finding-is-open-seen-or-accepted-with-a-reason.md) | A finding is open, seen or accepted with a reason; the note holds while the finding is the same; a part shows its findings | findings |
 
 ## When to write one
 

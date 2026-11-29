@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings
+  Compensation, ConsumableSettings, FindingNote
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -21,6 +21,7 @@ import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
 import { cleanInstallation } from './installation'
 import { cleanCompensation } from './compensation'
 import { cleanConsumables } from './consumables'
+import { cleanFindingNotes } from './findingNotes'
 import { cleanMaterialGrades } from './materialGrades'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
@@ -68,7 +69,9 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'findingNotes']),
+  // a note on a finding of the checks (decision 0211, utils/findingNotes cleanFindingNote)
+  findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
@@ -130,11 +133,11 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', findingNotes: 'findingNote' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation' },
-  compensation: {}, consumables: {},
+  compensation: {}, consumables: {}, findingNote: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -224,7 +227,9 @@ export function validateProject(raw: unknown): Project {
     // annotations between faces of parts (utils/keyDims); missing: none, as before
     keyDimensions: validateKeyDimensions(raw.keyDimensions),
     // the printed plan sets (utils/planSetLog); missing: none printed yet
-    planSets: validatePlanSets(raw.planSets)
+    planSets: validatePlanSets(raw.planSets),
+    // what the person noted on findings of the checks (decision 0211); missing: nothing noted
+    findingNotes: cleanFindingNotes(raw.findingNotes)
   }
 }
 

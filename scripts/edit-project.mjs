@@ -126,6 +126,9 @@ export const ACTIONS = Object.freeze({
   removeKeyDimension: ['id'],
   // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
   recordPlanSet: [],
+  // a note on a finding of the checks, by the finding's key (utils/findingNotes, decision 0211):
+  // { state: 'seen' | 'accepted', kind, severity, reason? (needed for accepted), basis?, text? }; null takes it away
+  setFindingNote: ['str', 'obj|null'],
   // modelling tools (decisions 0150–0158), each one change:
   // a bulk edit by a plane { axis: 'x' | 'y' | 'z', at, by, side?: '+' | '-', boardIds? } (utils/bulkEdit)
   editByPlane: ['obj'],
