@@ -340,6 +340,8 @@ Whether a free-standing piece tips ([decision 0092](../decisions/0092-stability-
 > Boden + 3: 17.9 kg empty, 57.9 kg loaded; centre of gravity x 300 · y 912 · z 150 mm; stands on 600 × 300 mm.
 > On its own it stands.
 > Leaning on it (27.2 kg at its furthest point, 4.5 kg push at 900 mm), safety factor (from 1.67 ok): front 0.66 (tips), back 0.66 (tips), left 1.32 (marginal), right 1.32 (marginal)
+> Racking, front plane: not braced by a fastened panel or diagonal, not checked
+> Racking, side plane: braced by Seite links, Seite rechts (a fastened panel or diagonal; its strength and fastening are not checked)
 
 A light tall unit does tip when someone pushes it: it needs an anti-tip fixing (see [Wall fixings](#wall-fixings)).
 
@@ -351,6 +353,7 @@ A light tall unit does tip when someone pushes it: it needs an anti-tip fixing (
 - **The outside load** is 27.2 kg (60 lb) vertical and 4.5 kg-force (10 lbf) horizontal at 900 mm. The forces are those of the US safety standard for clothing storage units (16 CFR part 1261, ASTM F2057-23): a child's weight on the drawer or door most likely to tip the unit, and a push at the highest handhold. The 900 mm worktop height is an assumption. An adult leaning on a worktop pushes more. A script sets other values (`SimulationOptions.outsideLoad`); the window does not offer them yet.
 - **Ratings**: **ok** from a factor of 1.67 (EN 1990: a stabilising weight taken at 0.9, a tipping load at 1.5), **marginal** (**knapp**) from 1, **tips** (**kippt**) below 1. **Held by a wall fixing of unknown capacity, not rated** where only a fixing without a capacity could hold it. **Uncertain** (**unsicher**) instead of ok when the piece has parts without support, not checked, of unknown weight, turned at an angle, or hanging on a wall fixing; the lines after it name them.
 - **Not checked**: tipping over a corner of an irregular footprint, with doors or drawers open (they are not in the model), sliding, impact, a soft or uneven floor.
+- **Racking**, a first indicator per vertical plane ([decision 0094](../decisions/0094-racking-is-braced-or-not-checked.md)): the front plane (leaning sideways) and the side plane (leaning forward or back) are "braced by …" when a sheet panel in that plane (a back panel, a side panel) spanning at least half the piece's width and height there, or a diagonal, is held by joints to two other parts or more; its strength and fastening are not checked. Otherwise: "not braced by a fastened panel or diagonal, not checked". Never "ok".
 
 ## The load path
 
@@ -485,7 +488,7 @@ Read every result with these in mind. A missing warning is not proof.
 - **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities in the hardware catalogue, only shelf pins are compared; a runner's is not.
 - **Drawer runners carry nothing themselves.** A drawer box hangs on its joints; a runner only explains a gap.
 - **Wall mounting** counts only through a [wall fixing](#wall-fixings) on the part; the wall itself is not checked, and a fixing's capacity is compared only where it is entered. A wall cabinet without one is "unsupported", and its weight shows as not reaching the floor.
-- **Tipping of the whole piece** is estimated about the four sides of its footprint against a stated outside load ([Stability](#stability)); over a corner, with doors or drawers open and by sliding it is not checked. **Racking** (bracing of the carcass) is not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
+- **Tipping of the whole piece** is estimated about the four sides of its footprint against a stated outside load ([Stability](#stability)); over a corner, with doors or drawers open and by sliding it is not checked. **Racking** is only indicated: braced by a fastened panel or diagonal, or not checked ([Stability](#stability)); the strength of a brace and the stiffness of the joints are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
 - **Elastic beds**: a part on cork or silicone is computed as on rigid supports, and marked unsure.
 - **Loads across a standing board** (a door pulling on its hinges, someone leaning on a side) are not computed; only buckling is.
 - **Dynamic loads**: no impact, no one sitting or standing on a worktop.

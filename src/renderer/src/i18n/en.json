@@ -1102,6 +1102,7 @@
         "onWall": "Uncertain: {{parts}} hang on a wall fixing; their weight is counted as if it stood on the floor."
       },
       "onWall": "{{name}} hangs on the wall alone: no free-standing piece; what holds it is its wall fixing.",
+      "racking": {"front": "front plane", "side": "side plane", "braced": "Racking, {{plane}}: braced by {{parts}} (a fastened panel or diagonal; its strength and fastening are not checked)", "notChecked": "Racking, {{plane}}: not braced by a fastened panel or diagonal, not checked"},
       "none": "No free-standing piece.",
       "limits": "Estimated about the four sides of what stands on the floor, the parts' weights at the middle of their boxes. Not checked: tipping over a corner, with doors or drawers open, sliding, impact, the floor."
     },

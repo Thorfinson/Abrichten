@@ -123,8 +123,8 @@ test('the outside load can be set; without one only the own weight can tip it', 
 
 test('the same input gives the same answer, whatever the order of the parts', () => {
   const input = { parts: [
-    { id: 'b', box: { x0: 0, x1: 10, y0: 0, y1: 100, z0: 0, z1: 10 }, ownKg: 1, loadKg: 0, weightKnown: true, floor: { x0: 0, x1: 10, z0: 0, z1: 10 }, onWall: false, turned: false, wallFixings: [] },
-    { id: 'a', box: { x0: 0, x1: 10, y0: 100, y1: 110, z0: 0, z1: 30 }, ownKg: 1, loadKg: 0, weightKnown: true, floor: null, onWall: false, turned: false, wallFixings: [] }
+    { id: 'b', box: { x0: 0, x1: 10, y0: 0, y1: 100, z0: 0, z1: 10 }, ownKg: 1, loadKg: 0, weightKnown: true, floor: { x0: 0, x1: 10, z0: 0, z1: 10 }, onWall: false, turned: false, wallFixings: [], thickness: 'x', heldTo: ['a'] },
+    { id: 'a', box: { x0: 0, x1: 10, y0: 100, y1: 110, z0: 0, z1: 30 }, ownKg: 1, loadKg: 0, weightKnown: true, floor: null, onWall: false, turned: false, wallFixings: [], thickness: 'y', heldTo: ['b'] }
   ], links: [['a', 'b']] }
   const one = pieceStability(input, new Map())
   const two = pieceStability({ ...input, parts: [...input.parts].reverse() }, new Map())
@@ -139,4 +139,20 @@ test('the AI context says it, in the window\'s words', () => {
   assert.match(ctx, /Stability:/)
   assert.match(ctx, /centre of gravity x 300 · y \d+ · z 150 mm; stands on 600 × 300 mm/)
   assert.match(ctx, /front \d+\.\d\d \((ok|marginal|tips)\)/)
+})
+
+test('racking, a first indicator per vertical plane: braced by a fastened panel, else not checked, never ok', () => {
+  // the shelf unit: its side panels are panels in the side plane, each held by two joints (bottom, top); nothing in the
+  // front plane: not checked
+  const open = run(regal(), JOINTS).stability.pieces[0].racking
+  assert.deepEqual(open, [{ plane: 'front', status: 'notChecked', by: [] }, { plane: 'side', status: 'braced', by: ['links', 'rechts'] }])
+  // a back panel nailed to both sides braces the front plane
+  const NAILS = [{ id: 'n', type: 'nail', diameter: 1.2, length: 25, quantity: 12, headType: 'countersunk', material: 'steel' }]
+  const back = board('rueckwand', 600, H, 8, [0, 0, -8], { materialId: 'hdf' })
+  const nailed = (a, b) => ({ id: `${a}-${b}`, type: 'butt', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: NAILS })
+  const braced = run([...regal(), back], [...JOINTS, nailed('rueckwand', 'links'), nailed('rueckwand', 'rechts')]).stability.pieces[0].racking
+  assert.deepEqual(braced.find((r) => r.plane === 'front'), { plane: 'front', status: 'braced', by: ['rueckwand'] })
+  // a back that only rests against it, held by nothing, braces nothing
+  const loose = run([...regal(), back], JOINTS).stability.pieces.find((p) => p.ids.includes('links')).racking
+  assert.equal(loose.find((r) => r.plane === 'front').status, 'notChecked')
 })

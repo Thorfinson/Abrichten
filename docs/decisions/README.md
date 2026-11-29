@@ -53,6 +53,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0091](0091-a-wall-carries-only-through-a-wall-fixing.md) | A wall carries only through a wall fixing on the part | stability and assembly |
 | [0092](0092-stability-of-a-free-standing-piece.md) | Whether a free-standing piece tips is estimated about the sides of its footprint, against a stated outside load | stability and assembly |
 | [0093](0093-each-step-is-checked-as-built.md) | Each assembly step is checked as built, and its check list and crew are derived, never stored | stability and assembly |
+| [0094](0094-racking-is-braced-or-not-checked.md) | Racking is "braced by …" or "not checked", per vertical plane, never "ok" | stability and assembly |
 
 ## When to write one
 
