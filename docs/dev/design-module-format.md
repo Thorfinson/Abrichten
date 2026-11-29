@@ -1,6 +1,6 @@
 # Design module: the entries file
 
-The reference for the design module's entries file (specs [06](../specs/06-design-decisions.md) and [09](../specs/09-design-module.md)): where it lies, what it holds, what the app checks, and how it is written. The project file ([file-format.md](file-format.md)) does not change because of it: nothing of the module goes into the project file ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)).
+The reference for the design module's entries file (specs [06](../specs/06-design-decisions.md) and [09](../specs/09-design-module.md)): where it lies, what it holds, what the app checks, and how it is written. The project file ([file-format.md](file-format.md)) does not change because of it: nothing of the module goes into the project file ([decision 0070](../decisions-log/0070-design-entries-live-beside-the-project-file.md)).
 
 Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
@@ -9,7 +9,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 - **Where:** in the folder of the project file, named after it: the project file's final `.json` (any case) replaced by `.entwurf.json`, or `.entwurf.json` appended when it has none (`src/shared/designFile.ts` `designFileName`). `Musterregal.abrichten.json` → `Musterregal.abrichten.entwurf.json`.
 - **Text:** JSON in UTF-8, written with `JSON.stringify(design, null, 2)` (`designFileContent`). A byte order mark makes it unreadable, as for the project file. At most 10,000,000 bytes (`src/main/designFile.ts`).
 - **Optional:** without it the module is off and shows nothing. A project file opened without one behaves as without the module.
-- **Written:** by the window (a new entry, its fields, links, relations, a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
+- **Written:** by the window (a new entry, its fields, links, relations, a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions-log/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
 - **Read:** by the main process next to the project file the window holds (`src/main/designFile.ts` `readDesignFile`, IPC `design:read`), when the window takes another project file, on window focus and every 2.5 s (`design/designSync.ts`); an unchanged file (same SHA-256) is not read again.
 - **Checked** as it is (`design/designModel.ts` `readDesign`); nothing is repaired or dropped. A file with a problem is shown with its problems and is never written, by the window or the script, until it is corrected by hand. Unknown fields are kept, written back and named.
 - **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out.
@@ -53,9 +53,9 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `kind` | `part` · `joint` · `cutout` · `roomElement` · `step` | required | What it points at |
 | `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`, `AssemblyStep.id`) |
 | `field` | `width` · `height` · `depth` · `thickness` · `material` · `role` · `grain` · `x` · `y` · `z` | parts only | The one field it reads (live, from the model) |
-| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`; a step `self`, what is built after it (its parts and those of the steps before). No value |
+| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions-log/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`; a step `self`, what is built after it (its parts and those of the steps before). No value |
 
-A link is written only to an object that is there. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
+A link is written only to an object that is there. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions-log/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
 
 ## Criterion
 
@@ -67,7 +67,7 @@ A link is written only to an object that is there. One whose object is gone late
 | `role` | `role`: a part role | the part has that role |
 | `stands` | – | the part is carried without a temporary support: in the finished piece (not without support, its load reaches the floor), and with a step named, also as built after that step (no temporary support, no prop, `utils/buildStates`); unknown where the statics cannot rate it |
 
-Each part is met, not met or unknown; unknown is never met ([decision 0072](../decisions/0072-four-kinds-of-not-ok-and-typed-criteria.md)). With a step named, a part not installed by then does not meet any criterion, and a joint counts only once both its parts are installed.
+Each part is met, not met or unknown; unknown is never met ([decision 0072](../decisions-log/0072-four-kinds-of-not-ok-and-typed-criteria.md)). With a step named, a part not installed by then does not meet any criterion, and a joint counts only once both its parts are installed.
 
 ## Bundle
 
@@ -103,7 +103,7 @@ node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.jso
 node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE
 ```
 
-The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md)).
+The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)).
 
 ## Minimal example
 

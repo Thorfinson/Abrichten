@@ -1,7 +1,7 @@
 /*
  * What the main process, the preload and the renderer share about the project file, and the one
  * function that turns a project into file content. Both tsconfigs include this folder, so nothing here
- * may use Node or the DOM. The rules: docs/decisions/0018 (guarded writes) and 0019 (the open file).
+ * may use Node or the DOM. The rules: docs/decisions-log/0018 (guarded writes) and 0019 (the open file).
  */
 import type { DesignAPI } from './designFile'
 
