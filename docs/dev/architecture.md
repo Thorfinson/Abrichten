@@ -58,7 +58,8 @@ scripts/
 ├── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
 ├── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
 ├── export-documents.mjs  # every workshop document without a window, into a folder with a manifest
-└── lib/app.mjs           # the one loader of the app's TypeScript for the scripts, and the window's words
+└── lib/                  # app.mjs: the one loader of the app's TypeScript for the scripts, and the window's words;
+                          # print-pdf.cjs: Electron's main process that prints the binder to PDF, never shown
 tests/
 ├── e2e/                  # Playwright specs, static server, drag/camera helpers
 ├── integration/          # the built Electron app, driven by Playwright

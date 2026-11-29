@@ -7,7 +7,7 @@
  * window's panel calls (src/renderer/src/utils/documentSet.ts), so the window and this command write the same bytes for
  * the same settings, and each carries the project's release mark.
  *
- *   node scripts/export-documents.mjs PROJECT OUTDIR [--lang de|en] [--only LIST] [--settings FILE.json] [--dry-run]
+ *   node scripts/export-documents.mjs PROJECT OUTDIR [--lang de|en] [--only LIST] [--settings FILE.json] [--pdf] [--dry-run]
  *
  *   --lang      the language of the documents (default: de)
  *   --only      a comma list of documents: cutList, barPlan, nesting, drillingList, drillingDiagrams, shopDrawings,
@@ -22,7 +22,10 @@
  *                 "pictures": "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … } }
  *               "date" is the day the documents are dated; without it, the day of the project's last change, so the
  *               same file gives the same set.
- *   --dry-run   say what would be written, write nothing
+ *   --pdf       the binder also as PDF, printed by Electron in a window that is never shown or focused
+ *               (scripts/lib/print-pdf.cjs); the PDF holds its time of creation, so it is the one file that differs
+ *               between runs
+ *   --dry-run   say what would be written, write nothing (and print no PDF)
  *
  * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
  * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
@@ -35,10 +38,12 @@
  * As a module: import { exportDocuments } from './scripts/export-documents.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { tmpdir } from 'node:os'
 // the app's TypeScript sources, with every import form they use, and the app's words (scripts/lib/app.mjs)
 import { app, packageVersion, translator } from './lib/app.mjs'
 
@@ -76,6 +81,33 @@ async function folderManifest(dir) {
 /** A name the manifest lists that is a plain file name in the folder (never a path out of it) */
 const plainName = (name) => typeof name === 'string' && name !== '' && name !== MANIFEST && basename(name) === name && name !== '.' && name !== '..'
 
+/**
+ * An HTML document as PDF, printed by Electron (scripts/lib/print-pdf.cjs) in a window that is never shown or focused,
+ * with scripts off and nothing from outside, in a temporary folder of its own; a child process with no console window.
+ */
+export async function printPdf(html) {
+  const { default: electron } = await import('electron')   // in Node: the path of Electron's binary
+  const work = await mkdtemp(join(tmpdir(), 'abrichten-pdf-'))
+  try {
+    const page = { html: join(work, 'document.html'), pdf: join(work, 'document.pdf') }
+    await writeFile(page.html, html)
+    const jobFile = join(work, 'job.json')
+    await writeFile(jobFile, JSON.stringify({ userData: join(work, 'user-data'), pages: [page] }))
+    const env = { ...process.env }
+    delete env.ELECTRON_RUN_AS_NODE
+    await new Promise((done, failed) => {
+      const child = spawn(electron, [fileURLToPath(new URL('./lib/print-pdf.cjs', import.meta.url)), jobFile], { windowsHide: true, env, stdio: ['ignore', 'ignore', 'pipe'] })
+      let why = ''
+      child.stderr.on('data', (d) => { why += d })
+      child.on('error', failed)
+      child.on('exit', (code) => (code === 0 ? done() : failed(new Error(why.trim().split('\n').at(-1) || `Electron ended with code ${code}`))))
+    })
+    return await readFile(page.pdf)
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+}
+
 /** Write a file through a temporary one beside it, so a file is either the old one or the new one */
 async function writeAtomic(path, data) {
   const temp = `${path}.${process.pid}.tmp`
@@ -88,7 +120,7 @@ async function writeAtomic(path, data) {
  * written). Never throws for a refused run: the result says { ok: false, error: { code, message, details } }, and
  * nothing is written. `only`: the document kinds (default all); `settings`: the panels' fields (see the head comment).
  */
-export async function exportDocuments(projectFile, outDir, { lang = 'de', only, settings: rawSettings, dryRun = false } = {}) {
+export async function exportDocuments(projectFile, outDir, { lang = 'de', only, settings: rawSettings, pdf = false, dryRun = false } = {}) {
   const t = await translator(lang)
   const file = resolve(projectFile)
   const dir = resolve(outDir)
@@ -97,6 +129,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     const kinds = only ?? [...DOCUMENT_KINDS]
     const unknown = kinds.filter((k) => !DOCUMENT_KINDS.includes(k))
     if (unknown.length || kinds.length === 0) throw new Refusal('invalid-request', `Unknown documents: ${unknown.join(', ') || '(none named)'}.`, [...DOCUMENT_KINDS])
+    if (pdf && !kinds.includes('binder')) throw new Refusal('invalid-request', 'The PDF is the binder\'s: --pdf needs the binder among the documents.')
 
     // the project as the window opens it; a file the loader would change is not exported (its documents would be of
     // another model than the file's)
@@ -128,13 +161,25 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     if (problems.length) throw new Refusal('invalid-settings', lang === 'de' ? 'Die Einstellungen lesen sich nicht.' : 'The settings do not read.', problems)
 
     const set = documentSet(project, settings, { t, lang }, kinds)
-    const documents = set.files.map((f) => {
-      const data = Buffer.from(f.content, 'utf8')
-      return {
-        file: f.file, document: f.document, format: f.format, release: set.releaseState, modelFingerprint: set.modelFingerprint,
-        sha256: sha256(data), bytes: data.length, ...(f.part !== undefined ? { part: f.part } : {}), ...(f.sheet ? { sheet: f.sheet } : {})
+    const files = set.files.map((f) => ({ ...f, data: Buffer.from(f.content, 'utf8') }))
+    if (pdf) {
+      // the binder as PDF beside its HTML: printed now, or, in a dry run, only named
+      const binder = files.find((f) => f.document === 'binder')
+      let data = null
+      if (!dryRun) {
+        try {
+          data = await printPdf(binder.content)
+        } catch (err) {
+          throw new Refusal('pdf-failed', lang === 'de' ? `Die Mappe ließ sich nicht als PDF drucken: ${err.message}` : `The binder could not be printed to PDF: ${err.message}`)
+        }
       }
-    })
+      files.push({ file: binder.file.replace(/\.html$/, '.pdf'), document: 'binder', format: 'pdf', data })
+      set.notes.push('binder PDF: printed by Electron in a hidden window; it holds its time of creation, so it differs between runs')
+    }
+    const documents = files.map((f) => ({
+      file: f.file, document: f.document, format: f.format, release: set.releaseState, modelFingerprint: set.modelFingerprint,
+      sha256: f.data ? sha256(f.data) : null, bytes: f.data ? f.data.length : null, ...(f.part !== undefined ? { part: f.part } : {}), ...(f.sheet ? { sheet: f.sheet } : {})
+    }))
     const manifest = {
       format: FORMAT, formatVersion: 1, app: 'abrichten', version: packageVersion,
       project: { id: project.id, name: project.name, file: basename(file), sha256: sha256(bytes), updatedAt: project.updatedAt },
@@ -178,7 +223,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     }
     await mkdir(dir, { recursive: true })
     for (const f of gone) await rm(join(dir, f), { force: true })
-    for (const f of set.files) await writeAtomic(join(dir, f.file), Buffer.from(f.content, 'utf8'))
+    for (const f of files) await writeAtomic(join(dir, f.file), f.data)
     // the manifest last: a run cut short leaves the old one, and the folder stays this project's
     await writeAtomic(join(dir, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`)
     result.ok = true
@@ -192,7 +237,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
 }
 
 // ── Command line ────────────────────────────────────────────────────────────
-const USAGE = 'Usage: node scripts/export-documents.mjs PROJECT OUTDIR [--lang de|en] [--only LIST] [--settings FILE.json] [--dry-run]'
+const USAGE = 'Usage: node scripts/export-documents.mjs PROJECT OUTDIR [--lang de|en] [--only LIST] [--settings FILE.json] [--pdf] [--dry-run]'
 
 async function main(argv) {
   const flags = { lang: 'de', dryRun: false }
@@ -200,6 +245,7 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dry-run') flags.dryRun = true
+    else if (a === '--pdf') flags.pdf = true
     else if (a === '--lang' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) flags.lang = argv[++i]
     else if (a === '--only' && argv[i + 1] && !argv[i + 1].startsWith('--')) flags.only = argv[++i].split(',').map((s) => s.trim()).filter(Boolean)
     else if (a === '--settings' && argv[i + 1]) flags.settingsFile = argv[++i]
@@ -216,7 +262,7 @@ async function main(argv) {
       return usage(`the settings do not read: ${err.message}`)
     }
   }
-  const result = await exportDocuments(rest[0], rest[1], { lang: flags.lang, only: flags.only, settings, dryRun: flags.dryRun })
+  const result = await exportDocuments(rest[0], rest[1], { lang: flags.lang, only: flags.only, settings, pdf: flags.pdf, dryRun: flags.dryRun })
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
   return result.ok ? 0 : 1
 }

@@ -1,7 +1,7 @@
 # 0110. Every workshop document has one builder, which the window and a script call alike
 
 - **Status:** Accepted, 2026-11-29
-- **Code:** `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/binderDrawings.ts` (`shopDrawingsHtml`), `utils/binder.ts`, `utils/planSet.ts`, `utils/documentSet.ts` (`documentSet`, `readDocumentSettings`, `planSetRevision`, `binderOptions`), `scripts/export-documents.mjs`, `scripts/lib/app.mjs`
+- **Code:** `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/binderDrawings.ts` (`shopDrawingsHtml`), `utils/binder.ts`, `utils/planSet.ts`, `utils/documentSet.ts` (`documentSet`, `readDocumentSettings`, `planSetRevision`, `binderOptions`), `scripts/export-documents.mjs`, `scripts/lib/app.mjs`, `scripts/lib/print-pdf.cjs`
 - **Guard:** `tests/e2e/100-documents-headless.spec.ts`, `tests/unit/export-documents.test.mjs`, `tests/unit/script-loader.test.mjs`
 
 ## Context
@@ -16,6 +16,7 @@ A script that regenerated a project's documents found the CSV and print builders
 - **A day, not a clock.** A document that is dated (shop drawings, binder, a plan set not yet printed) takes a day. The window gives today; the command gives the day it is told, else the day of the project's last change, so the same file gives the same set.
 - **The plan set's revision as printed.** When the model is still as it was at the last recorded plan set, the set is that revision ("Rev. 2"); otherwise the revision it would get, marked "not printed". The command never records a revision: it writes no project file.
 - **One command, one folder per project.** `scripts/export-documents.mjs` writes the set (or the documents named) with a manifest: each file's document, release state, model fingerprint and SHA-256, and the settings used, but no time of the run. It refuses a folder that holds another project's set or files without a manifest, refuses a project file the loader would change, and replaces only the files its own manifest lists.
+- **The binder as PDF, on request, never on the screen.** `--pdf` prints the binder's HTML to PDF with Electron in a window that is never shown or focused (not in the task bar, no Dock icon), with scripts off, no GPU, nothing from outside and a user-data folder of its own; a failure refuses the run. The PDF holds its time of creation, so it is the one file that differs between runs, and the manifest says so.
 - **One loader for the scripts.** `scripts/lib/app.mjs` loads the app's TypeScript in Node with every import form the code uses (extensionless, a directory's index, JSON without an attribute) and gives the window's words; the edit scripts and the export use it.
 
 ## Consequences
@@ -23,4 +24,4 @@ A script that regenerated a project's documents found the CSV and print builders
 - The drilling panel exports each part's diagram as SVG, and the shop drawings panel prints one part when one is chosen, so every document the command writes has its place in the window.
 - A change to a document shows in the window and in the command at once; the end-to-end guard compares them byte for byte.
 - The window still dates its documents today; the command's manifest says the day it used.
-- Not built: a PDF of the binder without the window (the command writes HTML; a hidden Electron window was not used), and the 3D pictures of the assembly instruction without WebGL ([decision 0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)).
+- Not built: a PDF of the other documents (they print from a browser), and the 3D pictures of the assembly instruction without WebGL ([decision 0112](0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)).

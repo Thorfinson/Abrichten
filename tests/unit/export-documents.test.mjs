@@ -303,3 +303,21 @@ test('the command line: exit codes and one JSON object', async (t) => {
   assert.equal(JSON.parse(r.stdout).manifest.settings.sheet.widthMm, 1220)
   await assert.rejects(readdir(join(out, '..', 'klein')))
 })
+
+test('--pdf: the binder also as PDF, printed by Electron in a window that is never shown', async (t) => {
+  const { file, out } = await place(t)
+  const r = await exportDocuments(file, out, { only: ['binder'], pdf: true, settings: { pictures: 'none' } })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.documents.map((d) => [d.file, d.format]), [['Musterregal_binder_Entwurf.html', 'html'], ['Musterregal_binder_Entwurf.pdf', 'pdf']])
+  const pdf = await read(out, 'Musterregal_binder_Entwurf.pdf')
+  assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-')
+  assert.equal(manifest.documents[1].sha256, sha(pdf))
+  assert.ok((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length > 3, 'a page per section and more')
+  assert.ok(manifest.notes.some((n) => /PDF/.test(n)), 'the manifest says the PDF differs between runs')
+  // the PDF is the binder's: without the binder it is refused, and a dry run prints none
+  assert.equal((await exportDocuments(file, out, { only: ['cutList'], pdf: true })).error.code, 'invalid-request')
+  const dry = await exportDocuments(file, join(out, '..', 'probe'), { only: ['binder'], pdf: true, dryRun: true })
+  assert.equal(dry.ok, true)
+  assert.equal(dry.manifest.documents[1].sha256, null)
+})
