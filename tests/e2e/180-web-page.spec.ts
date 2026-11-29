@@ -246,7 +246,7 @@ test('"Open the example" loads the published project and its entries as a file i
   expect(errors).toEqual([])
 })
 
-test('the entries are shown and cannot be written, and the page says so before anything is typed', async ({ page }) => {
+test('the entries are shown and cannot be written, and the page says so before anything is typed', async ({ page, context }) => {
   const { errors } = await open(page, `${SITE}/?example=example-kitchen`)
   await expect.poll(() => projectName(page)).toBe('Musterregal')
   await page.getByTestId('load-changes').getByRole('button', { name: 'Close' }).first().click()
@@ -267,8 +267,8 @@ test('the entries are shown and cannot be written, and the page says so before a
   // the list of findings: accepting one would write an entry, so it is not offered, and the button says why before a
   // reason could be typed; "seen", the window's own mark, is no entry and still works
   const list = await openFindings(page)
-  // what the example's own entries accept is read: the finding the published entry points at is accepted, with the
-  // entry and its reason, and leads to the entry
+  // what the example's own entries accept is read: the finding the published entry points at is accepted, and names
+  // the entry and its reason
   const accepted = list.locator('[data-testid="finding"][data-finding-key="sameMaterial:size:carcass:bo,fb"]')
   await expect(accepted).toHaveAttribute('data-state', 'accepted')
   await expect(accepted.getByTestId('finding-reason')).toHaveText('E5 · Reason: Der Fachboden ist aus einem Reststück in 19 mm.')
@@ -281,6 +281,13 @@ test('the entries are shown and cannot be written, and the page says so before a
   await row.getByTestId('finding-seen').click()
   await expect(row).toHaveAttribute('data-state', 'seen')
   expect(await heldEntries(page)).toBe(await publishedEntries())
+  // that mark is kept where the window keeps its own things, and on this page those end with the tab: the page sees
+  // its mark, and the origin's storage, seen from a page that is not the app, holds nothing
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('abrichten-findings-seen') ?? '{}').musterregal ?? {}))).toEqual(['statics:fb'])
+  const probe = await context.newPage()
+  await probe.goto(`${origin}/probe.html`)
+  expect(await probe.evaluate(() => Object.keys(localStorage))).toEqual([])
+  await probe.close()
 
   // a file of one's own comes without entries; where the app would make the entries file with the first acceptance,
   // the page says the same sentence, not "save the project as a file first"
