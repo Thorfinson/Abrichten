@@ -499,8 +499,10 @@ export interface GrainWay {
  *  eingespannt  held only as a cantilever by its joints to withId (count boards): the moment in the fasteners is not checked
  *  einspannung  withId is clamped to it as a cantilever: that moment is not in this board's calculation
  *  wand     held by its wall fixings, whose capacity is not given (count: how many; kg what they carry): not checked
+ *  zug      its joint to withId would have to pull, but nothing holds withId down (it would lift): computed with that
+ *           joint pressing only (decision 0122)
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
 
 /**
@@ -1351,7 +1353,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
 function memberKey(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
     m.raw.id, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
-    m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null]),
+    m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
     m.received.map((l) => [l.rect, l.y, l.F, l.from]),
@@ -1412,7 +1414,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       const transfers = rigidTransfers(m, totalN, members)
       return { result: { ...base, reactions: asReactions(transfers) }, transfers }
     }
-    const fastened = m.supports.some((s) => s.kind === 'joint')
+    const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
     if (!fastened && !isStable(m, loads, ['x', 'z'])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
     // the plate model has no round cells: a round hole takes out its square (on the safe side); however the board
     // was modelled (lying, or standing and laid flat), its cutouts are where its face is now
@@ -1449,7 +1451,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   // A rail on edge must rest stably on what holds it. A standing panel is not checked
   // for tipping in its plane: the carcass holds it (as in the previous model), so where
   // resting alone would let it tip, its base counts as fastened (supports pull too).
-  const fastened = m.supports.some((s) => s.kind === 'joint')
+  const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
   if (!m.vertical && !fastened && !isStable(m, loads, [along])) return { result: { ...base, status: 'unsupported' }, transfers: [] }
   // A payload set on a standing board (Board.loadKg) rests on its top edge
   const payload: EnteringLoad[] = own.payloadN > 0
@@ -1852,6 +1854,11 @@ interface Pass {
   /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
   flows: Map<string, string[]>
   down: Set<string>
+  /**
+   * Pulls nothing held (decision 0122): per board that ended with less than nothing (pulled up by more than it weighs,
+   * with nothing that holds it down: no support that pulls, the floor), the boards whose joints pulled on it
+   */
+  unheld: Map<number, Set<number>>
 }
 
 /** A loop is closed when what it hands round changes by less than this between two passes (N, about 5 g). */
@@ -1860,6 +1867,10 @@ const LOOP_CLOSED_N = 0.05
 const MAX_LOOP_PASSES = 30
 /** A loop settles when what it hands round shrinks at least to this share with each pass. */
 const LOOP_SETTLES = 0.5
+/** Less than this (N) left in a part is float noise of the split; more is a pull nothing holds (decision 0122) */
+const UNHELD_N = 0.05
+/** At most this many runs to find the pulls nothing holds: each run takes one more step along a chain of pulls */
+const MAX_PULL_ROUNDS = 12
 /** A follow-on note ('folge') only where the missing load is at least this much (kg) and this share of the board's load */
 const FOLGE_MIN_KG = 0.5
 const FOLGE_SHARE = 0.02
@@ -1871,7 +1882,7 @@ const FOLGE_SHARE = 0.02
  * whole loop, in either processing order. A loop that does not settle (two boards that only hold each other up)
  * keeps the result of the first pass and its loss, reported as unsure ('kreis') as before.
  */
-function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: Set<string>): { final: Pass; residual: { from: string; to: string; N: number }[] } {
+function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: Set<string>): { final: Pass; residual: { from: string; to: string; N: number }[]; fed: Map<string, number> } {
   const first = pass(new Map())
   const residualOf = (p: Pass, fed: Map<string, number>): { from: string; to: string; N: number }[] => {
     const keys = new Set([...p.drops.keys(), ...fed.keys()])
@@ -1889,7 +1900,10 @@ function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: S
   let last = first, fed = new Map<string, number>(), residual = residualOf(first, fed)
   let solved = first.solved
   const open = (r: { from: string; to: string; N: number }[]): number => total(r.filter((x) => !stuck.has(`${x.from}|${x.to}`)))
-  for (let k = 1; k < MAX_LOOP_PASSES && open(residual) >= LOOP_CLOSED_N; k++) {
+  // a pair fed in the last pass that has just been found not to settle: one more pass without feeding it, so the last
+  // pass feeds only loops that close (else what it was fed and no longer hands round would be load from nowhere)
+  const fedStuck = (): boolean => [...fed.keys()].some((key) => stuck.has(key))
+  for (let k = 1; k < MAX_LOOP_PASSES && (open(residual) >= LOOP_CLOSED_N || fedStuck()); k++) {
     const feed = new Map<number, EnteringLoad[]>()
     for (const [key, d] of last.drops) if (d.toIndex >= 0 && !stuck.has(key)) feed.set(d.toIndex, [...(feed.get(d.toIndex) ?? []), ...d.loads])
     fed = new Map([...last.drops].filter(([key]) => !stuck.has(key)).map(([key, d]) => [key, d.N]))
@@ -1903,13 +1917,13 @@ function loopPasses(pass: (feed: Map<number, EnteringLoad[]>) => Pass, mutual: S
       if (x.N >= LOOP_CLOSED_N && x.N > LOOP_SETTLES * (before.get(key) ?? 0)) stuck.add(key)
     }
   }
-  if (open(residual) >= LOOP_CLOSED_N) {
+  if (open(residual) >= LOOP_CLOSED_N || fedStuck()) {
     // it does not settle at all: keep the first pass and its loss, reported as unsure ('kreis')
     const again = pass(new Map())
-    return { final: { ...again, solved: solved + again.solved }, residual: residualOf(again, new Map()) }
+    return { final: { ...again, solved: solved + again.solved }, residual: residualOf(again, new Map()), fed: new Map() }
   }
   // the pairs that were not fed lose what they hand round, as in the first pass
-  return { final: { ...last, solved }, residual }
+  return { final: { ...last, solved }, residual, fed }
 }
 
 function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean): StaticSimulation & { stabilityInput: StabilityInput } {
@@ -1943,7 +1957,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const pass = (feed: Map<number, EnteringLoad[]>): Pass => {
     const p: Pass = {
       results: new Map(), balance: { inN: 0, floorN: 0, wallN: 0, droppedN: 0, stuckN: 0, unknownWeight: 0 }, drops: new Map(),
-      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: [], flows: new Map(), down: new Set()
+      fedN: 0, solved: 0, assumed: [], clampedOn: [], unweighed: [], flows: new Map(), down: new Set(), unheld: new Map()
     }
     const processed = new Array<boolean>(members.length).fill(false)
     for (const m of members) {
@@ -2016,7 +2030,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       const toWall = !down || !onWall ? 0 : onFloor ? (outcome.result?.reactions ?? []).filter((r) => r.wall).reduce((s, r) => s + r.F, 0) : rest
       if (down) { p.balance.floorN += rest - toWall; p.balance.wallN += toWall } else p.balance.stuckN += rest
       if (down) p.down.add(m.raw.id)
-
+      // less than nothing left in a part that does not reach the floor or a wall: a pull it received lifts it and nothing
+      // holds it down (a contact only presses, a base held by the carcass assumption hands down only what presses). On
+      // the floor that is the carcass assumption ('kippen'): the floor's share is then less, the balance still closes
+      if (rest < -UNHELD_N && !down) {
+        const by = new Set(m.received.filter((l) => l.F < 0).flatMap((l) => (indexById.has(l.from) ? [indexById.get(l.from)!] : [])))
+        if (by.size) p.unheld.set(i, by)
+      }
     }
     // what reached the floor includes what was fed in; what is lost is what went round less what came back
     p.balance.droppedN -= p.fedN
@@ -2026,7 +2046,25 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // feeding that loop would hand the same load back and forth; it stays broken and unsure
   const mutual = new Set(members.flatMap((m) => m.supports.filter((s) => s.by >= 0 && members[s.by].supports.some((t) => t.by === m.index))
     .map((s) => `${m.raw.id}|${members[s.by].raw.id}`)))
-  const { final, residual } = loopPasses(pass, mutual)
+  // a pull is handed on only where it is held (decision 0122): a joint that pulls on a part nothing holds down (it lifts,
+  // or the pull reaches a part already computed in a loop that does not close) presses only, and the run is made again
+  let { final, residual, fed: fedLast } = loopPasses(pass, mutual)
+  for (let round = 0; round < MAX_PULL_ROUNDS; round++) {
+    const fresh: [number, number][] = []
+    for (const [receiver, givers] of final.unheld) for (const g of givers) fresh.push([g, receiver])
+    // a pull dropped in a loop that did not close: net of what the last pass was fed, it would be load from nowhere
+    for (const [key, d] of final.drops) if (d.toIndex >= 0 && d.N - (fedLast.get(key) ?? 0) < -UNHELD_N) fresh.push([indexById.get(d.from)!, d.toIndex])
+    let marked = false
+    for (const [g, r] of fresh) {
+      for (const s of members[g].supports) if (s.by === r && s.kind === 'joint' && !s.pushOnly) { s.pushOnly = true; marked = true }
+    }
+    if (!marked) break
+    const again = loopPasses(pass, mutual)
+    final = { ...again.final, solved: final.solved + again.final.solved }
+    residual = again.residual
+    fedLast = again.fed
+  }
+  const pressOnly = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.pushOnly).map((s) => members[s.by].raw.id))].sort().map((by) => ({ id: m.raw.id, by })))
   const { results, balance } = final
   const solved = final.solved
   for (const [id, entry] of final.assumed) doubt(id, entry)
@@ -2078,6 +2116,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
   }
   for (const { id, by } of onBed) doubt(id, { reason: 'bett', withId: by, kg: 0 })
+  // a joint that would have to pull on a part nothing holds down, computed pressing only
+  for (const { id, by } of pressOnly) doubt(id, { reason: 'zug', withId: by, kg: 0 })
   // the board a cantilever is clamped to: the moment of that clamping is not in its own calculation
   for (const { carrier, by } of clampedOn.sort((p, q) => byKey(p, q, (x) => `${x.carrier}|${x.by}`))) doubt(carrier, { reason: 'einspannung', withId: by, kg: 0 })
   // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says

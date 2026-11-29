@@ -76,7 +76,15 @@ export interface ContactSupport {
   pins?: { x: number; z: number }[]
   /** A joint that is a wall fixing (services/static-sim wallSupport, decision 0091): only marks its nodes apart (held 3) */
   wall?: true
+  /**
+   * A joint whose other part cannot hold a pull (services/static-sim, decision 0122): it presses like a contact in every
+   * joint mode, never pulls
+   */
+  pushOnly?: true
 }
+
+/** A joint that may pull: the joint modes beyond the contact try it */
+const pulls = (s: ContactSupport): boolean => s.kind === 'joint' && !s.pushOnly
 
 /**
  * The result field over a board: a grid in world coordinates along `axes` (lying
@@ -398,16 +406,23 @@ export function restingField(box: StaticBox, axes: StaticField['axes']): StaticF
   }
 }
 
-/** Reaction pieces of the held nodes, split evenly between the supports covering a node. */
+/**
+ * Reaction pieces of the held nodes, split evenly between the supports covering a node. A node that pulls hands its
+ * pull only to the supports there that can pull (`canPull`: a joint, not a contact beside it), never to a board it only
+ * rests on: a contact that would pass on a pull is load from nowhere in the balance.
+ */
 function collectReactions(
   R: Float64Array, held: Uint8Array, cover: number[][],
-  piece: (n: number, support: number) => { rect: Rect; y: number }
+  piece: (n: number, support: number) => { rect: Rect; y: number },
+  canPull: (support: number) => boolean
 ): FeOutcome['reactions'] {
   const out: FeOutcome['reactions'] = []
   for (let n = 0; n < R.length; n++) {
     if (!held[n] || R[n] === 0 || cover[n].length === 0) continue
-    const share = R[n] / cover[n].length
-    for (const s of cover[n]) out.push({ support: s, ...piece(n, s), F: share })
+    const pulling = R[n] < 0 ? cover[n].filter(canPull) : []
+    const by = pulling.length ? pulling : cover[n]
+    const share = R[n] / by.length
+    for (const s of by) out.push({ support: s, ...piece(n, s), F: share })
   }
   return out
 }
@@ -446,7 +461,7 @@ export interface LyingInput {
  * is held by the joints' moment: then its joint lines are clamped.
  */
 export function solveLying(inp: LyingInput): FeOutcome | null {
-  const modes = inp.supports.some((s) => s.kind === 'joint') ? JOINT_MODES : JOINT_MODES.slice(0, 1)
+  const modes = inp.supports.some(pulls) ? JOINT_MODES : JOINT_MODES.slice(0, 1)
   for (const mode of modes) {
     const fe = solveLyingWith(inp, mode)
     if (fe) return { ...fe, jointMode: mode }
@@ -544,7 +559,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       return
     }
     const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
-    const fastened = s.kind === 'joint' && mode !== 'contact'
+    const fastened = pulls(s) && mode !== 'contact'
     if (fastened && !lineA && !lineB && mode !== 'fastened') {
       // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its middle line
       // the long way (the row of fasteners) also pulls
@@ -599,9 +614,9 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (s.kind !== 'joint') return false
     const lineA = s.rect.x1 - s.rect.x0 < TOL, lineB = s.rect.z1 - s.rect.z0 < TOL
     if (lineA && lineB) return false
-    // pressing (contact mode): a line region is a line, an area holds its nodes as a resting
+    // pressing (contact mode, or a joint that only presses): a line region is a line, an area holds its nodes as a resting
     // contact does; holding the slopes over an area would clamp the board in a contact that only presses
-    if (mode === 'contact') return lineA || lineB
+    if (mode === 'contact' || s.pushOnly) return lineA || lineB
     return fastener[n] === 1
   }
   const group = (line: boolean, joint: boolean): number[] =>
@@ -655,7 +670,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       rect: { x0: Math.max(x0, r.x0), x1: Math.max(Math.max(x0, r.x0), Math.min(x1, r.x1)), z0: Math.max(z0, r.z0), z1: Math.max(Math.max(z0, r.z0), Math.min(z1, r.z1)) },
       y
     }
-  })
+  }, (si) => pulls(inp.supports[si]))
   return {
     field: { axes: ['x', 'z'], a: ax, b: bz, cells, u, sag: s.sag, w: Float32Array.from(res.w), held },
     uMax, uNode, sagNode: s.node, uStress: uMax, uBuckling: 0,
@@ -877,7 +892,7 @@ export interface StandingInput {
  * screwed at one end) is held in the plane as well, as by the joints' moment.
  */
 export function solveStanding(inp: StandingInput): FeOutcome | null {
-  const modes = inp.supports.some((s) => s.kind === 'joint') ? JOINT_MODES : JOINT_MODES.slice(0, 1)
+  const modes = inp.supports.some(pulls) ? JOINT_MODES : JOINT_MODES.slice(0, 1)
   for (const mode of modes) {
     const fe = solveStandingWith(inp, mode)
     if (fe) return { ...fe, jointMode: mode }
@@ -939,11 +954,11 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       const p0 = lo(s.rect, along) - a0, p1 = hi(s.rect, along) - a0
       const q0 = Math.max(s.y0, box.y0) - box.y0, q1 = Math.min(s.y1, box.y1) - box.y0
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
-      if (mode !== 'fastened') {
+      if (mode !== 'fastened' || s.pushOnly) {
         for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
           if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
         }
-        if (mode === 'contact') return
+        if (mode === 'contact' || s.pushOnly) return
       }
       // fastened: the row of fasteners alone holds, both ways (a hinge, not a clamp inside the region: see
       // solveLyingWith); fastenedArea and clamped: the region pushes and the row also pulls
@@ -1042,7 +1057,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       rect: along === 'x' ? { x0: q0, x1: Math.max(q0, q1), z0: c0, z1: c1 } : { x0: c0, x1: c1, z0: q0, z1: Math.max(q0, q1) },
       y: box.y0
     }
-  })
+  }, (si) => inp.fastened === true || pulls(inp.supports[si]))
   return {
     field: {
       axes: along === 'x' ? ['x', 'y'] : ['z', 'y'],

@@ -1325,7 +1325,8 @@
       "eingespannt": "unsure: hangs as a cantilever on its joint to {{part}}; the moment in the fasteners and in the part carrying it is not checked",
       "einspannung": "unsure: {{part}} hangs on it as a cantilever; that moment is not in its calculation, whether it tips is not checked",
       "gewicht": "unsure: carries load from {{part}}, whose weight is unknown ({{count}} part(s) of unknown weight above)",
-      "wand": "unsure: hangs on its wall fixing ({{count}} piece(s), {{kg}} kg), whose capacity is not entered: the fixing and the wall are not checked"
+      "wand": "unsure: hangs on its wall fixing ({{count}} piece(s), {{kg}} kg), whose capacity is not entered: the fixing and the wall are not checked",
+      "zug": "unsure: its joint to {{part}} would have to pull, but nothing holds {{part}} down (it would lift); computed with that joint pressing only"
 
     },
     "countNotChecked": "{{count}} not checked",
@@ -1337,7 +1338,7 @@
     "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
