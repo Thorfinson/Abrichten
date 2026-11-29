@@ -64,6 +64,14 @@ test('the statics view takes its state colours from the palette: no support crit
   assert.match(src, /data-testid="static-chip-dot"[^>]*STATE_CLASSES\[chipState\(c\)!\]\.dot/)
 })
 
+test('the statics view writes no running text below 11 px; its section headings are the shared label', async () => {
+  const src = await readFile(PANEL, 'utf8')
+  // the notes were 10 px paragraphs in the part's cell, the rating chip 10 px, the headings of levels 2 and 3 a copy of
+  // the shared label (components/ui/Dialog SECTION_LABEL_CLASS)
+  assert.doesNotMatch(src, /text-\[(?:[0-9]|10)px\]/)
+  assert.match(src, /<h3 className=\{`mb-1 \$\{SECTION_LABEL_CLASS\}`\}>/)
+})
+
 test('a weight is written as the language writes it, to a tenth', () => {
   assert.equal(kgText(55.2, 'de'), '55,2')
   assert.equal(kgText(55.2, 'en'), '55.2')
