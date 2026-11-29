@@ -154,3 +154,20 @@ test('a joint the model already has between a drawer side and the carcass is kep
   assert.deepEqual(g.map((x) => [x.by, x.kind]), [['side', 'joint']], 'the joint carries across the gap, once')
   assert.deepEqual(out.results.get('dR').gaps.map((x) => [x.by, x.kind]), [['side2', 'below']], 'the other side rests on the runner')
 })
+
+test('a front of the box wider than it, in front of the carcass, does not hide the sides; a catalogue runner takes the project range', () => {
+  // the front overlays the carcass sides in front of them: it is not beside them, so the sides are found beside the box
+  const t = 19, W = 600, gap = 12.7, s = 16
+  const x0 = t + gap, x1 = W - t - gap
+  const boards = [bd('sideL', 0, t, 0, 720, 0, 500), bd('sideR', W - t, W, 0, 720, 0, 500), bd('base', t, W - t, 0, t, 0, 500),
+    bd('boxL', x0, x0 + s, 200, 350, 20, 480, { role: 'drawer' }), bd('boxR', x1 - s, x1, 200, 350, 20, 480, { role: 'drawer' }),
+    bd('boxBottom', x0 + s, x1 - s, 200, 216, 20, 480, { role: 'drawer', hardware: [{ hardwareId: 'blum-tandem-450', quantity: 1 }] }),
+    bd('front', 0, W, 190, 370, 500, 519, { role: 'drawer' })]
+  const joints = [j('base', 'sideL'), j('base', 'sideR'), j('boxBottom', 'boxL'), j('boxBottom', 'boxR'), j('front', 'boxBottom'), j('front', 'boxL'), j('front', 'boxR')]
+  sim.clearStaticCache()
+  const r = sim.simulateStatics(boards, { payloadKg: 10, joints, hardwareBridges: { 'blum-tandem-450': [12.5, 13] }, assemblyOf: { boxL: 'd', boxR: 'd', boxBottom: 'd', front: 'd', sideL: 'k', sideR: 'k', base: 'k' } }).results.get('boxBottom')
+  assert.deepEqual([r.runner.state, r.runner.sides, r.runner.bridgesMm], ['carried', [['sideL'], ['sideR']], [12.5, 13]])
+  // the catalogue gives the runner's capacity: 30 kg per set
+  assert.equal(r.runner.capacityKg, 30)
+  assert.equal((r.unsure ?? []).length, 0)
+})
