@@ -321,7 +321,7 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowHardwarePanel')
     const dialog = page.getByRole('dialog', { name: /Beschläge|Hardware/ })
     await dialog.getByLabel(/Anschlagseite|Hinge side/).selectOption('left')
-    await dialog.getByRole('button', { name: /Blum CLIP top 110°/ }).click()
+    await dialog.getByRole('button', { name: /^(Zum Brett hinzufügen|Add to Board): Blum CLIP top 110°/ }).click()
     const hardware = await page.evaluate((id) => window.__projectStore.getState().project.assemblies[0].boards.find((b: any) => b.id === id).hardware, doorId)
     expect(hardware).toEqual([{ hardwareId: 'blum-clip-top-110', quantity: 1, edge: 'e3' }])
   })
