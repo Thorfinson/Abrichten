@@ -4,7 +4,7 @@ import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState } from '../../utils/buildStates'
-import { checkLines, fastenerLabel, insertionLines, keyDimensionStepLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { checkLines, fastenerLabel, insertionLines, insertionWayLines, keyDimensionStepLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { cannotBeUndone, fastenersOfPart, jointsOfLine, partsOfLine, stepTraits, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
@@ -165,6 +165,8 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   const checks: StepLine[] = []
   if (board) {
     checks.push(...insertionLines(insertion.filter((p) => p.id === board.id), index, tr, labelOf))
+    // the way it comes in: the arrow of its picture
+    checks.push(...insertionWayLines(insertion.filter((p) => p.id === board.id), index, tr, labelOf))
     const support = state?.needSupport.find((n) => n.id === board.id)
     if (support) checks.push({ warn: true, text: t('montage.state.needSupport', { parts: labelOf(board.id) }) + (support.until !== undefined ? t('montage.state.until', { step: support.until + 1 }) : '') })
     const two = stepChecks(project, plan, index, state ?? undefined)

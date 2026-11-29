@@ -5,6 +5,7 @@ import { boardStepState, type AssemblyPlan, type StepState } from './assemblySte
 import { buildBoardGeometry } from './boardGeometry'
 import type { InstructionImages } from './assemblyInstructions'
 import { stepViewDirection } from './stepView'
+import { insertionArrows, type InsertArrow } from './insertionArrows'
 
 /** Picture size in CSS pixels; rendered at twice that for print. */
 const WIDTH = 900
@@ -20,6 +21,8 @@ const STYLE: Record<Exclude<StepState, 'hidden' | 'unplanned'>, { fill?: string;
 interface Shot {
   stateOf: (id: string) => StepState
   view?: StepView
+  /** How the shown step's parts come in (utils/insertionArrows, decision 0212), drawn over the parts */
+  arrows?: InsertArrow[]
 }
 
 /**
@@ -66,7 +69,18 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
     const whole = new THREE.Box3().setFromObject(scene).getBoundingSphere(new THREE.Sphere())
     const camera = new THREE.PerspectiveCamera(30, WIDTH / HEIGHT, 1, 1)
 
-    const shot = ({ stateOf, view }: Shot): string => {
+    const shot = ({ stateOf, view, arrows = [] }: Shot): string => {
+      // the arrows of this picture only: dark, never hidden by a part
+      const drawn = arrows.map((a) => {
+        const from = new THREE.Vector3(...a.from), to = new THREE.Vector3(...a.to)
+        const length = from.distanceTo(to)
+        const helper = new THREE.ArrowHelper(to.clone().sub(from).normalize(), from, length, 0x111827, length * 0.32, length * 0.16)
+        for (const m of [helper.line.material, helper.cone.material] as THREE.Material[]) { m.depthTest = false; m.depthWrite = false }
+        helper.line.renderOrder = 10
+        helper.cone.renderOrder = 10
+        scene.add(helper)
+        return helper
+      })
       const shown = new THREE.Box3()
       for (const p of parts) {
         const state = stateOf(p.id)
@@ -90,6 +104,7 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
       camera.lookAt(sphere.center)
       camera.updateProjectionMatrix()
       renderer.render(scene, camera)
+      for (const helper of drawn) { scene.remove(helper); helper.dispose() }
       return renderer.domElement.toDataURL('image/png')
     }
     return shots.map(shot)
@@ -106,13 +121,14 @@ function renderShots(project: Project, shots: Shot[]): (string | undefined)[] | 
  * Pictures for the assembly instruction: the whole model, then each step — earlier steps grey, the step's own parts in
  * colour, later parts left out. A step without a view of its own has the fixed view, framed on the whole model, so the
  * pages read as one sequence; a step with one (AssemblyStep.view, decision 0184) is seen from where it says and framed
- * as it says. Without WebGL there are no pictures (the document still prints).
+ * as it says. A step's picture shows with an arrow how its parts come in (utils/insertionArrows). Without WebGL there
+ * are no pictures (the document still prints).
  */
 export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): InstructionImages {
   const steps = project.assemblySteps
   const out = renderShots(project, [
     { stateOf: () => 'normal' },
-    ...plan.steps.map((s) => ({ stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view }))
+    ...plan.steps.map((s) => ({ stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view, arrows: insertionArrows(project, plan, s.index) }))
   ])
   if (!out) return { steps: plan.steps.map(() => undefined) }
   return { overview: out[0], steps: out.slice(1) }
@@ -133,5 +149,6 @@ export function renderStepPicture(project: Project, plan: AssemblyPlan, index: n
     if (!only || s === 'hidden') return s
     return only.has(id) ? 'current' : 'earlier'
   }
-  return renderShots(project, [{ stateOf, view: step.step.view }])?.[0]
+  // the picture of a hand move shows how its parts come in, each with its own arrow; the step's picture all of them
+  return renderShots(project, [{ stateOf, view: step.step.view, arrows: insertionArrows(project, plan, index, focus?.length ? focus : undefined) }])?.[0]
 }
