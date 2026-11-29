@@ -1,0 +1,65 @@
+import { useTranslation } from 'react-i18next'
+import { useProjectStore } from '../../store/useProjectStore'
+import { CommitInput } from '../ui/CommitInput'
+import { COMPENSATION_KINDS, type Board, type Compensation, type CompensationKind } from '../../types/furniture'
+import { compensationNoteText, compensationNotes, isCompensationWarning } from '../../utils/compensation'
+import { numberFieldValue } from '../../utils/units'
+import { usePartTitle } from './ToolDialog'
+
+const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
+const OPTION = 'bg-gray-800 text-white'
+
+/**
+ * Two fields of the properties card for the modelling tools: whether the part takes up a tolerance (a shim, a foot, a
+ * levelling strip: Board.compensation, decision 0153) with how much along which axis, and the key dimensions that name
+ * it; and why its material differs from the others of its role (Board.materialReason, decision 0152).
+ */
+// design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
+export function PartModellingFields({ assemblyId, board }: { assemblyId: string; board: Board }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const project = useProjectStore((s) => s.project)
+  const setCompensation = useProjectStore((s) => s.setCompensation)
+  const setMaterialReason = useProjectStore((s) => s.setMaterialReason)
+  const title = usePartTitle()
+  const c = board.compensation
+  const put = (next: Partial<Compensation>): void => setCompensation(assemblyId, board.id, { ...(c ?? { kind: 'shim', axis: 'y' }), ...next })
+  const mm = (text: string): number | undefined => { const n = numberFieldValue(text); return n !== null && n >= 0 ? n : undefined }
+  const notes = compensationNotes(project).filter((n) => n.partId === board.id)
+
+  return (
+    <div data-testid="part-modelling">
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.comp.label')}</div>
+      <select value={c?.kind ?? ''} aria-label={t('modelling.comp.label')} className={SELECT} data-testid="comp-kind" title={t('modelling.comp.hint')}
+        onChange={(e) => (e.target.value ? put({ kind: e.target.value as CompensationKind, ...(c ? {} : { plusMm: 10 }) }) : setCompensation(assemblyId, board.id, null))}>
+        <option value="" className={OPTION}>{t('modelling.comp.none')}</option>
+        {COMPENSATION_KINDS.map((k) => <option key={k} value={k} className={OPTION}>{t(`modelling.comp.kind.${k}`)}</option>)}
+      </select>
+      {c && (
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-white/60">
+          <select value={c.axis} onChange={(e) => put({ axis: e.target.value as Compensation['axis'] })} aria-label={t('modelling.comp.axisLabel')} className={`${SELECT} w-auto`} data-testid="comp-axis">
+            {(['y', 'x', 'z'] as const).map((a) => <option key={a} value={a} className={OPTION}>{t(`modelling.comp.axis.${a}`)}</option>)}
+          </select>
+          <span>−</span>
+          <CommitInput key={`m-${c.minusMm}`} type="number" min={0} value={c.minusMm ?? ''} aria-label={t('modelling.comp.minus')} className={FIELD} data-testid="comp-minus"
+            onCommit={(text) => put({ minusMm: mm(text) })} />
+          <span>+</span>
+          <CommitInput key={`p-${c.plusMm}`} type="number" min={0} value={c.plusMm ?? ''} aria-label={t('modelling.comp.plus')} className={FIELD} data-testid="comp-plus"
+            onCommit={(text) => put({ plusMm: mm(text) })} />
+          <span>mm</span>
+          <CommitInput value={c.note ?? ''} placeholder={t('modelling.comp.note')} aria-label={t('modelling.comp.note')} className={`${FIELD} w-full text-left`}
+            onCommit={(text) => put({ note: text.trim() || undefined })} />
+        </div>
+      )}
+      {notes.map((n) => (
+        <div key={n.check.dim.id} className={`mt-0.5 text-[9px] ${isCompensationWarning(n) ? 'text-amber-300' : 'text-white/50'}`} data-testid="comp-note">
+          {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title)}
+        </div>
+      ))}
+      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.same.reason')}</div>
+      <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
+        className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />
+    </div>
+  )
+}

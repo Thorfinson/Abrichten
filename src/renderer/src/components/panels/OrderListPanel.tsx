@@ -10,6 +10,7 @@ import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
+import { ConsumableFields } from '../modelling/ConsumableFields'
 
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
@@ -101,6 +102,8 @@ export function OrderListPanel() {
           </label>
           <p className="basis-full text-[11px] text-chrome-muted">{t('order.settingsHint')}</p>
         </div>
+        {/* how the consumables are estimated (decision 0155): guide values unless the project states its own */}
+        <ConsumableFields />
         {!list ? <p className="text-xs text-danger-text">{t('nesting.fieldEmpty')}</p>
           : list.lines.length === 0 ? <p className="text-xs italic text-chrome-hint">{t('order.empty')}</p> : (
             <table className="w-full border-collapse text-xs" data-testid="order-table">

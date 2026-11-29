@@ -4,6 +4,7 @@ import type { FastenerRow } from './usage'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
+import { consumableText } from './consumables'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -36,7 +37,12 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       : u.kind === 'sheet' ? t('order.unit.sheet', { w: mm(u.widthMm), h: mm(u.heightMm), t: mm(u.thicknessMm) })
         : u.kind === 'area' ? t('order.unit.area', { t: mm(u.thicknessMm) })
           : u.kind === 'cut' ? t('order.unit.cut', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) })
-            : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+            // a consumable's amount (utils/consumables, decision 0155): kg, l, cartridges
+            : u.kind === 'amount' ? t(`modelling.consumable.unit_${u.unit}`)
+              : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+    // consumables estimated from the model, and screws and nails by the box (decision 0155)
+    consumable: (c) => consumableText(c, t, lang),
+    box: (b) => t('modelling.consumable.box', { count: b.count, per: b.per }) + (b.guide ? ` (${t('modelling.consumable.guide')})` : ''),
     // where the parts come from (decision 0135), a supplier's cut order, stock on hand
     origin: Object.fromEntries(PART_ORIGINS.map((o) => [o, t(`origin.${o}`)])) as Record<PartOrigin, string>,
     supplier: (name) => t('order.supplier', { name }),
@@ -55,7 +61,8 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
       rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
-      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), areaPrice: t('order.note.areaPrice')
+      supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), areaPrice: t('order.note.areaPrice'),
+      consumable: t('modelling.consumable.note')
     }
   }
 }

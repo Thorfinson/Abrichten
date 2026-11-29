@@ -8,6 +8,7 @@ import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths } from '../../utils/insertionPaths'
 import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
+import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
@@ -404,6 +405,8 @@ export function AssemblyModePanel() {
               </section>
             )}
 
+            {/* where compensation is planned: the compensating parts of this step (decision 0153) */}
+            <CompensationStepSection stepId={current.step.id} />
             {/* The design entries that name this step, checked as built after it (only with an entries file) */}
             <DesignStepSection stepId={current.step.id} />
           </>

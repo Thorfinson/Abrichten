@@ -256,6 +256,12 @@ export interface Board {
   deflectionLimit?: DeflectionCase | number
   /** How the part is fixed to a wall (WallFixing, decision 0091); missing: not fixed to any wall */
   wallFixings?: WallFixing[]
+  /** The tolerance the part takes up (a shim, an adjustable foot, a levelling strip: Compensation, decision 0153). Missing:
+   *  it compensates nothing. An older build keeps the field unread. */
+  compensation?: Compensation
+  /** Why the part's material or thickness differs from the other parts of its role and size, one line (utils/sameMaterial,
+   *  decision 0152): the exception is then shown with its reason, not as a finding. Missing: none recorded. */
+  materialReason?: string
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
   widthFormula?: string
   heightFormula?: string
@@ -363,6 +369,57 @@ export type PartOrigin = (typeof PART_ORIGINS)[number]
  */
 export const DEFLECTION_CASES = ['general', 'shelf', 'tile', 'stone'] as const
 export type DeflectionCase = (typeof DEFLECTION_CASES)[number]
+
+/**
+ * A part that takes up a tolerance (decision 0153): a shim, an adjustable foot, a levelling strip or another part fitted
+ * to take up what the floor, the wall or the parts before it deviate. Along one room axis, by how much it can give less
+ * (`minusMm`) and more (`plusMm`) than its size in the model. A key dimension can name it (KeyDimension.compensatedBy);
+ * the assembly check says where compensation is planned (utils/compensation). An older build keeps the field unread.
+ */
+export const COMPENSATION_KINDS = ['shim', 'foot', 'strip', 'other'] as const
+export type CompensationKind = (typeof COMPENSATION_KINDS)[number]
+export interface Compensation {
+  kind: CompensationKind
+  /** The room axis it takes up a deviation along (a foot: 'y') */
+  axis: 'x' | 'y' | 'z'
+  /** How much less and more it can give than its size in the model, mm (0 to 1,000); at least one above 0 */
+  minusMm?: number
+  plusMm?: number
+  /** What is meant ("Stellfuß 100–125 mm"), one line */
+  note?: string
+}
+
+/**
+ * The grade of a material (decision 0154), stored in the project per material id (Project.materialGrades), for
+ * catalogue and project solid wood alike: a timber strength class of EN 338 (data/materials STRENGTH_CLASSES), with the
+ * statics taking the class's values, or 'unknown' — old or ungraded stock: then its strength is not known and its parts
+ * are not checked, never a silent C24. An older build keeps the field unread and computes with the material's values.
+ */
+export interface MaterialGrade {
+  /** 'C24', 'C16', 'D30' … (data/materials STRENGTH_CLASSES), or 'unknown' */
+  strengthClass: string
+  /** Who graded it, how ("visuell nach DIN 4074, Händler"), one line. Missing: not said */
+  source?: string
+}
+
+/**
+ * How the order list estimates the consumables (decision 0155): glue by the area of glued joints, oil, wax, lacquer and
+ * paint by the area of finished parts and the coats, sealant by the length of sealed edges, silicone by the length of
+ * bed joints, screws and nails by the box. Every value is optional: a missing one takes the guide value
+ * (utils/consumables CONSUMABLE_GUIDE), which the list says. An older build keeps the field unread.
+ */
+export interface ConsumableSettings {
+  /** Glue per m² of glued contact, kg */
+  glueKgPerSqm?: number
+  /** Oil, wax, lacquer or paint per m² and coat, litres */
+  finishLPerSqm?: number
+  /** Coats of the finish */
+  finishCoats?: number
+  /** A bead of silicone or sealant per m, ml */
+  beadMlPerM?: number
+  /** Screws and nails per box */
+  piecesPerBox?: number
+}
 
 export interface Material {
   id: string
@@ -726,6 +783,10 @@ export interface Project {
   materialStock?: Record<string, StockForm[]>
   /** The finish of every part of a role that states none of its own (SurfaceFinish, decision 0136). Missing: none. */
   roleFinishes?: Partial<Record<BoardRole, SurfaceFinish>>
+  /** The grade of each graded material, by material id (MaterialGrade, decision 0154). Missing for a material: its own values. */
+  materialGrades?: Record<string, MaterialGrade>
+  /** How the order list estimates the consumables (ConsumableSettings, decision 0155). Missing: the guide values. */
+  consumables?: ConsumableSettings
   customMaterials?: Material[]
   customHardware?: CustomHardwareItem[]
   /**

@@ -153,7 +153,15 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'components/views3d/Board3D.tsx': 'rebuilds the mesh when they change',
     'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts',
     'design/designRefs.ts': 'finds a cutout a design entry points at by its id, and fingerprints a part\'s cutouts; places none',
-    'utils/release.ts': 'hashes them as stored for the release fingerprint (decision 0080); places nothing'
+    'utils/release.ts': 'hashes them as stored for the release fingerprint (decision 0080); places nothing',
+    // the modelling tools (decisions 0150, 0151, 0158): they change the stored list, and place through faceCutout / cutoutPlace
+    'store/useProjectStore.ts': 'adds a notch to a part, changes one cutout of the list (notchAround, updateCutout)',
+    'utils/bulkEdit.ts': 'says which cutouts of a stretched part keep their place, each read through faceCutout',
+    'utils/notchAround.ts': 'checks the new notch with the part\'s others through cutoutProblems',
+    'utils/splitPart.ts': 'shares them out over the two pieces, each read through faceCutout and stored through storedFromFace',
+    'components/modelling/CutoutDrawingEditor.tsx': 'edits them on the part drawing: finds the one dragged or typed, places it through faceCutout / cutoutPlace',
+    'components/modelling/PlaneEditDialog.tsx': 'shows the list of what the bulk edit does with the cutouts of a part (utils/bulkEdit); reads none itself',
+    'components/modelling/SplitPartDialog.tsx': 'shows the list of where the split puts the cutouts of a part (utils/splitPart); reads none itself'
   }
   const offenders = []
   for (const file of await sourceFiles(SRC)) {

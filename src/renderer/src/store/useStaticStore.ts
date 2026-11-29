@@ -5,6 +5,7 @@ import { simulateStatics, type StaticSimulation } from '../services/static-sim'
 import { useProjectStore } from './useProjectStore'
 import { designLockedIn, useUIStore } from './useUIStore'
 import { staticInputs } from '../utils/activeParts'
+import { gradedMaterials } from '../utils/materialGrades'
 import type { OutsideLoad } from '../utils/stability'
 
 /** Exaggeration of the deformation drawn when it is shown. */
@@ -96,7 +97,8 @@ export function staticSimulation(
 /** React hook: the current load simulation. */
 export function useStaticSimulation(): StaticSimulation {
   const assemblies = useProjectStore((s) => s.project.assemblies)
-  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  // graded materials as their grade says (utils/materialGrades, decision 0154): the same list for the same project data
+  const customMaterials = useProjectStore((s) => gradedMaterials(s.project))
   const customHardware = useProjectStore((s) => s.project.customHardware)
   const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
   const payloadKg = useUIStore((s) => s.staticLoadKg)

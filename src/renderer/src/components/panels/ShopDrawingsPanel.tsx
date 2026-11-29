@@ -12,6 +12,7 @@ import { partTitle } from '../../utils/partLabel'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { usePartNotes } from '../../design/DesignMarks'
+import { CutoutDrawingEditor } from '../modelling/CutoutDrawingEditor'
 
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
@@ -27,6 +28,8 @@ export function ShopDrawingsPanel() {
   const [only, setOnly] = useState('')
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
   const notes = usePartNotes()
+  // the cutouts of the one part shown, dragged and typed on its drawing (decision 0158)
+  const [editCutouts, setEditCutouts] = useState(false)
 
   if (!showShopDrawingsPanel) return null
 
@@ -65,6 +68,13 @@ export function ShopDrawingsPanel() {
       </>}
     >
       <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
+      {part && (
+        <div className="mb-2 flex items-center gap-2">
+          <Button size="sm" onClick={() => setEditCutouts(!editCutouts)} aria-pressed={editCutouts} data-testid="shop-edit-cutouts">{t('modelling.drawing.toggle')}</Button>
+          {editCutouts && <span className="text-[11px] text-chrome-muted">{t('modelling.drawing.same')}</span>}
+        </div>
+      )}
+      {part && editCutouts && <CutoutDrawingEditor boardId={part} />}
       {totalBoards === 0 ? (
         <p className="m-auto text-sm italic text-chrome-hint">{t('cutting.noBoards')}</p>
       ) : (

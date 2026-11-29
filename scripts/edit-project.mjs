@@ -17,7 +17,8 @@
  * "id" in addBoard, addBoardsBatch, addAssemblyWithBoards; a joint's in addJoint; a cutout's in a part's "cutouts";
  * a room element's, a key dimension's, a project material's or hardware item's), or on the action for what the store
  * makes from a name ({ "action": "addAssembly", "id": "regal", "args": ["Regal"] }; addAssemblyWithBoards,
- * addAssemblyStep, duplicateBoard; "ids": [...] for duplicateBoards). A named id is 1 to 64 letters, digits, "-" or
+ * addAssemblyStep, duplicateBoard, splitBoard (the new piece), notchAround (the cutout); "ids": [...] for duplicateBoards;
+ * each joint's "id" in addJoints). A named id is 1 to 64 letters, digits, "-" or
  * "_", and used by nothing else in the project. With every new id named and "at" given, the same request on the same
  * file writes the same bytes. A request whose actions together change nothing but the time is refused (no-op).
  * The room (spec 07) is written the same way, as the file holds it (docs/dev/file-format.md#room):
@@ -116,7 +117,31 @@ export const ACTIONS = Object.freeze({
   setKeyDimension: ['obj'],
   removeKeyDimension: ['id'],
   // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
-  recordPlanSet: []
+  recordPlanSet: [],
+  // modelling tools (decisions 0150–0158), each one change:
+  // a bulk edit by a plane { axis: 'x' | 'y' | 'z', at, by, side?: '+' | '-', boardIds? } (utils/bulkEdit)
+  editByPlane: ['obj'],
+  // a part split across an axis { axis, at, gap?, joinWith? } (utils/splitPart); "id" names the new piece
+  splitBoard: ['asm', 'board', 'obj'],
+  // a notch in a part around another one { clearance, openTo?: 'e1'…'e4' | 'nearest' | 'closed', purpose? }; "id" names the cutout
+  notchAround: ['asm', 'board', 'id', 'obj'],
+  // several joints at once (joints from contacts), each as addJoint takes it, its "id" named in it
+  addJoints: ['objs'],
+  // why parts differ from the material of their role (utils/sameMaterial); null removes it
+  setMaterialReason: ['asm', 'ids', 'str|null'],
+  // a material's grade { strengthClass: 'C24' | … | 'unknown', source? } (utils/materialGrades); null removes it
+  setMaterialGrade: ['str', 'obj|null'],
+  // how consumables are estimated { glueKgPerSqm?, finishLPerSqm?, finishCoats?, beadMlPerM?, piecesPerBox? }; null: guide values
+  setConsumables: ['obj|null'],
+  // the tolerance a part takes up { kind: 'shim' | 'foot' | 'strip' | 'other', axis, minusMm?, plusMm?, note? }; null removes it
+  setCompensation: ['asm', 'board', 'obj|null'],
+  // exactly these assemblies count (the design variant chosen)
+  setCountingAssemblies: ['ids'],
+  // every user of a material or hardware item moved to another (null: hardware taken off); true: the project's own item deleted
+  replaceMaterial: ['str', 'str', [true, false]],
+  replaceHardware: ['str', 'str|null', [true, false]],
+  // a cutout's place, size or reference edges { x?, z?, width?, depth?, uFrom?, vFrom? }
+  updateCutout: ['asm', 'board', 'id', 'obj']
 })
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -196,7 +221,7 @@ const AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
 /** What a script may name an id: letters, digits, "-" and "_", 1 to 64 of them (safe in every output and file name) */
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 /** Actions whose new thing has no object of its own in the request: its id is named on the action ("id") */
-const ACTION_ID = new Set(['addAssembly', 'addAssemblyWithBoards', 'addAssemblyStep', 'duplicateBoard'])
+const ACTION_ID = new Set(['addAssembly', 'addAssemblyWithBoards', 'addAssemblyStep', 'duplicateBoard', 'splitBoard', 'notchAround'])
 /** duplicateBoards: one id per part to duplicate ("ids"), in the order the request lists the parts */
 const ACTION_IDS = new Set(['duplicateBoards'])
 
@@ -234,10 +259,20 @@ function namedIds(a, project) {
     case 'addAssembly':
     case 'addAssemblyStep':
     case 'duplicateBoard':
-      name(action === 'addAssemblyStep' ? 'step' : action === 'duplicateBoard' ? 'part' : 'assembly', a.id)
+    case 'splitBoard':
+    case 'notchAround':
+      name(action === 'addAssemblyStep' ? 'step' : action === 'duplicateBoard' || action === 'splitBoard' ? 'part' : action === 'notchAround' ? 'cutout' : 'assembly', a.id)
       queue = [a.id]
       check = (got) => same(a.id, got)
       break
+    case 'addJoints': {
+      // each joint's id, in the order of the list
+      const list = Array.isArray(args[0]) ? args[0] : []
+      list.forEach((j) => name('joint', idOf(j)))
+      queue = list.map(idOf)
+      check = (got) => each(queue, got)
+      break
+    }
     case 'addAssemblyWithBoards': {
       name('assembly', a.id)
       parts(args[1])
