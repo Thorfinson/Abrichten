@@ -212,8 +212,10 @@ export interface UIState {
 export type StaticLevel = 1 | 2 | 3
 export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
-export type Workspace = 'design' | 'assembly'
-export const WORKSPACES: readonly Workspace[] = ['design', 'assembly']
+/** design changes the model; assembly plans the steps; manufacturing gathers the workshop outputs, the release and the
+ *  cross-checks (components/manufacturing, decision 0182). Both of the others read the design only. */
+export type Workspace = 'design' | 'assembly' | 'manufacturing'
+export const WORKSPACES: readonly Workspace[] = ['design', 'assembly', 'manufacturing']
 export type DrawerGroupBy = 'assembly' | 'role' | 'material'
 
 /** Modal panel flags, topmost first (z-index order) so Esc closes the one on top. */
@@ -231,10 +233,11 @@ const MODAL_FLAGS = [
 
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
 
-/** The design is read-only: the assembly workspace changes only the assembly plan (store/designLock.ts). */
-export const designLockedIn = (s: Pick<UIState, 'workspace'>): boolean => s.workspace === 'assembly'
+/** The design is read-only outside the design workspace: the assembly workspace changes only the assembly plan, the
+ *  manufacturing workspace reads it like the assembly workspace does (store/designLock.ts, decisions 0005, 0182). */
+export const designLockedIn = (s: Pick<UIState, 'workspace'>): boolean => s.workspace !== 'design'
 
-/** Tools that only change the design: closed when the assembly workspace opens. */
+/** Tools that only change the design: closed when the assembly or the manufacturing workspace opens. */
 const DESIGN_TOOLS = ['showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showTolerancePanel',
   'showParametersPanel', 'showMaterialsPanel', 'showChatPanel', 'showJointDialog'] as const
 
@@ -382,12 +385,15 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (isDragActive()) return
     // entering assembly clears the selection (it may sit on parts the step view hides)
     // and closes the design tools and the context menu (they would change the design)
-    // back in design, parts the eye hides leave the selection (Del never hits a hidden part)
+    // back in design, parts the eye hides leave the selection (Del never hits a hidden part);
+    // manufacturing keeps the selection like design (no step view) and closes the design tools like assembly
     if (workspace !== 'assembly') {
+      const closed = workspace === 'manufacturing'
+        ? { contextMenu: null, ...(Object.fromEntries(DESIGN_TOOLS.map((flag) => [flag, false])) as Partial<UIState>) } : {}
       set((s) => {
         const hidden = new Set(s.hiddenParts)
         const kept = s.selectedBoardIds.filter((id) => !hidden.has(id))
-        return kept.length === s.selectedBoardIds.length ? { workspace } : { workspace, selectedBoardIds: kept }
+        return kept.length === s.selectedBoardIds.length ? { workspace, ...closed } : { workspace, selectedBoardIds: kept, ...closed }
       })
       return
     }

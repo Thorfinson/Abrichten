@@ -39,6 +39,7 @@ import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
 import { ContextHUD } from './components/overlays/ContextHUD'
 import { FindingsPanel } from './components/findings/FindingsPanel'
+import { ManufacturingBand, ManufacturingColumn } from './components/manufacturing/ManufacturingWorkspace'
 import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
@@ -82,11 +83,14 @@ export default function App() {
       <Toolbar />
       {/* Assembly workspace: which step is shown, how to leave */}
       <AssemblyBand />
+      {/* Manufacturing workspace: the release state, the design read only, how to leave (decision 0182) */}
+      <ManufacturingBand />
 
       <div className="flex-1 flex min-h-0">
         {/* Parts column (tree or groups); in the assembly workspace the list of steps */}
         <AssemblyDrawer />
         <AssemblyStepList />
+        <ManufacturingColumn />
 
         <main className="flex-1 flex flex-col min-w-0">
           {/* View tabs */}
@@ -120,7 +124,7 @@ export default function App() {
       <StatusBar unsaved={unsaved} />
 
       {/* AI drawer (fixed, overlays the canvas) */}
-      {showChatPanel && workspace !== 'assembly' && <ChatPanel />}
+      {showChatPanel && workspace === 'design' && <ChatPanel />}
 
       {/* Modals & overlays */}
       <ShortcutsOverlay />
