@@ -1,0 +1,95 @@
+// Pins the results of the checks that cost a run, so that work on their speed (decision 0260) cannot change them: the
+// statics (every board's rating, numbers, field, reactions, contacts, balance, stability), the build state of every
+// assembly step, the suggested order, the insertion and reach checks and the list of findings, on invented models — the
+// row of cabinets "Musterzeile" (tests/e2e/large-fixture.ts) at two sizes, nudged by 1 mm and with a joint taken out.
+// Each result is held as a fingerprint (SHA-256 of its canonical JSON) taken from the code before the work on speed;
+// the runs go in an order that exercises the cache of finite-element solutions (cold, again, after a change), and
+// every run must give its fingerprint whatever ran before it. When a check's rule is changed on purpose, its new
+// fingerprints are written here with the change (`PRINT=1 node --test tests/unit/check-results-pinned.test.mjs`).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { app, translator } from '../../scripts/lib/app.mjs'
+
+const { largeKitchen } = await import('../e2e/large-fixture.ts')
+const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+const { staticInputs } = await app('renderer/src/utils/activeParts.ts')
+const { simulateStatics, clearStaticCache } = await app('renderer/src/services/static-sim.ts')
+const { buildStates } = await app('renderer/src/utils/buildStates.ts')
+const { suggestSteps } = await app('renderer/src/utils/assemblySteps.ts')
+const { insertionPaths } = await app('renderer/src/utils/insertionPaths.ts')
+const { reachProblems } = await app('renderer/src/utils/drillingReach.ts')
+const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
+const t = await translator('en')
+
+/** Canonical JSON: maps and sets as their entries in order, typed arrays as arrays; the run's time and how many boards
+ *  it solved (the rest came from the cache) are not results */
+const canonical = (x) => JSON.stringify(x, (k, v) => {
+  if (k === 'durationMs' || k === 'solved') return undefined
+  if (v instanceof Map) return { map: [...v] }
+  if (v instanceof Set) return { set: [...v] }
+  if (ArrayBuffer.isView(v)) return Array.from(v)
+  return v
+})
+const print = (x) => createHash('sha256').update(canonical(x)).digest('hex').slice(0, 16)
+
+const models = () => {
+  const small = validateProject(largeKitchen({ cabinets: 4, wall: 2 }))
+  const large = validateProject(largeKitchen())
+  const nudged = structuredClone(large)
+  const moved = nudged.assemblies[0].boards.find((b) => b.id === 'u5-l')
+  moved.position = { ...moved.position, x: moved.position.x + 1 }
+  const loose = structuredClone(large)
+  loose.assemblies[0].joints = loose.assemblies[0].joints.filter((j) => j.id !== 'j-u7-b-u7-r')
+  return { small, large, nudged, loose }
+}
+const statics = (p, payloadKg = 20) => { const { boards, options } = staticInputs(p); return simulateStatics(boards, { payloadKg, ...options }) }
+
+const PINNED = {
+  'statics small': '7b1cd786002f0adf',
+  'statics large': '4cc578ee917ff75f',
+  'statics large again': '4cc578ee917ff75f',
+  'statics nudged': '62931257d2f37b65',
+  'statics loose': 'fb132e377e31ce5c',
+  'statics large, empty': '836f994b2901bf95',
+  'build states small': '3c12428ddf79f315',
+  'build states large': 'fd664b979fb0b189',
+  'build states nudged': 'fd664b979fb0b189',
+  'suggested order large': '08c38ba989ad06fa',
+  'insertion large': 'd09f80f94b98ab23',
+  'reach large': 'c49b6f9391e42f81',
+  'findings large': '605de33c43d44076',
+  'findings nudged': '9147a9a73c5cc902'
+}
+
+test('the checks that cost a run give the results pinned before the work on their speed', () => {
+  const m = models()
+  clearStaticCache()
+  const got = {}
+  got['statics small'] = print(statics(m.small))
+  got['statics large'] = print(statics(m.large))
+  got['build states small'] = print(buildStates(m.small))
+  got['statics large again'] = print(statics(m.large))
+  got['statics nudged'] = print(statics(m.nudged))
+  got['build states large'] = print(buildStates(m.large))
+  got['statics loose'] = print(statics(m.loose))
+  got['build states nudged'] = print(buildStates(m.nudged))
+  got['statics large, empty'] = print(statics(m.large, 0))
+  let n = 0
+  got['suggested order large'] = print(suggestSteps(m.large, (kind, path, bay, joining) => [kind, path ?? '', bay ?? '', (joining ?? []).join('+')].join('/'), () => `s${++n}`))
+  got['insertion large'] = print(insertionPaths(m.large))
+  got['reach large'] = print(reachProblems(m.large))
+  got['findings large'] = print(findingsOfProject(m.large, t, 'en', DEFAULT_FINDINGS_SETTINGS, null))
+  got['findings nudged'] = print(findingsOfProject(m.nudged, t, 'en', DEFAULT_FINDINGS_SETTINGS, null))
+  if (process.env.PRINT) console.log(JSON.stringify(got, null, 2))
+  assert.deepEqual(got, PINNED)
+})
+
+test('the statics of a model are the same from a cold cache as after other models were run', () => {
+  const m = models()
+  clearStaticCache()
+  const cold = print(statics(m.nudged))
+  clearStaticCache()
+  statics(m.large); buildStates(m.small); statics(m.loose)
+  assert.equal(print(statics(m.nudged)), cold)
+})
