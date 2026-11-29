@@ -20,6 +20,13 @@ import { formatNumber } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
+import { stepIsEmpty } from '../../utils/assemblySteps'
+import { stepTraits } from '../../utils/assemblyLevels'
+import { tipsFor } from '../../utils/workshopTips'
+import { useStepMarks } from './AssemblyWorkspace'
+import { AssemblyHandgrip, AssemblyOverview, HoldPoint, LevelCrumbs } from './AssemblyLevels'
+import { StepViewPicker } from './StepViewPicker'
+import { WorkshopTips } from './WorkshopTips'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
 const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
@@ -69,6 +76,10 @@ export function AssemblyModePanel() {
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
   const selectedBoardIds = useUIStore((s) => s.selectedBoardIds)
   const selectBoard = useUIStore((s) => s.selectBoard)
+  // the three levels (decision 0183): 1 the overview, 2 the step, 3 a hand move of it
+  const level = useUIStore((s) => s.assemblyLevel)
+  const focus = useUIStore((s) => s.assemblyFocus)
+  const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const project = useProjectStore((s) => s.project)
   const store = useProjectStore.getState
 
@@ -92,6 +103,9 @@ export function AssemblyModePanel() {
   const state = useMemo(() => (on && finished && index < total ? buildState(project, index, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
     [on, finished, project.assemblySteps, index, total])
 
+  // the marks of every step, a moment after the last change (shared with the step list on the left)
+  const marks = useStepMarks(on)
+
   // keep the shown step inside the list (after deleting the last one, loading another project …)
   useEffect(() => { if (on && stepIndex !== index) setAssemblyStep(index) }, [on, stepIndex, index, setAssemblyStep])
 
@@ -100,11 +114,21 @@ export function AssemblyModePanel() {
     if (!on) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-      if (!dir) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (topModal(useUIStore.getState()) || document.querySelector('[aria-modal="true"]')) return
+      // Esc goes back one level: from a hand move to its step, from a step with nothing selected to the overview
+      if (e.key === 'Escape') {
+        const ui = useUIStore.getState()
+        if (ui.assemblyLevel === 3 || (ui.assemblyLevel === 2 && ui.selectedBoardIds.length === 0)) {
+          e.preventDefault()
+          e.stopPropagation()
+          ui.setAssemblyLevel(ui.assemblyLevel === 3 ? 2 : 1)
+        }
+        return
+      }
+      const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+      if (!dir) return
       e.preventDefault()
       e.stopPropagation()
       const ui = useUIStore.getState()
@@ -185,6 +209,15 @@ export function AssemblyModePanel() {
   // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
   const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
   const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
+  // what the step does, for its hold point and the workshop tips that belong to it (utils/assemblyLevels, utils/workshopTips)
+  const traits = current ? stepTraits(stepChecks(project, plan, current.index, state ?? undefined), fasteners, state ?? undefined) : []
+  const stepTips = tipsFor({ traits, roles: current?.boards.map((p) => p.board.role) ?? [] })
+  // the name of the hand move shown (level 3), for the breadcrumbs
+  const gripName = level === 3 && focus && current
+    ? focus.kind === 'part' ? partName(focus.id) : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
+    : undefined
+  const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
+  const GRIP = 'shrink-0 text-white/40 hover:text-white w-4 text-center'
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
     return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
@@ -202,7 +235,7 @@ export function AssemblyModePanel() {
     >
       {/* Header: title, step navigation, close */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/8 shrink-0">
-        <span className="text-[11px] font-semibold flex-1">{t('montage.title')}</span>
+        <div className="flex-1 min-w-0"><LevelCrumbs index={index} total={total} grip={gripName} /></div>
         {total > 0 && (
           <>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0}
@@ -224,7 +257,11 @@ export function AssemblyModePanel() {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
-        {!current ? (
+        {level === 1 && total > 0 ? (
+          <AssemblyOverview project={project} plan={plan} marks={marks} index={index} />
+        ) : level === 3 && current && focus ? (
+          <AssemblyHandgrip project={project} plan={plan} index={index} focus={focus} state={state} insertion={insertion} reach={reach} keyChecks={keyChecks} labelOf={partName} />
+        ) : !current ? (
           <div className="space-y-2">
             <p className="text-[11px] text-white/60">{t('montage.noSteps')}</p>
             <div className="flex gap-1.5">
@@ -276,6 +313,9 @@ export function AssemblyModePanel() {
               )}
             </div>
 
+            {/* A step that cannot be undone gets a hold point with more help (decision 0183) */}
+            <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
+
             {/* Parts of this step */}
             <section>
               <div className="flex items-center justify-between mb-1">
@@ -287,7 +327,13 @@ export function AssemblyModePanel() {
                 )}
               </div>
               {current.boards.length === 0 ? (
-                <p className="text-[10px] italic text-white/40">{t('montage.noParts')}</p>
+                <>
+                  <p className="text-[10px] italic text-white/40">{t('montage.noParts')}</p>
+                  {/* E30: an empty step shows the parts not planned yet faint in the view, to be picked and added */}
+                  {plan.unplanned.length > 0 && stepIsEmpty(project.assemblySteps, index) && (
+                    <p className="mt-1 text-[10px] text-white/55" data-testid="assembly-unplanned-shown">{t('montage.unplannedShown')}</p>
+                  )}
+                </>
               ) : (
                 <ul className="space-y-0.5" data-testid="assembly-step-parts">
                   {current.boards.map((p) => (
@@ -300,6 +346,8 @@ export function AssemblyModePanel() {
                       >
                         <span className="font-mono text-white/70">{labels.get(p.board.id)}</span> {p.board.name} <span className="text-white/40 font-mono">{dims(p)}</span>
                       </button>
+                      <button type="button" className={GRIP} onClick={() => open({ kind: 'part', id: p.board.id })}
+                        title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${partTitle(labels.get(p.board.id), p.board.name)}`} data-testid="assembly-open-part">›</button>
                       <select
                         value={current.step.id}
                         onChange={(e) => store().assignBoardsToStep([p.board.id], e.target.value === UNPLANNED ? null : e.target.value)}
@@ -323,9 +371,13 @@ export function AssemblyModePanel() {
               ) : (
                 <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-fasteners">
                   {fasteners.map((l, i) => (
-                    <li key={i}>
-                      <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {fastenerLabel(l, tr, lang)}
-                      {l.note && <span className="text-white/45">, {l.note}</span>}
+                    <li key={i} className="flex items-start gap-1">
+                      <span className="flex-1 min-w-0">
+                        <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {fastenerLabel(l, tr, lang)}
+                        {l.note && <span className="text-white/45">, {l.note}</span>}
+                      </span>
+                      <button type="button" className={GRIP} onClick={() => open({ kind: 'fastener', index: i })}
+                        title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${fastenerLabel(l, tr, lang)}`} data-testid="assembly-open-fastener">›</button>
                     </li>
                   ))}
                 </ul>
@@ -405,8 +457,19 @@ export function AssemblyModePanel() {
               </section>
             )}
 
+            {/* Workshop tips that belong to this step, each with its source (utils/workshopTips, decision 0185) */}
+            {stepTips.length > 0 && (
+              <section>
+                <h3 className={`${LABEL} mb-1`}>{t('tips.title')}</h3>
+                <WorkshopTips tips={stepTips} tier="short" />
+              </section>
+            )}
+
             {/* The design entries that name this step, checked as built after it (only with an entries file) */}
             <DesignStepSection stepId={current.step.id} />
+
+            {/* Where the picture of this step in the instruction and the binder looks from (decision 0184) */}
+            <StepViewPicker project={project} plan={plan} index={index} />
           </>
         )}
 

@@ -306,7 +306,109 @@
     "s_other": "{{path}}",
     "steps": "Schritte",
     "noStepsHint": "Noch keine Schritte. Rechts „Reihenfolge vorschlagen“ wählen.",
-    "leave": "Beenden"
+    "leave": "Beenden",
+    "level": {
+      "overview": "Übersicht",
+      "step": "Schritt {{n}}",
+      "label": "Ebene der Montage",
+      "back": "Zurück (Esc)",
+      "open": "Handgriff zeigen",
+      "summary": "{{steps}} Schritte · {{support}} mit Hilfsstütze · {{blocked}} mit einem Teil oder Verbindungsmittel, das nicht geht · {{two}} zu zweit · {{glue}} nicht rückgängig zu machen",
+      "glueMark": "Leim: nicht rückgängig zu machen",
+      "partsCount_one": "{{count}} Teil",
+      "partsCount_other": "{{count}} Teile",
+      "fastenersCount_one": "{{count}} Verbindungsmittel",
+      "fastenersCount_other": "{{count}} Verbindungsmittel"
+    },
+    "hold": {
+      "title": "Haltepunkt: dieser Schritt ist nicht rückgängig zu machen",
+      "intro": "Er leimt. Bevor der Leim aufgetragen wird:",
+      "dry": "Die Teile erst trocken zusammenstecken, alle Verbindungsmittel und Zwingen bereit.",
+      "twoPeople": "Zu zweit: {{line}}",
+      "support": "Hilfsstütze: {{line}}",
+      "check": "Prüfen, bevor er abbindet: {{line}}",
+      "ifNot": "Wenn es nicht passt: vor dem Leimen aufhören, der Plan oder ein Teil muss sich ändern."
+    },
+    "grip": {
+      "part": "Teil",
+      "fastener": "Verbindungsmittel",
+      "picture": "Bild",
+      "pictureNone": "Kein Bild (WebGL zeichnet hier keines).",
+      "pictureShow": "Bild zeichnen",
+      "joins": "Verbindet: {{parts}}",
+      "check": "Prüfung",
+      "nothing": "Die Prüfungen finden bei diesem Handgriff nichts (kein Nachweis).",
+      "weight": "{{kg}} kg",
+      "weightUnknown": "Gewicht nicht bekannt",
+      "notDrilled": "Nicht gebohrt: {{line}}"
+    },
+    "view": {
+      "title": "Bild dieses Schritts",
+      "from": "Gesehen von",
+      "frame": "Ausschnitt",
+      "fixed": "der festen Ansicht (vorn rechts, oben)",
+      "custom": "einer Richtung, die ein Skript setzte",
+      "frontRight": "vorn rechts, oben",
+      "frontLeft": "vorn links, oben",
+      "backRight": "hinten rechts, oben",
+      "backLeft": "hinten links, oben",
+      "front": "vorn",
+      "back": "hinten",
+      "left": "links",
+      "right": "rechts",
+      "above": "oben",
+      "below": "unten",
+      "frameModel": "das ganze Modell",
+      "frameStep": "was nach diesem Schritt steht",
+      "hint": "Die gedruckte Anleitung und die Werkstattmappe zeichnen das Bild dieses Schritts von hier."
+    },
+    "unplannedShown": "Dieser Schritt hat noch kein Teil: die noch nicht eingeplanten Teile sind blass gezeigt, damit sie gewählt und hier eingefügt werden können."
+  },
+  "tips": {
+    "title": "Werkstatt-Hinweise",
+    "more": "Hinweis zeigen",
+    "less": "Hinweis verbergen",
+    "statement": "Was",
+    "reason": "Warum",
+    "source": "Quelle",
+    "kind": {
+      "handbook": "Handbuch eines öffentlichen Forschungsinstituts",
+      "standard": "Norm",
+      "guidance": "Leitfaden einer Behörde",
+      "geometry": "Regel der Geometrie"
+    },
+    "items": {
+      "glueAssemblyTime": {
+        "short": "Leim: innerhalb der Verarbeitungszeit fügen und spannen",
+        "hint": "Dieser Schritt leimt: die Teile müssen zusammen und unter Druck sein, bevor der Leim anzieht.",
+        "statement": "Die geleimten Teile innerhalb der Verarbeitungszeit zusammenbringen und spannen, die der Hersteller des Leims angibt.",
+        "reason": "Eine Verklebung entsteht, solange der Leim beide Flächen noch benetzen kann und sie eng aneinander gepresst werden; das Handbuch nennt die Verarbeitungszeit und den Pressdruck unter den Bedingungen dafür."
+      },
+      "glueWaterClass": {
+        "short": "Wo es nass wird: Leim der Klasse D3 oder D4 (EN 204)",
+        "hint": "Wo die Verbindung nass wird, den Leim nach seiner Beanspruchungsgruppe wählen.",
+        "statement": "EN 204 teilt thermoplastische Holzklebstoffe (Weißleim, PVAc) in die Beanspruchungsgruppen D1 bis D4: D3 für Innenräume mit häufiger kurzzeitiger Einwirkung von abfließendem Wasser oder Kondenswasser, D4 für häufige langanhaltende Einwirkung und für außen mit ausreichendem Oberflächenschutz.",
+        "reason": "Ein Leim einer niedrigeren Gruppe kann seine Festigkeit verlieren, wo die Verbindung nass wird, etwa im Spülenschrank."
+      },
+      "screwLeadHole": {
+        "short": "Holzschrauben: vorbohren",
+        "hint": "Für die Holzschrauben vorbohren; die Größe des Lochs hängt von der Schraube und der Dichte des Holzes ab.",
+        "statement": "Holzschrauben kommen in vorgebohrte Löcher; das Handbuch gibt die Größe des Vorbohrlochs als Anteil am Durchmesser der Schraube an, abhängig von der Dichte des Holzes.",
+        "reason": "Ein Vorbohrloch hält die Schraube davon ab, das Holz zu spalten, und seine Größe entscheidet, wie fest die Schraube hält."
+      },
+      "frameSquare": {
+        "short": "Winklig: beide Diagonalen messen",
+        "hint": "Beide Diagonalen des Rahmens messen, bevor die Verbindungsmittel fest sind.",
+        "statement": "Ein Rahmen mit gleich langen Gegenseiten ist winklig, wenn seine beiden Diagonalen gleich lang sind.",
+        "reason": "Ein Parallelogramm mit gleich langen Diagonalen ist ein Rechteck; der Vergleich der Diagonalen prüft alle vier Ecken auf einmal."
+      },
+      "liftTwo": {
+        "short": "Schweres Teil: zu zweit heben",
+        "hint": "Ein Teil dieses Schritts liegt beim Richtgewicht für eine Person oder darüber: zu zweit heben.",
+        "statement": "Die Richtgewichte für das Heben liegen bei etwa 25 kg für eine Last nah am Körper in Hüfthöhe, und niedriger, wenn sie vom Körper entfernt, hoch oder tief gehalten wird.",
+        "reason": "Heben und Tragen sind eine häufige Ursache von Verletzungen; über den Richtgewichten braucht das Heben einen genaueren Blick, etwa es zu teilen."
+      }
+    }
   },
   "materials": {
     "solid_wood": "Massivholz",
