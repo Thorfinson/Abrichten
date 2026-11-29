@@ -49,10 +49,35 @@ function axesOf(view: StepView | undefined): Axes {
 /** The six faces of a box by the corners of utils/projection boardCorners3D (0–3 at −z, 4–7 at +z) */
 const FACES = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]
 
-const STYLE: Record<Exclude<StepState, 'hidden' | 'unplanned'>, { fill?: string; edge: string; width: number }> = {
+type Drawn = Exclude<StepState, 'hidden' | 'unplanned'>
+const STYLE: Record<Drawn, { fill?: string; edge: string; width: number }> = {
   normal:  { edge: '#374151', width: 0.8 },
   earlier: { fill: '#eceef1', edge: '#a3a9b3', width: 0.6 },   // already in place: light grey
   current: { edge: '#111827', width: 1.3 }                     // this step: in its own colour, dark outline
+}
+
+/** How a picture is drawn: on white paper (the instruction, the binder, the export), or on the dark chrome of the
+ *  step panel, where it leaves its ground to the panel and shows the parts not standing yet as an outline */
+interface Look {
+  /** the ground behind the parts; none: the panel's own */
+  ground?: string
+  style: Record<Drawn, { fill?: string; edge: string; width: number }>
+  /** the parts not standing yet (a later step, or none), as an outline; none: left out */
+  later?: { edge: string; width: number }
+  /** each face says the state of its part (data-state) */
+  tagged?: boolean
+}
+const PAPER: Look = { ground: '#ffffff', style: STYLE }
+/** On the chrome (decision 0290): what stands grey, the step's parts in their colour with a light outline, the rest of
+ *  the piece as a faint outline */
+const CHROME: Look = {
+  style: {
+    normal:  { edge: '#a1a1aa', width: 0.8 },
+    earlier: { fill: '#71717a', edge: '#a1a1aa', width: 0.6 },
+    current: { edge: '#f4f4f5', width: 1.3 }
+  },
+  later: { edge: '#52525b', width: 0.7 },
+  tagged: true
 }
 
 /** A colour as #rrggbb, darker by `f` (0–1); another notation is kept as it is */
@@ -130,24 +155,31 @@ function arrowSvg(a: InsertArrow, axes: Axes, px: (p: [number, number]) => strin
 }
 
 /** One picture: the parts in the states given, framed on `frame` (the whole model), with the label at its foot;
- *  `arrows`: how the step's parts come in, seen with `axes` */
-function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes, marks: PictureMark[] = []): string {
+ *  `arrows`: how the step's parts come in, seen with `axes`; `look`: on paper (the default) or on the chrome */
+function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes, marks: PictureMark[] = [], look: Look = PAPER): string {
   const shown = faces.filter((f) => stateOf(f.board.id) !== 'hidden').sort((a, b) => a.depth - b.depth)
   const px = ([x, y]: [number, number]): string => `${r1(MARGIN + (x - frame.x0) * frame.scale)},${r1(HEIGHT - MARGIN - LABEL_PX - (y - frame.y0) * frame.scale)}`
-  const polys = shown.map((f) => {
-    const st = STYLE[stateOf(f.board.id) as Exclude<StepState, 'hidden' | 'unplanned'>]
+  const tag = (state: string): string => (look.tagged ? ` data-state="${state}"` : '')
+  // the parts not standing yet, as an outline under what stands
+  const later = look.later
+    ? faces.filter((f) => stateOf(f.board.id) === 'hidden').sort((a, b) => a.depth - b.depth)
+      .map((f) => `<polygon points="${f.pts.map(px).join(' ')}" fill="none" stroke="${look.later!.edge}" stroke-width="${look.later!.width}" stroke-linejoin="round"${tag('later')}/>\n`).join('')
+    : ''
+  const polys = later + shown.map((f) => {
+    const state = stateOf(f.board.id) as Drawn
+    const st = look.style[state]
     const fill = shade(st.fill ?? f.board.color ?? '#d9d2c3', 0.72 + 0.28 * f.light)
-    return `<polygon points="${f.pts.map(px).join(' ')}" fill="${fill}" stroke="${st.edge}" stroke-width="${st.width}" stroke-linejoin="round"/>`
+    return `<polygon points="${f.pts.map(px).join(' ')}" fill="${fill}" stroke="${st.edge}" stroke-width="${st.width}" stroke-linejoin="round"${tag(state)}/>`
   }).join('\n')
   // the step's own parts: their edges once more, dashed and over everything, so those another part hides show through
   const current = axes ? [...new Map(shown.filter((f) => stateOf(f.board.id) === 'current').map((f) => [f.board.id, f.board])).values()] : []
   const hidden = current.length && current.length <= DASHED_PARTS_MAX
     ? `\n<g data-hidden-edges fill="none" stroke="${STYLE.current.edge}" stroke-width="0.7" stroke-dasharray="5 4" stroke-linecap="round">${current.map((b) => `<path d="${edgesOf(b, axes!).map(([p, q]) => `M${px(p)} L${px(q)}`).join(' ')}"/>`).join('')}</g>`
     : ''
+  const ground = look.ground ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${look.ground}"/>\n` : ''
+  const caption = look === PAPER || label ? `\n<text x="${MARGIN}" y="${HEIGHT - 10}" font-family="Arial,sans-serif" font-size="12" fill="#6b7280" data-picture="lines">${escapeHtml(label)}</text>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-<rect width="${WIDTH}" height="${HEIGHT}" fill="#ffffff"/>
-${polys}${hidden}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}${axes ? marks.map((m) => `\n${markSvg(m, axes, px)}`).join('') : ''}
-<text x="${MARGIN}" y="${HEIGHT - 10}" font-family="Arial,sans-serif" font-size="12" fill="#6b7280" data-picture="lines">${escapeHtml(label)}</text>
+${ground}${polys}${hidden}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}${axes ? marks.map((m) => `\n${markSvg(m, axes, px)}`).join('') : ''}${caption}
 </svg>`
 }
 
@@ -187,18 +219,22 @@ export function assemblyLinePictureSvgs(project: Project, plan: AssemblyPlan, la
 }
 
 /**
- * A small map of step `index` for the step panel (decision 0217): the whole piece as it will stand, grey, with the
- * parts of the step in their colour — where in the piece the step works. Seen from the fixed direction whatever the
- * step's own view, so the map is the same frame from step to step. SVG; undefined without parts or without the step.
+ * The picture of step `index` in the step panel (decision 0290, superseding the map of 0217 in part): what stands after
+ * the step — its own parts in their colour with a light outline, those of the steps before grey — and the rest of the
+ * piece, what later steps install and the parts in no step, as a faint outline, so it says where in the piece the step
+ * works. For the dark chrome: no ground of its own (the panel's shows), no caption without a label. Seen from the fixed
+ * direction whatever the step's own view and framed on the whole piece, so the frame is the same from step to step and
+ * only what stands changes. SVG; undefined without the step, without parts in the step or in the model (no picture
+ * rather than the one of the step before).
  */
 export function stepMapSvg(project: Project, plan: AssemblyPlan, index: number, label: string): string | undefined {
   const step = plan.steps[index]
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  if (!step || !boards.length) return undefined
+  if (!step || !step.boards.length || !boards.length) return undefined
   const axes = axesOf(undefined)
   const faces = boards.flatMap((b) => facesOf(b, axes))
-  const here = new Set(step.boards.map((p) => p.board.id))
-  return picture(faces, (id) => (here.has(id) ? 'current' : 'earlier'), frameOf(faces), label)
+  const steps = project.assemblySteps
+  return picture(faces, (id) => boardStepState(steps, step.index, id), frameOf(faces), label, [], undefined, [], CHROME)
 }
 
 /** The line pictures as the instruction takes its pictures: SVG data URLs (utils/assemblyInstructions InstructionImages) */

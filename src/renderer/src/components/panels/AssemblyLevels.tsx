@@ -19,6 +19,7 @@ import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { SEVERITY_STATE } from '../../utils/findings'
 import { WorkshopTips } from './WorkshopTips'
+import { StepName } from './AssemblyWorkspace'
 
 /*
  * The three levels of the assembly workspace's step panel (decision 0183): the overview of every step with its marks
@@ -27,8 +28,11 @@ import { WorkshopTips } from './WorkshopTips'
  * gets a hold point with more help on level 2 (HoldPoint). Everything here is read from the checks the step panel shows.
  */
 
-const LABEL = 'text-[9px] font-bold text-white/35 uppercase tracking-widest'
-const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors'
+/** The label of a section of the step panel, one for its levels and the step's picture view: 11 px, readable on the
+ *  chrome (9 px at white/35 before, 3.2:1) */
+export const LABEL = 'text-[11px] font-semibold text-chrome-muted uppercase tracking-wider'
+/** A button of the step panel */
+export const BTN = 'text-[11px] font-medium px-2 py-1 rounded bg-white/8 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
 const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
 
 /** Breadcrumbs of the levels: Overview › Step n › the hand move */
@@ -72,7 +76,7 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
   }
   return (
     <div className="space-y-2" data-testid="assembly-overview">
-      <p className="text-[10px] text-white/60" data-testid="assembly-overview-summary">{t('montage.level.summary', summary)}</p>
+      <p className="text-[11px] text-chrome-muted" data-testid="assembly-overview-summary">{t('montage.level.summary', summary)}</p>
       <ol className="space-y-0.5">
         {plan.steps.map((s, i) => {
           const m = marks?.[i] ?? []
@@ -82,15 +86,15 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
                 className={`w-full text-left px-2 py-1 rounded ${i === index ? 'bg-ws-assembly/20' : 'hover:bg-white/5'}`}>
                 <div className="flex items-center gap-1.5 text-[11px]">
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-[10px]">{i + 1}</span>
-                  <span className="flex-1 min-w-0 truncate">{s.step.title}</span>
+                  <StepName title={s.step.title} className="flex-1" />
                   {m.map((x) => (
-                    <span key={x.kind} className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[x.severity]].bg} ${STATE_CLASSES[SEVERITY_STATE[x.severity]].soft}`}
+                    <span key={x.kind} className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[x.severity]].bg} ${STATE_CLASSES[SEVERITY_STATE[x.severity]].soft}`}
                       title={t(x.kind === 'support' ? 'montage.markSupport' : x.kind === 'reach' ? 'montage.markReach' : 'montage.markInsert')} data-mark={x.kind} data-severity={x.severity}>!</span>
                   ))}
-                  {cannotBeUndone(facts[i].traits) && <span className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`} title={t('montage.level.glueMark')} data-mark="glue">↯</span>}
-                  {(facts[i].traits.includes('twoPeopleWeight') || facts[i].traits.includes('twoPeopleSize')) && <span className="font-mono text-[9px] px-1 rounded bg-ws-assembly/30" title={t('montage.twoPeopleMark')}>2×</span>}
+                  {cannotBeUndone(facts[i].traits) && <span className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`} title={t('montage.level.glueMark')} data-mark="glue">↯</span>}
+                  {(facts[i].traits.includes('twoPeopleWeight') || facts[i].traits.includes('twoPeopleSize')) && <span className="shrink-0 font-mono text-[11px] leading-4 px-1 rounded bg-ws-assembly/30" title={t('montage.twoPeopleMark')}>2×</span>}
                 </div>
-                <div className="pl-6 text-[9px] text-white/45">
+                <div className="pl-6 text-[11px] text-chrome-muted">
                   {t('montage.level.partsCount', { count: s.boards.length })} · {t('montage.level.fastenersCount', { count: facts[i].fasteners })}
                 </div>
               </button>

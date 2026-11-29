@@ -22,7 +22,6 @@ import { formatNumber } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
-import { stepIsEmpty } from '../../utils/assemblySteps'
 import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
@@ -30,16 +29,15 @@ import { useSteps } from '../../store/useCheckRuns'
 import { runInBackground } from '../../services/checkWorker'
 import { stepsProject } from '../../services/checkJobs'
 import { COMPUTING_DOT } from '../overlays/hudLight'
-import { AssemblyHandgrip, AssemblyOverview, HoldPoint, LevelCrumbs } from './AssemblyLevels'
+import { AssemblyHandgrip, AssemblyOverview, BTN, HoldPoint, LABEL, LevelCrumbs } from './AssemblyLevels'
+import { AssemblyStepParts } from './AssemblyStepParts'
 import { StepViewPicker } from './StepViewPicker'
 import { WorkshopTips } from './WorkshopTips'
 
-const OPTION_DARK = 'bg-gray-800 text-white'
-const BTN = 'text-[10px] font-medium px-2 py-1 rounded bg-white/8 text-white/75 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
-const LABEL = 'text-[9px] font-bold text-white/35 uppercase tracking-widest'
 /** The heading of a phase of the step's fixed form (before, do, check, after): above the labels of its blocks */
-const PHASE = 'text-[10px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
-const UNPLANNED = '__unplanned'
+const PHASE = 'text-[11px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
+/** What a check says it does not cover, under its lines: 11 px, readable on the chrome (9 px at white/35 before, 3.2:1) */
+const LIMITS = 'text-[11px] text-chrome-muted'
 
 /** Text field that commits once, on blur or Enter (Esc puts the stored value back): one undo step per edit. */
 function CommitField({ value, onCommit, multiline = false, ...rest }: {
@@ -83,7 +81,6 @@ export function AssemblyModePanel() {
   const setAssemblyMode = useUIStore((s) => s.setAssemblyMode)
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
   const selectedBoardIds = useUIStore((s) => s.selectedBoardIds)
-  const selectBoard = useUIStore((s) => s.selectBoard)
   // the three levels (decision 0183): 1 the overview, 2 the step, 3 a hand move of it
   const level = useUIStore((s) => s.assemblyLevel)
   const focus = useUIStore((s) => s.assemblyFocus)
@@ -115,8 +112,13 @@ export function AssemblyModePanel() {
   const stateBefore = states && index > 0 && index < total ? states[index - 1] ?? null : null
   // the suggested order is worked out in the background too: the buttons wait while it is
   const [suggesting, setSuggesting] = useState(false)
+  // the checked rows of the step's parts (AssemblyStepParts), of the step they were checked in
+  const [checkedIn, setCheckedIn] = useState<{ step: string; ids: string[] }>({ step: '', ids: [] })
+  // "delete step" asks twice (decision 0292): the step whose delete waits for its confirmation
+  const [removing, setRemoving] = useState<string | null>(null)
 
-  // where in the piece the shown step works: a small map from the model's geometry (decision 0217), no WebGL
+  // what stands after the shown step, in the frame of the whole piece: a small picture from the model's geometry
+  // (decisions 0217, 0290), no WebGL
   const stepMap = useMemo(() => (on && level === 2 && index < total ? stepMapSvg(project, plan, index, '') : undefined), // eslint-disable-line react-hooks/exhaustive-deps
     [on, level, plan, index, total])
   // the marks of every step, a moment after the last change (shared with the step list on the left)
@@ -135,6 +137,8 @@ export function AssemblyModePanel() {
       if (topModal(useUIStore.getState()) || document.querySelector('[aria-modal="true"]')) return
       // Esc goes back one level: from a hand move to its step, from a step with nothing selected to the overview
       if (e.key === 'Escape') {
+        // a confirmation or a row's menu takes its Esc back itself
+        if ((e.target as HTMLElement | null)?.closest?.('[data-escape-own]')) return
         const ui = useUIStore.getState()
         if (ui.assemblyLevel === 3 || (ui.assemblyLevel === 2 && ui.selectedBoardIds.length === 0)) {
           e.preventDefault()
@@ -189,8 +193,12 @@ export function AssemblyModePanel() {
       setAssemblyStep(keep)
     })
   }
-  // the selected parts of the shown step into a new step right after it; this step and the next as one
-  const inStep = current ? selectedBoardIds.filter((id) => current.step.boardIds.includes(id)) : []
+  // the checked rows of the shown step, those still in it
+  const checked = current && checkedIn.step === current.step.id ? checkedIn.ids.filter((id) => current.step.boardIds.includes(id)) : []
+  const setChecked = (ids: string[]): void => { if (current) setCheckedIn({ step: current.step.id, ids }) }
+  // the checked parts of the shown step (else the parts of it selected in the model) into a new step right after it;
+  // this step and the next as one
+  const inStep = checked.length ? checked : current ? selectedBoardIds.filter((id) => current.step.boardIds.includes(id)) : []
   const canSplit = !!current && inStep.length > 0 && inStep.length < current.step.boardIds.length
   const split = (): void => {
     if (!current || !canSplit) return
@@ -218,14 +226,6 @@ export function AssemblyModePanel() {
     printHtml(assemblyInstructionDocument(project, { t: tr, lang, release: releaseMarkOf(project, tr, lang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
   }
 
-  const stepOptions = (
-    <>
-      {plan.steps.map((s, i) => (
-        <option key={s.step.id} value={s.step.id} className={OPTION_DARK}>{`${i + 1} · ${s.step.title}`}</option>
-      ))}
-      <option value={UNPLANNED} className={OPTION_DARK}>{t('montage.unplan')}</option>
-    </>
-  )
   const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id)) : []
   const fasteners = current ? fastenerLines(current.joints) : []
   // the hardware the step fits: what is on its parts (a drawer's runner), with its accessories
@@ -339,25 +339,35 @@ export function AssemblyModePanel() {
                 <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
                 <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
                 <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
-                <button type="button" className={`${BTN} text-danger!`} onClick={() => store().removeAssemblyStep(current.step.id)} title={t('montage.removeStepTitle')}>
-                  {t('montage.removeStep')}
-                </button>
                 <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
                   {t('montage.split')}
                 </button>
                 <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
                   {t('montage.merge')}
                 </button>
+                {/* deleting a step is the last of the row and asks twice (decision 0292); its parts become "not planned" */}
+                {removing === current.step.id
+                  ? <button type="button" autoFocus className={`${BTN} ml-auto bg-danger! text-white! hover:brightness-110`} data-escape-own
+                      onClick={() => { setRemoving(null); store().removeAssemblyStep(current.step.id) }}
+                      onBlur={() => setRemoving(null)}
+                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRemoving(null) } }}
+                      title={t('montage.removeStepTitle')} data-testid="assembly-remove-step-confirm">
+                      {t('montage.removeStepConfirm')}
+                    </button>
+                  : <button type="button" className={`${BTN} ml-auto`} onClick={() => setRemoving(current.step.id)} title={t('montage.removeStepTitle')} data-testid="assembly-remove-step">
+                      {t('montage.removeStep')}
+                    </button>}
               </div>
               {keysGone.length > 0 && (
-                <p className={`text-[10px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
+                <p className={`text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
               )}
             </div>
 
-            {/* Where the step works: the whole piece grey, the parts of the step in colour */}
+            {/* What stands after the step (decision 0290): its parts in colour, those before grey, the rest of the piece as an
+                outline, on the canvas's colour; no picture for a step without parts */}
             {stepMap && current.boards.length > 0 && (
-              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap')} title={t('montage.stepMap')}
-                className="w-full h-28 object-contain rounded border border-white/10 bg-white" data-testid="assembly-step-map" />
+              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap', { n: index + 1 })} title={t('montage.stepMap', { n: index + 1 })}
+                className="w-full h-28 object-contain rounded border border-chrome-border bg-canvas" data-testid="assembly-step-map" data-step={index} />
             )}
 
             {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after */}
@@ -373,52 +383,10 @@ export function AssemblyModePanel() {
             )}
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="do">{t('montage.phase.do')}</h3>
-            {/* Parts of this step */}
-            <section>
-              <div className="flex items-center justify-between mb-1">
-                <h4 className={LABEL}>{t('montage.parts')}</h4>
-                {toAdd.length > 0 && (
-                  <button type="button" className={BTN} onClick={() => store().assignBoardsToStep(toAdd, current.step.id)}>
-                    {t('montage.addSelection', { count: toAdd.length })}
-                  </button>
-                )}
-              </div>
-              {current.boards.length === 0 ? (
-                <>
-                  <p className="text-[10px] italic text-white/40">{t('montage.noParts')}</p>
-                  {/* E30: an empty step shows the parts not planned yet faint in the view, to be picked and added */}
-                  {plan.unplanned.length > 0 && stepIsEmpty(project.assemblySteps, index) && (
-                    <p className="mt-1 text-[10px] text-white/55" data-testid="assembly-unplanned-shown">{t('montage.unplannedShown')}</p>
-                  )}
-                </>
-              ) : (
-                <ul className="space-y-0.5" data-testid="assembly-step-parts">
-                  {current.boards.map((p) => (
-                    <li key={p.board.id} className="flex items-center gap-1.5 text-[10px]">
-                      <button
-                        type="button"
-                        className="flex-1 min-w-0 text-left truncate hover:text-action"
-                        onClick={() => selectBoard(p.assemblyId, p.board.id)}
-                        title={assemblyPath(project.assemblies, p.assemblyId)}
-                      >
-                        <span className="font-mono text-white/70">{labels.get(p.board.id)}</span> {p.board.name} <span className="text-white/40 font-mono">{dims(p)}</span>
-                      </button>
-                      <button type="button" className={GRIP} onClick={() => open({ kind: 'part', id: p.board.id })}
-                        title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${partTitle(labels.get(p.board.id), p.board.name)}`} data-testid="assembly-open-part">›</button>
-                      <select
-                        value={current.step.id}
-                        onChange={(e) => store().assignBoardsToStep([p.board.id], e.target.value === UNPLANNED ? null : e.target.value)}
-                        className="w-20 shrink-0 text-[9px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none"
-                        aria-label={`${t('montage.moveTo')}: ${partTitle(labels.get(p.board.id), p.board.name)}`}
-                        title={t('montage.moveTo')}
-                      >
-                        {stepOptions}
-                      </select>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            {/* Parts of this step: checked rows move with one action, a row's menu moves its part (decision 0292) */}
+            <AssemblyStepParts project={project} plan={plan} index={index} checked={checked} setChecked={setChecked} toAdd={toAdd}
+              labels={labels} titleOf={(p) => partTitle(labels.get(p.board.id), p.board.name)} dims={dims}
+              onOpen={(id) => open({ kind: 'part', id })} />
 
             {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
             {current.boards.length > 0 && (
@@ -430,7 +398,7 @@ export function AssemblyModePanel() {
                     : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
                   {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
                 </ul>
-                <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
+                <p className={`mt-1 ${LIMITS}`}>{t('montage.insert.limits')}</p>
               </section>
             )}
 
@@ -456,14 +424,14 @@ export function AssemblyModePanel() {
               {/* what the tool cannot reach at this step: a part installed before is in its path */}
               {blocked.length > 0 && (
                 <div className="mt-1.5" data-testid="assembly-step-reach">
-                  <h4 className={`text-[9px] font-bold uppercase tracking-widest ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
-                  <ul className="space-y-0.5 text-[10px]">
+                  <h4 className={`text-[11px] font-bold uppercase tracking-wider ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
+                  <ul className="space-y-0.5 text-[11px]">
                     {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
                   </ul>
                 </div>
               )}
               {fasteners.length > 0 && (
-                <p className="mt-1 text-[9px] text-white/35">{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
+                <p className={`mt-1 ${LIMITS}`}>{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
               )}
             </section>
 
@@ -529,7 +497,7 @@ export function AssemblyModePanel() {
             {afterLines.length > 0 && (
               <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
-            <p className="text-[9px] text-white/35">{t('montage.state.limits')}</p>
+            <p className={LIMITS}>{t('montage.state.limits')}</p>
 
 
             <div className="border-t border-white/10" />
@@ -583,7 +551,8 @@ export function AssemblyModePanel() {
         {total > 0 && index > 0 && (
           <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
         )}
-        <span className="flex-1 text-[9px] text-white/35">{total > 0 ? t('montage.keysHint') : ''}</span>
+        {/* the paging hint stands once, in the band (decision 0292) */}
+        <span className="flex-1" />
         <button
           type="button"
           className={`${BTN} bg-action! text-action-text! hover:brightness-110`}
