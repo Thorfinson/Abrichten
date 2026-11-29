@@ -1180,6 +1180,67 @@
     "exported": "Saved for format {{version}}: {{path}}. Nothing left out.",
     "exportedLeftOut": "Saved for format {{version}}: {{path}}. {{count}} entries left out that an app of format {{version}} does not know: {{fields}}."
   },
+  "fileChecks": {
+    "title": "Check the outputs",
+    "crossTab": "Outputs against each other",
+    "impactTab": "Impact of the changes",
+    "crossIntro": "Cut list, sheet layout, bar plan, order list, DXF and drilling list, each from its own builder, checked against each other: the same parts, the same sizes, the same counts. With the panels' start values: sheet {{w}} × {{h}} mm, kerf {{kerf}} mm, bar {{bar}} mm.",
+    "impactIntro": "What changes in the outputs and checks since the version last opened or saved (the release mark left out; statics with {{kg}} kg per shelf).",
+    "noSaved": "No saved version to compare with.",
+    "copy": "Copy",
+    "close": "Close",
+    "crossCommand": "Check the outputs against each other",
+    "crossCommandDesc": "Cut list, sheets, bars, order, DXF and drillings: the same parts, sizes and counts?",
+    "impactCommand": "Impact of the unsaved changes",
+    "impactCommandDesc": "Which outputs and checks change since the last save"
+  },
+  "crossCheck": {
+    "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
+    "check": {
+      "parts": "every sawn part once, at its cut size",
+      "sheets": "sheets per material and thickness",
+      "bars": "bars per material and section",
+      "barParts": "the parts on bars",
+      "cutOrders": "supplier cuts, parts by the piece, parts after a survey",
+      "items": "parts not sawn, bought as items",
+      "dxfParts": "the same parts at the same size",
+      "dxfOutline": "every outline as large as its part",
+      "drillings": "every drilling drawn",
+      "fasteners": "fasteners"
+    },
+    "same": "{{a}} and {{b}}, {{what}}: the same ({{count}} checked)",
+    "differs": "{{a}} and {{b}}, {{what}}: {{n}} difference(s)",
+    "diff": {
+      "missing": "{{part}}: in the {{a}} ({{expected}}), missing in the {{b}} ({{found}})",
+      "extra": "{{part}}: in the {{b}}, not in the {{a}}",
+      "size": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}",
+      "count": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}"
+    },
+    "allSame": "All outputs agree: the same parts, sizes and counts.",
+    "differences": "{{count}} difference(s) between the outputs.",
+    "unplaced": "fits on no sheet",
+    "tooLong": "longer than a bar",
+    "fromStock": "from stock",
+    "notSawn": "not sawn, no DXF",
+    "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "notChecked": "not checked" },
+    "unsure": "unsure",
+    "collision": "overlap",
+    "releaseName": "release for cutting",
+    "critical": "critical",
+    "warning": "warning",
+    "unsupported": "unsupported"
+  },
+  "impact": {
+    "design": "{{count}} entries of the design change:",
+    "noDesign": "Nothing in the design changes.",
+    "output": { "cutList": "cut list", "barPlan": "bar plan", "nesting": "sheet layout", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list", "assembly": "assembly steps" },
+    "check": { "statics": "statics", "collisions": "collisions", "keyDimensions": "key dimensions", "release": "release", "crossChecks": "outputs against each other" },
+    "outputChanged": "The {{output}} changes ({{count}}):",
+    "outputSame": "The {{output}}: unchanged",
+    "checkChanged": "{{check}}: {{before}} → {{after}}",
+    "checkSame": "{{check}}: unchanged ({{value}})",
+    "item": { "added": "new: {{name}} {{after}}", "removed": "gone: {{name}} {{before}}", "changed": "{{name}}: {{before}} → {{after}}" }
+  },
   "ui": {
     "close": "Close",
     "deselect": "Deselect (Esc)",
