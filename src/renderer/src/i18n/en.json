@@ -150,6 +150,41 @@
     "head_hex": "hex head",
     "s_back": "Back panels",
     "s_substructure": "Substructure",
+    "s_substructureOf": "Substructure: {{path}}",
+    "s_substructureBay": "Substructure: {{path}}, bay {{bay}}",
+    "state": {
+      "title": "Build state",
+      "stands": "What stands after this step stands on its own (checked empty, with the parts installed so far).",
+      "needSupport": "Needs a temporary support: {{parts}} – without support now, carried in the finished piece",
+      "until": " (until step {{step}})",
+      "pathBroken": "Needs a temporary support: the load of {{parts}} does not reach the floor yet",
+      "tips": "Tips on its own, prop it: {{parts}} (towards {{dirs}})",
+      "held": "Held only by a wall fixing of unknown capacity: {{parts}}",
+      "notChecked": "Not checked at this step: {{parts}}",
+      "limits": "The structural check of the parts installed up to this step, without payload; the stability as for the finished piece. Not checked: forces of putting a part in, a tool, someone leaning on it."
+    },
+    "check": {
+      "title": "Check list",
+      "joints": "{{joints}} joint(s), {{fasteners}} fastener(s): every fastener in, each joint closed without a gap – check by eye and with a feeler",
+      "glue": "{{joints}} glued joint(s): cannot be undone – fit dry first, check the fit and the squareness before the glue goes on",
+      "plumb": "Plumb: {{parts}} – a spirit level on two faces of each",
+      "level": "Level: {{parts}} – a spirit level along and across",
+      "square": "Square: the two diagonals of the front ({{w}} × {{h}} mm) are equal, {{d}} mm each – measure both",
+      "wall": "Wall fixing: {{pieces}} piece(s) – check the wall and the plugs on site",
+      "wallUnknown": "; the capacity of {{count}} is not entered, so what they hold is not checked",
+      "support": "Temporary support or prop: {{parts}}",
+      "supportTips": "Prop it against tipping: {{parts}}",
+      "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on"
+    },
+    "twoPeople": "Two people: {{part}} weighs {{kg}} kg (one person lifts up to {{max}} kg)",
+    "twoPeopleSize": "Two people: {{part}} is {{mm}} mm long (from {{max}} mm)",
+    "onePerson": "One person: the heaviest part weighs {{kg}} kg",
+    "twoPeopleMark": "Two people needed (by weight or size)",
+    "weightUnknown": "Weight not known: {{parts}} (two people decided by size only)",
+    "wallFixings": "Wall fixings",
+    "wallFixingLine": "{{count}} × {{kind}}, {{side}}, {{cap}}",
+    "wallCap": "holds {{kg}} kg each",
+    "wallCapUnknown": "capacity not entered",
     "s_carcass": "Carcass: {{path}}",
     "s_endPanels": "End panels and fillers",
     "s_worktop": "Worktop",
@@ -201,6 +236,41 @@
     "stoneLoad": "Stone load on this board",
     "totalLoad": "Total load",
     "supportRequired": "Support structure required!"
+  },
+  "wallFixing": {
+    "partner": "— the wall (wall fixing) —",
+    "hint": "How „{{part}}“ is fixed to a wall. A wall fixing is the only way a wall carries anything in the structural check; the room itself counts nothing.",
+    "none": "No wall fixing yet.",
+    "kind": "Fixing",
+    "kinds": {
+      "hanger": "Cabinet hanger (on a rail or hooks)",
+      "anchor": "Screws with wall plugs",
+      "antiTip": "Anti-tip angle or strap"
+    },
+    "statics": {
+      "hanger": "Carries the part's weight and holds it to the wall: the check holds the part along its face toward the wall (not on the floor; a part on the floor stands on the floor). Compared with the capacity when it is entered.",
+      "anchor": "Carries and holds, as a hanger. Compared with the capacity when it is entered; the wall itself, its plugs and material, are not checked.",
+      "antiTip": "Carries no weight: it holds the piece against tipping away from the wall, in the stability check, with its capacity (the pull it holds) and its height."
+    },
+    "wall": "Wall",
+    "wallBehind": "the wall behind (not named)",
+    "side": "Side toward the wall",
+    "sides": {
+      "back": "back",
+      "front": "front",
+      "left": "left",
+      "right": "right"
+    },
+    "quantity": "Pieces",
+    "capacity": "Holds kg (each)",
+    "notKnown": "not known",
+    "height": "Height mm",
+    "atTop": "at its top",
+    "note": "Note",
+    "notePlaceholder": "e.g. plug 8 × 50, screw 5 × 70",
+    "remove": "Remove wall fixing",
+    "add": "Wall fixing",
+    "save": "Save wall fixings"
   },
   "joints": {
     "title": "Joint Recommendation",
@@ -992,6 +1062,10 @@
     "gapBed": "gap {{mm}} mm, elastic bed",
     "pullNote": "pull in the joint to {{part}}: {{kg}} kg (the joint itself is not checked)",
     "pullFloor": "pull at the base: {{kg}} kg (the anchoring is not checked)",
+    "pullWall": "pull into the wall fixing: {{kg}} kg (the wall itself is not checked)",
+    "wallLoadNote": "wall fixing: {{count}} piece(s) carry {{kg}} kg, together they hold {{cap}} kg (as entered; the wall itself, its plugs and material, are not checked)",
+    "wallLoadUnknown": "wall fixing: {{count}} piece(s) carry {{kg}} kg; what they hold is not entered, so it is not checked",
+    "wallLoadShort": "wall fixing overloaded · {{kg}} kg (max. {{cap}})",
     "airShort": "air {{mm}} mm",
     "airNote": "Air {{mm}} mm to {{parts}} – no support",
     "airPins": "Air {{mm}} mm at the end to {{parts}}: the shelf pins carry it once their play is entered (Hardware Catalog › Bridges gap)",
@@ -1007,8 +1081,45 @@
     "boardWeight": "Weight",
     "boardWeightHint": "Empty = from material and size ({{kg}} kg); for appliances, the datasheet weight",
     "summaryTitle": "Static Summary",
-    "limits": "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An \"OK\" is no proof.",
-    "limitsShort": "Not checked: tipping, racking, joints, wall fixing, loads across, impact. An \"OK\" is no proof.",
+    "limits": "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An \"OK\" is no proof.",
+    "limitsShort": "Not checked: tipping over corners or with drawers open, racking, joints, the wall, loads across, impact. An \"OK\" is no proof.",
+    "stability": {
+      "title": "Stability",
+      "piece": "{{name}}: {{kg}} kg empty, {{loaded}} kg loaded; centre of gravity x {{x}} · y {{y}} · z {{z}} mm; stands on {{w}} × {{d}} mm.",
+      "alone": {
+        "stands": "On its own it stands.",
+        "tips": "On its own it tips: its centre of gravity lies beyond an edge of what stands on the floor.",
+        "held": "On its own it would tip; a wall fixing whose capacity is not entered holds it: not rated."
+      },
+      "load": "Leaning on it ({{v}} kg at its furthest point, {{h}} kg push at {{at}} mm), safety factor (from {{req}} ok):",
+      "dir": {
+        "front": "front",
+        "back": "back",
+        "left": "left",
+        "right": "right"
+      },
+      "line": "{{dir}} {{factor}} ({{status}})",
+      "status": {
+        "ok": "ok",
+        "marginal": "marginal",
+        "tips": "tips",
+        "held": "held by a wall fixing of unknown capacity, not rated",
+        "uncertain": "uncertain"
+      },
+      "fixings": " with wall fixing {{kgf}} kg at {{at}} mm",
+      "fixingsUnknown": " with {{count}} wall fixing(s), capacity not entered",
+      "uncertain": {
+        "unsupported": "Uncertain: {{parts}} have no support; their weight is counted where they lie.",
+        "notChecked": "Uncertain: {{parts}} are not checked.",
+        "weightUnknown": "Uncertain: the weight of {{parts}} is not known.",
+        "turned": "Uncertain: {{parts}} are turned at an angle; their bounding box is taken.",
+        "onWall": "Uncertain: {{parts}} hang on a wall fixing; their weight is counted as if it stood on the floor."
+      },
+      "onWall": "{{name}} hangs on the wall alone: no free-standing piece; what holds it is its wall fixing.",
+      "racking": {"front": "front plane", "side": "side plane", "braced": "Racking, {{plane}}: braced by {{parts}} (a fastened panel or diagonal; its strength and fastening are not checked)", "notChecked": "Racking, {{plane}}: not braced by a fastened panel or diagonal, not checked"},
+      "none": "No free-standing piece.",
+      "limits": "Estimated about the four sides of what stands on the floor, the parts' weights at the middle of their boxes. Not checked: tipping over a corner, with doors or drawers open, sliding, impact, the floor."
+    },
     "duplicateIds": "Unsure: several parts share an id ({{ids}}); the statics cannot tell them apart and compute only one of them.",
     "payloadNote": "Payload: {{kg}} kg per shelf, set in the legend of the static view, on every lying part with a free top except substructure, plinth, back, visible part and appliance (by part role; parts without a role get it). Change it per part in its Payload field. Self-weight and parts resting on a board are included.",
     "onlyIssues": "Issues only",
@@ -1024,7 +1135,9 @@
       "kippen": "unsure: on its supports alone it would tip or lift; computed as if the carcass held it at its base. Tipping and anchoring are not checked",
       "eingespannt": "unsure: hangs as a cantilever on its joint to {{part}}; the moment in the fasteners and in the part carrying it is not checked",
       "einspannung": "unsure: {{part}} hangs on it as a cantilever; that moment is not in its calculation, whether it tips is not checked",
-      "gewicht": "unsure: carries load from {{part}}, whose weight is unknown ({{count}} part(s) of unknown weight above)"
+      "gewicht": "unsure: carries load from {{part}}, whose weight is unknown ({{count}} part(s) of unknown weight above)",
+      "wand": "unsure: hangs on its wall fixing ({{count}} piece(s), {{kg}} kg), whose capacity is not entered: the fixing and the wall are not checked"
+
     },
     "countNotChecked": "{{count}} not checked",
     "countUnsure": "{{count}} unsure",
@@ -1032,10 +1145,10 @@
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",
-    "balanceOk": "Load balance: all {{total}} kg reach the floor.",
+    "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
@@ -1049,7 +1162,7 @@
       "recommend": "Recommended: {{list}}.",
       "noFastener": "No screw, bracket or dowel into the fixed part.",
       "class": { "unproven": "load-bearing not proven", "harmless": "harmless contact", "movable": "detachable or moving on purpose", "problem": "structural problem", "unknown": "class unknown" },
-      "kind": { "end": "end contact without a joint, the end face only touches", "butt": "butt joint without fasteners, only presses across the seam", "screwless": "joint of type screw with no screw entered, counts as no connection", "dado": "dado or rabbet the part does not reach into, holds nothing without fasteners", "bed": "elastic bed, presses only and holds no end", "loose": "laid in loose, presses only and holds no end" },
+      "kind": { "end": "end contact without a joint, the end face only touches", "butt": "butt joint without fasteners, only presses across the seam", "screwless": "joint of type screw with no screw entered, counts as no connection", "dado": "dado or rabbet the part does not reach into, holds nothing without fasteners", "grooveFault": "dado or rabbet whose groove cannot be cut as drawn (through or outside the first part of the joint, which takes the groove; see the cut list), holds nothing without fasteners", "overlap": "the end reaches into the other part, but no dado or rabbet joint is drawn there: the workshop output has no groove, so it holds nothing", "bed": "elastic bed, presses only and holds no end", "loose": "laid in loose, presses only and holds no end" },
       "why": {
         "carried": "both parts are carried without this contact, the load path does not depend on it",
         "elsewhere": "{{part}} has a finding of its own or rests on a part with one, a connection here does not change that",

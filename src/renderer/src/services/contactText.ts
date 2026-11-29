@@ -1,4 +1,5 @@
 import type { BoardStatic, ContactClass, StaticContact, StaticSimulation, StaticUnsure } from './static-sim'
+import { STABILITY_REQUIRED, type StabilityResult } from '../utils/stability'
 
 /** A translation: the app's i18n t, or one over the same files (translateFrom) */
 export type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -57,7 +58,20 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
 
 /** The pull a board's joints carry (services/static-sim BoardStatic.pulls), in words: the window and the AI context. */
 export function pullText(p: NonNullable<BoardStatic['pulls']>[number], t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
+  if (p.wall) return t('sim.pullWall', { kg: kg(p.kg) })
   return p.to === null ? t('sim.pullFloor', { kg: kg(p.kg) }) : t('sim.pullNote', { part: titleOf(p.to), kg: kg(p.kg) })
+}
+
+/**
+ * What a part's wall fixings carry (services/static-sim BoardStatic.wallLoad, decision 0091), in words: the window and
+ * the AI context. Null for a part not held by a wall fixing.
+ */
+export function wallLoadText(r: Pick<BoardStatic, 'wallLoad'>, t: Translate, kg: (v: number) => string = String): string | null {
+  const w = r.wallLoad
+  if (!w) return null
+  return w.capacityKg === undefined
+    ? t('sim.wallLoadUnknown', { count: w.quantity, kg: kg(w.kg) })
+    : t('sim.wallLoadNote', { count: w.quantity, kg: kg(w.kg), cap: kg(w.capacityKg) })
 }
 
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
@@ -71,6 +85,47 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
     return t(n.grain === 'thickness' ? 'sim.notCheckedWhy.grainThickness' : 'sim.notCheckedWhy.grain', { ways })
   }
   return t('sim.notCheckedWhy.materialValues', { list: n.missing.map((k) => t(`sim.materialValue.${k}`)).join(', ') })
+}
+
+/**
+ * The stability of each free-standing piece (utils/stability, decision 0092) in words: the same lines in the statics
+ * window and the AI context. `name` names a piece by its parts; `num` formats a number for the reader (locale).
+ */
+export function stabilityLines(
+  s: StabilityResult, t: Translate, name: (ids: string[]) => string, titleOf: (id: string) => string,
+  num: (v: number, digits?: number) => string = (v, d = 0) => v.toFixed(d)
+): string[] {
+  const out: string[] = []
+  if (!s.pieces.length && !s.onWall.length) return [t('sim.stability.none')]
+  for (const p of s.pieces) {
+    out.push(t('sim.stability.piece', {
+      name: name(p.ids), kg: num(p.weightKg, 1), loaded: num(p.loadedKg, 1), x: num(p.centre.x), y: num(p.centre.y), z: num(p.centre.z),
+      w: num(p.footprint.x1 - p.footprint.x0), d: num(p.footprint.z1 - p.footprint.z0)
+    }))
+    out.push(t(`sim.stability.alone.${p.alone}`))
+    const dirs = p.directions.map((d) => {
+      const fix = !d.fixings ? '' : 'unknown' in d.fixings ? t('sim.stability.fixingsUnknown', { count: d.fixings.count })
+        : t('sim.stability.fixings', { kgf: num(d.fixings.kgf), at: num(d.fixings.heightMm) })
+      return t('sim.stability.line', {
+        dir: t(`sim.stability.dir.${d.dir}`), factor: Number.isFinite(d.factor) ? num(d.factor, 2) : '∞', status: t(`sim.stability.status.${d.status}`)
+      }) + fix
+    })
+    const o = s.outsideLoad
+    out.push(`${t('sim.stability.load', { v: num(o.verticalKg, 1), h: num(o.horizontalKg, 1), at: num(Math.min(o.heightMm, p.topMm)), req: num(STABILITY_REQUIRED, 2) })} ${dirs.join(', ')}`)
+    for (const u of p.uncertain) out.push(t(`sim.stability.uncertain.${u.reason}`, { parts: u.ids.map(titleOf).join(', ') }))
+    // racking, a first indicator per vertical plane: braced by what, or not checked (never "ok")
+    for (const r of p.racking) {
+      out.push(t(`sim.stability.racking.${r.status}`, { plane: t(`sim.stability.racking.${r.plane}`), parts: r.by.map(titleOf).join(', ') }))
+    }
+  }
+  for (const ids of s.onWall) out.push(t('sim.stability.onWall', { name: name(ids) }))
+  out.push(t('sim.stability.limits'))
+  return out
+}
+
+/** A piece named by its first part and how many more it has: "Regal 1 Seite links + 5" */
+export function pieceName(ids: string[], titleOf: (id: string) => string): string {
+  return ids.length > 1 ? `${titleOf(ids[0])} + ${ids.length - 1}` : titleOf(ids[0] ?? '')
 }
 
 /** The counts by class, worst first, the classes with none left out: "1 statisches Problem, 4 unkritischer Kontakt" */

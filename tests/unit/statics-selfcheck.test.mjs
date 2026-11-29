@@ -40,7 +40,7 @@ const FAELLE = {
   // ein Fachboden aus zwei losen Hälften auf Bodenträgern zwischen zwei Seiten, in der Mitte stumpf gestoßen
   haelften: { boards: [bd('links', 0, 18, 0, 720, 0, 300, MX), bd('rechts', 582, 600, 0, 720, 0, 300, MX),
     bd('hälfte A', 18, 300, 400, 419, 0, 300, { ...MX, ...PINS }), bd('hälfte B', 300, 582, 400, 419, 0, 300, { ...MX, ...PINS })], joints: [] },
-  // Kreis bleibt erkannt: zwei Hälften, die in der Mitte 2 mm ineinandergreifen (wie in einer Nut), halten sich gegenseitig
+  // zwei Hälften, die in der Mitte 2 mm ineinandergreifen, ohne Nutverbindung: sie halten sich nicht (Entscheidung 0090)
   verzahnt: { boards: [bd('links', 0, 18, 0, 720, 0, 300, MX), bd('rechts', 582, 600, 0, 720, 0, 300, MX),
     bd('hälfte A', 18, 301, 400, 419, 0, 300, MX), bd('hälfte B', 299, 582, 400, 419, 0, 300, MX)],
     joints: [j('hälfte A', 'links'), j('hälfte B', 'rechts')] },
@@ -99,20 +99,21 @@ test('zwei lose Hälften: der stumpfe Stoß in der Mitte trägt nicht, beide Hä
   assert.deepEqual(s.contacts.map((c) => [c.a, c.b, c.class, c.why.code, c.remedies.map((x) => x.remedy)]), [['hälfte A', 'hälfte B', 'movable', 'bothMove', ['pins']]])
 })
 
-test('Kreis: zwei ineinandergreifende Hälften – verworfene Last ist gemeldet, beide sind unsicher statt still ok', () => {
+test('zwei ineinandergreifende Hälften ohne Nutverbindung: die Überlappung trägt nichts, kein Kreis, jede Hälfte hängt an ihrer Seite', () => {
   sim.clearStaticCache(); const s = run(FAELLE.verzahnt.boards, FAELLE.verzahnt.joints)
-  // wer wen trägt, ist bei zwei Stirnseiten, die 2 mm ineinander liegen, nicht bestimmt: dieser Kreis bleibt offen
-  assert.ok(s.balance.droppedN > 0, 'Last im Kreis verworfen')
-  for (const id of ['hälfte A', 'hälfte B']) {
-    assert.ok(s.results.get(id).unsure.some((x) => x.reason === 'kreis' && (x.role === 'gab' || x.role === 'fehlt')), `${id}: die Richtung steht dabei`)
+  // Früher hielten sich die Stirnseiten, die 2 mm ineinander liegen, gegenseitig wie in einer Nut: ein Kreis, der offen
+  // blieb. Eine Nut ohne Nut- oder Falzverbindung schneidet die Werkstattausgabe nicht (eine Nuttiefe, Entscheidung 0090):
+  // die Überlappung ist gemeldet und trägt nichts, es geht nichts im Kreis, alles kommt am Boden an
+  assert.equal(s.balance.droppedN, 0)
+  assert.ok(Math.abs(s.balance.floorN - s.balance.inN) < 0.05)
+  for (const [id, other, side] of [['hälfte A', 'hälfte B', 'links'], ['hälfte B', 'hälfte A', 'rechts']]) {
+    const r = s.results.get(id)
+    assert.deepEqual(r.unproven.map((u) => [u.by, u.kind]), [[other, 'overlap']], id)
+    assert.equal((r.unsure ?? []).some((x) => x.reason === 'kreis'), false, id)
+    // an seiner einen Seite verschraubt: ein Kragarm, dessen Moment nicht geprüft ist (unsicher, nicht still ok)
+    assert.ok(r.unsure.some((x) => x.reason === 'eingespannt' && x.withId === side), `${id} hängt als Kragarm an ${side}`)
   }
-  for (const id of ['hälfte A', 'hälfte B']) {
-    const u = s.results.get(id).unsure
-    assert.ok(u && u.some((x) => x.reason === 'kreis' && x.kg > 0), `${id} ist unsicher`)
-  }
-  // was der Kreis nur nebenbei verwarf (eine Seite, die vor ihrer Hälfte gerechnet wurde), kommt im nächsten Durchgang an
-  for (const id of ['links', 'rechts']) assert.equal((s.results.get(id).unsure ?? []).some((x) => x.reason === 'kreis'), false, id)
-  assert.ok(s.unsureCount >= 2)
+  assert.deepEqual(s.contacts.map((c) => [c.a, c.b, c.kind]), [['hälfte A', 'hälfte B', 'overlap']])
 })
 
 

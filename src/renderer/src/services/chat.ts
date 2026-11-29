@@ -4,7 +4,7 @@ import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
-import { contactCountList, contactText, notCheckedText, pullText, translateFrom, unsureText, type Translate } from './contactText'
+import { contactCountList, contactText, notCheckedText, pieceName, pullText, stabilityLines, translateFrom, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -51,6 +51,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
   const kg = (v: number): string => String(Math.round(v * 10) / 10)
   const unsure = [
     ...(r.pinLoad ? [t('sim.pinLoadNote', { kg: kg(r.pinLoad.kg), cap: kg(r.pinLoad.capacityKg) })] : []),
+    ...(r.wallLoad ? [wallLoadText(r, t, kg)!] : []),
     ...(r.loadPath ? [t('sim.loadPathNote', { parts: r.loadPath.endsIn.map(nameOf).join(', ') })] : []),
     ...(r.unsure ?? []).map((u) => unsureText(u, t, nameOf, kg)), ...(r.pulls ?? []).map((p) => pullText(p, t, nameOf, kg))
   ]
@@ -215,6 +216,9 @@ Respond in English.`
       context += `- ${t('sim.contact.class.harmless')} (${t('sim.contact.why.carried')}): ${harmless.map((c) => `${titleOf(c.a)} – ${titleOf(c.b)}`).join('; ')}\n`
     }
   }
+  // whether each free-standing piece tips, with and without someone leaning on it (utils/stability), as in the window
+  context += `\n${t('sim.stability.title')}:\n`
+  for (const line of stabilityLines(sim.stability, t, (ids) => pieceName(ids, titleOf), titleOf)) context += `- ${line}\n`
   // what the check does not look at, and ids it cannot tell apart: said with every result, as in the window
   context += `\n${t('sim.limits')}\n`
   if (sim.duplicateIds.length) context += `${t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}\n`

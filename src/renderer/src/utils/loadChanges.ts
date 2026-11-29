@@ -227,7 +227,9 @@ const WORDS_DE: Record<string, string> = {
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
   // the release for cutting (decision 0080)
-  release: 'Freigabe zum Zuschnitt', fingerprint: 'Fingerabdruck', parts: 'Teil der Freigabe', groups: 'Feldgruppe', hash: 'Prüfwert', data: 'Projektdaten'
+  release: 'Freigabe zum Zuschnitt', fingerprint: 'Fingerabdruck', parts: 'Teil der Freigabe', groups: 'Feldgruppe', hash: 'Prüfwert', data: 'Projektdaten',
+  wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
+  heightMm: 'Höhe über der Unterkante', note: 'Notiz'
 }
 const WORDS_EN: Record<string, string> = {
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
@@ -247,7 +249,9 @@ const WORDS_EN: Record<string, string> = {
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
   // the release for cutting (decision 0080)
-  release: 'release for cutting', fingerprint: 'fingerprint', parts: 'released part', groups: 'field group', hash: 'check value', data: 'project data'
+  release: 'release for cutting', fingerprint: 'fingerprint', parts: 'released part', groups: 'field group', hash: 'check value', data: 'project data',
+  wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
+  heightMm: 'height above the bottom edge', note: 'note'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

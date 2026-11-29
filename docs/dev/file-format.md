@@ -169,6 +169,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `loadKg` | number | kg | Payload on this board in the statics. Missing: the global payload per shelf. | no | Dropped unless 0 to 1,000 |
 | `loads` | array of PlacedLoad | – | Loads placed on the board | no | Bad entries dropped; at most 50 kept |
 | `weightKg` | number | kg | The part's own weight (an appliance's datasheet). Missing: volume × density. | no | Dropped unless 0 to 1,000 |
+| `wallFixings` | array of WallFixing | – | How the part is fixed to a wall (decision [0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)). See [Wall fixing](#wall-fixing). An older build keeps the field unread and computes the part as without it. | no | Not an array: dropped. Bad entries dropped (reported). |
 | `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
 
 Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). A size with a formula is what the formula gives with the project's `parameters`, rounded to tenths of a mm (`utils/boardFormulas.ts`, [decision 0015](../decisions/0015-size-and-formula-stay-together.md)). Loading applies every formula and reports each size that changes. The store applies them when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A size set by hand (handle, arrow keys, calculator, a typed number) drops its formula. A formula that gives no usable size leaves the size as it is.
@@ -243,6 +244,23 @@ A load on the board's width × depth plane, from its min corner.
 | `d` | number | mm | Size along the depth | **yes** | As `w` |
 
 The patch must lie within the board's width × depth, with 0.5 mm tolerance. Otherwise the entry is dropped.
+
+### Wall fixing
+
+A fixing of the part to a wall: the only way a wall carries anything in the statics and the stability check (the room itself is never counted, [decision 0042](../decisions/0042-the-room-is-shown-and-checked-never-counted.md)).
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Fixing id | filled | New UUID |
+| `kind` | `"hanger"`, `"anchor"`, `"antiTip"` | – | A cabinet hanger on a rail or hooks, screws with wall plugs (both carry the part's weight and hold it to the wall), or an anti-tip angle or strap (holds against tipping away from the wall, carries no weight) | **yes** | Entry dropped (reported) |
+| `side` | `"back"`, `"front"`, `"left"`, `"right"` | – | The part's side toward the wall, in the room's axes: back is the smallest z (the wall behind), left the smallest x. Missing: back | no | Dropped (reported) |
+| `wallId` | string | – | The room element (a wall) it goes into, to name it. The statics does not read it; the side says where the wall is. Missing: "the wall behind", not named | no | Dropped unless a non-empty string |
+| `quantity` | integer | pieces | How many, 1 to 1,000 | filled | 1 unless a whole number from 1 to 1,000 (reported when the file had another value) |
+| `capacityKg` | number | kg | What one piece holds, as the maker or a test states it: the load for a hanger or an anchor, the pull for an anti-tip fixing. Missing: not known, and the checks say so | no | Dropped unless above 0 and at most 1,000 (reported) |
+| `heightMm` | number | mm | Its height above the part's bottom edge: the lever the stability check takes. Missing: the part's top | no | Dropped unless 0 to 100,000 (reported) |
+| `note` | string | – | The fixing as bought or done, one line | no | Cleaned to one line; empty dropped |
+
+Loading does not check that the part touches a wall, or that `wallId` names an element of the room.
 
 ### Attached hardware
 
@@ -517,6 +535,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.loadKg` | The global payload per shelf |
 | `Board.weightKg` | Volume × density |
 | `Board.loads`, `cutouts`, `machining`, `hardware`, `edgeBanding` | None |
+| `Board.wallFixings` | Not fixed to any wall: no wall carries it |
+| `WallFixing.side`, `capacityKg`, `heightMm` | The wall behind; capacity not known; at the part's top |
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |

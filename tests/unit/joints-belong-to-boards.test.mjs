@@ -115,7 +115,9 @@ test('guard: which joints count is decided in utils/activeParts.ts only', async 
     // a design entry may point at any joint by its id, wherever it is stored; it counts none (spec 06)
     'design/designRefs.ts',
     // the release's own map of joints by id (ProjectRelease.joints); which joints count it takes from countingJoints
-    'utils/release.ts'
+    'utils/release.ts',
+    // the statics' inputs (staticInputs) kept to the parts installed by a step, and a planned step's joints
+    'utils/buildStates.ts'
   ])
   const offenders = []
   for (const file of await sources(ROOT)) {

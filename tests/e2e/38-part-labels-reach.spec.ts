@@ -35,7 +35,9 @@ test.describe('Part labels everywhere', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowJointDialog(true))
     const dialog = page.getByRole('dialog').filter({ hasText: /Bauteil A|Board A/ })
     await expect(dialog.getByTestId('part-name-label').first()).toHaveText(await label(page, 'b-links'))
-    const options = await dialog.getByRole('combobox', { name: /Bauteil B|Board B/ }).locator('option').allTextContents()
+    // every part offered as B (the last choice is the wall, for a wall fixing: no part, decision 0091)
+    const options = await dialog.getByRole('combobox', { name: /Bauteil B|Board B/ }).locator('option:not([value="__wall"])').allTextContents()
+    expect(options.length).toBeGreaterThan(1)
     expect(options.slice(1).every((o) => /^Wandschrank \d+ /.test(o))).toBe(true)
   })
 

@@ -9,8 +9,12 @@ import { useDialogFocus } from '../../hooks/useKeyboard'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
-import type { Board, Fastener, FastenerType, Joint, JointType } from '../../types/furniture'
+import type { Board, Fastener, FastenerType, Joint, JointType, WallFixing } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
+import { WallFixingFields, cleanWallFixing } from './WallFixingForm'
+
+/** The "Board B" choice that is no board: the wall, for the part's wall fixings (decision 0091) */
+const WALL_PARTNER = '__wall'
 
 /** The types offered, with what each means in the structural check underneath (joints.statics.*, services/static-sim fastenedJoint) */
 const JOINT_TYPES: JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'lap', 'glued', 'bed', 'loose']
@@ -123,6 +127,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   const addJoint    = useProjectStore((s) => s.addJoint)
   const updateJoint = useProjectStore((s) => s.updateJoint)
   const removeJoint = useProjectStore((s) => s.removeJoint)
+  const updateBoard = useProjectStore((s) => s.updateBoard)
 
   const [jointType, setJointType] = useState<JointType>(joint?.type ?? 'butt')
   const [fasteners, setFasteners] = useState<Fastener[]>(joint?.fasteners ?? [])
@@ -144,6 +149,9 @@ function JointForm({ ownerId, joint }: JointFormProps) {
     : undefined
   const boardB = editing ? byId(joint.boardB) : preselectedB ?? owner?.boards.find((b) => b.id === partnerBoardId)
   const otherBoards = owner?.boards.filter((b) => b.id !== boardA?.id) ?? []
+  // "Board B" is the wall: the dialog edits the wall fixings of board A instead of a joint
+  const wallMode = !editing && !preselectedB && partnerBoardId === WALL_PARTNER
+  const [wallFixings, setWallFixings] = useState<WallFixing[]>(boardA?.wallFixings ?? [])
 
   const close = () => setShowJointDialog(false)
 
@@ -151,6 +159,13 @@ function JointForm({ ownerId, joint }: JointFormProps) {
     setFasteners((list) => list.map((f) => (f.id === id ? { ...f, ...updates } : f)))
 
   const handleSave = () => {
+    if (wallMode) {
+      if (!boardA) return
+      const list = wallFixings.map(cleanWallFixing)
+      updateBoard(ownerId, boardA.id, { wallFixings: list.length ? list : undefined })
+      close()
+      return
+    }
     const values = {
       type: jointType,
       fasteners: fasteners.map(cleanFastener),
@@ -222,11 +237,15 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                   {otherBoards.map((b) => (
                     <option key={b.id} value={b.id}>{partTitle(labels.get(b.id), b.name)}</option>
                   ))}
+                  <option value={WALL_PARTNER}>{t('wallFixing.partner')}</option>
                 </select>
               )}
             </div>
           </div>
 
+          {wallMode && boardA && <WallFixingFields board={boardA} list={wallFixings} onChange={setWallFixings} />}
+
+          {!wallMode && <>
           {/* Joint type */}
           <label className="block">
             <span className="block text-xs text-chrome-secondary mb-1">{lang === 'de' ? 'Verbindungstyp' : 'Joint type'}</span>
@@ -345,6 +364,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               className={`w-full ${INPUT} placeholder:text-chrome-hint`}
             />
           </label>
+          </>}
         </div>
 
         {/* Footer */}
@@ -365,10 +385,11 @@ function JointForm({ ownerId, joint }: JointFormProps) {
           </button>
           <button
             onClick={handleSave}
-            disabled={!boardA || !boardB}
+            disabled={!boardA || (!boardB && !wallMode)}
             className="h-7 px-3 rounded text-xs bg-action text-action-text hover:bg-action-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {editing ? t('func.save') : (lang === 'de' ? 'Verbindung erstellen' : 'Create Joint')}
+            {editing ? t('func.save') : wallMode ? t('wallFixing.save') : (lang === 'de' ? 'Verbindung erstellen' : 'Create Joint')}
+
           </button>
         </div>
       </div>

@@ -52,7 +52,8 @@ test('an end face that only touches is no support: the shelf falls, both ends ar
 test('held ends are supports and nothing is reported: shelf pins, a groove, a screw, a butt joint with fasteners', () => {
   const cases = {
     pins: run([...sides, shelf(PINS)]),
-    groove: run([...sides, shelf({}, 12, 576)]),   // 6 mm into each side
+    // 6 mm into each side, in the grooves of dado joints with the sides as hosts (utils/machining jointGroove)
+    groove: run([...sides, shelf({}, 12, 576)], [joint('left', 'shelf', 'dado'), joint('right', 'shelf', 'dado')]),
     screw: run([...sides, shelf()], [joint('shelf', 'left', 'screw', [fastener('wood_screw')]), joint('shelf', 'right', 'screw', [fastener('wood_screw')])]),
     dowel: run([...sides, shelf()], [joint('shelf', 'left', 'dowel'), joint('shelf', 'right', 'dowel')]),
     bracket: run([...sides, shelf()], [joint('shelf', 'left', 'butt', [fastener('angle_bracket')]), joint('shelf', 'right', 'butt', [fastener('angle_bracket')])])
@@ -101,10 +102,29 @@ test('a dado or rabbet joint holds only where the board reaches into the other',
   const touching = run([...sides, shelf()], [joint('shelf', 'left', 'dado'), joint('shelf', 'right', 'dado')])
   assert.equal(touching.results.get('shelf').status, 'unsupported')
   assert.deepEqual(kinds(touching.results.get('shelf')), [['left', 'dado'], ['right', 'dado']])
-  // 6 mm into each side it holds, with or without the joint drawn; with a screw it holds also when it only touches
-  assert.equal(run([...sides, shelf({}, 12, 576)], [joint('shelf', 'left', 'dado'), joint('shelf', 'right', 'dado')]).results.get('shelf').status, 'ok')
+  // 6 mm into each side it holds, in the groove the joint asks of its host (boardA, the side: utils/machining jointGroove);
+  // with a screw it holds also when it only touches
+  assert.equal(run([...sides, shelf({}, 12, 576)], [joint('left', 'shelf', 'dado'), joint('right', 'shelf', 'dado')]).results.get('shelf').status, 'ok')
   const screwed = [joint('shelf', 'left', 'dado', [fastener('wood_screw')]), joint('shelf', 'right', 'dado', [fastener('wood_screw')])]
   assert.equal(run([...sides, shelf()], screwed).results.get('shelf').status, 'ok')
+})
+
+test('one groove depth: the statics reads the groove the outputs cut, and an end in a side without a groove holds nothing', () => {
+  // the shelf as the joint's host: the groove would go through the shelf, the cut list says so, and it holds nothing
+  const wrongHost = run([...sides, shelf({}, 12, 576)], [joint('shelf', 'left', 'dado'), joint('shelf', 'right', 'dado')])
+  assert.equal(wrongHost.results.get('shelf').status, 'unsupported')
+  assert.deepEqual(kinds(wrongHost.results.get('shelf')), [['left', 'grooveFault'], ['right', 'grooveFault']])
+  // 6 mm into each side with no dado or rabbet drawn: the workshop output has no groove there (decision 0090)
+  const noJoint = run([...sides, shelf({}, 12, 576)])
+  assert.equal(noJoint.results.get('shelf').status, 'unsupported')
+  assert.deepEqual(kinds(noJoint.results.get('shelf')), [['left', 'overlap'], ['right', 'overlap']])
+  assert.ok(noJoint.contacts.every((c) => c.class === 'unproven' && c.remedies.some((r) => r.remedy === 'dado' && r.fits)))
+  // a groove deeper than the 25 mm the statics looked for before: 30 mm into 40 mm posts, held by the dado's groove
+  const posts = [board('left', 40, 720, 300, [0, 0, 0], { ...MX, grainDirection: 'height' }), board('right', 40, 720, 300, [600, 0, 0], { ...MX, grainDirection: 'height' })]
+  const deep = board('shelf', 620, 19, 300, [10, 400, 0], { ...MX, grainDirection: 'width' })
+  const held = run([...posts, deep], [joint('left', 'shelf', 'dado'), joint('right', 'shelf', 'dado')]).results.get('shelf')
+  assert.equal(held.status, 'ok')
+  assert.deepEqual([...new Set(held.reactions.map((x) => x.to))].sort(), ['left', 'right'])
 })
 
 test('a shelf laid in loose on purpose: no support at its ends, and what carries it is pins, a cleat or a groove, never a screw', () => {
@@ -383,5 +403,5 @@ test('reports have a stable key; ids several boards share are named; the AI is t
   assert.deepEqual(twice.duplicateIds, ['shelf'])
   const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints: [], boards: [...sides, shelf()] }] }, 'de')
-  assert.match(ctx, /Nicht geprüft: Kippen des ganzen Möbels/)
+  assert.match(ctx, /Nicht geprüft: Kippen über eine Ecke/)
 })

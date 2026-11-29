@@ -2,7 +2,7 @@
 
 The structural check follows the weight of every part down to the floor and computes each board on the way. It paints the result on the boards, gives every board a rating, and reports contacts that carry nothing the app can prove.
 
-It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping of the whole piece and racking, the strength of joints, screws and hardware (only catalogue shelf pins are compared), wall fixing and anchoring, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
+It is a planning aid for furniture. It is not a structural calculation you can hand in. A board rated OK is not proof that it holds; read [Limits](#limits) before you rely on a result. The summary, the legend and what the AI assistant is told say in one line what is not checked: "Not checked: tipping over a corner, with doors or drawers open, and sliding (tipping to the front, back and sides is estimated), racking, the strength of joints, screws and hardware (only catalogue shelf pins and entered wall-fixing capacities are compared), the wall behind a wall fixing, loads across standing parts, impact and moving loads, shear in thick plates. Every load is taken as permanent, every support as rigid. An "OK" is no proof." (**Nicht geprüft: …**)
 
 Where the model cannot tell (a material without values, a grain direction the rating depends on but that is not set, an elastic bed, a cantilever on its fasteners, a load path that ends in the air), the part is never shown as a plain OK: it is not checked, or it carries a note that says why its numbers are unsure.
 
@@ -13,6 +13,8 @@ Interface texts are quoted as the English interface shows them, with the German 
 - [Ratings](#ratings)
 - [Contact reports](#contact-reports)
 - [Gaps and air](#gaps-and-air)
+- [Wall fixings](#wall-fixings)
+- [Stability](#stability)
 - [The load path](#the-load-path)
 - [The self-check](#the-self-check)
 - [How it is computed](#how-it-is-computed)
@@ -115,12 +117,12 @@ Open it with **Panels › Analysis › Static Summary** (**Analyse › Statik-Ü
 - One sentence answers the question: "Does not hold: 1 part without support." (**Hält nicht: 1 Teil ohne Auflager.**) when a part is critical, has no support or its load does not reach the floor, with "Also: …" for what is unsure; "Not sure: nothing breaks, but 1 part not checked." (**Nicht sicher: …**) when nothing fails but a part is not checked or unsure, load does not reach the floor, or a weight is unknown; "Holds as far as this calculation goes" only when none of that is so, and parts near their limit are counted.
 - Below it the counts: by rating "0 critical · 1 unsupported · 0 warning · 5 OK" (every part has exactly one), and apart from them, when there are any, "not checked", "unsure", "load path broken" and the contacts. A click on a count shows only those parts; a second click shows all again.
 - **Issues only** (**Nur Probleme**) sits in the header.
-- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor." (**Lastbilanz: alle … kg kommen am Boden an.**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share.
+- A line says the payload per shelf in use and where it goes. The next says what is not checked. Then the load balance: "Load balance: all 340.0 kg reach the floor (or a wall fixing)." (**Lastbilanz: alle … kg kommen am Boden an (oder in einer Wandbefestigung).**), or the amber "Unsure: …" sentence of [The self-check](#the-self-check), and the amber notes on parts of unknown weight and on ids several parts share. Under it the **Stability** block (see [Stability](#stability)).
 - One row per part with a result, worst first: Critical, No adequate support, not checked, Warning, OK; within each, the highest utilisation first.
 
 | Column | Shows |
 |---|---|
-| **Part** (**Bauteil**) | the part number and name, with its notes underneath: contact reports, why it is not checked, air, joints across air, the shelf pins' load, a broken load path, unsure notes, and the pull its joints carry ("pull in the joint to …: 16.4 kg (the joint itself is not checked)") |
+| **Part** (**Bauteil**) | the part number and name, with its notes underneath: contact reports, why it is not checked, air, joints across air, the shelf pins' load, a broken load path, unsure notes, the pull its joints carry ("pull in the joint to …: 16.4 kg (the joint itself is not checked)"), and what its [wall fixings](#wall-fixings) carry |
 | **Group** (**Gruppe**) | the assembly |
 | **Load (kg)** (**Last (kg)**) | everything the part carries, its own weight included |
 | **Span (mm)** (**Spannweite (mm)**) | the free span where it sags most, "(cantilever)" (**Kragarm**) for an overhang |
@@ -149,6 +151,7 @@ With every message, the assistant gets the result of the check in the project's 
 - for each part not checked: why, in the summary's words;
 - air and joints across air, the shelf pins' load, a broken load path, the pull in joints, and every unsure note, in the summary's words;
 - the contact reports in the same sentences as the summary, harmless ones gathered on one line;
+- the stability of each free-standing piece and its racking, in the summary's words (see [Stability](#stability));
 - what is not checked, and ids several parts share;
 - parts of unknown weight, and when load does not reach the floor, the load balance and "The statics are unsure; "ok" is no proof."
 
@@ -161,7 +164,7 @@ Every rated part gets one of five ratings; the parts that are not rated are list
 | **OK** | colour only; label only when selected | utilisation below the warning limit of its material, and sag at most span/300 | Nothing on this part. OK is not proof: see [Limits](#limits). |
 | **Warning** (**Warnung**) | orange outline and label | utilisation at or above the warning limit (see below), or sag more than span/300 | The material's safety margin is used up, or it sags more than furniture should. Make it thicker (the summary gives the minimum), shorten the span (a middle side, a rail, a support under it), use a stronger or stiffer material, run the grain of solid wood along the span, or carry less. |
 | **Critical** (**Kritisch**) | red outline; "Breaks · …", "Buckling · …" or "Sag … (allowed …)" | utilisation 100 % or more: it breaks under permanent load. Or sag more than span/200: it sags visibly. | Change it, with the same measures as for a warning. |
-| **No adequate support** (**Kein ausreichendes Auflager**) | purple; label only when selected | Nothing holds it, lying or standing (a side panel on air too); or the centre of its load is not over its supports; or its supports cover less than a tenth of its length (it rests on one narrow point); or the calculation finds no state in which its supports only push. Also an appliance placeholder with no support. | Look at its contact reports and at the tags of the selected board. Hold the ends (a joint with fasteners, shelf pins, a groove), close air or enter what bridges it, put a support under the load. A wall cabinet hung on the wall shows here too: the wall fixing is not in the model, check it yourself. |
+| **No adequate support** (**Kein ausreichendes Auflager**) | purple; label only when selected | Nothing holds it, lying or standing (a side panel on air too); or the centre of its load is not over its supports; or its supports cover less than a tenth of its length (it rests on one narrow point); or the calculation finds no state in which its supports only push. Also an appliance placeholder with no support. | Look at its contact reports and at the tags of the selected board. Hold the ends (a joint with fasteners, shelf pins, a groove), close air or enter what bridges it, put a support under the load. A wall cabinet shows here too until its wall fixing is entered (see [Wall fixings](#wall-fixings)). |
 | **not checked** (**nicht geprüft**); selected and in the summary with the reason: "not checked: material "…" is missing from the project, its weight is unknown", "not checked: the material has no bending strength" or "not checked: no grain direction is set, and the rating depends on it (grain along 564 mm: ok; grain along 300 mm: critical). Set the direction in the properties card." (**nicht geprüft: Werkstoff „…“ fehlt im Projekt …**, **… beim Werkstoff fehlt die Biegefestigkeit**, **nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab (…)**) | faint grey | The model cannot rate it: its material is not in the project, or the project material lacks a density, E-modulus or bending strength. It is never computed with a stand-in value. Or its material differs along and across the grain, it has no grain direction (or one along its thickness), and computed with the grain one way and the other it gets two ratings (see [Grain direction](#grain-direction)). What it carries still goes on to its supports. If its weight is unknown, every part carrying it is unsure. | Enter the material, or its missing values from the datasheet; set the grain direction in the properties card. |
 
 **Warning limit.** A part gets a Warning once it uses 1/γ_M of its long-term strength, where γ_M is the material safety factor:
@@ -207,12 +210,13 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 - **Lying on something**: a part whose bottom lies on the top of another part (their outlines overlap, no air between them, see [Gaps and air](#gaps-and-air)) rests on it. This is always a support.
 - **An end face against another part** (a shelf between side panels, a rail between posts) is a support only when something holds that end:
   - a joint between the two parts that holds (next point), or
-  - shelf pins on the lying part, against a standing part (a side panel), or
-  - a groove: the part reaches more than 1 mm into the other.
+  - shelf pins on the lying part, against a standing part (a side panel).
+
+  A part that reaches into the other without a dado or rabbet joint holds nothing there: the workshop output cuts no groove where no joint asks for one ([decision 0090](../decisions/0090-one-groove-depth-in-the-statics.md)).
 
   An end face that only touches holds nothing up. The app looks at the ends of lying boards and of rails on edge. Parts thinner than 10 mm (backs) hold no ends.
 - **A notch** at the top of a standing part (a cutout open at its top edge): a part whose bottom lies on the notch's bottom rests there (a rail laid into side panels).
-- **Joints** ([decision 0020](../decisions/0020-a-joint-holds-only-when-it-can.md)): a dowel, biscuit, dovetail, lap or glued joint holds by its form or its glue. A butt or mitre joint holds only with a fastener entered (screw, nail, angle bracket …); without one it only presses across its seam. A **screw or pocket screw joint holds only with its screw entered**; without, which screw, and whether there is one, is not known, and it holds nothing. A **dado or rabbet** holds where the part reaches more than 1 mm into the other, else only with a fastener. All joints between the same two parts count together, in any order.
+- **Joints** ([decision 0020](../decisions/0020-a-joint-holds-only-when-it-can.md)): a dowel, biscuit, dovetail, lap or glued joint holds by its form or its glue. A butt or mitre joint holds only with a fastener entered (screw, nail, angle bracket …); without one it only presses across its seam. A **screw or pocket screw joint holds only with its screw entered**; without, which screw, and whether there is one, is not known, and it holds nothing. A **dado or rabbet** holds where its groove is deeper than 1 mm, else only with a fastener. The groove is the one the 3D view, the cut list and the DXF show: in the joint's first part (Board A, the host), where the other part reaches in, as deep as it reaches in. Where the other part only touches, the depth is not known and the joint holds nothing; where the groove would go through the host or lie outside it (the let-in part entered first), it holds nothing either, and the cut list says why. All joints between the same two parts count together, in any order.
 - **Elastic bed** (**Elastisches Bett (abnehmbar)**) and **laid in loose** (**Lose eingelegt**) ([decision 0021](../decisions/0021-press-only-joints.md)): they only press, never pull, brace nothing and hold no end. A bed fills a gap up to 5 mm; what rests on it is unsure, as the app computes it on rigid supports. The joint dialog says under the type list what each type means in the check.
 
 ### The kinds
@@ -223,6 +227,8 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 | butt joint without fasteners, only presses across the seam (**stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge**) | a butt or mitre joint is drawn, with no fastener. Also reported where it is no end contact, such as a front that would hang on a side panel by it. |
 | joint of type screw with no screw entered, counts as no connection (**Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung**) | a screw or pocket screw joint without a fastener; reported also where the parts do not need it (then harmless) |
 | dado or rabbet the part does not reach into (**Nut oder Falz, in die das Teil nicht eingreift …**) | a dado or rabbet is drawn, but the parts only touch |
+| dado or rabbet whose groove cannot be cut as drawn (**Nut oder Falz, die so nicht gefräst werden kann …**) | the groove would go through the joint's first part or lie outside it: usually the let-in part was entered as Board A |
+| the end reaches into the other part, but no dado or rabbet joint is drawn there (**die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet …**) | an end overlaps the other part with no groove joint; the collision check reports the overlap too |
 | elastic bed, presses only and holds no end (**elastisches Bett …**); laid in loose (**lose eingelegt …**) | a bed or loose joint at an end contact |
 
 ### The five classes
@@ -277,7 +283,7 @@ How far apart two parts may be:
 - **Up to 0.5 mm**: they touch. This is rounding.
 - **More than 0.5 mm, up to 5 mm**: air. Air carries nothing, unless something explains it (below).
 - **More than 5 mm**: apart. Nothing is reported, unless a joint claims to connect them.
-- A part may sink up to 5 mm into the part below it and still rest on it. An end may reach up to 25 mm (at most a quarter of its length) into the other part; more than 1 mm counts as a groove.
+- A part may sink up to 5 mm into the part below it and still rest on it. An end may reach into the other part as deep as the groove of a dado or rabbet joint between them (at most a quarter of its length); without such a joint the check looks 25 mm in, to report an end that reaches in and holds nothing.
 
 Two things explain air:
 
@@ -315,6 +321,51 @@ Two typical uses, from the field's hint and the check's rules:
 - A side-mounted runner: 12.5–13 mm, on the drawer side or the carcass side, with a joint between the two.
 - Shelf pins: a shelf drawn shorter than the inside width (more than 0.5 mm at an end) has no support on its pins until you enter the play the pins allow, for example 0–2 mm.
 
+## Wall fixings
+
+A wall carries something only through a wall fixing entered on the part ([decision 0091](../decisions/0091-a-wall-carries-only-through-a-wall-fixing.md)); the room's walls themselves are never supports, also where a part touches them.
+
+**Entering one.** Select the part, open **Add Joint** (**Verbindung hinzufügen**) and choose **— the wall (wall fixing) —** (**— die Wand (Wandbefestigung) —**) as Board B. The dialog then lists the part's wall fixings:
+
+| Field | Means |
+|---|---|
+| **Fixing** (**Befestigung**) | **Cabinet hanger** (on a rail or hooks), **Screws with wall plugs**, or **Anti-tip angle or strap** (**Schrankaufhänger**, **Schrauben mit Dübeln**, **Kippsicherung**) |
+| **Wall** (**Wand**) | a wall of the room, to name it, or "the wall behind (not named)". Choosing a wall sets the side from the wall's facing. |
+| **Side toward the wall** (**Seite zur Wand**) | back, front, left or right of the part, in the room's axes; back is the side with the smallest z |
+| **Pieces** (**Stück**) | how many |
+| **Holds kg (each)** (**Hält kg (je Stück)**) | what one holds, as the maker states it: the load for a hanger or screws, the pull for an anti-tip fixing. Empty: not known. |
+| **Height mm** (**Höhe mm**) | its height above the part's bottom edge; empty: at the part's top. Used by the stability check. |
+
+**What the check does with it:**
+
+- A **hanger** or **screws** on a part that does not stand on the floor hold the part along its whole face toward the wall, as a joint would: it is held at the fixing and bears against the wall below it. A wall cabinet with a hanger on each side is rated, and what is screwed between its sides hangs on them. Its load goes into the wall; the load balance counts it as arrived.
+- What the hangers or screws of a part carry is compared with what they hold together (pieces × capacity) when every one has its capacity: "wall fixing: 2 piece(s) carry 23.4 kg, together they hold 80 kg" (**Wandbefestigung: … Stück tragen … kg, zusammen halten sie … kg**). Over it the part is Critical. Without a capacity the part is unsure: "hangs on its wall fixing (…), whose capacity is not entered: the fixing and the wall are not checked".
+- A part that stands on the floor stands on the floor: its hangers and screws carry nothing in the check, and count against tipping in the [stability](#stability) check, as anti-tip fixings do.
+- An **anti-tip fixing** carries no weight. It counts only against tipping.
+- Not checked: the wall itself (plugs, the wall's material), and the stresses at the fixing. Where along the face the fixing sits matters only for the stability check (its height).
+
+## Stability
+
+Whether a free-standing piece tips ([decision 0092](../decisions/0092-stability-of-a-free-standing-piece.md)). The summary has a **Stability** (**Standsicherheit**) block under the load balance, and the AI assistant is told the same lines. For a shelf unit of birch plywood 600 wide, 1800 high and 300 deep (two sides on the floor, a bottom and a top screwed between them, the default payload on both) the check gives:
+
+> Boden + 3: 17.9 kg empty, 57.9 kg loaded; centre of gravity x 300 · y 912 · z 150 mm; stands on 600 × 300 mm.
+> On its own it stands.
+> Leaning on it (27.2 kg at its furthest point, 4.5 kg push at 900 mm), safety factor (from 1.67 ok): front 0.66 (tips), back 0.66 (tips), left 1.32 (marginal), right 1.32 (marginal)
+> Racking, front plane: not braced by a fastened panel or diagonal, not checked
+> Racking, side plane: braced by Seite links, Seite rechts (a fastened panel or diagonal; its strength and fastening are not checked)
+
+A light tall unit does tip when someone pushes it: it needs an anti-tip fixing (see [Wall fixings](#wall-fixings)).
+
+- **A piece** is what holds together: parts resting on each other, or held by a joint that holds, down to what stands on the floor. Two units side by side without a joint are two pieces. A part without support that lies in a piece counts where it lies, and the piece is uncertain. A piece that hangs on a wall fixing alone is not free-standing: "… hangs on the wall alone".
+- **Its weight and centre of gravity**: every part's weight at the middle of its box, empty and loaded (with the payload and placed loads of the check). In each direction the worse of the two counts.
+- **Its tipping edges**: the four sides of the extent of what stands on the floor. Front is towards the larger z (away from the back wall), left towards the smaller x.
+- **On its own** it stands, or tips when its centre of gravity lies beyond an edge (a heavy top reaching forward), more than its wall fixings hold.
+- **Leaning on it**: a vertical load at the piece's furthest point beyond the edge, and a horizontal push at worktop height, in the direction it would tip. The factor is the moment that holds it (its weight times the distance of its centre of gravity inside the edge, plus its [wall fixings](#wall-fixings) on the side away from that direction, pieces × capacity at their height) over the moment that tips it.
+- **The outside load** is 27.2 kg (60 lb) vertical and 4.5 kg-force (10 lbf) horizontal at 900 mm. The forces are those of the US safety standard for clothing storage units (16 CFR part 1261, ASTM F2057-23): a child's weight on the drawer or door most likely to tip the unit, and a push at the highest handhold. The 900 mm worktop height is an assumption. An adult leaning on a worktop pushes more. A script sets other values (`SimulationOptions.outsideLoad`); the window does not offer them yet.
+- **Ratings**: **ok** from a factor of 1.67 (EN 1990: a stabilising weight taken at 0.9, a tipping load at 1.5), **marginal** (**knapp**) from 1, **tips** (**kippt**) below 1. **Held by a wall fixing of unknown capacity, not rated** where only a fixing without a capacity could hold it. **Uncertain** (**unsicher**) instead of ok when the piece has parts without support, not checked, of unknown weight, turned at an angle, or hanging on a wall fixing; the lines after it name them.
+- **Not checked**: tipping over a corner of an irregular footprint, with doors or drawers open (they are not in the model), sliding, impact, a soft or uneven floor.
+- **Racking**, a first indicator per vertical plane ([decision 0094](../decisions/0094-racking-is-braced-or-not-checked.md)): the front plane (leaning sideways) and the side plane (leaning forward or back) are "braced by …" when a sheet panel in that plane (a back panel, a side panel) spanning at least half the piece's width and height there, or a diagonal, is held by joints to two other parts or more; its strength and fastening are not checked. Otherwise: "not braced by a fastened panel or diagonal, not checked". Never "ok".
+
 ## The load path
 
 Apart from its own rating, every part says when its load does not reach the floor: "load path broken: the load ends in …, without support or without a way to the floor. The rating applies to this part itself only." (**Lastweg unterbrochen: …**). A shelf can be OK and still sit in a cabinet that stands on nothing. The app follows where each part's load goes, through appliance placeholders too; a loop reaches the floor only through an exit. It is an amber note in the summary (also under Issues only), counted in the header and the legend, on the label, and told to the assistant. A part that is itself without support does not get the note: its rating says it.
@@ -324,7 +375,7 @@ Apart from its own rating, every part says when its load does not reach the floo
 Each run checks its own load balance (in German notes: the *Notbremse*). Everything that goes in (own weight, payload, placed loads) has to come out: on the floor, lost in loops, or stuck in parts without a way down (without support, or not checked).
 
 - When more than 0.5 kg does not reach the floor, the legend says "Unsure: 12.5 of 340 kg do not reach the floor". The summary adds the split: "… – 4.0 kg not counted in loops (parts carrying each other), 8.5 kg in parts without support. The numbers of these parts do not hold." (**… kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), … kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.**) The assistant is told as well.
-- A wall cabinet drawn without any support is "unsupported", so its weight never reaches the floor: with one in the model, the balance always says unsure. Parts whose weight is not known are in no number; the balance line says how many.
+- A wall cabinet drawn without any support and without a [wall fixing](#wall-fixings) is "unsupported", so its weight never reaches the floor: with one in the model, the balance always says unsure. With a wall fixing its weight goes into the wall and counts as arrived. Parts whose weight is not known are in no number; the balance line says how many.
 - **Loops** ([decision 0025](../decisions/0025-loops-are-closed.md)). The app computes from the top down. Where parts carry each other (overlapping parts, frames), the first pass breaks the loop at one part; what it sends to a part already computed is given to that part from the start of the next pass, and the passes repeat until what goes round no longer changes. Then nothing is lost. A loop that does not settle, such as two parts resting on each other's ends a few millimetres apart (who carries whom is not defined), keeps its loss, and its parts are marked **unsure** (**unsicher**), with one of these notes:
   - "unsure: hands 3.2 kg in a loop to …, not counted there" (**unsicher: gibt … kg im Kreis an …, dort nicht gezählt**)
   - "unsure: 3.2 kg from … are missing here (loop)" (**unsicher: … kg von … fehlen hier (Kreis)**)
@@ -447,8 +498,8 @@ Read every result with these in mind. A missing warning is not proof.
 - **No safety factor on the loads.** 100 % means it breaks under permanent load at the characteristic strength. The material factor only sets where the Warning starts. The 20 % margin is only in the minimum thickness.
 - **Joints and fasteners have no strength.** Any joint that holds carries whatever load comes; the pull in it is shown, not checked. Of the load capacities in the hardware catalogue, only shelf pins are compared; a runner's is not.
 - **Drawer runners carry nothing themselves.** A drawer box hangs on its joints; a runner only explains a gap.
-- **Wall mounting** is not computed. A part with no support is "unsupported", also a wall cabinet that hangs on the wall, and its weight shows as not reaching the floor.
-- **Tipping of the whole piece and racking** (bracing of the carcass) are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
+- **Wall mounting** counts only through a [wall fixing](#wall-fixings) on the part; the wall itself is not checked, and a fixing's capacity is compared only where it is entered. A wall cabinet without one is "unsupported", and its weight shows as not reaching the floor.
+- **Tipping of the whole piece** is estimated about the four sides of its footprint against a stated outside load ([Stability](#stability)); over a corner, with doors or drawers open and by sliding it is not checked. **Racking** is only indicated: braced by a fastened panel or diagonal, or not checked ([Stability](#stability)); the strength of a brace and the stiffness of the joints are not checked. A standing panel that would tip on its supports alone is taken as held by the carcass, and marked unsure for it.
 - **Elastic beds**: a part on cork or silicone is computed as on rigid supports, and marked unsure.
 - **Loads across a standing board** (a door pulling on its hinges, someone leaning on a side) are not computed; only buckling is.
 - **Dynamic loads**: no impact, no one sitting or standing on a worktop.
@@ -458,7 +509,8 @@ Read every result with these in mind. A missing warning is not proof.
 - **Frames and loops** (posts, beams, rails carrying each other): loops are closed by repeated passes, but every board is still solved on its own, on rigid supports; see [The self-check](#the-self-check).
 - **Shapes**: parts turned by other than 90° steps are computed as their bounding box, and marked unsure; their cutouts are not in the model. Placed loads count only on lying boards whose height is their thickness.
 - **Direction of the material**: only solid wood and materials with values across the grain depend on the direction; veneered plywood, MDF, chipboard and the others are the same in every direction. A part without a direction is computed both ways, and not checked where the two differ. A plywood's values across are those of 18 mm whatever its thickness. Shear across the thickness (rolling shear) is not computed.
-- **Hard limits**: 0.5 mm, 5 mm, 1 mm and 25 mm decide touching, air and grooves. A part moved by a fraction of a millimetre can change its rating.
+- **Hard limits**: 0.5 mm, 5 mm and 1 mm decide touching, air and grooves; 25 mm is how far the check looks for an end in another part without a groove joint. A part moved by a fraction of a millimetre can change its rating.
+- **Grooves weaken nothing**: a part with a groove or rebate is computed with its full thickness.
 - **Climate**: indoors and heated only (service class 1).
 
 The defects known in the check, with their state, are listed under "Load simulation" in [Known defects](../known-defects.md).
@@ -473,7 +525,9 @@ Paths are relative to `src/renderer/src/`.
 | The model of one board: plate, plane stress, buckling, deflection limits, joint modes | `services/static-fe.ts` |
 | Plate and plane-stress elements, grid, band solver, contact iteration | `utils/fe/plate.ts`, `utils/fe/planeStress.ts`, `utils/fe/grid.ts`, `utils/fe/band.ts`, `utils/fe/contact.ts` |
 | Ratings, minimum thickness, colour scale | `services/static-calc.ts` |
+| Stability of a free-standing piece: pieces, centre of gravity, tipping edges, factors (`pieceStability`, `DEFAULT_OUTSIDE_LOAD`, `STABILITY_REQUIRED`); its words (`stabilityLines`) | `utils/stability.ts`; `services/static-sim.ts` `stabilityParts`; `services/contactText.ts` |
 | Sentences of the contact reports, the unsure notes, not checked, the pull | `services/contactText.ts`, with the words in `i18n/en.json` and `i18n/de.json` (keys `sim.*`, `joints.statics.*`, `hardware.bridges*`) |
+| Wall fixings: what carries (`carriesWeight`), where it holds (`wallSupport`), what it carries (`wallLoadOf`, `BoardStatic.wallLoad`) | `services/static-sim.ts`; the fields `types/furniture.ts` `WallFixing`, the dialog `components/panels/WallFixingForm.tsx` |
 | Strengths, stiffnesses, k_mod / k_def (`permanentMaterial`), γ_M, the values a material must give (`missingValues`, `cleanMaterialValues`), whether it differs along and across the grain (`grainDependent`) | `data/materials.ts`; the thickness list: `parseNumberList`, `utils/units.ts` |
 | How the check uses a part's grain direction, and when the outputs require it (`grainUse`); a part without one computed both ways (`grainWays`) | `utils/grainUse.ts`, `services/static-sim.ts`; the cut list's words `utils/cuttingDims.ts` `grainText` |
 | Gap ranges (`bridgesOf`), shelf pins and moving parts (`hasShelfPins`, `shelfPinCount`, `carriesHardware`) | `data/hardware.ts` |

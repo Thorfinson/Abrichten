@@ -1,0 +1,188 @@
+import type { Board, Project } from '../types/furniture'
+import { boardWeightKg, simulateStatics, type StaticSimulation } from '../services/static-sim'
+import type { StaticStatus } from '../services/static-calc'
+import { getMaterialById } from '../data/materials'
+import { staticInputs } from './activeParts'
+import { stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { worldAligned } from './projection'
+import type { TipDirection } from './stability'
+
+/*
+ * Checks per build state (R07, decision 0093): for every assembly step, the parts installed up to that step and the joints
+ * between them, computed with the statics that computes the finished piece (services/static-sim simulateStatics) on that
+ * subset. Does what stands so far stand on its own — no part without support that the finished piece carries, no load
+ * path that only the finished piece closes, no partial piece that tips — and does it need a temporary support? Every
+ * state is computed empty (no payload, nothing placed), as it is while it is built; a part's wall fixings are made in the
+ * step that installs it. Also per step: a check list (what must be right, how to check it, which later step depends on
+ * it) and whether two people are needed.
+ */
+
+/** A part this heavy or heavier needs two people: the reference mass of ISO 11228-1 for lifting by one person, 25 kg */
+export const TWO_PERSON_KG = 25
+/** A part this long or longer needs two people to carry and place it, whatever it weighs (an assumption), mm */
+export const TWO_PERSON_LENGTH_MM = 2000
+
+export interface BuildState {
+  /** The step (index into the plan's steps) */
+  step: number
+  /** The parts installed up to and with this step */
+  installed: string[]
+  /**
+   * Installed parts that have no support now but are carried in the finished piece: they need a temporary support
+   * until `until` (the first later step after which they are carried; missing: not computed, or never before the end)
+   */
+  needSupport: { id: string; now: StaticStatus; final: StaticStatus; until?: number }[]
+  /** Installed parts whose load does not reach the floor now, although it does in the finished piece */
+  pathBroken: string[]
+  /** Pieces standing so far that tip on their own (their centre of gravity beyond an edge), with the directions */
+  tips: { ids: string[]; dirs: TipDirection[] }[]
+  /** Pieces standing so far that only a wall fixing of unknown capacity keeps from tipping */
+  held: string[][]
+  /** Installed parts the check cannot rate now (material or values missing) */
+  notChecked: string[]
+  /** Something needs a temporary support or a prop at this step */
+  temporarySupport: boolean
+}
+
+/** What the statics reads of the project, the joints only between `ids` (all: the finished piece) */
+function inputs(project: Project, ids?: Set<string>): { boards: Board[]; options: Parameters<typeof simulateStatics>[1] } {
+  const { boards, options } = staticInputs(project)
+  const keep = ids ? boards.filter((b) => ids.has(b.id)) : boards
+  const joints = ids ? options.joints.filter((j) => ids.has(j.boardA) && ids.has(j.boardB)) : options.joints
+  // empty, as it is built; what carries what is all that is asked, so no contact reports
+  return { boards: keep, options: { ...options, joints, payloadKg: 0, contacts: false } }
+}
+
+/** The finished piece as the build states compare with it: every part that counts, empty */
+export function finishedState(project: Project): StaticSimulation {
+  const { boards, options } = inputs(project)
+  return simulateStatics(boards, options)
+}
+
+/** The parts installed up to step `index` (those of the counted assemblies only, decision 0004) */
+export function installedUpTo(project: Project, index: number): Set<string> {
+  const at = stepIndexOf(project.assemblySteps)
+  const counted = new Set(staticInputs(project).boards.map((b) => b.id))
+  return new Set([...at].filter(([id, i]) => i <= index && counted.has(id)).map(([id]) => id))
+}
+
+/** The build state after step `index`, against the finished piece (finishedState; computed when not given). */
+export function buildState(project: Project, index: number, finished: StaticSimulation = finishedState(project)): BuildState {
+  const ids = installedUpTo(project, index)
+  const { boards, options } = inputs(project, ids)
+  const now = simulateStatics(boards, options)
+  const installed = [...ids].sort()
+  const needSupport = installed.flatMap((id) => {
+    const n = now.results.get(id)?.status, f = finished.results.get(id)?.status
+    return n === 'unsupported' && f !== undefined && f !== 'unsupported' ? [{ id, now: n, final: f }] : []
+  })
+  const pathBroken = installed.filter((id) => now.results.get(id)?.loadPath && !finished.results.get(id)?.loadPath && now.results.get(id)?.status !== 'unsupported')
+  const tips = now.stability.pieces.filter((p) => p.alone === 'tips')
+    .map((p) => ({ ids: p.ids, dirs: p.directions.filter((d) => d.alone === 'tips').map((d) => d.dir) }))
+  const held = now.stability.pieces.filter((p) => p.alone === 'held').map((p) => p.ids)
+  const notChecked = installed.filter((id) => now.results.get(id)?.status === 'notChecked')
+  return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, temporarySupport: needSupport.length > 0 || pathBroken.length > 0 || tips.length > 0 }
+}
+
+/** Every step's build state, with how long each temporary support is needed (the first later step that carries the part). */
+export function buildStates(project: Project): BuildState[] {
+  const finished = finishedState(project)
+  const states = (project.assemblySteps ?? []).map((_, i) => buildState(project, i, finished))
+  for (const s of states) {
+    for (const n of s.needSupport) {
+      const later = states.find((x) => x.step > s.step && !x.needSupport.some((y) => y.id === n.id))
+      if (later) n.until = later.step
+    }
+  }
+  return states
+}
+
+// ── The check list of a step ────────────────────────────────────────────────────
+
+/**
+ * One thing to check at a step (StepChecks.items); the words are the window's (montage.check.*):
+ *  joints   the joints made here: every fastener in, the joint closed (no gap)
+ *  glue     glued joints made here: they cannot be undone; fit dry first
+ *  plumb    standing parts installed here: plumb, with a spirit level on two faces
+ *  level    lying parts installed here: level along and across
+ *  square   a frame closed here: its two diagonals equal (the diagonal of its front, mm)
+ *  wall     wall fixings made here: pieces, and whether a capacity is entered; the wall and its plugs are checked on site
+ *  support  a temporary support or a prop is needed (BuildState), until a later step
+ *  later    later steps fasten to parts installed here: what they depend on
+ */
+export type CheckItem =
+  | { kind: 'joints'; joints: number; fasteners: number }
+  | { kind: 'glue'; joints: number }
+  | { kind: 'plumb'; ids: string[] }
+  | { kind: 'level'; ids: string[] }
+  | { kind: 'square'; widthMm: number; heightMm: number; diagonalMm: number }
+  | { kind: 'wall'; pieces: number; unknownCapacity: number }
+  | { kind: 'support'; ids: string[]; until?: number; tips: boolean }
+  | { kind: 'later'; steps: number[] }
+
+export interface StepChecks {
+  items: CheckItem[]
+  /** Two people are needed: for the heaviest part (TWO_PERSON_KG) or the longest (TWO_PERSON_LENGTH_MM) */
+  twoPeople?: { reason: 'weight'; id: string; kg: number } | { reason: 'size'; id: string; mm: number }
+  /** The heaviest part of the step, kg (parts of unknown weight left out) */
+  heaviestKg: number
+  /** Parts of the step whose weight is not known (their material or its density missing): two people not decided by weight */
+  weightUnknown: string[]
+}
+
+/** The check list and the crew of step `index` of `plan` (utils/assemblySteps planAssembly). `state`: its build state, if computed. */
+export function stepChecks(project: Project, plan: AssemblyPlan, index: number, state?: BuildState): StepChecks {
+  const step = plan.steps[index]
+  const items: CheckItem[] = []
+  if (!step) return { items, heaviestKg: 0, weightUnknown: [] }
+  const boards = step.boards.map((p) => p.board)
+  const fasteners = step.joints.reduce((s, j) => s + j.fasteners.reduce((n, f) => n + Math.max(0, f.quantity), 0), 0)
+  if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners })
+  const glued = step.joints.filter((j) => j.type === 'glued').length
+  if (glued) items.push({ kind: 'glue', joints: glued })
+  const aligned = boards.map((b) => ({ b, w: worldAligned(b) }))
+  const standing = aligned.filter(({ w }) => w.height >= Math.max(w.width, w.depth)).map(({ b }) => b.id)
+  const lying = aligned.filter(({ w }) => w.height < Math.min(w.width, w.depth)).map(({ b }) => b.id)
+  if (standing.length) items.push({ kind: 'plumb', ids: standing })
+  if (lying.length) items.push({ kind: 'level', ids: lying })
+  // a frame closed in this step: standing parts joined here to a lying one, or two standing ones joined across
+  const all = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const framed = new Set(step.joints.flatMap((j) => [j.boardA, j.boardB]))
+  const frame = [...framed].map((id) => all.get(id)).filter((b): b is Board => !!b).map(worldAligned)
+  const stands = frame.filter((w) => w.height >= Math.max(w.width, w.depth)).length
+  if (frame.length >= 3 && stands >= 2) {
+    const x0 = Math.min(...frame.map((w) => w.position.x)), x1 = Math.max(...frame.map((w) => w.position.x + w.width))
+    const y0 = Math.min(...frame.map((w) => w.position.y)), y1 = Math.max(...frame.map((w) => w.position.y + w.height))
+    const width = x1 - x0, height = y1 - y0
+    items.push({ kind: 'square', widthMm: Math.round(width), heightMm: Math.round(height), diagonalMm: Math.round(Math.hypot(width, height)) })
+  }
+  const fixings = boards.flatMap((b) => b.wallFixings ?? [])
+  if (fixings.length) items.push({ kind: 'wall', pieces: fixings.reduce((s, f) => s + f.quantity, 0), unknownCapacity: fixings.filter((f) => f.capacityKg === undefined).reduce((s, f) => s + f.quantity, 0) })
+  if (state?.temporarySupport) {
+    const ids = [...new Set([...state.needSupport.map((n) => n.id), ...state.pathBroken, ...state.tips.flatMap((t) => t.ids)])].sort()
+    const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
+    items.push({ kind: 'support', ids, ...(until !== undefined ? { until } : {}), tips: state.tips.length > 0 })
+  }
+  // later steps whose joints fasten to a part installed here
+  const here = new Set(boards.map((b) => b.id))
+  const later = plan.steps.filter((s) => s.index > index && s.joints.some((j) => here.has(j.boardA) || here.has(j.boardB))).map((s) => s.index)
+  if (later.length) items.push({ kind: 'later', steps: later })
+
+  // two people: the heaviest part by weight, else the longest by size
+  let heaviest: { id: string; kg: number } | null = null
+  const weightUnknown: string[] = []
+  for (const b of boards) {
+    const material = getMaterialById(b.materialId, project.customMaterials)
+    const known = typeof b.weightKg === 'number' || (!!material && material.density > 0)
+    if (!known) { weightUnknown.push(b.id); continue }
+    const kg = boardWeightKg(b, material)
+    if (!heaviest || kg > heaviest.kg) heaviest = { id: b.id, kg }
+  }
+  const longest = aligned.reduce<{ id: string; mm: number } | null>((best, { b, w }) => {
+    const mm = Math.max(w.width, w.height, w.depth)
+    return !best || mm > best.mm ? { id: b.id, mm } : best
+  }, null)
+  const twoPeople: StepChecks['twoPeople'] = heaviest && heaviest.kg >= TWO_PERSON_KG ? { reason: 'weight', id: heaviest.id, kg: Math.round(heaviest.kg * 10) / 10 }
+    : longest && longest.mm >= TWO_PERSON_LENGTH_MM ? { reason: 'size', id: longest.id, mm: Math.round(longest.mm) } : undefined
+  return { items, ...(twoPeople ? { twoPeople } : {}), heaviestKg: Math.round((heaviest?.kg ?? 0) * 10) / 10, weightUnknown }
+}

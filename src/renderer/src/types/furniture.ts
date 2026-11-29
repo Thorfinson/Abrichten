@@ -135,6 +135,38 @@ export interface MachiningStep {
   startFrom?: 'min' | 'max'
 }
 
+/**
+ * A fixing of a part to a wall (decision 0091): the only way a wall carries anything in the statics and the stability
+ * check (the room itself is never counted, decision 0042).
+ *  hanger   cabinet hangers on a rail or hooks: carries the part's weight and holds it to the wall
+ *  anchor   screws with wall plugs through the part into the wall: carries and holds, as a hanger
+ *  antiTip  an anti-tip angle or strap: holds the part against tipping away from the wall, carries no weight
+ * An older build keeps the field unread (unknown field) and computes the part as without it.
+ */
+export const WALL_FIXING_KINDS = ['hanger', 'anchor', 'antiTip'] as const
+export type WallFixingKind = (typeof WALL_FIXING_KINDS)[number]
+/** The side of the part that faces the wall, in the room's axes: back (its smallest z: the wall behind), front, left (smallest x), right */
+export const WALL_SIDES = ['back', 'front', 'left', 'right'] as const
+export type WallSide = (typeof WALL_SIDES)[number]
+export interface WallFixing {
+  id: string
+  kind: WallFixingKind
+  /** The side of the part toward the wall. Missing: back, the wall behind the part */
+  side?: WallSide
+  /** The room element it goes into (RoomElement.id, a wall), to name it; missing: "the wall behind", not named.
+   *  The statics never reads the room: the side says where the wall is. */
+  wallId?: string
+  /** How many, 1 to 1,000 */
+  quantity: number
+  /** What one holds, kg, as the maker or a test states it (the load for a hanger or an anchor, the pull for an
+   *  anti-tip fixing). Missing: not known, and the checks say so. */
+  capacityKg?: number
+  /** Its height above the part's bottom edge, mm (the lever the stability check takes). Missing: at the part's top */
+  heightMm?: number
+  /** The fixing as bought or done ("Dübel 8 × 50, Schraube 5 × 70"), one line */
+  note?: string
+}
+
 /** A load placed on a board's top face: a w × d patch at x/z from the board's
  *  min corner in its width/depth plane (like cutouts), carrying kg. */
 export interface PlacedLoad {
@@ -178,6 +210,8 @@ export interface Board {
   loads?: PlacedLoad[]
   /** Weight of this part in kg (an appliance from its datasheet); missing = volume × material density */
   weightKg?: number
+  /** How the part is fixed to a wall (WallFixing, decision 0091); missing: not fixed to any wall */
+  wallFixings?: WallFixing[]
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
   widthFormula?: string
   heightFormula?: string
