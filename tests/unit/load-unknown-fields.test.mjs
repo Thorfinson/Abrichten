@@ -21,6 +21,8 @@ const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('..
 
 const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each' })
 const full = () => ({
+  // the file's format (decision 0170): this app's, so not kept in the project and not reported
+  formatVersion: 2,
   id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
   materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel' }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },

@@ -20,11 +20,12 @@ export function currentFileOf(ref: ProjectFileRef | null): string | null {
 }
 
 /**
- * Window title: the file name (or the project name while there is no file), a bullet while unsaved, the
- * folder of the file (so a working file and a copy can be told apart), then the app.
+ * Window title: the file name (or the project name while there is no file), a bullet while unsaved, a state in
+ * brackets when there is one ("nur lesen" for a file of a newer format, decision 0170), the folder of the file (so a
+ * working file and a copy can be told apart), then the app.
  */
-export const windowTitle = (label: string, dirty: boolean, folder = ''): string =>
-  `${label}${dirty ? ' •' : ''}${folder ? ` — ${folder}` : ''} — Abrichten`
+export const windowTitle = (label: string, dirty: boolean, folder = '', state = ''): string =>
+  `${label}${dirty ? ' •' : ''}${state ? ` (${state})` : ''}${folder ? ` — ${folder}` : ''} — Abrichten`
 
 /** The held file, changed outside the app: the question (components/onboarding/ChangedFileDialog). */
 export interface ChangedProjectFile {
@@ -149,17 +150,20 @@ export const IN_USE_MARK = 'abrichten:in-use'
 export const NO_NEW_FILES_MARK = 'abrichten:no-new-files'
 /** The temporary file that could not be removed (src/main/safeWrite.ts LEFT_BEHIND_MARK) */
 export const LEFT_BEHIND_MARK = 'abrichten:left-behind'
+/** The file's own access rights refuse the app (src/main/safeWrite.ts ProtectedFileError, E37) */
+export const PROTECTED_MARK = 'abrichten:protected'
 
 const REFUSAL_KEY = {
   [READ_ONLY_MARK]: 'func.fileReadOnly',
   [`${READ_ONLY_MARK}-folder`]: 'func.folderReadOnly',
   [`${READ_ONLY_MARK}-volume`]: 'func.volumeReadOnly',
   [IN_USE_MARK]: 'func.fileInUse',
-  [NO_NEW_FILES_MARK]: 'func.folderNoNewFiles'
+  [NO_NEW_FILES_MARK]: 'func.folderNoNewFiles',
+  [PROTECTED_MARK]: 'func.fileProtected'
 } as const
 type RefusalKey = (typeof REFUSAL_KEY)[keyof typeof REFUSAL_KEY]
 
-const REFUSAL = new RegExp(`(${READ_ONLY_MARK}(?:-folder|-volume)?|${IN_USE_MARK}|${NO_NEW_FILES_MARK}) ([^\\n]+)`)
+const REFUSAL = new RegExp(`(${READ_ONLY_MARK}(?:-folder|-volume)?|${IN_USE_MARK}|${NO_NEW_FILES_MARK}|${PROTECTED_MARK}) ([^\\n]+)`)
 const LEFT_BEHIND = new RegExp(`\\n${LEFT_BEHIND_MARK} ([^\\n]+)`)
 
 /**

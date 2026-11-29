@@ -3,7 +3,9 @@ import { dirname, extname, isAbsolute, join } from 'path'
 import { safeWriteFile, writeProjectFile, writeTarget } from './safeWrite'
 import { appMenuTemplate } from './appMenu'
 import { LastFile } from './lastFile'
+import { AppState } from './appState'
 import { readDesignFile, writeDesignFile } from './designFile'
+import type { AppStateReport } from '../shared/projectFile'
 
 /** URL schemes that links may hand to the operating system (system browser). */
 const EXTERNAL_PROTOCOLS = new Set(['https:'])
@@ -36,6 +38,11 @@ app.on('before-quit', () => {
 /** The window that holds the project, and the file it holds (lastFile.ts) */
 let projectWindow: BrowserWindow | null = null
 let files: LastFile
+/** What the app holds, for outside tools (appState.ts, decision 0171) */
+let appState: AppState | null = null
+
+// the state file goes with the app; one a crash left behind names a process that is gone
+app.on('will-quit', () => appState?.removeNow())
 
 /** Project file calls come only from the project window's own page, not from a frame inside it */
 function filesFor(event: IpcMainInvokeEvent): LastFile {
@@ -166,10 +173,14 @@ app.whenReady().then(() => {
 
   // The project file the window holds, and the one it held last (lastFile.ts): watched while held,
   // asked about at startup when it changed since, and the dialogs start in its folder again.
+  // what the app holds, for outside tools: the held file below, the window's unsaved state (app:state)
+  appState = new AppState(app.getPath('userData'), { version: app.getVersion() })
+  void appState.removeStale().then(() => appState?.announce())
   files = new LastFile(app.getPath('userData'), noticeFile, {
-    // macOS shows the file in the title bar (⌘-click gives its folders)
     onHeld: (revision) => {
+      // macOS shows the file in the title bar (⌘-click gives its folders)
       if (process.platform === 'darwin' && projectWindow && !projectWindow.isDestroyed()) projectWindow.setRepresentedFilename(revision?.path ?? '')
+      void appState?.setFile(revision)
     }
   })
   void files.read().then((known) => { if (known && !lastDir) lastDir = dirname(known.path) })
@@ -224,6 +235,11 @@ app.whenReady().then(() => {
   ipcMain.handle('file:keep', (event, token: string) => filesFor(event).keep(token))
   ipcMain.handle('file:detach', (event) => filesFor(event).detach())
   ipcMain.handle('file:check', (event) => filesFor(event).check())
+  // IPC: what the window says about its project (unsaved, last save, read only), into the app's state file
+  ipcMain.handle('app:state', (event, state: AppStateReport) => {
+    filesFor(event)
+    return appState?.report(state ?? { unsaved: false, lastSave: null, readOnly: false })
+  })
 
   // IPC: the design module's entries file beside the held project file (src/main/designFile.ts, decision 0070).
   // Only for the file the window holds, which the page names by its resolved target; never another path.

@@ -35,6 +35,7 @@ import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
+import { FileChecksDialog } from './components/onboarding/FileChecksDialog'
 import { FloatingPropertiesCard } from './components/overlays/FloatingPropertiesCard'
 import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
@@ -155,6 +156,8 @@ export default function App() {
       <WelcomeDialog />
       <ChangedFileDialog />
       <LoadChangesDialog />
+      {/* the outputs against each other, and what the unsaved changes do to them (decision 0172) */}
+      <FileChecksDialog />
     </div>
   )
 }

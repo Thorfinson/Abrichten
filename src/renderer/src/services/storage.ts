@@ -84,6 +84,15 @@ export async function backupAutoSave(): Promise<string | null> {
 }
 
 /**
+ * The auto-saves set aside as unreadable (backupAutoSave), newest first: their key, when they were set aside, and the
+ * project as it was (E14: nothing in the app gave them back). The data is as it was stored, unchecked.
+ */
+export async function setAsideAutoSaves(): Promise<{ key: string; at: string; data: unknown }[]> {
+  const entries = await db.projects.where('key').startsWith(BACKUP_PREFIX).toArray()
+  return entries.map((e) => ({ key: e.key, at: e.key.slice(BACKUP_PREFIX.length), data: e.data as unknown })).sort((a, b) => b.at.localeCompare(a.at))
+}
+
+/**
  * Clear the auto-saved project.
  */
 export async function clearAutoSave(): Promise<void> {

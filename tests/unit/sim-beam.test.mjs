@@ -1,5 +1,5 @@
-// Guards utils/beam.ts, the finite-element beam behind the load simulation, against
-// closed-form results: simply supported beams under uniform and centre point load,
+// Guards utils/beam.ts, a finite-element beam kept as a reference for the solver tests (sim-plate compares the plate
+// solver with it; no app module imports it, tests/unit/ts-guards.test.mjs, T7), against closed-form results: simply supported beams under uniform and centre point load,
 // two equal spans, an overhang, and supports that can only push.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

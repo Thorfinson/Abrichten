@@ -28,6 +28,7 @@ import { cleanBridgesMm } from '../data/hardware'
 import { evaluateFormulas } from './boardFormulas'
 import { cleanMaterialValues } from '../data/materials'
 import { isDeflectionLimit } from '../services/static-calc'
+import { isReadOnlyFormat } from '../../../shared/projectFile'
 
 /** Largest accepted size or |position| in mm (100 m). Beyond it the boring and nesting loops blow up. */
 export const MAX_MM = 100_000
@@ -64,7 +65,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
  * must be added here too; the typecheck says so.
  */
 export const KNOWN_FIELDS = {
-  project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
+  project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
@@ -182,8 +183,13 @@ export function validateProject(raw: unknown): Project {
     boards: assembly.boards.map((b) => evaluateFormulas(b, parameters ?? {})),
     joints: rawJoints.flatMap((j) => validateJoint(j, boardIds)).map((j) => unique(j, jointIds))
   }))))
+  // the file's format (decision 0170): it says how the file is written, not what the project is. Of a format this app
+  // reads (none, 1, its own) it is not kept: the app writes its own on every save. Of a newer or an unreadable format it
+  // is kept as it is, so the project stays read only, also restored from the auto-save (src/shared/projectFile.ts)
+  const { formatVersion, ...rest } = raw
   return {
-    ...raw,
+    ...(isReadOnlyFormat(formatVersion) ? { formatVersion } : {}),
+    ...rest,
     id: str(raw.id, crypto.randomUUID()),
     name: cleanName(raw.name, 'Projekt'),
     displayUnit: raw.displayUnit === 'cm' || raw.displayUnit === 'm' ? raw.displayUnit : 'mm',

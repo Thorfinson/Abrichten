@@ -88,6 +88,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
 | [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
 | [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
+| [0150](0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md) | A bulk edit by a plane moves what lies beyond it and stretches what crosses it; what is measured keeps its reference edge | modelling tools |
 | [0151](0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md) | Splitting, notching around a part and joints from contacts follow where things lie; proposed joints wait for confirmation | modelling tools |
 | [0152](0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md) | Same function, same material is a finding; an exception gives its reason | modelling tools |
 | [0153](0153-compensation-is-stated-on-the-part-that-takes-it-up.md) | Compensation is stated on the part that takes it up, and the assembly says where it is planned | modelling tools, assembly |
@@ -104,7 +105,11 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0165](0165-a-joint-braces-only-in-the-direction-it-holds.md) | A joint braces a panel only in the direction it holds; a groove alone does not hold its host | statics |
 | [0166](0166-the-whole-structure-is-not-solved-at-once-yet.md) | The whole structure is not solved at once yet; why, and what it would need | statics |
 | [0167](0167-load-bearing-only-once-carried-as-finished.md) | A part is load-bearing at a step only once it is carried as in the finished piece; service and removal states are not built | statics, assembly |
-| [0168](0168-a-narrow-load-is-read-as-it-spreads.md) | A standing board reads a narrow load as it spreads, and what rests on its top for its bearing | statics [0150](0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md) | A bulk edit by a plane moves what lies beyond it and stretches what crosses it; what is measured keeps its reference edge | modelling tools |
+| [0168](0168-a-narrow-load-is-read-as-it-spreads.md) | A standing board reads a narrow load as it spreads, and what rests on its top for its bearing | statics |
+| [0170](0170-a-project-file-names-its-format.md) | A project file names its format; a newer one is read only, a file for an older app leaves out, and names, what it does not know | files |
+| [0171](0171-the-running-app-says-what-it-holds.md) | The running app writes what it holds (file, hash, unsaved, last save) into a state file; a script does not edit over unsaved work | files, scripts |
+| [0172](0172-the-outputs-are-checked-against-each-other.md) | The workshop outputs are checked against each other, and every change has an impact report on the outputs and the checks | workshop documents, tooling |
+| [0173](0173-a-trust-map-per-function-and-code-version.md) | A trust map per function, its light from the tests and the known defects, tied to a hash of its sources | tooling |
 
 ## When to write one
 
