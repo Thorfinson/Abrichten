@@ -1,79 +1,26 @@
-import { csvCell, escapeHtml } from '../../utils/textSafety'
-import { activeAssemblies, activeJoints } from '../../utils/activeParts'
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { getMaterialById } from '../../data/materials'
-import { exportDxf } from '../../utils/dxf'
-import { assemblyPath } from '../../utils/assemblyTree'
-import { edgeBandingLengthMm } from '../../utils/boardFace'
-import { cuttingDims, grainText, isSawn, type GrainRelation } from '../../utils/cuttingDims'
-import { printHtml } from '../../utils/printHtml'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import { formatNumber } from '../../utils/units'
-import { planBars, DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
-import { BarCutPlan, barPlanHtml, barPlanCsvRows, type LengthFormat } from './BarCutPlan'
-import { groupByRole, roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
-import { cutoutPurposeText } from '../../utils/roomText'
-import { fastenerSummary } from '../../utils/usage'
-import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from '../../utils/partLabel'
+import { printHtml } from '../../utils/printHtml'
+import { DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
+import { BarCutPlan } from './BarCutPlan'
+import { roleKey } from '../../utils/boardRole'
+import { BOARD_ROLES, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { joinLabels } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { describeCutouts } from '../../utils/cutoutText'
-import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from '../../utils/geometry'
-import { bandedEdges } from '../../utils/faceDrawing'
 import { exportFile } from '../../services/exportFile'
-import { describeMachining, jointMachining } from '../../utils/machining'
-import { workshopOutput } from '../../utils/machiningOutput'
-import { currentRowSettings } from '../../utils/drillingRows'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { markCsv, markDxf, markFileName, withReleaseMark } from '../../utils/releaseText'
+import { cutGrainText, cutList, cutListCsv, cutListFileName, cutListPrintHtml, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
+import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
+import { currentRowSettings } from '../../utils/drillingRows'
 
-/** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
- *  bandedEdges), and the band thickness the cut size allows for */
-function edgeBandingLabel(board: Board, t: (key: string) => string): string {
-  const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
-  const mm = board.edgeBanding?.thickness
-  return edges && mm ? `${edges} · ${mm} mm` : edges
-}
-
-type SortCol = 'nr' | 'assemblyName' | 'name' | 'material' | 'length' | 'width' | 'thickness'
-type SortDir = 'asc' | 'desc'
-/** '' = every part, 'none' = parts without a role */
-type RoleFilter = '' | 'none' | BoardRole
-
-interface Row {
-  /** Sort key of the part label: assembly in tree order, then its number (utils/partLabel) */
-  nr: number
-  /** Part label(s), "Regal 2"; several when identical parts are grouped */
-  labels: string[]
-  assemblyName: string
-  name: string
-  materialId: string
-  material: string
-  role?: BoardRole
-  /** Longer face side, shorter face side, thickness (utils/cuttingDims) */
-  length: number
-  width: number
-  thickness: number
-  grain: GrainRelation | null
-  /** The structural check relies on the grain direction (utils/cuttingDims grainRequired) */
-  grainRequired: boolean
-  ebLabel: string
-  /** Cutouts as the workshop reads them (utils/cutoutText), '; ' between */
-  cutLabel: string
-  /** Machining steps and miters as the workshop reads them (utils/machining describeMachining), '; ' between */
-  machLabel: string
-  /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
-  machWarn: boolean
-  ebMm: number
-  /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
-  bandMissing: boolean
-  qty?: number
-}
+type SortCol = CutSortCol
+type SortDir = CutSortDir
+type Row = CutRow
 
 function SortTh({
   col, label, sortCol, sortDir, onSort, align = 'left', title
@@ -130,130 +77,14 @@ export function CuttingList() {
   }
 
   // "längs", or "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
-  const grainLabel = (r: Pick<Row, 'grain' | 'grainRequired'>): string => grainText(r, (key, params) => t(key, params ?? {}))
-  const warningText = (w: { n: number; problem: CutoutProblem; other?: number }): string =>
-    t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
+  const grainLabel = (r: Pick<Row, 'grain' | 'grainRequired'>): string => cutGrainText(r, t)
   const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
   const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
-  // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
-  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
 
-  // Build raw rows: length × width × thickness, the way the part is cut
-  const rawRows = useMemo<Row[]>(() => {
-    const result: Row[] = []
-    const labels = partLabels(project.assemblies)
-    const order = partOrder(project.assemblies)
-    // what the joints ask of the parts (a dado's groove, a miter), and the other part by its label
-    const joints = jointMachining(project)
-    const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-    const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
-    for (const assembly of activeAssemblies(project)) {
-      for (const board of assembly.boards) {
-        if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
-        const mat = getMaterialById(board.materialId, project.customMaterials)
-        const dims = cuttingDims(board, mat)
-        const machining = describeMachining(board, joints, t, partWord)
-        result.push({
-          nr: order.get(board.id) ?? 0,
-          labels: [labels.get(board.id) ?? ''],
-          assemblyName: assemblyPath(project.assemblies, assembly.id),
-          name: board.name, // part-name-ok: the label has its own column (labels)
-          materialId: board.materialId,
-          material: mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId,
-          role: board.role,
-          length: dims.length,
-          width: dims.width,
-          thickness: dims.thickness,
-          grain: dims.grain,
-          grainRequired: dims.grainRequired,
-          ebLabel: edgeBandingLabel(board, t),
-          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
-          // each with what it is for (spec 07)
-          cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => warningText(w))].join('; '),
-          machLabel: machining.map((m) => m.text).join('; '),
-          machWarn: machining.some((m) => m.warn),
-          ebMm: edgeBandingLengthMm(board),
-          bandMissing: dims.bandMissing
-        })
-      }
-    }
-    return result
-  }, [project.assemblies, project.customMaterials, project.room, lang, t])
-
-  // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
-  const itemRows = useMemo(() => {
-    const labels = partLabels(project.assemblies)
-    return activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => ({
-      label: labels.get(b.id) ?? '', name: b.name, assemblyName: assemblyPath(project.assemblies, a.id), role: b.role, // part-name-ok: the label has its own column
-      width: b.width, height: b.height, depth: b.depth
-    })))
-  }, [project.assemblies])
-
-  // The role column and controls appear once a part has a role; until then the list is as before
-  // (and a filter or grouping left over from then does nothing)
-  const rolesUsed = rawRows.some((r) => r.role)
-  // the cutout column appears once a part has a cutout, the machining column once a part has a step or a miter
-  const cutsUsed = rawRows.some((r) => r.cutLabel)
-  const machUsed = rawRows.some((r) => r.machLabel)
-  const filterRole: RoleFilter = rolesUsed ? filterRoleState : ''
-  const groupRole = rolesUsed && groupRoleState
-
-  // Apply text + material + role filters
-  const filtered = useMemo(() => {
-    let rows = rawRows
-    if (filterText.trim()) {
-      const q = filterText.trim().toLowerCase()
-      // name, assembly or part label: "regal 2" finds exactly Regal 2 (not Regal 20), "regal" every Regal part
-      const labelHit = (l: string): boolean => (/\d$/.test(q) ? l.toLowerCase() === q : l.toLowerCase().includes(q))
-      rows = rows.filter((r) =>
-        r.name.toLowerCase().includes(q) || r.assemblyName.toLowerCase().includes(q) || r.labels.some(labelHit)
-      )
-    }
-    if (filterMaterial) {
-      rows = rows.filter((r) => r.materialId === filterMaterial)
-    }
-    if (filterRole) {
-      rows = rows.filter((r) => (r.role ?? 'none') === filterRole)
-    }
-    return rows
-  }, [rawRows, filterText, filterMaterial, filterRole])
-
-  // Group identical parts (same material, L × B × D, grain, edge banding, role)
-  const grouped = useMemo<Row[]>(() => {
-    if (!groupIdentical) return filtered
-    const map = new Map<string, Row & { qty: number }>()
-    for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.role ?? ''}`
-      const prev = map.get(key)
-      map.set(key, prev
-        ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
-        : { ...r, qty: 1 })
-    }
-    return Array.from(map.values())
-  }, [filtered, groupIdentical])
-
-  // Sort
-  const sorted = useMemo(() => {
-    const arr = [...grouped]
-    arr.sort((a, b) => {
-      const va = a[sortCol]
-      const vb = b[sortCol]
-      if (typeof va === 'string' && typeof vb === 'string') {
-        const cmp = va.localeCompare(vb)
-        return sortDir === 'asc' ? cmp : -cmp
-      }
-      return sortDir === 'asc' ? (va as number) - (vb as number) : (vb as number) - (va as number)
-    })
-    return arr
-  }, [grouped, sortCol, sortDir])
-
-  // By part role: sections in role order, sorted within each; numbering, print and CSV follow this order
-  const roleGroups = useMemo(() => (groupRole ? groupByRole(sorted, (r) => r.role) : [{ role: undefined, items: sorted }]), [sorted, groupRole])
-  const shown = useMemo(() => roleGroups.flatMap((g) => g.items), [roleGroups])
-
-  const totalEdgeBandingMm = sorted.reduce((sum, r) => sum + r.ebMm, 0)
-  // banded parts whose band has no thickness: sawn to the model size (said, not assumed)
-  const bandMissing = sorted.filter((r) => r.bandMissing).reduce((s, r) => s + (r.qty ?? 1), 0)
+  // The list as listed, printed and exported: one builder for the window and a script (utils/cutListDocument)
+  const list = useMemo(() => (showCuttingList ? cutList(project, {
+    sortCol, sortDir, filterText, filterMaterial, filterRole: filterRoleState, groupIdentical, groupRole: groupRoleState
+  }, barSettings, t, lang) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, barSettings, t, lang])
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -264,181 +95,38 @@ export function CuttingList() {
     }
   }
 
-  // Unique materials for filter dropdown
-  const uniqueMaterials = useMemo(() => {
-    const seen = new Set<string>()
-    const result: { id: string; label: string }[] = []
-    for (const r of rawRows) {
-      if (!seen.has(r.materialId)) {
-        seen.add(r.materialId)
-        result.push({ id: r.materialId, label: r.material })
-      }
-    }
-    return result
-  }, [rawRows])
-
-  // Fastener summary over the joints of visible assemblies (joints may span assemblies), as bought:
-  // per type, size, head and material (utils/usage.ts fastenerSummary)
-  const fastenerRows = useMemo(() => fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({
-    ...f, size: `${f.diameter} × ${f.length}`
-  })), [project.assemblies])
-
-  // Battens, rails, square timber (solid wood bar stock) packed onto stock bars
-  const barGroups = useMemo(() => planBars(filtered, barSettings, project.customMaterials), [filtered, barSettings, project.customMaterials])
-
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).
-  if (!showCuttingList) return null
-  const hiddenCount = project.assemblies.length - activeAssemblies(project).length
+  if (!showCuttingList || !list) return null
+  const { itemRows, rolesUsed, cutsUsed, machUsed, designColumn, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces, columnCount } = list
   // two counting assemblies with the same short word give the same labels: said here and in print and CSV
-  const doubled = doubledWords(activeAssemblies(project))
   const doubledText = t('partLabel.doubledList', { words: doubled.join(', ') })
-  const totalPieces = sorted.reduce((s, r) => s + (r.qty ?? 1), 0)
 
   // Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit
   const unit = project.displayUnit
-  const dim = (mm: number): string => formatNumber(mm, unit, lang)
-  const lengthFormat: LengthFormat = {
-    fmt: dim, unit, lang,
-    materialName: (id) => {
-      const m = getMaterialById(id, project.customMaterials)
-      return m ? (lang === 'de' ? m.name : m.nameEn) : id
-    }
-  }
+  const lengths = lengthFormat(project, lang)
+  const dim = lengths.fmt
   const dimHeaders = [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   const pieceCount = (rows: Row[]): number => rows.reduce((s, r) => s + (r.qty ?? 1), 0)
   /** An item as modelled, width × height × depth in the display unit */
   const itemSize = (r: { width: number; height: number; depth: number }): string => `${dim(r.width)} × ${dim(r.height)} × ${dim(r.depth)}`
-  /** Columns of the table and the print: the role column only once roles are used */
-  const columnCount = 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
+  const docContext = (): CutListContext => ({ t, lang, release, csvDelimiter: getCsvDelimiter() })
 
-  const buildCsvRows = (rows: Row[]) => {
-    const headers = [
-      t('partLabel.nr'),
-      t('cutting.assembly'),
-      t('board.name'),
-      t('board.material'),
-      ...dimHeaders,
-      t('cutting.grain'),
-      t('cutting.edgeBanding'),
-      ...(cutsUsed ? [t('cutout.column')] : []),
-      ...(machUsed ? [t('machining.column')] : []),
-      ...(rolesUsed ? [t('role.label')] : []),
-      ...(groupIdentical ? [t('cutting.qty')] : [])
-    ]
-    const sep = getCsvDelimiter()
-    const csvRows = [headers.map(csvCell).join(sep)]
-    for (const r of rows) {
-      csvRows.push([
-        joinLabels(r.labels), r.assemblyName, r.name, r.material,
-        dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r), r.ebLabel,
-        ...(cutsUsed ? [r.cutLabel] : []),
-        ...(machUsed ? [r.machLabel] : []),
-        ...(rolesUsed ? [roleLabel(r.role)] : []),
-        ...(groupIdentical ? [r.qty ?? 1] : [])
-      ].map(csvCell).join(sep))
-    }
-    if (totalEdgeBandingMm > 0) {
-      // the total stands under the edge banding column (it used to land in the grain column)
-      const total = headers.map(() => '')
-      total[0] = t('cutting.edgeBandingTotal')
-      total[headers.indexOf(t('cutting.edgeBanding'))] = `${(totalEdgeBandingMm / 1000).toFixed(2)} m`
-      csvRows.push('')
-      csvRows.push(total.map(csvCell).join(sep))
-    }
-    if (fastenerRows.length > 0) {
-      csvRows.push('')
-      csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
-      for (const f of fastenerRows) csvRows.push([t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material), f.qty].map(csvCell).join(sep))
-    }
-    if (bandMissing > 0) {
-      csvRows.push('')
-      csvRows.push(csvCell(t('cutting.bandMissing', { count: bandMissing })))
-    }
-    if (scopeNotes.length > 0) {
-      csvRows.push('')
-      for (const n of scopeNotes) csvRows.push(csvCell(n))
-    }
-    if (itemRows.length > 0) {
-      csvRows.push('')
-      csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
-      for (const r of itemRows) csvRows.push([r.label, r.assemblyName, r.name, itemSize(r), roleLabel(r.role)].map(csvCell).join(sep))
-    }
-    csvRows.push(...barPlanCsvRows(barGroups, barSettings, lengthFormat, t, sep))
-    return csvRows.join('\n')
-  }
-
-  // what the list leaves out: unticked assemblies and an active filter, said in print and CSV as on screen
-  const filterParts = [
-    ...(filterText.trim() ? [`„${filterText.trim()}“`] : []),
-    ...(filterMaterial ? [uniqueMaterials.find((m) => m.id === filterMaterial)?.label ?? filterMaterial] : []),
-    ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : [])
-  ]
-  const scopeNotes = [
-    ...(doubled.length ? [doubledText] : []),
-    ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
-    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
-  ]
-  const edgeTotalText = totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${(totalEdgeBandingMm / 1000).toFixed(2)} m` : ''
-
-  const handlePrint = () => {
-    const colHeaders = [
-      t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('board.material'), ...dimHeaders,
-      t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
-    ]
-    const numeric = new Set([4, 5, 6, ...(groupIdentical ? [columnCount - 1] : [])])   // length, width, thickness, quantity: right-aligned
-    const rows = roleGroups.flatMap((g) => [
-      ...(groupRole ? [`<tr class="g"><td colspan="${columnCount}">${escapeHtml(`${roleLabel(g.role)} · ${t('role.pieces', { count: pieceCount(g.items) })}`)}</td></tr>`] : []),
-      ...g.items.map((r) => {
-        const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), grainLabel(r), r.ebLabel]
-        if (cutsUsed) cols.push(r.cutLabel)
-        if (machUsed) cols.push(r.machLabel)
-        if (rolesUsed) cols.push(roleLabel(r.role))
-        if (groupIdentical) cols.push(r.qty ?? 1)
-        return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
-      })
-    ])
-    const title = t('cutting.title')
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
-<style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
-table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}
-@media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
-${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
-<table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-<tbody>${rows.join('')}</tbody></table>
-${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
-${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
-${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSize(r), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
-${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((f) => `<tr>${[t(`joints.f_${f.type}`), f.size, headText(f.headType), materialText(f.material)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${f.qty}</td></tr>`).join('')}</tbody></table>` : ''}
-${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
-</body></html>`
-    printHtml(withReleaseMark(html, release))
-  }
+  const handlePrint = () => printHtml(cutListPrintHtml(project, list, docContext()))
 
   const handleExportCSV = () => {
-    const csv = markCsv(buildCsvRows(shown), release)
-    const filename = markFileName(`${project.name}${t('cutting.csvSuffix')}.csv`, release, t)
+    const csv = cutListCsv(project, list, docContext())
+    const filename = cutListFileName(project, 'csv', docContext())
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(csv, filename, 'text/csv;charset=utf-8;').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
 
-  // the DXF names edges in the room in the UI language ("E1 hinten")
-  const dxfWords = {
-    edge: (n: string) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
-    cutoutWarning: warningText, cutoutPurpose: purposeOf,
-    grainRequired: t('dlg.grainRequiredNote')
-  }
   const handleExportDxf = () => {
-    const allBoards = activeAssemblies(project).flatMap((a) => a.boards)
-    // the drillings from the one list (with the rows as the drilling panel has them), the machining, in words below each part;
-    // the project's own materials tell a required grain direction
-    const workshop = workshopOutput(project, t, lang, currentRowSettings())
-    const dxfContent = markDxf(exportDxf(allBoards, partLabels(project.assemblies), dxfWords, { customMaterials: project.customMaterials, workshop: workshop.dxf }), release)
-    const filename = markFileName(`${project.name}.dxf`, release, t)
+    // the drillings from the one list (with the rows as the drilling panel has them), the machining, in words below
+    // each part; the project's own materials tell a required grain direction (utils/dxfDocument)
+    const dxfContent = dxfDocument(project, { t, lang, release, rows: currentRowSettings() })
+    const filename = dxfFileName(project, 'cutList', { t, release })
     // a failure is said in the status bar (services/exportFile.ts); the toast only when the file was written
     void exportFile(dxfContent, filename, 'application/dxf').then((done) => { if (done) showToast(`✓ ${lang === 'de' ? 'Exportiert' : 'Exported'}: ${filename}`) })
   }
@@ -558,6 +246,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                 <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
                 {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
+                {designColumn && <th className={TH_CLASS}>{designColumn}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
@@ -599,6 +288,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     {machUsed && (
                       <td className={`${TD_CLASS} ${r.machWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-machining">
                         {r.machLabel || <span className="text-chrome-hint">—</span>}
+                      </td>
+                    )}
+                    {designColumn && (
+                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design">
+                        {r.designLines || <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {rolesUsed && (
@@ -672,7 +366,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
             </table>
           </section>
         )}
-        <BarCutPlan groups={barGroups} settings={barSettings} onSettings={setBarSettings} format={lengthFormat} />
+        <BarCutPlan groups={barGroups} settings={barSettings} onSettings={setBarSettings} format={lengths} />
       </div>
     </Dialog>
   )

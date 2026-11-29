@@ -1,0 +1,87 @@
+import type { Project } from '../types/furniture'
+import { orderCsvRows, orderPrintParts, type OrderList, type OrderText } from './orderList'
+import type { FastenerRow } from './usage'
+import { csvCell, escapeHtml } from './textSafety'
+import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
+import type { T } from './cutListDocument'
+
+/**
+ * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
+ * (components/panels/OrderListPanel.tsx) and a script (scripts/export-documents.mjs). The same cells and words in the
+ * window and the script, with the sheet size, kerf and bar length it was made for, and the release mark.
+ */
+
+export interface OrderContext {
+  t: T
+  lang: 'de' | 'en'
+  release: ReleaseMark
+  /** The CSV delimiter of the settings (';' unless chosen otherwise) */
+  csvDelimiter: string
+}
+
+/** The sizes the list was made for, as typed (the panel's fields) or as a script gives them */
+export interface OrderFields { sheetW: string; sheetH: string; kerf: string; bar: string }
+
+/** The words of the order list in the UI language */
+export function orderText(t: T, lang: 'de' | 'en'): OrderText {
+  const cur = t('cost.currency')
+  const money = (v: number): string => `${cur}${v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
+  const fastener = (f: FastenerRow): string => [
+    t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter)} × ${mm(f.length)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''
+  ].filter(Boolean).join(' ')
+  return {
+    group: { hardware: t('order.group.hardware'), sheet: t('order.group.sheet'), bar: t('order.group.bar'), fastener: t('order.group.fastener'), item: t('order.group.item') },
+    unit: (u) => u.kind === 'piece' ? t('order.unit.piece')
+      : u.kind === 'sheet' ? t('order.unit.sheet', { w: mm(u.widthMm), h: mm(u.heightMm), t: mm(u.thicknessMm) })
+        : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+    money,
+    noPrice: t('cost.noPrice'),
+    missing: t('cost.hardwareMissing'),
+    guide: t('dlg.guidePrice'),
+    forItems: (names) => t('order.forItems', { names }),
+    alsoNames: (names) => t('order.alsoNames', { names }),
+    notCounted: (n) => t('order.notCounted', { count: n }),
+    rounded: (exact) => t('order.rounded', { exact: exact.toLocaleString(lang) }),
+    fastener,
+    notes: {
+      noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
+      sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
+      rounded: t('order.note.rounded'), notListed: t('order.note.notListed')
+    }
+  }
+}
+
+/** "Plattengröße 2800 × 2070 mm, Schnittfuge 3 mm, Stablänge 4000 mm": what the list was made for */
+export const orderSettingsLine = (t: T, f: OrderFields): string => t('order.settingsLine', { w: f.sheetW, h: f.sheetH, kerf: f.kerf, bar: f.bar })
+
+/** The order list as CSV: header, lines, total, notes, the sizes it was made for; the release mark below */
+export function orderListCsv(list: OrderList, fields: OrderFields, ctx: OrderContext): string {
+  const { t } = ctx
+  const rows = orderCsvRows(list, orderText(t, ctx.lang), {
+    group: t('order.col.group'), articleNo: t('hardware.articleNo'), name: t('hardware.name'), qty: t('order.col.qty'),
+    unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total')
+  }, t('order.totalKnown'))
+  return markCsv([...rows, [orderSettingsLine(t, fields)]].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
+}
+
+/** The printed order list (utils/printHtml), with the release mark on top and at the foot of every page */
+export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderList, fields: OrderFields, ctx: OrderContext): string {
+  const { t } = ctx
+  const text = orderText(t, ctx.lang)
+  const { body, notes } = orderPrintParts(list, text)
+  return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
+<style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
+@media print{@page{size:A4;margin:15mm}}</style></head>
+<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(orderSettingsLine(t, fields))}</p>
+<table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
+<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th></tr></thead>
+<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td>${escapeHtml(text.money(list.total))}</td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
+}
+
+/** "Regal_order_Entwurf.csv", as the window suggests it */
+export const orderListFileName = (project: Pick<Project, 'name'>, ext: 'csv' | 'html', ctx: { t: T; release: ReleaseMark }): string =>
+  markFileName(`${project.name}_order.${ext}`, ctx.release, ctx.t)

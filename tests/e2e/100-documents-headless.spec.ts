@@ -1,0 +1,205 @@
+import { test, expect, type Page, type Locator } from '@playwright/test'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { bootWithSample } from './helpers'
+
+/**
+ * The window and the command write the same documents (scripts/export-documents.mjs, utils/documentSet): for the same
+ * project and the same settings, every workshop document the window exports or prints is byte for byte what the
+ * command writes — cut list (CSV, print), DXF, sheet SVG, drilling list and drilling diagram, shop drawings (all and
+ * one part), order list (CSV, print), assembly instruction, bar plan, plan set and binder — and under the same name.
+ * The project file the command reads is the window's project as it saves it. Pictures need WebGL in the window; here
+ * WebGL is taken away for them, and the command makes none ("pictures": "none"), so both print the same pages.
+ */
+
+const ROOT = process.cwd()
+const run = promisify(execFile)
+
+/** Today as the window dates its documents, and as the command is told */
+const today = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/** Keep every printed document as the app hands it to the print frame (its srcdoc, unchanged) */
+async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const w = window as any
+    w.__printed = []
+    const desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      configurable: true,
+      get() {
+        const win = desc.get!.call(this)
+        const frame = this as HTMLIFrameElement
+        if (win) win.print = () => w.__printed.push(frame.getAttribute('srcdoc'))
+        return win
+      }
+    })
+  })
+  return () => page.evaluate(() => (window as any).__printed as string[])
+}
+
+/** No WebGL for canvases made from now on (the 3D view keeps its own): the instruction's pictures are left out */
+const noNewWebGL = (page: Page) => page.evaluate(() => {
+  const get = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+    return /webgl/i.test(type) ? null : (get as any).call(this, type, ...rest)
+  } as typeof get
+})
+
+/** A file the window exports: its suggested name and its bytes */
+async function download(page: Page, click: () => Promise<void>): Promise<{ name: string; text: string }> {
+  const d = page.waitForEvent('download')
+  await click()
+  const file = await d
+  return { name: file.suggestedFilename(), text: await readFile((await file.path())!, 'utf8') }
+}
+
+/** The project as the window saves it, written to a file the command reads */
+async function saveProject(page: Page, dir: string, name: string): Promise<string> {
+  const file = join(dir, name)
+  await writeFile(file, await page.evaluate(() => JSON.stringify(window.__projectStore.getState().project, null, 2)))
+  return file
+}
+
+/** The command's documents of a project file, by kind, in its manifest's order */
+async function exportSet(dir: string, file: string, only: string[], tag: string): Promise<{ file: string; document: string; text: string }[]> {
+  const settings = join(dir, `${tag}.settings.json`)
+  await writeFile(settings, JSON.stringify({ date: today(), pictures: 'none' }))
+  const out = join(dir, tag)
+  const { stdout } = await run(process.execPath, ['scripts/export-documents.mjs', file, out, '--settings', settings, '--only', only.join(',')], { cwd: ROOT, windowsHide: true })
+  const result = JSON.parse(stdout)
+  expect(result.ok, JSON.stringify(result.error)).toBe(true)
+  const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
+  return Promise.all(manifest.documents.map(async (d: { file: string; document: string }) => ({ ...d, text: await readFile(join(out, d.file), 'utf8') })))
+}
+
+/** Every step a step of its own parts, so the instruction has pages */
+const plan = (page: Page) => page.evaluate(() => {
+  const store = window.__projectStore.getState()
+  const all = store.project.assemblies.flatMap((a: any) => a.boards.map((b: any) => b.id))
+  store.setAssemblySteps([{ id: 's1', title: 'Korpus', boardIds: all.slice(0, 3) }, { id: 's2', title: 'Rest', boardIds: all.slice(3) }])
+})
+
+const dialog = (page: Page, name: string): Locator => page.getByRole('dialog', { name })
+
+test.describe('Every workshop document without the window', () => {
+  let dir: string
+  test.beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'abrichten-e2e-docs-')) })
+  test.afterEach(async () => { await rm(dir, { recursive: true, force: true }) })
+
+  test('lists, drawings, DXF, sheets, drillings and the instruction: the same bytes from the window and the command', async ({ page }) => {
+    test.setTimeout(90_000)
+    await bootWithSample(page)
+    await plan(page)
+    const printed = await catchPrints(page)
+    await noNewWebGL(page)
+    const file = await saveProject(page, dir, 'Wandschrank.abrichten.json')
+    const set = await exportSet(dir, file, ['cutList', 'dxf', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'orderList', 'instruction'], 'set')
+    const of = (document: string, ext: string) => set.filter((d) => d.document === document && d.file.endsWith(ext))
+    const same = (window: { name: string; text: string }, script: { file: string; text: string } | undefined, what: string) => {
+      expect(script, what).toBeTruthy()
+      expect(window.name, what).toBe(script!.file)
+      expect(window.text === script!.text, `${what}: the same bytes`).toBe(true)
+    }
+    let prints = 0
+    const print = async (click: () => Promise<void>): Promise<string> => {
+      await click()
+      await expect.poll(async () => (await printed()).length).toBe(++prints)
+      return (await printed())[prints - 1]
+    }
+
+    // the cut list: CSV, DXF and print
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
+    const cut = dialog(page, 'Zuschnittliste')
+    same(await download(page, () => cut.getByRole('button', { name: 'Als CSV exportieren' }).click()), of('cutList', '.csv')[0], 'cut list CSV')
+    same(await download(page, () => cut.getByRole('button', { name: 'DXF exportieren' }).click()), of('dxf', '.dxf')[0], 'DXF')
+    const cutPrint = await print(() => cut.getByRole('button', { name: 'PDF drucken' }).click())
+    expect(cutPrint === of('cutList', '.html')[0].text, 'cut list print: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(false))
+
+    // the sheet layout: the first sheet as SVG
+    await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(true))
+    const nesting = dialog(page, 'Plattenbelegung')
+    await expect(nesting.getByTestId('nesting-preview')).toBeVisible()
+    same(await download(page, () => nesting.getByRole('button', { name: 'SVG exportieren' }).click()), of('nesting', '.svg')[0], 'first sheet')
+    await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(false))
+
+    // the drilling list and the first part's drilling diagram
+    await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
+    const boring = dialog(page, '32mm-Raster')
+    same(await download(page, () => boring.getByRole('button', { name: 'Bohrliste exportieren' }).click()), of('drillingList', '.csv')[0], 'drilling list')
+    const diagrams = of('drillingDiagrams', '.svg')
+    await expect(boring.getByTestId('drilling-diagram')).toHaveCount(diagrams.length)
+    same(await download(page, () => boring.getByTestId('drilling-diagram-svg').first().click()), diagrams[0], 'drilling diagram')
+    // the diagram on the screen is the file's drawing
+    const shown = await boring.getByTestId('drilling-diagram').first().locator('svg g[data-source]').count()
+    expect((diagrams[0].text.match(/<g data-source=/g) ?? []).length).toBe(shown)
+    await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(false))
+
+    // the shop drawings, all and one part
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+    const shop = dialog(page, 'Werkstattzeichnung')
+    expect(await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click()) === of('shopDrawings', '.html')[0].text, 'shop drawings: the same bytes').toBe(true)
+    await shop.getByTestId('shop-drawings-part').selectOption({ index: 2 })
+    const one = await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click())
+    const parts = of('partDrawings', '.html')
+    expect(one === parts[1].text, 'the second part\'s shop drawing: the same bytes').toBe(true)
+    expect((one.match(/<svg xmlns/g) ?? []).length).toBe(1)
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(false))
+
+    // the order list: CSV and print
+    await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
+    const order = dialog(page, 'Bestellliste')
+    same(await download(page, () => order.getByRole('button', { name: 'Als CSV exportieren' }).click()), of('orderList', '.csv')[0], 'order list CSV')
+    expect(await print(() => order.getByRole('button', { name: 'PDF drucken' }).click()) === of('orderList', '.html')[0].text, 'order list print: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(false))
+
+    // the assembly instruction, printed in the assembly workspace, with the release mark
+    await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
+    const instruction = await print(() => page.getByTestId('assembly-panel').getByRole('button', { name: 'Anleitung drucken' }).click())
+    expect(instruction).toContain('<div class="release-mark" data-release="draft"')
+    expect(instruction === of('instruction', '.html')[0].text, 'instruction: the same bytes').toBe(true)
+  })
+
+  test('the bar plan, the plan set and the binder: the same bytes, the plan set\'s revision as printed', async ({ page }) => {
+    test.setTimeout(90_000)
+    await bootWithSample(page)
+    await plan(page)
+    const printed = await catchPrints(page)
+    await noNewWebGL(page)
+    let prints = 0
+    const print = async (click: () => Promise<void>): Promise<string> => {
+      await click()
+      await expect.poll(async () => (await printed()).length).toBe(++prints)
+      return (await printed())[prints - 1]
+    }
+    const binder = dialog(page, 'Werkstattmappe')
+
+    // the bar plan as the binder prints it alone
+    const before = await saveProject(page, dir, 'vorher.abrichten.json')
+    const [bars] = await exportSet(dir, before, ['barPlan'], 'bars')
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    await binder.getByRole('button', { name: 'Stabplan: nur dieser' }).click()
+    expect(await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click()) === bars.text, 'bar plan: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(false))
+
+    // the plan set: printing records Rev. 1; the command reads the file with it and writes the set as printed
+    await page.evaluate(() => window.__uiStore.getState().setShowPlanSetPanel(true))
+    const planSetPrint = await print(() => dialog(page, 'Plansatz').getByRole('button', { name: 'Plansatz drucken' }).click())
+    await page.evaluate(() => window.__uiStore.getState().setShowPlanSetPanel(false))
+    const [planSet] = await exportSet(dir, await saveProject(page, dir, 'plansatz.abrichten.json'), ['planSet'], 'plan')
+    expect(planSetPrint).toMatch(/Rev\. 1 · [^<]* · erster Plansatz</)
+    expect(planSetPrint === planSet.text, 'plan set: the same bytes').toBe(true)
+
+    // the whole binder: printing records Rev. 2 with its plan set
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    await binder.getByRole('button', { name: 'Alle', exact: true }).click()
+    await binder.getByRole('checkbox', { name: 'Teile-Etiketten zum Aufkleben' }).uncheck()
+    const binderPrint = await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click())
+    const [whole] = await exportSet(dir, await saveProject(page, dir, 'mappe.abrichten.json'), ['binder'], 'binder')
+    expect(binderPrint).toMatch(/Rev\. 2 · /)
+    expect(binderPrint === whole.text, 'binder: the same bytes').toBe(true)
+  })
+})

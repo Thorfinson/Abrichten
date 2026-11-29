@@ -97,6 +97,7 @@
     "modeDesc": "Montageschritte planen und als Anleitung drucken",
     "close": "Montage-Modus beenden",
     "instruction": "Montageanleitung",
+    "linePicture": "Vereinfachtes Linienbild aus der Modellgeometrie (jedes Teil als Quader), keine 3D-Darstellung",
     "step": "Schritt {{n}}",
     "stepOf": "Schritt {{n}} von {{total}}",
     "prev": "Voriger Schritt (←)",
@@ -472,6 +473,7 @@
     "side": "Seite",
     "list": "Bohrliste",
     "export": "Bohrliste exportieren",
+    "exportSvg": "Als SVG exportieren",
     "noBoards": "Keine Bretter ausgew\u00e4hlt.",
     "sideInset": "Seitenversatz (mm)",
     "minHeight": "Mindesh\u00f6he (mm)",
@@ -899,7 +901,9 @@
     "title": "Toleranzen"
   },
   "shopDrawings": {
-    "title": "Werkstattzeichnung"
+    "title": "Werkstattzeichnung",
+    "part": "Teil",
+    "allParts": "Alle Teile"
   },
   "korpus": {
     "title": "Korpus-Generator",

@@ -56,7 +56,10 @@ src/
                             # printing, project validation, text escaping; fe/ = finite-element solver
 scripts/
 ├── edit-project.mjs      # headless editing: store actions by name, written through the guarded write
-└── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
+├── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
+├── export-documents.mjs  # every workshop document without a window, into a folder with a manifest
+└── lib/                  # app.mjs: the one loader of the app's TypeScript for the scripts, and the window's words;
+                          # hidden-window.mjs/.cjs: PDF and 3D pictures by Electron in a window that is never shown
 tests/
 ├── e2e/                  # Playwright specs, static server, drag/camera helpers
 ├── integration/          # the built Electron app, driven by Playwright
@@ -110,6 +113,10 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | What a key dimension measures in the model and whether it holds (ok, out, to mark, not checked) | `utils/keyDims.ts` `keyDimensionCheck` ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)) |
 | A plan set's sheets and dimension chains; the model's fingerprint and what changed since the last printed set | `utils/planSet.ts`, `utils/planSetLog.ts` ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)) |
 | The workshop binder, the part drawing it shares with the shop drawings, and whether the outputs are released | `utils/binder.ts`, `utils/binderDrawings.ts`, the release mark from `utils/releaseText.ts` `releaseMarkOf` ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)) |
+| Every workshop document's content, the same from its panel and from a script: cut list and bar plan, drilling list and diagrams, sheets, order list, DXF, instruction; a set's settings, file names and the plan set's revision as printed | `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/documentSet.ts`; the command `scripts/export-documents.mjs` ([decision 0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md), `tests/e2e/100-documents-headless.spec.ts`) |
+| The instruction's pictures without the window: the window's code in a window never shown (`scripts/lib/hidden-window.mjs`), else line pictures from the model geometry, said as such, accepted only when declared | `utils/assemblyLinePictures.ts`, `utils/assemblyInstructions.ts` `instructionPicture` ([decision 0112](../decisions/0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)) |
+| Where a new id and the time of a change come from: random and now in the window, named by a script's request | `store/idSource.ts`, `scripts/edit-project.mjs` ([decision 0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)) |
+| How a script loads the app's code (every import form) and its words | `scripts/lib/app.mjs` (`tests/unit/script-loader.test.mjs`) |
 
 ## Model sheets and decisions
 

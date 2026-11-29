@@ -1,0 +1,365 @@
+import type { Project } from '../types/furniture'
+import { BINDER_SECTIONS, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from './binder'
+import { DEFAULT_BAR_SETTINGS, type BarSettings } from './barCutting'
+import { DEFAULT_ROWS, collectDrillings, type RowSettings, type RowsMode } from './drillings'
+import { workshopOutput } from './machiningOutput'
+import { PLAN_VIEWS, planSetHtml, planSetSpecs, type PlanSheetSpec } from './planSet'
+import { modelFingerprint, revisionLine, withPrintedSet } from './planSetLog'
+import type { PlanSetRevision } from '../types/furniture'
+import { releaseSnapshot, releaseState } from './release'
+import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
+import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListNotes, type CutListView, type T } from './cutListDocument'
+import { drillingDiagramFiles, drillingListCsv, drillingListFileName } from './drillingDocument'
+import { nestingFiles } from './nestingDocument'
+import { DEFAULT_ORDER_SETTINGS, orderList } from './orderList'
+import { orderListCsv, orderListFileName, orderListPrintHtml, type OrderFields } from './orderListDocument'
+import { drawnParts, shopDrawingsFileName, shopDrawingsHtml } from './binderDrawings'
+import { dxfDocument, dxfFileName } from './dxfDocument'
+import { assemblyInstructionDocument, instructionFileName } from './instructionDocument'
+import { planAssembly } from './assemblySteps'
+import { assemblyLinePictures } from './assemblyLinePictures'
+import type { InstructionImages } from './assemblyInstructions'
+import { safeFileName } from './changedFile'
+import type { SheetGrain } from './nesting'
+
+type SheetGrainSetting = SheetGrain
+const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
+
+/**
+ * A project's whole set of workshop documents, without the window (scripts/export-documents.mjs): the cut list, the bar
+ * plan, the sheet layout (a sheet each), the drilling list and a drilling diagram per part, the shop drawings (all and
+ * a sheet per part), the DXF, the order list, the assembly instruction, the plan set and the workshop binder — each
+ * from the same builder the window's panel calls, so the window and the script give the same bytes for the same
+ * settings, and each with the project's release mark (utils/releaseText). The settings (sheet size, kerf, bar length,
+ * drilling rows, plan sections, the day) are the panels' fields; missing ones take the panels' start values.
+ */
+
+/** The documents a set holds, as `--only` names them */
+export const DOCUMENT_KINDS = ['cutList', 'barPlan', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'dxf', 'orderList', 'instruction', 'planSet', 'binder'] as const
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
+
+/** The instruction's pictures: the window's 3D pictures (drawn for the set by a script that has WebGL, and handed in as
+ *  `images`), or line pictures from the geometry where they are not there ('auto'); only the 3D pictures ('render');
+ *  only line pictures ('lines'); or none */
+export type PicturesSetting = 'auto' | 'render' | 'lines' | 'none'
+
+/** What the documents are made for: the fields of the panels, in one object */
+export interface DocumentSettings {
+  /** the day the documents are dated (shop drawings, binder, a plan set not yet printed), YYYY-MM-DD */
+  date: string
+  csvDelimiter: ';' | ',' | '\t'
+  /** the sheet layout (and the order list's sheets, the binder's layout) */
+  sheet: { widthMm: number; heightMm: number; kerfMm: number; allowRotation: boolean; grain: SheetGrainSetting }
+  /** the bar plan (and the order list's bars) */
+  bars: BarSettings
+  /** the 32 mm rows and the hardware bores, as the drilling panel has them */
+  rows: RowSettings
+  /** the sections a plan set draws besides its three views */
+  planSections: PlanSheetSpec[]
+  /** what the binder holds */
+  binderSections: BinderSection[]
+  /** the pictures of the instruction and the binder: line pictures from the model's geometry, the 3D pictures, or none */
+  pictures: PicturesSetting
+  /** the cut list's sort, filters and grouping (the panel's start: by number, all parts) */
+  cutList: CutListView
+}
+
+/** The panels' start values; the day is the one of the project's last change (so the same file gives the same set) */
+export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): DocumentSettings {
+  return {
+    date: dayOf(project.updatedAt),
+    csvDelimiter: ';',
+    sheet: { widthMm: DEFAULT_ORDER_SETTINGS.sheetWidthMm, heightMm: DEFAULT_ORDER_SETTINGS.sheetHeightMm, kerfMm: DEFAULT_ORDER_SETTINGS.kerfMm, allowRotation: false, grain: 'width' },
+    bars: { ...DEFAULT_BAR_SETTINGS },
+    rows: { ...DEFAULT_ROWS },
+    planSections: [],
+    binderSections: [...DEFAULT_SECTIONS],
+    pictures: 'auto',
+    cutList: { ...DEFAULT_CUT_LIST_VIEW }
+  }
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0')
+/** The local day of a time ("2026-11-29"); today when the time is none */
+export function dayOf(iso: string | undefined): string {
+  const d = new Date(iso ?? '')
+  const day = Number.isNaN(d.getTime()) ? new Date() : d
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}
+/** A day as a time: its local noon, so every time zone's date of it is that day */
+export function dayDate(day: string): Date {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d, 12, 0, 0, 0)
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+const ROWS_MODES: RowsMode[] = ['pins', 'all', 'off']
+const SORT_COLS = ['nr', 'assemblyName', 'name', 'material', 'length', 'width', 'thickness']
+
+/**
+ * Settings as a script gives them (a JSON object, every field optional), over the start values: the settings used, and
+ * what was refused, one line each (an unknown field, a value of the wrong kind). Nothing is guessed: a field that does
+ * not read is a problem, not a default.
+ */
+export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updatedAt'>): { settings: DocumentSettings; problems: string[] } {
+  const settings = defaultDocumentSettings(project)
+  const problems: string[] = []
+  if (raw === undefined || raw === null) return { settings, problems }
+  if (!isObj(raw)) return { settings, problems: ['the settings are not a JSON object'] }
+  const known = Object.keys(settings)
+  for (const k of Object.keys(raw)) if (!known.includes(k)) problems.push(`unknown setting "${k}"`)
+  const sub = <K extends keyof DocumentSettings>(key: K, check: (v: Record<string, unknown>, into: DocumentSettings[K]) => void): void => {
+    const v = raw[key]
+    if (v === undefined) return
+    if (!isObj(v)) { problems.push(`"${key}" is an object`); return }
+    const allowed = Object.keys(settings[key] as object)
+    for (const k of Object.keys(v)) if (!allowed.includes(k)) problems.push(`unknown setting "${key}.${k}"`)
+    check(v, settings[key])
+  }
+  const num = (path: string, v: unknown, min: number, set: (n: number) => void, strict = false): void => {
+    if (v === undefined) return
+    if (!isNum(v) || (strict ? v <= min : v < min)) problems.push(`"${path}" is a number ${strict ? 'above' : 'of at least'} ${min}`)
+    else set(v)
+  }
+  if (raw.date !== undefined) {
+    if (typeof raw.date !== 'string' || !DAY_RE.test(raw.date) || Number.isNaN(dayDate(raw.date).getTime()) || dayOf(dayDate(raw.date).toISOString()) !== raw.date) problems.push('"date" is a day, YYYY-MM-DD')
+    else settings.date = raw.date
+  }
+  if (raw.csvDelimiter !== undefined) {
+    if (raw.csvDelimiter !== ';' && raw.csvDelimiter !== ',' && raw.csvDelimiter !== '\t') problems.push('"csvDelimiter" is ";", "," or a tab')
+    else settings.csvDelimiter = raw.csvDelimiter
+  }
+  sub('sheet', (v, s) => {
+    num('sheet.widthMm', v.widthMm, 0, (n) => { s.widthMm = n }, true)
+    num('sheet.heightMm', v.heightMm, 0, (n) => { s.heightMm = n }, true)
+    num('sheet.kerfMm', v.kerfMm, 0, (n) => { s.kerfMm = n })
+    if (v.allowRotation !== undefined) { if (typeof v.allowRotation !== 'boolean') problems.push('"sheet.allowRotation" is true or false'); else s.allowRotation = v.allowRotation }
+    if (v.grain !== undefined) { if (!SHEET_GRAINS_OK.includes(v.grain as SheetGrainSetting)) problems.push('"sheet.grain" is "width" or "height"'); else s.grain = v.grain as SheetGrainSetting }
+  })
+  sub('bars', (v, s) => {
+    num('bars.stockMm', v.stockMm, 0, (n) => { s.stockMm = n }, true)
+    num('bars.kerfMm', v.kerfMm, 0, (n) => { s.kerfMm = n })
+    num('bars.trimMm', v.trimMm, 0, (n) => { s.trimMm = n })
+  })
+  sub('rows', (v, s) => {
+    if (v.mode !== undefined) { if (!ROWS_MODES.includes(v.mode as RowsMode)) problems.push('"rows.mode" is "pins", "all" or "off"'); else s.mode = v.mode as RowsMode }
+    for (const k of ['spacing', 'startOffset', 'sideInset', 'diameter', 'depth', 'minHeight'] as const) {
+      // null: the field is empty in the panel, and no rows are drilled from it (never a silent 0)
+      if (v[k] === null) s[k] = null
+      else num(`rows.${k}`, v[k], k === 'spacing' || k === 'diameter' ? 0 : -Infinity, (n) => { s[k] = n }, k === 'spacing' || k === 'diameter')
+    }
+    if (v.fromHardware !== undefined) { if (v.fromHardware !== null && typeof v.fromHardware !== 'boolean') problems.push('"rows.fromHardware" is true, false or null'); else s.fromHardware = v.fromHardware }
+  })
+  if (raw.planSections !== undefined) {
+    if (!Array.isArray(raw.planSections) || !raw.planSections.every((x) => isObj(x) && PLAN_VIEWS.includes(x.view as never) && isNum(x.section) && Object.keys(x).every((k) => k === 'view' || k === 'section'))) {
+      problems.push('"planSections" is a list of { "view": "front" | "side" | "top", "section": mm }')
+    } else settings.planSections = raw.planSections.map((x) => ({ view: (x as PlanSheetSpec).view, section: (x as PlanSheetSpec).section }))
+  }
+  if (raw.binderSections !== undefined) {
+    if (!Array.isArray(raw.binderSections) || !raw.binderSections.every((x) => BINDER_SECTIONS.includes(x as BinderSection))) problems.push(`"binderSections" is a list of ${BINDER_SECTIONS.join(', ')}`)
+    else settings.binderSections = BINDER_SECTIONS.filter((x) => (raw.binderSections as string[]).includes(x))
+  }
+  if (raw.pictures !== undefined) {
+    if (raw.pictures !== 'auto' && raw.pictures !== 'render' && raw.pictures !== 'lines' && raw.pictures !== 'none') problems.push('"pictures" is "auto", "render", "lines" or "none"')
+    else settings.pictures = raw.pictures
+  }
+  sub('cutList', (v, s) => {
+    if (v.sortCol !== undefined) { if (!SORT_COLS.includes(v.sortCol as string)) problems.push(`"cutList.sortCol" is one of ${SORT_COLS.join(', ')}`); else s.sortCol = v.sortCol as CutListView['sortCol'] }
+    if (v.sortDir !== undefined) { if (v.sortDir !== 'asc' && v.sortDir !== 'desc') problems.push('"cutList.sortDir" is "asc" or "desc"'); else s.sortDir = v.sortDir }
+    for (const k of ['filterText', 'filterMaterial', 'filterRole'] as const) {
+      if (v[k] !== undefined) { if (typeof v[k] !== 'string') problems.push(`"cutList.${k}" is a text`); else (s as unknown as Record<string, unknown>)[k] = v[k] }
+    }
+    for (const k of ['groupIdentical', 'groupRole'] as const) {
+      if (v[k] !== undefined) { if (typeof v[k] !== 'boolean') problems.push(`"cutList.${k}" is true or false`); else s[k] = v[k] as boolean }
+    }
+  })
+  return { settings, problems }
+}
+
+// ── The plan set's revision line, as the window prints it ─────────────────────
+
+/** "Rev. 3 · 29.11.2026 · Modell a1b2c3d4 · seit Rev. 2: …", and "(nicht gedruckt)" for a set not recorded */
+export function revisionText(r: Pick<PlanSetRevision, 'n' | 'date' | 'fingerprint' | 'changes'>, printed: boolean, t: T, lang: string): string {
+  return `${revisionLine(r, t, lang, r.n === 1)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
+}
+
+/**
+ * The revision a plan set made now carries: the last recorded one when the model is still as it was then (the set on
+ * paper is that revision: printed again, it says the same), else the one it would get, marked as not printed.
+ */
+export function planSetRevision(project: Project, at: Date, t: T, lang: string): { line: string; n: number; printed: boolean } {
+  const last = project.planSets?.revisions.at(-1)
+  if (last && last.fingerprint === modelFingerprint(project)) return { line: revisionText(last, true, t, lang), n: last.n, printed: true }
+  const pending = withPrintedSet(project, at.toISOString()).revisions.at(-1)!
+  return { line: revisionText(pending, false, t, lang), n: pending.n, printed: false }
+}
+
+// ── The binder's options, from the panel's fields or a script's settings ─────
+
+export interface BinderFields {
+  sections: BinderSection[]
+  date: Date
+  sheet: BinderOptions['sheet']
+  bars: BarSettings
+  rows: RowSettings
+  planSections: PlanSheetSpec[]
+  revision: string
+  images?: InstructionImages
+}
+
+/** The binder's options as its panel gives them */
+export function binderOptions(project: Project, f: BinderFields, t: T, lang: 'de' | 'en'): BinderOptions {
+  return {
+    sections: f.sections, date: f.date, sheet: f.sheet, bars: f.bars,
+    workshop: workshopOutput(project, t, lang, f.rows),
+    planSheets: planSetSpecs(f.planSections),
+    planRevision: f.revision,
+    ...(f.images ? { images: f.images } : {})
+  }
+}
+
+// ── The whole set ────────────────────────────────────────────────────────────
+
+export interface DocumentFile {
+  /** the file's name in the folder, as the window would suggest it, made safe (utils/changedFile safeFileName) */
+  file: string
+  document: DocumentKind
+  format: 'csv' | 'html' | 'svg' | 'dxf'
+  content: string
+  /** the part a per-part file is about, by label */
+  part?: string
+  /** a sheet of the layout: material, thickness and number */
+  sheet?: { material: string; thickness: number; n: number }
+}
+
+export interface DocumentSetContext {
+  t: T
+  lang: 'de' | 'en'
+  /** the 3D pictures (utils/assemblySnapshots), when the settings ask for them ("render") */
+  images?: InstructionImages
+  /** MERGE HOOK (w4/assembly): the design module's check lines per part for the cut list (utils/cutListDocument
+   *  CutListNotes); the shop drawings take theirs through DrawingContext on that branch */
+  cutListNotes?: CutListNotes
+}
+
+export interface DocumentSet {
+  files: DocumentFile[]
+  release: ReleaseMark
+  releaseState: ReturnType<typeof releaseState>['state']
+  /** the model's fingerprint of the plan sets (utils/planSetLog modelFingerprint), named on the binder's cover */
+  modelFingerprint: string
+  /** the fingerprint a release now would keep (utils/release releaseSnapshot) */
+  releaseFingerprint: string
+  /** the plan set's revision as the set writes it */
+  planRevision: { n: number; printed: boolean }
+  /** what the set says about itself: the pictures, documents with nothing in them */
+  notes: string[]
+}
+
+/** The documents of the project as they are, for these settings (all kinds, or those named) */
+export function documentSet(project: Project, settings: DocumentSettings, ctx: DocumentSetContext, only: readonly DocumentKind[] = DOCUMENT_KINDS): DocumentSet {
+  const { t, lang } = ctx
+  const release = releaseMarkOf(project, t, lang)
+  const date = dayDate(settings.date)
+  const want = (k: DocumentKind): boolean => only.includes(k)
+  const files: DocumentFile[] = []
+  const notes: string[] = []
+  const add = (f: Omit<DocumentFile, 'file'> & { file: string }): void => { files.push(f) }
+  const base = { t, lang, release }
+  const named = { t, release }
+
+  if (want('cutList')) {
+    const list = cutList(project, settings.cutList, settings.bars, t, lang, ctx.cutListNotes)
+    const c = { ...base, csvDelimiter: settings.csvDelimiter }
+    add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, c) })
+    add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, c) })
+  }
+
+  const revision = planSetRevision(project, date, t, lang)
+  const binderFields = (sections: BinderSection[], images?: InstructionImages): BinderFields => ({
+    sections, date, sheet: { widthMm: settings.sheet.widthMm, heightMm: settings.sheet.heightMm, kerfMm: settings.sheet.kerfMm, grain: settings.sheet.grain },
+    bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images
+  })
+  if (want('barPlan')) {
+    // the bar plan as the binder prints it alone (the binder panel's "only this")
+    add({ file: markFileName(`${project.name}_bar_plan.html`, release, t), document: 'barPlan', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(['bars']), t, lang), base) })
+  }
+
+  if (want('nesting')) {
+    const sheets = nestingFiles(project, { ...settings.sheet }, named)
+    if (sheets.length === 0) notes.push('nesting: no sheet (no sheet parts that count, or no usable sheet size)')
+    for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } })
+  }
+
+  const plan = collectDrillings(project, settings.rows)
+  if (want('drillingList')) {
+    add({ file: drillingListFileName(project, named), document: 'drillingList', format: 'csv', content: drillingListCsv(project, plan, { ...base, csvDelimiter: settings.csvDelimiter }) })
+  }
+  if (want('drillingDiagrams')) {
+    const diagrams = drillingDiagramFiles(project, plan, base)
+    if (diagrams.length === 0) notes.push('drillingDiagrams: no part has a drilling')
+    for (const d of diagrams) add({ file: d.fileName, document: 'drillingDiagrams', format: 'svg', content: d.svg, part: d.part.label })
+  }
+
+  const workshop = workshopOutput(project, t, lang, settings.rows)
+  const drawing = { lang, t, workshop, release, date }
+  if (want('shopDrawings')) add({ file: shopDrawingsFileName(project, named), document: 'shopDrawings', format: 'html', content: shopDrawingsHtml(project, drawing) })
+  if (want('partDrawings')) {
+    for (const p of drawnParts(project)) add({ file: shopDrawingsFileName(project, named, p), document: 'partDrawings', format: 'html', content: shopDrawingsHtml(project, drawing, p.id), part: p.label })
+  }
+
+  if (want('dxf')) add({ file: dxfFileName(project, 'cutList', named), document: 'dxf', format: 'dxf', content: dxfDocument(project, { ...base, rows: settings.rows }) })
+
+  if (want('orderList')) {
+    const s = settings.sheet
+    const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars }, lang)
+    const fields: OrderFields = { sheetW: String(s.widthMm), sheetH: String(s.heightMm), kerf: String(s.kerfMm), bar: String(settings.bars.stockMm) }
+    const c = { ...base, csvDelimiter: settings.csvDelimiter }
+    add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })
+    add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, c) })
+  }
+
+  const lines = (): InstructionImages => assemblyLinePictures(project, planAssembly(project), t('montage.linePicture'))
+  const drawn = settings.pictures === 'render' || (settings.pictures === 'auto' && ctx.images)
+  const pictures = (): InstructionImages | undefined => drawn ? ctx.images : settings.pictures === 'none' ? undefined : lines()
+  if (want('instruction')) add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, { ...base, images: pictures() }) })
+
+  if (want('planSet')) {
+    add({ file: markFileName(`${project.name}_plan_set.html`, release, t), document: 'planSet', format: 'html', content: planSetHtml(project, planSetSpecs(settings.planSections), { t, lang, release, revision: revision.line }) })
+  }
+  if (want('binder')) {
+    const images = settings.binderSections.includes('assembly') ? pictures() : undefined
+    add({ file: markFileName(`${project.name}_binder.html`, release, t), document: 'binder', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(settings.binderSections, images), t, lang), base) })
+  }
+  if (want('instruction') || (want('binder') && settings.binderSections.includes('assembly'))) {
+    if (drawn) notes.push(ctx.images ? 'pictures: the window\'s 3D pictures, drawn with WebGL in a hidden window; they can differ on other graphics hardware' : 'pictures: none (the 3D pictures were not drawn)')
+    else if (settings.pictures !== 'none') notes.push('pictures: line pictures from the model geometry (each part as its box), not the 3D rendering of the window')
+  }
+
+  return {
+    files: uniqueNames(files),
+    release,
+    releaseState: releaseState(project).state,
+    modelFingerprint: modelFingerprint(project),
+    releaseFingerprint: releaseSnapshot(project).fingerprint,
+    planRevision: { n: revision.n, printed: revision.printed },
+    notes
+  }
+}
+
+/** Every file name safe and once only: a second file of the same name gets " (2)" before its extension */
+function uniqueNames(files: DocumentFile[]): DocumentFile[] {
+  const seen = new Set<string>()
+  return files.map((f) => {
+    const safe = safeFileName(f.file)
+    let name = safe
+    for (let i = 2; seen.has(name.toLowerCase()); i++) {
+      const dot = safe.lastIndexOf('.')
+      name = dot > 0 ? `${safe.slice(0, dot)} (${i})${safe.slice(dot)}` : `${safe} (${i})`
+    }
+    seen.add(name.toLowerCase())
+    return { ...f, file: name }
+  })
+}

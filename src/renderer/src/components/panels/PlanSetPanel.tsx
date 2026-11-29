@@ -6,7 +6,8 @@ import { Dialog, Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
 import { printHtml } from '../../utils/printHtml'
 import { parseNumber } from '../../utils/units'
 import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
-import { changeText, changesSinceLastSet, revisionLine, withPrintedSet } from '../../utils/planSetLog'
+import { changeText, changesSinceLastSet, withPrintedSet } from '../../utils/planSetLog'
+import { revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
@@ -38,7 +39,8 @@ export function PlanSetPanel() {
   const release = useReleaseMark(show)
   if (!show || !pending) return null
 
-  const line = (r: typeof pending, printed: boolean): string => `${revisionLine(r, t, lang, r.n === 1)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
+  // the revision line as a script writes it too (utils/documentSet revisionText)
+  const line = (r: typeof pending, printed: boolean): string => revisionText(r, printed, t, lang)
   const html = planSetHtml(project, specs, { t, lang, release, revision: line(pending, false) })
   const range = depthRange(project, view)
 

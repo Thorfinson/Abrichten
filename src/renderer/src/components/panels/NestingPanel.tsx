@@ -3,7 +3,6 @@ import { activeAssemblies } from '../../utils/activeParts'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { nestBoards, nestingToSvg } from '../../utils/nesting'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
@@ -14,7 +13,7 @@ import { numberFieldValue } from '../../utils/units'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
-import { markFileName, markSvg } from '../../utils/releaseText'
+import { nestingFileName, nestingLayout, nestingSheetSvg, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 
 const SHEET_PRESETS = [
   { label: 'standard', w: 2800, h: 2070 },
@@ -75,11 +74,12 @@ export function NestingPanel() {
     wasOpen.current = true
     setPending(true)
     const timer = setTimeout(() => {
-      setResult(allBoards.length > 0 && fieldsOk ? nestBoards(allBoards, sheetW, sheetH, kerf, allowRotation, project.customMaterials, { sheetGrain }) : null)
+      // the layout a script makes too (utils/nestingDocument), for the same sizes
+      setResult(fieldsOk ? nestingLayout(project, { widthMm: sheetW, heightMm: sheetH, kerfMm: kerf, allowRotation, grain: sheetGrain }) : null)
       setPending(false)
     }, delay)
     return () => clearTimeout(timer)
-  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project.customMaterials])
+  }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project])
 
   const isPreset = SHEET_PRESETS.some((p) => p.w === sheetW && p.h === sheetH)
 
@@ -108,14 +108,13 @@ export function NestingPanel() {
   const sheetIdx = group ? Math.min(activeSheet, Math.max(0, group.sheets.length - 1)) : 0
   const currentSheet = group?.sheets[sheetIdx]
   // the parts of this group that fit on no sheet, by label: in the panel and written into the exported sheet
-  const unplacedNames = (g: NestingGroup): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
-  const svgNotes = group && group.unplaced.length ? [t('nesting.unplacedSvg', { count: group.unplaced.length, parts: unplacedNames(group) })] : []
-  const svgContent = currentSheet ? markSvg(nestingToSvg(currentSheet, 0.12, labels, svgNotes), release) : null
+  const unplacedNames = (g: NestingGroup): string => unplacedOf(g, labels)
+  // the sheet as a script writes it (utils/nestingDocument): its parts, what fits on no sheet, the release mark
+  const svgContent = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, t, release) : null
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
-    const filename = markFileName(`${project.name}_nesting_${group.materialName}_${group.thickness}mm_sheet${sheetIdx + 1}.svg`, release, t)
-    void exportFile(svgContent, filename, 'image/svg+xml')
+    void exportFile(svgContent, nestingFileName(project, group, sheetIdx, { t, release }), 'image/svg+xml')
   }
 
   return (

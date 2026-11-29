@@ -17,7 +17,7 @@ import { planBars, type BarGroup, type BarSettings } from './barCutting'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
-import { fastenerLabel, hardwareLabel, instructionChecks, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
+import { fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
@@ -69,8 +69,6 @@ export interface BinderContext {
   /** The project's release mark (utils/releaseText releaseMarkOf): the one release state of every workshop output */
   release: ReleaseMark
 }
-
-const SAFE_IMAGE = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/
 
 /** A text as a CSS string, for the page margins: quotes and backslashes escaped, one line, no way out of the style. */
 export function cssString(text: string): string {
@@ -219,7 +217,7 @@ ${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: 
 ${g.tooLong.length ? `<p class="warn">${e(t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${piece(p)} (${dim(p.length)} ${unit})`).join(', ') }))}</p>` : ''}`).join('')
     },
 
-    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, release: mark })}</div>`,
+    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, release: mark, date: opts.date })}</div>`,
 
     drillings: () => {
       const plan = opts.workshop.plan
@@ -238,7 +236,7 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       const reach = reachProblems(project)
       // the step's build state, check list, key dimensions and wall fixings: the block the step panel's print has too
       const checks = opts.checks ?? instructionChecks(project, plan)
-      const picture = (src: string | undefined, alt: string): string => (src && SAFE_IMAGE.test(src) ? `<img src="${src}" alt="${e(alt)}">` : '')
+      const picture = (src: string | undefined, alt: string): string => instructionPicture(src, alt, opts.images)
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
       const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
         lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
