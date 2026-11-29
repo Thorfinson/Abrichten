@@ -1,9 +1,9 @@
 import type { Board, Project } from '../types/furniture'
-import { boardWeightKg, simulateStatics, takesPayload, type StaticSimulation } from '../services/static-sim'
+import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
-import { finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { builtStatics, finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -51,15 +51,6 @@ export interface BuildState {
   temporarySupport: boolean
 }
 
-/** What the statics reads of the project, the joints only between `ids` (all: the finished piece) */
-function inputs(project: Project, ids?: Set<string>): { boards: Board[]; options: Parameters<typeof simulateStatics>[1] } {
-  const { boards, options } = staticInputs(project)
-  const keep = ids ? boards.filter((b) => ids.has(b.id)) : boards
-  const joints = ids ? options.joints.filter((j) => ids.has(j.boardA) && ids.has(j.boardB)) : options.joints
-  // empty, as it is built; what carries what is all that is asked, so no contact reports
-  return { boards: keep, options: { ...options, joints, payloadKg: 0, contacts: false } }
-}
-
 /** The finished piece as the build states compare with it: every part that counts, empty; the same run the suggested
  *  order reads its support graph from (utils/assemblySteps finishedStatics) */
 export function finishedState(project: Project): StaticSimulation {
@@ -76,8 +67,7 @@ export function installedUpTo(project: Project, index: number): Set<string> {
 /** The build state after step `index`, against the finished piece (finishedState; computed when not given). */
 export function buildState(project: Project, index: number, finished: StaticSimulation = finishedState(project)): BuildState {
   const ids = installedUpTo(project, index)
-  const { boards, options } = inputs(project, ids)
-  const now = simulateStatics(boards, options)
+  const now = builtStatics(project, ids)
   const installed = [...ids].sort()
   const needSupport = installed.flatMap((id) => {
     const n = now.results.get(id)?.status, f = finished.results.get(id)?.status

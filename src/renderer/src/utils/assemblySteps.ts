@@ -9,6 +9,7 @@ import { boardFace } from './boardFace'
 import { cuttingDims } from './cuttingDims'
 import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
+import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
 
 /**
  * Assembly instruction (Montage): ordered steps, each installing some boards.
@@ -369,6 +370,18 @@ export function finishedStatics(project: Project): StaticSimulation {
   return simulateStatics(boards, { ...options, payloadKg: 0, contacts: false })
 }
 
+/**
+ * What stands so far: the statics of the parts `ids` and the joints between them, empty, as it is while it is built.
+ * The one run a build state compares with the finished piece (utils/buildStates buildState) and the suggested order
+ * asks whether a partial piece tips (suggestSteps).
+ */
+export function builtStatics(project: Project, ids: ReadonlySet<string>): StaticSimulation {
+  const { boards, options } = staticInputs(project)
+  const joints = options.joints.filter((j) => ids.has(j.boardA) && ids.has(j.boardB))
+  // what carries what is all that is asked, so no contact reports
+  return simulateStatics(boards.filter((b) => ids.has(b.id)), { ...options, joints, payloadKg: 0, contacts: false })
+}
+
 /** The support graph of the finished piece; `finished`: its statics, when already computed (finishedStatics) */
 export function supportGraph(project: Project, finished: StaticSimulation = finishedStatics(project)): SupportGraph {
   const statics = new Map<string, Set<string>>()
@@ -409,6 +422,36 @@ export interface SuggestOptions {
   /** The fasteners of the finished piece with the parts in their tool's path, when already computed (utils/toolPath
    *  reachBlocks); an empty list: the order is suggested without looking at the reach */
   blocks?: ToolBlock[]
+  /** false: the order is suggested without asking whether each part can still be put in (decision 0214) */
+  insertion?: boolean
+  /** false: the order is suggested without asking whether what stands after a step tips (decision 0214) */
+  tipping?: boolean
+}
+
+/** How often the suggestion asks the insertion check again after putting parts before what closes their way */
+export const INSERTION_ROUNDS = 4
+
+/** What comes before what while an order is worked out: what carries a part, and what a part waits for */
+function beforeGraph(carriers: Map<string, Set<string>>, base: Map<string, number>, wait?: Map<string, Set<string>>): {
+  edge: (from: string, to: string) => void
+  /** `to` must come after `from` */
+  reaches: (from: string, to: string) => boolean
+} {
+  const after = new Map<string, Set<string>>()
+  const edge = (from: string, to: string): void => { after.set(from, (after.get(from) ?? new Set()).add(to)) }
+  for (const [id, on] of carriers) for (const c of on) if (base.has(c) && base.has(id)) edge(c, id)
+  for (const [id, first] of wait ?? []) for (const f of first) edge(f, id)
+  const reaches = (from: string, to: string): boolean => {
+    const seen = new Set([from]), queue = [from]
+    while (queue.length) {
+      for (const n of after.get(queue.pop()!) ?? []) {
+        if (n === to) return true
+        if (!seen.has(n)) { seen.add(n); queue.push(n) }
+      }
+    }
+    return false
+  }
+  return { edge, reaches }
 }
 
 /**
@@ -422,19 +465,7 @@ export interface SuggestOptions {
  */
 export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string>>, base: Map<string, number>): Map<string, Set<string>> {
   // from a part to the parts that come after it: what it carries, and what waits for it
-  const after = new Map<string, Set<string>>()
-  const edge = (from: string, to: string): void => { after.set(from, (after.get(from) ?? new Set()).add(to)) }
-  for (const [id, on] of carriers) for (const c of on) if (base.has(c) && base.has(id)) edge(c, id)
-  const reaches = (from: string, to: string): boolean => {
-    const seen = new Set([from]), queue = [from]
-    while (queue.length) {
-      for (const n of after.get(queue.pop()!) ?? []) {
-        if (n === to) return true
-        if (!seen.has(n)) { seen.add(n); queue.push(n) }
-      }
-    }
-    return false
-  }
+  const { edge, reaches } = beforeGraph(carriers, base)
   // one condition per part in the way and joint; a part already installed (not in `base`) waits for nothing, and
   // nothing waits for it
   const wishes = new Map<string, { blocker: string; first: string[]; made: number }>()
@@ -455,6 +486,60 @@ export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string
 }
 
 /**
+ * Which parts an order can still put in (decision 0214). A part that cannot be put in at its step (`stuck`: blocked on
+ * every way by parts of earlier steps, utils/insertionWays) goes in before the parts in one of its ways: those then
+ * wait for it. The way is one whose every part can wait — it is being ordered (in `base`) and need not come before the
+ * part (it does not carry it, and the part does not wait for it: `carriers`, `wait`) —, the one with the fewest parts
+ * in it, then the one that closes last, then from above before the front, the left, the right, the back. A part none
+ * of whose ways can be opened stays, and the insertion check goes on saying so. Returns `wait` with what was added
+ * (per part, the parts that must be in a step before it), or null when nothing could be.
+ */
+export function insertionOrder(
+  stuck: readonly PartInsertion[], carriers: Map<string, Set<string>>, base: Map<string, number>, wait: Map<string, Set<string>> = new Map()
+): Map<string, Set<string>> | null {
+  const { edge, reaches } = beforeGraph(carriers, base, wait)
+  const out = new Map([...wait].map(([id, first]) => [id, new Set(first)]))
+  let added = false
+  for (const p of [...stuck].sort((x, y) => x.step - y.step || (x.id < y.id ? -1 : 1))) {
+    if (p.state !== 'blocked' || !base.has(p.id)) continue
+    const open = WAY_IN_ORDER.map((way, i) => ({ i, by: p.ways[way].by }))
+      .filter(({ by }) => by.length > 0 && by.every((b) => b.id !== p.id && base.has(b.id) && !reaches(b.id, p.id)))
+      .sort((x, y) => x.by.length - y.by.length || Math.min(...y.by.map((b) => b.step)) - Math.min(...x.by.map((b) => b.step)) || x.i - y.i)
+    if (!open.length) continue
+    for (const b of open[0].by) { edge(p.id, b.id); out.set(b.id, (out.get(b.id) ?? new Set<string>()).add(p.id)) }
+    added = true
+  }
+  return added ? out : null
+}
+
+/**
+ * How a step joins its parts, for its title (decision 0214): by the fasteners of the joints made in it, and by their
+ * type where that says how (glued, a groove, a bed, laid in loose).
+ */
+export const JOININGS = ['glue', 'screw', 'nail', 'dowel', 'biscuit', 'cam', 'bracket', 'groove', 'bed', 'layIn'] as const
+export type Joining = (typeof JOININGS)[number]
+
+const FASTENER_JOINING: Record<FastenerType, Joining> = {
+  wood_screw: 'screw', confirmat: 'screw', pocket_screw: 'screw', nail: 'nail', dowel_pin: 'dowel', biscuit: 'biscuit',
+  cam_lock: 'cam', angle_bracket: 'bracket', joist_hanger: 'bracket', flat_connector: 'bracket'
+}
+const TYPE_JOINING: Partial<Record<JointType, Joining>> = {
+  glued: 'glue', screw: 'screw', pocket_screw: 'screw', dowel: 'dowel', biscuit: 'biscuit', dado: 'groove', rabbet: 'groove', bed: 'bed', loose: 'layIn'
+}
+
+/** How these joints are made: each way once, the one most joints use first (then in the order of JOININGS) */
+export function joiningOf(joints: readonly Joint[]): Joining[] {
+  const count = new Map<Joining, number>()
+  for (const j of joints) {
+    const ways = new Set<Joining>(j.fasteners.filter((f) => f.quantity > 0).flatMap((f) => (FASTENER_JOINING[f.type] ? [FASTENER_JOINING[f.type]] : [])))
+    const byType = TYPE_JOINING[j.type]
+    if (byType) ways.add(byType)
+    for (const w of ways) count.set(w, (count.get(w) ?? 0) + 1)
+  }
+  return JOININGS.filter((w) => count.has(w)).sort((x, y) => count.get(y)! - count.get(x)! || JOININGS.indexOf(x) - JOININGS.indexOf(y))
+}
+
+/**
  * A first order of steps, the way a piece goes up: bottom-up along the support graph (supportGraph) — a step
  * installs only parts whose every carrier is installed before or with it, so what stands on the floor goes first
  * (the plinth or levelling base, then the frame bay by bay), then what rests on or hangs from what is already there.
@@ -472,12 +557,23 @@ export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string
  * reachBlocks, the geometry of the reach check) goes in a step after the joint is made, where an order can do that
  * without installing a part before what carries it (reachOrder). A group is then split the same way: what can go in
  * now, the rest once the fasteners it would close are driven. What no order can put right stays for the reach check.
+ *
+ * So are the insertion check and the tipping of what stands so far (decision 0214). A part that could not be put in
+ * at its step any more (utils/insertionWays, the geometry of the insertion check) goes in before the parts that close
+ * one of its ways (insertionOrder); the order is asked again, at most INSERTION_ROUNDS times, and a change is taken
+ * only when fewer parts are left that cannot be put in and no more fasteners out of reach. And where more than one
+ * group can go in, one after which what stands so far does not tip on its own (builtStatics, the build state's run)
+ * goes before one after which it does; when every one tips, the first goes in and the build state of its step names
+ * the support. Neither changes what carries what, and what no order can put right stays reported at its step.
+ *
+ * `title` gets, as its fourth argument, how the step joins its parts (joiningOf: the joints made in it), most used
+ * first: a title may say "screw" or "glue" beside what the step installs.
  */
 export function suggestSteps(
   project: Project,
-  title: (kind: SuggestedStepKind, assemblyPath?: string, bay?: number) => string,
+  title: (kind: SuggestedStepKind, assemblyPath?: string, bay?: number, joining?: Joining[]) => string,
   newId: () => string = () => crypto.randomUUID(),
-  { keep = 0, finished, blocks }: SuggestOptions = {}
+  { keep = 0, finished, blocks, insertion = true, tipping = true }: SuggestOptions = {}
 ): AssemblyStep[] {
   const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
   const placed = new Set(kept.flatMap((s) => s.boardIds))
@@ -516,8 +612,19 @@ export function suggestSteps(
   const counted = new Set(carriers.keys())
   const listed = groups.flatMap((g) => g.ids)
   interface Draft { group: Group; ids: string[] }
-  /** The order along what carries what; `wait`: per part, the parts that must be in a step before it (reachOrder) */
-  const order = (wait: Map<string, Set<string>>): Draft[] => {
+  // does what stands tip on its own once `ids` are in with what is in place: a piece that tips and holds one of them
+  // (one run of the statics per set of installed parts, kept while this order is worked out)
+  const tipRuns = new Map<string, string[][]>()
+  const tipsWith = (inPlace: ReadonlySet<string>, ids: readonly string[]): boolean => {
+    const now = new Set([...inPlace, ...ids])
+    const key = [...now].sort().join('|')
+    if (!tipRuns.has(key)) tipRuns.set(key, builtStatics(project, now).stability.pieces.filter((p) => p.alone === 'tips').map((p) => p.ids))
+    const added = new Set(ids)
+    return tipRuns.get(key)!.some((piece) => piece.some((id) => added.has(id)))
+  }
+  /** The order along what carries what; `wait`: per part, the parts that must be in a step before it (reachOrder,
+   *  insertionOrder); `steady`: where more than one group can go in, one that leaves nothing tipping goes first */
+  const order = (wait: Map<string, Set<string>>, steady = false): Draft[] => {
     const inPlace = new Set(placed)
     const left = new Set(listed)
     const waited = (id: string): boolean => [...(wait.get(id) ?? [])].every((w) => inPlace.has(w))
@@ -542,8 +649,12 @@ export function suggestSteps(
       out.push({ group: g, ids: ordered })
     }
     while (left.size) {
-      const ready = groups.find((g) => canGo(g.ids).length > 0)
-      if (ready) { emit(ready, canGo(ready.ids)); continue }
+      const ready = groups.filter((g) => canGo(g.ids).length > 0)
+      if (ready.length) {
+        const pick = (steady && ready.length > 1 && ready.find((g) => !tipsWith(inPlace, canGo(g.ids)))) || ready[0]
+        emit(pick, canGo(pick.ids))
+        continue
+      }
       // carriers that wait on each other across groups: the first group takes every part it needs with it — of the
       // parts that can go in together now, where there are any (those wait for nothing that is not in yet)
       const together = new Set(canGo(left))
@@ -557,19 +668,65 @@ export function suggestSteps(
     return out
   }
   let drafts = order(new Map())
+  const stepsOf = (ds: Draft[]): Map<string, number> => new Map(ds.flatMap((d, i) => d.ids.map((id): [string, number] => [id, i])))
   // the reach of the tool: a part in a fastener's way waits for its joint, where an order can keep that (reachOrder)
   const inWay = blocks ?? reachBlocks(project)
+  let wait = new Map<string, Set<string>>()
   if (inWay.length) {
-    const base = new Map(drafts.flatMap((d, i) => d.ids.map((id): [string, number] => [id, i])))
-    const wait = reachOrder(inWay, carriers, base)
+    wait = reachOrder(inWay, carriers, stepsOf(drafts))
     if (wait.size) drafts = order(wait)
+  }
+  // the fasteners an order closes the access to: a part in the way goes in before the joint is made, or with it
+  const closed = (ds: Draft[]): number => {
+    const at = stepsOf(ds)
+    return inWay.filter((b) => {
+      const made = [b.boardA, b.boardB].flatMap((id) => (at.has(id) ? [at.get(id)!] : []))
+      return at.has(b.blockerId) && made.length > 0 && at.get(b.blockerId)! <= Math.max(...made)
+    }).length
+  }
+  // the parts that cannot be put in at their step with an order: the insertion check, asked for the kept steps and it
+  const boardOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, Board] => [b.id, b])))
+  const partsAt = (ids: readonly string[], step: number): { board: Board; step: number }[] => ids.flatMap((id) => (boardOf.has(id) ? [{ board: boardOf.get(id)!, step }] : []))
+  const keptParts = [...stepIndexOf(kept)].flatMap(([id, i]) => partsAt([id], i))
+  const stuck = (ds: Draft[]): PartInsertion[] =>
+    insertionOf([...keptParts, ...ds.flatMap((d, i) => partsAt(d.ids, kept.length + i))]).filter((p) => p.state === 'blocked' && !placed.has(p.id))
+  if (insertion) {
+    for (let round = 0; round < INSERTION_ROUNDS; round++) {
+      const before = stuck(drafts)
+      if (!before.length) break
+      const more = insertionOrder(before, carriers, stepsOf(drafts), wait)
+      if (!more) break
+      const next = order(more)
+      // taken only when it helps: fewer parts that cannot be put in, and no fastener more out of reach
+      if (stuck(next).length >= before.length || closed(next) > closed(drafts)) break
+      drafts = next
+      wait = more
+    }
+  }
+  // tipping: where more than one group can go in, one after which what stands does not tip goes first; taken only when
+  // fewer steps then end with a piece that tips, with no more parts that cannot be put in and no more fasteners out of reach
+  if (tipping) {
+    const steady = order(wait, true)
+    const same = steady.length === drafts.length && steady.every((d, i) => d.group === drafts[i].group && d.ids.join('|') === drafts[i].ids.join('|'))
+    const tipped = (ds: Draft[]): number => {
+      const inPlace = new Set(placed)
+      return ds.filter((d) => { const tips = tipsWith(inPlace, d.ids); for (const id of d.ids) inPlace.add(id); return tips }).length
+    }
+    if (!same && tipped(steady) < tipped(drafts) && closed(steady) <= closed(drafts) && (!insertion || stuck(steady).length <= stuck(drafts).length)) drafts = steady
+  }
+  // how each step joins its parts: a joint is made in the step that installs the later of its two parts (planAssembly)
+  const at = stepsOf(drafts)
+  const made = drafts.map((): Joint[] => [])
+  for (const { joint } of activeJoints(project)) {
+    const a = placed.has(joint.boardA) ? -1 : at.get(joint.boardA), b = placed.has(joint.boardB) ? -1 : at.get(joint.boardB)
+    if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
   }
   // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
   const nth = new Map<Group, number>()
-  return [...kept, ...drafts.map((d) => {
+  return [...kept, ...drafts.map((d, i) => {
     const n = (nth.get(d.group) ?? 0) + 1
     nth.set(d.group, n)
-    const name = title(d.group.kind, d.group.path, d.group.bay)
+    const name = title(d.group.kind, d.group.path, d.group.bay, joiningOf(made[i]))
     return { id: newId(), title: n > 1 ? `${name} (${n})` : name, boardIds: d.ids }
   })]
 }
