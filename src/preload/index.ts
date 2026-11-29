@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ElectronAPI } from '../shared/projectFile'
+import type { ElectronAPI, MenuCommand } from '../shared/projectFile'
 
 export type { ElectronAPI } from '../shared/projectFile'
 
@@ -25,7 +25,7 @@ const api: ElectronAPI = {
     return () => { ipcRenderer.removeListener('file:notice', listener) }
   },
   onMenuCommand: (handler) => {
-    const listener = (_e: Electron.IpcRendererEvent, command: 'save' | 'undo' | 'redo'): void => handler(command)
+    const listener = (_e: Electron.IpcRendererEvent, command: MenuCommand): void => handler(command)
     ipcRenderer.on('menu:command', listener)
     return () => { ipcRenderer.removeListener('menu:command', listener) }
   }
