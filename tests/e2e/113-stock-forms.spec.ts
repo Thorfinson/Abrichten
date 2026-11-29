@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /**
  * Stock forms per material and where a part comes from (decisions 0134, 0135): a stone top is the supplier's cut by
@@ -46,6 +46,8 @@ test('stone is a supplier cut; chipboard on its own sheet size; stock on hand ap
 
   // the shelf comes from stock on hand
   await selectBoard(page, 'a', 'fach')
+  // not said yet: the field waits under "+ N more" (decision 0251)
+  await showAllCardFields(page)
   await page.getByTestId('part-origin').getByRole('combobox', { name: 'Herkunft' }).selectOption('stock')
 
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))

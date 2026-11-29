@@ -36,9 +36,10 @@ test.describe('Key dimensions', () => {
 
     const state = panel.getByTestId('key-dimension-state')
     await expect(state).toHaveText(new RegExp(`^✓ ${target} im Modell$`))
-    // on the parts: a line with its toleranced value and the result
+    // on the parts: a line with its toleranced value and the result — in full, as in the lists, while one of its
+    // parts is selected (decision 0250)
     const label = page.getByTestId('key-dimension-label')
-    await expect(label).toHaveText(new RegExp(`^K1 Lichte Höhe: ${target} \\+1 / −0 · ✓`))
+    await expect(label).toHaveText(new RegExp(`^K1 Lichte Höhe: ${target} \\+1 / −0 · .* · ✓ ${target} im Modell$`))
     await expect(label).toHaveAttribute('data-state', 'ok')
 
     // a target 5 mm smaller: the model is outside, said in the panel and on the part
@@ -57,9 +58,10 @@ test.describe('Key dimensions', () => {
     await expect(drawing.locator('.release-mark')).toHaveText('Entwurf – nicht freigegeben')
     await page.keyboard.press('Escape')
 
-    // the assembly workspace: shown at step 1 as the check of that step, not at step 2; the panel reads only
+    // the assembly workspace: shown at step 1 as the check of that step, short (nothing is selected there), not at
+    // step 2; the panel reads only
     await page.evaluate(() => { window.__uiStore.getState().setWorkspace('assembly'); window.__uiStore.getState().setAssemblyStep(0) })
-    await expect(label).toHaveText(/^Prüfen: K1 Lichte Höhe/)
+    await expect(label).toHaveText(`Prüfen: K1 ${target} ✗`)
     await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(1))
     await expect(label).toHaveCount(0)
     await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(true))

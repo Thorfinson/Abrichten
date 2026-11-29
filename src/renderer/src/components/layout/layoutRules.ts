@@ -29,6 +29,59 @@ export function clampCentre(
   return [clampAxis(x, box.width / 2, area.width), clampAxis(y, box.height / 2, area.height)]
 }
 
+export interface Point2D { x: number; y: number }
+
+/**
+ * Where the label of a line sits in a view (px from the top left): the middle of the part of the line that lies
+ * inside the view, `margin` px in from its edges. Null when no part of it is inside. An end that lies behind the
+ * camera is null: the label then sits at the other end if that is inside.
+ */
+export function labelAnchor(p: Point2D | null, q: Point2D | null, area: Size2D, margin = 0): Point2D | null {
+  const x0 = margin, y0 = margin, x1 = area.width - margin, y1 = area.height - margin
+  const inside = (r: Point2D): boolean => r.x >= x0 && r.x <= x1 && r.y >= y0 && r.y <= y1
+  if (!p || !q) { const r = p ?? q; return r && inside(r) ? r : null }
+  // Liang–Barsky: the part of p→q inside the rectangle, as t from 0 (p) to 1 (q)
+  const dx = q.x - p.x, dy = q.y - p.y
+  let lo = 0, hi = 1
+  for (const [step, room] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]] as const) {
+    if (step === 0) { if (room < 0) return null; continue }
+    const t = room / step
+    if (step < 0) lo = Math.max(lo, t)
+    else hi = Math.min(hi, t)
+    if (lo > hi) return null
+  }
+  const mid = (lo + hi) / 2
+  return { x: p.x + dx * mid, y: p.y + dy * mid }
+}
+
+export interface LabelToPlace { id: string; anchor: Point2D | null; size: Size2D }
+
+/**
+ * Labels that give way to each other, deterministically: taken in the order given (the first has the right of way),
+ * each is centred on its anchor and kept whole inside the area (clampCentre); where it would overlap a label placed
+ * before it, it tries one row above, one below, two above, two below. When every place overlaps, or it has no
+ * anchor, it gives way: null (its line is drawn, its label shows on hover). Returns each label's centre.
+ */
+export function placeLabels(items: readonly LabelToPlace[], area: Size2D, { margin = 4, gap = 2, rows = 2 } = {}): Map<string, Point2D | null> {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = []
+  const out = new Map<string, Point2D | null>()
+  const offsets = [0, ...Array.from({ length: rows }, (_, i) => [-(i + 1), i + 1]).flat()]
+  for (const item of items) {
+    out.set(item.id, null)
+    if (!item.anchor) continue
+    const { width: w, height: h } = item.size
+    for (const k of offsets) {
+      const [x, y] = clampCentre(item.anchor.x, item.anchor.y + k * (h + gap), item.size, area, margin)
+      const box = { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 }
+      if (placed.some((o) => box.x0 < o.x1 + gap && o.x0 < box.x1 + gap && box.y0 < o.y1 + gap && o.y0 < box.y1 + gap)) continue
+      placed.push(box)
+      out.set(item.id, { x, y })
+      break
+    }
+  }
+  return out
+}
+
 export interface Bounds3D {
   minX: number; maxX: number
   minY: number; maxY: number

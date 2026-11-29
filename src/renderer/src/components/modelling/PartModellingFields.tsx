@@ -10,6 +10,7 @@ import { activeAssemblies } from '../../utils/activeParts'
 import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
 import { chainSizes, toleranceChains } from '../../utils/toleranceChains'
 import { mmText } from '../../utils/keyDims'
+import { CardField, type ShowField } from '../overlays/CardField'
 
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 const FIELD = 'w-14 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
@@ -22,7 +23,7 @@ const OPTION = 'bg-gray-800 text-white'
  * material differs from the others of its role (Board.materialReason, decision 0152).
  */
 // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
-export function PartModellingFields({ assemblyId, board }: { assemblyId: string; board: Board }) {
+export function PartModellingFields({ assemblyId, board, show }: { assemblyId: string; board: Board; show: ShowField }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const project = useProjectStore((s) => s.project)
@@ -49,6 +50,9 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
 
   return (
     <div data-testid="part-modelling">
+      {/* each field shows when it is set or a check asks about it, else waits under "+ N more" (utils/cardFields);
+          what the checks say about the part is said whatever is shown */}
+      <CardField id="compensation" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.comp.label')}</div>
       <select value={c?.kind ?? ''} aria-label={t('modelling.comp.label')} className={SELECT} data-testid="comp-kind" title={t('modelling.comp.hint')}
         onChange={(e) => (e.target.value ? put({ kind: e.target.value as CompensationKind, ...(c ? {} : { plusMm: 10 }) }) : setCompensation(assemblyId, board.id, null))}>
@@ -71,12 +75,14 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
             onCommit={(text) => put({ note: text.trim() || undefined })} />
         </div>
       )}
+      </CardField>
       {notes.map((n) => (
         <div key={n.check.dim.id} className={`mt-0.5 text-[9px] ${isCompensationWarning(n) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="comp-note">
           {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title)}
         </div>
       ))}
       {/* whether the part carries what rests on it, or nothing but itself (Board.carriesNothing, decision 0220) */}
+      <CardField id="carries" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.idle.label')}</div>
       <select value={board.carriesNothing === undefined ? '' : board.carriesNothing ? 'nothing' : 'carries'} aria-label={t('modelling.idle.label')} className={SELECT}
         data-testid="carries-nothing" title={t('modelling.idle.hint')}
@@ -85,7 +91,9 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
         <option value="carries" className={OPTION}>{t('modelling.idle.carries')}</option>
         <option value="nothing" className={OPTION}>{t('modelling.idle.nothing')}</option>
       </select>
+      </CardField>
       {/* a leg of a piece of several plates (an angle, a channel: Board.pieceOf, decision 0223) */}
+      <CardField id="pieceOf" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.piece.label')}</div>
       <select value={board.pieceOf ?? ''} aria-label={t('modelling.piece.label')} className={SELECT} data-testid="piece-of" title={t('modelling.piece.hint')}
         disabled={isMain}
@@ -94,8 +102,10 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
         {mains.map((b) => <option key={b.id} value={b.id} className={OPTION}>{title(b.id)}</option>)}
         {board.pieceOf && !mains.some((b) => b.id === board.pieceOf) && <option value={board.pieceOf} className={OPTION}>{title(board.pieceOf)}</option>}
       </select>
+      </CardField>
       {piece && <div className="mt-0.5 text-[9px] text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title)}</div>}
       {problems.map((x, i) => <div key={i} className={`mt-0.5 text-[9px] ${STATE_CLASSES.warning.soft}`} data-testid="piece-problem">{x.text}</div>)}
+      <CardField id="measured" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1" title={t('modelling.measured.hint')}>{t('modelling.measured.label')}</div>
       <div className="flex items-center gap-1 text-[10px] text-white/60" data-testid="measured-sizes">
         {(['width', 'height', 'depth'] as const).map((dim) => (
@@ -104,15 +114,18 @@ export function PartModellingFields({ assemblyId, board }: { assemblyId: string;
             onCommit={(text) => { const n = numberFieldValue(text); setMeasured(board.id, { ...measured, [dim]: n !== null && n > 0 ? n : undefined }) }} />
         ))}
       </div>
+      </CardField>
       {inChains.map((r) => (
         <div key={r.dim} className="mt-0.5 text-[9px] text-white/50" data-testid="chain-size">
           {t(r.exact ? (r.share === null ? 'modelling.measured.exactNoShare' : 'modelling.measured.exact') : 'modelling.measured.free',
             { dim: t(`keyDims.chain.dim.${r.dim}`), dims: r.dims.map((n) => `K${n}`).join(', '), share: r.share === null ? '' : mmText(r.share, lang) })}
         </div>
       ))}
+      <CardField id="materialReason" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('modelling.same.reason')}</div>
       <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
         className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />
+      </CardField>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { isDragActive } from '../utils/transformLock'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../utils/stability'
+import { DEFAULT_KEY_DIMS_SHOWN, isKeyDimsShown, type KeyDimsShown } from '../utils/keyDimView'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -171,6 +172,10 @@ export interface UIState {
   /** How wheel and ⌥-drag move the camera: mouse, trackpad or decided per gesture (utils/canvasInput) — remembered */
   inputDevice: InputDevice
   setInputDevice: (device: InputDevice) => void
+  /** Which key dimensions the views draw in the design and manufacturing workspaces: none, only those not within their
+   *  limits (the default), or all (utils/keyDimView, decision 0250) — remembered like hudCollapsed */
+  keyDimsShown: KeyDimsShown
+  setKeyDimsShown: (shown: KeyDimsShown) => void
   /** Close the topmost open modal (see topModal) */
   closeTopModal: () => void
   /** Step shown in the assembly workspace (index into project.assemblySteps); see shownStep */
@@ -309,12 +314,20 @@ export function topModal(s: UIState): ModalId | null {
 const HUD_COLLAPSED_KEY = 'abrichten-hud-collapsed'
 const LEGEND_COLLAPSED_KEY = 'abrichten-static-legend-collapsed'
 const INPUT_DEVICE_KEY = 'abrichten-input-device'
+const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
 
 function storedInputDevice(): InputDevice {
   try {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem(INPUT_DEVICE_KEY) : null
     return isInputDevice(v) ? v : 'auto'
   } catch { return 'auto' }
+}
+
+function storedKeyDimsShown(): KeyDimsShown {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_DIMS_SHOWN_KEY) : null
+    return isKeyDimsShown(v) ? v : DEFAULT_KEY_DIMS_SHOWN
+  } catch { return DEFAULT_KEY_DIMS_SHOWN }
 }
 
 function storedFlag(key: string): boolean {
@@ -391,6 +404,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   hudCollapsed: storedFlag(HUD_COLLAPSED_KEY),
   staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY),
   inputDevice: storedInputDevice(),
+  keyDimsShown: storedKeyDimsShown(),
   assemblyStep: 0,
   setAssemblyMode: (on) => get().setWorkspace(on ? 'assembly' : 'design'),
   workspace: 'design',
@@ -568,6 +582,11 @@ export const useUIStore = create<UIState>((set, get) => ({
   setInputDevice: (device) => {
     try { localStorage.setItem(INPUT_DEVICE_KEY, device) } catch { /* session only */ }
     set({ inputDevice: device })
+  },
+  setKeyDimsShown: (shown) => {
+    if (!isKeyDimsShown(shown)) return
+    try { localStorage.setItem(KEY_DIMS_SHOWN_KEY, shown) } catch { /* session only */ }
+    set({ keyDimsShown: shown })
   },
   closeTopModal: () => {
     const top = topModal(get())

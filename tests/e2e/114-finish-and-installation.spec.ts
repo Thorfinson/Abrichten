@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, showAllCardFields } from './helpers'
 
 /**
  * Surface finish (decision 0136) and an appliance's installation requirements (decision 0137) in the properties card:
@@ -26,6 +26,8 @@ test('a film-faced side glued to the bottom is reported; raw again it is not', a
   await bootWithSample(page)
   await loadCabinet(page)
   await selectBoard(page, 'a', 'links')
+  // no finish of its own yet: the field waits under "+ N more" (decision 0251)
+  await showAllCardFields(page)
   const finish = page.getByTestId('part-finish')
   await finish.getByRole('combobox', { name: 'Oberfläche', exact: true }).selectOption('filmFaced')
   await expect(finish.getByTestId('glue-problem')).toHaveText(/^Verleimt mit Hochschrank \d+ Boden: Leim auf einer Fläche „filmbeschichtet“ hält nicht/)

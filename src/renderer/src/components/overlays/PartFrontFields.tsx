@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { PART_FRONTS, type Assembly, type Board, type PartFront } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
 import { boardWithFront, partFront } from '../../utils/partFront'
+import { CardField, type ShowField } from './CardField'
 
 const OPTION_DARK = 'bg-gray-900 text-white'
 const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
@@ -12,15 +13,18 @@ const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white 
  * its assembly says; the assembly's, or as its parent says (+z at the top).
  */
 // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
-export function PartFrontFields({ assembly, board, assemblies }: { assembly: Assembly; board: Board; assemblies: Assembly[] }) {
+export function PartFrontFields({ assembly, board, assemblies, show }: { assembly: Assembly; board: Board; assemblies: Assembly[]; show: ShowField }) {
   const { t } = useTranslation()
   const updateBoard = useProjectStore((s) => s.updateBoard)
   const setAssemblyFront = useProjectStore((s) => s.setAssemblyFront)
   // what the part's front is when it states none: its assembly's, up the tree
   const inherited = partFront(boardWithFront(assemblies, { ...board, front: undefined }))
   const name = (f: PartFront): string => t(`front.dir.${f}`)
+  // each field shows when it is set, the rest wait under "+ N more" (utils/cardFields)
+  if (!show('front') && !show('assemblyFront')) return null
   return (
     <div data-testid="part-front">
+      <CardField id="front" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.part')}</div>
       <select
         value={board.front ?? ''}
@@ -32,6 +36,8 @@ export function PartFrontFields({ assembly, board, assemblies }: { assembly: Ass
         <option value="" className={OPTION_DARK}>{t('front.asAssembly', { dir: name(inherited) })}</option>
         {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}
       </select>
+      </CardField>
+      <CardField id="assemblyFront" show={show}>
       <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.assembly', { name: assembly.name })}</div>
       <select
         value={assembly.front ?? ''}
@@ -42,6 +48,7 @@ export function PartFrontFields({ assembly, board, assemblies }: { assembly: Ass
         <option value="" className={OPTION_DARK}>{t('front.asParent')}</option>
         {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}
       </select>
+      </CardField>
       <div className="text-[9px] text-white/40 mt-0.5">{t('front.hint')}</div>
     </div>
   )
