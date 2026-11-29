@@ -171,6 +171,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0256](0256-one-mouse-layout-without-the-middle-button.md) | One mouse layout for every device, without the middle button: a right drag orbits round the part under the pointer, ⇧ + right drag pans, ⌥ + left drag does the same, a right click that does not move opens the menu, the wheel zooms towards the cursor in every view | ui |
 | [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
 | [0272](0272-a-sum-with-a-missing-price-says-it-is-incomplete.md) | A sum with a missing price says it is incomplete: "mind. … – unvollständig (n Materialien, m Beschläge ohne Preis)" in panel, CSV and print, in the colour of what is not known; a hardware price of 0 counts as none; the notes name what has none | outputs |
+| [0273](0273-the-release-gate-shows-what-the-checks-report-now.md) | The release gate shows what the checks report now — the open findings by state for the statics, the room, the collisions and the whole list, each a link to its view; a check still being worked out says so, never 0 — and blocks nothing; its state is the release mark's banner | outputs |
 
 ## When to write one
 
