@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat } from '../../services/projectFile'
+import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat, exportSetAsideAutoSave } from '../../services/projectFile'
 import { WRITABLE_FORMATS } from '../../utils/fileFormat'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { FORMAT_VERSION } from '../../../../shared/projectFile'
@@ -299,6 +299,12 @@ export function CommandPalette() {
       description: t('fileChecks.impactCommandDesc'),
       keywords: ['impact', 'auswirkung', 'änderung', 'change', 'vergleich', 'compare'],
       action: () => { setShow(false); useFileChecks.getState().show('impact') } },
+    // an auto-save set aside at a start because it no longer loaded, given back as a file to mend (E14)
+    { id: 'set-aside-auto-save', category: 'file',
+      label: t('store.setAsideCommand'),
+      description: t('store.setAsideCommandDesc'),
+      keywords: ['backup', 'sicherung', 'unreadable', 'unlesbar', 'restore', 'wiederherstellen', 'auto-save'],
+      action: () => { setShow(false); void exportSetAsideAutoSave() } },
     // a copy for an app of an older file format, without what that format does not know (decision 0170)
     ...WRITABLE_FORMATS.filter((v) => v < FORMAT_VERSION).map((version) => ({
       id: `save-format-${version}`, category: 'file' as Category,
