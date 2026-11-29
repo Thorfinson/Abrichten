@@ -71,7 +71,7 @@ test('dimension chains: overall, per bay between the dividing panels, per part; 
 })
 
 test('a sheet: parts in their tone, hidden edges dashed, chains, a title block with the revision and the draft mark', () => {
-  const words = { title: 'Ansicht von vorn', revision: 'Rev. 2 · 29.11.2026 · Modell 0a1b2c3d', draft: 'Entwurf – nicht freigegeben', projectName: 'Musterregal <A&B>',
+  const words = { title: 'Ansicht von vorn', revision: 'Rev. 2 · 29.11.2026 · Modell 0a1b2c3d', release: { state: 'draft', title: 'Entwurf – nicht freigegeben', changes: [], line: 'Entwurf – nicht freigegeben' }, projectName: 'Musterregal <A&B>',
     scale: (n) => `M 1:${n}`, chainNames: { overall: 'Gesamt', bays: 'Fächer', parts: 'Teile' }, empty: 'leer', lang: 'de' }
   const svg = planSheetSvg(project(), { view: 'front' }, words)
   assert.match(svg, /data-plan-sheet="front"/)
@@ -93,7 +93,7 @@ test('a sheet: parts in their tone, hidden edges dashed, chains, a title block w
   // the document: one page per sheet, three views and the sections asked for
   const specs = planSetSpecs([{ view: 'side', section: 100 }])
   assert.deepEqual(specs.map((s) => [s.view, s.section]), [['front', undefined], ['side', undefined], ['top', undefined], ['side', 100]])
-  const html = planSetHtml(project(), specs, { t, lang: 'de', draft: 'Entwurf', revision: 'Rev. 1' })
+  const html = planSetHtml(project(), specs, { t, lang: 'de', release: { state: 'draft', title: 'Entwurf', changes: [], line: 'Entwurf' }, revision: 'Rev. 1' })
   assert.equal((html.match(/class="plan-sheet"/g) ?? []).length, 4)
   assert.doesNotMatch(html, /<script/i)
   assert.match(sheetTitle({ view: 'side', section: 100 }, t, 'de'), /planSet\.section\{"axis":"x","at":"100"/)

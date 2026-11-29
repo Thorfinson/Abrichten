@@ -37,6 +37,7 @@ export function releaseChangeText(c: ReleaseChange, t: Translate, labelOf: (id: 
   switch (c.what) {
     case 'materials':
     case 'hardware':
+    case 'keyDimensions':
       return t(`release.change.${c.what}`)
     case 'joint': {
       const key = c.kind === 'added' ? 'jointAdded' : c.kind === 'removed' ? 'jointRemoved' : 'jointChanged'
@@ -79,6 +80,18 @@ export function releaseMarkOf(project: Project, t: Translate, lang: string): Rel
 }
 
 const COLOR: Record<ReleaseMark['state'], string> = { draft: '#b91c1c', void: '#b91c1c', released: '#15803d' }
+
+/** The colour of the mark: red while not released, green once released (a title block of a drawing uses it too) */
+export const releaseColor = (state: ReleaseMark['state']): string => COLOR[state]
+
+/**
+ * The mark in an SVG drawing's title block (a part drawing, a plan sheet), at x/y with this font size: the title, in its
+ * colour; `data-release` says the state (and `data-draft` while it is not released). `fit` shortens the text to the block.
+ */
+export function markSvgText(m: ReleaseMark, x: number, y: number, size: number, fit: (text: string) => string = (s) => s): string {
+  if (!m.title) return ''
+  return `<text x="${x}" y="${y}" font-size="${size}" font-weight="bold" fill="${COLOR[m.state]}" data-release="${m.state}"${m.state === 'released' ? '' : ' data-draft'}>${escapeHtml(fit(m.title))}</text>`
+}
 
 /** The mark as a block of HTML for the top of a printed document, with a line at the foot of every printed page */
 export function releaseMarkHtml(m: ReleaseMark): string {

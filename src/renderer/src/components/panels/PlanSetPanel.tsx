@@ -8,7 +8,8 @@ import { parseNumber } from '../../utils/units'
 import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
 import { changeText, changesSinceLastSet, revisionLine, withPrintedSet } from '../../utils/planSetLog'
 import { usePlanSetSections } from '../../utils/planSetSettings'
-import { releaseState, releaseText } from '../../utils/binderRelease'
+import { releaseMarkOf } from '../../utils/releaseText'
+import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 
 /**
  * The plan set (story #9 of the fork, utils/planSet, decision 0103): the parts that count from the front, the side
@@ -33,11 +34,12 @@ export function PlanSetPanel() {
   // the revision this set would get if printed now: its number, the fingerprint and what changed since the last
   const pending = useMemo(() => (show ? withPrintedSet(project, new Date().toISOString()).revisions.at(-1)! : null), [show, project])
   const since = useMemo(() => (show ? changesSinceLastSet(project) : null), [show, project])
+  // draft or released for cutting (decision 0080): on the screen, on every sheet and on every printed page
+  const release = useReleaseMark(show)
   if (!show || !pending) return null
 
-  const draft = releaseText(releaseState(project), t)
   const line = (r: typeof pending, printed: boolean): string => `${revisionLine(r, t, lang, r.n === 1)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
-  const html = planSetHtml(project, specs, { t, lang, draft, revision: line(pending, false) })
+  const html = planSetHtml(project, specs, { t, lang, release, revision: line(pending, false) })
   const range = depthRange(project, view)
 
   const addSection = (): void => {
@@ -52,7 +54,8 @@ export function PlanSetPanel() {
     useProjectStore.getState().recordPlanSet()
     const now = useProjectStore.getState().project
     const r = now.planSets?.revisions.at(-1)
-    printHtml(planSetHtml(now, specs, { t, lang, draft, revision: r ? line(r, true) : line(pending, false) }))
+    // recording a printed set does not void a release (decision 0085): the mark is read from the project as printed
+    printHtml(planSetHtml(now, specs, { t, lang, release: releaseMarkOf(now, (k, p) => t(k, p ?? {}), lang), revision: r ? line(r, true) : line(pending, false) }))
   }
 
   return (
@@ -68,6 +71,7 @@ export function PlanSetPanel() {
         <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
+      <ReleaseMark mark={release} className="-mx-3 -mt-3" />
       <div className="flex flex-wrap items-end gap-2 text-xs">
         <label><span className={LABEL_CLASS}>{t('planSet.sectionFrom')}</span>
           <select className={FIELD_CLASS} value={view} onChange={(e) => setView(e.target.value as PlanView)} aria-label={t('planSet.sectionFrom')}>

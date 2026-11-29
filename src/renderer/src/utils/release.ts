@@ -7,18 +7,19 @@ import { assemblyPath } from './assemblyTree'
  * The release gate of the workshop outputs (decision 0080): cut list, nesting, drilling list, shop drawings, DXF
  * and order list are a draft until the designer releases them for cutting. A release keeps a fingerprint of what
  * the outputs read of the parts that count (utils/activeParts): per part its label and name and a hash per group
- * of its fields, per joint a hash, and a hash of the project's own materials and hardware. While the project gives
+ * of its fields (its wall fixings too, decision 0085), per joint a hash (its fasteners with their stated positions), a
+ * hash of the project's own materials and hardware, and one of its key dimensions (decision 0085). While the project gives
  * the same fingerprint, the outputs read as released; after any change to it the release is void, and the outputs
  * say so and name what changed (releaseState). The one rule; the words are in utils/releaseText.
  *
  * Not frozen, because the project does not hold it: what a panel keeps for itself (the sheet format and the saw
  * kerf of the nesting, the 32 mm rows of the drilling list, the bar length of the bar plan). Not read at all: what
  * only the statics reads (payloads, placed loads, weights, bridged gaps), prices and labour, the room, the assembly
- * plan, colours.
+ * plan, colours, and the record of the printed plan sets (printing one must not void the release it prints, decision 0085).
  */
 
 /** The groups of a part's fields a release keeps apart, so a change can be named ("Maße", "Lage") */
-export const RELEASE_GROUPS = ['name', 'size', 'place', 'material', 'edges', 'cutouts', 'machining', 'hardware'] as const
+export const RELEASE_GROUPS = ['name', 'size', 'place', 'material', 'edges', 'cutouts', 'machining', 'hardware', 'wallFixings'] as const
 export type ReleaseGroup = (typeof RELEASE_GROUPS)[number]
 
 /** What of a part each group holds */
@@ -31,8 +32,17 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   edges: (b) => b.edgeBanding ?? null,
   cutouts: (b) => b.cutouts ?? [],
   machining: (b) => b.machining ?? [],
-  hardware: (b) => b.hardware ?? []
+  hardware: (b) => b.hardware ?? [],
+  // design data the binder prints with the assembly steps (decision 0085)
+  wallFixings: (b) => b.wallFixings ?? []
 }
+
+/**
+ * Groups kept only where the part has something in them, as the project's key dimensions are: a part without wall fixings
+ * gives the fingerprint it gave before they existed, so a release made then still holds (decision 0085).
+ */
+const ONLY_WHEN_SET: ReadonlySet<ReleaseGroup> = new Set(['wallFixings'])
+const isEmptyList = (v: unknown): boolean => Array.isArray(v) && v.length === 0
 
 /** The same value as the same text, whatever the order of its keys; undefined is left out */
 export function canonical(v: unknown): string {
@@ -62,21 +72,29 @@ const hashOf = (v: unknown): string => hashText(canonical(v), true)
 const jointFields = (j: Joint): unknown => [j.type, j.boardA, j.boardB, j.position, j.fasteners, j.fastenFrom ?? null, j.note ?? null]
 
 /** The snapshot of the parts that count, as a release keeps it (without its time) */
-export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware'>): Omit<ProjectRelease, 'at'> {
+export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'>): Omit<ProjectRelease, 'at'> {
   const labels = partLabels(project.assemblies)
   const parts: ProjectRelease['parts'] = {}
   for (const a of activeAssemblies(project)) {
     const path = assemblyPath(project.assemblies, a.id)
     for (const b of a.boards) {
       const label = labels.get(b.id) ?? ''
-      const groups = Object.fromEntries(RELEASE_GROUPS.map((g) => [g, hashOf(GROUP_FIELDS[g](b, label, path))]))
+      const groups = Object.fromEntries(RELEASE_GROUPS.flatMap((g) => {
+        const v = GROUP_FIELDS[g](b, label, path)
+        return ONLY_WHEN_SET.has(g) && isEmptyList(v) ? [] : [[g, hashOf(v)]]
+      }))
       // part-name-ok: kept with its label, both are named when the part changes
       parts[b.id] = { label, name: b.name, groups }
     }
   }
   const joints: ProjectRelease['joints'] = {}
   for (const j of countingJoints(project.assemblies)) joints[j.id] = { a: j.boardA, b: j.boardB, hash: hashOf(jointFields(j)) }
-  const data = { materials: hashOf(project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []) }
+  // the key dimensions are drawn on the shop drawings and the plan set and checked in the binder (decision 0085); kept only
+  // when there are any, so a release made before them still holds
+  const data = {
+    materials: hashOf(project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
+    ...(project.keyDimensions?.length ? { keyDimensions: hashOf(project.keyDimensions) } : {})
+  }
   const fingerprint = hashText(canonical({ parts, joints, data }))
   return { fingerprint, parts, joints, data }
 }
@@ -86,7 +104,7 @@ export type ReleaseChange =
   | { what: 'part'; kind: 'added' | 'removed'; id: string; label: string; name: string }
   | { what: 'part'; kind: 'changed'; id: string; label: string; name: string; groups: ReleaseGroup[] }
   | { what: 'joint'; kind: 'added' | 'removed' | 'changed'; id: string; a: string; b: string }
-  | { what: 'materials' | 'hardware'; kind: 'changed' }
+  | { what: 'materials' | 'hardware' | 'keyDimensions'; kind: 'changed' }
 
 /** Where the outputs stand: a draft (never released), released, or a release that no longer holds */
 export type ReleaseState =
@@ -98,7 +116,7 @@ export type ReleaseState =
  * The one answer to "may the workshop cut from these outputs?": released only while the parts that count give
  * the fingerprint the release stored. Every output and print reads it (utils/releaseText releaseMark).
  */
-export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'release'>): ReleaseState {
+export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions' | 'release'>): ReleaseState {
   const now = releaseSnapshot(project)
   const r = project.release
   if (!r) return { state: 'draft', fingerprint: now.fingerprint }
@@ -124,6 +142,7 @@ export function releaseChanges(before: Pick<ProjectRelease, 'parts' | 'joints' |
   for (const [id, j] of Object.entries(before.joints)) if (!now.joints[id]) out.push({ what: 'joint', kind: 'removed', id, a: j.a, b: j.b })
   if (before.data.materials !== now.data.materials) out.push({ what: 'materials', kind: 'changed' })
   if (before.data.hardware !== now.data.hardware) out.push({ what: 'hardware', kind: 'changed' })
+  if (before.data.keyDimensions !== now.data.keyDimensions) out.push({ what: 'keyDimensions', kind: 'changed' })
   return out
 }
 

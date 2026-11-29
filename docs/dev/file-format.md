@@ -131,9 +131,9 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 |---|---|---|---|---|
 | `at` | string | When it was released, ISO 8601 | **yes** (for the release) | Missing or empty: the release is dropped (reported) |
 | `fingerprint` | string, hex | One hash over `parts`, `joints` and `data` | **yes** (for the release) | Not hex: the release is dropped (reported) |
-| `parts` | object part id → `{ label, name, groups }` | Per part that counted: its label and name then, and per group (`name`, `size`, `place`, `material`, `edges`, `cutouts`, `machining`, `hardware`) a hex hash of those fields | filled | Not an object: `{}`. An entry without label, name or groups dropped, a hash that is not hex dropped (reported): the release can then only be void |
-| `joints` | object joint id → `{ a, b, hash }` | Per joint that counted: its two parts and a hash of its type, parts, place, fasteners, side driven from and note | filled | As `parts` |
-| `data` | object → hex string | `materials`, `hardware`: hashes of the project's own materials and hardware | filled | Not an object: `{}`; a value that is not hex dropped |
+| `parts` | object part id → `{ label, name, groups }` | Per part that counted: its label and name then, and per group (`name`, `size`, `place`, `material`, `edges`, `cutouts`, `machining`, `hardware`, and `wallFixings` only when the part has any, [decision 0085](../decisions/0085-what-else-a-release-holds.md)) a hex hash of those fields | filled | Not an object: `{}`. An entry without label, name or groups dropped, a hash that is not hex dropped (reported): the release can then only be void |
+| `joints` | object joint id → `{ a, b, hash }` | Per joint that counted: its two parts and a hash of its type, parts, place, fasteners (with their stated positions), side driven from and note | filled | As `parts` |
+| `data` | object → hex string | `materials`, `hardware`: hashes of the project's own materials and hardware; `keyDimensions`: a hash of the key dimensions, only when there are any ([decision 0085](../decisions/0085-what-else-a-release-holds.md)) | filled | Not an object: `{}`; a value that is not hex dropped |
 
 ## Assembly
 

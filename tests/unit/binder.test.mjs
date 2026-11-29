@@ -1,7 +1,7 @@
 // The workshop binder (utils/binder, decision 0104): one printable document with a cover, the cut list, every sheet
 // of the sheet layout, the bar plan, the part drawings, the drilling list, the assembly instruction with its checks,
 // the plan set and part labels; each section on pages of its own and printable alone; every page with the project's
-// name, its number and the draft mark until released (CSS page margins); every text escaped, no scripts.
+// name, its number and the release mark of the project (CSS page margins, utils/releaseText); every text escaped, no scripts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -17,7 +17,10 @@ registerHooks({
 const { binderHtml, cssString, BINDER_SECTIONS, DEFAULT_SECTIONS } = await import('../../src/renderer/src/utils/binder.ts')
 const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
 const { planSetSpecs } = await import('../../src/renderer/src/utils/planSet.ts')
-const { releaseState } = await import('../../src/renderer/src/utils/binderRelease.ts')
+const { releaseMarkOf } = await import('../../src/renderer/src/utils/releaseText.ts')
+const { releaseSnapshot } = await import('../../src/renderer/src/utils/release.ts')
+/** The project's release mark, as the binder panel reads it */
+const releaseState = (p) => releaseMarkOf(p, t, 'de')
 const { DEFAULT_BAR_SETTINGS } = await import('../../src/renderer/src/utils/barCutting.ts')
 
 const t = (k, o) => (o ? `${k}${JSON.stringify(o)}` : k)
@@ -57,7 +60,8 @@ test('every section in its order, each on pages of its own, with what it is', ()
   assert.equal(count(html, /<div class="head"><h1>binder\.section\./g), BINDER_SECTIONS.length - 1)
   assert.doesNotMatch(html, /<script/i)
   assert.doesNotMatch(html, /<1>/, 'the project name is escaped')
-  assert.match(html, /<title>Regal &quot;Muster&quot; &lt;1&gt; – binder\.title<\/title>/)
+  // the title starts with the mark while the outputs are not released (utils/releaseText withReleaseMark)
+  assert.match(html, /<title>\[release\.draft\] Regal &quot;Muster&quot; &lt;1&gt; – binder\.title<\/title>/)
   // the default leaves the labels out; one section alone is printed alone
   assert.deepEqual(DEFAULT_SECTIONS, BINDER_SECTIONS.filter((s) => s !== 'labels'))
   const only = binderHtml(p, options(p, ['drillings']), { t, lang: 'de', release: releaseState(p) })
@@ -67,18 +71,21 @@ test('every section in its order, each on pages of its own, with what it is', ()
 
 test('every page: the project\'s name, its number and the draft mark, in the page margins', () => {
   const p = project()
-  const html = binderHtml(p, options(p), { t, lang: 'de', release: { released: false } })
+  const html = binderHtml(p, options(p), { t, lang: 'de', release: releaseState(p) })
   assert.equal(cssString('Regal "Muster" <1>'), '"Regal \\"Muster\\" \\3C 1\\3E "')
   assert.equal(cssString('a\\b\nc'), '"a\\\\b c"')
   assert.match(html, /@top-left\{content:"Regal \\"Muster\\" \\3C 1\\3E "/)
-  assert.match(html, /@top-right\{content:"binder\.draft";[^}]*#b91c1c/)
+  assert.match(html, /@top-right\{content:"release\.draft";[^}]*#b91c1c/)
   assert.match(html, /@bottom-right\{content:"binder\.page" " " counter\(page\) " " "binder\.of" " " counter\(pages\)/)
   assert.match(html, /@page landscape\{size:A4 landscape;[^}]*@top-left/, 'the plan sheets\' landscape pages carry them too')
-  assert.doesNotMatch(html, /<\/style>[\s\S]*<\/style>/, 'one style, nothing breaks out of it')
-  // released: no draft mark anywhere
-  const released = binderHtml(p, options(p), { t, lang: 'de', release: { released: true } })
-  assert.doesNotMatch(released, /binder\.draft/)
-  assert.match(released, /@top-right\{content:"binder\.released"/)
+  // the binder's own style and the release mark's page line (utils/releaseText), each closed once: nothing breaks out
+  assert.equal((html.match(/<\/style>/g) ?? []).length, 2, 'two styles, nothing breaks out of them')
+  assert.match(html, /<div class="release-mark-page" data-release="draft">release\.draft<\/div>/, 'the line at the foot of every printed page')
+  // released (the release state of the project, utils/release): no draft mark anywhere
+  const r = { ...p, release: { at: '2026-11-29T10:00:00.000Z', ...releaseSnapshot(p) } }
+  const released = binderHtml(r, options(r), { t, lang: 'de', release: releaseState(r) })
+  assert.doesNotMatch(released, /release\.draft/)
+  assert.match(released, /@top-right\{content:"release\.released/)
 })
 
 test('the cover: project, date, part count, release state, contents', () => {
@@ -86,7 +93,7 @@ test('the cover: project, date, part count, release state, contents', () => {
   const html = binderHtml(p, options(p), { t, lang: 'de', release: releaseState(p) })
   assert.match(html, /data-part-count>binder\.partCount\{&quot;count&quot;:6,&quot;sawn&quot;:5,&quot;items&quot;:1\}/)
   assert.match(html, /29\.11\.2026/)
-  assert.match(html, /<p class="draft"[^>]*data-draft>binder\.draft<\/p>/)
+  assert.match(html, /<p class="draft"[^>]*data-release="draft" data-draft>release\.draft<\/p>/)
   assert.equal(count(html, /<li>binder\.section\./g), BINDER_SECTIONS.length - 1)
 })
 

@@ -109,7 +109,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | A dado's groove excuses an overlap only where the outputs cut it; a groove not known is neither a collision nor clear | `utils/collision.ts` `grooveVerdict` ([decision 0100](../decisions/0100-a-groove-excuses-only-the-overlap-it-cuts.md)) |
 | What a key dimension measures in the model and whether it holds (ok, out, to mark, not checked) | `utils/keyDims.ts` `keyDimensionCheck` ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)) |
 | A plan set's sheets and dimension chains; the model's fingerprint and what changed since the last printed set | `utils/planSet.ts`, `utils/planSetLog.ts` ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)) |
-| The workshop binder, the part drawing it shares with the shop drawings, and whether the outputs are released | `utils/binder.ts`, `utils/binderDrawings.ts`, `utils/binderRelease.ts` `releaseState` ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)) |
+| The workshop binder, the part drawing it shares with the shop drawings, and whether the outputs are released | `utils/binder.ts`, `utils/binderDrawings.ts`, the release mark from `utils/releaseText.ts` `releaseMarkOf` ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)) |
 
 ## Model sheets and decisions
 

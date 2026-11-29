@@ -18,21 +18,23 @@ import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
 import { fastenerLabel, hardwareLabel, type InstructionImages } from './assemblyInstructions'
-import { roleKey } from './boardRole'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep } from './keyDims'
+import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
 import { modelFingerprint } from './planSetLog'
-import { releaseText, type ReleaseState } from './binderRelease'
+import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
 
 /**
  * The workshop binder (Werkstattmappe, decision 0104): one printable document for the workshop, with the same part
  * labels throughout (utils/partLabel): a cover, the cut list, every sheet of the sheet layout, the bar cut plan, a
  * drawing per part, the drilling list, the assembly instruction with its pictures and its checks, the plan set, and
  * labels to stick on the parts. Every section starts on a page of its own and says what it is, so each can be printed
- * alone. Every printed page carries the project's name, its page number and, until the plan is released, "Entwurf –
- * nicht freigegeben" (CSS page margins). Read from the outputs' own functions; nothing here is stored. Every text is
- * escaped, and the document needs no scripts and nothing from outside (utils/printHtml).
+ * alone. Every printed page carries the project's name, its page number and the release mark (CSS page margins, and the
+ * line at the foot of every page that utils/releaseText withReleaseMark adds): "Entwurf – nicht freigegeben" until the
+ * outputs are released, the release with its time and fingerprint once they are (decisions 0080, 0104). Read from the
+ * outputs' own functions; nothing here is stored. Every text is escaped, and the document needs no scripts and nothing
+ * from outside (utils/printHtml).
  */
 
 export const BINDER_SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'assembly', 'planSet', 'labels'] as const
@@ -62,7 +64,8 @@ export interface BinderOptions {
 export interface BinderContext {
   t: T
   lang: 'de' | 'en'
-  release: ReleaseState
+  /** The project's release mark (utils/releaseText releaseMarkOf): the one release state of every workshop output */
+  release: ReleaseMark
 }
 
 const SAFE_IMAGE = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/
@@ -72,14 +75,14 @@ export function cssString(text: string): string {
   return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n\t\f]+/g, ' ').replace(/</g, '\\3C ').replace(/>/g, '\\3E ')}"`
 }
 
-/** The page rules: A4, the project's name at the top left, the draft mark at the top right, the binder and the date
+/** The page rules: A4, the project's name at the top left, the release mark at the top right, the binder and the date
  *  at the bottom left, "Seite 3 von 12" at the bottom right; the plan sheets on landscape pages with the same. */
 function pageStyle(project: Project, ctx: BinderContext, date: string): string {
   const { t } = ctx
-  const draft = releaseText(ctx.release, t)
+  const mark = ctx.release
   const boxes = `
     @top-left{content:${cssString(project.name)};font:9px Arial,sans-serif;color:#333}
-    @top-right{content:${cssString(draft || t('binder.released'))};font:bold 9px Arial,sans-serif;color:${draft ? '#b91c1c' : '#333'}}
+    @top-right{content:${cssString(mark.title)};font:bold 9px Arial,sans-serif;color:${releaseColor(mark.state)}}
     @bottom-left{content:${cssString(`${t('binder.title')} · ${date}`)};font:8px Arial,sans-serif;color:#666}
     @bottom-right{content:${cssString(t('binder.page'))} " " counter(page) " " ${cssString(t('binder.of'))} " " counter(pages);font:8px Arial,sans-serif;color:#333}`
   return `@page{size:A4;margin:16mm 12mm 16mm 12mm;${boxes}}
@@ -123,7 +126,9 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   const { t, lang } = ctx
   const e = (v: string | number): string => escapeHtml(String(v))
   const date = opts.date.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB')
-  const draft = releaseText(ctx.release, t)
+  // not released: every section head says so too, so a section printed alone carries it
+  const mark = ctx.release
+  const draft = mark.state === 'released' ? '' : mark.title
   const labels = partLabels(project.assemblies)
   const counting = activeAssemblies(project).flatMap((a) => a.boards.map((b) => ({ board: b, assemblyId: a.id })))
   const sawn = counting.filter((p) => isSawn(p.board))
@@ -132,7 +137,7 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
   const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
   const head = (section: BinderSection): string =>
-    `<div class="head"><h1>${e(t(`binder.section.${section}`))}</h1><small>${e(project.name)} · ${e(date)}${draft ? ` · <span class="draft">${e(draft)}</span>` : ''}</small></div>`
+    `<div class="head"><h1>${e(t(`binder.section.${section}`))}</h1><small>${e(project.name)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
   const wanted = BINDER_SECTIONS.filter((s) => opts.sections.includes(s))
 
   const build: Record<BinderSection, () => string> = {
@@ -143,11 +148,10 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
       return `<div class="cover">
 <h1>${e(project.name)}</h1>
 <p style="font-size:15px">${e(t('binder.title'))}</p>
-${draft ? `<p class="draft" style="font-size:14px" data-draft>${e(draft)}</p>` : `<p style="font-size:14px">${e(t('binder.released'))}</p>`}
+<p${draft ? ' class="draft"' : ''} style="font-size:14px;color:${releaseColor(mark.state)}" data-release="${mark.state}"${draft ? ' data-draft' : ''}>${e(mark.title)}</p>${mark.changes.length ? `<ul class="draft" data-release-changes>${mark.changes.map((c) => `<li>${e(c)}</li>`).join('')}</ul>` : ''}
 <dl>
 <dt>${e(t('binder.date'))}</dt><dd>${e(date)}</dd>
 <dt>${e(t('binder.parts'))}</dt><dd data-part-count>${e(t('binder.partCount', { count: counting.length, sawn: sawn.length, items: counting.length - sawn.length }))}</dd>
-<dt>${e(t('binder.release'))}</dt><dd>${e(draft || t('binder.released'))}</dd>
 <dt>${e(t('binder.fingerprint'))}</dt><dd>${e(modelFingerprint(project))}</dd>
 ${printed ? `<dt>${e(t('binder.lastPlanSet'))}</dt><dd>${e(t('planSet.rev', { n: printed.n }))} · ${e(new Date(printed.date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB'))}</dd>` : ''}
 <dt>${e(t('binder.contents'))}</dt><dd><ol>${wanted.filter((s) => s !== 'cover').map((s) => `<li>${e(t(`binder.section.${s}`))}</li>`).join('')}</ol></dd>
@@ -213,7 +217,7 @@ ${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: 
 ${g.tooLong.length ? `<p class="warn">${e(t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${piece(p)} (${dim(p.length)} ${unit})`).join(', ') }))}</p>` : ''}`).join('')
     },
 
-    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, draft })}</div>`,
+    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, release: mark })}</div>`,
 
     drillings: () => {
       const plan = opts.workshop.plan
@@ -258,7 +262,7 @@ ${atStep.length ? `<h3>${e(t('keyDims.stepChecks'))}</h3><ul class="fx" data-ste
       return `${picture(opts.images?.overview, project.name)}${steps}${unplanned}`
     },
 
-    planSet: () => planSetSection(project, opts.planSheets, { t, lang, draft, revision: opts.planRevision }),
+    planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision }),
 
     labels: () => `<div class="labels">${sawn.map(({ board: b, assemblyId }) => {
       const d = cuttingDims(b, getMaterialById(b.materialId, project.customMaterials))
@@ -268,8 +272,9 @@ ${atStep.length ? `<h3>${e(t('keyDims.stepChecks'))}</h3><ul class="fx" data-ste
   }
 
   const body = wanted.map((s) => `<section class="binder" data-section="${s}">${s === 'cover' ? '' : head(s)}${build[s]()}</section>`).join('\n')
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
+  // the mark on top (with what changed since a release that no longer holds), in the title, and at the foot of every page
+  return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${e(project.name)} – ${e(t('binder.title'))}</title>
 <style>${pageStyle(project, ctx, date)}${STYLE}</style></head>
-<body>${body || `<p class="muted">${e(t('binder.nothing'))}</p>`}</body></html>`
+<body>${body || `<p class="muted">${e(t('binder.nothing'))}</p>`}</body></html>`, mark)
 }

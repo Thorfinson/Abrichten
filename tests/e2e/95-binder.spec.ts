@@ -75,4 +75,31 @@ test.describe('Workshop binder', () => {
     await expect.poll(async () => (await printed()).length).toBe(2)
     expect([...(await printed())[1].matchAll(/data-section="(\w+)"/g)].map((m) => m[1])).toEqual(['cutList'])
   })
+
+  // the release state of the project, the same as on every workshop output (decisions 0080, 0104, 0085)
+  test('released, the binder says so on every page; printing its plan set keeps the release', async ({ page }) => {
+    await bootWithSample(page)
+    const printed = await catchPrints(page)
+    await page.evaluate(() => window.__projectStore.getState().setReleased(true))
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    const panel = page.getByRole('dialog', { name: 'Werkstattmappe' })
+    const preview = page.frameLocator('iframe[title="Vorschau der Werkstattmappe"]')
+    await expect(preview.locator('[data-section="cover"] [data-release="released"]')).toHaveText(/^Freigegeben zum Zuschnitt am .+ · Stand [0-9a-f]{8}$/)
+    await expect(preview.locator('[data-draft]')).toHaveCount(0)
+    await panel.getByRole('button', { name: 'Mappe drucken' }).click()
+    await expect.poll(async () => (await printed()).length).toBe(1)
+    const html = (await printed())[0]
+    expect(html).toMatch(/@top-right\{content:"Freigegeben zum Zuschnitt am [^"]+"/)
+    expect(html).toMatch(/<div class="release-mark-page" data-release="released">Freigegeben zum Zuschnitt/)
+    expect(html).not.toContain('Entwurf – nicht freigegeben')
+    expect(await page.evaluate(() => window.__projectStore.getState().project.planSets.revisions.length)).toBe(1)
+    // a part changed afterwards: a draft again, with what changed
+    await page.evaluate(() => {
+      const s = window.__projectStore.getState()
+      const a = s.project.assemblies[0]
+      s.nudgeBoards(a.id, [a.boards[0].id], { x: 0, y: 0, z: 5 })
+    })
+    await expect(preview.locator('.release-mark')).toHaveAttribute('data-release', 'void')
+    await expect(preview.locator('[data-section="cover"] [data-release-changes]')).toContainText('(Lage)')
+  })
 })

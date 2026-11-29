@@ -473,11 +473,13 @@ export interface ProjectRelease {
   /** One hash over everything below: equal exactly when nothing that counts changed */
   fingerprint: string
   /** Per part that counted, by its id: its label and name then, and a hash per group of its fields
-   *  (utils/release RELEASE_GROUPS: name, size, place, material, edges, cutouts, machining, hardware) */
+   *  (utils/release RELEASE_GROUPS: name, size, place, material, edges, cutouts, machining, hardware, and wall fixings
+   *  only when it has any, decision 0085) */
   parts: Record<string, { label: string; name: string; groups: Record<string, string> }>
   /** Per joint that counted, by its id: its two parts and a hash of its fields */
   joints: Record<string, { a: string; b: string; hash: string }>
-  /** A hash of the project's own materials and of its own hardware (what the outputs read of them) */
+  /** A hash of the project's own materials and of its own hardware (what the outputs read of them), and of its key
+   *  dimensions when it has any (decision 0085) */
   data: Record<string, string>
 }
 
