@@ -81,26 +81,28 @@ The keys work while the focus is in the list. In the manufacturing workspace, as
 
 ## Mouse
 
-| Input | Action |
-|---|---|
-| Wheel | Zoom (in a 2D view towards the pointer) |
-| Right drag | Pan |
-| Middle drag | Orbit the 3D view (2D view: pan) |
-| `Ctrl`+click | Add a board to the selection, or remove it |
-| Drag on empty canvas | 2D view with the Select tool: marquee (with `Ctrl`: add to the selection) |
-| Right-click a board | Context menu |
+One layout for every mouse and trackpad; no gesture needs the middle button ([decision 0256](../decisions-log/0256-one-mouse-layout-without-the-middle-button.md), `utils/canvasInput.ts` `cameraDragFor`).
+
+| Input | 3D view | 2D view |
+|---|---|---|
+| Left click / drag | Select, drive the gizmo, move a board | Select, move a board; on empty canvas with the Select tool a marquee (with `Ctrl`: add to the selection) |
+| `Ctrl`+click | Add a board to the selection, or remove it | same |
+| Right drag | Orbit round the part under the pointer (over empty space: round the middle of the parts in view) | Pan |
+| `Shift` + right drag | Pan (the target moves with the camera) | Pan |
+| Right click without moving | Context menu of the board | same |
+| `Alt` + left drag | Orbit, as a right drag (trackpad, one-button mouse) | Pan (on a board: move it without snapping) |
+| `Shift+Alt` + left drag | Pan | Pan |
+| Wheel | Zoom towards the pointer | Zoom towards the pointer |
+| Middle drag | Pan (a fallback; not needed) | Pan |
+| `F` | Fit view: frame the model | same |
 
 ## Trackpad
 
-These apply when Settings → General → "Input device" is "Automatic" or "Trackpad".
+These apply when Settings → General → "Input device" is "Automatic" or "Trackpad"; `Alt` + drag and the right button are in the table above.
 
 | Input | Action |
 |---|---|
 | 2 fingers | Pan the view |
 | Pinch | Zoom to the pointer |
 | `Ctrl` + 2 fingers | Zoom |
-| `Alt` + 2 fingers | Orbit 3D (2D view: pan) |
-| `Alt` + drag | Orbit 3D (2D view: pan) |
-| `Shift+Alt` + drag | Pan the view |
-
-With "Mouse", `Alt` + drag on empty canvas draws a marquee as before (`utils/canvasInput.ts`).
+| `Alt` + 2 fingers | Orbit 3D round the point under the pointer (2D view: pan) |

@@ -5,10 +5,10 @@ Open them with the gear button ("Settings") at the right end of the toolbar, or 
 ## General
 
 - **Language**: "Deutsch" or "English". Applies at once and is remembered on this computer.
-- **Input device**: how the wheel, two fingers and Alt + drag move the view. Applies at once and is remembered on this computer.
+- **Input device**: how a wheel event is read. Applies at once and is remembered on this computer. The buttons are the same for every device: a right drag orbits in 3D (2D: pans), Shift + right drag pans, Alt + left drag does the same ([shortcuts](shortcuts.md#mouse)).
   - "Automatic" (the default) tells for every gesture whether a mouse wheel or a trackpad sent it.
-  - "Mouse": the wheel zooms, the middle button orbits in 3D (2D: pans), the right button pans. Alt + drag on empty canvas draws a marquee.
-  - "Trackpad": two fingers pan, a pinch zooms to the pointer, Alt + two fingers or Alt + drag orbits in 3D, Shift+Alt + drag pans.
+  - "Mouse": every wheel event is a wheel notch and zooms to the pointer; nothing is taken for a trackpad.
+  - "Trackpad": two fingers pan, a pinch zooms to the pointer, Alt + two fingers orbits in 3D.
 
 ## Export
 

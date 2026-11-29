@@ -109,19 +109,22 @@ export function ShortcutsOverlay() {
             <ShortcutRow keys={keyCombo('2', ['cmd'])} label={`${t('workspace.label')}: ${t('workspace.assembly')}`} />
             <ShortcutRow keys={keyCombo('3', ['cmd'])} label={`${t('workspace.label')}: ${t('workspace.manufacturing')}`} />
 
+            {/* one layout for mouse and trackpad, no middle button (utils/canvasInput cameraDragFor, decision 0256) */}
             <GroupHeader label={de ? 'Maus' : 'Mouse'} />
-            <ShortcutRow keys={de ? 'Rad' : 'Wheel'}        label="Zoom" />
-            <ShortcutRow keys={de ? 'Rechts' : 'Right'}     label={de ? 'Ziehen: Ansicht schieben' : 'Drag: pan'} />
-            <ShortcutRow keys={de ? 'Mitte' : 'Middle'}     label={de ? 'Ziehen: 3D drehen (2D: schieben)' : 'Drag: orbit 3D (2D: pan)'} />
+            <ShortcutRow keys={t('input.wheel')}                         label={t('input.zoomToPointer')} />
+            <ShortcutRow keys={t('input.rightDrag')}                     label={t('input.orbit3dPan2d')} />
+            <ShortcutRow keys={t('input.shiftRightDrag')}                label={t('input.pan')} />
+            <ShortcutRow keys={t('input.rightClick')}                    label={t('input.contextMenu')} />
+            <ShortcutRow keys={`${ALT_KEY} + ${t('input.drag')}`}        label={t('input.orbit3dPan2d')} />
+            <ShortcutRow keys={`⇧${ALT_KEY} + ${t('input.drag')}`}       label={t('input.pan')} />
             <ShortcutRow keys={`${CMD_KEY}+${de ? 'Klick' : 'click'}`} label={de ? 'Mehrfachauswahl' : 'Add to selection'} />
+            <p className="mt-1 text-[10px] text-chrome-hint">{t('input.noMiddle')}</p>
 
             <GroupHeader label={t('input.trackpad')} />
             <ShortcutRow keys={t('input.twoFinger')}                     label={t('input.pan')} />
             <ShortcutRow keys={t('input.pinch')}                         label={t('input.zoomToPointer')} />
             <ShortcutRow keys={`${CMD_KEY} + ${t('input.twoFinger')}`}   label="Zoom" />
             <ShortcutRow keys={`${ALT_KEY} + ${t('input.twoFinger')}`}   label={t('input.orbit3d')} />
-            <ShortcutRow keys={`${ALT_KEY} + ${t('input.drag')}`}        label={t('input.orbit3dPan2d')} />
-            <ShortcutRow keys={`⇧${ALT_KEY} + ${t('input.drag')}`}       label={t('input.pan')} />
             <p className="mt-1 text-[10px] text-chrome-hint">{t('input.settingHint')}</p>
           </div>
         </div>

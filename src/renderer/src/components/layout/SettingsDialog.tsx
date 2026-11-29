@@ -85,6 +85,8 @@ const SHORTCUTS = [
   { key: `D / ${keyCombo('D', ['cmd'])}`, actionDe: 'Duplizieren', actionEn: 'Duplicate' },
   { key: keyCombo('A', ['cmd']), actionDe: 'Alles auswählen', actionEn: 'Select all' },
   { key: 'F', actionDe: 'Ansicht einpassen', actionEn: 'Fit view' },
+  { key: 'Right drag / ⇧ + right drag', actionDe: '3D drehen (2D: schieben) / schieben', actionEn: 'Orbit 3D (2D: pan) / pan' },
+  { key: 'Wheel', actionDe: 'Zoom zum Zeiger', actionEn: 'Zoom to the pointer' },
   { key: keyCombo('K', ['cmd']), actionDe: 'Befehlspalette', actionEn: 'Command palette' },
   { key: `${keyCombo('1', ['alt'])}/2/3/4`, actionDe: 'Ansicht wechseln (Front/Seite/Oben/3D)', actionEn: 'Switch view (Front/Side/Top/3D)' },
   { key: '1/2/3/4', actionDe: 'Werkzeug wählen (Auswahl/Maß/Winkel/Fläche)', actionEn: 'Tool (Select/Measure/Angle/Area)' },
