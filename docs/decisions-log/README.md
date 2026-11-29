@@ -165,6 +165,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md) | The web page is the same build, marked; it keeps nothing, on a server or in the browser, and one workflow, deliberately the only automation, publishes it | web page |
 | [0241](0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md) | The example project is one folder of four files, written only by a script: the project file as it is, the entries and the decisions log without provenance; the script reports and never changes | web page |
 | [0245](0245-who-decided-an-entry-is-never-who-put-it-into-the-model.md) | Who decided an entry is read from the record that set it to decided, else from who wrote it, never from who put it into the model; that is a line of its own in the decisions log, and the mark "decided by an AI or a tool" reads the same | design module |
+| [0255](0255-walls-and-the-floor-are-drawn-by-their-plane-while-their-extent-is-open.md) | A wall or floor whose finished surface is known is drawn while its length, height or thickness is open, past the model and labelled with what is open; an element whose position is known is drawn flat where its size is open; a wall seen from behind fades; the checks never read the drawing (extends 0042; the plan set keeps 0201) | room |
+| [0257](0257-a-new-room-starts-from-its-corner.md) | A new room starts from its corner: the back wall, the left wall and the floor on the planes through the origin, their coordinates assumed, every size open | room |
 
 ## When to write one
 
