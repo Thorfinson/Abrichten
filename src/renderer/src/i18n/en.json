@@ -2143,6 +2143,20 @@
       "waiting_one": "{{count}} acceptance of a check that is not worked out or not there: whether its finding is still given is not known",
       "waiting_other": "{{count}} acceptances of checks that are not worked out or not there: whether their findings are still given is not known"
     },
+    "ai": {
+      "head": "## Findings of the checks (the list the window shows, in the checks' own words; their lines take at most {{budget}} characters)",
+      "notWorkedOut": "The checks are not worked out yet. Nothing is said about findings here; that does not mean there are none.",
+      "open_one": "Open, needs attention ({{count}} finding):",
+      "open_other": "Open, need attention ({{count}} findings):",
+      "openNone": "No open finding in this list. That is no proof that it holds.",
+      "accepted_one": "Accepted ({{count}} finding): the person leaves it as it is, with a reason, recorded as a design entry. Do not treat it as open, and do not suggest fixing it unasked:",
+      "accepted_other": "Accepted ({{count}} findings): the person leaves them as they are, with a reason, recorded as design entries. Do not treat them as open, and do not suggest fixing them unasked:",
+      "cut": "Not listed, because the lines would get too long: {{open}} open and {{accepted}} accepted findings. The window shows the whole list under \"Findings\".",
+      "said_one": "{{count}} more finding of the statics and the stability is said in the statics sections above, in more detail, and is not repeated here.",
+      "said_other": "{{count}} more findings of the statics and the stability are said in the statics sections above, in more detail, and are not repeated here.",
+      "info_one": "{{count}} finding that is only for the record (such as the state of the release) is not listed here.",
+      "info_other": "{{count}} findings that are only for the record (such as the state of the release) are not listed here."
+    },
     "earlier": {
       "chip": "Earlier notes",
       "intro": "Notes of an earlier version, in the project file. They no longer apply: an accepted finding is an entry in the entries file now, and \"seen\" is remembered by the window.",
