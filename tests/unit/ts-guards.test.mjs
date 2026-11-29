@@ -1,0 +1,34 @@
+// Guards that read the sources through the TypeScript compiler (tests/unit/ts-scan.mjs), not through text patterns
+// (T10 in docs/known-defects.md). The compiler resolves each property to its declaration, so a guard names exactly the
+// places that read a field, through unions, Pick and Omit, `x['field']` and destructuring, and no comment, string or
+// field of the same name elsewhere counts. Each guard first checks that the scan finds what it must (a scan that broke
+// would find nothing and pass).
+//  - Which joints count is decided in utils/activeParts.ts (decision 0010): the guard of joints-belong-to-boards.test.mjs
+//    scanned ".joints" as text and exempted nine files whose ".joints" is something else (a step's, a statics member's, a
+//    release map, a comment); a rule broken in one of those passed. Now only the places that read Assembly.joints are
+//    named, each with its reason.
+//  - utils/beam.ts is a reference beam solver for the tests (sim-beam, sim-plate), not app code (T7): no app module
+//    imports it, so its tests pin no output of the app.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { importersOf, readersOf } from './ts-scan.mjs'
+
+test('guard: Assembly.joints is read only where it is stored and changed; which joints count is utils/activeParts.ts', () => {
+  const readers = [...new Set(readersOf('Assembly', 'joints').map((r) => r.file))].sort()
+  // the scan works: the one place that decides which joints count reads them
+  assert.ok(readers.includes('utils/activeParts.ts'), readers.join(', '))
+  const allowed = {
+    'utils/activeParts.ts': 'decides which joints count (activeJoints, countingJoints)',
+    'store/useProjectStore.ts': 'stores and changes them, where they are stored',
+    'components/panels/JointDialog.tsx': 'edits one joint where it is stored',
+    // a design entry may point at any joint by its id, wherever it is stored; it counts none (spec 06)
+    'design/designRefs.ts': 'finds the joint an entry points at by its id'
+  }
+  assert.deepEqual(readers.filter((f) => !Object.hasOwn(allowed, f)), [], 'a new reader of Assembly.joints: count joints through utils/activeParts.ts')
+})
+
+test('guard: utils/beam.ts is a reference for the tests, imported by no app module', () => {
+  // the scan works: a module every list imports has importers
+  assert.ok(importersOf('utils/activeParts.ts').length > 5)
+  assert.deepEqual(importersOf('utils/beam.ts'), [])
+})
