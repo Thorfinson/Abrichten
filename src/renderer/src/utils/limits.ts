@@ -30,8 +30,14 @@ export function limitExcess(value: number, limits: Limits): number {
   return 0
 }
 
-/** A target with how far below and above it the value may lie; null while either side is not given */
-export function toleranceLimits(dim: { target: number; minus?: number; plus?: number }): Limits | null {
+/**
+ * A target with how far below and above it the value may lie; null while either side is not given. A limit on one side
+ * only (`limit`, decision 0225): 'atLeast' not smaller than target − minus and open above, 'atMost' not larger than
+ * target + plus and open below; the side it does state takes 0 when not given ("at least 3").
+ */
+export function toleranceLimits(dim: { target: number; minus?: number; plus?: number; limit?: 'atLeast' | 'atMost' }): Limits | null {
+  if (dim.limit === 'atLeast') return { min: dim.target - (dim.minus ?? 0) }
+  if (dim.limit === 'atMost') return { max: dim.target + (dim.plus ?? 0) }
   return dim.minus === undefined || dim.plus === undefined ? null : { min: dim.target - dim.minus, max: dim.target + dim.plus }
 }
 

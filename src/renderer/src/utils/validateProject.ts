@@ -117,7 +117,7 @@ export const KNOWN_FIELDS = {
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
   release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
   // key dimensions (utils/keyDims validateKeyDimension)
-  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
+  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark', 'limit']),
   keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
   // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
   planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash']),

@@ -123,6 +123,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0222](0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md) | An appliance's niche follows its front; a cut-out frees a connection zone; niche sizes are key dimensions under one limits rule | model |
 | [0223](0223-plates-that-are-one-piece-say-so.md) | Plates that are one piece say so (an angle, a channel): one part with its section, rigid in the statics; the lists say which rows are one piece | model |
 | [0224](0224-outside-evaluations-come-through-one-interface-with-a-contract.md) | Outside evaluations come through one interface with a contract: scope and code version named, "unsure" handed on | tooling |
+| [0225](0225-the-gaps-there-are-are-reported-and-a-limit-may-be-one-sided.md) | The gaps there are between facing parts are reported, never judged; a gap becomes a rule as a key dimension, whose limit may be on one side only ("at least 3") | model |
 
 ## When to write one
 

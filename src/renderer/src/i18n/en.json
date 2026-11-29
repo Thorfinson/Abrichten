@@ -933,6 +933,29 @@
     "compensatedShort": "taken up by {{part}}",
     "toleranced": "Key dimension",
     "stepChecks": "Check dimensions at this step",
+    "limit": {
+      "label": "Limits",
+      "both": "on both sides: smaller by … and larger by …",
+      "atLeast": "at least: not smaller than the target less \"smaller by\", open above",
+      "atMost": "at most: not larger than the target plus \"larger by\", open below"
+    },
+    "gaps": {
+      "show": "Show the gaps",
+      "hide": "Hide the gaps",
+      "allParts": "all parts (else the visible parts)",
+      "hint": "Faces of two parts that face each other up to 10 mm apart. A gap is checked once it is a key dimension.",
+      "summary": "{{count}} gaps between {{parts}} parts: {{sizes}}.",
+      "noneVisible": "No gap between the {{parts}} parts with the role \"visible\".",
+      "noneAll": "No gap between the {{parts}} parts.",
+      "turned": "Turned at an angle, not measured: {{parts}}.",
+      "gap": "Gap (mm)",
+      "facing": "Facing (mm)",
+      "between": "in the gap: {{parts}}",
+      "odd": "differs from the most frequent gap",
+      "take": "as key dimension",
+      "name": "Gap {{a}} – {{b}}",
+      "more": "{{count}} more gaps not shown."
+    },
     "face": {
       "+x": "right face",
       "-x": "left face",
