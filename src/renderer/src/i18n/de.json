@@ -1134,7 +1134,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an.",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",

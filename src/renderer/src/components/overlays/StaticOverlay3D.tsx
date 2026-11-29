@@ -68,8 +68,10 @@ const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.sta
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
 /** A shelf pin over what it carries (services/static-sim BoardStatic.pinLoad) */
 const pinsOver = (r: BoardStatic): boolean => !!r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg
-/** Critical by its deflection, not its stress or its pins: the deflection is what to point at. */
-const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1 && !pinsOver(r)
+/** Its wall fixings carry more than they hold (services/static-sim BoardStatic.wallLoad, decision 0091) */
+const wallOver = (r: BoardStatic): boolean => r.wallLoad?.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg
+/** Critical by its deflection, not its stress, its pins or its wall fixing: the deflection is what to point at. */
+const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1 && !pinsOver(r) && !wallOver(r)
 
 function heatRgba(v: number): Rgba {
   const [r, g, b] = utilisationRgb(v)
@@ -83,7 +85,7 @@ function contactClasses(r: BoardStatic): Set<ContactClass> {
 }
 
 /** Which unsure reason a label names first: what most likely changes the result */
-const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'eingespannt', 'einspannung', 'kippen', 'bett', 'schief']
+const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'eingespannt', 'einspannung', 'wand', 'kippen', 'bett', 'schief']
 
 /**
  * Label text of a board, or null when it gets none (ok, not selected, nothing to point at). After the rating, the
@@ -117,6 +119,7 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, 
   if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
   // a shelf pin over what it carries: the shelf comes down, whatever the plate says
   if (r.pinLoad && pinsOver(r)) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
+  if (r.wallLoad && wallOver(r)) return t('sim.wallLoadShort', { kg: fmt(r.wallLoad.kg, lang), cap: fmt(r.wallLoad.capacityKg!, lang) })
   const u = Math.round(r.uMax * 100)
   const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
   if (mode === 'deflection') return r.allowableDeflectionMm > 0 ? t('sim.labelSag', sag) : t('sim.labelMax', { u: Math.round(r.sagMax * 100) })

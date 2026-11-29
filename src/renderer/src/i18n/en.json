@@ -1134,7 +1134,7 @@
     "balanceOk": "Load balance: all {{total}} kg reach the floor.",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
