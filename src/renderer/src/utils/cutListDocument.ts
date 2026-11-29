@@ -72,6 +72,10 @@ export interface CutRow {
   machLabel: string
   /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
   machWarn: boolean
+  /** The part's design-module check lines (CutListNotes), '; ' between; '' without */
+  designLines: string
+  /** a check line asks for attention: marked */
+  designWarn: boolean
   ebMm: number
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
@@ -125,6 +129,21 @@ export const cutGrainText = (r: Pick<CutRow, 'grain' | 'grainRequired'>, t: T): 
 export const cutoutWarningText = (w: { n: number; problem: CutoutProblem; other?: number }, t: T): string =>
   t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) })
 
+/**
+ * MERGE HOOK (w4/assembly): the design module's check lines per part, which the assembly branch's `PartNotesInput`
+ * (utils/partNotes.ts) gives; connect it here at the merge (an adapter to this shape, or this type replaced by that
+ * one). Optional: without it the list is as before. A column appears only when a part has lines (table, print, CSV),
+ * the grouping of identical parts keeps parts with other lines apart, and `problem` is said with the scope notes.
+ */
+export interface CutListNotes {
+  /** the check lines of a part, in the UI language; `warn` when one asks for attention */
+  lines: (boardId: string) => { text: string; warn?: boolean }[]
+  /** the column's heading, in the UI language */
+  column: string
+  /** a note on the whole list (the entries could not be read, say); said with the scope notes */
+  problem?: string
+}
+
 /** Everything the list shows, worked out once for a view */
 export interface CutList {
   /** Every sawn part that counts, before filters */
@@ -135,6 +154,8 @@ export interface CutList {
   rolesUsed: boolean
   cutsUsed: boolean
   machUsed: boolean
+  /** The design column's heading, when a part has check lines (CutListNotes); else undefined and no column */
+  designColumn?: string
   /** The filter and grouping by role in effect (none until roles are used) */
   filterRole: RoleFilter
   groupRole: boolean
@@ -164,7 +185,7 @@ export interface CutList {
 }
 
 /** The cut list of the parts that count, for a view (sort, filters, grouping) and the bar plan's settings. */
-export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en'): CutList {
+export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en', notes?: CutListNotes): CutList {
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   const labels = partLabels(project.assemblies)
@@ -182,6 +203,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
       const mat = getMaterialById(board.materialId, project.customMaterials)
       const dims = cuttingDims(board, mat)
       const machining = describeMachining(board, joints, t, partWord)
+      const design = notes?.lines(board.id) ?? []
       rawRows.push({
         nr: order.get(board.id) ?? 0,
         labels: [labels.get(board.id) ?? ''],
@@ -201,6 +223,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => cutoutWarningText(w, t))].join('; '),
         machLabel: machining.map((m) => m.text).join('; '),
         machWarn: machining.some((m) => m.warn),
+        designLines: design.map((l) => l.text).join('; '),
+        designWarn: design.some((l) => l.warn),
         ebMm: edgeBandingLengthMm(board),
         bandMissing: dims.bandMissing
       })
@@ -217,6 +241,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   const rolesUsed = rawRows.some((r) => r.role)
   const cutsUsed = rawRows.some((r) => r.cutLabel)
   const machUsed = rawRows.some((r) => r.machLabel)
+  const designColumn = notes && rawRows.some((r) => r.designLines) ? notes.column : undefined
   const filterRole: RoleFilter = rolesUsed ? view.filterRole : ''
   const groupRole = rolesUsed && view.groupRole
 
@@ -238,7 +263,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   if (view.groupIdentical) {
     const map = new Map<string, CutRow & { qty: number }>()
     for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.role ?? ''}`
+      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.designLines}|${r.role ?? ''}`
       const prev = map.get(key)
       map.set(key, prev
         ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
@@ -293,15 +318,16 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   const scopeNotes = [
     ...(doubled.length ? [t('partLabel.doubledList', { words: doubled.join(', ') })] : []),
     ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
-    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
+    ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : []),
+    ...(notes?.problem ? [notes.problem] : [])
   ]
 
   return {
-    rawRows, itemRows, rolesUsed, cutsUsed, machUsed, filterRole, groupRole, groupIdentical: view.groupIdentical,
+    rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, filterRole, groupRole, groupIdentical: view.groupIdentical,
     filtered, sorted, roleGroups, shown, uniqueMaterials, fastenerRows, barGroups, bars,
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,
-    columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0)
+    columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0)
   }
 }
 
@@ -336,6 +362,7 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
     t('cutting.edgeBanding'),
     ...(list.cutsUsed ? [t('cutout.column')] : []),
     ...(list.machUsed ? [t('machining.column')] : []),
+    ...(list.designColumn ? [list.designColumn] : []),
     ...(list.rolesUsed ? [t('role.label')] : []),
     ...(list.groupIdentical ? [t('cutting.qty')] : [])
   ]
@@ -346,6 +373,7 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
       f.fmt(r.length), f.fmt(r.width), f.fmt(r.thickness), cutGrainText(r, t), r.ebLabel,
       ...(list.cutsUsed ? [r.cutLabel] : []),
       ...(list.machUsed ? [r.machLabel] : []),
+      ...(list.designColumn ? [r.designLines] : []),
       ...(list.rolesUsed ? [roleLabel(r.role)] : []),
       ...(list.groupIdentical ? [r.qty ?? 1] : [])
     ].map(csvCell).join(sep))
@@ -388,10 +416,10 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
   const dim = f.fmt
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   const pieceCount = (rows: CutRow[]): number => rows.reduce((s, r) => s + (r.qty ?? 1), 0)
-  const { cutsUsed, machUsed, rolesUsed, groupIdentical, groupRole, columnCount } = list
+  const { cutsUsed, machUsed, designColumn, rolesUsed, groupIdentical, groupRole, columnCount } = list
   const colHeaders = [
     t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('board.material'), ...dimHeadersOf(unit, t),
-    t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
+    t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(designColumn ? [designColumn] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
   ]
   const numeric = new Set([4, 5, 6, ...(groupIdentical ? [columnCount - 1] : [])])   // length, width, thickness, quantity: right-aligned
   const rows = list.roleGroups.flatMap((g) => [
@@ -400,6 +428,7 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
       const cols: (string | number)[] = [joinLabels(r.labels), r.name, r.assemblyName, r.material, dim(r.length), dim(r.width), dim(r.thickness), cutGrainText(r, t), r.ebLabel]
       if (cutsUsed) cols.push(r.cutLabel)
       if (machUsed) cols.push(r.machLabel)
+      if (designColumn) cols.push(r.designLines)
       if (rolesUsed) cols.push(roleLabel(r.role))
       if (groupIdentical) cols.push(r.qty ?? 1)
       return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`

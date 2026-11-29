@@ -29,7 +29,7 @@ const { projectFileContent } = await import('../../src/shared/projectFile.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 const { documentSet, defaultDocumentSettings, readDocumentSettings, DOCUMENT_KINDS, dayDate } = await import('../../src/renderer/src/utils/documentSet.ts')
-const { cutList, cutListCsv, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
+const { cutList, cutListCsv, cutListPrintHtml, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
 const { releaseMarkOf } = await import('../../src/renderer/src/utils/releaseText.ts')
 const { shopDrawingsHtml } = await import('../../src/renderer/src/utils/binderDrawings.ts')
 const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
@@ -344,4 +344,32 @@ test('the 3D pictures by default, drawn in a window that is never shown; line pi
     assert.ok(manifest.notes.some((n) => /could not be drawn .*line pictures instead/.test(n)), manifest.notes.join('; '))
     assert.equal((html.match(/data-picture="lines"/g) ?? []).length, 3)
   }
+})
+
+// the hook the design module's check lines connect to (utils/cutListDocument CutListNotes; the assembly branch's
+// PartNotesInput at the merge): without it the list is as before; with it a column, apart groups, a scope note
+test('the cut list takes check lines per part: a column only when a part has some, in table, print and CSV', () => {
+  useProjectStore.getState().loadProject(musterregal())
+  const p = useProjectStore.getState().project
+  const release = releaseMarkOf(p, de, 'de')
+  const ctx = { t: de, lang: 'de', release, csvDelimiter: ';' }
+  const plain = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+  assert.equal(plain.designColumn, undefined)
+  // no lines on any part: no column, the same list
+  const none = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', { lines: () => [], column: 'Prüfpunkte' })
+  assert.equal(cutListCsv(p, none, ctx), cutListCsv(p, plain, ctx))
+  const notes = { lines: (id) => (id === 'seite-l' ? [{ text: 'Höhe am Bau prüfen', warn: true }] : []), column: 'Prüfpunkte', problem: 'Einträge nicht gelesen' }
+  const list = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', notes)
+  assert.equal(list.designColumn, 'Prüfpunkte')
+  assert.equal(list.columnCount, plain.columnCount + 1)
+  assert.deepEqual(list.rawRows.find((r) => r.labels[0] === 'Regal 1').designWarn, true)
+  const csv = cutListCsv(p, list, ctx)
+  assert.match(csv.split('\n')[0], /;"Prüfpunkte"/)
+  assert.match(csv, /"Höhe am Bau prüfen"/)
+  assert.match(csv, /"Einträge nicht gelesen"/, 'the problem with the scope notes')
+  assert.match(cutListPrintHtml(p, list, ctx), /<th>Prüfpunkte<\/th>/)
+  // the two sides are alike but for the check line: grouped apart
+  const grouped = cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de', notes)
+  assert.ok(grouped.shown.some((r) => r.labels.join() === 'Regal 1') && grouped.shown.some((r) => r.labels.join() === 'Regal 2'))
+  assert.ok(cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de').shown.some((r) => r.labels.length === 2), 'without lines they group')
 })

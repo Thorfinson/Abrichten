@@ -98,7 +98,7 @@ export function CuttingList() {
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList || !list) return null
-  const { itemRows, rolesUsed, cutsUsed, machUsed, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces, columnCount } = list
+  const { itemRows, rolesUsed, cutsUsed, machUsed, designColumn, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces, columnCount } = list
   // two counting assemblies with the same short word give the same labels: said here and in print and CSV
   const doubledText = t('partLabel.doubledList', { words: doubled.join(', ') })
 
@@ -246,6 +246,7 @@ export function CuttingList() {
                 <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
                 {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
+                {designColumn && <th className={TH_CLASS}>{designColumn}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
@@ -287,6 +288,11 @@ export function CuttingList() {
                     {machUsed && (
                       <td className={`${TD_CLASS} ${r.machWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-machining">
                         {r.machLabel || <span className="text-chrome-hint">—</span>}
+                      </td>
+                    )}
+                    {designColumn && (
+                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design">
+                        {r.designLines || <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {rolesUsed && (
