@@ -5,6 +5,7 @@
 ### Model
 Gaps a real kitchen model ran into, closed so the model can say what is real and the outputs follow. See decisions [0130](docs/decisions/0130-a-bracket-screw-goes-into-one-part.md)–[0136](docs/decisions/0136-an-appliance-states-its-installation.md).
 - A fastener has its own direction (`Fastener.fastenFrom`): through part A or B, or "into each part" for an angle bracket's or a plate's own screws, which then go from the bracket's side into each part — drilled as pilot holes on the bracket's legs, never as through-screws called "too short". The drilling list, the DXF and the reach check (from inside the corner) follow; a short screw on a bracket's joint says how to enter it. Joint dialog: "Direction per fastener".
+- Cut-outs that touch: rectangles sharing a stretch of edge are one shape — two pockets side by side one stepped pocket, a pocket beside a notch part of the notch — in 3D, the DXF (one contour) and the lists. Overlapping cut-outs, a sliver under 1 mm, a corner point only and an island cut loose are still not built, and said.
 
 ### Design module
 Decisions, requirements and their reasons kept with the model, beside the project file, pointing in by id and copying no values (specs [06](docs/specs/06-design-decisions.md) and [09](docs/specs/09-design-module.md), decisions [0070](docs/decisions/0070-design-entries-live-beside-the-project-file.md)–[0073](docs/decisions/0073-the-ai-gets-an-id-and-its-neighbours.md), [format](docs/dev/design-module-format.md)).

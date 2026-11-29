@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Board } from '../types/furniture'
 import { boardFace, type BoardAxis } from './boardFace'
-import { clampCutouts, isNotch, notchedOutline } from './geometry'
+import { clampCutouts, cutoutLayout, notchedOutline } from './geometry'
 
 const AXIS_DIR: Record<BoardAxis, THREE.Vector3> = {
   width: new THREE.Vector3(1, 0, 0),
@@ -17,21 +17,28 @@ const AXIS_DIR: Record<BoardAxis, THREE.Vector3> = {
  * and standing boards.
  */
 export function buildBoardGeometry(board: Board): THREE.BufferGeometry {
-  const cuts = clampCutouts(board)
-  if (cuts.length === 0) return new THREE.BoxGeometry(board.width, board.height, board.depth)
+  if (clampCutouts(board).length === 0) return new THREE.BoxGeometry(board.width, board.height, board.depth)
   const face = boardFace(board)
-  const notches = cuts.filter((c) => isNotch(board, c))
-  const outline = notchedOutline(face.u, face.v, notches)
+  // notches (and holes joined to them) in the outline, joined holes as one contour (utils/geometry cutoutLayout)
+  const layout = cutoutLayout(board)
+  const outline = notchedOutline(face.u, face.v, layout.outline)
   const shape = new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v)))
-  for (const c of cuts) {
-    if (notches.includes(c)) continue
-    if (c.shape === 'circle') {
-      const r = c.width / 2
-      shape.holes.push(new THREE.Path().absarc(c.x + r, c.z + r, r, 0, Math.PI * 2, true))
+  for (const c of layout.circles) {
+    const r = c.width / 2
+    shape.holes.push(new THREE.Path().absarc(c.x + r, c.z + r, r, 0, Math.PI * 2, true))
+  }
+  for (const { cuts, loop } of layout.holes) {
+    if (cuts.length === 1) {
+      const c = cuts[0]
+      const u0 = c.x, v0 = c.z, u1 = c.x + c.width, v1 = c.z + c.depth
+      shape.holes.push(new THREE.Path().moveTo(u0, v0).lineTo(u0, v1).lineTo(u1, v1).lineTo(u1, v0).closePath())
       continue
     }
-    const u0 = c.x, v0 = c.z, u1 = c.x + c.width, v1 = c.z + c.depth
-    shape.holes.push(new THREE.Path().moveTo(u0, v0).lineTo(u0, v1).lineTo(u1, v1).lineTo(u1, v0).closePath())
+    // a stepped pocket: its outline, clockwise as a hole
+    const [first, ...rest] = [...loop].reverse()
+    const path = new THREE.Path().moveTo(first[0], first[1])
+    for (const [u, v] of rest) path.lineTo(u, v)
+    shape.holes.push(path.closePath())
   }
   const geo = new THREE.ExtrudeGeometry(shape, { depth: face.thickness, bevelEnabled: false, curveSegments: 24 })
   // shape x → face u, shape y → face v, extrusion → thickness; a proper rotation (the

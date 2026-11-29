@@ -211,7 +211,7 @@ A rectangle (a hole inside, or a notch at the edge) or a round hole, always thro
 | `purpose` | string | – | What the cutout is for, in words ("Steckdose"), one line. Printed after the cutout in the cut list and in it on the DXF's TEXT layer (spec 07). An older build keeps it as an unknown field. | no | Control characters become a space, trimmed; empty or not a string: dropped (reported) |
 | `roomElementId` | string | – | The room element it frees (`RoomElement.id`). The room check follows the opening along the part's thickness to the element and says whether it is clear, blocked by a part, or no longer behind it ([decision 0043](../decisions/0043-a-cutout-names-what-it-frees.md)). An id the room does not have is kept and reported by the check as missing. | no | Not a non-empty string: dropped (reported) |
 
-Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it.
+Loading does not check where the cutout lies on the board. That is decided when it is used (`utils/geometry.ts` `cutoutProblems`): one off the face, one that would split the board, or one that overlaps another is not built; one reaching past the edge is cut back to it. Rectangles that share a stretch of edge are one shape ([decision 0132](../decisions/0132-cutouts-that-share-an-edge-are-one-shape.md), `cutoutLayout`): holes side by side one stepped pocket, a hole beside a notch part of that notch.
 
 ### Machining step
 
