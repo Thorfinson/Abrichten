@@ -334,13 +334,14 @@ export function substructureBays(boards: Board[]): string[][] {
 
 /**
  * What carries what in the finished piece (the support graph), from the statics that computes it (services/static-sim
- * simulateStatics, empty, as utils/buildStates finishedState computes it): per part the parts it rests on or hangs from
- * — every part it hands a force to, pushing or pulling. A part the statics finds no support for (a front on hinges, a
- * drawer box on runners: decision 0052) or cannot rate hangs on the parts it is joined to. The floor and a wall are no
- * part: what stands on the floor or hangs on a wall needs nothing installed before it.
+ * simulateStatics, empty, as utils/buildStates finishedState computes it) and the joints: per part the parts it needs
+ * installed to rest on or hang from. Those are the parts it hands a force to, pushing or pulling; where it is fastened
+ * to some of them (a joint that counts), those fastened ones, since a contact beside them only shares the load. A part
+ * the statics finds no support for (a front on hinges, a drawer box on runners: decision 0052) hangs on the parts it
+ * is joined to. The floor and a wall are no part: what stands on the floor or hangs on a wall needs nothing before it.
  */
 export interface SupportGraph {
-  /** Per part that counts: the parts it rests on or hangs from (never itself) */
+  /** Per part that counts: the parts it needs installed to rest on or hang from (never itself) */
   carriers: Map<string, Set<string>>
 }
 
@@ -366,13 +367,17 @@ export function supportGraph(project: Project, finished: StaticSimulation = fini
     statics.set(id, on)
     if (!on.size && !(r?.reactions ?? []).some((x) => x.to === null && Math.abs(x.F) > 1e-9)) free.add(id)
   }
-  // nothing carries it in the statics: it hangs on what it is joined to, unless that one hangs on it (two parts held only
-  // by each other, a drawer box and its front: neither needs the other first)
   const carriers = new Map<string, Set<string>>()
   for (const id of ids) {
-    const on = new Set(statics.get(id))
-    if (free.has(id)) for (const c of joined.get(id) ?? []) if (!statics.get(c)?.has(id) && !free.has(c)) on.add(c)
-    carriers.set(id, on)
+    const on = statics.get(id)!
+    // fastened to some of what carries it: those hold it, a contact beside them only shares the load (a top screwed to
+    // its sides that also rests on the back panel's edge goes in with the sides, not after the back panel)
+    const fastened = [...on].filter((c) => joined.get(id)?.has(c))
+    const need = new Set(fastened.length ? fastened : on)
+    // nothing carries it in the statics: it hangs on what it is joined to, unless that one hangs on it (two parts held only
+    // by each other, a drawer box and its front: neither needs the other first)
+    if (free.has(id)) for (const c of joined.get(id) ?? []) if (!statics.get(c)?.has(id) && !free.has(c)) need.add(c)
+    carriers.set(id, need)
   }
   return { carriers }
 }

@@ -107,6 +107,26 @@ test('a part waits for what carries it, whatever its role: a top unit on the wor
   assert.deepEqual(states.flatMap((s) => s.needSupport.map((x) => x.id)), [])
 })
 
+test('a part fastened to what carries it needs only those: a top screwed to its sides goes in before the back it rests on', () => {
+  // a wall cabinet: the top rests on the sides (screwed) and on the edge of the back panel, which stands on the bottom
+  const M = { materialId: 'multiplex-birke', role: 'carcass' }
+  const p = {
+    id: 'w', name: 'Musterschrank', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+    assemblies: [{ id: 'a', name: 'Schrank', visible: true, boards: [
+      board('links', 18, 720, 300, [0, 0, 0], M), board('rechts', 18, 720, 300, [582, 0, 0], M),
+      board('boden', 564, 18, 300, [18, 0, 0], M), board('deckel', 564, 18, 300, [18, 702, 0], M),
+      board('rueck', 564, 684, 8, [18, 18, 0], { materialId: 'hdf', role: 'back' })
+    ], joints: [joint('boden', 'links'), joint('boden', 'rechts'), joint('deckel', 'links'), joint('deckel', 'rechts')] }]
+  }
+  const { carriers } = supportGraph(p)
+  assert.deepEqual([...carriers.get('deckel')].sort(), ['links', 'rechts'])
+  assert.deepEqual([...carriers.get('rueck')], ['boden'])
+  assert.deepEqual(suggestSteps(p, title, id).map((s) => [s.title, s.boardIds]), [
+    ['carcass Schrank', ['links', 'rechts', 'boden', 'deckel']],
+    ['back', ['rueck']]
+  ])
+})
+
 test('suggest from here keeps the steps before and counts their parts as installed', () => {
   const p = kitchen()
   const mine = [{ id: 'm1', title: 'Sockel von Hand', boardIds: ['sockel0', 'sockel1', 'sockel2'], note: 'ausrichten' }, { id: 'm2', title: 'Rest', boardIds: ['p0h'] }]
