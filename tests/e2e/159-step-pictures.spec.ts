@@ -2,8 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample } from './helpers'
 
 /*
- * What a step's pictures show since decision 0217: the small map of the step panel (the whole piece grey, the parts of
- * the step in colour), and the picture of a step with a fastener out of reach, which carries its mark. Invented data:
+ * What a step's pictures show since decision 0217: the picture of the step panel (since decision 0290 what stands after
+ * the step on the dark chrome, the rest of the piece as an outline), and the picture of a step with a fastener out of
+ * reach, which carries its mark. Invented data:
  * two shelf units "Regal" side by side; the left unit's side stands in the tool's path of the right unit's screws.
  */
 async function loadUnits(page: Page): Promise<void> {
@@ -27,21 +28,29 @@ async function loadUnits(page: Page): Promise<void> {
   })
 }
 
-test('the step panel shows where the step works: a map of the whole piece with the parts of the step in colour', async ({ page }) => {
+test('the step panel shows what stands after the step, the rest of the piece as an outline, on the dark chrome', async ({ page }) => {
   await loadUnits(page)
   const panel = page.getByTestId('assembly-panel')
   const map = panel.getByTestId('assembly-step-map')
   await expect(map).toBeVisible()
-  // the picture is drawn (an SVG from the model's geometry, no WebGL): every part of the piece, one of them in colour
-  const first = decodeURIComponent((await map.getAttribute('src'))!.replace('data:image/svg+xml;utf8,', ''))
+  // the picture is drawn (an SVG from the model's geometry, no WebGL): after step 1 the left unit stands, in colour;
+  // the right one is still to come, an outline
+  const svg = async (): Promise<string> => decodeURIComponent((await map.getAttribute('src'))!.replace('data:image/svg+xml;utf8,', ''))
+  const faces = (text: string, state: string): number => (text.match(new RegExp(`<polygon [^>]*data-state="${state}"`, 'g')) ?? []).length
+  const first = await svg()
   expect((first.match(/<polygon /g) ?? []).length).toBe(9)
-  expect((first.match(/stroke="#111827"/g) ?? []).length).toBe(3)
+  expect(['current', 'earlier', 'later'].map((st) => faces(first, st))).toEqual([3, 0, 6])
   expect(await map.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
-  // the next step: the same frame, two parts in colour
+  // on the chrome: no white picture (its ground is the panel's dark canvas colour)
+  expect(first).not.toContain('fill="#ffffff"')
+  expect(await map.evaluate((img) => getComputedStyle(img).backgroundColor)).not.toBe('rgb(255, 255, 255)')
+  // the next step: the same frame, everything stands, its two parts in colour — another picture
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(1))
   await expect(panel.getByTestId('assembly-step-label')).toContainText('2')
-  const second = decodeURIComponent((await map.getAttribute('src'))!.replace('data:image/svg+xml;utf8,', ''))
-  expect((second.match(/stroke="#111827"/g) ?? []).length).toBe(6)
+  await expect(map).toHaveAttribute('data-step', '1')
+  const second = await svg()
+  expect(['current', 'earlier', 'later'].map((st) => faces(second, st))).toEqual([6, 3, 0])
+  expect(second).not.toBe(first)
   // the overview of all steps has no map of one step
   await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(1))
   await expect(map).toHaveCount(0)

@@ -354,10 +354,11 @@ export function AssemblyModePanel() {
               )}
             </div>
 
-            {/* Where the step works: the whole piece grey, the parts of the step in colour */}
+            {/* What stands after the step (decision 0290): its parts in colour, those before grey, the rest of the piece as an
+                outline, on the canvas's colour; no picture for a step without parts */}
             {stepMap && current.boards.length > 0 && (
-              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap')} title={t('montage.stepMap')}
-                className="w-full h-28 object-contain rounded border border-white/10 bg-white" data-testid="assembly-step-map" />
+              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap', { n: index + 1 })} title={t('montage.stepMap', { n: index + 1 })}
+                className="w-full h-28 object-contain rounded border border-chrome-border bg-canvas" data-testid="assembly-step-map" data-step={index} />
             )}
 
             {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after */}
