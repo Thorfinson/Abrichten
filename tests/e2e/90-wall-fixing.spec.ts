@@ -51,6 +51,8 @@ test('the joint dialog enters a wall fixing on the part; the wall cabinet is the
 
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
   await expect.poll(() => status('links')).not.toBe('unsupported')
+  // the notes under each part, opened (decision 0293)
+  await page.getByTestId('static-notes-all').check()
   await expect(page.getByTestId('static-wall-load').first()).toContainText(/Wandbefestigung: 2 Stück tragen .* kg, zusammen halten sie 80 kg|wall fixing: 2 piece\(s\) carry .* kg, together they hold 80 kg/)
   // hung on the wall alone: no free-standing piece
   await expect(page.getByTestId('static-stability')).toContainText(/hängt allein an der Wand|hangs on the wall alone/)
