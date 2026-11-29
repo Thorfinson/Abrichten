@@ -5,6 +5,7 @@ import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
 import { consumableText } from './consumables'
+import { gradeText } from './materialGrades'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -58,6 +59,10 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     state: (s) => s.state === 'open' ? t('order.state.open', { why: [...s.why.filter((w) => w !== 'entries').map((w) => t(`order.state.why.${w}`)), ...(s.entries ?? [])].join('; ') })
       : s.state === 'unknown' ? t('order.state.unknown', { problem: s.problem ?? '' }) : t(`order.state.${s.state}`),
     oneOff: t('order.oneOff'),
+    // the foot note names only what really is not in the list
+    notListed: (items) => t('order.notListedOf', { what: items.map((i) => t(`order.notListedItem.${i.what}`, { count: i.count ?? 1 })).join(', ') }),
+    // a graded solid wood is ordered as graded (decision 0154): the class and the source of the grading
+    grade: (g) => t('order.grade', { grade: gradeText(g, t) }),
     money,
     noPrice: t('cost.noPrice'),
     missing: t('cost.hardwareMissing'),
