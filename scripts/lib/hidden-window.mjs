@@ -6,16 +6,38 @@
  *  - renderPictures(project): the assembly instruction's 3D pictures, drawn by the window's own code
  *    (utils/assemblySnapshots, bundled with Vite for the hidden window) with WebGL.
  */
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HELPER = fileURLToPath(new URL('./hidden-window.cjs', import.meta.url))
 
+/**
+ * Whether Electron's binary is installed, asked without importing 'electron': since Electron 45 that import downloads
+ * a missing binary, and an export does not fetch a program by itself. An install without the binary (`npm ci
+ * --ignore-scripts`, as the Pages workflow installs) has the package and no path.txt in it.
+ */
+export function electronInstalled() {
+  try {
+    const dir = dirname(createRequire(import.meta.url).resolve('electron/package.json'))
+    // as the package finds its binary (node_modules/electron/index.js): path.txt names it, in dist or a folder given
+    let binary = ''
+    try { binary = readFileSync(join(dir, 'path.txt'), 'utf8') } catch { /* installed without the binary */ }
+    const given = process.env.ELECTRON_OVERRIDE_DIST_PATH
+    if (given) return existsSync(join(given, binary || 'electron'))
+    return binary !== '' && existsSync(join(dir, 'dist', binary))
+  } catch {
+    return false
+  }
+}
+
 /** Run one job in Electron's hidden windows; `prepare(work)` writes its files and gives the job */
 async function hiddenWindow(prepare) {
+  if (!electronInstalled()) throw new Error('Electron\'s binary is not installed (run "npx install-electron")')
   const { default: electron } = await import('electron')   // in Node: the path of Electron's binary
   const work = await mkdtemp(join(tmpdir(), 'abrichten-hidden-'))
   try {
@@ -65,6 +87,8 @@ async function snapshotBundle() {
  * each step. Throws when WebGL draws none.
  */
 export async function renderPictures(project) {
+  // said before the picture code is bundled for nothing
+  if (!electronInstalled()) throw new Error('Electron\'s binary is not installed (run "npx install-electron")')
   const code = await snapshotBundle()
   const images = await hiddenWindow(async (work) => {
     const files = { bundle: join(work, 'snapshots.js'), project: join(work, 'project.json'), out: join(work, 'pictures.json') }

@@ -1479,6 +1479,25 @@
     "impactCommand": "Impact of the unsaved changes",
     "impactCommandDesc": "Which outputs and checks change since the last save"
   },
+  "webPage": {
+    "label": "About this web page",
+    "title": "Web page.",
+    "keepsNothing": "Abrichten runs here in your browser only. Nothing is uploaded, and nothing is kept, on a server or in this browser: your work ends with the tab, and “Save” hands you the project as a file.",
+    "desktopOnly": "What only the desktop app does",
+    "desktopFiles": "It works on a project file on your disk: it saves into the file, keeps an auto-save and notices changes made outside the app. Here “Open” reads a file you choose, inside the browser, and “Save” is a download.",
+    "desktopEntries": "It reads and writes the entries beside a project file: decisions, requirements, questions and findings. Here the example's entries are shown and not changed, and a file of yours is opened without its entries.",
+    "desktopAssistant": "It has the assistant, which needs a key of yours and sends the design to an AI service. This page sends nothing.",
+    "desktopScripts": "It comes with the scripts that edit a project and write every workshop document without a window.",
+    "status": "Web page: nothing is kept",
+    "statusTitle": "Show what this web page does, and what only the desktop app does",
+    "assistant": "The assistant is part of the desktop app: it needs a key and sends the design to an AI service. The web page sends nothing.",
+    "openExample": "Open the example",
+    "openExampleDesc": "A project as it is built, with the decisions behind it",
+    "openExampleNamed": "The example published with this page ({{name}}), with the decisions behind it",
+    "exampleNotPublished": "the example “{{name}}” is not published on this page",
+    "exampleMissing": "the example “{{name}}” could not be read from this page",
+    "entriesNotWritten": "the web page writes no entries file; the desktop app does"
+  },
   "crossCheck": {
     "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
     "check": {

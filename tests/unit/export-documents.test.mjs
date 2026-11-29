@@ -25,6 +25,7 @@ import { promisify } from 'node:util'
 
 const { exportDocuments } = await import('../../scripts/export-documents.mjs')
 const { translator } = await import('../../scripts/lib/app.mjs')
+const { electronInstalled } = await import('../../scripts/lib/hidden-window.mjs')
 const { projectFileContent } = await import('../../src/shared/projectFile.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
@@ -309,7 +310,11 @@ test('the command line: exit codes and one JSON object', async (t) => {
   await assert.rejects(readdir(join(out, '..', 'klein')))
 })
 
-test('--pdf: the binder also as PDF, printed by Electron in a window that is never shown', async (t) => {
+// An install without Electron's binary (npm ci --ignore-scripts, as the Pages workflow installs) cannot print: the
+// case is skipped there and says why. It runs wherever the binary is, as on every developer's machine.
+const NO_ELECTRON = !electronInstalled() && 'the binary of Electron is not installed'
+
+test('--pdf: the binder also as PDF, printed by Electron in a window that is never shown', { skip: NO_ELECTRON }, async (t) => {
   const { file, out } = await place(t)
   const r = await exportDocuments(file, out, { only: ['binder'], pdf: true, settings: { pictures: 'none' } })
   assert.equal(r.ok, true, JSON.stringify(r.error))

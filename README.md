@@ -47,11 +47,23 @@ npm start -- path/to/Musterregal.abrichten.json
 
 `npm run dev` starts a Vite dev server on `localhost:5173` and opens the Electron window. `npm start` runs the built app; a project file named after `--` (or on any command line that starts the app, such as a start script or a file association) is opened at startup through the same guarded open as "Open" ([decision 0221](docs/decisions-log/0221-the-app-opens-the-file-it-is-started-with.md)).
 
+## Web page
+
+The app is also shown as a web page: the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing. Nothing is uploaded, nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, the assistant, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
+
+```bash
+npm run build                    # the same build as for the desktop app
+node scripts/build-pages.mjs     # the folder to publish: out/pages (the built page, marked, and the example)
+```
+
+One workflow publishes that folder to GitHub Pages on every push to `main`: [.github/workflows/pages.yml](.github/workflows/pages.yml). It is deliberately the only automation in this repository: it runs the quick checks, builds and deploys, and nothing more. For it to deploy, the repository's Pages source has to be "GitHub Actions" (Settings, Pages). The example comes from `node scripts/publish-example.mjs <project folder>`, which writes `projects/example-kitchen/` without provenance and reports what a person should read before it is committed ([projects/README.md](projects/README.md)).
+
 ## Testing
 
 ```bash
 npm run build && npm test   # E2E (Playwright), against the build
 npm run test:unit           # unit tests
+npm run verify              # all checks in order; there is no CI, a change is checked locally
 ```
 
 Details, including what is not covered and how the tests stay portable to Windows, are in [docs/dev/testing.md](docs/dev/testing.md).

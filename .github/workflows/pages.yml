@@ -1,0 +1,54 @@
+# The one automation of this repository, and on purpose the only one (docs/decisions-log/0240, docs/dev/testing.md).
+# Abrichten is a local tool and has no CI: a change is checked on the machine it is made on, with `npm run verify`.
+# This workflow only publishes the web page: the quick checks (typecheck, unit tests, privacy scan), the build, the
+# folder to publish, the deploy. One job, no end-to-end suite, no matrix, no browsers. Keep it this small; what it
+# must hold is in tests/unit/pages-workflow.test.mjs.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# what a Pages deployment needs, and nothing else
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deployment at a time; a run that has started deploying finishes
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # no browser and no Electron binary are needed for the checks and the build. Electron 45 fetches its binary in
+      # the package's postinstall (install-electron), which reads no such variable, so the install scripts are left
+      # out below; the variables stay for the tools that do read them.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # --ignore-scripts: no install-electron (the binary). The other install scripts in the lock file are esbuild's,
+      # which works without its own, and fsevents', which is for macOS.
+      - run: npm ci --ignore-scripts
+      - run: npm run verify:quick
+      - run: npm run build
+      - run: node scripts/build-pages.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/pages
+      - id: deployment
+        uses: actions/deploy-pages@v5
