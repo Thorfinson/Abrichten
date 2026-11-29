@@ -262,6 +262,8 @@ const WORDS_DE: Record<string, string> = {
   tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
+  // a note on a finding of the checks (decision 0211)
+  findingNotes: 'Vermerk zu einem Befund', state: 'Stand', severity: 'Schwere', basis: 'Grundlage', text: 'Wortlaut',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
   color: 'Farbe', position: 'Lage', rotation: 'Drehung', width: 'Breite', height: 'Höhe', depth: 'Tiefe',
@@ -320,6 +322,8 @@ const WORDS_EN: Record<string, string> = {
   tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints', roomHash: 'fingerprint of the room',
+  // a note on a finding of the checks (decision 0211)
+  findingNotes: 'note on a finding', state: 'state', severity: 'severity', basis: 'basis', text: 'wording',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
   position: 'position', rotation: 'rotation', width: 'width', height: 'height', depth: 'depth', kg: 'weight',

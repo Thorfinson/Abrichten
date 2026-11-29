@@ -224,7 +224,7 @@
     "keysHint": "← → to step",
     "noSteps": "No assembly steps yet.",
     "suggest": "Suggest an order",
-    "suggestTitle": "Build steps bottom-up, by what carries what; the part roles decide only where both can go (replaces the current ones; {{shortcut}} undoes it)",
+    "suggestTitle": "Build steps bottom-up, by what carries what, and so that the tool still reaches every screw where an order can do that; the part roles decide only where both can go (replaces the current ones; {{shortcut}} undoes it)",
     "suggestHere": "Suggest from here",
     "suggestHereTitle": "Keep the steps before this one and suggest the rest anew ({{shortcut}} undoes it)",
     "addStep": "+ Step",
@@ -258,6 +258,14 @@
       "unknown": "{{part}}: whether it can be put in is not known – a part turned at an angle may be in the way ({{by}})",
       "orderInStep": "{{part}}: put it in before {{by}} of the same step is in place",
       "free": "Every part of this step can be put in along a straight way.",
+      "way": "{{way}} (arrow in the picture): {{parts}}",
+      "from": {
+        "front": "Put in from the front",
+        "top": "Put in from above",
+        "left": "Put in from the left",
+        "right": "Put in from the right",
+        "back": "Put in from the back"
+      },
       "limits": "Checked: a straight way from the front, top, left, right or back past the parts installed before. Not checked: turning and tilting, the room's walls and floor, room for a hand and a tool, parts put in together as one unit."
     },
     "noFasteners": "No joints in this step.",
@@ -313,7 +321,14 @@
       "noLoad": "Do not load yet: {{parts}} – not carried yet as in the finished piece",
       "noLoadUntil": ", only after step {{step}}",
       "noLoadEnd": ", only when the piece is finished",
-      "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on"
+      "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on",
+      "earlier": "Done and checked before: step {{steps}} – parts from there are fastened to here",
+      "placed": "Only placed here, not joined yet: {{parts}} – the first joint follows in step {{step}}; until then secure against slipping and falling over",
+      "propFree": "The temporary support can go after this step: {{parts}} – carried now as computed",
+      "brittle": "A slab of stone or glass is set: {{parts}} – once set down it cannot be lifted off again without risking a break; the bearing level, clean and complete first",
+      "toMeasure": "Made to measure after a survey: {{parts}} – the size in the model is the planned one; measure on site first, then cut, a cut cannot be undone",
+      "play": "Play: {{parts}} – laid in loose or on an elastic bed, can still be shifted; align before a later step joins on",
+      "adjust": "Set the compensation here: {{parts}}"
     },
     "twoPeople": "Two people: {{part}} weighs {{kg}} kg (one person lifts up to {{max}} kg)",
     "twoPeopleSize": "Two people: {{part}} is {{mm}} mm long (from {{max}} mm)",
@@ -337,6 +352,28 @@
     "s_fronts": "Fronts",
     "s_plinth": "Plinth",
     "s_other": "{{path}}",
+    "phase": {
+      "before": "Before",
+      "do": "Do",
+      "check": "Check",
+      "after": "After"
+    },
+    "titleJoined": "{{what}} – {{how}}",
+    "stepMap": "Where the step works: the whole piece grey, the parts of this step in colour",
+    "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
+    "joinAnd": " and ",
+    "join": {
+      "glue": "glue",
+      "screw": "screw",
+      "nail": "nail",
+      "dowel": "dowel",
+      "biscuit": "join with biscuits",
+      "cam": "join with cam connectors",
+      "bracket": "fix with brackets",
+      "groove": "set in the groove",
+      "bed": "set in its bed",
+      "layIn": "lay in"
+    },
     "steps": "Steps",
     "noStepsHint": "No steps yet. Choose “Suggest an order” on the right.",
     "leave": "Exit",
@@ -347,7 +384,7 @@
       "back": "Back (Esc)",
       "open": "Show the hand move",
       "summary": "{{steps}} steps · {{support}} with a temporary support · {{blocked}} with a part or fastener that does not work · {{two}} for two people · {{glue}} cannot be undone",
-      "glueMark": "glue: cannot be undone",
+      "glueMark": "cannot be undone (glue, a slab of stone or glass, a cut to measure)",
       "partsCount_one": "{{count}} part",
       "partsCount_other": "{{count}} parts",
       "fastenersCount_one": "{{count}} fastener",
@@ -360,7 +397,14 @@
       "twoPeople": "Two people: {{line}}",
       "support": "Temporary support: {{line}}",
       "check": "Check before it sets: {{line}}",
-      "ifNot": "If it does not fit: stop before gluing, the plan or a part has to change."
+      "ifNot": "If it does not fit: stop before gluing, the plan or a part has to change.",
+      "introBrittle": "It sets a slab of stone or glass ({{parts}}). Before it is set down:",
+      "introMeasure": "It installs a part that is cut to measure ({{parts}}). Before the cut:",
+      "bearing": "The bearing is level, clean and complete; adhesive or bed is ready; set the slab down in one move.",
+      "measure": "Measure on site where the part sits; the measured size is what is cut, not the size in the model.",
+      "checkAfter": "Check: {{line}}",
+      "ifNotBrittle": "If the slab does not fit: do not rework it in place and do not lift it on one side; lift it off with two people, the plan or the base must change.",
+      "ifNotMeasure": "If the measured size differs from the model: update the model first and look at what follows, then cut."
     },
     "grip": {
       "part": "Part",
@@ -2037,12 +2081,68 @@
     "manufacturing": "Manufacturing",
     "manufacturingDesc": "The workshop outputs, the release and the cross-checks together; the design is read only"
   },
+  "known": {
+    "key": "How a value is known:",
+    "known": "measured, decided or computed from such",
+    "estimated": "estimated, assumed, from a photo or to check again",
+    "open": "open or superseded"
+  },
   "findings": {
+    "certainty": {
+      "decided": "decided",
+      "unsure": "unsure",
+      "open": "open",
+      "label": "Certainty",
+      "unsureTitle": "The check gives a result and says itself that it is unsure: its numbers rest on an assumption or a guide value. How bad the finding is stands beside it."
+    },
+    "value": {
+      "utilisation": "{{u}} % used",
+      "overlap": "{{depth}} into each other",
+      "pieces": "{{count}} × out of reach"
+    },
+    "hover": {
+      "more": "… and {{count}} more (in the list)"
+    },
     "title": "Findings",
     "hudLabel": "Findings",
     "hudTitle": "All checks in one list: {{critical}} critical, {{warning}} warnings, {{unknown}} not known or not checked (click: the list)",
     "hudNone": "No check finds anything to look at (no proof that it holds)",
     "hudPending": "Checks being worked out …",
+    "hudAccepted_one": "{{count}} finding accepted with a reason (in the list under \"accepted\")",
+    "hudAccepted_other": "{{count}} findings accepted with a reason (in the list under \"accepted\")",
+    "stateLabel": "State",
+    "state": {
+      "open": "open",
+      "seen": "seen",
+      "accepted": "accepted",
+      "resolved": "resolved"
+    },
+    "note": {
+      "seen": "Seen",
+      "seenTitle": "Note it as looked at: the finding is still to do and still counts",
+      "accept": "Accept …",
+      "acceptTitle": "Leave it as it is, with a reason: the finding no longer counts as needing attention. The check and its result stay as they are",
+      "reopen": "Reopen",
+      "reopenTitle": "Take the note back: the finding is open again",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why does it stay like this? (needed)",
+      "ok": "Accept",
+      "cancel": "Cancel",
+      "changed": "Changed since it was noted, open again (was: {{state}})",
+      "resolvedIntro": "Noted findings the checks no longer give.",
+      "remove": "Remove note",
+      "removeAll": "Remove all",
+      "waiting_one": "{{count}} note on a check that is not worked out or not there: whether it is resolved is not known",
+      "waiting_other": "{{count}} notes on checks that are not worked out or not there: whether they are resolved is not known"
+    },
+    "card": {
+      "none": "The checks report nothing for this part (no proof that it holds)",
+      "open": "Show in the list",
+      "more_one": "+ {{count}} more, show in the list",
+      "more_other": "+ {{count}} more, show in the list",
+      "accepted_one": "{{count}} accepted with a reason",
+      "accepted_other": "{{count}} accepted with a reason"
+    },
     "desc": "Every check in one list: statics, stability, collisions, room, drillings, machining, assembly steps, key dimensions, installation, design entries, release",
     "attention": "Needs attention",
     "all": "All",

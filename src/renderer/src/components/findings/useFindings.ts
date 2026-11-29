@@ -12,7 +12,8 @@ import { buildStates } from '../../utils/buildStates'
 import { insertionPaths, type PartInsertion } from '../../utils/insertionPaths'
 import { insertionBySuggestedOrder } from '../../utils/insertionSuggested'
 import { reachProblems } from '../../utils/drillingReach'
-import { collectFindings, type CrossCheckFinding, type FindingList, type StepResults } from '../../utils/findings'
+import { collectFindings, type CrossCheckFinding, type StepResults } from '../../utils/findings'
+import { applyNotes, boardsById, type NotedList } from '../../utils/findingNotes'
 import type { StaticSimulation } from '../../services/static-sim'
 import type { OutsideLoad } from '../../utils/stability'
 import { readCrossChecks } from './crossCheckSource'
@@ -46,8 +47,9 @@ const sameInputs = (h: Heavy | null, project: Project, payloadKg: number, outsid
  * The one list of findings of every check (utils/findings, decision 0180) for the window: the statics, the drilling
  * list and the cross-checks are worked out a moment after the last change, the checks of every step a moment later,
  * never during a drag; until then their kinds are pending, never "nothing found". Null before the first run.
+ * With where the person stands with each finding, from the project's notes (utils/findingNotes, decision 0211).
  */
-export function useFindings(): FindingList | null {
+export function useFindings(): NotedList | null {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'en' ? 'en' : 'de'
   const project = useProjectStore((s) => s.project)
@@ -93,7 +95,7 @@ export function useFindings(): FindingList | null {
     if (!heavy) return null
     // results worked out for an older version of the model are not shown as this one's: those kinds are pending
     const fresh = heavy.project === project && heavy.payloadKg === payloadKg && heavy.outsideLoad === outsideLoad
-    return collectFindings(project, { t: (k, v) => t(k, v ?? {}), lang, unit: project.displayUnit, part: (id) => names.get(id) ?? id }, {
+    const list = collectFindings(project, { t: (k, v) => t(k, v ?? {}), lang, unit: project.displayUnit, part: (id) => names.get(id) ?? id }, {
       statics: fresh ? heavy.sim : undefined,
       drillings: fresh ? heavy.drillings : undefined,
       steps: fresh ? heavy.steps : undefined,
@@ -101,5 +103,6 @@ export function useFindings(): FindingList | null {
       suggested: fresh ? heavy.suggested : undefined,
       design
     })
+    return applyNotes(list, project.findingNotes, boardsById(project))
   }, [heavy, project, payloadKg, outsideLoad, design, names, t, lang])
 }

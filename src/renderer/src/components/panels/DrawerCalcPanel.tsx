@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -217,7 +218,7 @@ export function DrawerCalcPanel() {
                     {plan.issues.map((i, k) => <li key={k}>{issueText(i)}</li>)}
                   </ul>
                 )}
-                {plan.fits && <p className="text-xs text-success-text" data-testid="drawer-fits">{t('drawer.fits')}</p>}
+                {plan.fits && <p className={`text-xs ${STATE_CLASSES.ok.soft}`} data-testid="drawer-fits">{t('drawer.fits')}</p>}
                 {plan.notGiven.length > 0 && (
                   <ul className="space-y-0.5 text-[11px] text-chrome-muted border-t border-chrome-border pt-1" data-testid="drawer-not-given">
                     {plan.notGiven.map((n) => <li key={n}>{t(`drawer.notGiven.${n}`, { wall: plan.wallMm })}</li>)}

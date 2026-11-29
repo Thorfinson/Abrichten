@@ -22,6 +22,7 @@ import { CommitInput } from '../ui/CommitInput'
 import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
 import { DesignPartSection } from '../../design/DesignPartSection'
+import { PartFindingsSection } from '../findings/PartFindingsSection'
 import { MachiningEditor } from './MachiningEditor'
 import { PartFrontFields } from './PartFrontFields'
 import { PartOriginField } from './PartOriginField'
@@ -696,6 +697,9 @@ export function FloatingPropertiesCard() {
             })}
           </Section>
         )}
+
+        {/* What the checks find about this part, from the one list of findings (decisions 0180, 0211) */}
+        <PartFindingsSection boardId={board.id} />
 
         {/* The room (spec 07): gaps to the walls, what it hits, its cutouts' purposes */}
         <RoomPartSection board={board} />
