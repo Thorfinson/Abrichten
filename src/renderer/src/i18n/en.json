@@ -2586,6 +2586,9 @@
     },
     "ai": {
       "head": "Design entries (design module, file {{name}}): they point at parts by id; every value here comes from the model, not from the entry. \"Proposed\" is not decided; do not use superseded entries.",
+      "inForceHead": "Decisions in force (decided or in the model, not superseded; in short, at most {{budget}} characters) – they hold for the whole piece, whatever is selected:",
+      "inForceNone": "(no decisions in force)",
+      "inForceCut": "Because of the limit, {{count}} entries in force are missing here: {{ids}}.",
       "question": "Selected: {{question}}",
       "questionParts": "entries around {{parts}}",
       "questionTopic": "entries on \"{{topic}}\"",

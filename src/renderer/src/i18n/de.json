@@ -2584,6 +2584,9 @@
     },
     "ai": {
       "head": "Entwurfseinträge (Entwurfsmodul, Datei {{name}}): sie zeigen per Kennung auf Teile; jeder Wert hier stammt aus dem Modell, nicht aus dem Eintrag. „Vorgeschlagen“ ist nicht entschieden, abgelöste Einträge nicht verwenden.",
+      "inForceHead": "Geltende Entscheidungen (entschieden oder im Modell, nicht abgelöst; kurz, höchstens {{budget}} Zeichen) – sie gelten für das ganze Stück, was auch immer ausgewählt ist:",
+      "inForceNone": "(keine geltenden Entscheidungen)",
+      "inForceCut": "Wegen der Grenze fehlen hier {{count}} geltende Einträge: {{ids}}.",
       "question": "Ausgewählt: {{question}}",
       "questionParts": "Einträge um {{parts}}",
       "questionTopic": "Einträge zum Thema „{{topic}}“",
