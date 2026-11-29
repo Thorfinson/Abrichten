@@ -46,7 +46,7 @@ export const FUNCTIONS = Object.freeze([
     tests: ['build-states', 'assembly-step-form', 'assembly-fixed-form'], defects: ['R07', 'S51'], decisions: ['0093', '0167', '0212', '0215'] },
   // ── workshop outputs ──
   { id: 'output.cutList', area: 'outputs', name: 'Cut list (cut size, grain, banding, cutouts)', modules: ['utils/cutListDocument.ts', 'utils/cuttingDims.ts', 'utils/boardFace.ts', 'utils/geometry.ts'],
-    tests: ['workshop-output', 'cutout-touch', 'boardGeometry', 'export-documents', 'pieces'], defects: ['W5', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18', 'W22', 'W27'], decisions: ['0028', '0132', '0223'] },
+    tests: ['workshop-output', 'cutout-touch', 'boardGeometry', 'export-documents', 'pieces'], defects: ['W5', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18', 'W22', 'W27', 'W35'], decisions: ['0028', '0132', '0223'] },
   { id: 'output.nesting', area: 'outputs', name: 'Sheet layout', modules: ['utils/nesting.ts', 'utils/nestingDocument.ts', 'utils/stockForms.ts'],
     tests: ['calc-nesting', 'stock-forms', 'sheet-allowance'], defects: ['W6', 'W21'], decisions: ['0134', '0135', '0205'] },
   { id: 'output.barPlan', area: 'outputs', name: 'Bar plan', modules: ['utils/barCutting.ts'],
@@ -67,7 +67,7 @@ export const FUNCTIONS = Object.freeze([
   { id: 'check.collisions', area: 'checks', name: 'Collisions', modules: ['utils/collision.ts'],
     tests: ['calc-collision', 'collision-always', 'contact-limits'], defects: ['E1', 'E25', 'E26', 'S9'], decisions: ['0100', '0160'] },
   { id: 'check.keyDimensions', area: 'checks', name: 'Key dimensions', modules: ['utils/keyDims.ts', 'utils/compensation.ts', 'utils/toleranceChains.ts', 'utils/gapReport.ts', 'utils/limits.ts'],
-    tests: ['key-dimensions', 'compensation-variants', 'tolerance-chains', 'gap-report', 'niche-limits'], defects: [], decisions: ['0102', '0153', '0222', '0225', '0226'] },
+    tests: ['key-dimensions', 'compensation-variants', 'tolerance-chains', 'gap-report', 'niche-limits'], defects: ['E44', 'E45'], decisions: ['0102', '0153', '0222', '0225', '0226'] },
   { id: 'check.release', area: 'checks', name: 'Release for cutting', modules: ['utils/release.ts', 'utils/releaseText.ts'],
     tests: ['release-gate', 'workshop-release'], defects: [], decisions: ['0080', '0081', '0085'] },
   { id: 'check.room', area: 'checks', name: 'The room as reference', modules: ['utils/roomModel.ts', 'utils/roomChecks.ts'],
