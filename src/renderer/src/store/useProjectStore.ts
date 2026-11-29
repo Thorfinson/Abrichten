@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, FindingNote, MaterialGrade } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
 import { cleanMaterialGrade } from '../utils/materialGrades'
 import { cleanConsumables } from '../utils/consumables'
+import { cleanFindingNote, withNote } from '../utils/findingNotes'
 import { cleanCompensation } from '../utils/compensation'
 import { withHardwareReplaced, withMaterialReplaced } from '../utils/replaceItem'
 import { isPartFront } from '../utils/partFront'
@@ -24,7 +25,7 @@ import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
-import { releaseSnapshot } from '../utils/release'
+import { canonical, releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { withPrintedSet } from '../utils/planSetLog'
 import { cleanStepView } from '../utils/stepView'
@@ -316,6 +317,12 @@ interface ProjectState {
   /** Records a printed plan set: a new revision with the date, the model's fingerprint and what changed since the
    *  last; returns its number (0 when refused). Allowed in both workspaces: it is about the documents. */
   recordPlanSet: () => number
+
+  // ── Notes on findings (utils/findingNotes, decision 0211) ──
+  /** What the person notes on a finding of the checks, by its key: { state: 'seen' | 'accepted', kind, severity, reason?,
+   *  basis?, text? }, cleaned as on loading, the time set here; null takes the note away. Allowed in every workspace:
+   *  a note is about the checks' results, it changes no part and no output. */
+  setFindingNote: (key: string, note: Omit<FindingNote, 'key' | 'at'> | null | undefined) => void
 
   // ── Modelling tools (decisions 0150–0158): each one change, one undo step; design, so the lock applies ──
   /** Bulk edit by a plane (utils/bulkEdit): the parts beyond it move, those across it stretch, their joints follow;
@@ -1044,6 +1051,18 @@ export const useProjectStore = create<ProjectState>()(
         set((s) => ({ project: { ...s.project, updatedAt: now(), planSets: withPrintedSet(s.project, now()) } }))
         return refused ? 0 : (get().project.planSets?.revisions.at(-1)?.n ?? 0)
       },
+
+      setFindingNote: (key, note) => set((s) => {
+        const before = s.project.findingNotes?.find((n) => n.key === key)
+        const clean = note == null ? null : cleanFindingNote({ ...note, key, at: now() })
+        if (note != null && !clean) return s   // a note the file check would drop changes nothing
+        if (!clean && !before) return s
+        // the same note again (but for its time) is no change
+        if (clean && before && canonical({ ...clean, at: '' }) === canonical({ ...before, at: '' })) return s
+        const next = withNote(s.project.findingNotes, key, clean ?? null)
+        const { findingNotes: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(next ? { findingNotes: next } : {}) } }
+      }),
 
       // ── Modelling tools (decisions 0150–0158) ──
       editByPlane: (options) => {
