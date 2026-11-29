@@ -230,6 +230,9 @@ export interface Board {
   /** How its faces and edges are finished (SurfaceFinish, decision 0136). Missing: as its role says
    *  (Project.roleFinishes), else not given. */
   finish?: SurfaceFinish
+  /** An appliance's installation requirements, as its manual states them (ApplianceInstallation, decision 0137): the
+   *  furniture around it is checked against them (utils/installation). Missing: none stated, nothing checked. */
+  installation?: ApplianceInstallation
   /**
    * Part number within its assembly (1, 2, 3 …), fixed once given. With the
    * assembly's short word it is the part's label in every list and print:
@@ -588,6 +591,32 @@ export interface ProjectRelease {
  */
 export const PART_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const
 export type PartFace = (typeof PART_FACES)[number]
+
+/** The smallest and largest size a niche may have, mm; a limit not given is not checked */
+export interface SizeRange {
+  min?: number
+  max?: number
+}
+
+/**
+ * What an appliance needs of the furniture around it, entered per project from its manual (decision 0137; the app
+ * carries no maker's data). Sides and places are in the room's axes from the appliance's box: '+y' above, '-z' behind,
+ * a connection zone from the box's min corner (left, bottom, back). The checks (utils/installation) read the parts
+ * that count; a requirement they cannot measure in the model is "not known", never met. An older build keeps the field
+ * unread.
+ */
+export interface ApplianceInstallation {
+  /** Where the requirements come from (the manual, its page), one line. Missing: not said */
+  source?: string
+  /** The clear niche: its width (x), height (y) and depth (z) between the parts around the appliance */
+  niche?: { width?: SizeRange; height?: SizeRange; depth?: SizeRange }
+  /** A free gap it needs on one side (ventilation, a door that opens), mm */
+  gaps?: { side: PartFace; mm: number; note?: string }[]
+  /** A zone that must stay free of furniture (a socket, a water or gas connection), mm from the appliance's min corner */
+  connections?: { name: string; x: number; y: number; z: number; width: number; height: number; depth: number }[]
+  /** Where it is fixed to the furniture: a part must touch it on that side to fix it into */
+  fixings?: { side: PartFace; note?: string }[]
+}
 
 /** One end of a key dimension: a face of a part */
 export interface KeyDimensionEnd {

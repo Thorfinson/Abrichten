@@ -237,6 +237,8 @@ const WORDS_DE: Record<string, string> = {
   front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
   materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant',
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', roleFinishes: 'Oberfläche der Bauteilart',
+  installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
+  min: 'mindestens', max: 'höchstens',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -273,6 +275,8 @@ const WORDS_EN: Record<string, string> = {
   front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
   materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier',
   finish: 'surface finish', sealedEdges: 'edges sealed', roleFinishes: 'surface finish of the role',
+  installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
+  min: 'at least', max: 'at most',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)

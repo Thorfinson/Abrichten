@@ -2,7 +2,7 @@ import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish
+  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision } from '../types/furniture'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
@@ -16,6 +16,7 @@ import { isBoardRole } from './boardRole'
 import { isPartFront } from './partFront'
 import { cleanMaterialStock, isPartOrigin } from './stockForms'
 import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
+import { cleanInstallation } from './installation'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
@@ -63,9 +64,16 @@ export const KNOWN_FIELDS = {
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
   finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
+  // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
+  installation: fieldsOf<ApplianceInstallation>()(['source', 'niche', 'gaps', 'connections', 'fixings']),
+  niche: fieldsOf<NonNullable<ApplianceInstallation['niche']>>()(['width', 'height', 'depth']),
+  sizeRange: fieldsOf<SizeRange>()(['min', 'max']),
+  installationGap: fieldsOf<NonNullable<ApplianceInstallation['gaps']>[number]>()(['side', 'mm', 'note']),
+  installationZone: fieldsOf<NonNullable<ApplianceInstallation['connections']>[number]>()(['name', 'x', 'y', 'z', 'width', 'height', 'depth']),
+  installationFixing: fieldsOf<NonNullable<ApplianceInstallation['fixings']>[number]>()(['side', 'note']),
   wallFixing: fieldsOf<WallFixing>()(['id', 'kind', 'side', 'wallId', 'quantity', 'capacityKg', 'heightMm', 'note']),
   edgeBanding: fieldsOf<EdgeBanding>()(['e1', 'e2', 'e3', 'e4', 'thickness']),
   vec3: fieldsOf<Vec3>()(['x', 'y', 'z']),
@@ -110,7 +118,10 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
     release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish' },
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation' },
+  installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
+  niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
+  sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
   joint: { position: 'vec3', fasteners: 'fastener' },
   customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
   edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: {}, wallFixing: {}, finish: {},
@@ -251,6 +262,7 @@ export function validateBoard(b: unknown, path: string): Board {
     front: isPartFront(b.front) ? b.front : undefined,
     origin: isPartOrigin(b.origin) ? b.origin : undefined,
     finish: cleanFinish(b.finish),
+    installation: cleanInstallation(b.installation),
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
