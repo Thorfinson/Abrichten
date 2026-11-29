@@ -1949,6 +1949,21 @@
     "manufacturingDesc": "Die Werkstattunterlagen, die Freigabe und die Querprüfungen beisammen; der Entwurf wird nur gelesen"
   },
   "findings": {
+    "certainty": {
+      "decided": "entschieden",
+      "unsure": "unsicher",
+      "open": "offen",
+      "label": "Sicherheit",
+      "unsureTitle": "Die Prüfung nennt ein Ergebnis und sagt selbst, dass es unsicher ist: ihre Zahlen ruhen auf einer Annahme oder einem Richtwert. Wie schwer der Befund ist, steht daneben."
+    },
+    "value": {
+      "utilisation": "{{u}} % ausgelastet",
+      "overlap": "{{depth}} tief ineinander",
+      "pieces": "{{count}} × nicht erreichbar"
+    },
+    "hover": {
+      "more": "… und {{count}} weitere (in der Liste)"
+    },
     "title": "Befunde",
     "hudLabel": "Befunde",
     "hudTitle": "Alle Prüfungen in einer Liste: {{critical}} kritisch, {{warning}} Warnungen, {{unknown}} nicht bekannt oder nicht geprüft (Klick: die Liste)",

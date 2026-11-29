@@ -124,6 +124,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0213](0213-a-script-cannot-accept-a-finding.md) | A script cannot accept a finding; an accepted finding is to become an entry of the design module (supersedes 0211 in that point) | findings |
 | [0214](0214-the-suggested-order-reads-the-insertion-check-and-tipping.md) | The suggested order reads the insertion check and tipping, and takes a change only when it helps; a suggested step says how it joins its parts | assembly |
 | [0215](0215-a-step-has-a-fixed-form-before-do-check-after.md) | A step has a fixed form (before, do, check, after) in the window, the instruction and the binder; a slab of stone or glass and a part cut to measure get a hold point like glue, and it is printed; the check list says where there is play | assembly |
+| [0216](0216-a-finding-says-how-sure-it-is-apart-from-how-bad.md) | A finding says how sure it is (decided, unsure, open) apart from how bad; the severity stays the result's; a part shows its findings' numbers on hover while the list is open | findings |
 
 ## When to write one
 

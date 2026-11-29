@@ -1951,6 +1951,21 @@
     "manufacturingDesc": "The workshop outputs, the release and the cross-checks together; the design is read only"
   },
   "findings": {
+    "certainty": {
+      "decided": "decided",
+      "unsure": "unsure",
+      "open": "open",
+      "label": "Certainty",
+      "unsureTitle": "The check gives a result and says itself that it is unsure: its numbers rest on an assumption or a guide value. How bad the finding is stands beside it."
+    },
+    "value": {
+      "utilisation": "{{u}} % used",
+      "overlap": "{{depth}} into each other",
+      "pieces": "{{count}} × out of reach"
+    },
+    "hover": {
+      "more": "… and {{count}} more (in the list)"
+    },
     "title": "Findings",
     "hudLabel": "Findings",
     "hudTitle": "All checks in one list: {{critical}} critical, {{warning}} warnings, {{unknown}} not known or not checked (click: the list)",
