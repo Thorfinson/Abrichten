@@ -292,3 +292,22 @@ test('every standing board is checked for buckling, also one a millimetre wider 
   near(wide.uMax, narrow.uMax, 0.01, 'one millimetre changes nothing much')
   assert.equal(wide.status, narrow.status)
 })
+
+test('R06: a groove engaged and screwed holds the shelf as the groove alone does, a line; only the screws brace the host (decision 0161)', () => {
+  // a 19 mm chipboard shelf let 6 mm into a dado of each 18 mm side panel, 20 kg on it
+  const sides = [board('left', 18, 720, 300, [0, 0, 0]), board('right', 18, 720, 300, [582, 0, 0])]
+  const shelf = board('shelf', 576, 19, 300, [12, 400, 0])
+  const dado = (fasteners) => [joint('left', 'shelf', 'dado', fasteners), joint('right', 'shelf', 'dado', fasteners)]
+  const alone = run([...sides, shelf], dado([])).results.get('shelf')
+  const screwed = run([...sides, shelf], dado(SCREWS)).results.get('shelf')
+  // no rotational stiffness is known for either: both hold the end as a line, a hinge, so the span is checked on the safe side
+  near(screwed.uMax, alone.uMax, 1e-6, 'the same stress')
+  near(screwed.deflectionMm, alone.deflectionMm, 1e-6, 'the same sag')
+  assert.equal(screwed.status, alone.status)
+  // a ventilation gap behind the shelf (10 mm to a back panel): apart, no air finding, no contact, no support from it
+  const back = board('back', 600, 720, 12, [0, 0, -22])   // z -22 to -10: 10 mm behind the shelf and the sides
+  const vented = run([...sides, shelf, back], dado(SCREWS)).results.get('shelf')
+  assert.equal(vented.air, undefined, 'a 10 mm gap is apart: no air note')
+  assert.ok(!(vented.unproven ?? []).some((u) => u.by === 'back'), 'and no contact report')
+  assert.ok(!vented.reactions.some((r) => r.to === 'back'), 'and no support')
+})
