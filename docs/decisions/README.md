@@ -49,6 +49,11 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0060](0060-values-along-and-across-the-grain.md) | A material may give its stiffness and strength across the grain, and the check uses them for every category | statics |
 | [0061](0061-no-direction-is-computed-both-ways.md) | A part without a usable grain direction is computed both ways, and rated only where both agree | statics |
 | [0062](0062-required-grain-is-derived.md) | A grain direction the check relies on is required in the outputs, derived each time and never stored | statics, workshop output |
+| [0080](0080-outputs-are-a-draft-until-released.md) | The workshop outputs are a draft until released, and a release holds only while the parts are the same | ui |
+| [0081](0081-releasing-is-a-design-change.md) | Releasing for cutting is a change of the design, locked in the assembly workspace | ui |
+| [0082](0082-the-statics-view-has-three-levels.md) | The statics view has three levels, read from the one simulation; only what fails is loud | ui |
+| [0083](0083-the-room-is-edited-in-the-window.md) | The room is edited in the window by the same rules as without it; a measured value is replaced only with a reason | ui |
+| [0084](0084-the-statics-light-counts-with-the-overlay-off.md) | The statics light counts what fails also while its overlay is off, a moment after the last change | ui |
 
 ## When to write one
 

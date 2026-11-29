@@ -46,8 +46,9 @@ This page lists the criteria in general terms, each with its state in the code i
 **A04 — partly.**
 - **The statics marks uncertainty:** unsure boards (S2) and five kinds of contact report, including "kind unknown" (`services/static-sim.ts:240-281`; decision 0014).
 - **But it still gives false "fine" results:** S17–S21, S23, S24.
-- **Not marked:** a standing board on air is shown neutral (S1). The cut list, nesting, DXF, drilling list and cost carry no marks at all.
+- **Not marked:** a standing board on air is shown neutral (S1). The cut list, nesting, DXF, drilling list and cost carry no check marks per line; the workshop outputs say whether they are released (A11).
 - **The statics window does not say what it leaves out** (S3).
+- **The statics view answers in three levels** ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)): "does it hold" never reads "holds" while a part is not checked or unsure ("Nicht sicher: …"), the counts keep unsure and not checked apart from the rating, and an ok part is grey, never green. The HUD's statics light counts what fails and, apart, what is not known, also with the overlay off.
 - **No competence groups** are named anywhere.
 - **Design is never blocked.** No check stops editing; they are overlays and reports.
 - **Grain direction (spec 03):** a part whose rating depends on a grain direction it does not have is "not checked" with both ratings, never "ok"; where the statics relies on a direction, the cut list, the shop drawings and the DXF mark it as required, and nesting keeps it ([decisions 0061, 0062](../decisions/0062-required-grain-is-derived.md)).

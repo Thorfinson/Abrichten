@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### UI
+Window features that make the model and its checks usable. See decisions [0080](docs/decisions/0080-outputs-are-a-draft-until-released.md)–[0084](docs/decisions/0084-the-statics-light-counts-with-the-overlay-off.md).
+- Release for cutting: every workshop output — cut list, sheet layout, drilling list, shop drawings, DXF, order list; on screen, in print, CSV, SVG and DXF — says "Entwurf – nicht freigegeben" until the designer releases it, after a question. The release keeps a fingerprint of the parts that count (`release` in the file); after any change it no longer holds, and every output says so and names what changed. Undoing the change makes it hold again. Locked in the assembly workspace. Another output marks itself with `releaseMarkOf` (`utils/releaseText.ts`); a script reads `releaseState` and releases with `setReleased`.
+- The room is edited in the window: in the room list, add, edit and remove elements with their kind, name, side facing the room, tolerance, keep-free zone, and every value with how it is known and its source; a measured value is replaced only with a reason and stays in the history. "Read from JSON" takes a pasted description or a file and refuses each element that reading would change, by the same rule as the headless path. The room list opens from the Panels menu too, also before there is a room.
+- The statics summary has three levels: does it hold (one sentence, the counts by rating with the unsure and not checked apart, each a filter), where does it break (a row selects its part, frames the camera on it and keeps the summary open beside the model, with the load chain down to the floor listed and highlighted), why and what to do (numbers, where the load goes, notes, advice). Breadcrumbs, and Esc back one level (S31).
+- Calm statics labels: only what fails is loud, the rest quiet; an ok part is grey, never green. In the four-view layout each label shows once (S30).
+- The HUD's statics light counts what fails and, in amber, what is not known, also with its overlay off; the joints light counts the joints (E34).
+- A missing hardware item in the cost list says what is missing, on which parts, and how to fix it; "No price" says where to enter one.
+
 ### Room
 The room as reference geometry (spec [07](docs/specs/07-room-reference.md)): shown and checked against the furniture, never counted. See decisions [0040](docs/decisions/0040-room-axes-and-the-finished-surface.md)–[0043](docs/decisions/0043-a-cutout-names-what-it-frees.md) and the [file format](docs/dev/file-format.md#room).
 - A project may hold a room (`room` in the file): walls, the floor, skirting, sockets, switches, valves, pipes, boxes and openings, each a box with a name, the side facing the room, an optional tolerance and a zone to keep free in front of it. A project without a room loads, saves and behaves as before.
