@@ -4,7 +4,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type PlacedBoard } from '../../utils/assemblySteps'
-import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths } from '../../utils/insertionPaths'
@@ -103,6 +103,9 @@ export function AssemblyModePanel() {
     [on, project.assemblies, project.customMaterials, project.customHardware, project.hardwareBridges])
   const state = useMemo(() => (on && finished && index < total ? buildState(project, index, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
     [on, finished, project.assemblySteps, index, total])
+  // the build state of the step before: what was propped then and stands now can lose its support after this step
+  const stateBefore = useMemo(() => (on && finished && index > 0 && index < total ? buildState(project, index - 1, finished) : null), // eslint-disable-line react-hooks/exhaustive-deps
+    [on, finished, project.assemblySteps, index, total])
 
   // the marks of every step, a moment after the last change (shared with the step list on the left)
   const marks = useStepMarks(on)
@@ -200,7 +203,7 @@ export function AssemblyModePanel() {
   const blocked = current ? reach.filter((r) => r.step === current.index) : []
   const partName = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
   const stateLines: StepLine[] = state ? buildStateLines(state, tr, partName) : []
-  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined), tr, partName, lang) : []
+  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined), tr, partName, lang) : []
   const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
   // the key dimensions checked at this step (utils/keyDims, decision 0102), in the words the print and the binder use
   const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang, partName) : []
@@ -209,6 +212,8 @@ export function AssemblyModePanel() {
   const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
   // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
   const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
+  // the way each part comes in, the one the arrow in the step's picture shows (decision 0212)
+  const wayLines: StepLine[] = current ? insertionWayLines(insertion, current.index, tr, partName) : []
   const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
   // what the step does, for its hold point and the workshop tips that belong to it (utils/assemblyLevels, utils/workshopTips)
   const traits = current ? stepTraits(stepChecks(project, plan, current.index, state ?? undefined), fasteners, state ?? undefined) : []
@@ -439,6 +444,7 @@ export function AssemblyModePanel() {
                   {insertLines.length === 0
                     ? <li className="text-white/70">{t('montage.insert.free')}</li>
                     : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
+                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
                 </ul>
                 <p className="mt-1 text-[9px] text-white/35">{t('montage.insert.limits')}</p>
               </section>

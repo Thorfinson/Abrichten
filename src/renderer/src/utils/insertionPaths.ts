@@ -175,3 +175,18 @@ export function insertionProblems(project: Project): PartInsertion[] {
 
 /** The free ways of a part, in the order of INSERT_WAYS */
 export const freeWays = (p: PartInsertion): InsertWay[] => INSERT_WAYS.filter((w) => p.ways[w].state === 'free')
+
+/**
+ * The way a part comes in, for the instruction's words and the arrow in its pictures: one of its free ways. From above
+ * where that is free (the part is lowered into its place), else from the front, the left, the right, the back; a way
+ * that passes no part of its own step before one that does (there the order within the step decides, and is said).
+ * Undefined when no way is free.
+ */
+const WAY_IN_ORDER: InsertWay[] = ['top', 'front', 'left', 'right', 'back']
+export function wayIn(p: PartInsertion): InsertWay | undefined {
+  const free = WAY_IN_ORDER.filter((w) => p.ways[w].state === 'free')
+  return free.find((w) => p.ways[w].sameStep.length === 0) ?? free[0]
+}
+
+/** The room direction a way comes from (the part moves against it) */
+export const wayDirection = (way: InsertWay): { axis: 'x' | 'y' | 'z'; sign: 1 | -1 } => WAY[way]

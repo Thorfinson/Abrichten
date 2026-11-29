@@ -4,18 +4,20 @@ import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type Fasten
 import { roleKey } from './boardRole'
 import { joinLabels, partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
+import { STATE_COLORS } from './stateColors'
 import { formatNumber } from './units'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type StepChecks } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, type KeyDimCheck } from './keyDims'
-import { INSERT_WAYS, insertionPaths, type PartInsertion } from './insertionPaths'
+import { INSERT_WAYS, insertionPaths, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
  * model, all parts (with their labels, "Regal 2", utils/partLabel) and all fixings,
  * then one page per step with its picture, its parts and the fixings it needs. Every
  * text is escaped; pictures are accepted only as PNG/JPEG data URLs, so the
- * document needs nothing from outside (utils/printHtml).
+ * document needs nothing from outside (utils/printHtml). What asks for attention is printed in the warning colour of
+ * the one palette (utils/stateColors, decision 0181); a step's own note is a grey box, not a state.
  */
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -95,6 +97,9 @@ export function checkLines(c: StepChecks, t: Translate, nameOf: (id: string) => 
       case 'support': out.push({ warn: true, text: t(i.tips ? 'montage.check.supportTips' : 'montage.check.support', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.state.until', { step: i.until + 1 }) : '') }); break
       case 'noLoad': out.push({ warn: true, text: t('montage.check.noLoad', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : t('montage.check.noLoadEnd')) }); break
       case 'later': out.push({ warn: false, text: t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
+      case 'earlier': out.push({ warn: false, text: t('montage.check.earlier', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
+      case 'placed': out.push({ warn: true, text: t('montage.check.placed', { parts: names(i.ids), step: i.at + 1 }) }); break
+      case 'propFree': out.push({ warn: false, text: t('montage.check.propFree', { parts: names(i.ids) }) }); break
     }
   }
   return out
@@ -128,7 +133,7 @@ export function instructionChecks(project: Project, plan: AssemblyPlan): Require
   const states = buildStates(project)
   return {
     states,
-    lists: plan.steps.map((_, i) => stepChecks(project, plan, i, states.find((x) => x.step === i))),
+    lists: plan.steps.map((_, i) => stepChecks(project, plan, i, states.find((x) => x.step === i), states.find((x) => x.step === i - 1))),
     keyDims: keyDimensionChecks(project),
     insertion: insertionPaths(project)
   }
@@ -147,6 +152,24 @@ export function insertionLines(list: PartInsertion[], step: number, t: Translate
     if (p.orderInStep) return [{ warn: false, text: t('montage.insert.orderInStep', { part: nameOf(p.id), by: names(INSERT_WAYS.flatMap((w) => p.ways[w].state === 'free' ? p.ways[w].sameStep : [])) }) }]
     return []
   })
+}
+
+/**
+ * The way each part of step `step` comes in (utils/insertionPaths wayIn: a free way that passes no part of its own
+ * step where there is one), in words, the same in the window and the print: the parts that share a way in one line,
+ * in the order of the ways ("from above: Regal 3 Boden, Regal 4 Deckel"). Parts without a free way are not named
+ * here: insertionLines says what is wrong with them.
+ */
+export function insertionWayLines(list: PartInsertion[], step: number, t: Translate, nameOf: (id: string) => string): StepLine[] {
+  const by = new Map<InsertWay, string[]>()
+  for (const p of list) {
+    const way = p.step === step ? wayIn(p) : undefined
+    if (way) by.set(way, [...(by.get(way) ?? []), p.id])
+  }
+  return INSERT_WAYS.filter((w) => by.has(w)).map((w) => ({
+    warn: false,
+    text: t('montage.insert.way', { way: t(`montage.insert.from.${w}`), parts: by.get(w)!.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ') })
+  }))
 }
 
 /** The key dimensions to check at a step (its id), in words, the same in the window and the print; not ok asks for attention. */
@@ -170,7 +193,8 @@ export function stepChecksHtml(
   const list = checks.lists?.[i]
   const keys = checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang, nameOf) : []
   const fixings = wallFixingLines(step.boards.map((p) => p.board), t, nameOf, lang)
-  const insert = checks.insertion ? insertionLines(checks.insertion, i, t, nameOf) : []
+  // how the parts come in: what is wrong first, then the way of each part that has one
+  const insert = checks.insertion ? [...insertionLines(checks.insertion, i, t, nameOf), ...insertionWayLines(checks.insertion, i, t, nameOf)] : []
   const design = checks.design?.[i] ?? []
   return [
     state ? `<h3>${e(t('montage.state.title'))}</h3>${lineList(buildStateLines(state, t, nameOf))}` : '',
@@ -291,9 +315,9 @@ th{background:#f0f0f0}
 ul.fx{list-style:none;padding:0;margin:0}
 ul.fx li{padding:3px 0;border-bottom:1px solid #eee}
 .note{color:#555}
-p.note{background:#fff7e0;border-left:3px solid #f59e0b;padding:4px 8px;color:#111;white-space:pre-line}
+p.note{background:#f3f4f6;border-left:3px solid #6b7280;padding:4px 8px;color:#111;white-space:pre-line}
 .muted{color:#888;font-style:italic}
-.warn{color:#b45309;font-weight:bold}
+.warn{color:${STATE_COLORS.warning.print};font-weight:bold}
 </style></head>
 <body>${cover}${steps.join('')}${unplanned}</body></html>`
 }

@@ -228,6 +228,14 @@
       "unknown": "{{part}}: whether it can be put in is not known – a part turned at an angle may be in the way ({{by}})",
       "orderInStep": "{{part}}: put it in before {{by}} of the same step is in place",
       "free": "Every part of this step can be put in along a straight way.",
+      "way": "{{way}} (arrow in the picture): {{parts}}",
+      "from": {
+        "front": "Put in from the front",
+        "top": "Put in from above",
+        "left": "Put in from the left",
+        "right": "Put in from the right",
+        "back": "Put in from the back"
+      },
       "limits": "Checked: a straight way from the front, top, left, right or back past the parts installed before. Not checked: turning and tilting, the room's walls and floor, room for a hand and a tool, parts put in together as one unit."
     },
     "noFasteners": "No joints in this step.",
@@ -283,7 +291,10 @@
       "noLoad": "Do not load yet: {{parts}} – not carried yet as in the finished piece",
       "noLoadUntil": ", only after step {{step}}",
       "noLoadEnd": ", only when the piece is finished",
-      "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on"
+      "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on",
+      "earlier": "Done and checked before: step {{steps}} – parts from there are fastened to here",
+      "placed": "Only placed here, not joined yet: {{parts}} – the first joint follows in step {{step}}; until then secure against slipping and falling over",
+      "propFree": "The temporary support can go after this step: {{parts}} – carried now as computed"
     },
     "twoPeople": "Two people: {{part}} weighs {{kg}} kg (one person lifts up to {{max}} kg)",
     "twoPeopleSize": "Two people: {{part}} is {{mm}} mm long (from {{max}} mm)",

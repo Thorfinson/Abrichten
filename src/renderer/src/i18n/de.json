@@ -228,6 +228,14 @@
       "unknown": "{{part}}: ob es sich einsetzen lässt, ist nicht bekannt – ein schräg gedrehtes Teil liegt vielleicht im Weg ({{by}})",
       "orderInStep": "{{part}}: einsetzen, bevor {{by}} aus demselben Schritt sitzt",
       "free": "Jedes Teil dieses Schritts lässt sich auf geradem Weg einsetzen.",
+      "way": "{{way}} einsetzen (Pfeil im Bild): {{parts}}",
+      "from": {
+        "front": "Von vorn",
+        "top": "Von oben",
+        "left": "Von links",
+        "right": "Von rechts",
+        "back": "Von hinten"
+      },
       "limits": "Geprüft: ein gerader Weg von vorn, oben, links, rechts oder hinten an den vorher eingebauten Teilen vorbei. Nicht geprüft: Drehen und Kippen, Wände und Boden des Raums, Platz für Hand und Werkzeug, Teile, die als eine Einheit eingesetzt werden."
     },
     "noFasteners": "Keine Verbindungen in diesem Schritt.",
@@ -283,7 +291,10 @@
       "noLoad": "Noch nicht belasten: {{parts}} – noch nicht so getragen wie im fertigen Stück",
       "noLoadUntil": ", erst nach Schritt {{step}}",
       "noLoadEnd": ", erst im fertigen Stück",
-      "later": "Spätere Schritte befestigen an Teilen dieses Schritts: Schritt {{steps}} – diesen Schritt prüfen, bevor es weitergeht"
+      "later": "Spätere Schritte befestigen an Teilen dieses Schritts: Schritt {{steps}} – diesen Schritt prüfen, bevor es weitergeht",
+      "earlier": "Vorher fertig und geprüft: Schritt {{steps}} – an Teilen von dort wird hier befestigt",
+      "placed": "Hier nur gestellt, noch nicht verbunden: {{parts}} – die erste Verbindung folgt in Schritt {{step}}; bis dahin gegen Verrutschen und Umfallen sichern",
+      "propFree": "Die Hilfsstütze kann nach diesem Schritt weg: {{parts}} – jetzt getragen wie gerechnet"
     },
     "twoPeople": "Zwei Personen: {{part}} wiegt {{kg}} kg (eine Person hebt bis {{max}} kg)",
     "twoPeopleSize": "Zwei Personen: {{part}} ist {{mm}} mm lang (ab {{max}} mm)",
