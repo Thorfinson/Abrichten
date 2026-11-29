@@ -93,6 +93,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0163](0163-a-deflection-limit-per-case-set-per-part.md) | A deflection limit per case (general, shelf under load for years, ceramic tile, stone), with its source, set per part | statics |
 | [0164](0164-a-broken-load-path-names-its-chain-and-why.md) | A part without support says why; a broken load path names its chain and why it ends there | statics |
 | [0165](0165-a-joint-braces-only-in-the-direction-it-holds.md) | A joint braces a panel only in the direction it holds; a groove alone does not hold its host | statics |
+| [0167](0167-load-bearing-only-once-carried-as-finished.md) | A part is load-bearing at a step only once it is carried as in the finished piece; service and removal states are not built | statics, assembly |
 
 ## When to write one
 

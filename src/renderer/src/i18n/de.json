@@ -280,6 +280,9 @@
       "wallUnknown": "; bei {{count}} ist keine Tragkraft eingetragen, was sie halten, ist nicht geprüft",
       "support": "Hilfsstütze oder Abstützung: {{parts}}",
       "supportTips": "Gegen Kippen abstützen: {{parts}}",
+      "noLoad": "Noch nicht belasten: {{parts}} – noch nicht so getragen wie im fertigen Stück",
+      "noLoadUntil": ", erst nach Schritt {{step}}",
+      "noLoadEnd": ", erst im fertigen Stück",
       "later": "Spätere Schritte befestigen an Teilen dieses Schritts: Schritt {{steps}} – diesen Schritt prüfen, bevor es weitergeht"
     },
     "twoPeople": "Zwei Personen: {{part}} wiegt {{kg}} kg (eine Person hebt bis {{max}} kg)",
