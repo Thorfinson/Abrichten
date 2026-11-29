@@ -36,6 +36,8 @@ registerHooks({
     if (url.startsWith('file:') && url.endsWith('.json') && ctx.importAttributes?.type !== 'json') {
       return { format: 'module', source: `export default ${readFileSync(fileURLToPath(url), 'utf8')}`, shortCircuit: true }
     }
+    // the app's TypeScript is ES modules (package.json names no type): said, so Node does not try CommonJS first
+    if (url.startsWith('file:') && url.endsWith('.ts')) return next(url, { ...ctx, format: 'module-typescript' })
     return next(url, ctx)
   }
 })
