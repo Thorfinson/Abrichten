@@ -65,7 +65,7 @@ const full = () => ({
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
         // the tolerance it takes up, and why its material differs (decisions 0153, 0152)
-        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite' },
+        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite', carriesNothing: false },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field

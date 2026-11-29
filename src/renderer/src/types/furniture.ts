@@ -262,6 +262,11 @@ export interface Board {
   /** Why the part's material or thickness differs from the other parts of its role and size, one line (utils/sameMaterial,
    *  decision 0152): the exception is then shown with its reason, not as a finding. Missing: none recorded. */
   materialReason?: string
+  /** The part carries nothing but itself (a plinth facing, a cladding strip, a cover: decision 0220). The statics never
+   *  takes it as a support, puts no payload on it and does not count it as standing ground against tipping; what would
+   *  rest on it is said (utils/carriesNothing). Its own weight still needs its way to the floor. Missing or false: it
+   *  carries what rests on it, as before. An older build keeps the field unread and counts the part as a support. */
+  carriesNothing?: boolean
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
   widthFormula?: string
   heightFormula?: string
