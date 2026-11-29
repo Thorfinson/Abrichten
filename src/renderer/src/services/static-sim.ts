@@ -1424,7 +1424,7 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       const k = members[l.index]
       // a layer whose grain direction is not known stiffens the board only as much as its weaker way (no favourable case)
       const unknown = k.grainUse === 'missing' || k.grainUse === 'thickness'
-      return { rect: l.rect, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
+      return { rect: l.rect, t: k.face.thickness, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
     })
     return grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
@@ -1522,11 +1522,11 @@ function worseWay(r: BoardStatic[]): number {
  * is solved, the layer's share of their common moment and their common sag replace its
  * own result where they are worse.
  */
-function layerResult(r: BoardStatic, k: Member, host: FeOutcome): BoardStatic {
+function layerResult(r: BoardStatic, k: Member, host: FeOutcome, index: number): BoardStatic {
   // a layer that is not checked stays so: its material lacks a value (a strength of 0 gave "critical" at an infinite
   // utilisation), or its own rating already depends on a grain direction it does not have
   if (r.status === 'unsupported' || r.status === 'notChecked' || !k.material) return r
-  const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host))
+  const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host, index))
   if (k.grainUse !== 'missing' && k.grainUse !== 'thickness') return on(k.grain)
   // no usable grain direction: its share of the moment one way and the other, as grainWays does for a board
   const ways = (['x', 'z'] as const).map((grain) => ({ grain, r: on(grain) }))
@@ -1981,11 +1981,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         p.assumed.push([m.raw.id, { reason: 'wand', withId: '', kg: wl?.kg ?? 0, count: m.carry.reduce((s, f) => s + f.quantity, 0) }])
       }
       if (outcome.fe) {
-        for (const l of m.layers) {
+        m.layers.forEach((l, li) => {
           const k = members[l.index]
           const r = p.results.get(k.raw.id)
-          if (r) p.results.set(k.raw.id, layerResult(r, k, outcome.fe))
-        }
+          if (r) p.results.set(k.raw.id, layerResult(r, k, outcome.fe!, li))
+        })
       }
       let handedN = 0
       p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
