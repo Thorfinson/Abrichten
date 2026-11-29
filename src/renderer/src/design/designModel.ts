@@ -1,12 +1,14 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
+import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, resolveLink, fingerprint, fingerprints } from './designRefs'
 
 /*
  * The design module's entries (specs 06 and 09; decisions 0070, 0071): decisions, requirements, open
  * questions, findings, measurements and sources, kept beside the project file in their own file
  * (src/shared/designFile.ts). An entry points into the model by id — a part, a joint, a cutout, a room
- * element, and a field of a part — and copies no values: what it shows of the model it reads from the model.
+ * element, a field of a part, and a finding of the checks by its key — and copies no values: what it shows of the
+ * model it reads from the model.
  * What it keeps of the model is a fingerprint per aspect (designRefs.ts), which tells that something changed
  * but holds no number. This file: the types, the check of a file, and the actions the window and
  * scripts/edit-design.mjs apply, one rule each. Nothing here uses React, the DOM or Node.
@@ -31,8 +33,9 @@ export type Via = (typeof VIAS)[number]
 export const SOURCE_KINDS = ['model', 'decisionLog', 'review', 'expert', 'manufacturer', 'site', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 /** What in the model an entry can point at, by its id; a step (Project.assemblySteps) makes its criterion be checked as
- *  built after that step (designChecks.ts) */
-export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement', 'step'] as const
+ *  built after that step (designChecks.ts); a finding is one of the list of findings, by its key (utils/findings
+ *  Finding.key): a decision in force that gives its reason and points at a finding accepts it (acceptedFindings) */
+export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement', 'step', 'finding'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 /** A field of a part an entry reads (designRefs.ts linkValue); x, y, z: its position */
 export const PART_FIELDS = ['width', 'height', 'depth', 'thickness', 'material', 'role', 'grain', 'x', 'y', 'z'] as const
@@ -84,6 +87,7 @@ export interface DesignVariant {
  * A pointer into the model by id. With `field` (a part only) the entry reads that value, live; without it the
  * entry concerns the whole object. `seen`: a fingerprint per aspect of the object as it was when the entry was
  * written or last checked — no values (designRefs.ts). A link whose object is gone stays, and is reported.
+ * For a finding, `id` is its key and `seen.self` its mark (utils/findingStates findingMark): the finding as it was.
  */
 export interface DesignLink {
   kind: LinkKind
@@ -420,15 +424,18 @@ export function readDesignText(content: string): DesignReading {
  * What an entry says and how it stands, as a fingerprint (designRefs fingerprint: it tells a change and holds no
  * value): kind, statement, reason, wording, date, status, how known, variants, criterion, groups, where it comes
  * from and who wrote it, what it points at, its relations, and every record of its history. Not in it: the check
- * against the model (`checked`, the links' fingerprints, a mark "to check"), the doors (`via`, `entered`,
- * `confirmedInWindow`) and fields this build does not know.
+ * against the model (`checked`, the links' fingerprints but a finding's, a mark "to check"), the doors (`via`,
+ * `entered`, `confirmedInWindow`) and fields this build does not know.
  */
 export function entryStanding(e: DesignEntry): string {
   const { via: _via, ...provenance } = e.provenance ?? {}
   return fingerprint({
     kind: e.kind, statement: e.statement, reason: e.reason, wording: e.wording, date: e.date, status: e.status, known: e.known,
     variants: e.variants, check: e.check, groups: e.groups, provenance,
-    links: (e.links ?? []).map((l) => [l.kind, l.id, l.field ?? null]),
+    // a link to a finding with the finding as it was (its mark): which finding an entry accepts is part of what it
+    // says, so taking the mark again for a finding that changed moves the door (a script cannot stretch what a person
+    // accepted to another fact unseen). Every other link reads as before
+    links: (e.links ?? []).map((l) => (l.kind === 'finding' ? [l.kind, l.id, l.field ?? null, l.seen?.self ?? null] : [l.kind, l.id, l.field ?? null])),
     relations: (e.relations ?? []).map((r) => [r.kind, r.to]),
     history: (e.history ?? []).map(({ via: _v, ...record }) => record)
   })
@@ -448,6 +455,22 @@ export function entryDoor(e: DesignEntry): EntryDoor {
   if (e.confirmedInWindow?.seen === standing) return 'confirmed'
   if (e.entered?.seen === standing && (e.entered.via === 'window' || e.entered.via === 'script')) return e.entered.via
   return 'unknown'
+}
+
+// ── An entry that accepts a finding ────────────────────────────────────────────
+
+/** In force: decided or entered in the model. A superseded entry has the status "superseded" and is never in force */
+export const inForce = (e: Pick<DesignEntry, 'status'>): boolean => e.status === 'decided' || e.status === 'inModel'
+
+/**
+ * The findings an entry accepts (decision 0233): it is a decision in force that gives its reason, and these are the
+ * findings it points at. A proposed entry, one without a reason, one of another kind and a superseded one accept
+ * nothing: their link is a pointer, no more. Computed, never stored. Whether an acceptance holds for the finding as it
+ * is now is the list's to say (utils/findingStates applyStates): only while the link's mark is the finding's.
+ */
+export function acceptedFindings(e: DesignEntry): DesignLink[] {
+  if (e.kind !== 'decision' || !inForce(e) || !e.reason?.trim()) return []
+  return (e.links ?? []).filter((l) => l.kind === 'finding')
 }
 
 // ── Without provenance ─────────────────────────────────────────────────────────
@@ -516,6 +539,9 @@ export interface DesignContext {
    *  scripts/edit-design.mjs. The code path says it, never a request. Missing: nothing is recorded, and what the action
    *  changes reads as "not known" */
   via?: Via
+  /** The findings of the checks as they are now (utils/findingStates findingsNow), worked out by the caller for
+   *  `project`: the module runs no check. Missing: a link to a finding is not written, and none is checked again */
+  findings?: FindingsNow | null
 }
 
 /** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
@@ -606,7 +632,18 @@ function freshLink(raw: unknown, ctx: DesignContext): DesignLink {
   }
   const l = raw as DesignLink
   if (l.seen !== undefined) throw new DesignRefusal('seenGiven', { id: l.id })
-  const index = modelIndex(ctx.project)
+  const index = modelIndex(ctx.project, ctx.findings)
+  if (l.kind === 'finding') {
+    // a finding that is there now, by a key that stays its own (decision 0233): never one not worked out, never an
+    // entry's own state, never one the list tells from another only by its place
+    const now = index.findings
+    if (!now) throw new DesignRefusal('findingsNotRead', { id: l.id })
+    if (now.unlinkable(l.id) === 'entry') throw new DesignRefusal('findingOfEntry', { id: l.id })
+    const presence = now.presence(l.id)
+    if (presence === 'unknown') throw new DesignRefusal('findingNotKnown', { id: l.id })
+    if (presence === 'gone') throw new DesignRefusal('findingMissing', { id: l.id })
+    if (now.unlinkable(l.id) === 'byPlace') throw new DesignRefusal('findingByPlace', { id: l.id })
+  }
   if (!resolveLink(index, l).exists) throw new DesignRefusal('linkMissing', { kind: l.kind, id: l.id })
   return { kind: l.kind, id: l.id, ...(l.field ? { field: l.field } : {}), seen: fingerprints(index, l) ?? {} }
 }
@@ -707,7 +744,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     return { design: next }
   },
 
-  /** Point at a part (or one of its fields), a joint, a cutout or a room element that is in the model now */
+  /** Point at a part (or one of its fields), a joint, a cutout, a room element or a step that is in the model now, or
+   *  at a finding the checks give now */
   link(d, [id, raw], ctx) {
     const e = entryOf(d, id)
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
@@ -748,13 +786,13 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
 
   /**
    * Checked against the model as it is now: every link whose object is there takes its fingerprints again (a
-   * link to an object that is gone keeps pointing at it and stays reported), the entry records who checked it
-   * and when, and a mark "to check" is cleared.
+   * link to an object that is gone keeps pointing at it and stays reported; so does a link to a finding that is gone
+   * or not known now), the entry records who checked it and when, and a mark "to check" is cleared.
    */
   confirm(d, [id], ctx) {
     const e = entryOf(d, id)
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
-    const index = modelIndex(ctx.project)
+    const index = modelIndex(ctx.project, ctx.findings)
     const links = e.links?.map((l) => {
       const now = fingerprints(index, l)
       return now ? { ...l, seen: now } : l

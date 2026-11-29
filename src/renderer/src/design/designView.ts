@@ -1,5 +1,6 @@
 import type { Project, Unit } from '../types/furniture'
 import type { Translate } from '../services/contactText'
+import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, partTitleOf } from './designRefs'
 import { designReport, type EntryReport } from './designChecks'
 import { checkText, linkTitle, linkValueText, reasonText, resultText, type DesignWords } from './designText'
@@ -29,6 +30,8 @@ export interface DesignViewQuery {
   topic?: string
   /** the budget of the decisions in force, in characters; missing: IN_FORCE_BUDGET */
   inForceBudget?: number
+  /** the findings of the checks as they are now, for the entries that point at one; missing: such a pointer is not known */
+  findings?: FindingsNow | null
 }
 
 /** A decision in force, in short */
@@ -78,14 +81,14 @@ function inForceLine(e: DesignViewInForce, t: Translate): string {
   return `- ${e.id} [${e.kind}, ${e.status}] ${e.statement}${e.reason ? ` – ${t('design.panel.reason', { reason: e.reason })}` : ''}${e.note ? ` (${e.note})` : ''}`
 }
 
-function wordsFor(project: Project, t: Translate, lang: 'de' | 'en', unit: Unit): DesignWords {
-  return { t, lang, unit, index: modelIndex(project) }
+function wordsFor(project: Project, t: Translate, lang: 'de' | 'en', unit: Unit, findings?: FindingsNow | null): DesignWords {
+  return { t, lang, unit, index: modelIndex(project, findings) }
 }
 
 /** The view for a question; without one, the entries that are open or not OK yet */
 export function designView(design: DesignFile, project: Project, query: DesignViewQuery, t: Translate, lang: 'de' | 'en'): DesignView {
-  const report = designReport(design, project)
-  const w = wordsFor(project, t, lang, project.displayUnit)
+  const report = designReport(design, project, query.findings)
+  const w = wordsFor(project, t, lang, project.displayUnit, query.findings)
   const parts = (query.partIds ?? []).filter((id) => report.byPart.has(id) || w.index.boards.has(id))
   const topic = query.topic?.trim().toLowerCase() ?? ''
   const paths = new Map<string, string>()

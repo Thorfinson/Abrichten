@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, FindingNote, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopTolerances } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopTolerances } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
 import { cleanMaterialGrade } from '../utils/materialGrades'
 import { cleanConsumables } from '../utils/consumables'
-import { cleanFindingNote, withNote } from '../utils/findingNotes'
+import { notesWithout } from '../utils/findingNotes'
 import { cleanCompensation } from '../utils/compensation'
 import { withHardwareReplaced, withMaterialReplaced } from '../utils/replaceItem'
 import { isPartFront } from '../utils/partFront'
@@ -23,9 +23,9 @@ import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormu
 import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
-import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loadChanges'
+import { describeLoadChanges, isLoadChange, isStandingNote, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
-import { canonical, releaseSnapshot } from '../utils/release'
+import { releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { cleanMeasured, cleanTolerances } from '../utils/toleranceChains'
 import { withPrintedSet } from '../utils/planSetLog'
@@ -118,17 +118,19 @@ const UNKNOWN_SEEN_KEY = 'abrichten-unknown-fields-seen'
 /**
  * An unknown field kept as it is (utils/loadChanges 'unknown') is listed the first time a project shows
  * it, not again: the auto-save keeps the field too, and every start of the app would list it once more.
- * Remembered per project id; without storage (a test, a locked-down browser) it is listed every time.
+ * The same for what an earlier version wrote and this one keeps without applying it ('retired': the notes on
+ * findings, which the list of findings goes on showing). Remembered per project id; without storage (a test, a
+ * locked-down browser) it is listed every time.
  */
 function unknownOnce(projectId: string, changes: LoadChange[]): LoadChange[] {
-  if (!changes.some((c) => c.kind === 'unknown')) return changes
+  if (!changes.some(isStandingNote)) return changes
   let seen: Record<string, string[]> = {}
   try { seen = JSON.parse(localStorage.getItem(UNKNOWN_SEEN_KEY) ?? '{}') ?? {} } catch { /* none remembered */ }
   const said = new Set(Array.isArray(seen[projectId]) ? seen[projectId] : [])
   const key = (c: LoadChange): string => `${c.where}|${c.field}`
-  const fresh = changes.filter((c) => c.kind !== 'unknown' || !said.has(key(c)))
+  const fresh = changes.filter((c) => !isStandingNote(c) || !said.has(key(c)))
   try {
-    seen[projectId] = [...new Set([...said, ...changes.filter((c) => c.kind === 'unknown').map(key)])]
+    seen[projectId] = [...new Set([...said, ...changes.filter(isStandingNote).map(key)])]
     localStorage.setItem(UNKNOWN_SEEN_KEY, JSON.stringify(seen))
   } catch { /* listed again next time */ }
   return fresh
@@ -322,11 +324,11 @@ interface ProjectState {
    *  last; returns its number (0 when refused). Allowed in both workspaces: it is about the documents. */
   recordPlanSet: () => number
 
-  // ── Notes on findings (utils/findingNotes, decision 0211) ──
-  /** What the person notes on a finding of the checks, by its key: { state: 'seen' | 'accepted', kind, severity, reason?,
-   *  basis?, text? }, cleaned as on loading, the time set here; null takes the note away. Allowed in every workspace:
-   *  a note is about the checks' results, it changes no part and no output. */
-  setFindingNote: (key: string, note: Omit<FindingNote, 'key' | 'at'> | null | undefined) => void
+  // ── Notes on findings of an earlier version (utils/findingNotes, decisions 0211, 0234) ──
+  /** Takes a note of an earlier version away, by its finding's key (`note` is null: the app writes no note any more —
+   *  an accepted finding is an entry of the design module, seen is a mark of the window, decision 0233; anything else
+   *  changes nothing). Allowed in every workspace: a note changes no part and no output. */
+  setFindingNote: (key: string, note: null) => void
 
   // ── Modelling tools (decisions 0150–0158): each one change, one undo step; design, so the lock applies ──
   /** Bulk edit by a plane (utils/bulkEdit): the parts beyond it move, those across it stretch, their joints follow;
@@ -1070,13 +1072,9 @@ export const useProjectStore = create<ProjectState>()(
       },
 
       setFindingNote: (key, note) => set((s) => {
-        const before = s.project.findingNotes?.find((n) => n.key === key)
-        const clean = note == null ? null : cleanFindingNote({ ...note, key, at: now() })
-        if (note != null && !clean) return s   // a note the file check would drop changes nothing
-        if (!clean && !before) return s
-        // the same note again (but for its time) is no change
-        if (clean && before && canonical({ ...clean, at: '' }) === canonical({ ...before, at: '' })) return s
-        const next = withNote(s.project.findingNotes, key, clean ?? null)
+        // only taking away: a note is written nowhere any more (decision 0233)
+        if (note != null || !s.project.findingNotes?.some((n) => n.key === key)) return s
+        const next = notesWithout(s.project.findingNotes, key)
         const { findingNotes: _old, ...rest } = s.project
         return { project: { ...rest, updatedAt: now(), ...(next ? { findingNotes: next } : {}) } }
       }),

@@ -926,14 +926,16 @@ export interface Project {
   /** The sizes measured after machining, by part id (MeasuredSizes, decision 0226): records beside the design — a part
    *  that is copied does not take them along, and a part that is gone keeps its record unread. Missing: none measured. */
   measured?: Record<string, MeasuredSizes>
-  /** What the person noted on findings of the checks (FindingNote, decision 0211). Missing: nothing noted, every finding open. */
+  /** Notes on findings of the checks that an earlier version kept here (FindingNote, decision 0211). The app writes none
+   *  and applies none any more: an accepted finding is an entry of the design module beside the project file, seen is a
+   *  mark of the window (decision 0233). A file that has them keeps them until the person takes them away or turns an
+   *  accepted one into an entry (decision 0234). Missing: none. */
   findingNotes?: FindingNote[]
 }
 
 /**
- * A note on a finding of the checks (utils/findings, utils/findingNotes; decision 0211): seen, or accepted with a reason.
- * It changes no check, no severity and no output. It holds while the finding has the severity and the basis it was
- * written on; a finding that changed since is open again.
+ * A note on a finding of the checks as an earlier version wrote it (utils/findingNotes; decisions 0211, 0234): seen, or
+ * accepted with a reason. Read, kept and shown apart; it changes no check, no output and no finding's state.
  */
 export interface FindingNote {
   /** The finding's key (utils/findings Finding.key) */

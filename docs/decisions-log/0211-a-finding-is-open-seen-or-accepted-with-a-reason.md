@@ -1,6 +1,6 @@
 # 0211. A finding is open, seen or accepted with a reason; the note holds while the finding is the same
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0213](0213-a-script-cannot-accept-a-finding.md) (a script cannot accept a finding) and by [0233](0233-a-finding-is-accepted-by-an-entry.md) and [0234](0234-notes-on-findings-in-the-project-file-are-kept-and-no-longer-applied.md): the states are no longer notes in the project file. An accepted finding is an entry of the design module, seen is a mark of the window, resolved is derived; notes a file still holds are kept and no longer applied.
 - **Code:** `utils/findingNotes.ts` (`applyNotes`, `findingBasis`, `noteFor`, `cleanFindingNotes`, `needsAttention`), `utils/findings.ts` (`Finding.state`, `Finding.value`, keys without a place in a list), `Project.findingNotes`, store `setFindingNote`, `components/findings/` (`FindingsPanel`, `PartFindingsSection`, `FindingsHudPill`)
 - **Guard:** `tests/unit/finding-notes.test.mjs`, `tests/e2e/155-finding-notes.spec.ts`, `tests/unit/montage-read-only.test.mjs` (the action is sorted)
 

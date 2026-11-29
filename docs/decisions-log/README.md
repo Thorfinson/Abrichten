@@ -157,6 +157,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0230](0230-what-a-map-by-id-holds-may-be-a-kind-of-object.md) | What a map by id holds may be a kind of object (the stock forms of a material): its fields are known, and a copy for an older format leaves out what that format does not know of it | files |
 | [0231](0231-a-put-in-check-not-asked-yet-is-pending-and-its-hint-is-unsure.md) | Without planned steps the put-in check that was not asked yet is pending, the hint asks the one suggested order, and it is unsure | findings |
 | [0232](0232-a-script-runs-the-structural-check-through-one-door-which-reads-the-entries.md) | A script runs the structural check through one door, and the interface for outside evaluations reads the entries file beside the project | tooling |
+| [0233](0233-a-finding-is-accepted-by-an-entry.md) | A finding is accepted by an entry of the design module (a decision in force with its reason that points at the finding's key); seen is the window's mark, resolved is derived; a key names what a finding is about by id (supersedes 0211 in where the states are kept) | findings |
+| [0234](0234-notes-on-findings-in-the-project-file-are-kept-and-no-longer-applied.md) | Notes on findings in the project file are kept and no longer applied; loading says so, and an accepted one can be turned into an entry | findings |
 
 ## When to write one
 

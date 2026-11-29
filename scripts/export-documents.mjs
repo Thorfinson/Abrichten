@@ -76,6 +76,9 @@ const { designStepLines, partNotesInput } = await app('renderer/src/design/desig
 // the decisions log, from the builder the entries panel calls (decision 0191)
 const { decisionsLogMarkdown } = await app('renderer/src/design/decisionsLog.ts')
 const { DECISIONS_LOG_FILE } = await app('shared/designFile.ts')
+// the findings as they are now, for an entry that points at one (the window: components/findings/designFindings)
+const { findingsOfProject } = await app('renderer/src/utils/findingsDocument.ts')
+const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
 // the entries not OK yet as the list of findings reads them (the window: components/findings/designFindings)
 const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
 
@@ -119,8 +122,12 @@ async function designInput(file, project, t, lang, settings) {
   if (obs.kind !== 'file' && obs.kind !== 'unavailable') return { manifest: null }
   const reading = obs.kind === 'file' ? readDesignText(obs.content) : null
   const read = { status: obs.kind === 'unavailable' ? 'unavailable' : reading.design ? 'loaded' : 'invalid', name: obs.name, reason: obs.kind === 'unavailable' ? obs.reason : null }
-  const report = reading?.design ? designReport(reading.design, project) : null
-  const words = { t, lang, unit: project.displayUnit, index: modelIndex(project) }
+  // an entry that points at a finding of the checks (decision 0233) is read against the findings as they are, as the
+  // window reads it: worked out as the findings document works them out, and only when an entry asks for it
+  const pointsAtFinding = reading?.design?.entries.some((e) => (e.links ?? []).some((l) => l.kind === 'finding'))
+  const findings = pointsAtFinding ? findingsNow(findingsOfProject(project, t, lang, settings.findings, null), project) : null
+  const report = reading?.design ? designReport(reading.design, project, findings) : null
+  const words = { t, lang, unit: project.displayUnit, index: modelIndex(project, findings) }
   return {
     manifest: { file: obs.name, state: read.status, ...(obs.kind === 'file' ? { sha256: obs.hash } : {}) },
     notes: partNotesInput(read, report, words) ?? undefined,

@@ -36,7 +36,8 @@ const { staticInputs, assemblyCounts } = await app('renderer/src/utils/activePar
 const { simulateStatics, clearStaticCache } = await app('renderer/src/services/static-sim.ts')
 const { problemPlaces, staticAnswer, staticCounts } = await app('renderer/src/utils/staticLevels.ts')
 const { notCheckedText, unsureText, unsupportedText, loadPathText } = await app('renderer/src/services/contactText.ts')
-const { collectFindings } = await app('renderer/src/utils/findings.ts')
+const { collectFindings, withDesignFindings } = await app('renderer/src/utils/findings.ts')
+const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
 const { partLabels, partTitle } = await app('renderer/src/utils/partLabel.ts')
 const { fileFormatOf } = await app('renderer/src/utils/fileFormat.ts')
 const { contentHash } = await app('main/safeWrite.ts')
@@ -152,14 +153,16 @@ export async function queryProject(file, query, { lang = 'de', all = false } = {
  * The entries not OK yet of the entries file beside the project file, as the list of findings reads them: through the
  * one reader the window's list and the export command ask (components/findings/designFindingList designFindingsOf).
  * `findings` null: no entries file, the check is not there. `unread`: a file is there and cannot be used, so its check
- * was not worked out — never "not there". The file is read, never written.
+ * was not worked out — never "not there". The file is read, never written. `now`: the findings of the other checks as
+ * this run worked them out (utils/findingStates findingsNow), for an entry that points at one (decision 0233): a
+ * finding of a check this run did not make is not known, never gone.
  */
-async function designEntries(file, project, t, lang) {
+async function designEntries(file, project, t, lang, now) {
   const obs = await readDesignFile(file)
   if (obs.kind !== 'file' && obs.kind !== 'unavailable') return { findings: null, unread: false }
   const design = obs.kind === 'file' ? readDesignText(obs.content).design : null
   if (!design) return { findings: null, unread: true }
-  return { findings: designFindingsOf(designReport(design, project), { t, lang, unit: project.displayUnit, index: modelIndex(project) }), unread: false }
+  return { findings: designFindingsOf(designReport(design, project, now), { t, lang, unit: project.displayUnit, index: modelIndex(project, now) }), unread: false }
 }
 
 /** What a problem kind means for the part: to look at, or not known */
@@ -218,8 +221,10 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
   result.statics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
 
   // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none
-  const entries = await designEntries(resolve(file), project, t, lang)
-  const found = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: entries.findings, crossChecks: null })
+  // the entries are read after the other checks, against their findings, and their own findings added last
+  const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: null, crossChecks: null })
+  const entries = await designEntries(resolve(file), project, t, lang, findingsNow(checked, project))
+  const found = withDesignFindings(checked, entries.findings)
   result.findings = {
     list: found.findings.map((f) => ({ key: f.key, kind: f.kind, severity: f.severity, partIds: f.partIds, text: f.text })),
     // an entries file that is there and cannot be read: its check was not worked out, which is not "there is none"

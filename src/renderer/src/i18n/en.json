@@ -2115,26 +2115,43 @@
     "state": {
       "open": "open",
       "seen": "seen",
-      "accepted": "accepted",
-      "resolved": "resolved"
+      "accepted": "accepted"
     },
     "note": {
       "seen": "Seen",
-      "seenTitle": "Note it as looked at: the finding is still to do and still counts",
+      "seenTitle": "Mark it as looked at, in this window only and in no file: the finding is still to do and still counts",
       "accept": "Accept …",
-      "acceptTitle": "Leave it as it is, with a reason: the finding no longer counts as needing attention. The check and its result stay as they are",
+      "acceptTitle": "Leave it as it is, with a reason: this writes a decision into the entries file beside the project file, which points at the finding. The finding then no longer counts as needing attention. The check and its result stay as they are",
       "reopen": "Reopen",
-      "reopenTitle": "Take the note back: the finding is open again",
+      "reopenTitle": "Take the mark \"seen\" back: the finding is open again",
       "reason": "Reason",
       "reasonPlaceholder": "Why does it stay like this? (needed)",
       "ok": "Accept",
       "cancel": "Cancel",
-      "changed": "Changed since it was noted, open again (was: {{state}})",
-      "resolvedIntro": "Noted findings the checks no longer give.",
       "remove": "Remove note",
-      "removeAll": "Remove all",
-      "waiting_one": "{{count}} note on a check that is not worked out or not there: whether it is resolved is not known",
-      "waiting_other": "{{count}} notes on checks that are not worked out or not there: whether they are resolved is not known"
+      "removeAll": "Remove all"
+    },
+    "accept": {
+      "statement": "Finding accepted, left as it is: {{kind}}",
+      "by": "accepted by {{entry}}",
+      "changed": "Accepted by {{entry}}, changed since: open again",
+      "entry": "Entry {{entry}}",
+      "entryTitle": "The acceptance is the entry {{entry}} of the entries file: there it is checked again, taken back (its status) or superseded",
+      "noFile": "Save or open the project as a file first: an acceptance is an entry in the entries file, and that lies beside the project file",
+      "notForEntry": "An entry's own state is dealt with at the entry, not accepted",
+      "byPlace": "This finding is told from another one only by its place in the list: no entry can point at such a finding",
+      "waiting_one": "{{count}} acceptance of a check that is not worked out or not there: whether its finding is still given is not known",
+      "waiting_other": "{{count}} acceptances of checks that are not worked out or not there: whether their findings are still given is not known"
+    },
+    "earlier": {
+      "chip": "Earlier notes",
+      "intro": "Notes of an earlier version, in the project file. They no longer apply: an accepted finding is an entry in the entries file now, and \"seen\" is remembered by the window.",
+      "toEntry": "Make it an entry",
+      "toEntryTitle": "Writes a decision with this reason into the entries file, which points at the finding as it is now, and takes the note out of the project file",
+      "same": "The checks still give the finding as it was noted",
+      "changed": "The finding has changed since it was noted",
+      "gone": "The checks no longer give this finding, or name it otherwise today",
+      "unknown": "Not known whether the finding is still given: its check is not worked out or not there"
     },
     "card": {
       "none": "The checks report nothing for this part (no proof that it holds)",
@@ -2591,7 +2608,8 @@
       "joint": "joint",
       "cutout": "cut-out",
       "roomElement": "room element",
-      "step": "assembly step"
+      "step": "assembly step",
+      "finding": "finding"
     },
     "link": {
       "joint": "{{type}} {{a}} – {{b}}",
@@ -2599,7 +2617,10 @@
       "roomElement": "room: {{name}}",
       "step": "step {{n}} \"{{title}}\"",
       "missing": "{{kind}} {{id}} – not in the model",
-      "ambiguous": "{{kind}} {{id}} – several parts use this id"
+      "ambiguous": "{{kind}} {{id}} – several parts use this id",
+      "finding": "Finding: {{text}}",
+      "findingGone": "finding {{id}} – the checks no longer give it",
+      "findingUnknown": "finding {{id}} – not known whether the checks still give it (its check was not worked out here)"
     },
     "check": {
       "label": "Check criterion",
@@ -2654,7 +2675,9 @@
       "marked": "to check: {{reason}}",
       "notMetInModel": "marked \"in the model\", but not met on {{part}}",
       "supersedesLive": "supersedes {{entry}}, which is not marked superseded",
-      "cycle": "superseded in a circle"
+      "cycle": "superseded in a circle",
+      "findingChanged": "the finding is no longer the one the entry was written on ({{finding}}): an acceptance does not hold for it until the entry is checked against the model again",
+      "findingGone": "the checks no longer give the finding {{id}}: an acceptance of it is no longer needed"
     },
     "filter": {
       "all": "All",
@@ -2824,6 +2847,11 @@
       "self": "{{id}} cannot relate to itself.",
       "cycle": "{{id}} and {{other}} would supersede each other in a circle.",
       "linkMissing": "The model has no {{kind}} {{id}}; a new link points only at something that is there.",
+      "findingsNotRead": "A link to a finding ({{id}}) is written only against the list of findings; it was not worked out here.",
+      "findingOfEntry": "{{id}} is an entry's own state, not a finding of a check: it is dealt with at the entry itself.",
+      "findingNotKnown": "Not known whether the checks give the finding {{id}}: its check was not worked out. A new link points only at a finding the checks give now.",
+      "findingMissing": "The checks give no finding {{id}}; a new link points only at a finding they give now.",
+      "findingByPlace": "The finding {{id}} is told from another one only by its place in the list; no entry points at it, because its key can come to mean the other one.",
       "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
       "noBundle": "There is no bundle {{id}}.",
       "releaseByPerson": "Only a person releases a bundle ({{id}}).",
@@ -2870,6 +2898,7 @@
       "decidedUnknown": "by whom is not recorded",
       "entered": "Entered",
       "notOk": "Not OK yet",
+      "finding": "finding {{id}}",
       "export": "Decisions log (.md)",
       "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
       "noProvenance": "without provenance",

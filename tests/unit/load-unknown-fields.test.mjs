@@ -125,7 +125,11 @@ test('every field the check writes is a known field (a new field must be listed 
     const unknown = keysByKind(checked, 'project').filter(([kind, k]) => !KNOWN_FIELDS[kind].has(k))
     assert.deepEqual(unknown, [])
   }
-  assert.deepEqual(describeLoadChanges(full(), validateProject(full())), [])
+  // nothing to report but the standing note on the notes on findings of an earlier version (decision 0234): they are
+  // a known field, kept as they are, and loading says that they no longer apply
+  const report = describeLoadChanges(full(), validateProject(full()))
+  assert.deepEqual(report, [{ kind: 'retired', where: 'Projekt', field: 'findingNotes', before: { accepted: 1, seen: 0 } }])
+  assert.ok(!report.some(isLoadChange), 'which changes nothing')
 })
 
 test('an unknown field is kept on every object and listed, also on a fastener, a cutout and a load', () => {
@@ -149,6 +153,7 @@ test('an unknown field is kept on every object and listed, also on a fastener, a
 
   const ch = describeLoadChanges(raw, checked)
   assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field]).sort(), [
+    ['retired', 'Projekt', 'findingNotes'],
     ['unknown', 'Projekt', 'grainRule'],
     ['unknown', 'Projekt', 'materialStock.m1[0].sawnBy'],
     ['unknown', 'Regal', 'joints[0].fasteners[0].pilotHole'],
@@ -170,7 +175,8 @@ test('the store: unknown fields alone leave the project saved, and each is liste
     const raw = full()
     raw.assemblies[0].boards[0].patina = 'oil'
     const first = useProjectStore.getState().loadProject(structuredClone(raw))
-    assert.deepEqual(first.map((c) => [c.kind, c.field]), [['unknown', 'patina']])
+    // with it, once per project too: the notes on findings of an earlier version, kept and no longer applied
+    assert.deepEqual(first.map((c) => [c.kind, c.field]), [['unknown', 'patina'], ['retired', 'findingNotes']])
     assert.equal(isProjectDirty(useProjectStore.getState()), false)
     // the auto-save at the next start, or the same file again: not listed again
     assert.deepEqual(useProjectStore.getState().loadProject(structuredClone(raw)), [])
