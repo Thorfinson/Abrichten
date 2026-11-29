@@ -22,7 +22,9 @@
     "verify": "node scripts/verify.mjs",
     "verify:quick": "node scripts/verify.mjs --quick",
     "hooks:install": "node scripts/install-hooks.mjs",
-    "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall"
+    "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall",
+    "trust-map": "node scripts/trust-map.mjs",
+    "check-project": "node scripts/check-project.mjs"
   },
   "keywords": [
     "woodworking",
