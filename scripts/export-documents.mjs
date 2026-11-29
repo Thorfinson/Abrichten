@@ -33,7 +33,8 @@
  * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
  * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
  * refuses a folder that holds anything but the set of the same project (another project's, or files without a
- * manifest). A project file that loading would change is refused (open and save it in the app first). No window opens.
+ * manifest). A project file that loading would change is refused (open and save it in the app first). Nothing appears on
+ * the screen: the PDF and the 3D pictures are made in Electron windows that are never shown or focused.
  *
  * The result is one JSON object on stdout. Exit code 0: written (or, with --dry-run, would be written); 1: refused,
  * nothing written; 2: wrong use of the command.

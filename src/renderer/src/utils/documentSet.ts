@@ -8,7 +8,7 @@ import { modelFingerprint, revisionLine, withPrintedSet } from './planSetLog'
 import type { PlanSetRevision } from '../types/furniture'
 import { releaseSnapshot, releaseState } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
-import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListView, type T } from './cutListDocument'
+import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListNotes, type CutListView, type T } from './cutListDocument'
 import { drillingDiagramFiles, drillingListCsv, drillingListFileName } from './drillingDocument'
 import { nestingFiles } from './nestingDocument'
 import { DEFAULT_ORDER_SETTINGS, orderList } from './orderList'
@@ -239,6 +239,9 @@ export interface DocumentSetContext {
   lang: 'de' | 'en'
   /** the 3D pictures (utils/assemblySnapshots), when the settings ask for them ("render") */
   images?: InstructionImages
+  /** MERGE HOOK (w4/assembly): the design module's check lines per part for the cut list (utils/cutListDocument
+   *  CutListNotes); the shop drawings take theirs through DrawingContext on that branch */
+  cutListNotes?: CutListNotes
 }
 
 export interface DocumentSet {
@@ -268,7 +271,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const named = { t, release }
 
   if (want('cutList')) {
-    const list = cutList(project, settings.cutList, settings.bars, t, lang)
+    const list = cutList(project, settings.cutList, settings.bars, t, lang, ctx.cutListNotes)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, c) })
     add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, c) })
