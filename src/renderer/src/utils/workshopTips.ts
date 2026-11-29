@@ -12,7 +12,7 @@ import type { BoardRole, FastenerType } from '../types/furniture'
  */
 
 /** What a step does that a tip can belong to (utils/assemblyLevels stepTraits) */
-export const STEP_TRAITS = ['glue', 'square', 'twoPeopleWeight', 'twoPeopleSize', 'support', 'screws'] as const
+export const STEP_TRAITS = ['glue', 'square', 'twoPeopleWeight', 'twoPeopleSize', 'support', 'screws', 'brittle', 'toMeasure'] as const
 export type StepTrait = (typeof STEP_TRAITS)[number]
 
 export const TIP_SOURCE_KINDS = ['handbook', 'standard', 'guidance', 'geometry'] as const

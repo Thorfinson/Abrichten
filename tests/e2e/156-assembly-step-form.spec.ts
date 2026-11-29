@@ -53,11 +53,12 @@ test('a step says how its parts come in, what it builds on and what is only plac
     { id: 'a', title: 'Seite', boardIds: ['side'] }, { id: 'b', title: 'Boden', boardIds: ['bottom'] }, { id: 'c', title: 'Nachbar', boardIds: ['neighbour'] }]))
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
   // the side stands alone in its step: its only joint is made when the bottom goes in
-  await expect(panel.getByTestId('assembly-step-checks')).toContainText(/nur gestellt, noch nicht verbunden: Rechts 1 Seite .* Schritt 2|Only placed here, not joined yet: Rechts 1 Seite .* step 2/)
+  // (what follows a step stands under "after" since the step has its fixed form, decision 0215)
+  await expect(panel.getByTestId('assembly-step-after')).toContainText(/nur gestellt, noch nicht verbunden: Rechts 1 Seite .* Schritt 2|Only placed here, not joined yet: Rechts 1 Seite .* step 2/)
   await expect(panel.getByTestId('assembly-step-way')).toContainText(/Von oben einsetzen \(Pfeil im Bild\): Rechts 1 Seite|Put in from above \(arrow in the picture\): Rechts 1 Seite/)
 
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(1))
-  await expect(panel.getByTestId('assembly-step-checks')).toContainText(/Vorher fertig und geprüft: Schritt 1|Done and checked before: step 1/)
-  await expect(panel.getByTestId('assembly-step-checks')).not.toContainText(/nur gestellt|Only placed here/)
+  await expect(panel.getByTestId('assembly-step-before')).toContainText(/Vorher fertig und geprüft: Schritt 1|Done and checked before: step 1/)
+  await expect(panel.getByTestId('assembly-panel-form')).not.toContainText(/nur gestellt|Only placed here/)
   await expect(panel.getByTestId('assembly-step-way')).toHaveCount(1)
 })

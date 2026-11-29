@@ -294,7 +294,11 @@
       "later": "Later steps fasten to the parts of this step: step {{steps}} – check this step before going on",
       "earlier": "Done and checked before: step {{steps}} – parts from there are fastened to here",
       "placed": "Only placed here, not joined yet: {{parts}} – the first joint follows in step {{step}}; until then secure against slipping and falling over",
-      "propFree": "The temporary support can go after this step: {{parts}} – carried now as computed"
+      "propFree": "The temporary support can go after this step: {{parts}} – carried now as computed",
+      "brittle": "A slab of stone or glass is set: {{parts}} – once set down it cannot be lifted off again without risking a break; the bearing level, clean and complete first",
+      "toMeasure": "Made to measure after a survey: {{parts}} – the size in the model is the planned one; measure on site first, then cut, a cut cannot be undone",
+      "play": "Play: {{parts}} – laid in loose or on an elastic bed, can still be shifted; align before a later step joins on",
+      "adjust": "Set the compensation here: {{parts}}"
     },
     "twoPeople": "Two people: {{part}} weighs {{kg}} kg (one person lifts up to {{max}} kg)",
     "twoPeopleSize": "Two people: {{part}} is {{mm}} mm long (from {{max}} mm)",
@@ -318,6 +322,12 @@
     "s_fronts": "Fronts",
     "s_plinth": "Plinth",
     "s_other": "{{path}}",
+    "phase": {
+      "before": "Before",
+      "do": "Do",
+      "check": "Check",
+      "after": "After"
+    },
     "titleJoined": "{{what}} – {{how}}",
     "joinAnd": " and ",
     "join": {
@@ -342,7 +352,7 @@
       "back": "Back (Esc)",
       "open": "Show the hand move",
       "summary": "{{steps}} steps · {{support}} with a temporary support · {{blocked}} with a part or fastener that does not work · {{two}} for two people · {{glue}} cannot be undone",
-      "glueMark": "glue: cannot be undone",
+      "glueMark": "cannot be undone (glue, a slab of stone or glass, a cut to measure)",
       "partsCount_one": "{{count}} part",
       "partsCount_other": "{{count}} parts",
       "fastenersCount_one": "{{count}} fastener",
@@ -355,7 +365,14 @@
       "twoPeople": "Two people: {{line}}",
       "support": "Temporary support: {{line}}",
       "check": "Check before it sets: {{line}}",
-      "ifNot": "If it does not fit: stop before gluing, the plan or a part has to change."
+      "ifNot": "If it does not fit: stop before gluing, the plan or a part has to change.",
+      "introBrittle": "It sets a slab of stone or glass ({{parts}}). Before it is set down:",
+      "introMeasure": "It installs a part that is cut to measure ({{parts}}). Before the cut:",
+      "bearing": "The bearing is level, clean and complete; adhesive or bed is ready; set the slab down in one move.",
+      "measure": "Measure on site where the part sits; the measured size is what is cut, not the size in the model.",
+      "checkAfter": "Check: {{line}}",
+      "ifNotBrittle": "If the slab does not fit: do not rework it in place and do not lift it on one side; lift it off with two people, the plan or the base must change.",
+      "ifNotMeasure": "If the measured size differs from the model: update the model first and look at what follows, then cut."
     },
     "grip": {
       "part": "Part",
