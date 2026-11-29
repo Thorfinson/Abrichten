@@ -10,9 +10,10 @@ import { keyCombo } from '../utils/shortcutKeys'
  * and the UI leaves out or greys what it would refuse (useDesignLocked).
  *
  * Besides the plan, the assembly workspace keeps what is about the file, not the design:
- * the project's name, display unit and language, and the time of the last change.
+ * the project's name, display unit and language, the time of the last change, and the record
+ * of the printed plan sets (planSets: printing a set is about the documents, decision 0103).
  */
-const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'updatedAt', 'name', 'displayUnit', 'language'])
+const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets'])
 
 /** True when `after` differs from `before` in anything the assembly workspace may not change. */
 export function designChanged(before: Project, after: Project): boolean {

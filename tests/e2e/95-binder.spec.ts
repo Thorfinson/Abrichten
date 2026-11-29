@@ -1,0 +1,78 @@
+import { test, expect, type Page } from '@playwright/test'
+import { bootWithSample } from './helpers'
+
+/**
+ * The workshop binder (utils/binder, decision 0104): one print with every workshop document, each section usable
+ * alone, every page with the project's name, its number and the draft mark (page margins); printing draws the
+ * assembly pictures and records the plan set's revision; it works in the assembly workspace too.
+ */
+
+/** Stub print() on every iframe window the app creates, keeping what would be printed. */
+async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const w = window as any
+    w.__printed = []
+    const desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      configurable: true,
+      get() {
+        const win = desc.get!.call(this)
+        if (win) win.print = () => w.__printed.push(win.document.documentElement.outerHTML)
+        return win
+      }
+    })
+  })
+  return () => page.evaluate(() => (window as any).__printed as string[])
+}
+
+const SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'assembly', 'planSet', 'labels']
+
+test.describe('Workshop binder', () => {
+  test('all sections in one print, each usable alone, every page marked', async ({ page }) => {
+    await bootWithSample(page)
+    const printed = await catchPrints(page)
+    await page.evaluate(() => {
+      const store = window.__projectStore.getState()
+      const all = store.project.assemblies.flatMap((a: any) => a.boards.map((b: any) => b.id))
+      store.setAssemblySteps([{ id: 's1', title: 'Korpus', boardIds: all.slice(0, 3) }, { id: 's2', title: 'Rest', boardIds: all.slice(3) }])
+    })
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    const panel = page.getByRole('dialog', { name: 'Werkstattmappe' })
+    const preview = page.frameLocator('iframe[title="Vorschau der Werkstattmappe"]')
+    const shown = () => preview.locator('section[data-section]').evaluateAll((els) => els.map((e) => e.getAttribute('data-section')))
+
+    // the labels are optional: everything else at start
+    await expect.poll(shown).toEqual(SECTIONS.filter((s) => s !== 'labels'))
+    await expect(preview.locator('[data-section="cover"] [data-draft]')).toHaveText('Entwurf – nicht freigegeben')
+    await expect(preview.locator('[data-part-count]')).toHaveText(/^\d+ Teile/)
+
+    // one section alone
+    await panel.getByRole('button', { name: 'Bohrliste: nur dieser' }).click()
+    await expect.poll(shown).toEqual(['drillings'])
+    await expect(preview.locator('[data-drilling-part]').first()).toBeVisible()
+    await panel.getByRole('button', { name: 'Alle', exact: true }).click()
+    await expect.poll(shown).toEqual(SECTIONS)
+    await expect(preview.locator('[data-part-label]').first()).toBeVisible()
+
+    // printed: every page names the project and its number, the plan set is recorded as a revision
+    await panel.getByRole('button', { name: 'Mappe drucken' }).click()
+    await expect.poll(async () => (await printed()).length).toBe(1)
+    const html = (await printed())[0]
+    expect([...html.matchAll(/data-section="(\w+)"/g)].map((m) => m[1])).toEqual(SECTIONS)
+    expect(html).toMatch(/@top-left\{content:"Wandschrank[^"]*"/)
+    expect(html).toMatch(/@top-right\{content:"Entwurf – nicht freigegeben"/)
+    expect(html).toMatch(/@bottom-right\{content:"Seite" " " counter\(page\) " " "von" " " counter\(pages\)/)
+    expect(html).toMatch(/Rev\. 1 · [^<]* · erster Plansatz</)
+    expect(html).not.toContain('<script')
+    for (const src of html.match(/<img src="[^"]*"/g) ?? []) expect(src).toMatch(/^<img src="data:image\/(png|jpeg);base64,/)
+    expect(await page.evaluate(() => window.__projectStore.getState().project.planSets.revisions.length)).toBe(1)
+
+    // the assembly workspace prints the binder too
+    await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    await panel.getByRole('button', { name: 'Zuschnittliste: nur dieser' }).click()
+    await panel.getByRole('button', { name: 'Mappe drucken' }).click()
+    await expect.poll(async () => (await printed()).length).toBe(2)
+    expect([...(await printed())[1].matchAll(/data-section="(\w+)"/g)].map((m) => m[1])).toEqual(['cutList'])
+  })
+})

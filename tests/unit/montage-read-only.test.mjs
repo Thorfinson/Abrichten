@@ -48,6 +48,9 @@ const v = (value) => ({ value, status: 'measured' })
 /** A room element (spec 07): reference geometry, part of the design */
 const wallElement = (id) => ({ id, kind: 'wall', name: id, position: { x: v(0), y: v(0), z: v(-100) }, width: v(3000), height: v(2500), depth: v(100), facing: '+z' })
 
+/** A key dimension (utils/keyDims): an annotation of the design */
+const keyDim = (id) => ({ id, name: id, a: { boardId: 'a1', face: '+y' }, b: { boardId: 'b1', face: '-y' }, target: 100, minus: 0, plus: 1 })
+
 function fixture() {
   ui().setWorkspace('design')
   store().loadProject({
@@ -60,7 +63,8 @@ function fixture() {
       { id: 'B', name: 'Sockel', boards: [board('b1')], joints: [] }
     ],
     assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
-    room: { elements: [wallElement('r0')] }
+    room: { elements: [wallElement('r0')] },
+    keyDimensions: [keyDim('k0')]
   })
   told.length = 0
 }
@@ -107,7 +111,9 @@ const DESIGN_ACTIONS = {
   setRoomElement: [wallElement('r2')],
   removeRoomElement: ['r0'],
   // the release for cutting is a statement about the design (decision 0080)
-  setReleased: [true]
+  setReleased: [true],
+  setKeyDimension: [keyDim('k1')],
+  removeKeyDimension: ['k0']
 }
 /** What the assembly workspace may change: the plan, and what is about the file. */
 const PLAN_ACTIONS = {
@@ -119,7 +125,9 @@ const PLAN_ACTIONS = {
   assignBoardsToStep: [['a2'], 's1'],
   setProjectName: ['Neu'],
   setDisplayUnit: ['cm'],
-  setLanguage: ['en']
+  setLanguage: ['en'],
+  // the record of a printed plan set is about the documents (decision 0103)
+  recordPlanSet: []
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']

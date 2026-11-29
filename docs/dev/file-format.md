@@ -120,6 +120,8 @@ The last column says what loading does with a missing or invalid value. All rule
 | `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
 | `room` | Room | – | The room as reference geometry: shown and checked against the parts, never counted (spec 07). Missing: no room, as before. An older build keeps it as an unknown field and names it. | no | Not an object: dropped (reported). See [Room](#room) |
 | `release` | ProjectRelease | – | The workshop outputs released for cutting: what the parts that count were then, as hashes ([decision 0080](../decisions/0080-outputs-are-a-draft-until-released.md)). Missing: a draft, never released, as before. An older build keeps it as an unknown field and marks no output. | no | No time or no fingerprint: dropped (reported), the outputs are a draft. See [Release](#release) |
+| `planSets` | PlanSetLog | – | The printed plan sets and the parts as the last one saw them ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)). Written when a plan set is printed, also in the assembly workspace. Missing: no set printed yet. An older build keeps it as an unknown field. | no | Not an object: dropped (reported). See [Plan set log](#plan-set-log) |
+| `keyDimensions` | array of KeyDimension | – | Key dimensions between faces of parts, with their limits ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). Missing: none, as before. An older build keeps it as an unknown field and names it. | no | Not an array: dropped (reported). See [Key dimension](#key-dimension) |
 
 ## Release
 
@@ -295,6 +297,8 @@ A joint is stored in one assembly's `joints`, but it belongs to its two boards. 
 | `quantity` | number | – | Pieces, 0 to 1,000. Need not be whole. | **yes** | Entry dropped |
 | `headType` | `"countersunk"`, `"pan"`, `"hex"` | – | Head | filled | `"countersunk"` |
 | `material` | `"steel"`, `"stainless"`, `"brass"` | – | Material | filled | `"steel"` |
+| `positions` | array of numbers | mm | Where each piece sits along the joint, as distances from the end of the contact `positionsFrom` names (spec 05; `utils/drillings.ts` `fastenerPlaces`). Given, the pieces are these and `quantity` is their number; the drilling list, the DXF, the 3D bodies and the reach check use them. Missing: `quantity` pieces spread evenly between the end distances. An older build keeps the field unread and spreads evenly ([decision 0101](../decisions/0101-fastener-places-stated-per-joint.md)). | no | Entries that are not numbers from 0 to 100,000 dropped, at most 100 kept; none left: dropped; `quantity` set to their number (each reported) |
+| `positionsFrom` | `"min"`, `"max"` | – | The end of the contact the positions are measured from: `"min"` its start in the room (left, bottom, back), `"max"` its far end (right, top, front) | no | Missing: `"min"`; anything else, or without `positions`: dropped (reported) |
 
 ## Custom material
 
@@ -429,9 +433,35 @@ A short room: the back wall measured, a socket whose depth is not known yet.
 }
 ```
 
+## Key dimension
+
+A dimension between a face of one part and a face of another that the plan must hold (`utils/keyDims.ts`, [decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). It changes no part: the app measures it in the model and says whether it holds — ok, out, to be marked (never ok), or not checked with the reason. Shown on the parts in 3D, in the key dimension panel, on the shop drawings and at its assembly step. A script writes it through `scripts/edit-project.mjs` (`setKeyDimension`, `removeKeyDimension`).
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `id` | string | – | Identifies it | filled | New UUID; a repeated id gets a new one |
+| `name` | string | – | What it is, one line | filled | Control characters become a space; empty becomes `Maß` |
+| `a`, `b` | object `{ boardId, face }` | – | Its two ends: a part by id and the face of it that looks to that side of the room: `"+x"` right, `"-x"` left, `"+y"` top, `"-y"` bottom, `"+z"` front, `"-z"` back. The dimension is their distance along the axis both lie across. A part that is not there is kept: the check says "a part is not in the project". | **yes** | Entry dropped (reported) |
+| `target` | number | mm | The target, 0 to 100,000 | **yes** | Entry dropped (reported) |
+| `minus`, `plus` | number | mm | How far below and above the target it may lie, 0 to 100,000 (0: exact) | no | Missing: not given, the check says so instead of a result; anything else dropped (reported) |
+| `source` | string | – | Where the target comes from, one line | no | Empty: dropped |
+| `compensatedBy` | string | – | The part that takes up a deviation, by id | no | Not a non-empty string: dropped (reported) |
+| `checkStepId` | string | – | The assembly step at which it is checked, by id | no | As `compensatedBy`; a step that is not there is kept and named so |
+| `mark` | boolean | – | Not final: marked on the workpiece; the model's value is provisional, never ok | no | Not a boolean: dropped (reported) |
+
+## Plan set log
+
+What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)): each set a revision, and the parts and joints as the last one saw them, so the next set can say what changed since. The app writes it when a set is printed (store `recordPlanSet`, also `scripts/edit-project.mjs`); nothing reads it but the plan set and the binder.
+
+| Field | Type | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|
+| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints", label, what? }`, `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
+| `parts` | object part id → `{ l, s, p, r, m, o }` | Each part that counted at the last set: its label and name, size `w×h×d`, place `x,y,z`, turn `x,y,z`, material id, and a hash of its cutouts, machining, edges, hardware, grain and role | filled | Not an object: `{}`; an entry without all six strings dropped (reported) |
+| `jointsHash` | string | A hash of the joints and key dimensions that counted at the last set | filled | `""` |
+
 ## IDs and references
 
-These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
+These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
 
 Any non-empty string is a valid id. The app does not parse them. It makes them in two forms: 8 base-36 characters in the store (`store/useProjectStore.ts` `uid`), and UUIDs for cutouts, loads and fasteners, and for ids the loader fills in.
 
@@ -538,11 +568,15 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.wallFixings` | Not fixed to any wall: no wall carries it |
 | `WallFixing.side`, `capacityKg`, `heightMm` | The wall behind; capacity not known; at the part's top |
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
+| `Fastener.positions`, `positionsFrom` | `quantity` pieces spread evenly between the end distances; measured from the start of the contact |
 | `MachiningStep.length` | A groove through the whole edge |
 | `BoardCutout.shape` | Rectangle |
 | `BoardCutout.uFrom`, `vFrom` | Measured from 0 |
 | `BoardCutout.purpose`, `roomElementId` | No purpose named; not checked against the room |
 | `Project.room` | No room: nothing drawn, nothing checked, the room light not shown |
+| `Project.keyDimensions` | No key dimensions |
+| `Project.planSets` | No plan set printed yet: the next is revision 1 |
+| `KeyDimension.minus`, `plus` | Limits not given: the value is shown, not judged |
 | `RoomElement.facing`, `tolerance`, `keepFree` | Not said (a floor faces up); exact; nothing to keep free |
 | `RoomValue.at`, `life` | The min corner; valid |
 | `Material.kmod`, `kdef` | By category |

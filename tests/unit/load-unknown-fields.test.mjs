@@ -19,7 +19,7 @@ registerHooks({
 const { validateProject, KNOWN_FIELDS, FIELD_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
-const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless' })
+const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max' })
 const full = () => ({
   id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
@@ -58,7 +58,13 @@ const full = () => ({
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300' }
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
-  ]
+  ],
+  // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
+  keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1,
+    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],
+  // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
+  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],
+    parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef' }
 })
 
 /** Every key in the checked project, by the kind of object it sits in. */

@@ -257,6 +257,14 @@ export interface Fastener {
   quantity: number
   headType: HeadType
   material: FastenerMaterial
+  /** Where each piece sits along the joint, in mm from the end of the contact named by `positionsFrom`
+   *  (utils/drillings fastenerPlaces): stated per joint instead of spread evenly. Given, the pieces are
+   *  these, and `quantity` is their number. Missing: `quantity` pieces spread evenly between the end
+   *  distances, as before. An older build keeps the field unread and spreads the pieces evenly. */
+  positions?: number[]
+  /** The end of the contact the positions are measured from: 'min' its start in the room (left, bottom,
+   *  back), 'max' its far end (right, top, front). Missing: 'min'. */
+  positionsFrom?: 'min' | 'max'
 }
 
 export interface Material {
@@ -473,6 +481,90 @@ export interface ProjectRelease {
   data: Record<string, string>
 }
 
+/**
+ * A face of a part, named by the side of the room it faces: '+x' its right face, '-x' its left, '+y' its top,
+ * '-y' its bottom, '+z' its front, '-z' its back (for a part turned in 90° steps; utils/keyDims faceAt).
+ */
+export const PART_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const
+export type PartFace = (typeof PART_FACES)[number]
+
+/** One end of a key dimension: a face of a part */
+export interface KeyDimensionEnd {
+  boardId: string
+  face: PartFace
+}
+
+/**
+ * A key dimension (Schlüsselmaß, stage 1 of "key dimensions and tolerances"): a dimension between a face of one
+ * part and a face of another that matters more than the rest — a clear height for an appliance, a reveal, the
+ * height of a worktop. It is an annotation: it changes no part, and the app checks the model against it
+ * (utils/keyDims keyDimensionCheck), shows it on the parts, in the shop drawing as a toleranced dimension and at
+ * its assembly step as a check. Both faces lie across the same room axis; the dimension is their distance along it.
+ * An older build keeps the field unread (unknown field).
+ */
+export interface KeyDimension {
+  id: string
+  /** What it is, one line ("Lichte Höhe Backofen") */
+  name: string
+  a: KeyDimensionEnd
+  b: KeyDimensionEnd
+  /** The target, mm */
+  target: number
+  /** How far below and above the target it may lie, mm (0: exact). Missing: not given, and the check says
+   *  "limits not given" instead of a result. */
+  minus?: number
+  plus?: number
+  /** Where the target comes from (a data sheet, the room), one line. Missing: not said. */
+  source?: string
+  /** The part that takes up a deviation (a filler strip, levelling feet), by its id. Missing: none named. */
+  compensatedBy?: string
+  /** The assembly step at which it is checked (AssemblyStep.id). Missing: no step. */
+  checkStepId?: string
+  /** Not final: measured and marked on the workpiece (at the step, or on site) rather than taken from the model.
+   *  The check then shows the model's value as provisional, never as ok. */
+  mark?: boolean
+}
+
+/** A part as the last printed plan set saw it (utils/planSetLog partPrint): its label then, its size (w×h×d), place
+ *  (x,y,z), turn (x,y,z), material id, and a hash of its cutouts, machining, edges, hardware, grain and role. */
+export interface PlanSetPart {
+  l: string
+  s: string
+  p: string
+  r: string
+  m: string
+  o: string
+}
+
+/** One change between two printed plan sets: a part added, removed or changed (and in what), or the joints. */
+export interface PlanSetChange {
+  kind: 'added' | 'removed' | 'changed' | 'joints'
+  /** the part's label and name when the change was found ('' for the joints) */
+  label: string
+  what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
+}
+
+/** A printed plan set: its number, when it was printed (ISO), the model's fingerprint then, what changed since the one before */
+export interface PlanSetRevision {
+  n: number
+  date: string
+  fingerprint: string
+  changes: PlanSetChange[]
+}
+
+/**
+ * The change list of the plan sets (decision 0103): the printed sets, and the parts and joints as the last one saw
+ * them, so the next set can say what changed since. Written when a plan set is printed, in either workspace: it is
+ * about the documents, not the design. An older build keeps the field unread (unknown field).
+ */
+export interface PlanSetLog {
+  revisions: PlanSetRevision[]
+  /** by part id */
+  parts: Record<string, PlanSetPart>
+  /** a hash of the joints and key dimensions then */
+  jointsHash: string
+}
+
 export interface Project {
   id: string
   name: string
@@ -500,4 +592,8 @@ export interface Project {
   room?: Room
   /** The workshop outputs released for cutting (utils/release, decision 0080). Missing: a draft, never released. */
   release?: ProjectRelease
+  /** Key dimensions between faces of parts, with their limits (KeyDimension). Missing: none. */
+  keyDimensions?: KeyDimension[]
+  /** The printed plan sets and what the last one saw (PlanSetLog). Missing: no set printed yet. */
+  planSets?: PlanSetLog
 }

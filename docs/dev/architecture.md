@@ -105,6 +105,11 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | Whether the workshop outputs are released for cutting, and what changed since; the words of the mark on every output, print and export | `utils/release.ts` `releaseState`, `utils/releaseText.ts` `releaseMarkOf` (decisions [0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)) |
 | What the three levels of the statics view say: the answer, the counts, the load chain, the places, the advice — read from the one simulation | `utils/staticLevels.ts` ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)) |
 | How a room description is read in the window and by a script, and what is refused | `utils/roomImport.ts` `roomReadingChanges` ([decision 0083](../decisions/0083-the-room-is-edited-in-the-window.md)) |
+| Where a joint's fasteners sit along the contact: stated from a named end, or spread evenly; for drillings, DXF, 3D bodies and reach | `utils/drillings.ts` `fastenerPlaces` ([decision 0101](../decisions/0101-fastener-places-stated-per-joint.md)) |
+| A dado's groove excuses an overlap only where the outputs cut it; a groove not known is neither a collision nor clear | `utils/collision.ts` `grooveVerdict` ([decision 0100](../decisions/0100-a-groove-excuses-only-the-overlap-it-cuts.md)) |
+| What a key dimension measures in the model and whether it holds (ok, out, to mark, not checked) | `utils/keyDims.ts` `keyDimensionCheck` ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)) |
+| A plan set's sheets and dimension chains; the model's fingerprint and what changed since the last printed set | `utils/planSet.ts`, `utils/planSetLog.ts` ([decision 0103](../decisions/0103-a-plan-set-is-drawn-from-the-model-and-printed-sets-are-revisions.md)) |
+| The workshop binder, the part drawing it shares with the shop drawings, and whether the outputs are released | `utils/binder.ts`, `utils/binderDrawings.ts`, `utils/binderRelease.ts` `releaseState` ([decision 0104](../decisions/0104-one-binder-and-one-release-function-for-every-workshop-document.md)) |
 
 ## Model sheets and decisions
 

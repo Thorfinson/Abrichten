@@ -1,7 +1,8 @@
 import type { Assembly, Board, Joint, Project } from '../types/furniture'
 import { boardCorners3D, projectAABB, type Rect2D } from './projection'
 import { insideCutout } from './cutoutPlace'
-import { boardFace } from './boardFace'
+import { isBuilt, jointGroove } from './machining'
+import { squareToRoom } from './machiningFace'
 import { assemblyCounts, countingJoints } from './activeParts'
 
 export interface CollisionPair {
@@ -239,27 +240,51 @@ function overlapsOnlyInCutout(a: { board: Board; aabb: AABB3D }, b: { board: Boa
 // ── Grooves: dado/rabbet joints overlap by design ─────────────────────────
 
 const GROOVE_JOINT_TYPES: ReadonlySet<Joint['type']> = new Set(['dado', 'rabbet'])
-const LOCAL_AXIS_INDEX = { width: 0, height: 1, depth: 2 } as const
 
 function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`
 }
 
-/** Board pairs joined by a dado or rabbet joint. */
-function groovedPairs(joints: Joint[]): Set<string> {
-  return new Set(joints.filter((j) => GROOVE_JOINT_TYPES.has(j.type)).map((j) => pairKey(j.boardA, j.boardB)))
+/** The dado and rabbet joints by the pair of parts they join (the first one where a pair has several). */
+function groovedPairs(joints: Joint[]): Map<string, Joint> {
+  const out = new Map<string, Joint>()
+  for (const j of joints) if (GROOVE_JOINT_TYPES.has(j.type) && !out.has(pairKey(j.boardA, j.boardB))) out.set(pairKey(j.boardA, j.boardB), j)
+  return out
 }
 
-/** The overlap reaches no deeper into the board than half its thickness — a groove,
- *  not a cut through. Depth is measured along the world axis closest to the board's
- *  thickness axis (exact for boards rotated in 90° steps). */
-function withinGroove(e: BoardEntry, box: AABB3D): boolean {
-  const face = boardFace(e.board)
-  const axis = e.obb.axes[LOCAL_AXIS_INDEX[face.thicknessAxis]]
-  const comps = [Math.abs(axis.x), Math.abs(axis.y), Math.abs(axis.z)]
-  const extents = [box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ]
-  const k = comps.indexOf(Math.max(...comps))
-  return extents[k] <= face.thickness / 2 + 1e-6
+/**
+ * Why the overlap of two parts joined by a dado or rabbet can be called neither a collision nor clear
+ * (decision 0100): 'turned', a part is turned at an angle, so the groove along its faces is not known;
+ * 'otherHost', the overlap is a groove only in the part the joint lets in (boardB), and the outputs cut a
+ * joint's groove into its host (boardA, utils/machining jointGroove), so no output makes room for it.
+ */
+export type GrooveUnknown = 'turned' | 'otherHost'
+
+/** A pair whose overlap is not judged: said apart from the collisions, never counted as clear. */
+export interface CollisionUnknown {
+  boardIdA: string
+  boardIdB: string
+  jointId: string
+  /** the part the joint cuts its groove into (its boardA) */
+  hostId: string
+  reason: GrooveUnknown
+  overlapAABB: AABB3D
+}
+
+/**
+ * What the overlap of a dado or rabbet pair is, by the one groove the outputs cut (utils/machining jointGroove,
+ * decision 0033): the groove in the joint's host where the let-in part reaches in, as deep as it reaches in. Built
+ * there (it reaches one face and not through), the overlap is that groove; only touching ('noDepth'), there is
+ * nothing to excuse; otherwise the parts collide, unless the depth is not known (a part turned at an angle) or the
+ * groove would fit only in the other part: then the answer is unknown, neither a collision nor clear.
+ */
+function grooveVerdict(a: Board, b: Board, joint: Joint): 'groove' | 'collision' | GrooveUnknown {
+  const host = joint.boardA === a.id ? a : b
+  const letIn = host === a ? b : a
+  if (!squareToRoom(host) || !squareToRoom(letIn)) return 'turned'
+  const g = jointGroove(host, letIn, joint, 0)
+  if (isBuilt(g) || g.problems.includes('noDepth')) return 'groove'
+  return isBuilt(jointGroove(letIn, host, joint, 0)) ? 'otherHost' : 'collision'
 }
 
 function overlapBox(a: BoardEntry, b: BoardEntry): AABB3D {
@@ -270,12 +295,14 @@ function overlapBox(a: BoardEntry, b: BoardEntry): AABB3D {
   }
 }
 
-/** Overlap that is meant to be there: inside a cutout, or a groove of a dado/rabbet joint. */
-function intendedOverlap(a: BoardEntry, b: BoardEntry, grooved: Set<string>): boolean {
-  if (overlapsOnlyInCutout(a, b)) return true
-  if (!grooved.has(pairKey(a.board.id, b.board.id))) return false
-  const box = overlapBox(a, b)
-  return withinGroove(a, box) || withinGroove(b, box)
+/** Overlap that is meant to be there (inside a cutout, or the groove of a dado/rabbet joint), a collision, or
+ *  an overlap whose groove is not known (GrooveUnknown). */
+function overlapVerdict(a: BoardEntry, b: BoardEntry, grooved: Map<string, Joint>): 'intended' | 'collision' | { unknown: GrooveUnknown; joint: Joint } {
+  if (overlapsOnlyInCutout(a, b)) return 'intended'
+  const joint = grooved.get(pairKey(a.board.id, b.board.id))
+  if (!joint) return 'collision'
+  const v = grooveVerdict(a.board, b.board, joint)
+  return v === 'groove' ? 'intended' : v === 'collision' ? 'collision' : { unknown: v, joint }
 }
 
 /**
@@ -320,7 +347,8 @@ export function detectCollisions(
 
       // SAT narrow phase — accurate for rotated boards
       if (!satOBBOverlap(a.obb, b.obb)) continue
-      if (intendedOverlap(a, b, grooved)) continue
+      // only a certain collision; a groove not known is left to detectCollisionsAndUnknowns
+      if (overlapVerdict(a, b, grooved) !== 'collision') continue
 
       // 2D overlap rect for visual display
       const rectA = projectAABB(a.board, getU, getV)
@@ -353,11 +381,23 @@ export function detectCollisions3D(
   boards: Board[],
   joints: Joint[] = []
 ): Collision3D[] {
-  if (boards.length < 2) return []
+  return detectCollisionsAndUnknowns(boards, joints).collisions
+}
+
+/**
+ * The collisions, and the overlaps that are neither a collision nor clear because the groove of their dado or
+ * rabbet joint is not known (CollisionUnknown, decision 0100): one pass, the one rule for both.
+ */
+export function detectCollisionsAndUnknowns(
+  boards: Board[],
+  joints: Joint[] = []
+): { collisions: Collision3D[]; unknowns: CollisionUnknown[] } {
+  if (boards.length < 2) return { collisions: [], unknowns: [] }
 
   const sorted = buildSorted(boards)
   const grooved = groovedPairs(joints)
-  const results: Collision3D[] = []
+  const collisions: Collision3D[] = []
+  const unknowns: CollisionUnknown[] = []
 
   for (let i = 0; i < sorted.length; i++) {
     const a = sorted[i]
@@ -370,14 +410,16 @@ export function detectCollisions3D(
       if (b.aabb.minZ >= a.aabb.maxZ || b.aabb.maxZ <= a.aabb.minZ) continue
 
       if (!satOBBOverlap(a.obb, b.obb)) continue
-      if (intendedOverlap(a, b, grooved)) continue
+      const verdict = overlapVerdict(a, b, grooved)
+      if (verdict === 'intended') continue
 
       // AABB intersection as visual overlap box approximation
-      results.push({ boardIdA: a.board.id, boardIdB: b.board.id, overlapAABB: overlapBox(a, b) })
+      if (verdict === 'collision') collisions.push({ boardIdA: a.board.id, boardIdB: b.board.id, overlapAABB: overlapBox(a, b) })
+      else unknowns.push({ boardIdA: a.board.id, boardIdB: b.board.id, jointId: verdict.joint.id, hostId: verdict.joint.boardA, reason: verdict.unknown, overlapAABB: overlapBox(a, b) })
     }
   }
 
-  return results
+  return { collisions, unknowns }
 }
 
 /**
@@ -399,21 +441,31 @@ export function boardHitsBox(board: Board, box: AABB3D): boolean {
 export const overlapDepth = (box: AABB3D): number =>
   Math.min(box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ)
 
-const collisionsOf = new WeakMap<Assembly[], Collision3D[]>()
+const scanOf = new WeakMap<Assembly[], { collisions: Collision3D[]; unknowns: CollisionUnknown[] }>()
+
+function projectScan(project: Pick<Project, 'assemblies'>): { collisions: Collision3D[]; unknowns: CollisionUnknown[] } {
+  const known = scanOf.get(project.assemblies)
+  if (known) return known
+  const boards = project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
+  const found = detectCollisionsAndUnknowns(boards, countingJoints(project.assemblies))
+  scanOf.set(project.assemblies, found)
+  return found
+}
 
 /**
  * The collisions of a project, the one rule for the overlay, the light in the HUD and anything else that
  * asks: every pair of parts that count (the tick, utils/activeParts assemblyCounts) and overlap by more than
- * touching, unless the overlap is meant (inside a cutout, or the groove of a dado or rabbet joint between
- * them). The eye and the assembly step view only hide (decision 0004): a hidden part still collides. Found
- * whether the overlay is on or not; computed once per change of the parts (the same list is handed back
- * while `project.assemblies` is the same).
+ * touching, unless the overlap is meant (inside a cutout, or the groove the outputs cut for a dado or rabbet
+ * joint between them, utils/machining jointGroove). The eye and the assembly step view only hide (decision
+ * 0004): a hidden part still collides. Found whether the overlay is on or not; computed once per change of the
+ * parts (the same list is handed back while `project.assemblies` is the same).
  */
 export function projectCollisions(project: Pick<Project, 'assemblies'>): Collision3D[] {
-  const known = collisionsOf.get(project.assemblies)
-  if (known) return known
-  const boards = project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
-  const found = detectCollisions3D(boards, countingJoints(project.assemblies))
-  collisionsOf.set(project.assemblies, found)
-  return found
+  return projectScan(project).collisions
+}
+
+/** The overlaps of a project that are neither a collision nor clear (CollisionUnknown): said in the collision
+ *  light apart from the collisions, never counted as clear (decision 0100). */
+export function projectCollisionUnknowns(project: Pick<Project, 'assemblies'>): CollisionUnknown[] {
+  return projectScan(project).unknowns
 }
