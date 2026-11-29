@@ -22,7 +22,15 @@ test('guard: Assembly.joints is read only where it is stored and changed; which 
     'store/useProjectStore.ts': 'stores and changes them, where they are stored',
     'components/panels/JointDialog.tsx': 'edits one joint where it is stored',
     // a design entry may point at any joint by its id, wherever it is stored; it counts none (spec 06)
-    'design/designRefs.ts': 'finds the joint an entry points at by its id'
+    'design/designRefs.ts': 'finds the joint an entry points at by its id',
+    // the modelling tools (decisions 0150, 0151) move, re-point or share a part's joints where they are stored, and skip a
+    // pair that has a joint anywhere; which joints count they take from countingJoints
+    'utils/bulkEdit.ts': 'moves the joints of the parts a plane edit moves, where they are stored',
+    'utils/splitPart.ts': 're-points and shares the joints of a split part, where they are stored',
+    'utils/jointsFromContacts.ts': 'skips a pair that already has a joint, wherever it is stored',
+    // their dialogs name a joint the plan lists by its id, wherever it is stored
+    'components/modelling/PlaneEditDialog.tsx': 'names a joint of the plan by its id',
+    'components/modelling/SplitPartDialog.tsx': 'names a joint of the plan by its id'
   }
   assert.deepEqual(readers.filter((f) => !Object.hasOwn(allowed, f)), [], 'a new reader of Assembly.joints: count joints through utils/activeParts.ts')
 })
