@@ -118,9 +118,13 @@ test.describe('Dialogs', () => {
 
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /32mm/ })
-    // no shelf pins planned in the sample: rows go only beside shelves on pins, so none yet
+    // the sample's loose shelf rests on four shelf pins (S7): the rows come by themselves in the two side panels beside it
     const rows = boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })
     await expect(rows).toHaveValue('pins')
+    await expect(boring.getByTestId('boring-empty')).toHaveCount(0)
+    await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
+    // with its pins taken out, no shelf pins are planned: rows go only beside shelves on pins, so none
+    await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
     await expect(boring.getByTestId('boring-empty')).toContainText('keine Bodenträger')
     await expect(rows.locator('xpath=..')).toHaveAttribute('title', /keine Bodenträger/)
     // asked for explicitly: rows in every side panel

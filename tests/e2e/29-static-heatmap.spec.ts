@@ -73,13 +73,11 @@ const shelfBoard = (page: Page, id: string) => page.evaluate((bid) =>
   window.__projectStore.getState().project.assemblies.flatMap((a: any) => a.boards).find((b: any) => b.id === bid), id)
 
 /**
- * The sample cabinet with its loose shelf on four shelf pins, as an adjustable shelf is built.
- * Without anything holding it, an end contact is no support (services/static-sim.ts,
- * "Supports"), so the sample's shelf is rated "unsupported" and has no field. A shelf that is
- * meant to come out stays loose: it rests on pins and is not screwed. The cases below are
- * about the heat map of a shelf that is carried, under payloads far beyond what a catalogue pin
- * carries (20 kg, compared since the pins' capacity counts): so the pins here are the project's
- * own, whose capacity is not given and not compared. The pins' own check has a case of its own.
+ * The sample cabinet with its loose shelf on four shelf pins, as an adjustable shelf is built (the sample's own
+ * shelf rests on four catalogue pins since S7). A shelf that is meant to come out stays loose: it rests on pins and
+ * is not screwed. The cases below are about the heat map of a shelf that is carried, under payloads far beyond what a
+ * catalogue pin carries (20 kg, compared since the pins' capacity counts): so the pins here replace the sample's with
+ * the project's own, whose capacity is not given and not compared. The pins' own check has a case of its own.
  */
 async function bootWithShelfHeld(page: Page): Promise<{ assemblyId: string; firstBoardId: string }> {
   const boot = await bootWithSample(page)
@@ -88,7 +86,7 @@ async function bootWithShelfHeld(page: Page): Promise<{ assemblyId: string; firs
     const pin = store.addCustomHardware({ name: 'Bodenträger Stahl', nameEn: 'Steel shelf pin', category: 'shelfPins', unitPrice: 0.2 })
     const assembly = window.__projectStore.getState().project.assemblies.find((a: any) => a.id === assemblyId) as any
     const shelf = assembly.boards.find((b: any) => /Einlegeboden|Shelf/i.test(b.name))
-    window.__projectStore.getState().updateBoard(assemblyId, shelf.id, { hardware: [...(shelf.hardware ?? []), { hardwareId: pin, quantity: 4 }] })
+    window.__projectStore.getState().updateBoard(assemblyId, shelf.id, { hardware: [{ hardwareId: pin, quantity: 4 }] })
   }, boot.assemblyId)
   await page.waitForTimeout(150)
   return boot
