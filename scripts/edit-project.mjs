@@ -115,7 +115,9 @@ export const ACTIONS = Object.freeze({
   // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
   setRoom: ['obj|null'],
   setRoomElement: ['obj'],
-  removeRoomElement: ['id']
+  removeRoomElement: ['id'],
+  // the release for cutting (decision 0080): true releases the parts as they are, false takes it back
+  setReleased: [[true, false]]
 })
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)

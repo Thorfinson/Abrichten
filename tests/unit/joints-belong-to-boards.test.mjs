@@ -111,7 +111,9 @@ test('guard: which joints count is decided in utils/activeParts.ts only', async 
   const allowed = new Set([
     'utils/activeParts.ts', 'store/useProjectStore.ts', 'utils/validateProject.ts', 'components/panels/JointDialog.tsx',
     'utils/assemblySteps.ts', 'utils/assemblyInstructions.ts', 'components/panels/AssemblyModePanel.tsx',
-    'services/static-sim.ts', 'services/static-fe.ts'
+    'services/static-sim.ts', 'services/static-fe.ts',
+    // the release's own map of joints by id (ProjectRelease.joints); which joints count it takes from countingJoints
+    'utils/release.ts'
   ])
   const offenders = []
   for (const file of await sources(ROOT)) {

@@ -151,7 +151,8 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'components/overlays/CutoutEditor.tsx': 'edits them',
     'components/overlays/FloatingPropertiesCard.tsx': 'counts them for the section title',
     'components/views3d/Board3D.tsx': 'rebuilds the mesh when they change',
-    'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts'
+    'services/static-fe.ts': 'its own input field, filled by static-sim from clampCutouts',
+    'utils/release.ts': 'hashes them as stored for the release fingerprint (decision 0080); places nothing'
   }
   const offenders = []
   for (const file of await sourceFiles(SRC)) {

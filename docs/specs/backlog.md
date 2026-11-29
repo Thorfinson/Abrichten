@@ -262,6 +262,7 @@ Source: `esany/Abrichten#9`; the fork's working notes.
 - **Check state per line.** Every line of a list says whether it is backed by a check or not checked, and names what it rests on.
 - **Readable by machines.** The marks can be read by a script, because the app's main reader may be a script or an AI assistant that must know what holds and what does not.
 Today: no release state anywhere in `src/`. The cut-list print header holds the project name and the title only (`components/panels/CuttingList.tsx:324-334`).
+Built ([decisions 0080](../decisions/0080-outputs-are-a-draft-until-released.md), [0081](../decisions/0081-releasing-is-a-design-change.md)): **draft by default** on every workshop output (cut list, sheet layout, drilling list, shop drawings, DXF, order list; screen, print, CSV, SVG) until the designer releases them with a question; the release keeps a fingerprint of the parts that count (`Project.release`), and after any change the outputs say it no longer holds and name what changed — **a released part that changes gives the warning**, on every output. **Readable by machines:** `utils/release.ts` `releaseState(project)`, and `setReleased` on the fixed list of `scripts/edit-project.mjs`. Not built: a release per part or per list, the check state per line.
 Size: M.
 Source: the fork's requirement notes (criteria A04 and A11 in [ready-for-use.md](ready-for-use.md)).
 

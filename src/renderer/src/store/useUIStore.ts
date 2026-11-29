@@ -82,6 +82,9 @@ export interface UIState {
   /** The room list: the room as measured, and what the check finds against it */
   showRoomPanel: boolean
   setShowRoomPanel: (show: boolean) => void
+  /** The release gate of the workshop outputs (components/release/ReleasePanel.tsx, decision 0080) */
+  showReleasePanel: boolean
+  setShowReleasePanel: (show: boolean) => void
   // Snap indicator position (world coords, set during snap-active drags)
   snapIndicatorPos: { x: number; y: number; z: number } | null
 
@@ -184,6 +187,8 @@ export type DrawerGroupBy = 'assembly' | 'role' | 'material'
 /** Modal panel flags, topmost first (z-index order) so Esc closes the one on top. */
 const MODAL_FLAGS = [
   'showShortcutsOverlay', 'showCommandPalette', 'showJointDialog', 'settingsOpen',
+  // the release gate opens over the output it was asked from
+  'showReleasePanel',
   'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
   'showOrderListPanel',
@@ -321,6 +326,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleRoom: () => set((s) => ({ showRoom: !s.showRoom })),
   showRoomPanel: false,
   setShowRoomPanel: (show) => set({ showRoomPanel: show }),
+  showReleasePanel: false,
+  setShowReleasePanel: (show) => set({ showReleasePanel: show }),
   snapIndicatorPos: null,
   showAssemblyDrawer: false,
   showShortcutsOverlay: false,

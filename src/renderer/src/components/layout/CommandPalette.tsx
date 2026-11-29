@@ -216,6 +216,12 @@ export function CommandPalette() {
       description: lang === 'de' ? 'Werkstattzeichnungen (DXF/PDF)' : 'Shop drawings export (DXF/PDF)',
       keywords: ['zeichnung', 'drawing', 'plan', 'werkstatt', 'shop', 'dxf', 'pdf'],
       action: () => { setShow(false); ui().setShowShopDrawingsPanel(true) } },
+    // the release gate of the workshop outputs (decision 0080): opens in both workspaces, releasing waits for Design
+    { id: 'release', category: 'export',
+      label: t('release.title'),
+      description: t('release.hubDesc'),
+      keywords: ['freigabe', 'freigeben', 'release', 'entwurf', 'draft', 'werkstatt', 'workshop'],
+      action: () => { setShow(false); ui().setShowReleasePanel(true) } },
     { id: 'renumber-parts', category: 'export', design: true,
       label: t('partLabel.renumber'),
       description: t('partLabel.renumberHint'),

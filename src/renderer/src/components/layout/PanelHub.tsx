@@ -53,6 +53,7 @@ export function PanelHub() {
   const setShowCost           = useUIStore((s) => s.setShowCostPanel)
   const setShowOrderList      = useUIStore((s) => s.setShowOrderListPanel)
   const setShowShopDrawings   = useUIStore((s) => s.setShowShopDrawingsPanel)
+  const setShowRelease        = useUIStore((s) => s.setShowReleasePanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
   const locked                = useDesignLocked()
@@ -203,6 +204,15 @@ export function PanelHub() {
           descDe: 'Scharniere, Schubladen, Griffe',
           descEn: 'Hinges, slides, handles',
           action: () => open(setShowHardware)
+        },
+        {
+          // the release gate of the workshop outputs (decision 0080); releasing itself is locked in the assembly workspace
+          icon: 'table',
+          labelDe: t('release.title', { lng: 'de' }),
+          labelEn: t('release.title', { lng: 'en' }),
+          descDe: t('release.hubDesc', { lng: 'de' }),
+          descEn: t('release.hubDesc', { lng: 'en' }),
+          action: () => open(setShowRelease)
         }
       ]
     },

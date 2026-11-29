@@ -2,10 +2,11 @@ import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind
+  MachiningStep, MachiningKind, ProjectRelease
 } from '../types/furniture'
 import { MACHINING_KINDS } from '../types/furniture'
 import { validateRoom } from './roomModel'
+import { cleanRelease } from './release'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
 import { isBoardRole } from './boardRole'
@@ -52,7 +53,8 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
  */
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
-    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room']),
+    'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
+    'release']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'widthFormula', 'heightFormula', 'depthFormula']),
@@ -77,14 +79,17 @@ export const KNOWN_FIELDS = {
   roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
   roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
-  keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin'])
+  keepFree: fieldsOf<RoomKeepFree>()(['depth', 'margin']),
+  // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
+  release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
 /** What kind of object a field holds, per kind of object: a list of them (`[]`) or one. Fields not
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
-  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room' },
+  project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
+    release: 'release' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware' },
   joint: { position: 'vec3', fasteners: 'fastener' },
@@ -95,7 +100,8 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
-  keepFree: { depth: 'roomValue', margin: 'roomValue' }
+  keepFree: { depth: 'roomValue', margin: 'roomValue' },
+  release: {}
 }
 
 /**
@@ -147,7 +153,9 @@ export function validateProject(raw: unknown): Project {
     laborRate: optNum(raw.laborRate),
     overheadPct: optNum(raw.overheadPct),
     // reference geometry, never counted (spec 07); missing: no room, as before
-    room: validateRoom(raw.room)
+    room: validateRoom(raw.room),
+    // the release for cutting (decision 0080); missing or unusable: a draft
+    release: cleanRelease(raw.release)
   }
 }
 

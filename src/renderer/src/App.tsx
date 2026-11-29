@@ -26,6 +26,7 @@ import { StaticSummaryPanel } from './components/panels/StaticSummaryPanel'
 import { MeasurementPanel } from './components/panels/MeasurementPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
+import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { ChangedFileDialog } from './components/onboarding/ChangedFileDialog'
 import { LoadChangesDialog } from './components/onboarding/LoadChangesDialog'
@@ -137,6 +138,8 @@ export default function App() {
       <MeasurementPanel />
       <MaterialsPanel />
       <RoomPanel />
+      {/* the release gate opens over the output it was asked from (decision 0080) */}
+      <ReleasePanel />
       <WelcomeDialog />
       <ChangedFileDialog />
       <LoadChangesDialog />
