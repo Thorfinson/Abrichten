@@ -66,7 +66,7 @@ These answer part of the first open question below. They are reported by the for
 
 ## Built
 
-Two fields on a material (`Material.eModulAcross`, `bendingStrengthAcross`), the rule whether a material depends on the direction (`data/materials.ts` `grainDependent`), the rule how the check uses a part's direction (`utils/grainUse.ts` `grainUse`), the orthotropic material for every category (`services/static-fe.ts` `inPlane`), the two-way computation of a part without a direction (`services/static-sim.ts` `grainWays`), and the requirement in the outputs (`utils/cuttingDims.ts` `grainRequired`, `grainText`; `utils/nesting.ts`, `utils/dxf.ts`). Decisions [0060](../decisions/0060-values-along-and-across-the-grain.md), [0061](../decisions/0061-no-direction-is-computed-both-ways.md), [0062](../decisions/0062-required-grain-is-derived.md).
+Two fields on a material (`Material.eModulAcross`, `bendingStrengthAcross`), the rule whether a material depends on the direction (`data/materials.ts` `grainDependent`), the rule how the check uses a part's direction (`utils/grainUse.ts` `grainUse`), the orthotropic material for every category (`services/static-fe.ts` `inPlane`), the two-way computation of a part without a direction (`services/static-sim.ts` `grainWays`), and the requirement in the outputs (`utils/cuttingDims.ts` `grainRequired`, `grainText`; `utils/nesting.ts`, `utils/dxf.ts`). Decisions [0060](../decisions-log/0060-values-along-and-across-the-grain.md), [0061](../decisions-log/0061-no-direction-is-computed-both-ways.md), [0062](../decisions-log/0062-required-grain-is-derived.md).
 
 | Criterion | Built | Test |
 |---|---|---|
@@ -85,5 +85,5 @@ Further requirements:
 
 Answers to the open questions, as built:
 - **Source of the values.** Only where a public source gives them, named in `data/materials.ts`: birch plywood across the face grain from UPM's declaration of performance UPM007CPR (18 mm, 13 plies: E 7452, f 34.1 N/mm²; the fork's 24 mm figures 9717 / 7783 are in the same declaration); OSB from EN 12369-1 as declared in West Fraser's UKOSB3DoPv1 (4930 / 1980, 16.4 / 8.2), replacing the EN 300 minimum test values it had. The veneered plywoods keep one value (no source); the Riga Form figures were not checked and are not used. The values do vary with thickness and ply count (most for thin plywood: 6.5 mm has 4270 / 18.5 across); the catalogue keeps one value per material, at 18 mm, and the statics guide says so.
-- **Stored or derived.** Derived each time from the part and its material by the rule the check uses, not stored ([decision 0062](../decisions/0062-required-grain-is-derived.md)).
+- **Stored or derived.** Derived each time from the part and its material by the rule the check uses, not stored ([decision 0062](../decisions-log/0062-required-grain-is-derived.md)).
 - **How far the check goes.** Still a planning aid: bending values along and across, with a shear modulus and a strength criterion that reduce to the isotropic ones when both are equal. Rolling shear, the panel shear strength of plywood and values per thickness are not modelled.

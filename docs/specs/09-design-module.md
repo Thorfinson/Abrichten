@@ -32,7 +32,7 @@ Nothing in the app could check any of this.
 
 - **Nothing in the app holds module data.** `Project` has assemblies, materials, hardware, parameters, steps and costs (`src/renderer/src/types/furniture.ts:189-212`). A part has no note, no reference and no status of its values (`:78-109`).
 - **One assembly per part.** A part lives in exactly one assembly (`furniture.ts:111-121`). The parts drawer can group by assembly, role or material (`store/useUIStore.ts:177`), but a part cannot belong to several named wholes.
-- **"Unsure" exists in the statics only.** The load simulation marks boards unsure and rates contacts, including "kind unknown" ([decision 0014](../decisions/0014-one-report-per-contact.md)). No other output carries such a state.
+- **"Unsure" exists in the statics only.** The load simulation marks boards unsure and rates contacts, including "kind unknown" ([decision 0014](../decisions-log/0014-one-report-per-contact.md)). No other output carries such a state.
 - **The fork has a working prototype outside the app.** It has JSON stores of entries and room data with status, history and relations, and scripts that query them by id or topic and check them against the model (see the backlog table "[The fork's check scripts](backlog.md#the-forks-check-scripts)").
 
 ## The parts of the module
@@ -135,7 +135,7 @@ Status: agreed.
 | 1 Entries | [06](06-design-decisions.md): decisions by id, status, variants, wording and date; requirements hung on a decision. [07](07-room-reference.md): a status for room values. | Kinds other than decision and measurement; provenance with pinned versions; life cycle and supersession; "how known" apart from life cycle; ids that are reliable in the app ([E16, E17](../known-defects.md)) |
 | 2 Relations | [06](06-design-decisions.md): one untyped list of dependencies. [07](07-room-reference.md) item 7: a cutout knows what it frees. | Typed relations, classes, validity in time, several wholes per part |
 | 3 Checks | [07](07-room-reference.md): room checks, "unknown, never ok". [05](05-drillings-from-joints.md): fastener reach at a step. Backlog: key dimensions, checks per build state, can it be put in. | Checks attached to a relation; provenance and ordering checks; the standing part-whole test |
-| 4 Not OK yet | Statics only: unsure boards, contact kinds (S2, S7, [decision 0014](../decisions/0014-one-report-per-contact.md)). Backlog: "Say what is not checked". | Marks on lists, drawings and exports; a release state |
+| 4 Not OK yet | Statics only: unsure boards, contact kinds (S2, S7, [decision 0014](../decisions-log/0014-one-report-per-contact.md)). Backlog: "Say what is not checked". | Marks on lists, drawings and exports; a release state |
 | 5 Competence views | – | all |
 | 6 Views | [06](06-design-decisions.md) item 4: one list of entries | People and AI views, relevance per question, "what this view leaves out" |
 | 7 Acceptance | – | all (a way of working more than an app feature) |
@@ -155,7 +155,7 @@ Only where the fork's agreed yardstick supports them (criteria A01, A02, A04, A0
 
 ## Built
 
-The module lives in `src/renderer/src/design/`, `src/main/designFile.ts` and `scripts/edit-design.mjs`; its file beside the project file is described in [design-module-format.md](../dev/design-module-format.md). The app's core does not depend on it: the places that mount it are named in a guard test (the app, the properties card, the HUD, the AI chat, and since [decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) the panels of the cut list, the shop drawings and the assembly step, whose builders read the notes as their own type, `utils/partNotes.ts`; `tests/unit/design-module-guard.test.mjs`), and without an entries file nothing of it shows. Decisions [0070](../decisions/0070-design-entries-live-beside-the-project-file.md)–[0073](../decisions/0073-the-ai-gets-an-id-and-its-neighbours.md), 0142.
+The module lives in `src/renderer/src/design/`, `src/main/designFile.ts` and `scripts/edit-design.mjs`; its file beside the project file is described in [design-module-format.md](../dev/design-module-format.md). The app's core does not depend on it: the places that mount it are named in a guard test (the app, the properties card, the HUD, the AI chat, and since [decision 0142](../decisions-log/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) the panels of the cut list, the shop drawings and the assembly step, whose builders read the notes as their own type, `utils/partNotes.ts`; `tests/unit/design-module-guard.test.mjs`), and without an entries file nothing of it shows. Decisions [0070](../decisions-log/0070-design-entries-live-beside-the-project-file.md)–[0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md), 0142.
 
 | Part | Built | Not built |
 |---|---|---|
@@ -166,18 +166,18 @@ The module lives in `src/renderer/src/design/`, `src/main/designFile.ts` and `sc
 | 5 Competence views | the groups as tags on entries (`groups`), shown in the panel and searched by the AI view | where a check's proof ends per view; the table of who looks at what |
 | 6 Views | for people: the card section, the panel with filters (open, to check, missing id, not OK, proposed; superseded last); for an AI: the entries around the selection or a topic with their neighbours, why each is shown, superseded ones named, what is left out (`design/designView.ts`, `--show`) | a correction "belongs / does not belong" as a relation |
 | 7 Acceptance | bundles: a set of entries released together, by a person only, shown in the panel as released or waiting | a recommendation and consequences per bundle |
-| 8 Propagation | a change to a part an entry points at (size, position, material, role, joints, machining), or one field it reads, or to what is built after a step it names, makes it "to check" with what changed; a part that is gone is reported, never dropped; an entry that rests on a superseded one is "to check"; "to check" is never green ([decision 0071](../decisions/0071-an-entry-points-and-keeps-fingerprints.md)) | a tool found faulty; derived values and order lines |
+| 8 Propagation | a change to a part an entry points at (size, position, material, role, joints, machining), or one field it reads, or to what is built after a step it names, makes it "to check" with what changed; a part that is gone is reported, never dropped; an entry that rests on a superseded one is "to check"; "to check" is never green ([decision 0071](../decisions-log/0071-an-entry-points-and-keeps-fingerprints.md)) | a tool found faulty; derived values and order lines |
 | Write path | option (b) of spec 06: the entries file beside the project file, written by the window and by the script through the guarded write of the project file; read again on focus and on a timer, a write over a newer file refused. The window writes new entries, their fields, links and relations with the script's actions (decision 0142) | superseding and bundles in the window |
 
 Against the acceptance criteria:
 - **A01:** built for the module: a project without entries loads, edits, saves and reopens as without it; the project file format does not change.
 - **A02:** built: nothing in the module knows a project; the tests use an invented shelf unit, and the app stays the visual check (the card, the panel, the light).
-- **A04, A11:** partly: marked on the part (card), in the panel, the light and the AI context, at the step an entry names, and in the cut list and the shop drawings per part (decision 0142); not in the drilling list, the order list or the sheet layout. Whether an output is released is the release mark's ([decision 0080](../decisions/0080-outputs-are-a-draft-until-released.md)).
+- **A04, A11:** partly: marked on the part (card), in the panel, the light and the AI context, at the step an entry names, and in the cut list and the shop drawings per part (decision 0142); not in the drilling list, the order list or the sheet layout. Whether an output is released is the release mark's ([decision 0080](../decisions-log/0080-outputs-are-a-draft-until-released.md)).
 - **A06:** partly: a change to a part, or to the field an entry reads, marks every entry that points at it; an entry resting on a superseded one is marked; the cut list and the shop drawings carry the mark on each part it names. Order lines are not marked.
 - **The representative change test:** partly: a unit test changes one part and checks which entries turn "to check", contradictory or stay as they were (`tests/unit/design-entries.test.mjs`).
 
 Answers to the open questions, as built:
-- Where the entries live: beside the project file ([decision 0070](../decisions/0070-design-entries-live-beside-the-project-file.md)).
+- Where the entries live: beside the project file ([decision 0070](../decisions-log/0070-design-entries-live-beside-the-project-file.md)).
 - The propagation rule: a change to what an entry points at, and a superseded entry it rests on, make it "to check" with the reason; the other draft rules are not built.
 - Who keeps the entries up to date by hand: the window marks an entry as checked and sets its status, and since decision 0142 writes entries, their fields, links and relations; superseding and bundles go through the script. Whether that is enough is still open.
 
