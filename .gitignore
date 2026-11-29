@@ -25,6 +25,8 @@ scripts/*
 !scripts/screenshot.mjs
 !scripts/edit-project.mjs
 !scripts/edit-design.mjs
+!scripts/export-documents.mjs
+!scripts/lib/
 *.abrichten.json
 *.entwurf.json
 
