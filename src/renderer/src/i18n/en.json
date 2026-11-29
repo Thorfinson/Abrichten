@@ -1861,12 +1861,14 @@
       "part": "part",
       "joint": "joint",
       "cutout": "cut-out",
-      "roomElement": "room element"
+      "roomElement": "room element",
+      "step": "assembly step"
     },
     "link": {
       "joint": "{{type}} {{a}} – {{b}}",
       "cutout": "cut-out \"{{what}}\" in {{part}}",
       "roomElement": "room: {{name}}",
+      "step": "step {{n}} \"{{title}}\"",
       "missing": "{{kind}} {{id}} – not in the model",
       "ambiguous": "{{kind}} {{id}} – several parts use this id"
     },
@@ -1880,8 +1882,11 @@
       "machining": "machining \"{{kind}}\"{{where}}",
       "onFace": " on {{face}}",
       "atEdge": " at {{edge}}",
-      "role": "part role \"{{role}}\""
+      "role": "part role \"{{role}}\"",
+      "stands": "stands without a temporary support"
     },
+    "atStep": "after step {{n}}",
+    "atStepMissing": "after a step that is gone ({{id}})",
     "result": {
       "met": "met",
       "notMet": "not met",
@@ -1894,7 +1899,11 @@
       "notCounted": "assembly unticked, its joints do not count",
       "notBuilt": "there, but it cannot be made as given",
       "noRole": "no part role given",
-      "noPart": "points at no part"
+      "noPart": "points at no part",
+      "notInstalled": "not installed by then",
+      "stepMissing": "the step is gone",
+      "needsSupport": "needs a temporary support or is not carried",
+      "notRated": "the statics cannot rate it"
     },
     "reason": {
       "neverChecked": "never checked against the model",
@@ -1975,10 +1984,68 @@
     "action": {
       "confirm": "Checked",
       "confirmTitle": "Checked against the model as it is now: its links count as current again",
-      "status": "Status"
+      "status": "Status",
+      "new": "New entry",
+      "newTitle": "Write an entry – a decision, requirement, question, finding, measurement or source –, with the parts selected in the model if you like",
+      "edit": "Edit",
+      "linkSelection": "Link selection",
+      "linkSelectionTitle": "Link the parts selected in the model to this entry",
+      "linkStep": "Link a step",
+      "unlink": "Remove link: {{object}}",
+      "relate": "+ Relation",
+      "unrelate": "Remove relation: {{relation}} {{entry}}"
+    },
+    "form": {
+      "kind": "Kind",
+      "known": "Known as",
+      "date": "Date",
+      "datePlaceholder": "YYYY-MM-DD",
+      "statement": "Statement",
+      "wording": "The decision's own wording, or where it is kept",
+      "variant": "Variant considered",
+      "reason": "Reason",
+      "addVariant": "+ Variant",
+      "removeVariant": "Remove variant",
+      "noCheck": "no criterion",
+      "checkKind": {
+        "dimension": "dimension range",
+        "jointType": "joint type",
+        "machining": "machining",
+        "role": "part role",
+        "stands": "stands without a temporary support"
+      },
+      "field": "Dimension",
+      "min": "min",
+      "max": "max",
+      "jointType": "Joint type",
+      "machining": "Machining",
+      "face": "Face",
+      "edge": "Edge",
+      "linkSelection": "Link the selected parts ({{count}})",
+      "step": "Check after step",
+      "relation": "Relation",
+      "relationKind": "Kind of relation",
+      "relationTo": "to entry",
+      "needStatement": "The statement is missing.",
+      "badCheck": {
+        "min": "The minimum is no number.",
+        "max": "The maximum is no number.",
+        "range": "A dimension range needs a minimum or a maximum."
+      },
+      "saveNew": "Add entry",
+      "saveEdit": "Save",
+      "cancel": "Cancel"
     },
     "step": {
       "title": "Design at this step"
+    },
+    "list": {
+      "column": "Check list (design)",
+      "columnTitle": "Requirements of the design entries that name the part, with the result in the model, and what about them is not OK yet – check on the workpiece",
+      "model": "model",
+      "notOk": "Not OK",
+      "problems": "The entries file {{name}} has problems: the design's check list is missing here.",
+      "unavailable": "The entries file {{name}} cannot be read ({{reason}}): the design's check list is missing here."
     },
     "part": {
       "title": "Design",

@@ -1,0 +1,77 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { PartNotesInput } from '../utils/partNotes'
+import type { StepLine } from '../utils/assemblyInstructions'
+import { partNotes, resultAtStep, stepNoteLines } from './designOutputs'
+import { NotOkMarks, StatusChip, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { checkText, reasonText } from './designText'
+import { designShown, useDesignStore } from './useDesignStore'
+
+/*
+ * The design module in the outputs that list parts and in the assembly workspace (spec 06 item 5, spec 09 part 4):
+ * the notes per part the cut list and the shop drawings put into their builders (utils/partNotes), the lines a printed
+ * step page carries, and the section of the step panel for the entries that name the shown step. Each is null, or
+ * shows nothing, without an entries file beside the project file: then nothing changes.
+ */
+
+/** What the cut list and the shop drawings get: the notes per part, or a sentence why there are none; null: no module */
+export function usePartNotes(): PartNotesInput | null {
+  const { t } = useTranslation()
+  const shown = useDesignStore(designShown)
+  const status = useDesignStore((s) => s.status)
+  const name = useDesignStore((s) => s.name) ?? ''
+  const reason = useDesignStore((s) => s.reason) ?? ''
+  const report = useDesignReport()
+  const words = useDesignWords()
+  return useMemo(() => {
+    if (!shown) return null
+    if (status !== 'loaded' || !report) {
+      return { notes: new Map(), problem: status === 'invalid' ? t('design.list.problems', { name }) : t('design.list.unavailable', { name, reason }) }
+    }
+    return { notes: partNotes(report, words) }
+  }, [shown, status, name, reason, report, words.lang, words.unit, words.index]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** The lines a printed step page carries for the entries that name the step (by its id); null: no module */
+export function useDesignStepLines(): ((stepId: string) => StepLine[]) | null {
+  const shown = useDesignStore(designShown)
+  const report = useDesignReport()
+  const words = useDesignWords()
+  if (!shown || !report) return null
+  return (stepId) => stepNoteLines(report, stepId, words)
+}
+
+/** The entries that name the shown step, in the step panel: checked as built after it. Nothing without entries. */
+export function DesignStepSection({ stepId }: { stepId: string }) {
+  const { t } = useTranslation()
+  const shown = useDesignStore(designShown)
+  const setShowPanel = useDesignStore((s) => s.setShowPanel)
+  const report = useDesignReport()
+  const words = useDesignWords()
+  if (!shown || !report) return null
+  const live = (report.byStep.get(stepId) ?? []).filter((r) => !r.superseded)
+  if (!live.length) return null
+  return (
+    <section data-testid="assembly-step-design">
+      <h3 className="text-[9px] font-bold text-white/35 uppercase tracking-widest mb-1">{t('design.step.title')}</h3>
+      {live.map((r) => (
+        <button key={r.entry.id} type="button" onClick={() => setShowPanel(true, r.entry.id)}
+          className="block w-full text-left rounded px-1 -mx-1 py-0.5 hover:bg-white/10 text-[10px]"
+          data-testid="assembly-step-design-entry" data-id={r.entry.id} data-not-ok={r.notOk.join(' ')} data-result={r.result ?? ''}>
+          <span className="flex items-start gap-1">
+            <span className="font-mono text-white/40 shrink-0">{r.entry.id}</span>
+            <span className="flex-1 min-w-0 text-white/80 break-words">{r.entry.statement}</span>
+            <StatusChip status={r.entry.status} t={words.t} />
+            <NotOkMarks kinds={r.notOk} t={words.t} />
+          </span>
+          {r.entry.check && r.results.filter((p) => p.step === stepId).map((p, i) => (
+            <span key={i} className={`block text-[9px] pl-1 ${resultTone(p.result)}`} data-testid="assembly-step-design-result" data-result={p.result}>
+              {RESULT_SIGN[p.result]} {checkText(r.entry.check!, words)} · {resultAtStep(p, words)}
+            </span>
+          ))}
+          {r.reasons.length > 0 && <span className="block text-[9px] pl-1 text-amber-400/90 break-words">{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
+        </button>
+      ))}
+    </section>
+  )
+}

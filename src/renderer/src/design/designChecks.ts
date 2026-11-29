@@ -2,6 +2,8 @@ import type { Board, Project } from '../types/furniture'
 import { assemblyCounts, countingJoints } from '../utils/activeParts'
 import { isBuilt, jointMachiningOf, partMachining } from '../utils/machining'
 import { boardFace } from '../utils/boardFace'
+import { buildState, finishedState, installedUpTo, type BuildState } from '../utils/buildStates'
+import type { StaticSimulation } from '../services/static-sim'
 import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
 import type { Agent, DesignCheck, DesignEntry, DesignFile, DesignLink, HowKnown, RelationKind } from './designModel'
 
@@ -20,7 +22,7 @@ export type NotOkKind = (typeof NOT_OK_KINDS)[number]
 export type DesignReason =
   | { kind: 'unchecked'; code: 'neverChecked' }
   | { kind: 'unchecked'; code: 'noCriterion' }
-  | { kind: 'unchecked'; code: 'criterionUnknown'; part: string; why: UnknownWhy }
+  | { kind: 'unchecked'; code: 'criterionUnknown'; part: string; why: UnknownWhy; step?: string }
   | { kind: 'unchecked'; code: 'isolated' }
   | { kind: 'uncertain'; code: 'known'; known: Extract<HowKnown, 'assumed' | 'open'> }
   | { kind: 'uncertain'; code: 'decidedBy'; agent: Exclude<Agent, 'person'> }
@@ -32,13 +34,17 @@ export type DesignReason =
   | { kind: 'outdated'; code: 'missingEntry'; entry: string; relation: RelationKind }
   | { kind: 'outdated'; code: 'supersededSource'; entry: string }
   | { kind: 'outdated'; code: 'marked'; reason: string }
-  | { kind: 'contradictory'; code: 'notMetInModel'; part: string }
+  | { kind: 'contradictory'; code: 'notMetInModel'; part: string; step?: string }
   | { kind: 'contradictory'; code: 'supersedesLive'; entry: string }
   | { kind: 'contradictory'; code: 'cycle'; entry: string }
 
 export type CheckResult = 'met' | 'notMet' | 'unknown'
-/** Why a criterion is unknown or not met on a part */
-export type UnknownWhy = 'missing' | 'notCounted' | 'notBuilt' | 'noRole' | 'noPart'
+/**
+ * Why a criterion is unknown or not met on a part; at a step (an entry that names one): notInstalled, not yet installed
+ * after it; stepMissing, the step is gone; and for "stands": needsSupport, it needs a temporary support there (or is
+ * not carried in the finished piece); notRated, the statics cannot rate it
+ */
+export type UnknownWhy = 'missing' | 'notCounted' | 'notBuilt' | 'noRole' | 'noPart' | 'notInstalled' | 'stepMissing' | 'needsSupport' | 'notRated'
 
 export interface PartResult {
   partId: string
@@ -46,6 +52,42 @@ export interface PartResult {
   /** the value the criterion read (a dimension), live from the model */
   value?: number
   why?: UnknownWhy
+  /** checked as built after this step (its id): the entry names it; missing: the finished piece */
+  step?: string
+}
+
+/** The statics a criterion "stands" reads, worked out once per version of the model and only when asked */
+interface StaticsOf {
+  finished: () => StaticSimulation
+  at: (stepIndex: number) => BuildState
+}
+const staticsCache = new WeakMap<Project, StaticsOf>()
+function staticsOf(project: Project): StaticsOf {
+  const hit = staticsCache.get(project)
+  if (hit) return hit
+  let finished: StaticSimulation | null = null
+  const states = new Map<number, BuildState>()
+  const s: StaticsOf = {
+    finished: () => (finished ??= finishedState(project)),
+    at: (i) => { if (!states.has(i)) states.set(i, buildState(project, i, s.finished())); return states.get(i)! }
+  }
+  staticsCache.set(project, s)
+  return s
+}
+
+/** Where a criterion is checked: as built after a step (its place in the order), with the parts installed by then */
+export interface CheckAt {
+  stepIndex: number
+  installed: ReadonlySet<string>
+}
+
+const installedCache = new WeakMap<Project, Map<number, Set<string>>>()
+/** The parts installed up to a step (utils/buildStates installedUpTo), once per version of the model */
+function installedOf(project: Project, stepIndex: number): Set<string> {
+  let m = installedCache.get(project)
+  if (!m) { m = new Map(); installedCache.set(project, m) }
+  if (!m.has(stepIndex)) m.set(stepIndex, installedUpTo(project, stepIndex))
+  return m.get(stepIndex)!
 }
 
 export interface LinkReport {
@@ -80,15 +122,51 @@ export interface DesignReport {
   byId: Map<string, EntryReport>
   /** the entries that point at each part, superseded ones included */
   byPart: Map<string, EntryReport[]>
+  /** the entries that name each assembly step (by its id), superseded ones included: checked as built after it */
+  byStep: Map<string, EntryReport[]>
   /** the file names another project than the one open (copies share an id: a hint) */
   otherProject: string | null
 }
 
 const RESTS_ON: ReadonlySet<RelationKind> = new Set(['reads', 'dependsOn'])
 
-/** One criterion on one part, against the model now */
-export function evaluateCheck(check: DesignCheck, board: Board, index: ModelIndex, assemblyId: string | undefined): Omit<PartResult, 'partId'> {
+/**
+ * One criterion on one part, against the model now; with `at`, as built after a step: a part not installed by then
+ * does not meet it, a joint counts only once both its parts are in, and "stands" reads that step's build state.
+ */
+export function evaluateCheck(check: DesignCheck, board: Board, index: ModelIndex, assemblyId: string | undefined, at?: CheckAt): Omit<PartResult, 'partId'> {
+  if (at) {
+    const asm = index.project.assemblies.find((a) => a.id === assemblyId)
+    if (!asm || !assemblyCounts(asm)) return { result: 'unknown', why: 'notCounted' }
+    if (!at.installed.has(board.id)) return { result: 'notMet', why: 'notInstalled' }
+  }
   switch (check.kind) {
+    case 'stands': {
+      const s = staticsOf(index.project)
+      const r = s.finished().results.get(board.id)
+      if (!r) return { result: 'unknown', why: 'notCounted' }
+      if (r.status === 'notChecked') return { result: 'unknown', why: 'notRated' }
+      if (r.status === 'unsupported' || r.loadPath) return { result: 'notMet', why: 'needsSupport' }
+      if (!at) return { result: 'met' }
+      const st = s.at(at.stepIndex)
+      if (st.notChecked.includes(board.id)) return { result: 'unknown', why: 'notRated' }
+      const needs = st.needSupport.some((n) => n.id === board.id) || st.pathBroken.includes(board.id) || st.tips.some((p) => p.ids.includes(board.id))
+      return needs ? { result: 'notMet', why: 'needsSupport' } : { result: 'met' }
+    }
+    case 'jointType': {
+      if (!at) break
+      const has = countingJoints(index.project.assemblies).some((j) => j.type === check.type &&
+        ((j.boardA === board.id && at.installed.has(j.boardB)) || (j.boardB === board.id && at.installed.has(j.boardA))))
+      return { result: has ? 'met' : 'notMet' }
+    }
+  }
+  return evaluateFinished(check, board, index, assemblyId)
+}
+
+function evaluateFinished(check: DesignCheck, board: Board, index: ModelIndex, assemblyId: string | undefined): Omit<PartResult, 'partId'> {
+  switch (check.kind) {
+    case 'stands':
+      return evaluateCheck(check, board, index, assemblyId)
     case 'dimension': {
       const value = check.field === 'thickness' ? boardFace(board).thickness : (partFieldValue(board, check.field) as number)
       // a rounding error of a drag (600.0000001) is no miss
@@ -188,13 +266,26 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
     if (e.toCheck) reasons.push({ kind: 'outdated', code: 'marked', reason: e.toCheck })
     if (inCycle(e.id)) reasons.push({ kind: 'contradictory', code: 'cycle', entry: e.id })
 
-    // the criterion on every part it points at
+    // the criterion on every part it points at; with steps named, as built after each of them
     const results: PartResult[] = []
     if (e.check) {
+      const steps = links.filter((l) => l.link.kind === 'step')
       for (const l of links) {
         if (l.link.kind !== 'part') continue
-        if (!l.found.board) results.push({ partId: l.link.id, result: 'unknown', why: 'missing' })
-        else results.push({ partId: l.link.id, ...evaluateCheck(e.check, l.found.board, index, l.found.assemblyId) })
+        if (!steps.length) {
+          if (!l.found.board) results.push({ partId: l.link.id, result: 'unknown', why: 'missing' })
+          else results.push({ partId: l.link.id, ...evaluateCheck(e.check, l.found.board, index, l.found.assemblyId) })
+          continue
+        }
+        for (const s of steps) {
+          const step = s.link.id
+          if (!l.found.board) results.push({ partId: l.link.id, step, result: 'unknown', why: 'missing' })
+          else if (s.found.stepIndex === undefined) results.push({ partId: l.link.id, step, result: 'unknown', why: 'stepMissing' })
+          else {
+            const at = { stepIndex: s.found.stepIndex, installed: installedOf(project, s.found.stepIndex) }
+            results.push({ partId: l.link.id, step, ...evaluateCheck(e.check, l.found.board, index, l.found.assemblyId, at) })
+          }
+        }
       }
       if (!results.length) results.push({ partId: '', result: 'unknown', why: 'noPart' })
     }
@@ -203,8 +294,9 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
         : results.some((r) => r.result === 'unknown') ? 'unknown' : 'met'
     if (e.kind === 'requirement' && !e.check) reasons.push({ kind: 'unchecked', code: 'noCriterion' })
     for (const r of results) {
-      if (r.result === 'unknown') reasons.push({ kind: 'unchecked', code: 'criterionUnknown', part: r.partId, why: r.why ?? 'noPart' })
-      if (r.result === 'notMet' && e.status === 'inModel') reasons.push({ kind: 'contradictory', code: 'notMetInModel', part: r.partId })
+      const step = r.step ? { step: r.step } : {}
+      if (r.result === 'unknown') reasons.push({ kind: 'unchecked', code: 'criterionUnknown', part: r.partId, why: r.why ?? 'noPart', ...step })
+      if (r.result === 'notMet' && e.status === 'inModel') reasons.push({ kind: 'contradictory', code: 'notMetInModel', part: r.partId, ...step })
     }
     if (links.length && e.kind !== 'question' && !e.checked) reasons.push({ kind: 'unchecked', code: 'neverChecked' })
     if (!links.length && !(e.relations ?? []).length && !pointedAt.has(e.id)) reasons.push({ kind: 'unchecked', code: 'isolated' })
@@ -233,8 +325,12 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
       if (host && !(byPart.get(host) ?? []).includes(r)) byPart.set(host, [...(byPart.get(host) ?? []), r])
     }
   }
+  const byStep = new Map<string, EntryReport[]>()
+  for (const r of entries) {
+    for (const id of new Set(r.links.filter((l) => l.link.kind === 'step').map((l) => l.link.id))) byStep.set(id, [...(byStep.get(id) ?? []), r])
+  }
   const otherProject = design.project?.id && design.project.id !== project.id ? design.project.id : null
-  return { entries, byId: new Map(entries.map((r) => [r.entry.id, r])), byPart, otherProject }
+  return { entries, byId: new Map(entries.map((r) => [r.entry.id, r])), byPart, byStep, otherProject }
 }
 
 export interface PartSummary {

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type PlacedBoard } from '../../utils/assemblySteps'
 import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, instructionChecks, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { insertionPaths } from '../../utils/insertionPaths'
+import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
@@ -76,6 +77,8 @@ export function AssemblyModePanel() {
   // the steps a key dimension is checked at (utils/keyDims): splitting, merging and suggesting keep those ids where they can
   const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
   const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
+  // what the optional design module says at each step (design/DesignMarks): null without an entries file
+  const designLines = useDesignStepLines()
   const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -148,8 +151,10 @@ export function AssemblyModePanel() {
   }
   const print = (): void => {
     const images = renderAssemblySnapshots(project, plan)
-    // every step's build state, check list and key dimensions on its page: the checks the binder prints too
-    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, instructionChecks(project, plan)))
+    // every step's build state, check list and key dimensions on its page: the checks the binder prints too; with an
+    // entries file beside the project, what the design module says at each step
+    const checks = instructionChecks(project, plan)
+    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, designLines ? { ...checks, design: plan.steps.map((s) => designLines(s.step.id)) } : checks))
   }
 
   const stepOptions = (
@@ -396,6 +401,9 @@ export function AssemblyModePanel() {
                 <ul className="space-y-0.5 text-[10px]">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
               </section>
             )}
+
+            {/* The design entries that name this step, checked as built after it (only with an entries file) */}
+            <DesignStepSection stepId={current.step.id} />
           </>
         )}
 

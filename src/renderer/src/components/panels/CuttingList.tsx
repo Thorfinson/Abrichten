@@ -31,6 +31,8 @@ import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
 import { markCsv, markDxf, markFileName, withReleaseMark } from '../../utils/releaseText'
+import { partNoteLines, type PartNotesInput } from '../../utils/partNotes'
+import { usePartNotes } from '../../design/DesignMarks'
 
 /** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
  *  bandedEdges), and the band thickness the cut size allows for */
@@ -72,7 +74,17 @@ interface Row {
   ebMm: number
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
+  /** The part's check list and what is not OK yet, from the optional design module (utils/partNotes); empty without it */
+  designLines: string[]
+  /** a requirement not met or unknown, or an entry not OK yet: marked */
+  designWarn: boolean
   qty?: number
+}
+
+/** The design module's lines for a part (utils/partNotes partNoteLines), and whether they ask for attention */
+function designOf(input: PartNotesInput | null, id: string, words: { model: string; notOk: string }): { designLines: string[]; designWarn: boolean } {
+  const note = input?.notes.get(id)
+  return { designLines: partNoteLines(note, words), designWarn: !!note && (note.notOk.length > 0 || note.checks.some((c) => c.result !== 'met')) }
 }
 
 function SortTh({
@@ -123,6 +135,9 @@ export function CuttingList() {
   const [barSettings, setBarSettings] = useState<BarSettings>(DEFAULT_BAR_SETTINGS)
   // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
   const release = useReleaseMark(showCuttingList)
+  // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
+  const notes = usePartNotes()
+  const noteWords = { model: t('design.list.model'), notOk: t('design.list.notOk') }
 
   const showToast = (msg: string) => {
     setExportToast(msg)
@@ -173,12 +188,13 @@ export function CuttingList() {
           machLabel: machining.map((m) => m.text).join('; '),
           machWarn: machining.some((m) => m.warn),
           ebMm: edgeBandingLengthMm(board),
-          bandMissing: dims.bandMissing
+          bandMissing: dims.bandMissing,
+          ...designOf(notes, board.id, noteWords)
         })
       }
     }
     return result
-  }, [project.assemblies, project.customMaterials, project.room, lang, t])
+  }, [project.assemblies, project.customMaterials, project.room, lang, t, notes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // What is not sawn (appliances, bought parts): no cut size, no sheet, listed as items
   const itemRows = useMemo(() => {
@@ -195,6 +211,9 @@ export function CuttingList() {
   // the cutout column appears once a part has a cutout, the machining column once a part has a step or a miter
   const cutsUsed = rawRows.some((r) => r.cutLabel)
   const machUsed = rawRows.some((r) => r.machLabel)
+  // the design column appears once the module names a part (only with an entries file beside the project)
+  const designUsed = rawRows.some((r) => r.designLines.length > 0)
+  const designCell = (r: Row): string => r.designLines.join('; ')
   const filterRole: RoleFilter = rolesUsed ? filterRoleState : ''
   const groupRole = rolesUsed && groupRoleState
 
@@ -223,7 +242,7 @@ export function CuttingList() {
     if (!groupIdentical) return filtered
     const map = new Map<string, Row & { qty: number }>()
     for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.role ?? ''}`
+      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.role ?? ''}|${r.designLines.join('|')}`
       const prev = map.get(key)
       map.set(key, prev
         ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
@@ -311,7 +330,7 @@ export function CuttingList() {
   /** An item as modelled, width × height × depth in the display unit */
   const itemSize = (r: { width: number; height: number; depth: number }): string => `${dim(r.width)} × ${dim(r.height)} × ${dim(r.depth)}`
   /** Columns of the table and the print: the role column only once roles are used */
-  const columnCount = 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
+  const columnCount = 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (rolesUsed ? 1 : 0) + (designUsed ? 1 : 0) + (groupIdentical ? 1 : 0)
 
   const buildCsvRows = (rows: Row[]) => {
     const headers = [
@@ -325,6 +344,7 @@ export function CuttingList() {
       ...(cutsUsed ? [t('cutout.column')] : []),
       ...(machUsed ? [t('machining.column')] : []),
       ...(rolesUsed ? [t('role.label')] : []),
+      ...(designUsed ? [t('design.list.column')] : []),
       ...(groupIdentical ? [t('cutting.qty')] : [])
     ]
     const sep = getCsvDelimiter()
@@ -336,6 +356,7 @@ export function CuttingList() {
         ...(cutsUsed ? [r.cutLabel] : []),
         ...(machUsed ? [r.machLabel] : []),
         ...(rolesUsed ? [roleLabel(r.role)] : []),
+        ...(designUsed ? [designCell(r)] : []),
         ...(groupIdentical ? [r.qty ?? 1] : [])
       ].map(csvCell).join(sep))
     }
@@ -377,6 +398,8 @@ export function CuttingList() {
   ]
   const scopeNotes = [
     ...(doubled.length ? [doubledText] : []),
+    // the design module's file is there but cannot be used: its check list is missing here, and that is said
+    ...(notes?.problem ? [notes.problem] : []),
     ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : []),
     ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
   ]
@@ -385,7 +408,8 @@ export function CuttingList() {
   const handlePrint = () => {
     const colHeaders = [
       t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('board.material'), ...dimHeaders,
-      t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(rolesUsed ? [t('role.label')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
+      t('cutting.grain'), t('cutting.edgeBanding'), ...(cutsUsed ? [t('cutout.column')] : []), ...(machUsed ? [t('machining.column')] : []), ...(rolesUsed ? [t('role.label')] : []),
+      ...(designUsed ? [t('design.list.column')] : []), ...(groupIdentical ? [t('cutting.qty')] : [])
     ]
     const numeric = new Set([4, 5, 6, ...(groupIdentical ? [columnCount - 1] : [])])   // length, width, thickness, quantity: right-aligned
     const rows = roleGroups.flatMap((g) => [
@@ -395,8 +419,11 @@ export function CuttingList() {
         if (cutsUsed) cols.push(r.cutLabel)
         if (machUsed) cols.push(r.machLabel)
         if (rolesUsed) cols.push(roleLabel(r.role))
+        // the check list one line each, a box to tick in the workshop (utils/partNotes)
+        const design = designUsed ? cols.length : -1
+        if (designUsed) cols.push(r.designLines.join('\n'))
         if (groupIdentical) cols.push(r.qty ?? 1)
-        return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
+        return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ci === design ? ` class="d${r.designWarn ? ' w' : ''}" data-design-notes` : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
       })
     ])
     const title = t('cutting.title')
@@ -404,7 +431,7 @@ export function CuttingList() {
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:#b45309}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
 ${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
@@ -484,6 +511,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
       </>}
     >
       <ReleaseMark mark={release} />
+      {notes?.problem && <p className="shrink-0 px-4 pt-2 text-xs text-accent-text" data-testid="cut-design-problem">{notes.problem}</p>}
       {/* Filters */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-chrome-border px-4 py-2">
         <input
@@ -559,6 +587,7 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
                 {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
+                {designUsed && <th className={TH_CLASS} title={t('design.list.columnTitle')}>{t('design.list.column')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
             </thead>
@@ -604,6 +633,11 @@ ${barPlanHtml(barGroups, barSettings, lengthFormat, t)}
                     {rolesUsed && (
                       <td className={`${TD_CLASS} text-chrome-secondary`}>
                         {r.role ? roleLabel(r.role) : <span className="text-chrome-hint">—</span>}
+                      </td>
+                    )}
+                    {designUsed && (
+                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design" data-warn={r.designWarn || undefined}>
+                        {r.designLines.length ? r.designLines.map((l, k) => <div key={k}>{l}</div>) : <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {groupIdentical && <td className={`${num} font-bold`}>{r.qty ?? 1}</td>}
