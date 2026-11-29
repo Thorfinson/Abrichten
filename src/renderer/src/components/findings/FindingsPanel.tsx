@@ -47,6 +47,8 @@ export function FindingsPanel() {
   const [state, setState] = useState<StateChoice>('any')
   const [kind, setKind] = useState<FindingKind | 'all'>('all')
   const [onlyPart, setOnlyPart] = useState(false)
+  // only the findings whose check says they are unsure (decision 0216)
+  const [onlyUnsure, setOnlyUnsure] = useState(false)
   const [current, setCurrent] = useState<string | null>(null)
   // the finding whose reason is being typed, and the reason so far
   const [accepting, setAccepting] = useState<{ key: string; reason: string } | null>(null)
@@ -63,11 +65,13 @@ export function FindingsPanel() {
       kinds: kind === 'all' ? undefined : [kind],
       severities: severity === 'attention' ? ATTENTION : severity === 'all' ? undefined : [severity],
       states: state === 'any' ? undefined : [state],
+      certainties: onlyUnsure ? ['unsure'] : undefined,
       partId
     })
     // what needs attention: not what the person accepted with a reason (it waits under "accepted")
     return severity === 'attention' && state === 'any' ? some.filter(needsAttention) : some
-  }, [all, kind, severity, state, partId])
+  }, [all, kind, severity, state, partId, onlyUnsure])
+  const unsureCount = useMemo(() => all.filter((f) => f.certainty === 'unsure').length, [all])
   const kindsPresent = useMemo(() => FINDING_KINDS.filter((k) => all.some((f) => f.kind === k)), [all])
 
   if (!show) return null
@@ -151,6 +155,12 @@ export function FindingsPanel() {
           <span className="text-[10px] text-chrome-muted mr-0.5">{t('findings.stateLabel')}</span>
           {FINDING_STATES.map((s) => stateChip(s, states[s]))}
           {resolved.length > 0 && stateChip('resolved', resolved.length)}
+          {(unsureCount > 0 || onlyUnsure) && (
+            <button type="button" onClick={() => setOnlyUnsure(!onlyUnsure)} aria-pressed={onlyUnsure} title={t('findings.certainty.unsureTitle')} data-testid="findings-unsure"
+              className={`${segmentClass(onlyUnsure)} px-1.5! py-0.5! text-[10px]! ml-auto`}>
+              {t('findings.certainty.unsure')} <span className="font-mono tabular-nums">{unsureCount}</span>
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <select value={kind} onChange={(e) => setKind(e.target.value as FindingKind | 'all')} aria-label={t('findings.kindLabel')}
@@ -197,7 +207,7 @@ export function FindingsPanel() {
           const st = f.state ?? 'open'
           const typing = accepting?.key === f.key
           return (
-            <li key={f.key} data-finding-key={f.key} data-testid="finding" data-kind={f.kind} data-severity={f.severity} data-state={st}
+            <li key={f.key} data-finding-key={f.key} data-testid="finding" data-kind={f.kind} data-severity={f.severity} data-certainty={f.certainty} data-state={st}
               className={`group px-3 py-1.5 text-[11px] border-l-2 ${on ? `bg-chrome-surface ${c.border}` : 'border-transparent hover:bg-chrome-surface/60'} ${st === 'accepted' ? 'opacity-70' : ''}`}>
               <div className="flex items-start gap-2">
                 <button type="button" className="flex-1 min-w-0 text-left flex items-start gap-2" onClick={() => go(f)}
@@ -206,6 +216,7 @@ export function FindingsPanel() {
                   <span className="min-w-0">
                     <span className={`block text-[9px] uppercase tracking-wider ${c.soft}`}>
                       {t(`findings.severity.${f.severity}`)} · {t(`findings.kind.${f.kind}`)}{f.step !== undefined ? ` · ${t('findings.step', { n: f.step + 1 })}` : ''}
+                      {f.certainty === 'unsure' ? <span className="text-chrome-muted" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty"> · {t('findings.certainty.unsure')}</span> : null}
                       {st !== 'open' ? <span className="text-chrome-muted" data-testid="finding-state"> · {t(`findings.state.${st}`)}</span> : null}
                     </span>
                     <span className="block text-chrome-secondary break-words">{f.text}</span>
