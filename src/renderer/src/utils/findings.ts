@@ -26,9 +26,9 @@ import { escapeHtml } from './textSafety'
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
  * overlaps not judged, the room, the drilling list's notes, machining and cut-outs that are not built, glue on a face
  * that takes none, the assembly steps (putting a part in, reach, the build state), key dimensions, an appliance's
- * installation requirements, the design entries not OK yet, the release, and the cross-checks of the outputs where
- * they are there. It reads the results the checks already give, in their own words (the same sentences as their
- * views), and adds nothing of its own: a check it does not run here says so (`pending`), never "nothing found".
+ * installation requirements, the design entries not OK yet, the release, and the cross-checks of the outputs
+ * (utils/outputCrossCheck). It reads the results the checks already give, in their own words (the same sentences as
+ * their views), and adds nothing of its own: a check it does not run here says so (`pending`), never "nothing found".
  *
  * Each finding has a severity (the states of utils/stateColors), the parts it is about, a short reason and where its
  * detail is: the view of its check. The views of the checks stay as they are; this only gathers them.
@@ -84,7 +84,8 @@ export interface DesignFinding {
   text: string
 }
 
-/** A cross-check of the outputs, as the cross-checks give it (components/findings/crossCheckSource): differs, unknown or ok */
+/** A cross-check of the outputs (utils/outputCrossCheck), as components/findings/crossCheckSource reads it: a check that
+ *  agrees (ok), one difference between two outputs (differs), or a check that could not be made (unknown) */
 export interface CrossCheckFinding {
   key: string
   state: 'ok' | 'differs' | 'unknown'
@@ -111,7 +112,7 @@ export interface FindingWords {
 
 /**
  * The results a caller has worked out (they cost a run): missing (undefined) means not worked out yet, and the list
- * names the kinds as pending; null means not there at all (no entries file, no cross-checks in this build).
+ * names the kinds as pending; null means not there at all (no entries file; cross-checks the caller does not make).
  */
 export interface FindingSources {
   statics?: StaticSimulation | null
@@ -325,8 +326,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   if (mark.state === 'draft') add({ key: 'release', kind: 'release', severity: 'info', partIds: [], text: mark.title, detail: { view: 'release' } })
   else if (mark.state === 'void') add({ key: 'release', kind: 'release', severity: 'warning', partIds: [], text: mark.line, detail: { view: 'release' } })
 
-  // the cross-checks of the outputs, where this build has them (components/findings/crossCheckSource)
-  if (!sources.crossChecks) absent.push('crossCheck')
+  // the cross-checks of the outputs (utils/outputCrossCheck, read by components/findings/crossCheckSource): a difference
+  // between two outputs is critical, because one of them is wrong
+  if (sources.crossChecks === undefined) pending.push('crossCheck')
+  else if (sources.crossChecks === null) absent.push('crossCheck')
   else {
     for (const c of sources.crossChecks) {
       if (c.state === 'ok') continue

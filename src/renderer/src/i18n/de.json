@@ -1989,7 +1989,6 @@
     "partFindings_one": "{{count}} Befund zu diesem Teil",
     "partFindings_other": "{{count}} Befunde zu diesem Teil",
     "openList": "In der Befundliste",
-    "crossUnreadable": "Querprüfungen: ihre Antwort war nicht lesbar",
     "crossFailed": "Querprüfungen fehlgeschlagen: {{why}}"
   },
   "manufacturing": {
@@ -2001,7 +2000,6 @@
     "releaseHere": "Freigeben ist eine Änderung am Entwurf: es geschieht im Entwurf ({{key}})",
     "openRelease": "Zur Freigabe …",
     "crossChecks": "Querprüfungen der Unterlagen",
-    "crossNone": "In dieser Version nicht vorhanden: es gibt keine Querprüfungen der Unterlagen zu lesen.",
     "crossSummary": "{{ok}} stimmen überein · {{differs}} weichen ab · {{unknown}} nicht bekannt",
     "crossPending": "Wird berechnet …",
     "findings": "Befunde für die Werkstatt",

@@ -64,10 +64,13 @@ test('a collision is critical, names both parts and how far they overlap, and le
 test('a check not worked out is pending, never "nothing found"; one not there is absent', () => {
   const p = project(carcass(), { assemblySteps: [{ id: 's0', title: 'Korpus', boardIds: ['sl', 'sr', 'boden', 'deckel'] }] })
   const list = collectFindings(p, words())
-  assert.deepEqual(list.pending, ['statics', 'stability', 'drilling', 'insertion', 'reach', 'buildState'])
-  assert.deepEqual(list.absent, ['design', 'crossCheck'])
+  // the cross-checks of the outputs are a check of every build (utils/outputCrossCheck): not handed over, they are pending
+  assert.deepEqual(list.pending, ['statics', 'stability', 'drilling', 'insertion', 'reach', 'buildState', 'crossCheck'])
+  assert.deepEqual(list.absent, ['design'])
+  // a caller that does not make them says so (null): not there, never "they agree"
+  assert.deepEqual(collectFindings(p, words(), { crossChecks: null }).absent, ['design', 'crossCheck'])
   // without steps, the step checks are nothing to wait for
-  assert.deepEqual(collectFindings(project(carcass()), words()).pending, ['statics', 'stability', 'drilling'])
+  assert.deepEqual(collectFindings(project(carcass()), words()).pending, ['statics', 'stability', 'drilling', 'crossCheck'])
 })
 
 test('the statics: a part without support is critical with the statics view of that part; not checked stays apart', () => {
@@ -99,7 +102,7 @@ test('the assembly steps: a part that cannot be put in is critical at its step; 
     ]
   })
   const steps = { states: buildStates(p), insertion: insertionPaths(p), reach: reachProblems(p) }
-  const { findings, pending } = collectFindings(p, words(), { statics: null, drillings: null, steps })
+  const { findings, pending } = collectFindings(p, words(), { statics: null, drillings: null, steps, crossChecks: null })
   assert.deepEqual(pending, [])
   const ins = findings.find((f) => f.kind === 'insertion' && f.partIds[0] === 'fb')
   assert.ok(ins)
@@ -154,23 +157,7 @@ test('design entries and cross-checks come in as their own types, with their sev
   assert.equal(findings.filter((f) => f.kind === 'crossCheck').length, 1, 'a cross-check that holds is no finding')
 })
 
-test('the cross-checks are read through one function: absent without them, read tolerantly, a failure is unknown', async () => {
-  const { readCrossChecks, readCrossCheckItem, crossCheckFunction } = await import('../../src/renderer/src/components/findings/crossCheckSource.ts')
-  const t = translateFrom(deWords)
-  const p = project(carcass())
-  // in this build (and in Node) there is no module: not there, never "they agree"
-  assert.equal(crossCheckFunction(), null)
-  assert.equal(readCrossChecks(p, t), null)
-  assert.equal(crossCheckFunction({ x: { crossChecks: () => [] } })({}).length, 0)
-  const read = readCrossChecks(p, t, () => [{ id: 'a', status: 'mismatch', message: 'DXF und Schnittliste', boardIds: ['sl'] }, { key: 'b', state: 'ok' }, { what: 'unklar' }])
-  assert.deepEqual(read[0], { key: 'a', state: 'differs', partIds: ['sl'], text: 'DXF und Schnittliste' })
-  assert.equal(read[1].state, 'ok')
-  assert.equal(read[2].state, 'unknown')
-  assert.equal(readCrossCheckItem(null, 7).key, '7')
-  const failed = readCrossChecks(p, t, () => { throw new Error('kaputt') })
-  assert.equal(failed[0].state, 'unknown')
-  assert.match(failed[0].text, /kaputt/)
-})
+// How the cross-checks of the outputs come into the list (components/findings/crossCheckSource): findings-cross-checks.test.mjs
 
 test('filters by kind, severity and part; counts per severity; the default shows what needs attention', () => {
   const p = project([...carcass(), board('fb', 564, 18, 300, [10, 300, 0])])

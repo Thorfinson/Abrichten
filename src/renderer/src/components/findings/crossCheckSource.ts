@@ -1,58 +1,49 @@
 import type { Project } from '../../types/furniture'
 import type { CrossCheckFinding } from '../../utils/findings'
+import { crossCheckOutputs, crossCheckSameText, crossDifferenceText, type CrossCheckReport } from '../../utils/outputCrossCheck'
+import { activeAssemblies } from '../../utils/activeParts'
+import { partLabels, partTitle } from '../../utils/partLabel'
 
 /**
- * The one reading of the cross-checks of the outputs for the list of findings and the manufacturing workspace: they
- * compare what every output makes of the same parts (the cut list, the DXF, the drawings …). They are built apart from
- * the list (utils/crossChecks.ts); where this build has none, the answer is null — "not there", never "they agree".
+ * The one reading of the cross-checks of the outputs for the list of findings and the manufacturing workspace
+ * (decisions 0172, 0180, 0182). The checks themselves are utils/outputCrossCheck crossCheckOutputs: every output made
+ * as the window and the export command make it and compared with the others (the same parts, sizes and counts); the
+ * file checks dialog and scripts/check-project.mjs show the same report in full.
  *
- * What is read of the module, tolerantly: a function `crossChecks(project)` (or `crossCheckResults`) returning a list,
- * each item with a state (`state` or `status`: ok, differs/mismatch/failed, unknown/notChecked), its words (`text`,
- * `message` or `question`), the parts (`partIds`, `boardIds` or `parts`) and a key (`key` or `id`). An item it cannot
- * read is "unknown" with what it says; a module that throws is said as one unknown finding.
+ * Here the report becomes the list's own type: a check that agrees is one item "ok" (so the workspace can count what
+ * agrees), every difference is its own item "differs" in the report's words, with the part where the difference names
+ * one part. A check that throws is one item "unknown" with what it says — never "they agree".
  */
 
-type CrossModule = Record<string, unknown>
+type T = (key: string, values?: Record<string, unknown>) => string
 
-const modules: Record<string, CrossModule> = (() => {
-  try {
-    // resolved when the app is built: an empty map when the file is not there (and in Node, where this does not exist)
-    return import.meta.glob('../../utils/crossChecks.ts', { eager: true }) as Record<string, CrossModule>
-  } catch {
-    return {}
+/** A report of the cross-checks as items of the findings list */
+export function crossCheckFindings(report: CrossCheckReport, project: Pick<Project, 'assemblies'>, t: T): CrossCheckFinding[] {
+  // a difference names its part by label and name (utils/partLabel partTitle): back to the id where that is one part
+  const labels = partLabels(project.assemblies)
+  const byTitle = new Map<string, string[]>()
+  for (const b of activeAssemblies(project).flatMap((a) => a.boards)) {
+    const title = partTitle(labels.get(b.id), b.name)
+    byTitle.set(title, [...(byTitle.get(title) ?? []), b.id])
   }
-})()
-
-const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined)
-const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
-
-/** One item of the module in the list's type */
-export function readCrossCheckItem(raw: unknown, i: number): CrossCheckFinding {
-  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
-  const s = str(r.state) ?? str(r.status) ?? ''
-  const state: CrossCheckFinding['state'] = /^(ok|same|agree|pass)/i.test(s) ? 'ok' : /^(differs?|mismatch|fail|wrong|error)/i.test(s) ? 'differs' : 'unknown'
-  const key = str(r.key) ?? str(r.id) ?? String(i)
-  return { key, state, partIds: ids(r.partIds ?? r.boardIds ?? r.parts), text: str(r.text) ?? str(r.message) ?? str(r.question) ?? str(r.title) ?? key }
-}
-
-/** The cross-check function of this build, if there is one */
-export function crossCheckFunction(found: Record<string, CrossModule> = modules): ((p: Project) => unknown) | null {
-  for (const mod of Object.values(found)) {
-    for (const name of ['crossChecks', 'crossCheckResults']) {
-      if (typeof mod[name] === 'function') return mod[name] as (p: Project) => unknown
+  const out: CrossCheckFinding[] = []
+  for (const c of report.checks) {
+    if (!c.differences.length) {
+      out.push({ key: c.id, state: 'ok', partIds: [], text: crossCheckSameText(c, t) })
+      continue
     }
+    c.differences.forEach((d, i) => {
+      const ids = byTitle.get(d.part) ?? []
+      out.push({ key: `${c.id}:${d.what}:${d.part}:${i}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
+    })
   }
-  return null
+  return out
 }
 
-/** The cross-checks of the project's outputs, or null when this build has none */
-export function readCrossChecks(project: Project, t: (key: string, values?: Record<string, unknown>) => string, fn: ((p: Project) => unknown) | null = crossCheckFunction()): CrossCheckFinding[] | null {
-  if (!fn) return null
+/** The cross-checks of the project's outputs, as items of the findings list */
+export function readCrossChecks(project: Project, t: T, lang: 'de' | 'en', check: (p: Project, t: T, lang: 'de' | 'en') => CrossCheckReport = crossCheckOutputs): CrossCheckFinding[] {
   try {
-    const out = fn(project)
-    const list = Array.isArray(out) ? out : Array.isArray((out as { results?: unknown })?.results) ? (out as { results: unknown[] }).results : null
-    if (!list) return [{ key: 'unreadable', state: 'unknown', partIds: [], text: t('findings.crossUnreadable') }]
-    return list.map(readCrossCheckItem)
+    return crossCheckFindings(check(project, t, lang), project, t)
   } catch (e) {
     return [{ key: 'failed', state: 'unknown', partIds: [], text: t('findings.crossFailed', { why: e instanceof Error ? e.message : String(e) }) }]
   }

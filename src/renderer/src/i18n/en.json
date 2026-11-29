@@ -1991,7 +1991,6 @@
     "partFindings_one": "{{count}} finding about this part",
     "partFindings_other": "{{count}} findings about this part",
     "openList": "In the list of findings",
-    "crossUnreadable": "Cross-checks: their answer could not be read",
     "crossFailed": "Cross-checks failed: {{why}}"
   },
   "manufacturing": {
@@ -2003,7 +2002,6 @@
     "releaseHere": "Releasing is a change of the design: it is done in the design workspace ({{key}})",
     "openRelease": "Release gate …",
     "crossChecks": "Cross-checks of the outputs",
-    "crossNone": "Not in this build: there are no cross-checks of the outputs to read.",
     "crossSummary": "{{ok}} agree · {{differs}} differ · {{unknown}} not known",
     "crossPending": "Being worked out …",
     "findings": "Findings for the workshop",

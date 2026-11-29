@@ -11,6 +11,7 @@ import { exportFile } from '../../services/exportFile'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { useFindings } from '../findings/useFindings'
 import { readCrossChecks } from '../findings/crossCheckSource'
+import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { openFindingDetail, showFindingPart } from '../findings/findingJump'
 import { Icon, type IconName } from '../layout/Icon'
 
@@ -53,14 +54,15 @@ export function ManufacturingBand() {
 
 /** The cross-checks of the outputs, worked out a moment after the workspace opens or the model changes */
 function useCrossChecks(active: boolean): { list: CrossCheckFinding[] | null; pending: boolean } {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language === 'en' ? 'en' : 'de'
   const project = useProjectStore((s) => s.project)
-  const [result, setResult] = useState<{ project: unknown; list: CrossCheckFinding[] | null } | null>(null)
+  const [result, setResult] = useState<{ project: unknown; list: CrossCheckFinding[] } | null>(null)
   useEffect(() => {
     if (!active) return
-    const timer = setTimeout(() => setResult({ project, list: readCrossChecks(project, (k, v) => t(k, v ?? {})) }), 300)
+    const timer = setTimeout(() => setResult({ project, list: readCrossChecks(project, (k, v) => t(k, v ?? {}), lang) }), 300)
     return () => clearTimeout(timer)
-  }, [active, project, t])
+  }, [active, project, t, lang])
   return { list: result?.list ?? null, pending: !result || result.project !== project }
 }
 
@@ -150,12 +152,15 @@ export function ManufacturingColumn() {
         {exported && <p className="px-1 mt-1 text-[10px] text-chrome-muted" data-testid="manufacturing-exported">{t('manufacturing.exported', { file: exported })}</p>}
       </section>
 
-      {/* The cross-checks of the outputs, where this build has them */}
+      {/* The cross-checks of the outputs (utils/outputCrossCheck): how many agree, differ, are not known; all of them in the file checks */}
       <section className="px-3 mt-3" data-testid="manufacturing-cross">
         <h3 className="text-[10px] font-semibold uppercase tracking-wider text-chrome-muted mb-1">{t('manufacturing.crossChecks')}</h3>
-        {cross.pending ? <p className="text-chrome-hint">{t('manufacturing.crossPending')}</p>
-          : !crossCounts ? <p className="text-chrome-hint" data-testid="manufacturing-cross-none">{t('manufacturing.crossNone')}</p>
-          : <p className={crossCounts.differs ? STATE_CLASSES.critical.soft : crossCounts.unknown ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'}>{t('manufacturing.crossSummary', crossCounts)}</p>}
+        {cross.pending || !crossCounts ? <p className="text-chrome-hint">{t('manufacturing.crossPending')}</p>
+          : <p className={crossCounts.differs ? STATE_CLASSES.critical.soft : crossCounts.unknown ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'} data-testid="manufacturing-cross-summary"
+            data-differs={crossCounts.differs} data-unknown={crossCounts.unknown}>{t('manufacturing.crossSummary', crossCounts)}</p>}
+        <button type="button" onClick={() => useFileChecks.getState().show('cross')} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-[10px]" data-testid="manufacturing-cross-open">
+          {t('fileChecks.crossTab')}
+        </button>
       </section>
 
       {/* The findings the workshop acts on, worst first */}

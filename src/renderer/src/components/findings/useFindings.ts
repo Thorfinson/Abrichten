@@ -28,7 +28,7 @@ interface Heavy {
   outsideLoad: OutsideLoad
   sim: StaticSimulation
   drillings: DrillingPlan
-  cross: CrossCheckFinding[] | null
+  cross: CrossCheckFinding[]
   /** undefined: not worked out yet; null: no steps */
   steps?: StepResults | null
 }
@@ -73,7 +73,7 @@ export function useFindings(): FindingList | null {
       if (isDragActive()) { first = setTimeout(runFirst, FIRST_MS); return }
       if (!sameInputs(shared, project, payloadKg, outsideLoad)) {
         const sim = staticSimulation(project.assemblies, payloadKg, project.customMaterials, project.customHardware, project.hardwareBridges, outsideLoad)
-        shared = { project, payloadKg, outsideLoad, sim, drillings: collectDrillings(project), cross: readCrossChecks(project, (k, v) => t(k, v ?? {})) }
+        shared = { project, payloadKg, outsideLoad, sim, drillings: collectDrillings(project), cross: readCrossChecks(project, (k, v) => t(k, v ?? {}), lang) }
         setHeavy(shared)
       }
       second = setTimeout(runSteps, STEPS_MS - FIRST_MS)
@@ -91,7 +91,7 @@ export function useFindings(): FindingList | null {
       statics: fresh ? heavy.sim : undefined,
       drillings: fresh ? heavy.drillings : undefined,
       steps: fresh ? heavy.steps : undefined,
-      crossChecks: fresh ? heavy.cross : null,
+      crossChecks: fresh ? heavy.cross : undefined,
       design
     })
   }, [heavy, project, payloadKg, outsideLoad, design, names, t, lang])
