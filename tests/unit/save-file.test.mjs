@@ -439,6 +439,31 @@ test('Windows: a folder whose access list denies creating files refuses the save
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
+// E37: an old file whose access list forbids deleting it. Reported as "folder read-only" with the temporary file left
+// behind; measured on Windows, the path did not even resolve (realpath EPERM) and the save failed with the raw error.
+// Replacing it would still go through (the folder lets its owner delete files) and drop the file's own entries, as the
+// new file takes the folder's. Now the file's protection is kept: refused before anything is written, said as such
+// (abrichten:protected), nothing changes and no temporary file stays.
+test('Windows: an old file whose access list forbids deleting it is refused as protected, nothing written or left behind', { skip: !WIN && 'Windows only (icacls)' }, async () => {
+  const d = await folder()
+  const user = userInfo().username
+  const f = join(d, 'Musterregal.abrichten.json')
+  try {
+    await writeFile(f, 'alt')
+    execFileSync('icacls', [f, '/deny', `${user}:(D)`], { windowsHide: true })   // "delete"
+    try {
+      await assert.rejects(safeWriteFile(f, 'neu'), (err) => {
+        assert.equal(err.message, `abrichten:protected ${f}`)
+        assert.equal(refusalOf(new Error(`Error invoking remote method 'file:save': ProtectedFileError: ${err.message}`)).key, 'func.fileProtected')
+        return true
+      })
+      await assert.rejects(main.writeProjectFile(f, 'neu', 'current'), /abrichten:protected/)
+    } finally { execFileSync('icacls', [f, '/remove:d', user], { windowsHide: true }) }
+    assert.equal(await readFile(f, 'utf8'), 'alt')
+    assert.deepEqual(await readdir(d), ['Musterregal.abrichten.json'])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
 test('a second hard link keeps the old content, and the save says so', async () => {
   const d = await folder()
   try {
@@ -491,13 +516,14 @@ test('a temporary file that cannot be removed after a failure is named, and the 
     assert.equal(main.LEFT_BEHIND_MARK, renderer.LEFT_BEHIND_MARK)
     assert.equal(main.IN_USE_MARK, renderer.IN_USE_MARK)
     assert.equal(main.NO_NEW_FILES_MARK, renderer.NO_NEW_FILES_MARK)
+    assert.equal(main.PROTECTED_MARK, renderer.PROTECTED_MARK)
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
 test('the new sentences exist in German and English', async () => {
   for (const lang of ['de', 'en']) {
     const m = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8')).func
-    for (const k of ['fileInUse', 'folderNoNewFiles', 'tempLeftBehind', 'attributesNotKept', 'bitsNotKept', 'hardLinksKeepOld_one', 'hardLinksKeepOld_other', 'exportOverProject']) {
+    for (const k of ['fileInUse', 'folderNoNewFiles', 'fileProtected', 'tempLeftBehind', 'attributesNotKept', 'bitsNotKept', 'hardLinksKeepOld_one', 'hardLinksKeepOld_other', 'exportOverProject']) {
       assert.ok(m[k], `${lang}: func.${k}`)
     }
     assert.doesNotMatch(m.fileInUse, /schreibgeschützt|read-only/, `${lang}: in use is not read-only`)
