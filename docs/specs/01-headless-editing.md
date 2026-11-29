@@ -99,11 +99,18 @@ Further requirements:
 - **Formulas:** a parameter change evaluates them again (the store's own `setParameter`); sizes that disagree with their formula are reported (`formulaMismatch`), not changed. Since loading gives such a size what its formula gives ([decision 0015](../decisions/0015-size-and-formula-stay-together.md)), a file with one is a file the loader would change: it is refused (`needs-repair`), with each size in the refusal and in `formulaMismatch`, which is read off the loaded project (the script evaluates no formula itself).
 - **Scope and version:** the result names the code version (`version`). The script edits only; it makes no evaluation, so it names no scope.
 
+Built since (wave 4, [decisions 0110](../decisions/0110-every-workshop-document-has-one-builder-for-window-and-script.md), [0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)):
+- **Ids a script names.** A request may name the id of a new part, joint, cutout, room element, key dimension, project material or hardware item in the object it gives, and of an assembly, a step or a duplicate on the action (`"id"`, `"ids"`), so one request can create parts and join them. Each named id is 1 to 64 letters, digits, `-` or `_`, used by nothing in the project and not named twice; otherwise the request is refused. The store takes ids and the time from `store/idSource.ts`; the window keeps random ids and the clock. Test: `tests/unit/project-file-edit-ids.test.mjs`.
+- **The time of a change.** `"at"` (an ISO time in UTC) stamps `updatedAt`, a release's time and a plan set's date. With every new id named and `"at"` given, the same request on the same file writes the same bytes, and the dry run names the hash the run writes.
+- **`updatedAt` stays when nothing changes.** An action that changes only the time, and actions that together change nothing, are refused as no-op; the file is byte-identical.
+- **One loader for the scripts.** `scripts/lib/app.mjs` loads the app's TypeScript with every import form the code uses (extensionless, a directory's index, JSON without an attribute) and gives the window's words; `edit-project.mjs`, `edit-design.mjs` and `export-documents.mjs` use it. Test: `tests/unit/script-loader.test.mjs`.
+- **Every workshop document without the window.** `scripts/export-documents.mjs` writes a project's documents from the builders the panels call, byte for byte the window's output for the same settings (`tests/e2e/100-documents-headless.spec.ts`, `tests/unit/export-documents.test.mjs`); usage in [features](../user/features.md#scripts-without-a-window).
+
 Answers to the open questions, as built:
 - The actions a script may call: the store's editing actions, listed in `ACTIONS`.
 - The design lock: a request is "design" unless it says `"workspace": "assembly"`; then the lock applies with the window's message.
 - The auto-save: no store action depends on it (it is a React hook outside the store); the script never touches it.
-- `updatedAt`: set by the store's actions, as in the window. A run that changes nothing is refused, so it never rewrites the file.
+- `updatedAt`: set by the store's actions, as in the window, or to the request's `"at"`. A run that changes nothing, or nothing but the time, is refused, so it never rewrites the file.
 
 ## Out of scope
 
