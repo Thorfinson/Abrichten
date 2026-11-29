@@ -1,7 +1,7 @@
 import type { Board, BoardRole, CustomHardwareItem, Fastener, GrainDirection, Joint, JointType, Material, PlacedLoad, WallFixing } from '../types/furniture'
 import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type StaticValue } from '../data/materials'
 import { grainUse, type GrainUse } from '../utils/grainUse'
-import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
+import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, readByStatics, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
@@ -383,9 +383,11 @@ export interface StaticContact {
  *             none, so it holds nothing (decision 0090)
  *  bed        laid on an elastic or removable bed (cork, silicone): it presses, it does not hold an end
  *  loose      laid in loose on purpose (a shelf, a pane): it presses, it does not hold an end
+ *  face       a part nothing holds touches another face to face or at an edge, and no joint is drawn between them (an end
+ *             panel hung on a post by a fitting the model does not have as a joint, a cladding with no joint to its posts)
  * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, grooveFault, butt names it.
  */
-export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'grooveFault' | 'overlap' | 'bed' | 'loose'
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'grooveFault' | 'overlap' | 'bed' | 'loose' | 'face'
 
 /**
  * Support not proven: this board's end face touches another board, but
@@ -489,6 +491,12 @@ export interface BoardStatic {
   air?: SupportAir[]
   /** End contacts that are no support because nothing holds them, with what would; missing when none */
   unproven?: UnprovenSupport[]
+  /**
+   * A part nothing holds that carries fittings the statics reads no connection from (hinges, cam connectors, the
+   * project's own fittings of another kind: a push-on fitting, say): their hardware ids. The connection they make is to
+   * be drawn as a joint with its fastener; missing when none.
+   */
+  fittingsNotRead?: string[]
   /**
    * Why this board's numbers cannot be trusted; missing when nothing is known against them.
    * 'kreis': boards that carry each other in a loop; a load that had to go to a board already
@@ -1992,6 +2000,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   bindRunners(members, pairs, options)
   applyJoints(members, pairs, explain)
   reportLooseJoints(members, pairs)
+  reportBareContacts(members, pairs)
   canonicalLists(members)
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
@@ -2182,6 +2191,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
   }
 
+  // a part nothing holds with fittings the statics reads no connection from: name them, the joint they make is missing
+  for (const m of members) {
+    const r = results.get(m.raw.id)
+    if (!r || r.status !== 'unsupported' || m.supports.length) continue
+    const fittings = fittingsNotRead(m.raw, options.customHardware)
+    if (fittings.length) results.set(m.raw.id, { ...r, fittingsNotRead: fittings })
+  }
   // what each runner pair carries, against its capacity (decision 0121)
   for (const m of members) {
     const pair = m.runner
@@ -2568,6 +2584,38 @@ function reportLooseJoints(members: Member[], joints: Map<string, PairJoints>): 
       m.unproven.push({ by: y, kind: j.notHolding, axis: null, at })
     }
   }
+}
+
+/**
+ * A part nothing holds (no support of any kind once the joints are applied) says what it touches: every part it touches
+ * face to face or along an edge, with no joint drawn between them, neither resting on the other, and no other report of
+ * the pair, is an unproven contact of kind 'face'. So a part hung by a fitting the model does not have as a joint is not
+ * silently "unsupported": the contact report names the part it would hang on and what would make it hold.
+ */
+function reportBareContacts(members: Member[], joints: Map<string, PairJoints>): void {
+  for (const m of members) {
+    if (m.supports.length || m.body) continue
+    for (const o of members) {
+      // a back panel too thin to hold the end of another holds no part hung on it either (MIN_END_SUPPORT_THICKNESS_MM);
+      // a steel angle is thin and holds
+      const thin = o.face.thickness < MIN_END_SUPPORT_THICKNESS_MM && o.material?.category !== 'metal'
+      if (o === m || thin || joints.has(idPair(m.raw.id, o.raw.id))) continue
+      if (o.supports.some((s) => s.by === m.index) || m.unproven.some((u) => u.by === o.index) || m.air.some((a) => a.by === o.index)) continue
+      if (separation(m.box, o.box) > GAP_SHOWN_MM + GAP_EPS_MM) continue
+      const r = contactRegion(m.box, o.box, GAP_SHOWN_MM + GAP_EPS_MM)
+      if (!r) continue
+      // a contact at one corner point only is no contact to hang on
+      const flat = [r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0].filter((v) => v <= MIN_OVERLAP_MM).length
+      if (flat > 1) continue
+      m.unproven.push({ by: o.index, kind: 'face', axis: null, at: { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: (r.z0 + r.z1) / 2 } })
+    }
+  }
+}
+
+/** The fittings on a part the statics reads no connection from (BoardStatic.fittingsNotRead), sorted */
+function fittingsNotRead(b: Board, customHardware?: CustomHardwareItem[]): string[] {
+  return [...new Set((b.hardware ?? []).filter((h) => h.quantity > 0 && !readByStatics(hardwareById(h.hardwareId, customHardware)?.category))
+    .map((h) => h.hardwareId))].sort()
 }
 
 /** Fastener and joint types that stand for a remedy (SupportRemedy inUse) */

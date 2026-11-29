@@ -1341,6 +1341,7 @@
     "countNotChecked": "{{count}} nicht geprüft",
     "countUnsure": "{{count}} unsicher",
     "countPathBroken": "{{count}} Lastweg unterbrochen",
+    "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
     "balanceUnsure": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an – {{loop}} kg in Kreisen nicht gezählt (Teile tragen sich gegenseitig), {{stuck}} kg in Teilen ohne Auflager. Die Zahlen dieser Teile tragen nicht.",
@@ -1365,7 +1366,7 @@
       "recommend": "Empfehlung: {{list}}.",
       "noFastener": "Keine Schraube, kein Winkel, kein Dübel an das feste Teil.",
       "class": { "unproven": "Tragfähigkeit nicht nachgewiesen", "harmless": "unkritischer Kontakt", "movable": "bewusst lösbar oder beweglich", "problem": "statisches Problem", "unknown": "Einstufung unbekannt" },
-      "kind": { "end": "Stirnkontakt ohne Verbindung, die Stirnseite liegt nur an", "butt": "stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge", "screwless": "Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung", "dado": "Nut oder Falz, in die das Teil nicht eingreift, hält ohne Verbindungsmittel nicht", "grooveFault": "Nut oder Falz, die so nicht gefräst werden kann (durch das erste Teil der Verbindung, das die Nut bekommt, oder außerhalb davon; siehe Zuschnittliste), hält ohne Verbindungsmittel nicht", "overlap": "die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet: die Werkstattausgabe hat keine Nut, also hält sie nichts", "bed": "elastisches Bett, drückt nur und hält keine Stirnseite", "loose": "lose eingelegt, drückt nur und hält keine Stirnseite" },
+      "kind": { "end": "Stirnkontakt ohne Verbindung, die Stirnseite liegt nur an", "butt": "stumpfer Stoß ohne Verbindungsmittel, leitet nur Druck quer zur Fuge", "screwless": "Verbindung vom Typ Schraube ohne eingetragene Schraube, zählt nicht als Verbindung", "dado": "Nut oder Falz, in die das Teil nicht eingreift, hält ohne Verbindungsmittel nicht", "grooveFault": "Nut oder Falz, die so nicht gefräst werden kann (durch das erste Teil der Verbindung, das die Nut bekommt, oder außerhalb davon; siehe Zuschnittliste), hält ohne Verbindungsmittel nicht", "overlap": "die Stirnseite ragt in das andere Teil, aber dort ist keine Nut- oder Falzverbindung gezeichnet: die Werkstattausgabe hat keine Nut, also hält sie nichts", "bed": "elastisches Bett, drückt nur und hält keine Stirnseite", "loose": "lose eingelegt, drückt nur und hält keine Stirnseite", "face": "liegt Fläche an Fläche oder an einer Kante an, und keine Verbindung ist zwischen ihnen gezeichnet: nichts verbindet sie" },
       "why": {
         "carried": "beide Teile sind ohne diesen Kontakt getragen, der Lastweg hängt nicht daran",
         "elsewhere": "{{part}} hat einen eigenen Befund oder liegt auf einem Teil mit Befund, eine Verbindung hier ändert das nicht",

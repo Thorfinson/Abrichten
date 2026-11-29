@@ -94,6 +94,14 @@ export function runnerText(r: Pick<BoardStatic, 'runner'>, t: Translate, titleOf
   return p.capacityKg === undefined ? t('sim.runnerCarriedUnknown', params) : t('sim.runnerCarried', { ...params, cap: kg(p.capacityKg) })
 }
 
+/**
+ * The fittings on a part nothing holds that the statics reads no connection from (services/static-sim
+ * BoardStatic.fittingsNotRead), in words: the window and the AI context. Null when there are none. `hardwareOf` names an item.
+ */
+export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Translate, hardwareOf: (id: string) => string = String): string | null {
+  return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked
