@@ -932,7 +932,17 @@
       "collisions_other": "{{count}} collisions (click: show in the model)",
       "noCollision": "No collision",
       "assemblyDims": "Assembly dimensions",
-      "assemblyDimsDesc": "Overall size of the selected assembly (orange) on/off"
+      "assemblyDimsDesc": "Overall size of the selected assembly (orange) on/off",
+      "staticsPending": "Statics being computed …",
+      "staticsProblems_one": "{{count}} part does not hold:",
+      "staticsProblems_other": "{{count}} parts do not hold:",
+      "staticsNone": "No part breaks, none unsupported (no proof)",
+      "staticsUnknown_one": "?{{count}}: {{count}} part not checked or unsure",
+      "staticsUnknown_other": "?{{count}}: {{count}} parts not checked or unsure",
+      "staticsClick": "Click: statics colours on/off · static summary in the tools menu",
+      "noJoints": "No joints",
+      "jointCount_one": "{{count}} joint (click: markers on/off)",
+      "jointCount_other": "{{count}} joints (click: markers on/off)"
     },
     "status": {
       "label": "Status bar",
