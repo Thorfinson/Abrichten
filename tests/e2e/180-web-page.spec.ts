@@ -208,7 +208,7 @@ test('"Open the example" loads the published project and its entries as a file i
   await page.getByTestId('hud-design').click()
   const panel = page.getByRole('dialog', { name: 'Design entries' })
   await expect(panel.getByTestId('design-file')).toContainText('example-kitchen.abrichten.entwurf.json')
-  await expect(panel.getByTestId('design-entry')).toHaveCount(4)
+  await expect(panel.getByTestId('design-entry')).toHaveCount(5)
   const e1 = panel.getByTestId('design-entry').and(page.locator('[data-id="E1"]'))
   await expect(e1).toContainText('Seiten aus 18 mm Multiplex')
   await expect(e1.getByTestId('design-reason-why')).toContainText('Die Kanten bleiben sichtbar.')
@@ -218,6 +218,13 @@ test('"Open the example" loads the published project and its entries as a file i
   await expect(panel).not.toContainText('2026-03')
   // an entry a script entered still says so: the door is no provenance
   await expect(panel.getByTestId('design-entry').and(page.locator('[data-id="E2"]')).getByTestId('design-door')).toHaveAttribute('data-door', 'script')
+  // an entry that accepts a finding of the checks came through whole (decision 0233): it points at the finding, and
+  // read against the findings of this page's own checks it has nothing to check
+  const e5 = panel.getByTestId('design-entry').and(page.locator('[data-id="E5"]'))
+  await expect(e5).toContainText('Boden und Fachboden bleiben verschieden dick')
+  await expect(e5.getByTestId('design-link')).toHaveAttribute('data-kind', 'finding')
+  await expect(e5).toHaveAttribute('data-to-check', 'false')
+  await expect(e5).toHaveAttribute('data-not-ok', '')
 
   // the page writes no entries file, and says so in the panel (its own case below): the entries are as published
   await expect(panel.getByTestId('design-read-only')).toHaveText(`Read only: ${NOT_WRITTEN}`)
@@ -242,7 +249,7 @@ test('the entries are shown and cannot be written, and the page says so before a
   await page.getByTestId('hud-design').click()
   const panel = page.getByRole('dialog', { name: 'Design entries' })
   await expect(panel.getByTestId('design-read-only')).toHaveText(`Read only: ${NOT_WRITTEN}`)
-  await expect(panel.getByTestId('design-entry')).toHaveCount(4)
+  await expect(panel.getByTestId('design-entry')).toHaveCount(5)
   for (const action of ['design-new', 'design-edit', 'design-confirm', 'design-confirm-in-window', 'design-set-status', 'design-relate-open', 'design-link-selection', 'design-link-step', 'design-form']) {
     await expect(panel.getByTestId(action), action).toHaveCount(0)
   }
@@ -254,6 +261,12 @@ test('the entries are shown and cannot be written, and the page says so before a
   // the list of findings: accepting one would write an entry, so it is not offered, and the button says why before a
   // reason could be typed; "seen", the window's own mark, is no entry and still works
   const list = await openFindings(page)
+  // what the example's own entries accept is read: the finding the published entry points at is accepted, with the
+  // entry and its reason, and leads to the entry
+  const accepted = list.locator('[data-testid="finding"][data-finding-key="sameMaterial:size:carcass:bo,fb"]')
+  await expect(accepted).toHaveAttribute('data-state', 'accepted')
+  await expect(accepted.getByTestId('finding-reason')).toHaveText('E5 · Reason: Der Fachboden ist aus einem Reststück in 19 mm.')
+  await expect(accepted.getByTestId('finding-reason')).toHaveAttribute('data-entry', 'E5')
   const row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
   await row.locator('button').first().click()
   await expect(row.getByTestId('finding-accept')).toBeDisabled()

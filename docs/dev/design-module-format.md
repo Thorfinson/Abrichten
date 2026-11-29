@@ -184,6 +184,8 @@ What counts as provenance is one rule: `design/designModel.ts` `withoutProvenanc
 | **Kept on purpose** | `agent` (person, AI, tool), wherever it stands: it names nobody, and without it a decision an AI took would read as a person's. And `via` (window, script): without it an entry a script entered would no longer say so |
 | **A mark stays a mark** | `checked` and `released` stay as objects without who and when (empty, `{}`, when nothing else is in them): an entry checked against the model does not read as never checked. `entered` and `confirmedInWindow` stay too, without who and when, with `seen` taken again from what is left of the entry: it reads through the same door as before. A `provenance` left with nothing in it is removed |
 
+A pointer at a finding is a link like any other ([an entry that accepts a finding](#an-entry-that-accepts-a-finding)): its `id`, the finding's key, which names parts by id, and its `seen.self`, the finding's mark, are kept. Published, such an entry still accepts the finding, and the acceptance holds for the finding as the published project file gives it. The look-over of `scripts/publish-example.mjs` reads neither as a text: it does not flag a finding's key, whatever the ids in it read like.
+
 ## Minimal example
 
 ```json
