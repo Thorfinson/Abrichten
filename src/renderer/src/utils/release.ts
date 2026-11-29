@@ -2,6 +2,7 @@ import type { Board, Joint, Project, ProjectRelease } from '../types/furniture'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels } from './partLabel'
 import { assemblyPath } from './assemblyTree'
+import { resolvedWorkshop, workshopDiffers } from './workshopSettings'
 
 /**
  * The release gate of the workshop outputs (decision 0080): cut list, nesting, drilling list, shop drawings, DXF
@@ -12,8 +13,11 @@ import { assemblyPath } from './assemblyTree'
  * the same fingerprint, the outputs read as released; after any change to it the release is void, and the outputs
  * say so and name what changed (releaseState). The one rule; the words are in utils/releaseText.
  *
- * Not frozen, because the project does not hold it: what a panel keeps for itself (the sheet format and the saw
- * kerf of the nesting, the 32 mm rows of the drilling list, the bar length of the bar plan). Not read at all: what
+ * The workshop's settings (the sheet size, kerf, rotation and grain of the sheet layout, the bar length, kerf and trim of
+ * the bar plan; Project.workshopSettings, decision 0265) are held too, as one hash, but only while they differ from the
+ * start values, so a release made before them still holds.
+ * Not frozen, because the project does not hold it: what a panel keeps for itself (the 32 mm rows of the drilling
+ * list). Not read at all: what
  * only the statics reads (payloads, placed loads, weights, bridged gaps), prices and labour, the room, the assembly
  * plan, colours, and the record of the printed plan sets (printing one must not void the release it prints, decision 0085).
  */
@@ -76,7 +80,7 @@ const hashOf = (v: unknown): string => hashText(canonical(v), true)
 const jointFields = (j: Joint): unknown => [j.type, j.boardA, j.boardB, j.position, j.fasteners, j.fastenFrom ?? null, j.note ?? null]
 
 /** The snapshot of the parts that count, as a release keeps it (without its time) */
-export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes'>>): Omit<ProjectRelease, 'at'> {
+export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes' | 'workshopSettings'>>): Omit<ProjectRelease, 'at'> {
   const labels = partLabels(project.assemblies)
   const parts: ProjectRelease['parts'] = {}
   for (const a of activeAssemblies(project)) {
@@ -103,7 +107,10 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
   const extra = { ...(project.materialStock ? { stock: project.materialStock } : {}), ...(project.roleFinishes ? { roleFinishes: project.roleFinishes } : {}) }
   const data = {
     materials: hashOf(Object.keys(extra).length ? [project.customMaterials ?? [], extra] : project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
-    ...(project.keyDimensions?.length || niches.length ? { keyDimensions: hashOf(niches.length ? [project.keyDimensions ?? [], niches] : project.keyDimensions) } : {})
+    ...(project.keyDimensions?.length || niches.length ? { keyDimensions: hashOf(niches.length ? [project.keyDimensions ?? [], niches] : project.keyDimensions) } : {}),
+    // the sheet and bar settings every layout and order is made for (decision 0265): only when they differ from the start
+    // values, so a release made before them, or of a project that keeps the start values, still holds
+    ...(workshopDiffers(project.workshopSettings) ? { workshop: hashOf(resolvedWorkshop(project.workshopSettings)) } : {})
   }
   const fingerprint = hashText(canonical({ parts, joints, data }))
   return { fingerprint, parts, joints, data }
@@ -114,7 +121,7 @@ export type ReleaseChange =
   | { what: 'part'; kind: 'added' | 'removed'; id: string; label: string; name: string }
   | { what: 'part'; kind: 'changed'; id: string; label: string; name: string; groups: ReleaseGroup[] }
   | { what: 'joint'; kind: 'added' | 'removed' | 'changed'; id: string; a: string; b: string }
-  | { what: 'materials' | 'hardware' | 'keyDimensions'; kind: 'changed' }
+  | { what: 'materials' | 'hardware' | 'keyDimensions' | 'workshopSettings'; kind: 'changed' }
 
 /** Where the outputs stand: a draft (never released), released, or a release that no longer holds */
 export type ReleaseState =
@@ -126,7 +133,7 @@ export type ReleaseState =
  * The one answer to "may the workshop cut from these outputs?": released only while the parts that count give
  * the fingerprint the release stored. Every output and print reads it (utils/releaseText releaseMark).
  */
-export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions' | 'release'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes'>>): ReleaseState {
+export function releaseState(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions' | 'release'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes' | 'workshopSettings'>>): ReleaseState {
   const now = releaseSnapshot(project)
   const r = project.release
   if (!r) return { state: 'draft', fingerprint: now.fingerprint }
@@ -153,6 +160,7 @@ export function releaseChanges(before: Pick<ProjectRelease, 'parts' | 'joints' |
   if (before.data.materials !== now.data.materials) out.push({ what: 'materials', kind: 'changed' })
   if (before.data.hardware !== now.data.hardware) out.push({ what: 'hardware', kind: 'changed' })
   if (before.data.keyDimensions !== now.data.keyDimensions) out.push({ what: 'keyDimensions', kind: 'changed' })
+  if (before.data.workshop !== now.data.workshop) out.push({ what: 'workshopSettings', kind: 'changed' })
   return out
 }
 

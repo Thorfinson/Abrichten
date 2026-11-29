@@ -5,7 +5,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
-import { DEFAULT_BAR_SETTINGS, type BarSettings } from '../../utils/barCutting'
+import { workshopOf } from '../../utils/workshopSettings'
 import { BarCutPlan } from './BarCutPlan'
 import { roleKey } from '../../utils/boardRole'
 import { BOARD_ROLES, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
@@ -68,7 +68,8 @@ export function CuttingList() {
   const [filterRoleState, setFilterRole] = useState<RoleFilter>('')
   const [groupRoleState, setGroupRole] = useState(false)
   const [exportToast, setExportToast] = useState<string | null>(null)
-  const [barSettings, setBarSettings] = useState<BarSettings>(DEFAULT_BAR_SETTINGS)
+  // the bar plan's bars are the project's workshop settings (decision 0265), edited in the sheet layout
+  const barSettings = useMemo(() => workshopOf(project).bars, [project])
   // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
   const release = useReleaseMark(showCuttingList)
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
@@ -370,7 +371,7 @@ export function CuttingList() {
             </table>
           </section>
         )}
-        <BarCutPlan groups={barGroups} settings={barSettings} onSettings={setBarSettings} format={lengths} />
+        <BarCutPlan groups={barGroups} settings={barSettings} format={lengths} onLeave={() => setShowCuttingList(false)} />
       </div>
     </Dialog>
   )

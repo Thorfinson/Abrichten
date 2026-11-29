@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, WorkshopTolerances
+  Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -12,6 +12,7 @@ import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
 import { validateKeyDimensions } from './keyDims'
 import { cleanMeasuredSizes, cleanTolerances } from './toleranceChains'
+import { cleanWorkshopSettings } from './workshopSettings'
 import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
@@ -70,7 +71,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings']),
   // a note on a finding of the checks, as an earlier version wrote it (decisions 0211, 0234; utils/findingNotes cleanFindingNote)
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
@@ -83,6 +84,8 @@ export const KNOWN_FIELDS = {
   consumables: fieldsOf<ConsumableSettings>()(['glueKgPerSqm', 'finishLPerSqm', 'finishCoats', 'beadMlPerM', 'piecesPerBox']),
   // how exactly the workshop holds a size (decision 0226, utils/toleranceChains cleanTolerances); Project.measured is a map by part id
   tolerances: fieldsOf<WorkshopTolerances>()(['cutMm', 'thicknessMm', 'positionMm']),
+  // the sheet layout's and the bar plan's settings for every output (decision 0265, utils/workshopSettings cleanWorkshopSettings)
+  workshopSettings: fieldsOf<WorkshopSettings>()(['sheetWidthMm', 'sheetHeightMm', 'sheetKerfMm', 'allowRotation', 'sheetGrain', 'barStockMm', 'barKerfMm', 'barTrimMm']),
   // how a material is bought (decision 0134, utils/stockForms cleanStockForm): Project.materialStock holds lists of
   // them in a map by material id (MAP_KINDS)
   stockForm: fieldsOf<StockForm>()(['kind', 'lengthMm', 'widthMm', 'supplier', 'allowanceMm', 'lengthAllowanceMm', 'oneOff']),
@@ -141,11 +144,11 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation' },
-  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {},
+  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {}, workshopSettings: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -247,6 +250,8 @@ export function validateProject(raw: unknown): Project {
     // the workshop's tolerances and the sizes measured after machining (decision 0226); missing: not stated, none measured
     tolerances: cleanTolerances(raw.tolerances),
     measured: cleanMeasuredSizes(raw.measured),
+    // the sheet layout's and the bar plan's settings for every output (decision 0265); missing: the start values, as before
+    workshopSettings: cleanWorkshopSettings(raw.workshopSettings),
     // the notes on findings an earlier version kept in the file (decision 0211): checked as before and kept, no longer
     // applied (decision 0234); missing: none
     findingNotes: cleanFindingNotes(raw.findingNotes)

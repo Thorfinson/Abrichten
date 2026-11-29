@@ -5,7 +5,8 @@ import { hardwareById } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
 import { resolvePrice } from '../data/defaultPrices'
 import { nestBoards, type SheetGrain } from './nesting'
-import { planBars, rawSection, DEFAULT_BAR_SETTINGS, type BarPart, type BarSettings } from './barCutting'
+import { planBars, rawSection, type BarPart, type BarSettings } from './barCutting'
+import { workshopOf } from './workshopSettings'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
@@ -67,8 +68,15 @@ export interface OrderSettings {
   groupBy?: 'kind' | 'origin'
 }
 
-/** As the sheet layout and the cut list start */
-export const DEFAULT_ORDER_SETTINGS: OrderSettings = { sheetWidthMm: 2800, sheetHeightMm: 2070, kerfMm: 3, bars: DEFAULT_BAR_SETTINGS }
+/** As the sheet layout and the cut list start: the workshop settings' start values (utils/workshopSettings) */
+export const DEFAULT_ORDER_SETTINGS: OrderSettings = orderSettingsOf({})
+
+/** The order list's settings from the project's workshop settings (decision 0265): the sheets and bars of the sheet layout
+ *  and the bar plan, as they lay them out */
+export function orderSettingsOf(project: Partial<Pick<Project, 'workshopSettings'>>, groupBy?: 'kind' | 'origin'): OrderSettings {
+  const { sheet, bars } = workshopOf(project)
+  return { sheetWidthMm: sheet.widthMm, sheetHeightMm: sheet.heightMm, kerfMm: sheet.kerfMm, allowRotation: sheet.allowRotation, sheetGrain: sheet.grain, bars, ...(groupBy ? { groupBy } : {}) }
+}
 
 /** What a line is: hardware, sheets, bars, pieces, m², a supplier's cut order, parts after a site survey, sheets and
  *  bars from stock on hand, fasteners, parts bought ready (decisions 0134, 0135) */

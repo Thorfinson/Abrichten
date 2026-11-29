@@ -648,9 +648,9 @@
     "mixed": "(mixed)"
   },
   "cutting": {
-    "barPlan": "Bar stock cut plan",
-    "barStock": "Stock length",
-    "barKerf": "Saw kerf",
+    "barPlan": "Bar plan",
+    "barStock": "Bar length",
+    "barKerf": "Kerf",
     "barTrim": "Trim per end",
     "barHint": "Solid wood up to {{width}} cm wide (battens, rails, square timber), longest pieces first",
     "barSummary_one": "{{count}} piece, {{total}} m · {{bars}} of {{stock}} m",
@@ -883,7 +883,7 @@
       "cover": "Cover",
       "cutList": "Cut list",
       "nesting": "Sheet layout",
-      "bars": "Bar cut plan",
+      "bars": "Bar plan",
       "drawings": "Part drawings",
       "drillings": "Drilling list",
       "assembly": "Assembly instruction",
@@ -898,7 +898,7 @@
     "lastPlanSet": "Last printed plan set",
     "contents": "Contents",
     "sheetOf": "Sheet {{n}} of {{total}}",
-    "sheetSize": "Sheet {{w}} × {{h}} mm, saw kerf {{kerf}} mm",
+    "sheetSize": "Sheet {{w}} × {{h}} mm, kerf {{kerf}} mm",
     "barStockElsewhere": "From bar stock, in the bar plan: {{parts}}",
     "noBars": "No parts from bar stock.",
     "drillingAxes": "X from the left, Y from the bottom side of the part, as the part drawing shows it",
@@ -1127,7 +1127,7 @@
     "title": "Sheet layout",
     "sheetWidth": "Sheet Width (mm)",
     "sheetHeight": "Sheet Height (mm)",
-    "sawKerf": "Saw Kerf (mm)",
+    "sawKerf": "Kerf (mm)",
     "optimize": "Optimize",
     "export": "Export SVG",
     "waste": "Waste",
@@ -1135,11 +1135,12 @@
     "sheets": "Sheets",
     "sheet": "Sheet",
     "noBoards": "No boards available for nesting.",
-    "fieldEmpty": "Sheet size or saw kerf missing: no layout until they are filled in.",
+    "fieldEmpty": "Sheet size or kerf missing: no layout until they are filled in.",
     "sheetGrain": "Sheet grain along",
     "sheetGrainWidth": "the sheet width (1st size)",
     "sheetGrainHeight": "the sheet height (2nd size)",
     "sheetGrainTitle": "Parts with a grain direction lay their grain along this direction of the sheet. A 1250 × 2500 sheet with the grain lengthwise: “the sheet height”.",
+    "allowRotation": "Allow 90° rotation",
     "allowRotationTitle": "Parts with a grain direction may be turned, except those whose grain the structural check relies on (“required” in the cut list): they always lay their grain along the sheet's grain.",
     "unplacedSvg_one": "Not placed ({{count}} part, fits no sheet): {{parts}}",
     "unplacedSvg_other": "Not placed ({{count}} parts, fit no sheet): {{parts}}",
@@ -1164,7 +1165,28 @@
     "presets": {
       "standard": "Standard (2800\u00d72070)",
       "euro": "Euro (2440\u00d71220)",
-      "small": "Small (1220\u00d7610)"
+      "small": "Small (1220\u00d7610)",
+      "custom": "Custom"
+    }
+  },
+  "workshop": {
+    "title": "Workshop settings",
+    "sheet": "Sheet",
+    "bars": "Bars",
+    "kerf": "Kerf (mm)",
+    "barStock": "Bar length (mm)",
+    "barTrim": "Trim per end (mm)",
+    "saved": "Saved in the project. The sheet layout, the bar plan, the order list and the workshop binder use them; a release holds them. A material with its own sheet size or bar length takes its own.",
+    "change": "change",
+    "changeTitle": "The workshop settings are changed in the sheet layout",
+    "summaryLabel": "Workshop settings",
+    "summary": {
+      "sheet": "Sheet {{w}} × {{h}} mm",
+      "kerf": "kerf {{kerf}} mm",
+      "rotation": "90° rotation",
+      "grainHeight": "grain along the sheet height",
+      "bar": "Bar {{len}} mm",
+      "trim": "{{trim}} mm per end"
     }
   },
   "cost": {
@@ -1220,7 +1242,7 @@
     "rounded": "rounded up from {{exact}}",
     "totalKnown": "Total of the lines with a price",
     "barLength": "Bar length",
-    "settingsHint": "Sheet size, kerf and bar length as in the sheet layout and the cut list; the quantities are their sheets and bars.",
+    "settingsHint": "Sheet size, kerf and bar length are the project's workshop settings, as in the sheet layout and the bar plan; the quantities are their sheets and bars.",
     "settingsLine": "Sheets {{w}} × {{h}} mm, kerf {{kerf}} mm; bars {{bar}} mm",
     "empty": "Nothing to order: no parts, hardware or joints in the assemblies that count.",
     "note": {"noPrice": "Lines without a price are not in the total: it is too low.", "missing": "A hardware item is missing (deleted, or from an older file): it is listed under its id, without a price.", "mixedPrice": "Different prices under one article number: the line has no price.", "sheetPrice": "Sheet price = price per m² × the sheet's area; the waste is in the whole sheets.", "barNoPrice": "Bar stock has no price: the app keeps prices per m² of face only.", "unplaced": "Parts that fit on no sheet of this size are not counted (see the sheet layout).", "tooLong": "Parts longer than a bar are not counted (see the bar plan of the cut list).", "rounded": "Accessories counted as a share per piece are rounded up to whole pieces.", "notListed": "Not in the list: edge banding, glue, finishes, drilling.", "supplierCut": "Cut by the supplier: the finished size of each part, without a price; none of it is in the sheet layout.", "survey": "After a site survey: the sizes are planned, not ready to order – measure on site first.", "stock": "From stock on hand: cut, but not ordered and not in the total.", "rough": "Bar stock with a planing allowance: the raw section is ordered, the finished size is named beside it; the allowance in length per piece is in the bar plan.", "stockCut": "From stock on hand, of a material the supplier otherwise cuts (stone, glass, metal): the material is not ordered; cutting it to the finished size is in no order and is still to be done.", "areaPrice": "By the m² = price per m² × the parts’ area, rounded up to 0.01 m², without waste.", "onHand": "Stock on hand is set against the need: the quantity is what is left to order, and a line that reads 0 is covered by the stock.", "stockShort": "More is marked as made from stock on hand than is on hand: what is missing is in no order. Buy it, or change where the parts come from.", "state": "State: “ready to order” says that the list knows of nothing open on the line: no part of it waits for a site survey, every part is counted, the item is known, the stock on hand suffices, and no entry of the design module that names one of its parts is open. It is no check of the design: collisions, statics and assembly are in the list of findings, and the whole list is a draft until it is released.", "oneOff": "One-off: the material cannot be bought again, so there is no second piece if a cut goes wrong. Order and cut it only when its line is ready, and check each cut before it is made.", "roughSheet": "Sheets with a planing allowance: the raw thickness is ordered, the finished one is named beside it; what each part is cut out larger by is in the sheet layout, which lays the rough parts out."}
@@ -3483,7 +3505,8 @@
       "jointChanged": "joint {{a}} – {{b}} changed",
       "materials": "custom materials",
       "hardware": "custom hardware",
-      "keyDimensions": "key dimensions"
+      "keyDimensions": "key dimensions",
+      "workshopSettings": "workshop settings (sheet, bar)"
     },
     "group": {
       "name": "number, name, assembly",
@@ -3497,7 +3520,7 @@
       "wallFixings": "wall fixings"
     },
     "covers": "The release holds for the cut list, sheet layout, drilling list, shop drawings, plan set, workshop binder, DXF and order list. It keeps what these read of the parts that count: {{parts}} parts with their wall fixings, {{joints}} joints with the places of their fasteners, the key dimensions, the custom materials and hardware. When any of it changes, the release no longer holds, and every output says what changed.",
-    "notFrozen": "Not kept, as the project does not hold them: the settings of the panels (sheet format and saw kerf of the sheet layout, the drilling rows, the bar length). Not touched: prices, statics loads, the room, the assembly plan, the list of printed plan sets.",
+    "notFrozen": "The workshop settings (sheet size, kerf, bar length) are held too, once they differ from the start values. Not kept, as the project does not hold them: the drilling rows. Not touched: prices, statics loads, the room, the assembly plan, the list of printed plan sets.",
     "noCheck": "Releasing checks nothing: what the statics, the room and the collisions report still stands.",
     "start": "Release for cutting …",
     "again": "Release again …",

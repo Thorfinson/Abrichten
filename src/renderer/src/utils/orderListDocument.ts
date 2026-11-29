@@ -21,8 +21,13 @@ export interface OrderContext {
   csvDelimiter: string
 }
 
-/** The sizes the list was made for, as typed (the panel's fields) or as a script gives them */
+/** The sizes the list was made for, as a script gives them or as the list holds them (orderFieldsOf) */
 export interface OrderFields { sheetW: string; sheetH: string; kerf: string; bar: string }
+
+/** The sizes a list was made for, from its settings: the project's workshop settings in the window (decision 0265) */
+export const orderFieldsOf = (list: Pick<OrderList, 'settings'>): OrderFields => ({
+  sheetW: String(list.settings.sheetWidthMm), sheetH: String(list.settings.sheetHeightMm), kerf: String(list.settings.kerfMm), bar: String(list.settings.bars.stockMm)
+})
 
 /** The words of the order list in the UI language */
 export function orderText(t: T, lang: 'de' | 'en'): OrderText {

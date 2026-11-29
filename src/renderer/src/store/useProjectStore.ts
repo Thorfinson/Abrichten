@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopTolerances } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopSettings, WorkshopTolerances } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
@@ -25,9 +25,10 @@ import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, isStandingNote, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
-import { releaseSnapshot } from '../utils/release'
+import { canonical, releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { cleanMeasured, cleanTolerances } from '../utils/toleranceChains'
+import { storedWorkshopSettings } from '../utils/workshopSettings'
 import { withPrintedSet } from '../utils/planSetLog'
 import { cleanStepView } from '../utils/stepView'
 import { newId, nowIso } from './idSource'
@@ -352,6 +353,10 @@ interface ProjectState {
   /** How exactly the workshop holds a cut size, a thickness and a position (utils/toleranceChains), cleaned as on loading;
    *  null: not stated */
   setTolerances: (tolerances: WorkshopTolerances | null | undefined) => void
+  /** The sheet layout's and the bar plan's settings for every output (utils/workshopSettings, decision 0265): the whole
+   *  set, cleaned as on loading, a value at its start value left out; null: the start values. A design change: a release
+   *  holds them, and the design lock applies. */
+  setWorkshopSettings: (settings: WorkshopSettings | null | undefined) => void
   /** A part's sizes as measured after machining (utils/toleranceChains), cleaned as on loading; null removes its record.
    *  A part that is not in the project changes nothing. */
   setMeasured: (boardId: string, sizes: MeasuredSizes | null | undefined) => void
@@ -1176,6 +1181,13 @@ export const useProjectStore = create<ProjectState>()(
         if (sameJson(clean ?? {}, s.project.tolerances ?? {})) return s
         const { tolerances: _old, ...rest } = s.project
         return { project: { ...rest, updatedAt: now(), ...(clean ? { tolerances: clean } : {}) } }
+      }),
+
+      setWorkshopSettings: (settings) => set((s) => {
+        const next = storedWorkshopSettings(settings)
+        if (canonical(next ?? {}) === canonical(s.project.workshopSettings ?? {})) return s
+        const { workshopSettings: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(next ? { workshopSettings: next } : {}) } }
       }),
 
       setMeasured: (boardId, sizes) => set((s) => {

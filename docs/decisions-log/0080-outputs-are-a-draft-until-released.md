@@ -1,6 +1,6 @@
 # 0080. The workshop outputs are a draft until released, and a release holds only while the parts are the same
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0265](0265-one-set-of-workshop-settings-kept-in-the-project.md): the sheet format, the kerf and the bar length are kept in the project as its workshop settings, and a release holds them once they differ from the start values.
 - **Code:** `utils/release.ts` (`releaseSnapshot`, `releaseState`, `releaseChanges`, `cleanRelease`), `utils/releaseText.ts` (`releaseMarkOf`, `withReleaseMark`, `markCsv`, `markDxf`, `markSvg`, `markFileName`), `store/useProjectStore.ts` (`setReleased`), `components/release/ReleaseMark.tsx`, `components/release/ReleasePanel.tsx`
 - **Guard:** `tests/unit/release-gate.test.mjs`, `tests/e2e/88-release-gate.spec.ts`
 

@@ -1,6 +1,7 @@
 import type { Project } from '../types/furniture'
 import { BINDER_SECTIONS, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from './binder'
-import { DEFAULT_BAR_SETTINGS, type BarSettings } from './barCutting'
+import type { BarSettings } from './barCutting'
+import { workshopOf } from './workshopSettings'
 import { DEFAULT_ROWS, collectDrillings, type RowSettings, type RowsMode } from './drillings'
 import { workshopOutput } from './machiningOutput'
 import { PLAN_VIEWS, planSetHtml, planSetSpecs, type PlanSheetSpec } from './planSet'
@@ -13,7 +14,7 @@ import type { PartNotesInput } from './partNotes'
 import { drillingDiagramFiles, drillingListCsv, drillingListFileName } from './drillingDocument'
 import { nestingFiles } from './nestingDocument'
 import { DEFAULT_ORDER_SETTINGS, orderList } from './orderList'
-import { orderListCsv, orderListFileName, orderListPrintHtml, type OrderFields } from './orderListDocument'
+import { orderFieldsOf, orderListCsv, orderListFileName, orderListPrintHtml, type OrderFields } from './orderListDocument'
 import { drawnParts, shopDrawingsFileName, shopDrawingsHtml } from './binderDrawings'
 import { dxfDocument, dxfFileName } from './dxfDocument'
 import { assemblyInstructionDocument, instructionFileName } from './instructionDocument'
@@ -34,8 +35,10 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
  * a sheet per part), the DXF, the order list, the assembly instruction, the plan set, the workshop binder and the list
  * of findings of every check — each
  * from the same builder the window's panel calls, so the window and the script give the same bytes for the same
- * settings, and each with the project's release mark (utils/releaseText). The settings (sheet size, kerf, bar length,
- * drilling rows, plan sections, the day) are the panels' fields; missing ones take the panels' start values.
+ * settings, and each with the project's release mark (utils/releaseText). The settings (drilling rows, plan sections, the
+ * day) are the panels' fields; missing ones take the panels' start values. The sheet size, kerf, rotation and grain and
+ * the bar length, kerf and trim start at the project's workshop settings (Project.workshopSettings, decision 0265), as in
+ * every panel; a script may still name others.
  */
 
 /** The documents a set holds, as `--only` names them */
@@ -79,13 +82,15 @@ export interface DocumentSettings {
   findings: FindingsSettings
 }
 
-/** The panels' start values; the day is the one of the project's last change (so the same file gives the same set) */
-export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'>): DocumentSettings {
+/** The panels' start values, the sheet and the bars as the project's workshop settings (decision 0265); the day is the one
+ *  of the project's last change (so the same file gives the same set) */
+export function defaultDocumentSettings(project: Pick<Project, 'updatedAt'> & Partial<Pick<Project, 'workshopSettings'>>): DocumentSettings {
+  const workshop = workshopOf(project)
   return {
     date: dayOf(project.updatedAt),
     csvDelimiter: ';',
-    sheet: { widthMm: DEFAULT_ORDER_SETTINGS.sheetWidthMm, heightMm: DEFAULT_ORDER_SETTINGS.sheetHeightMm, kerfMm: DEFAULT_ORDER_SETTINGS.kerfMm, allowRotation: false, grain: 'width' },
-    bars: { ...DEFAULT_BAR_SETTINGS },
+    sheet: { ...workshop.sheet },
+    bars: { ...workshop.bars },
     rows: { ...DEFAULT_ROWS },
     planSections: [],
     binderSections: [...DEFAULT_SECTIONS],
@@ -121,7 +126,7 @@ const SORT_COLS = ['nr', 'assemblyName', 'name', 'material', 'length', 'width', 
  * what was refused, one line each (an unknown field, a value of the wrong kind). Nothing is guessed: a field that does
  * not read is a problem, not a default.
  */
-export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updatedAt'>): { settings: DocumentSettings; problems: string[] } {
+export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updatedAt'> & Partial<Pick<Project, 'workshopSettings'>>): { settings: DocumentSettings; problems: string[] } {
   const settings = defaultDocumentSettings(project)
   const problems: string[] = []
   if (raw === undefined || raw === null) return { settings, problems }
@@ -315,7 +320,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   const revision = planSetRevision(project, date, t, lang)
   const binderFields = (sections: BinderSection[], images?: InstructionImages): BinderFields => ({
-    sections, date, sheet: { widthMm: settings.sheet.widthMm, heightMm: settings.sheet.heightMm, kerfMm: settings.sheet.kerfMm, grain: settings.sheet.grain },
+    sections, date, sheet: { widthMm: settings.sheet.widthMm, heightMm: settings.sheet.heightMm, kerfMm: settings.sheet.kerfMm, allowRotation: settings.sheet.allowRotation, grain: settings.sheet.grain },
     bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images
   })
   if (want('barPlan')) {
@@ -351,7 +356,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   if (want('orderList')) {
     const s = settings.sheet
     const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang, ctx.notes)
-    const fields: OrderFields = { sheetW: String(s.widthMm), sheetH: String(s.heightMm), kerf: String(s.kerfMm), bar: String(settings.bars.stockMm) }
+    const fields: OrderFields = orderFieldsOf(list)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })
     add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, c) })

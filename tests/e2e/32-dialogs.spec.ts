@@ -78,8 +78,11 @@ test.describe('Dialogs', () => {
     await page.evaluate(() => window.__projectStore.getState().setDisplayUnit('cm'))
     await expect(plan.getByTestId('bar-row').first()).toContainText('266 + 107')
     await expect(page.getByRole('columnheader', { name: /(Länge|Length) \(cm\)/ })).toBeVisible()
-    // a shorter stock length needs more bars
-    await plan.getByTestId('bar-stockMm').fill('2000')
+    // a shorter stock length needs more bars: the bar length is a workshop setting of the project, shown in one line
+    // here and edited in the sheet layout (decision 0265)
+    await expect(plan.getByTestId('workshop-line')).toContainText(/Stab 4000 mm|Bar 4000 mm/)
+    await page.evaluate(() => window.__projectStore.getState().setWorkshopSettings({ barStockMm: 2000 }))
+    await expect(plan.getByTestId('workshop-line')).toContainText(/Stab 2000 mm|Bar 2000 mm/)
     await expect(plan.getByTestId('bar-row')).toHaveCount(2)
     await expect(plan).toContainText(/Latte A \(266 cm\)/)
   })

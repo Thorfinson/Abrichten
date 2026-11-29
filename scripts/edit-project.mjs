@@ -151,6 +151,9 @@ export const ACTIONS = Object.freeze({
   setCompensation: ['asm', 'board', 'obj|null'],
   // how exactly the workshop holds a size { cutMm?, thicknessMm?, positionMm? } (utils/toleranceChains); null: not stated
   setTolerances: ['obj|null'],
+  // the sheet layout's and the bar plan's settings for every output { sheetWidthMm?, sheetHeightMm?, sheetKerfMm?, allowRotation?,
+  // sheetGrain?: 'width' | 'height', barStockMm?, barKerfMm?, barTrimMm? } (utils/workshopSettings, decision 0265); null: the start values
+  setWorkshopSettings: ['obj|null'],
   // a part's sizes as measured after machining { width?, height?, depth? }; null removes its record
   setMeasured: ['board', 'obj|null'],
   // exactly these assemblies count (the design variant chosen)

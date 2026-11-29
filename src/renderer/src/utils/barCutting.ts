@@ -2,6 +2,7 @@ import type { Board, BoardRole, Material, PartOrigin, Project } from '../types/f
 import { getMaterialById } from '../data/materials'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { boardSupply, partSupply } from './stockForms'
+import { WORKSHOP_DEFAULTS } from './workshopSettings'
 
 /**
  * Cut plan for bar stock (battens, rails, square timber, profiles): the parts of one material and
@@ -24,7 +25,8 @@ export interface BarSettings {
   trimMm: number
 }
 
-export const DEFAULT_BAR_SETTINGS: BarSettings = { stockMm: 4000, kerfMm: 5, trimMm: 10 }
+/** The start values of the workshop settings (utils/workshopSettings, decision 0265); a project's own are workshopOf(project).bars */
+export const DEFAULT_BAR_SETTINGS: BarSettings = { stockMm: WORKSHOP_DEFAULTS.barStockMm, kerfMm: WORKSHOP_DEFAULTS.barKerfMm, trimMm: WORKSHOP_DEFAULTS.barTrimMm }
 
 /** One part to cut, with its cutting dimensions (utils/cuttingDims). */
 export interface BarPart {
