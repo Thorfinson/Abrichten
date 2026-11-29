@@ -21,7 +21,7 @@ They cover boot, selection, keyboard shortcuts, undo/redo, gizmo drags (translat
 
 ## Unit tests (`tests/unit/`)
 
-They check the board rotation and resize maths against Three.js, the thickness rule, the solvers against closed-form plate, beam and plane-stress results (`sim-plate.test.mjs`, `sim-plane.test.mjs`) and the load paths of the simulation, nesting, export escaping, collision with grooves (the outputs' groove, unknown said apart), joint and groove positions, fastener positions, key dimensions, plan sets and the binder, file validation, formulas, store actions, snapping, the sample project and cutting dimensions.
+They check the board rotation and resize maths against Three.js, the thickness rule, the solvers against closed-form plate, beam and plane-stress results (`sim-plate.test.mjs`, `sim-plane.test.mjs`) and the load paths of the simulation, nesting, export escaping, collision with grooves (the outputs' groove, unknown said apart), joint and groove positions, fastener positions, key dimensions, plan sets and the binder, file validation, formulas, store actions, snapping, the sample project and cutting dimensions. Where the branches of wave 3 meet, three tests hold the connection: the stability data in the statics view (`statics-stability-view.test.mjs`), one release mark on every workshop document (`workshop-release.test.mjs`, with what voids a release in `release-gate.test.mjs`), and the same step checks in the step panel's print and the binder (`assembly-binder-checks.test.mjs`).
 
 ### Guard tests
 
