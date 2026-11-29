@@ -129,7 +129,8 @@ export interface DesignHistoryRecord extends DesignStamp {
 }
 
 export interface DesignEntry {
-  /** Fixed and never used again for another entry ("E7"; lastEntryNo keeps the highest one given) */
+  /** Fixed and never used again for another entry ("E7"; lastEntryNo keeps the highest number given, freeEntryNos the
+   *  numbers below it that never were) */
   id: string
   kind: EntryKind
   statement: string
@@ -176,6 +177,13 @@ export interface DesignFile {
   project?: { id: string }
   /** The highest entry number given ("E7" → 7): a new entry takes the next one */
   lastEntryNo?: number
+  /**
+   * The numbers below lastEntryNo that were never given: passed over when an entry was written with a higher number of
+   * its own (a log brought in with its numbers). Ranges [from, to], both ends in, ascending. An entry may take one of
+   * them by naming it (decision 0235). Missing: none — every number up to lastEntryNo counts as given, also one no
+   * entry of the file has any more.
+   */
+  freeEntryNos?: [number, number][]
   entries: DesignEntry[]
   bundles?: DesignBundle[]
 }
@@ -376,13 +384,21 @@ export function readDesign(raw: unknown): DesignReading {
   if (raw.format !== DESIGN_FORMAT) { c.problem('format', 'file', 'format', raw.format); return out() }
   if (!isNum(raw.version) || !Number.isInteger(raw.version) || raw.version < 1) { c.problem('version', 'file', 'version', raw.version); return out() }
   const newer = raw.version > DESIGN_VERSION
-  c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'entries', 'bundles'], 'file')
+  c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'freeEntryNos', 'entries', 'bundles'], 'file')
   if (raw.project !== undefined) {
     if (!isObj(raw.project) || !isText(raw.project.id)) c.problem('value', 'file', 'project', raw.project)
     else c.fields(raw.project, ['id'], 'file.project')
   }
   if (raw.lastEntryNo !== undefined && !(isNum(raw.lastEntryNo) && Number.isInteger(raw.lastEntryNo) && raw.lastEntryNo >= 0)) {
     c.problem('value', 'file', 'lastEntryNo', raw.lastEntryNo)
+  }
+  if (raw.freeEntryNos !== undefined) {
+    const isNo = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 1
+    const ranges = raw.freeEntryNos
+    // ranges [from, to] of whole numbers, each from ≤ to, ascending and apart: anything else is not guessed at
+    if (!Array.isArray(ranges) || !ranges.every((r, i) => Array.isArray(r) && r.length === 2 && isNo(r[0]) && isNo(r[1]) && r[0] <= r[1] && (i === 0 || (ranges[i - 1] as number[])[1] < r[0]))) {
+      c.problem('value', 'file', 'freeEntryNos', raw.freeEntryNos)
+    }
   }
   if (!Array.isArray(raw.entries)) { c.problem('list', 'file', 'entries'); return out(newer) }
   const seen = new Set<string>()
@@ -618,8 +634,25 @@ function checked(entry: unknown, before?: DesignEntry): DesignEntry {
 }
 
 const ENTRY_NO = /^E(\d+)$/
+/** The number of an id of the app's series ("E7", "E07" → 7); null for an id of the writer's own */
+const entryNo = (id: string): number | null => { const m = ENTRY_NO.exec(id); return m ? Number(m[1]) : null }
 function highestNo(design: DesignFile): number {
-  return Math.max(design.lastEntryNo ?? 0, ...design.entries.map((e) => Number(ENTRY_NO.exec(e.id)?.[1] ?? 0)))
+  return Math.max(design.lastEntryNo ?? 0, ...design.entries.map((e) => entryNo(e.id) ?? 0))
+}
+
+type Ranges = [number, number][]
+const inRanges = (ranges: Ranges, n: number): boolean => ranges.some(([from, to]) => from <= n && n <= to)
+/** The ranges without one number: its range ends before it, begins after it, or is split in two */
+const rangesWithout = (ranges: Ranges, n: number): Ranges =>
+  ranges.flatMap(([from, to]): Ranges => (n < from || n > to ? [[from, to]] : [...(from < n ? [[from, n - 1] as [number, number]] : []), ...(n < to ? [[n + 1, to] as [number, number]] : [])]))
+
+/**
+ * Where the file still names an id that no entry of it has: a relation of an entry, or a bundle. Such an id had an
+ * entry once (a relation and a bundle are written only to entries that are there), and it is gone.
+ */
+function namedBy(design: DesignFile, id: string): string | null {
+  for (const e of design.entries) if ((e.relations ?? []).some((r) => r.to === id)) return e.id
+  return (design.bundles ?? []).find((b) => b.entries.includes(id))?.id ?? null
 }
 
 /** A link as written now: its object must be in the model, and it takes the object's fingerprints */
@@ -668,16 +701,31 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     for (const k of ['seen', 'checked', 'history', 'toCheck', 'entered', 'confirmedInWindow']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
     // the door is the code path's to say, never the caller's
     if (isObj(raw.provenance) && raw.provenance.via !== undefined) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
+    // An id is never given twice (decision 0235): refused when an entry of the file has it, or had it. The next
+    // number given by the app is the one after the highest, always; an entry that names its own number may take a
+    // lower one that was never given — the file keeps those (freeEntryNos) — and passes over the ones below a higher.
     let id: string
     let no = highestNo(d)
+    let free: Ranges = d.freeEntryNos ?? []
     if (raw.id === undefined) id = `E${++no}`
     else {
       if (!isText(raw.id) || !raw.id.trim()) throw new DesignRefusal('invalid', { where: 'entry', field: 'id', value: show(raw.id) })
       id = raw.id
-      if (d.entries.some((e) => e.id === id)) throw new DesignRefusal('idTaken', { id })
-      const m = ENTRY_NO.exec(id)
-      if (m && Number(m[1]) <= no) throw new DesignRefusal('idUsed', { id })
-      if (m) no = Number(m[1])
+      const n = entryNo(id)
+      // the same id, or the same number written otherwise ("E07" beside "E7")
+      if (d.entries.some((e) => e.id === id || (n !== null && entryNo(e.id) === n))) throw new DesignRefusal('idTaken', { id })
+      // the file still points at it: it had an entry, which is gone. It does not come back with another meaning
+      const by = namedBy(d, id)
+      if (by !== null) throw new DesignRefusal('idPointedAt', { id, by })
+      if (n !== null && n > no) {
+        if (n > no + 1) free = [...free, [no + 1, n - 1]]
+        no = n
+      } else if (n !== null) {
+        // at or below the highest: free only where the file says the number was never given. A number an entry had
+        // and no longer has (taken out of the file by hand) is not among them, and stays refused
+        if (!inRanges(free, n)) throw new DesignRefusal('idUsed', { id })
+        free = rangesWithout(free, n)
+      }
     }
     const status = raw.status ?? 'proposed'
     if (status === 'superseded') throw new DesignRefusal('useSupersede', { id })
@@ -693,7 +741,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     // who writes and when, unless the entry says where it comes from itself
     const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
     const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
-    return { design: { ...d, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), entries: [...d.entries, entry] }, returned: id }
+    const { freeEntryNos: _free, ...rest } = d
+    return { design: { ...rest, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), ...(free.length ? { freeEntryNos: free } : {}), entries: [...d.entries, entry] }, returned: id }
   },
 
   /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
