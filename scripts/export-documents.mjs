@@ -110,8 +110,9 @@ const plainName = (name) => typeof name === 'string' && name !== '' && name !== 
 /**
  * The design module's entries file beside the project file, read as the window reads it (design/designSync take): what
  * the cut list and the shop drawings get per part and the instruction at each step (design/designOutputs, the rule the
- * window's panels use), the decisions log as a page (design/decisionsLog) or why there is none, and what the manifest
- * says of the file. Without one: nothing, and the documents are as before.
+ * window's panels use), the decisions log as a page (design/decisionsLog) or why there is none, the entries not OK yet
+ * for the list of findings (components/findings/designFindingList, the reader the window's list asks), and what the
+ * manifest says of the file. Without one: nothing, and the documents are as before.
  */
 async function designInput(file, project, t, lang, settings) {
   const obs = await readDesignFile(file)

@@ -40,10 +40,61 @@ const MOUNTS = {
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
   // the document builders the window and the export command share (decision 0110) read the same type
-  for (const file of ['utils/binderDrawings.ts', 'utils/partNotes.ts', 'utils/assemblyInstructions.ts', 'utils/cutListDocument.ts', 'utils/documentSet.ts', 'utils/instructionDocument.ts', 'utils/orderList.ts', 'utils/orderListDocument.ts']) {
+  for (const file of ['utils/binderDrawings.ts', 'utils/partNotes.ts', 'utils/assemblyInstructions.ts', 'utils/cutListDocument.ts', 'utils/documentSet.ts', 'utils/instructionDocument.ts', 'utils/orderList.ts', 'utils/orderListDocument.ts',
+    // the list of findings and its document take the entries not OK yet as their own type (utils/findings DesignFinding)
+    'utils/findings.ts', 'utils/findingsDocument.ts']) {
     const text = await readFile(join(ROOT, file), 'utf8')
     assert.ok(!/from '[^']*design\//.test(text), `${file} imports the design module`)
   }
+  // the document set is handed what the module built — the notes, the step lines, the decisions log as a page, the
+  // entries not OK yet — and builds none of it
+  const set = await readFile(join(ROOT, 'utils/documentSet.ts'), 'utf8')
+  for (const field of ['notes?: PartNotesInput', 'designSteps?:', 'decisionsLog?: { file: string; content: string } | { none: string }', 'designFindings?: DesignFinding[] | null']) {
+    assert.ok(set.includes(field), `DocumentSetContext takes ${field}`)
+  }
+})
+
+/** What the export command reads of the module, and where the window reads the same: one builder each, for both */
+const COMMAND_READS = {
+  'renderer/src/design/designModel.ts': ['readDesignText', 'design/designSync.ts', 'the entries file, read as the window reads it'],
+  'renderer/src/design/designChecks.ts': ['designReport', 'components/findings/designFindings.ts', 'what the entries say against the model'],
+  'renderer/src/design/designRefs.ts': ['modelIndex', 'design/designUi.tsx', 'the parts the words name'],
+  'renderer/src/design/designOutputs.ts': ['partNotesInput', 'design/DesignMarks.tsx', 'the check list per part and the lines at a step'],
+  // the design module's decisions log (decision 0191): the page the entries panel exports
+  'renderer/src/design/decisionsLog.ts': ['decisionsLogMarkdown', 'design/DesignPanel.tsx', 'the project\'s decisions log as a page'],
+  // the manufacturing output's findings document (decision 0180): the entries not OK yet as the window's list reads them
+  'renderer/src/components/findings/designFindingList.ts': ['designFindingsOf', 'components/findings/designFindings.ts', 'the entries not OK yet, as findings']
+}
+
+test('the export command reads the module through the builders the window calls, each named', async () => {
+  const command = await readFile(join(SRC, '../scripts/export-documents.mjs'), 'utf8')
+  const read = [...command.matchAll(/const \{ ([^}]+) \} = await app\('(renderer\/src\/(?:design|components)\/[^']+)'\)/g)].map((m) => [m[2], m[1].split(',').map((n) => n.trim())])
+  assert.deepEqual(read.map(([file]) => file).sort(), Object.keys(COMMAND_READS).sort(), 'the command reads another file of the module: say here which builder, and where the window calls it')
+  for (const [file, names] of read) {
+    const [builder, windowFile] = COMMAND_READS[file]
+    assert.ok(names.includes(builder), `the command takes ${builder} from ${file}`)
+    const window = await readFile(join(ROOT, windowFile), 'utf8')
+    assert.match(window, new RegExp(`\\b${builder}\\(`), `${windowFile} calls ${builder} too`)
+  }
+})
+
+test('one reader hands the entries not OK yet to the list of findings, and one builder writes the decisions log', async () => {
+  const defined = { designFindingsOf: [], decisionsLogMarkdown: [] }
+  for (const file of await sources(ROOT)) {
+    const text = await readFile(file, 'utf8')
+    for (const name of Object.keys(defined)) if (new RegExp(`\\b(?:function|const) ${name}\\b`).test(text)) defined[name].push(relative(ROOT, file))
+  }
+  assert.deepEqual(defined, { designFindingsOf: ['components/findings/designFindingList.ts'], decisionsLogMarkdown: ['design/decisionsLog.ts'] })
+  // the window's hook asks that reader, and builds no finding of its own
+  const hook = await readFile(join(ROOT, 'components/findings/designFindings.ts'), 'utf8')
+  assert.match(hook, /import \{ designFindingsOf \} from '\.\/designFindingList'/)
+  assert.match(hook, /designFindingsOf\(designReport\(design, project\), words\)/)
+  assert.doesNotMatch(hook, /.notOk|kinds:/)
+  // the reader gives every reason's words through the module's own text rule, so a reason added to the module (the
+  // door an entry came through, decision 0194) reads the same in the list, the document and the entries panel
+  const reader = await readFile(join(ROOT, 'components/findings/designFindingList.ts'), 'utf8')
+  assert.match(reader, /reasonText\(e\.reasons\[0\], words\)/)
+  assert.match(reader, /kinds: \[\.\.\.e\.notOk\]/)
 })
 
 test('only the mount points import the design module; it imports nothing that imports it back', async () => {
