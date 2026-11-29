@@ -239,6 +239,7 @@ The fork drew a clickable mock-up, which was never agreed:
 
 Breadcrumbs connect the levels, Esc goes back one, and the uncertainty of the calculation is kept separate. The proposed acceptance is a look at the largest real model: no label may hide another, and the critical finding is named first.
 Today: one overlay with a label per board, and a summary table that selects a part and closes ([S30, S31](../known-defects.md); `components/overlays/StaticOverlay3D.tsx:85-92`, `components/panels/StaticSummaryPanel.tsx:127-131`). The load-path data exists (`services/static-sim.ts:1461`).
+Built ([decision 0082](../decisions/0082-the-statics-view-has-three-levels.md)): the three levels with breadcrumbs and Esc back one level; level 1 an answer line ("Hält nicht: 1 Teil ohne Auflager"), counts by rating with unsure and not checked apart, each a filter, ok grey; level 2 docked beside the model, the row's part framed, its chain down to the floor listed and outlined on the model, the other places worst first; level 3 the part's numbers, where its load goes, its notes and what to do (`utils/staticLevels.ts`, `components/panels/StaticSummaryPanel.tsx`). Labels: only what fails loud, each label once in the four-view layout. Not built: the uncertainty of the calculation as a band of its own beside the result (it stays in the answer's "Nicht sicher" and the notes), and the acceptance look at the largest real model.
 Size: L.
 Source: the fork's analysis of the views.
 

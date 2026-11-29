@@ -1099,7 +1099,93 @@
     "supportsLegend": "Aufliegend (gewähltes Brett)",
     "hotspotLegend": "Höchstwert",
     "location": "{{a}} · {{b}}",
-    "jointsLegend": "Verbunden (gewähltes Brett)"
+    "jointsLegend": "Verbunden (gewähltes Brett)",
+    "level": {
+      "crumbs": "Ebenen der Statik",
+      "crumb1": "Hält es?",
+      "crumb2": "Wo bricht es?",
+      "crumb3": "Warum, was tun?",
+      "chip": {
+        "critical": "{{count}} kritisch",
+        "unsupported": "{{count}} ohne Auflager",
+        "warning": "{{count}} Warnung",
+        "ok": "{{count}} OK"
+      },
+      "chipFilter": "Klick filtert die Tabelle danach, noch ein Klick zeigt wieder alle.",
+      "rowHint": "Klick auf eine Zeile: das Teil wird gewählt, die Ansicht zeigt es, und hier folgt sein Lastweg.",
+      "escHint": "Esc: eine Ebene zurück",
+      "answer": {
+        "none": "Keine Bauteile berechnet.",
+        "fails": "Hält nicht: {{list}}.",
+        "also": "Außerdem: {{list}}.",
+        "unsure": "Nicht sicher: keine Stelle bricht, aber {{list}}.",
+        "warnings_one": "Hält nach dieser Rechnung; {{count}} Teil ist nahe an seiner Grenze (Warnung).",
+        "warnings_other": "Hält nach dieser Rechnung; {{count}} Teile sind nahe an ihrer Grenze (Warnung).",
+        "holds": "Hält nach dieser Rechnung – das ist eine Planungshilfe, kein Nachweis."
+      },
+      "fail": {
+        "critical_one": "{{count}} Teil kritisch",
+        "critical_other": "{{count}} Teile kritisch",
+        "criticalU_one": "{{count}} Teil kritisch · bis {{u}} %",
+        "criticalU_other": "{{count}} Teile kritisch · bis {{u}} %",
+        "unsupported_one": "{{count}} Teil ohne Auflager",
+        "unsupported_other": "{{count}} Teile ohne Auflager",
+        "pathBroken_one": "bei {{count}} Teil erreicht die Last den Boden nicht",
+        "pathBroken_other": "bei {{count}} Teilen erreicht die Last den Boden nicht"
+      },
+      "doubt": {
+        "notChecked_one": "{{count}} Teil nicht geprüft",
+        "notChecked_other": "{{count}} Teile nicht geprüft",
+        "unsure_one": "{{count}} Teil unsicher",
+        "unsure_other": "{{count}} Teile unsicher",
+        "balance": "{{count}} kg kommen nicht am Boden an",
+        "unknownWeight_one": "das Gewicht von {{count}} Teil ist unbekannt",
+        "unknownWeight_other": "das Gewicht von {{count}} Teilen ist unbekannt"
+      },
+      "path": {
+        "title": "Lastweg",
+        "reaches_one": "Die Last erreicht den Boden: sie geht durch {{count}} Teil.",
+        "reaches_other": "Die Last erreicht den Boden: sie geht durch {{count}} Teile.",
+        "ends": "Die Last erreicht den Boden nicht: sie endet in {{parts}}.",
+        "linkHint": "Klick: warum hier und was tun",
+        "toFloor": "→ Boden: {{kg}} kg",
+        "pullFloor": "↑ zieht am Fuß: {{kg}} kg",
+        "toPart": "→ {{part}}: {{kg}} kg",
+        "pullPart": "↑ zieht an {{part}}: {{kg}} kg",
+        "endNoSupport": "endet hier: kein ausreichendes Auflager",
+        "endNowhere": "endet hier: gibt die Last nicht weiter"
+      },
+      "toWhy": "Warum hier und was tun?",
+      "places": "Weitere Stellen",
+      "place": {
+        "critical": "kritisch",
+        "unsupported": "ohne Auflager",
+        "pathBroken": "Lastweg unterbrochen",
+        "jointAir": "Verbindung über Luft",
+        "contact": "statisches Problem an einem Kontakt",
+        "notChecked": "nicht geprüft",
+        "unsure": "unsicher"
+      },
+      "ownWeight": "Eigengewicht (kg)",
+      "buckling": "Knicken",
+      "numbers": "Zahlen",
+      "supports": "Gibt seine Last ab an",
+      "noSupports": "an nichts: kein Auflager, keine Verbindung, die hält",
+      "said": "Hinweise",
+      "whatToDo": "Was tun",
+      "advice": {
+        "thicker": "Dicker machen: mindestens {{min}} mm statt {{now}} mm – oder die Spannweite kürzen, eine Stütze oder ein Teil darunter.",
+        "thickerNoHelp": "Dicker hilft nicht (das Eigengewicht wächst mit): Spannweite kürzen, stützen, oder ein steiferer Werkstoff.",
+        "support": "Ein Auflager geben: ein Teil darunter, eine Verbindung mit eingetragenem Verbindungsmittel, Bodenträger, eine Nut oder eine Leiste.",
+        "pathEnds": "Die Last endet in {{parts}}: dort ein Auflager oder einen Weg zum Boden schaffen.",
+        "closeGap": "{{type}} über {{mm}} mm Luft zu {{part}}: den Spalt schließen oder den Beschlag eintragen, der ihn überbrückt.",
+        "pins": "Bodenträger überlastet ({{kg}} kg, einer hält {{cap}} kg): mehr Träger, stärkere Träger oder weniger Last.",
+        "notChecked": "Damit es geprüft wird: Werkstoff, seine Werte oder die Faserrichtung eintragen (siehe Hinweis oben).",
+        "contact": "Kontakt mit {{part}}: {{advice}}",
+        "nothing": "Nach dieser Rechnung ist hier nichts zu tun.",
+        "none": "Die Rechnung nennt hier nichts, was zu tun wäre – siehe die Hinweise."
+      }
+    }
   },
   "workspace": {
     "label": "Arbeitsbereich",

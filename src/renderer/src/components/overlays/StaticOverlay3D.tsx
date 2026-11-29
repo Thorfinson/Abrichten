@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 import { Billboard, Html } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { useUIStore } from '../../store/useUIStore'
+import { CanvasViewContext, useUIStore } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
+import { chainIds, loadChain } from '../../utils/staticLevels'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
 import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type UnsureReason } from '../../services/static-sim'
@@ -39,6 +40,10 @@ const EDGE_ANGLE_DEG = 25
 const BREAK_COLOR = '#ef4444'
 const WARNING_COLOR = '#f59e0b'
 const SELECTED_COLOR = '#3b82f6'
+/** The load path of the part chosen in the statics view (level 2): its outline */
+const PATH_COLOR = '#38bdf8'
+/** Outside that path the parts step back: flat, faint */
+const OFF_PATH_ALPHA = 0.1
 const HOTSPOT_COLOR = '#fafafa'
 const HOTSPOT_HALO = '#18181b'
 /** Support markers: this share of the board's longest side, within these limits (mm). */
@@ -123,6 +128,15 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, 
   if (r.uMax >= 1) return r.governing === 'buckling' ? t('sim.labelBuckling', { u }) : t('sim.labelBreak', { u })
   if (sagGoverns(r)) return t('sim.labelSag', sag)
   return r.status === 'warning' && r.sagMax > r.uMax ? t('sim.labelMaxSag', { u, ...sag }) : t('sim.labelMax', { u })
+}
+
+/**
+ * Calm by default: a label is loud only for what fails — it breaks or bends too far, it has no support, a shelf pin
+ * is overloaded, its load does not reach the floor, a joint crosses air, a contact is a real problem. A warning, a
+ * doubt or a contact to look at is said quietly (it stays, never hidden: S30 keeps one label per part with "(+N)").
+ */
+export function isLoudLabel(r: BoardStatic): boolean {
+  return r.status === 'critical' || r.status === 'unsupported' || pinsOver(r) || !!r.loadPath || jointAir(r) !== null || contactClasses(r).has('problem')
 }
 
 /** Colour of a board's outline and label accent. */
@@ -240,6 +254,10 @@ interface BoardHeatProps {
   placing: boolean
   placeKg: number
   material: THREE.Material
+  /** The statics view shows a load path (level 2): 'path' a part on it, 'off' one outside it; missing: none shown */
+  focus?: 'path' | 'off'
+  /** This view draws the labels: in the four-view layout only the 3D quadrant does, so each shows once (S30) */
+  labels: boolean
 }
 
 /** Values divided by `top`, the upper end of the colour range (unchanged for 1 or nothing to scale by). */
@@ -250,9 +268,11 @@ function toRange(values: ArrayLike<number>, top: number): ArrayLike<number> {
   return out
 }
 
-function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placing, placeKg, material }: BoardHeatProps) {
+function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placing, placeKg, material, focus, labels }: BoardHeatProps) {
   const { t, i18n } = useTranslation()
-  const rated = isRated(r)
+  // outside the load path shown in the statics view a part is drawn flat and faint, without a label
+  const off = focus === 'off'
+  const rated = isRated(r) && !off
   const raw = mode === 'stress' ? r.field.u : r.field.sag
   // Colour range 0 … rangeTop (model / board maximum, or 1 = absolute); null = this board's own maximum
   const values = useMemo(() => {
@@ -262,12 +282,12 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
   }, [raw, rangeTop])
   const geometry = useMemo(() => {
     if (!rated) {
-      const flat = new THREE.Color(r.status === 'unsupported' ? UNSUPPORTED_COLOR : NEUTRAL_COLOR)
-      const a = r.status === 'unsupported' ? UNSUPPORTED_ALPHA : NEUTRAL_ALPHA
+      const flat = new THREE.Color(r.status === 'unsupported' && !off ? UNSUPPORTED_COLOR : NEUTRAL_COLOR)
+      const a = off ? OFF_PATH_ALPHA : r.status === 'unsupported' ? UNSUPPORTED_ALPHA : NEUTRAL_ALPHA
       return fieldGeometry(r, { values: new Float32Array(r.field.u.length), scale: 0, inflate: INFLATE_MM, color: () => ({ r: flat.r, g: flat.g, b: flat.b, a }) })
     }
     return fieldGeometry(r, { values, scale, inflate: INFLATE_MM, color: heatRgba })
-  }, [r, scale, rated, values])
+  }, [r, scale, rated, values, off])
   const outline = useMemo(() => new THREE.EdgesGeometry(geometry, EDGE_ANGLE_DEG), [geometry])
   const lines = useMemo(
     () => (rated && contours && r.model !== 'none' ? contourGeometry(r, values, CONTOUR_LEVELS, scale, INFLATE_MM + CONTOUR_LIFT_MM) : null),
@@ -278,7 +298,9 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
   useEffect(() => () => lines?.dispose(), [lines])
 
   const centre = boxCentre(r)
-  const label = staticLabel(r, selected, mode, t, i18n.language)
+  // a part on the load path shown says its rating, as a selected one does
+  const label = off ? null : staticLabel(r, selected || focus === 'path', mode, t, i18n.language)
+  const loud = selected || focus === 'path' || isLoudLabel(r)
   const accent = accentColor(r)
   // the hot spot: the maximum of what the map shows (where a board critical by its sag sags most)
   const showHot = rated && label !== null && r.model !== 'none'
@@ -312,10 +334,10 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
         raycast={pick}
         onPointerDown={onPointerDown}
         onClick={onClick}
-        userData={{ staticBoardId: r.boardId, status: r.status, mode }}
+        userData={{ staticBoardId: r.boardId, status: r.status, mode, focus: focus ?? null }}
       />
-      <lineSegments geometry={outline} position={centre} renderOrder={HEAT_RENDER_ORDER} raycast={noRaycast}>
-        <lineBasicMaterial color={selected ? SELECTED_COLOR : accent} transparent opacity={rated ? 0.95 : 0.6} depthWrite={false} />
+      <lineSegments geometry={outline} position={centre} renderOrder={HEAT_RENDER_ORDER} raycast={noRaycast} userData={{ staticOutline: r.boardId, focus: focus ?? null }}>
+        <lineBasicMaterial color={focus === 'path' ? PATH_COLOR : selected ? SELECTED_COLOR : accent} transparent opacity={off ? 0.15 : rated || focus === 'path' ? 0.95 : 0.6} depthWrite={false} />
       </lineSegments>
       {lines && (
         <lineSegments geometry={lines} position={centre} renderOrder={HEAT_RENDER_ORDER + 1} raycast={noRaycast} userData={{ staticContours: r.boardId }}>
@@ -324,12 +346,14 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
       )}
       {showHot && <HotSpot boardId={r.boardId} position={hotPos} radius={radius} breaks={breaks} />}
       {selected && rated && <Supports r={r} scale={scale} />}
-      {selected && (r.gaps || r.air || r.unproven) && <GapMarkers r={r} />}
-      {label && (
+      {labels && selected && (r.gaps || r.air || r.unproven) && <GapMarkers r={r} />}
+      {labels && label && (
         <Html position={labelPos} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
           <div
             data-testid="static-label"
             data-board-id={r.boardId}
+            data-loud={loud ? 'true' : 'false'}
+            data-path={focus === 'path' ? 'true' : undefined}
             title={t('sim.labelSelect')}
             // a click on the label selects its part (the overlay itself never takes clicks)
             onClick={() => selectPart(r.boardId)}
@@ -337,15 +361,16 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
               pointerEvents: placing ? 'none' : 'auto',
               cursor: 'pointer',
               transform: `translate(-50%, calc(-100% - ${showHot ? LABEL_CLEARANCE_PX : 0}px))`,
-              background: 'rgba(24,24,27,0.92)',
-              color: breaks ? '#fecaca' : '#f4f4f5',
-              borderLeft: `3px solid ${accent}`,
+              // calm by default: only what fails is loud, the rest is said quietly
+              background: loud ? 'rgba(24,24,27,0.92)' : 'rgba(24,24,27,0.62)',
+              color: breaks ? '#fecaca' : loud ? '#f4f4f5' : '#a1a1aa',
+              borderLeft: `${loud ? 3 : 2}px solid ${focus === 'path' ? PATH_COLOR : accent}`,
               borderRadius: 4,
-              padding: '2px 7px',
-              fontSize: 11,
-              fontWeight: 600,
-              lineHeight: '16px',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.45)',
+              padding: loud ? '2px 7px' : '1px 5px',
+              fontSize: loud ? 11 : 10,
+              fontWeight: loud ? 600 : 500,
+              lineHeight: loud ? '16px' : '14px',
+              boxShadow: loud ? '0 2px 10px rgba(0,0,0,0.45)' : 'none',
               userSelect: 'none'
             }}
           >
@@ -398,7 +423,7 @@ function GapMarkers({ r }: { r: BoardStatic }) {
 }
 
 /** One placed load: a downward arrow onto its patch, with its weight. */
-function LoadArrow({ board, load, r, scale }: { board: Board; load: NonNullable<Board['loads']>[number]; r: BoardStatic; scale: number }) {
+function LoadArrow({ board, load, r, scale, labels }: { board: Board; load: NonNullable<Board['loads']>[number]; r: BoardStatic; scale: number; labels: boolean }) {
   const { t } = useTranslation()
   const corners = useMemo(() => {
     const map = faceToWorld(board)
@@ -427,25 +452,27 @@ function LoadArrow({ board, load, r, scale }: { board: Board; load: NonNullable<
       <lineLoop geometry={outline} renderOrder={MARKER_RENDER_ORDER} raycast={noRaycast}>
         <lineBasicMaterial color={LOAD_COLOR} transparent depthTest={false} depthWrite={false} />
       </lineLoop>
-      <Html position={[0, ARROW_HEAD_MM + ARROW_SHAFT_MM + 4, 0]} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-        <div
-          data-testid="static-load-label"
-          data-board-id={board.id}
-          style={{
-            transform: 'translate(-50%, -100%)',
-            background: 'rgba(244,244,245,0.95)', color: '#18181b', borderRadius: 3,
-            padding: '0 5px', fontSize: 10, fontWeight: 700, lineHeight: '15px', userSelect: 'none'
-          }}
-        >
-          {t('sim.loadArrow', { kg: load.kg })}
-        </div>
-      </Html>
+      {labels && (
+        <Html position={[0, ARROW_HEAD_MM + ARROW_SHAFT_MM + 4, 0]} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+          <div
+            data-testid="static-load-label"
+            data-board-id={board.id}
+            style={{
+              transform: 'translate(-50%, -100%)',
+              background: 'rgba(244,244,245,0.95)', color: '#18181b', borderRadius: 3,
+              padding: '0 5px', fontSize: 10, fontWeight: 700, lineHeight: '15px', userSelect: 'none'
+            }}
+          >
+            {t('sim.loadArrow', { kg: load.kg })}
+          </div>
+        </Html>
+      )}
     </group>
   )
 }
 
 /** Arrows for every load placed on a visible board. */
-function PlacedLoads({ results, scale }: { results: Map<string, BoardStatic>; scale: number }) {
+function PlacedLoads({ results, scale, labels }: { results: Map<string, BoardStatic>; scale: number; labels: boolean }) {
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const hidden = useViewHidden()
   return (
@@ -454,7 +481,7 @@ function PlacedLoads({ results, scale }: { results: Map<string, BoardStatic>; sc
         const r = hidden.has(b.id) ? undefined : results.get(b.id)
         // only lying boards carry placed loads (services/static-sim.ts ownLoads)
         if (!r || !b.loads?.length || !isLying(r)) return []
-        return b.loads.map((l) => <LoadArrow key={l.id} board={b} load={l} r={r} scale={scale} />)
+        return b.loads.map((l) => <LoadArrow key={l.id} board={b} load={l} r={r} scale={scale} labels={labels} />)
       }))}
     </>
   )
@@ -493,6 +520,12 @@ function StaticHeatMap() {
   const selectedBoardIds = useUIStore((s) => s.selectedBoardIds)
   // the simulation covers the whole furniture; parts the assembly step view hides get no colour
   const hidden = useViewHidden()
+  // in the four-view layout the labels are drawn in the 3D quadrant only, so each shows once (S30)
+  const forcedView = useContext(CanvasViewContext)
+  const labels = forcedView === null || forcedView === '3d'
+  // the load path the statics view shows (level 2 and 3): the part chosen and the parts its load goes through
+  const focusId = useUIStore((s) => (s.showStaticSummary && s.staticFocus.level > 1 ? s.staticFocus.boardId : null))
+  const path = useMemo(() => (focusId && sim.results.has(focusId) ? chainIds(loadChain(sim, focusId)) : null), [sim, focusId])
   usePlacementMode(placing)
   // One material for all boards: colour and opacity come per vertex
   const material = useMemo(() => new THREE.MeshLambertMaterial({
@@ -509,7 +542,7 @@ function StaticHeatMap() {
   const modelMax = useMemo(() => modelFieldMax(sim, mode), [sim, mode])
   const rangeTop = scaleMode === 'absolute' ? 1 : scaleMode === 'model' ? modelMax : null
   return (
-    <group name="static-heatmap" userData={{ simulationMs: sim.durationMs, solved: sim.solved }}>
+    <group name="static-heatmap" userData={{ simulationMs: sim.durationMs, solved: sim.solved, labels }}>
       {[...sim.results.values()].filter((r) => !hidden.has(r.boardId)).map((r) => (
         <BoardHeat
           key={r.boardId}
@@ -522,9 +555,11 @@ function StaticHeatMap() {
           placing={placing}
           placeKg={placeKg}
           material={material}
+          focus={path ? (path.has(r.boardId) ? 'path' : 'off') : undefined}
+          labels={labels}
         />
       ))}
-      <PlacedLoads results={sim.results} scale={scale} />
+      <PlacedLoads results={sim.results} scale={scale} labels={labels} />
     </group>
   )
 }

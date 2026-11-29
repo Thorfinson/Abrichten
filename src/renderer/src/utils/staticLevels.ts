@@ -1,0 +1,198 @@
+import type { JointType } from '../types/furniture'
+import type { BoardStatic, StaticContact, StaticSimulation } from '../services/static-sim'
+import { jointAir } from '../services/static-sim'
+import { GRAVITY, type StaticStatus } from '../services/static-calc'
+import { needsLook } from '../services/contactText'
+
+/**
+ * The statics view in three levels (components/panels/StaticSummaryPanel.tsx), read from one simulation and never
+ * computed anew: 1 does the piece hold (one sentence, the count by rating, what is unsure or not checked apart);
+ * 2 where the load path breaks (the chain of parts from a part down to the floor, or to where it ends); 3 why at
+ * this part and what to do. Only the simulation's own answers (services/static-sim) are put together here: what
+ * it does not know stays unknown, and nothing reads "holds" where a part is not checked or unsure.
+ */
+
+/** Rated boards: the worst first (as the summary sorts) */
+export const STATUS_RANK: Record<StaticStatus, number> = { critical: 0, unsupported: 1, notChecked: 2, warning: 3, ok: 4 }
+
+export interface StaticCounts {
+  /** By rating; every board has exactly one */
+  critical: number
+  unsupported: number
+  warning: number
+  ok: number
+  /** Apart from the rating: the model cannot rate it (its reason in BoardStatic.notChecked) */
+  notChecked: number
+  /** Apart from the rating: a reason to doubt its numbers (BoardStatic.unsure) */
+  unsure: number
+  /** Apart from the rating: its load does not reach the floor (BoardStatic.loadPath) */
+  pathBroken: number
+  /** Contacts that need a look (not harmless, services/contactText needsLook) */
+  contacts: number
+}
+
+export function staticCounts(sim: StaticSimulation): StaticCounts {
+  const out: StaticCounts = { critical: 0, unsupported: 0, warning: 0, ok: 0, notChecked: 0, unsure: 0, pathBroken: 0, contacts: 0 }
+  for (const r of sim.results.values()) {
+    out[r.status]++
+    if (r.unsure) out.unsure++
+    if (r.loadPath) out.pathBroken++
+  }
+  out.contacts = sim.contacts.filter(needsLook).length
+  return out
+}
+
+/** Load handed on and lost: more than this (N) makes the whole run's balance unsure (as the summary says) */
+export const BALANCE_SLACK_N = 0.5 * GRAVITY
+
+/**
+ * The answer of level 1, before it is put in words:
+ *  none      no part is computed
+ *  fails     a part breaks or bends too far (critical), has no support, or its load does not reach the floor
+ *  unsure    nothing fails, but a part is not checked or unsure, the balance lost load, or a weight is unknown:
+ *            never a plain "holds" then
+ *  warnings  nothing fails, nothing is unsure, some parts are near their limit
+ *  holds     as far as this calculation goes (the limits are said next to it)
+ */
+export interface StaticAnswer {
+  verdict: 'none' | 'fails' | 'unsure' | 'warnings' | 'holds'
+  /** What fails, the worst first; `u`: the highest utilisation of the critical parts, percent (only when it breaks, ≥ 100) */
+  fails: { kind: 'critical' | 'unsupported' | 'pathBroken'; count: number; u?: number }[]
+  /** Why the answer is not sure; also listed when something fails */
+  doubts: { kind: 'notChecked' | 'unsure' | 'balance' | 'unknownWeight'; count: number }[]
+  warnings: number
+}
+
+export function staticAnswer(sim: StaticSimulation): StaticAnswer {
+  const c = staticCounts(sim)
+  const worstU = Math.max(0, ...[...sim.results.values()].filter((r) => r.status === 'critical').map((r) => r.uMax))
+  const fails: StaticAnswer['fails'] = [
+    ...(c.critical ? [{ kind: 'critical' as const, count: c.critical, ...(worstU >= 1 ? { u: Math.round(worstU * 100) } : {}) }] : []),
+    ...(c.unsupported ? [{ kind: 'unsupported' as const, count: c.unsupported }] : []),
+    ...(c.pathBroken ? [{ kind: 'pathBroken' as const, count: c.pathBroken }] : [])
+  ]
+  const lost = sim.balance.droppedN + sim.balance.stuckN
+  const doubts: StaticAnswer['doubts'] = [
+    ...(c.notChecked ? [{ kind: 'notChecked' as const, count: c.notChecked }] : []),
+    ...(c.unsure ? [{ kind: 'unsure' as const, count: c.unsure }] : []),
+    ...(lost > BALANCE_SLACK_N ? [{ kind: 'balance' as const, count: Math.round((lost / GRAVITY) * 10) / 10 }] : []),
+    ...(sim.balance.unknownWeight ? [{ kind: 'unknownWeight' as const, count: sim.balance.unknownWeight }] : [])
+  ]
+  const verdict = sim.results.size === 0 ? 'none' : fails.length ? 'fails' : doubts.length ? 'unsure' : c.warning ? 'warnings' : 'holds'
+  return { verdict, fails, doubts, warnings: c.warning }
+}
+
+/** One part of a load chain: where its load goes (parts by id, the floor as null), in kg, downward positive */
+export interface ChainLink {
+  id: string
+  /** Steps from the part the chain starts at */
+  depth: number
+  status: StaticStatus | null
+  to: { id: string | null; kg: number }[]
+  /** The path stops here: no support, or it hands its load nowhere (and is not on the floor) */
+  ends: boolean
+}
+
+export interface LoadChain {
+  links: ChainLink[]
+  /** The load of the first part reaches the floor (the simulation's own answer, BoardStatic.loadPath) */
+  reachesFloor: boolean
+  /** Where it ends when it does not (the simulation's answer; the part itself when it has no support) */
+  endsIn: string[]
+}
+
+/** Below this (kg) a force handed on is rounding, not a path */
+const CHAIN_MIN_KG = 0.05
+
+/** A board standing on the floor as the simulation reads it (services/static-sim FLOOR_Y_MM), mm */
+const FLOOR_Y_MM = 0.5
+
+/**
+ * Where a board's reactions go, summed per part (and the floor), kg. A board that lies on the floor itself and is
+ * not bent (model 'none': a bottom on the floor, a plinth) hands no reactions: all it carries goes to the floor,
+ * also across a gap something explains (a levelling foot, BoardStatic.gaps 'floor').
+ */
+function handedTo(r: BoardStatic): { id: string | null; kg: number }[] {
+  const by = new Map<string | null, number>()
+  for (const x of r.reactions) by.set(x.to, (by.get(x.to) ?? 0) + x.F / GRAVITY)
+  const onFloor = r.box.y0 <= FLOOR_Y_MM + 1e-6 || !!r.gaps?.some((g) => g.kind === 'floor')
+  if (by.size === 0 && r.status !== 'unsupported' && onFloor) by.set(null, r.totalLoadN / GRAVITY)
+  return [...by].filter(([, kg]) => Math.abs(kg) >= CHAIN_MIN_KG).map(([id, kg]) => ({ id, kg: Math.round(kg * 10) / 10 }))
+    .sort((p, q) => (p.id === null ? 1 : q.id === null ? -1 : q.kg - p.kg))
+}
+
+/**
+ * The chain of parts the load of `id` goes through down to the floor, breadth first (a part on two supports
+ * gives two branches; a part reached twice is listed once). Read off the reactions the simulation handed on, so
+ * it shows what was computed, also where the path ends (BoardStatic.loadPath).
+ */
+export function loadChain(sim: StaticSimulation, id: string): LoadChain {
+  const start = sim.results.get(id)
+  const links: ChainLink[] = []
+  const seen = new Set<string>([id])
+  const queue: { id: string; depth: number }[] = [{ id, depth: 0 }]
+  for (let i = 0; i < queue.length; i++) {
+    const { id: at, depth } = queue[i]
+    const r = sim.results.get(at)
+    const to = r ? handedTo(r) : []
+    const ends = !r || r.status === 'unsupported' || to.length === 0
+    links.push({ id: at, depth, status: r?.status ?? null, to, ends })
+    for (const t of to) {
+      if (t.id === null || seen.has(t.id)) continue
+      seen.add(t.id)
+      queue.push({ id: t.id, depth: depth + 1 })
+    }
+  }
+  const floor = links.some((l) => l.to.some((t) => t.id === null && t.kg > 0))
+  const reachesFloor = !!start && start.status !== 'unsupported' && !start.loadPath && floor
+  const endsIn = start?.loadPath?.endsIn ?? (reachesFloor ? [] : links.filter((l) => l.ends).map((l) => l.id))
+  return { links, reachesFloor, endsIn }
+}
+
+/** The parts of a chain, for the highlight on the model */
+export const chainIds = (c: LoadChain): Set<string> => new Set(c.links.map((l) => l.id))
+
+/** A place that asks for a look (level 2): what fails first, then what is not known */
+export interface ProblemPlace { id: string; kind: 'critical' | 'unsupported' | 'pathBroken' | 'jointAir' | 'contact' | 'notChecked' | 'unsure' }
+
+/** Every place that asks for a look, the worst first: critical (highest utilisation first), no support, load path, joint across air, a problem contact, then not checked and unsure */
+export function problemPlaces(sim: StaticSimulation): ProblemPlace[] {
+  const problemContact = new Set(sim.contacts.filter((c) => c.class === 'problem').map((c) => c.a))
+  const order: ProblemPlace['kind'][] = ['critical', 'unsupported', 'pathBroken', 'jointAir', 'contact', 'notChecked', 'unsure']
+  const out: (ProblemPlace & { u: number })[] = []
+  for (const r of sim.results.values()) {
+    const kind: ProblemPlace['kind'] | null = r.status === 'critical' ? 'critical' : r.status === 'unsupported' ? 'unsupported'
+      : r.loadPath ? 'pathBroken' : jointAir(r) ? 'jointAir' : problemContact.has(r.boardId) ? 'contact'
+      : r.status === 'notChecked' ? 'notChecked' : r.unsure ? 'unsure' : null
+    if (kind) out.push({ id: r.boardId, kind, u: r.uMax })
+  }
+  return out.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind) || q.u - p.u || (p.id < q.id ? -1 : 1)).map(({ id, kind }) => ({ id, kind }))
+}
+
+/** What to do at a part (level 3), before it is put in words; the contacts' own advice is services/contactText */
+export type Advice =
+  | { code: 'thicker'; min: number; now: number }
+  | { code: 'thickerNoHelp' }
+  | { code: 'support' }
+  | { code: 'pathEnds'; parts: string[] }
+  | { code: 'closeGap'; jointType: JointType; mm: number; by: string }
+  | { code: 'pins'; kg: number; cap: number }
+  | { code: 'notChecked' }
+  | { code: 'contact'; contact: StaticContact }
+  | { code: 'nothing' }
+
+export function adviceFor(r: BoardStatic, contacts: StaticContact[]): Advice[] {
+  const out: Advice[] = []
+  if (r.status === 'notChecked') out.push({ code: 'notChecked' })
+  if (r.status === 'unsupported') out.push({ code: 'support' })
+  if (r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg) out.push({ code: 'pins', kg: r.pinLoad.kg, cap: r.pinLoad.capacityKg })
+  if ((r.status === 'critical' || r.status === 'warning') && r.minThicknessMm !== null) {
+    out.push(Number.isFinite(r.minThicknessMm) ? { code: 'thicker', min: r.minThicknessMm, now: r.thicknessMm } : { code: 'thickerNoHelp' })
+  }
+  if (r.loadPath) out.push({ code: 'pathEnds', parts: r.loadPath.endsIn })
+  const air = jointAir(r)
+  if (air?.jointType) out.push({ code: 'closeGap', jointType: air.jointType, mm: air.mm, by: air.by })
+  for (const c of contacts) if (needsLook(c) && c.remedies.length) out.push({ code: 'contact', contact: c })
+  if (!out.length && r.status === 'ok') out.push({ code: 'nothing' })
+  return out
+}
