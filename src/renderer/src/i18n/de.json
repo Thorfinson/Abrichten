@@ -194,12 +194,20 @@
     "keysHint": "← → blättern",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
-    "suggestTitle": "Schritte aus den Bauteilarten bilden (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
+    "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
+    "suggestHere": "Ab hier vorschlagen",
+    "suggestHereTitle": "Die Schritte vor diesem behalten und ab hier neu vorschlagen ({{shortcut}} macht es rückgängig)",
     "addStep": "+ Schritt",
     "addStepTitle": "Neuen Schritt nach diesem einfügen",
     "newStep": "Neuer Schritt",
     "removeStep": "Schritt löschen",
     "removeStepTitle": "Schritt löschen – seine Teile werden wieder „noch nicht eingeplant“",
+    "split": "Teilen",
+    "splitTitle": "Die ausgewählten Teile dieses Schritts in einen neuen Schritt direkt danach legen",
+    "splitNone": "Erst einige Teile dieses Schritts auswählen (nicht alle), dann teilen",
+    "splitStepTitle": "{{title}} (2)",
+    "merge": "Zusammenlegen",
+    "mergeTitle": "Diesen und den nächsten Schritt zu einem Schritt zusammenlegen",
     "moveEarlier": "Schritt früher",
     "moveLater": "Schritt später",
     "stepTitle": "Titel des Schritts",
@@ -214,6 +222,14 @@
     "reachBlocked": "{{fastener}} durch {{part}}: {{blocker}} (Schritt {{step}}) ist im Weg ({{count}} Stück)",
     "reachSameStep": "{{fastener}} durch {{part}}: {{blocker}} aus demselben Schritt ist im Weg, wenn es zuerst eingebaut wird ({{count}} Stück)",
     "reachLimits": "Geprüft: ein freier Werkzeugweg von {{reach}} mm Länge und {{diameter}} mm Breite entlang jeder Schraube, jedes Nagels und Exzenters. Nicht geprüft: Dübel, Lamellen, Winkel, schräg angesetztes Werkzeug.",
+    "insert": {
+      "title": "Einsetzen",
+      "blocked": "{{part}} lässt sich nicht mehr einsetzen – von vorn, oben, links, rechts und hinten verstellt; vor Schritt {{step}} einbauen (dort verstellt den letzten Weg: {{by}})",
+      "unknown": "{{part}}: ob es sich einsetzen lässt, ist nicht bekannt – ein schräg gedrehtes Teil liegt vielleicht im Weg ({{by}})",
+      "orderInStep": "{{part}}: einsetzen, bevor {{by}} aus demselben Schritt sitzt",
+      "free": "Jedes Teil dieses Schritts lässt sich auf geradem Weg einsetzen.",
+      "limits": "Geprüft: ein gerader Weg von vorn, oben, links, rechts oder hinten an den vorher eingebauten Teilen vorbei. Nicht geprüft: Drehen und Kippen, Wände und Boden des Raums, Platz für Hand und Werkzeug, Teile, die als eine Einheit eingesetzt werden."
+    },
     "noFasteners": "Keine Verbindungen in diesem Schritt.",
     "hardware": "Beschläge",
     "hardwareAll": "Alle Beschläge",
@@ -270,6 +286,11 @@
     "twoPeopleSize": "Zwei Personen: {{part}} ist {{mm}} mm lang (ab {{max}} mm)",
     "onePerson": "Eine Person: das schwerste Teil wiegt {{kg}} kg",
     "twoPeopleMark": "Zwei Personen nötig (nach Gewicht oder Größe)",
+    "attentionMark": "In diesem Schritt: {{what}}",
+    "markSupport": "Hilfsstütze nötig",
+    "markReach": "Verbindungsmittel nicht erreichbar",
+    "markInsert": "Teil nicht einzusetzen",
+    "keyDimsGone": "{{list}}: der Prüfschritt ist nicht mehr da – im Entwurf beim Prüfmaß einen Schritt wählen",
     "weightUnknown": "Gewicht nicht bekannt: {{parts}} (zwei Personen nur nach der Größe entschieden)",
     "wallFixings": "Wandbefestigungen",
     "wallFixingLine": "{{count}} × {{kind}}, {{side}}, {{cap}}",
@@ -1964,12 +1985,14 @@
       "part": "Teil",
       "joint": "Verbindung",
       "cutout": "Ausschnitt",
-      "roomElement": "Raumelement"
+      "roomElement": "Raumelement",
+      "step": "Montageschritt"
     },
     "link": {
       "joint": "{{type}} {{a}} – {{b}}",
       "cutout": "Ausschnitt „{{what}}“ in {{part}}",
       "roomElement": "Raum: {{name}}",
+      "step": "Schritt {{n}} „{{title}}“",
       "missing": "{{kind}} {{id}} – fehlt im Modell",
       "ambiguous": "{{kind}} {{id}} – mehrere Teile haben diese Kennung"
     },
@@ -1983,8 +2006,11 @@
       "machining": "Bearbeitung „{{kind}}“{{where}} vorhanden",
       "onFace": " auf {{face}}",
       "atEdge": " an {{edge}}",
-      "role": "Bauteilart „{{role}}“"
+      "role": "Bauteilart „{{role}}“",
+      "stands": "steht ohne Hilfsstütze"
     },
+    "atStep": "nach Schritt {{n}}",
+    "atStepMissing": "nach einem Schritt, den es nicht mehr gibt ({{id}})",
     "result": {
       "met": "erfüllt",
       "notMet": "nicht erfüllt",
@@ -1997,7 +2023,11 @@
       "notCounted": "Baugruppe nicht angehakt, ihre Verbindungen zählen nicht",
       "notBuilt": "vorhanden, aber so nicht ausführbar",
       "noRole": "keine Bauteilart angegeben",
-      "noPart": "zeigt auf kein Teil"
+      "noPart": "zeigt auf kein Teil",
+      "notInstalled": "dann noch nicht eingebaut",
+      "stepMissing": "den Schritt gibt es nicht mehr",
+      "needsSupport": "braucht eine Hilfsstütze oder ist nicht getragen",
+      "notRated": "die Statik kann es nicht beurteilen"
     },
     "reason": {
       "neverChecked": "noch nie gegen das Modell geprüft",
@@ -2078,7 +2108,68 @@
     "action": {
       "confirm": "Geprüft",
       "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
-      "status": "Status"
+      "status": "Status",
+      "new": "Neuer Eintrag",
+      "newTitle": "Einen Eintrag anlegen – Entscheidung, Anforderung, Frage, Befund, Messung oder Quelle –, auf Wunsch mit den im Modell ausgewählten Teilen",
+      "edit": "Bearbeiten",
+      "linkSelection": "Auswahl verknüpfen",
+      "linkSelectionTitle": "Die im Modell ausgewählten Teile mit diesem Eintrag verknüpfen",
+      "linkStep": "Schritt verknüpfen",
+      "unlink": "Bezug lösen: {{object}}",
+      "relate": "+ Bezug",
+      "unrelate": "Bezug entfernen: {{relation}} {{entry}}"
+    },
+    "form": {
+      "kind": "Art",
+      "known": "Stand",
+      "date": "Datum",
+      "datePlaceholder": "JJJJ-MM-TT",
+      "statement": "Aussage",
+      "wording": "Wortlaut der Entscheidung, oder wo er steht",
+      "variant": "Erwogene Variante",
+      "reason": "Grund",
+      "addVariant": "+ Variante",
+      "removeVariant": "Variante entfernen",
+      "noCheck": "kein Kriterium",
+      "checkKind": {
+        "dimension": "Maßbereich",
+        "jointType": "Verbindungsart",
+        "machining": "Bearbeitung",
+        "role": "Bauteilart",
+        "stands": "steht ohne Hilfsstütze"
+      },
+      "field": "Maß",
+      "min": "min",
+      "max": "max",
+      "jointType": "Verbindungsart",
+      "machining": "Bearbeitung",
+      "face": "Fläche",
+      "edge": "Kante",
+      "linkSelection": "Ausgewählte Teile verknüpfen ({{count}})",
+      "step": "Prüfen nach Schritt",
+      "relation": "Bezug",
+      "relationKind": "Art des Bezugs",
+      "relationTo": "zu Eintrag",
+      "needStatement": "Die Aussage fehlt.",
+      "badCheck": {
+        "min": "Das Minimum ist keine Zahl.",
+        "max": "Das Maximum ist keine Zahl.",
+        "range": "Ein Maßbereich braucht ein Minimum oder ein Maximum."
+      },
+      "saveNew": "Eintrag anlegen",
+      "saveEdit": "Speichern",
+      "cancel": "Abbrechen"
+    },
+    "step": {
+      "title": "Entwurf an diesem Schritt"
+    },
+    "list": {
+      "column": "Prüfliste (Entwurf)",
+      "columnTitle": "Anforderungen aus den Entwurfseinträgen, die das Teil nennen, mit dem Ergebnis im Modell, und was an ihnen noch nicht OK ist – am Werkstück prüfen",
+      "model": "Modell",
+      "notOk": "Nicht OK",
+      "problems": "Die Eintragsdatei {{name}} hat Fehler: die Prüfliste aus dem Entwurf fehlt hier.",
+      "unavailable": "Die Eintragsdatei {{name}} kann nicht gelesen werden ({{reason}}): die Prüfliste aus dem Entwurf fehlt hier."
     },
     "part": {
       "title": "Entwurf",

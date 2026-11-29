@@ -221,7 +221,7 @@ Source: wish list.
 - **After each assembly step:** does what stands so far stand on its own, and can the parts of this step still be put in (from the front, the side or above)?
 - **"Load-bearing only after screwing" becomes "load-bearing only after a proven support; do not load before".**
 - **Service and removal states** are states of their own, not the finished one.
-Today: built in part ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): every step is computed as built with the parts installed so far, and a part without support that the finished piece carries, a load path the finished piece closes only, and a partial piece that tips on its own are named with the temporary support they need (`utils/buildStates.ts`), in the panel and in print. Still open: whether the parts of a step can still be put in (from the front, the side or above), "do not load before", service and removal states.
+Today: built in part ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): every step is computed as built with the parts installed so far, and a part without support that the finished piece carries, a load path the finished piece closes only, and a partial piece that tips on its own are named with the temporary support they need (`utils/buildStates.ts`), in the panel and in print. Whether the parts of a step can still be put in, along a straight way from the front, above, the left, the right or the back past what is installed before, is built since ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md), `utils/insertionPaths.ts`), and a design entry can be checked at the step it names ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)). Still open: "do not load before", service and removal states.
 Size: L. Fastener reach at a step is in [05](05-drillings-from-joints.md).
 Source: wish list; fork review.
 
@@ -362,6 +362,7 @@ Source: the fork's requirement notes (draft); wish list.
   - messy work bundled;
   - curing times filled.
 Today: the suggestion makes one step per kind, the whole substructure first (`utils/assemblySteps.ts:219-232`). A joint goes into the later of its two parts' steps (`:126`), and nothing checks the order.
+Built in part since ([decision 0140](../decisions/0140-the-suggested-order-follows-what-carries-what.md)): **precedence** from what carries what in the finished piece (the statics' supports and the joints, `utils/assemblySteps.ts` `supportGraph`): a step installs only parts whose carriers are installed before or with it, the roles only break ties; the steps are checked as built (build state, reach, insertion). Still open: step titles from the joining type, a joining direction per part, storing only the user's deviations, choosing the order by criteria, the ranking.
 Size: L.
 Source: the fork's working notes; requirement notes (draft).
 
@@ -375,17 +376,18 @@ Source: the fork's working notes; requirement notes (draft).
 - **Removable means checked.** What should come off has no relation that prevents it: no glue, no threading through a closed opening, no carrying role.
 The fork has a tested kernel for paths, written on the app's own functions and not integrated, and a script that searches a removal path for a loose shelf.
 Today: collisions are checked at rest only (`utils/collision.ts:288`); no part has a "removable" field (`types/furniture.ts:78-109`).
+A first version is built ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md)): every part of every step must come in along a straight way (front, top, left, right, back) as a swept box past the parts installed before; one that cannot is reported with the step that closes its last way, a way a part turned at an angle may block is "not known", and **order unknown** is said: a part whose free ways pass a part of its own step (`utils/insertionPaths.ts`); the drawer's check along its travel stays (`utils/drawerTravel.ts`). Still open: turning and tilting, paths that are not straight, support while moving, open dimensions as "unknown", tool corridors over groups of screws, removable panels and "removable means checked", the room's walls.
 Size: L. Drawers pulled out are in [04](04-drawer-runners.md); fastener reach in [05](05-drillings-from-joints.md).
 Source: fork review; a story drafted in the fork; the fork's check scripts.
 
 **Finer step suggestion.**
 Split a large substructure by bay or compartment instead of proposing it as one step.
-Today: built ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): a substructure of more than six parts is suggested bay by bay, by its frame lines of posts, and a substructure in several assemblies per assembly (`utils/assemblySteps.ts` `substructureBays`). Carcasses stay one step per assembly.
+Today: built ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md)): a substructure of more than six parts is suggested bay by bay, by its frame lines of posts, and a substructure in several assemblies per assembly (`utils/assemblySteps.ts` `substructureBays`). Carcasses stay one step per assembly. Since [decision 0140](../decisions/0140-the-suggested-order-follows-what-carries-what.md) the whole suggestion goes bottom-up along what carries what (the plinth first), a group that cannot go in whole is split, and the steps can be split, merged and suggested again from the shown step in the window.
 Source: the fork's working notes; reliability card.
 
 **Check list per step.**
 For every manufacturing and assembly step: what must be right here (with limits and how to check), where there is play, which later step depends on it, and who does it. Shown in the assembly workspace and the workshop help.
-Today: built in part for assembly steps ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md), `utils/buildStates.ts` `stepChecks`): per step the joints made, glue (cannot be undone), plumb, level, the diagonals of a frame closed in the step with their length, the wall fixings, a temporary support, the later steps that depend on it, and one person or two (25 kg, 2 m). Still open: key dimensions with limits and play, who does it, manufacturing steps.
+Today: built in part for assembly steps ([decision 0093](../decisions/0093-each-step-is-checked-as-built.md), `utils/buildStates.ts` `stepChecks`): per step the joints made, glue (cannot be undone), plumb, level, the diagonals of a frame closed in the step with their length, the wall fixings, a temporary support, the later steps that depend on it, and one person or two (25 kg, 2 m). The key dimensions to check at a step are listed with their limits ([decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)), whether its parts can be put in ([decision 0141](../decisions/0141-a-part-must-come-in-along-a-straight-way.md)), and, with design entries, the entries that name the step; per part, the cut list and the shop drawings carry a check list from the design's requirements ([decision 0142](../decisions/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)). Still open: where there is play, who does it, manufacturing steps.
 Depends on "Key dimensions and tolerances".
 Source: wish list.
 

@@ -346,8 +346,8 @@ test('the 3D pictures by default, drawn in a window that is never shown; line pi
   }
 })
 
-// the hook the design module's check lines connect to (utils/cutListDocument CutListNotes; the assembly branch's
-// PartNotesInput at the merge): without it the list is as before; with it a column, apart groups, a scope note
+// the design module's check lines per part (utils/partNotes PartNotesInput, the type the shop drawings read too):
+// without them the list is as before; with them a column, apart groups, a scope note
 test('the cut list takes check lines per part: a column only when a part has some, in table, print and CSV', () => {
   useProjectStore.getState().loadProject(musterregal())
   const p = useProjectStore.getState().project
@@ -355,19 +355,24 @@ test('the cut list takes check lines per part: a column only when a part has som
   const ctx = { t: de, lang: 'de', release, csvDelimiter: ';' }
   const plain = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
   assert.equal(plain.designColumn, undefined)
-  // no lines on any part: no column, the same list
-  const none = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', { lines: () => [], column: 'Prüfpunkte' })
+  // no notes on any part: no column, the same list
+  const none = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', { notes: new Map() })
   assert.equal(cutListCsv(p, none, ctx), cutListCsv(p, plain, ctx))
-  const notes = { lines: (id) => (id === 'seite-l' ? [{ text: 'Höhe am Bau prüfen', warn: true }] : []), column: 'Prüfpunkte', problem: 'Einträge nicht gelesen' }
+  const check = { entry: 'E1', text: 'E1 Höhe am Bau prüfen', result: 'unknown', resultText: 'unbekannt' }
+  const notes = { notes: new Map([['seite-l', { checks: [check], notOk: [{ kind: 'unchecked', text: 'ungeprüft: E1' }] }]]), problem: 'Einträge nicht gelesen' }
   const list = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', notes)
-  assert.equal(list.designColumn, 'Prüfpunkte')
+  assert.equal(list.designColumn, 'Prüfliste (Entwurf)')
   assert.equal(list.columnCount, plain.columnCount + 1)
-  assert.deepEqual(list.rawRows.find((r) => r.labels[0] === 'Regal 1').designWarn, true)
+  assert.deepEqual(list.rawRows.find((r) => r.labels[0] === 'Regal 1').designLines, ['☐ E1 Höhe am Bau prüfen – Modell: ? unbekannt', 'Nicht OK – ungeprüft: E1'])
+  assert.equal(list.rawRows.find((r) => r.labels[0] === 'Regal 1').designWarn, true)
   const csv = cutListCsv(p, list, ctx)
-  assert.match(csv.split('\n')[0], /;"Prüfpunkte"/)
-  assert.match(csv, /"Höhe am Bau prüfen"/)
+  assert.match(csv.split('\n')[0], /;"Prüfliste \(Entwurf\)"/)
+  assert.match(csv, /"☐ E1 Höhe am Bau prüfen – Modell: \? unbekannt; Nicht OK – ungeprüft: E1"/)
   assert.match(csv, /"Einträge nicht gelesen"/, 'the problem with the scope notes')
-  assert.match(cutListPrintHtml(p, list, ctx), /<th>Prüfpunkte<\/th>/)
+  const html = cutListPrintHtml(p, list, ctx)
+  assert.match(html, /<th>Prüfliste \(Entwurf\)<\/th>/)
+  // in print a line each, marked when one asks for attention
+  assert.match(html, /<td class="d w" data-design-notes>☐ E1 Höhe am Bau prüfen – Modell: \? unbekannt\nNicht OK – ungeprüft: E1<\/td>/)
   // the two sides are alike but for the check line: grouped apart
   const grouped = cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de', notes)
   assert.ok(grouped.shown.some((r) => r.labels.join() === 'Regal 1') && grouped.shown.some((r) => r.labels.join() === 'Regal 2'))

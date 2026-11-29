@@ -14,6 +14,7 @@ import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { exportFile } from '../../services/exportFile'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { usePartNotes } from '../../design/DesignMarks'
 import { cutGrainText, cutList, cutListCsv, cutListFileName, cutListPrintHtml, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { currentRowSettings } from '../../utils/drillingRows'
@@ -70,6 +71,8 @@ export function CuttingList() {
   const [barSettings, setBarSettings] = useState<BarSettings>(DEFAULT_BAR_SETTINGS)
   // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
   const release = useReleaseMark(showCuttingList)
+  // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
+  const notes = usePartNotes()
 
   const showToast = (msg: string) => {
     setExportToast(msg)
@@ -84,7 +87,7 @@ export function CuttingList() {
   // The list as listed, printed and exported: one builder for the window and a script (utils/cutListDocument)
   const list = useMemo(() => (showCuttingList ? cutList(project, {
     sortCol, sortDir, filterText, filterMaterial, filterRole: filterRoleState, groupIdentical, groupRole: groupRoleState
-  }, barSettings, t, lang) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, barSettings, t, lang])
+  }, barSettings, t, lang, notes ?? undefined) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, barSettings, t, lang, notes])
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -172,6 +175,7 @@ export function CuttingList() {
       </>}
     >
       <ReleaseMark mark={release} />
+      {notes?.problem && <p className="shrink-0 px-4 pt-2 text-xs text-accent-text" data-testid="cut-design-problem">{notes.problem}</p>}
       {/* Filters */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-chrome-border px-4 py-2">
         <input
@@ -246,7 +250,7 @@ export function CuttingList() {
                 <th className={`${TH_CLASS} text-center`}>{t('cutting.edgeBanding')}</th>
                 {cutsUsed && <th className={TH_CLASS}>{t('cutout.column')}</th>}
                 {machUsed && <th className={TH_CLASS}>{t('machining.column')}</th>}
-                {designColumn && <th className={TH_CLASS}>{designColumn}</th>}
+                {designColumn && <th className={TH_CLASS} title={t('design.list.columnTitle')}>{designColumn}</th>}
                 {rolesUsed && <th className={TH_CLASS}>{t('role.label')}</th>}
                 {groupIdentical && <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>}
               </tr>
@@ -291,8 +295,8 @@ export function CuttingList() {
                       </td>
                     )}
                     {designColumn && (
-                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design">
-                        {r.designLines || <span className="text-chrome-hint">—</span>}
+                      <td className={`${TD_CLASS} ${r.designWarn ? 'text-accent-text' : 'text-chrome-secondary'}`} data-testid="cut-design" data-warn={r.designWarn || undefined}>
+                        {r.designLines.length ? r.designLines.map((l, k) => <div key={k}>{l}</div>) : <span className="text-chrome-hint">—</span>}
                       </td>
                     )}
                     {rolesUsed && (

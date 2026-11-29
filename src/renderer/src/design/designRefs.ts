@@ -1,4 +1,4 @@
-import type { Board, BoardCutout, Joint, Project, RoomElement } from '../types/furniture'
+import type { AssemblyStep, Board, BoardCutout, Joint, Project, RoomElement } from '../types/furniture'
 import { boardFace } from '../utils/boardFace'
 import { partLabels, partTitle } from '../utils/partLabel'
 import type { DesignLink, LinkKind, PartField } from './designModel'
@@ -19,6 +19,8 @@ export interface ModelIndex {
   /** cutouts by id, with every part that holds one of that id (two parts may use the same cutout id) */
   cutouts: Map<string, { cutout: BoardCutout; boardId: string }[]>
   elements: Map<string, RoomElement>
+  /** the assembly steps by id, with their place in the order (0-based) */
+  steps: Map<string, { step: AssemblyStep; index: number }>
   labels: Map<string, string>
 }
 
@@ -47,7 +49,9 @@ export function modelIndex(project: Project): ModelIndex {
   }
   // the room is reference geometry (spec 07): an entry may point at an element; nothing here counts it
   const elements = new Map((project.room?.elements ?? []).map((e) => [e.id, e]))
-  const index: ModelIndex = { project, boards, joints, jointsOf, cutouts, elements, labels: partLabels(project.assemblies) }
+  // a step is a pointer into the assembly plan: an entry checked as built after it (designChecks.ts)
+  const steps = new Map((project.assemblySteps ?? []).map((step, i) => [step.id, { step, index: i }]))
+  const index: ModelIndex = { project, boards, joints, jointsOf, cutouts, elements, steps, labels: partLabels(project.assemblies) }
   cache.set(project, index)
   return index
 }
@@ -65,6 +69,9 @@ export interface ResolvedLink {
   /** the part a cutout is on */
   host?: Board
   element?: RoomElement
+  /** a step, and its place in the order (0-based) */
+  step?: AssemblyStep
+  stepIndex?: number
 }
 
 export function resolveLink(index: ModelIndex, link: Pick<DesignLink, 'kind' | 'id'>): ResolvedLink {
@@ -87,6 +94,10 @@ export function resolveLink(index: ModelIndex, link: Pick<DesignLink, 'kind' | '
     case 'roomElement': {
       const e = index.elements.get(link.id)
       return e ? { ...base, exists: true, element: e } : { ...base, exists: false }
+    }
+    case 'step': {
+      const s = index.steps.get(link.id)
+      return s ? { ...base, exists: true, step: s.step, stepIndex: s.index } : { ...base, exists: false }
     }
   }
 }
@@ -174,6 +185,11 @@ export function fingerprints(index: ModelIndex, link: Pick<DesignLink, 'kind' | 
   if (r.element) {
     const { id: _id, name: _name, note: _note, ...rest } = r.element
     return { self: fingerprint(rest) }
+  }
+  if (r.step) {
+    // what is built after it: its parts and every part installed before it; its title and note are words only
+    const before = (index.project.assemblySteps ?? []).slice(0, r.stepIndex).flatMap((s) => s.boardIds)
+    return { self: fingerprint([r.step.boardIds, [...before].sort()]) }
   }
   return null
 }

@@ -1,0 +1,110 @@
+// Guards the insertion paths (utils/insertionPaths): a part placed in a step must come in along at least one straight
+// way — from the front, above, the left, the right or the back — past the parts installed before; a part that cannot
+// is reported with the step that closes its last way. Before, only a drawer was checked when put in
+// (utils/drawerTravel insertionCheck). Invented data: a shelf unit "Regal".
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    try { return next(spec, ctx) } catch (e) {
+      if (spec.startsWith('.') && !/\.\w+$/.test(spec)) return next(spec + '.ts', ctx)
+      throw e
+    }
+  }
+})
+const { insertionPaths, insertionProblems, freeWays } = await import('../../src/renderer/src/utils/insertionPaths.ts')
+const { planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const { insertionLines, stepChecksHtml } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+const { translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
+const de = translateFrom((await import('../../src/renderer/src/i18n/de.json', { with: { type: 'json' } })).default)
+
+const board = (id, w, h, d, [x, y, z], extra = {}) => ({
+  id, name: id, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 },
+  materialId: 'multiplex-birke', color: '#fff', ...extra
+})
+const carcass = () => [
+  board('sl', 18, 700, 300, [0, 0, 0]), board('sr', 18, 700, 300, [582, 0, 0]),
+  board('boden', 564, 18, 300, [18, 0, 0]), board('deckel', 564, 18, 300, [18, 682, 0])
+]
+const project = (boards, steps, joints = []) => ({
+  id: 'p', name: 'Regal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+  assemblies: [{ id: 'a', name: 'Regal', visible: true, boards, joints }],
+  assemblySteps: steps.map((boardIds, i) => ({ id: `s${i}`, title: `Schritt ${i + 1}`, boardIds }))
+})
+const of = (p, id) => insertionPaths(p).find((x) => x.id === id)
+const BACK = () => board('rueck', 600, 700, 8, [0, 0, -8])
+const DOOR = () => board('tuer', 600, 700, 19, [0, 0, 300], { role: 'visible' })
+const SHELF = () => board('fb', 564, 18, 280, [18, 340, 10])
+
+test('a shelf goes in from the front while the front is open; with the door and the back on, it cannot', () => {
+  const open = project([...carcass(), BACK(), SHELF()], [['sl', 'sr', 'boden', 'deckel'], ['rueck'], ['fb']])
+  const fb = of(open, 'fb')
+  assert.equal(fb.state, 'free')
+  assert.deepEqual(freeWays(fb), ['front'])
+  assert.deepEqual(fb.ways.top.by, [{ id: 'deckel', step: 0 }])
+  assert.deepEqual(fb.ways.back.by, [{ id: 'rueck', step: 1 }])
+  assert.deepEqual(insertionProblems(open), [])
+
+  const shut = project([...carcass(), BACK(), DOOR(), SHELF()], [['sl', 'sr', 'boden', 'deckel'], ['rueck', 'tuer'], ['fb']])
+  const blocked = of(shut, 'fb')
+  assert.equal(blocked.state, 'blocked')
+  assert.deepEqual(blocked.ways.front.by, [{ id: 'tuer', step: 1 }])
+  // it must go in before step 2, where the door and the back close its last ways
+  assert.equal(blocked.closedAt, 1)
+  assert.deepEqual(blocked.closedBy, ['rueck', 'tuer'])
+  assert.deepEqual(insertionProblems(shut).map((x) => x.id), ['fb'])
+  // the carcass itself, the back and the door go in
+  assert.ok(['sl', 'boden', 'deckel', 'rueck', 'tuer'].every((id) => of(shut, id).state === 'free'))
+  // in words, the same in the step panel and on the printed step page (and the workshop binder's)
+  const lines = insertionLines(insertionPaths(shut), 2, de, (id) => `Regal ${id}`)
+  assert.deepEqual(lines, [{ warn: true, text: 'Regal fb lässt sich nicht mehr einsetzen – von vorn, oben, links, rechts und hinten verstellt; vor Schritt 2 einbauen (dort verstellt den letzten Weg: Regal rueck, Regal tuer)' }])
+  const page = stepChecksHtml(shut, planAssembly(shut), 2, { insertion: insertionPaths(shut) }, de, 'de', (id) => `Regal ${id}`)
+  assert.match(page, /<h3 class="warn">Einsetzen<\/h3><ul class="fx"><li class="warn">Regal fb lässt sich nicht mehr einsetzen/)
+})
+
+test('in one step with the door and the back, the order within the step decides', () => {
+  const p = project([...carcass(), BACK(), DOOR(), SHELF()], [['sl', 'sr', 'boden', 'deckel'], ['rueck', 'tuer', 'fb']])
+  const fb = of(p, 'fb')
+  assert.equal(fb.state, 'free')
+  assert.equal(fb.orderInStep, true)
+  assert.deepEqual(fb.ways.front.sameStep, ['tuer'])
+})
+
+test('a shelf in grooves: a groove through to the front lets it slide in, a stopped one holds it', () => {
+  // the shelf reaches 10 mm into each side (the dado's groove, utils/machining jointGroove)
+  const dado = (id, side) => ({ id, type: 'dado', boardA: side, boardB: 'fb', position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+  const joints = [dado('j1', 'sl'), dado('j2', 'sr')]
+  const through = project([...carcass(), board('fb', 584, 18, 300, [8, 340, 0])], [['sl', 'sr', 'boden', 'deckel'], ['fb']], joints)
+  assert.deepEqual(freeWays(of(through, 'fb')), ['front', 'back'])
+  const stopped = project([...carcass(), board('fb', 584, 18, 280, [8, 340, 10])], [['sl', 'sr', 'boden', 'deckel'], ['fb']], joints)
+  const fb = of(stopped, 'fb')
+  assert.equal(fb.state, 'blocked')
+  assert.deepEqual(fb.ways.front.by, [{ id: 'sl', step: 0 }, { id: 'sr', step: 0 }])
+  assert.equal(fb.closedAt, 0)
+})
+
+test('a notch lets a post through: from above, and towards the notch\'s open side only', () => {
+  const post = (z) => board('pfosten', 40, 700, 40, [0, 0, z], { materialId: 'fichte' })
+  // a bottom notched round a post at its front left corner: from the front its material behind the notch hits the post
+  const front = board('boden', 600, 18, 300, [0, 300, 0], { cutouts: [{ id: 'k', x: 0, z: 260, width: 40, depth: 40 }] })
+  const p = project([post(260), front], [['pfosten'], ['boden']])
+  const b = of(p, 'boden')
+  assert.equal(b.ways.front.state, 'blocked')
+  assert.equal(b.ways.top.state, 'free', 'lowered over the post through the notch')
+  assert.equal(b.ways.left.state, 'blocked')
+  // the notch at the back left corner: sliding in from the front, the post stays in the notch
+  const back = board('boden', 600, 18, 300, [0, 300, 0], { cutouts: [{ id: 'k', x: 0, z: 0, width: 40, depth: 40 }] })
+  assert.equal(of(project([post(0), back], [['pfosten'], ['boden']]), 'boden').ways.front.state, 'free')
+})
+
+test('a part turned at an angle in the way is not known, never free; parts in no step block nothing', () => {
+  const turned = board('strebe', 40, 600, 40, [300, 100, 330], { rotation: { x: 0, y: 30, z: 0 } })
+  const p = project([...carcass(), BACK(), SHELF(), turned], [['sl', 'sr', 'boden', 'deckel', 'rueck', 'strebe'], ['fb']])
+  assert.equal(of(p, 'fb').ways.front.state, 'unknown')
+  assert.equal(of(p, 'fb').state, 'unknown')
+  const none = project([...carcass(), SHELF(), DOOR()], [['sl', 'sr', 'boden', 'deckel'], ['fb']])
+  assert.equal(of(none, 'fb').ways.front.state, 'free', 'the door is in no step: not installed')
+  assert.equal(of(none, 'tuer'), undefined)
+})

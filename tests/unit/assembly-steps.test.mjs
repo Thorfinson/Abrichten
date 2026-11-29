@@ -152,7 +152,7 @@ test('step view: earlier ghosted, current highlighted, later and unplanned hidde
   assert.equal(stepIndexOf(steps), stepIndexOf(steps), 'cached per steps array')
 })
 
-test('suggested order follows the part roles; carcass per assembly in tree order', () => {
+test('where nothing carries anything else, the suggested order follows the part roles; carcass per assembly in tree order', () => {
   const p = validateProject({
     assemblies: [
       { id: 'K2', name: 'Modulfach', parentId: 'K', boards: [board('k2-side', { role: 'carcass' })], joints: [] },
@@ -170,7 +170,9 @@ test('suggested order follows the part roles; carcass per assembly in tree order
   assert.deepEqual(treeOrder(p.assemblies).map((a) => a.id), ['X', 'K', 'K2', 'K1'])
   let n = 0
   const steps = suggestSteps(p, (kind, path) => (path ? `${kind}: ${path}` : kind), () => `id${++n}`)
+  // every part stands on the floor here: the roles decide, the plinth first (what the piece stands on)
   assert.deepEqual(steps.map((s) => [s.title, s.boardIds]), [
+    ['plinth', ['plinth']],
     ['substructure', ['lattung']],
     ['back', ['rw']],
     ['carcass: Regal', ['k-side']],
@@ -181,7 +183,6 @@ test('suggested order follows the part roles; carcass per assembly in tree order
     ['appliance', ['oven']],
     ['drawer', ['box']],
     ['fronts', ['front']],
-    ['plinth', ['plinth']],
     ['other: Sonstiges', ['lamp']],
     ['other: Regal › Anbaufach', ['k1-shelf']]
   ])

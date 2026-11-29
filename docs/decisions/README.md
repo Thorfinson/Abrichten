@@ -80,6 +80,9 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0135](0135-where-a-part-comes-from.md) | A part says where it comes from (stock, bought material, supplier, site survey, bought ready); the order list groups by it | workshop documents, order list |
 | [0136](0136-a-surface-finish-says-whether-glue-holds.md) | A part's surface finish (or its role's) is printed in the cut list and drawings; glue on a face that takes none is reported | modelling, workshop documents |
 | [0137](0137-an-appliance-states-its-installation.md) | An appliance states its installation requirements per project (niche, gaps, connection zones, fixings); the furniture around it is checked, not known is never met | modelling |
+| [0140](0140-the-suggested-order-follows-what-carries-what.md) | The suggested assembly order follows what carries what in the finished piece; the part roles only break ties | assembly |
+| [0141](0141-a-part-must-come-in-along-a-straight-way.md) | A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way | assembly |
+| [0142](0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md) | The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names | assembly, design module |
 
 ## When to write one
 
