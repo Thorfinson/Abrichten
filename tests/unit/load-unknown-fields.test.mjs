@@ -35,7 +35,9 @@ const full = () => ({
     { id: 'r1', kind: 'socket', name: 'Steckdose', position: { x: { value: 100, status: 'measured', source: 'Aufmaß 1' }, y: { value: 340, status: 'photo', at: 'middle', life: 'toCheck', reason: 'Foto 2',
       history: [{ value: 330, status: 'estimated', source: 'Skizze', at: 'middle', life: 'superseded', reason: 'erste Schätzung' }] }, z: { value: 0, status: 'computed' } },
       width: { value: 80, status: 'estimated' }, height: { value: 80, status: 'assumed' }, depth: { status: 'open' },
-      facing: '+z', tolerance: 2, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } }, note: 'unter Putz' }
+      facing: '+z', tolerance: 2, toleranceSides: { '+z': 1 }, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } },
+      keepFreeZones: [{ name: 'Kabel', depth: { value: 20, status: 'assumed' }, margin: { value: 0, status: 'assumed' }, sides: { '-y': { value: 300, status: 'assumed' } } }],
+      note: 'unter Putz' }
   ] },
   // the release for cutting (decision 0080): a time, a fingerprint, and per part, joint and data a hash
   release: { at: '2026-01-02T10:00:00.000Z', fingerprint: '0a1b2c3d4e5f60',

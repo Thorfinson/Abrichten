@@ -1628,8 +1628,10 @@
       "depth": "Tiefe",
       "keepDepth": "Freiraum Tiefe",
       "keepMargin": "Freiraum Rand",
-      "facing": "Seite zum Raum"
+      "facing": "Seite zum Raum",
+      "zoneSide": "Reichweite {{side}}"
     },
+    "zone": "Freiraum {{n}}",
     "facing": {
       "+x": "nach rechts",
       "-x": "nach links",
@@ -1677,6 +1679,8 @@
       "purposes": "Ausschnitte mit Zweck",
       "noFindings": "keine",
       "tolerance": "Toleranz ± {{tol}}",
+      "toleranceSides": "je Seite: {{sides}}",
+      "zones": "weitere Freiräume: {{names}}",
       "keepFree": "Freiraum davor",
       "source": "Quelle: {{source}}",
       "reason": "Grund: {{reason}}",
@@ -1707,6 +1711,10 @@
       "name": "Name",
       "tolerance": "Toleranz ± mm",
       "toleranceNone": "genau",
+      "toleranceSides": "Toleranz je Seite ± mm:",
+      "toleranceSidesHint": "Leer: die eine Toleranz. Ein Befund wird auf der Seite beurteilt, auf der das Teil liegt.",
+      "toleranceOf": "Toleranz der Seite {{side}}",
+      "badSideTolerance": "Toleranz der Seite {{side}}: eine Zahl von 0 bis {{max}} mm, oder leer",
       "noFacing": "nicht angegeben",
       "valuesHint": "Jeder Wert in {{unit}} mit seinem Stand und seiner Quelle. Ein offener Wert hat keine Zahl; was ihn braucht, prüft „unbekannt“. Ein geänderter Wert behält den alten in seiner Geschichte.",
       "keepFree": "Freiraum davor (auf der Seite zum Raum)",

@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import type { RoomElement, RoomElementKind } from '../../types/furniture'
 import type { AABB3D } from '../../utils/collision'
-import { elementBox, keepFreeBox, knownBox, roomValues } from '../../utils/roomModel'
+import { elementBox, keepFreeBoxes, knownBox, roomValues } from '../../utils/roomModel'
 
 /**
  * The room (spec 07) in every view, drawn so that it never reads as a part: translucent cool fills with their
@@ -58,13 +58,15 @@ export function RoomGeometry3D() {
     <group name="room">
       {room.elements.map((e) => {
         const body = knownBox(elementBox(e))
-        const zoneBox = keepFreeBox(e)
-        const zone = zoneBox ? knownBox(zoneBox) : null
+        // every zone to keep free: keepFree and the further ones (decision 0133)
+        const zones = keepFreeBoxes(e).flatMap((z) => { const k = knownBox(z.box); return k ? [{ ...z, known: k }] : [] })
         const dashed = notMeasured(e)
         return (
           <group key={e.id}>
             {body && <RoomBox box={body} kind={e.kind} dashed={dashed} name={`room:${e.id}`} elementId={e.id} />}
-            {zone && <RoomBox box={zone} kind="keepFree" dashed name={`room-keep-free:${e.id}`} elementId={e.id} />}
+            {zones.map((z) => (
+              <RoomBox key={z.zone ?? -1} box={z.known} kind="keepFree" dashed name={z.zone === undefined ? `room-keep-free:${e.id}` : `room-keep-free:${e.id}:${z.zone}`} elementId={e.id} />
+            ))}
           </group>
         )
       })}

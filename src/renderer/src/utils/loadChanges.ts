@@ -234,7 +234,7 @@ const WORDS_DE: Record<string, string> = {
   machining: 'Bearbeitung', face: 'Seite', offset: 'Abstand von der Kante', size: 'Maß', length: 'Länge', start: 'Beginn',
   startFrom: 'Beginn gemessen von', fastenFrom: 'Verbindungsmittel eingedreht von',
   // modelling (decisions 0131–0137)
-  front: 'Vorderseite zeigt nach',
+  front: 'Vorderseite zeigt nach', toleranceSides: 'Toleranz je Seite', keepFreeZones: 'weiterer Freiraum', sides: 'Reichweite je Seite',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)
@@ -268,7 +268,7 @@ const WORDS_EN: Record<string, string> = {
   machining: 'machining step', face: 'face', offset: 'distance from the edge', size: 'size', length: 'length', start: 'start',
   startFrom: 'start measured from', fastenFrom: 'fasteners driven from',
   // modelling (decisions 0131–0137)
-  front: 'front faces',
+  front: 'front faces', toleranceSides: 'tolerance per side', keepFreeZones: 'further keep-free zone', sides: 'reach per side',
   // the release for cutting (decision 0080)
   // fingerprint: of the release, and of the model in a plan set revision; the path names which
   // the small fields of a release and of a printed plan set (its number, date, what changed)

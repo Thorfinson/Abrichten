@@ -1,6 +1,6 @@
 import type { BoardCutout, Room, RoomValueRecord, Unit } from '../types/furniture'
 import type { CutoutCheck, RoomFinding, WallGap } from './roomChecks'
-import { roomElementsById } from './roomModel'
+import { largestTolerance, roomElementsById } from './roomModel'
 import { formatValue } from './units'
 
 /**
@@ -24,8 +24,14 @@ const FIELD_KEY: Record<string, string> = {
   'keepFree.depth': 'keepDepth', 'keepFree.margin': 'keepMargin', facing: 'facing'
 }
 
-/** The name of a room value ("Lage x", "Tiefe") */
-export const roomFieldWord = (field: string, t: T): string => (FIELD_KEY[field] ? t(`room.field.${FIELD_KEY[field]}`) : field)
+/** The name of a room value ("Lage x", "Tiefe"); a further zone's ("Freiraum 2: Tiefe", "Freiraum 2: Reichweite −y") */
+export const roomFieldWord = (field: string, t: T): string => {
+  if (FIELD_KEY[field]) return t(`room.field.${FIELD_KEY[field]}`)
+  const zone = field.match(/^keepFreeZones\[(\d+)\]\.(depth|margin|sides\.([+-][xyz]))$/)
+  if (!zone) return field
+  const what = zone[3] ? t('room.field.zoneSide', { side: zone[3] }) : t(`room.field.${zone[2] === 'depth' ? 'keepDepth' : 'keepMargin'}`)
+  return `${t('room.zone', { n: Number(zone[1]) + 2 })}: ${what}`
+}
 
 const AXIS_ENDS: Record<string, [string, string]> = { 'position.x': ['left', 'right'], 'position.y': ['bottom', 'top'], 'position.z': ['back', 'front'] }
 
@@ -51,8 +57,12 @@ const openList = (open: string[] | undefined, t: T): string => (open ?? []).map(
 /** One finding, naming both the part and the element */
 export function roomFindingText(f: RoomFinding, w: RoomWords): string {
   const mm = (n: number | undefined): string => formatValue(n ?? 0, w.unit, w.lang)
-  const element = elementName(w.room, f.elementId)
-  const tol = roomElementsById(w.room).get(f.elementId)?.tolerance ?? 0
+  // a further zone is named after the element ("Steckdose · Kabel", decision 0133)
+  const zone = f.zone === undefined ? '' : ` · ${f.zoneName ?? w.t('room.zone', { n: f.zone + 2 })}`
+  const element = elementName(w.room, f.elementId) + zone
+  // the tolerance on the side the part is on, else the element's largest
+  const found = roomElementsById(w.room).get(f.elementId)
+  const tol = f.tol ?? (found ? largestTolerance(found) : 0)
   const suffix = f.state === 'conflict' ? '' : f.state === 'tolerance' ? 'Tolerance' : 'Unknown'
   return w.t(`room.finding.${f.kind}${suffix}`, { part: w.part(f.boardId), element, depth: mm(f.depth), gap: mm(f.gap), tol: mm(tol), open: openList(f.open, w.t) })
 }
@@ -67,7 +77,8 @@ export function cutoutCheckText(c: CutoutCheck, w: RoomWords): string {
   const parts = c.behind.length
     ? c.behind.map((b) => w.t('room.cutout.behind', { part: w.part(b.boardId), distance: formatValue(b.distance, w.unit, w.lang) })).join(', ')
     : w.t('room.cutout.nothing')
-  const tol = c.elementId ? roomElementsById(w.room).get(c.elementId)?.tolerance ?? 0 : 0
+  const owner = c.elementId ? roomElementsById(w.room).get(c.elementId) : undefined
+  const tol = owner ? largestTolerance(owner) : 0
   const key = c.rotated ? 'rotated' : c.state
   return w.t(`room.cutout.${key}`, {
     cutout: `${w.part(c.boardId)}, ${cutoutName(c, w.t)}`,
