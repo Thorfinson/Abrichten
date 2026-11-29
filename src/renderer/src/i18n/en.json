@@ -697,6 +697,14 @@
     "itemSize": "W × H × D ({{unit}})"
   },
   "measurements": {
+    "title": "Measurements",
+    "empty": "No measurements yet.",
+    "clearAll": "Clear all",
+    "csv": "Export CSV",
+    "count_one": "{{count}} measurement",
+    "count_other": "{{count}} measurements",
+    "notSaved": "Measurements last for this session: they are not saved with the project and are gone once it closes. “Export CSV” keeps them.",
+    "start": "Start measuring",
     "delete": "Delete measurement",
     "distance": "Distance",
     "angle": "Angle",
@@ -708,6 +716,11 @@
   },
   "parameters": {
     "title": "Parameters",
+    "valuePlaceholder": "e.g. 720",
+    "boards": "Boards",
+    "usedIn": "Used in {{count}} board(s)",
+    "renameAll": "Double-click a name to rename — all formulas update automatically.",
+    "firstDefine": "First create the parameter a formula names (here H and W).",
     "add": "Add Parameter",
     "name": "Name",
     "value": "Value (mm)",
@@ -741,6 +754,19 @@
     "bridges": "Bridges gap (mm)",
     "bridgesFrom": "from",
     "bridgesTo": "to",
+    "noGap": "no gap",
+    "setGap": "Give a gap …",
+    "addColumn": "Add",
+    "ownCopyColumn": "Own copy",
+    "priceColumn": "Unit price",
+    "noCustom": "No custom hardware items.",
+    "newItem": "New item",
+    "nameDe": "Name",
+    "nameEn": "Name (optional alt.)",
+    "create": "Create",
+    "addCustom": "Add a custom hardware item",
+    "remove": "Delete",
+    "customTab": "Custom",
     "bridgesHint": "The gap this hardware bridges between its part and the neighbour, from–to in mm (e.g. a side-mounted runner 12.5–13). Only then does the statics count a support across that gap.",
     "articleNo": "Article no.",
     "nominalLength": "Nominal length",
@@ -1335,7 +1361,59 @@
     "m": "m"
   },
   "tolerance": {
-    "title": "Tolerances"
+    "title": "Tolerance reference",
+    "colDiagram": "Sketch",
+    "colName": "Name",
+    "colValue": "Value (mm)",
+    "colNote": "Note",
+    "preset": {
+      "door_reveal": {
+        "label": "Door reveal (all around)",
+        "note": "Standard EU kitchen, Blum CLIP top"
+      },
+      "door_reveal_3": {
+        "label": "Door reveal (coarse)",
+        "note": "Solid wood, more clearance"
+      },
+      "drawer_side_blum": {
+        "label": "Drawer side (Blum)",
+        "note": "Blum TANDEM / Legrabox per side"
+      },
+      "drawer_side_grass": {
+        "label": "Drawer side (Grass)",
+        "note": "Grass Nova Pro per side"
+      },
+      "drawer_height": {
+        "label": "Drawer height clearance",
+        "note": "Above the drawer box"
+      },
+      "shelf_pin": {
+        "label": "Shelf board setback",
+        "note": "Clearance to the side panel"
+      },
+      "back_panel_groove": {
+        "label": "Back panel groove depth",
+        "note": "Usual groove depth for back panels"
+      },
+      "domino_gap": {
+        "label": "Domino/dowel press fit",
+        "note": "Press-fit tolerance"
+      },
+      "hinge_overlay": {
+        "label": "Hinge overlay",
+        "note": "Blum CLIP top full overlay"
+      },
+      "hinge_overlay_half": {
+        "label": "Hinge half overlay",
+        "note": "Blum CLIP top half overlay"
+      }
+    },
+    "nudge": "Move the selected parts",
+    "nudgeValue": "Value (mm)",
+    "nudgeAxis": "Axis",
+    "nudgeBy": "{{value}} mm along {{axis}}",
+    "pick": "Use {{value}} mm",
+    "selectToNudge": "Select a part to move it by one of these values."
   },
   "shopDrawings": {
     "title": "Shop Drawings",
@@ -1354,8 +1432,8 @@
     "panelThickness": "Panel Thickness (mm)",
     "backPanel": "Back Panel",
     "backNone": "None",
-    "backGroove": "Groove (Standard 8mm)",
-    "backFace": "Face Mounted",
+    "backGroove": "In a groove ({{depth}} deep), {{thickness}}",
+    "backFace": "Face mounted, {{thickness}}",
     "withTop": "Top Panel",
     "withBottom": "Bottom Panel",
     "shelves": "Fixed Shelves (count)",

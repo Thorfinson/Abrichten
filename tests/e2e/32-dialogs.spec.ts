@@ -184,7 +184,9 @@ test.describe('Dialogs', () => {
     const params = page.getByRole('dialog', { name: /Parameter/ })
     await expect(params).toContainText('=H-18')
     await expect(params).not.toContainText(/Beschriftungen/)
-    await expect(params.getByPlaceholder(/^z\. B\./)).toBeVisible()
+    await expect(params.getByPlaceholder(/^z\. B\. H/)).toBeVisible()
+    // the value field's placeholder is an example, not a value that reads as typed (spec 223)
+    await expect(params.getByPlaceholder('z. B. 720')).toBeVisible()
     await page.keyboard.press('Escape')
 
     await page.evaluate(() => localStorage.setItem('abrichten-settings', JSON.stringify({ theme: 'dark', apiKey: 'sk-old', csvDelimiter: ',' })))
