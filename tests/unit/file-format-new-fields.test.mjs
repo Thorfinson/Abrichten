@@ -6,7 +6,9 @@
 // The fields added since are format 2 by themselves (no list to keep up), and the same holds for each: a part that
 // carries nothing (0220) and a leg of a piece of several plates (0223), a finish per face (0228), a key dimension's
 // limit on one side (0225), the workshop's tolerances and the measured sizes (0226), how a fastener's pieces are split
-// between its two parts (0200), the room's hash of a plan set (0201) and the stock on hand (0203).
+// between its two parts (0200), the room's hash of a plan set (0201) and the stock on hand (0203); and, in a stock
+// form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
+// material that cannot be bought again (0204).
 // Known answers, on an invented shelf unit "Musterregal" that sets every one of them:
 //  - validated, the project keeps them all (the test is not about fields the loader drops);
 //  - the copy for format 1 holds none of them and no format field, and names each with the part, the step or the
@@ -32,7 +34,8 @@ const NEW_IN_FORMAT_2 = [
   // added after the format was named: the model's and the manufacturing output's fields
   ['board', 'carriesNothing'], ['board', 'pieceOf'], ['finish', 'faces'], ['keyDimension', 'limit'],
   ['project', 'tolerances'], ['project', 'measured'],
-  ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand']
+  ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
+  ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand']
@@ -44,6 +47,8 @@ const musterregal = () => validateProject({
   consumables: { glueKgPerSqm: 0.2, piecesPerBox: 100 },
   stockOnHand: [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }],
   tolerances: { cutMm: 0.5 }, measured: { boden: { width: 561.5 } },
+  // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
+  materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
     board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 } }),
     board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } } }),
@@ -77,6 +82,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.stockOnHand, [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }])
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
+  assert.deepEqual(p.materialStock.fichte[0], { kind: 'bar', lengthMm: 3000, allowanceMm: 4, lengthAllowanceMm: 20, supplier: 'Holzhandel', oneOff: true })
   for (const [kind, field] of NEW_IN_FORMAT_2) assert.ok(KNOWN_FIELDS[kind].has(field), `${kind}.${field} is a field this app knows`)
 })
 
@@ -98,6 +104,8 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('intoA' in file.assemblies[0].joints[0].fasteners[0], false)
   assert.equal('limit' in file.keyDimensions[0], false)
   assert.equal('roomHash' in file.planSets, false)
+  // a stock form stays with what format 1 knows of it: bought at the finished section there, and said
+  assert.deepEqual(file.materialStock, { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel' }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] })
   // each named once, with where it belongs
   assert.deepEqual(out.leftOut.map((f) => [f.where, f.path]).sort((a, b) => a[1].localeCompare(b[1])), [
     ['Stellfuß', 'assemblies[0].boards[0].compensation'],
@@ -111,6 +119,9 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Projekt', 'consumables'],
     ['Fuge am Boden', 'keyDimensions[0].limit'],
     ['Projekt', 'materialGrades'],
+    ['Projekt', 'materialStock.fichte[0].allowanceMm'],
+    ['Projekt', 'materialStock.fichte[0].lengthAllowanceMm'],
+    ['Projekt', 'materialStock.fichte[0].oneOff'],
     ['Projekt', 'measured'],
     ['Projekt', 'planSets.roomHash'],
     ['Projekt', 'stockOnHand'],
@@ -132,6 +143,7 @@ test('a copy for this app\'s own format leaves nothing out; the copy for format 
   const own = projectForFormat(p, FORMAT_VERSION)
   assert.deepEqual(own.leftOut, [])
   assert.equal(JSON.parse(own.content).assemblies[0].boards[2].deflectionLimit, 'shelf')
+  assert.equal(JSON.parse(own.content).materialStock.fichte[0].allowanceMm, 4)
   const back = JSON.parse(projectForFormat(p, 1).content)
   const loaded = validateProject(structuredClone(back))
   assert.deepEqual(describeLoadChanges(back, loaded), [])

@@ -16,7 +16,7 @@ registerHooks({
     }
   }
 })
-const { validateProject, KNOWN_FIELDS, FIELD_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
+const { validateProject, KNOWN_FIELDS, FIELD_KINDS, MAP_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
 const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each', intoA: 1 })
@@ -25,7 +25,8 @@ const full = () => ({
   formatVersion: 2,
   id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
-  materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel' }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },
+  // how each material is bought, by material id: a glued sheet planed to thickness, of a batch not to be had again
+  materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel', allowanceMm: 3, lengthAllowanceMm: 10, oneOff: true }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },
   roleFinishes: { visible: { kind: 'lacquered', sealedEdges: true, note: 'seidenmatt' } },
   // a material's grade and how consumables are estimated (decisions 0154, 0155)
   materialGrades: { fichte: { strengthClass: 'C16', source: 'Händler, visuell' } },
@@ -95,6 +96,9 @@ function keysByKind(value, kind, out = []) {
     out.push([kind, k])
     const child = FIELD_KINDS[kind][k]
     if (child) keysByKind(v, child, out)
+    // a map by id: its keys are ids, what they hold is of the map's kind
+    const each = MAP_KINDS[kind]?.[k]
+    if (each && v && typeof v === 'object') for (const held of Object.values(v)) keysByKind(held, each, out)
   }
   return out
 }
@@ -130,7 +134,9 @@ test('an unknown field is kept on every object and listed, also on a fastener, a
   side.loads[0].label = 'Bücher'
   raw.assemblies[0].joints[0].fasteners[0].pilotHole = 3
   raw.grainRule = 'strict'
+  raw.materialStock.m1[0].sawnBy = 'Händler'                // in a map by material id: the id is no field, the form's are
   const checked = validateProject(structuredClone(raw))
+  assert.equal(checked.materialStock.m1[0].sawnBy, 'Händler')
   const cSide = checked.assemblies[0].boards[0]
   assert.equal(cSide.widhtFormula, 'B - 36')
   assert.equal(cSide.cutouts[0].chamfer, 2)
@@ -142,6 +148,7 @@ test('an unknown field is kept on every object and listed, also on a fastener, a
   const ch = describeLoadChanges(raw, checked)
   assert.deepEqual(ch.map((c) => [c.kind, c.where, c.field]).sort(), [
     ['unknown', 'Projekt', 'grainRule'],
+    ['unknown', 'Projekt', 'materialStock.m1[0].sawnBy'],
     ['unknown', 'Regal', 'joints[0].fasteners[0].pilotHole'],
     ['unknown', 'Seite', 'cutouts[0].chamfer'],
     ['unknown', 'Seite', 'loads[0].label'],

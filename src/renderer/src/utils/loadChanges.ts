@@ -1,4 +1,4 @@
-import { FIELD_KINDS, KNOWN_FIELDS, type FileObjectKind } from './validateProject'
+import { FIELD_KINDS, KNOWN_FIELDS, MAP_KINDS, type FileObjectKind } from './validateProject'
 import { FORMAT_VERSION, formatState } from '../../../shared/projectFile'
 
 /**
@@ -73,7 +73,8 @@ export function describeEdit(before: unknown, after: unknown): LoadChange[] {
 /** `load`: `cleaned` is `raw` as the check on loading made it (which never adds or reorders entries). */
 function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   const out: LoadChange[] = []
-  const walk = (r: unknown, c: unknown, where: string, path: string, kind?: FileObjectKind): void => {
+  // `each`: `r` is a map by id (validateProject MAP_KINDS); what its keys hold is of that kind
+  const walk = (r: unknown, c: unknown, where: string, path: string, kind?: FileObjectKind, each?: FileObjectKind): void => {
     if (Array.isArray(r)) {
       if (!Array.isArray(c)) { out.push({ kind: 'changed', where, field: path, before: r, after: c }); return }
       // only put in order: one changed value, not a removed entry and a changed one
@@ -121,7 +122,7 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
         if (!(k in c) || c[k] === undefined) out.push({ kind: 'removed', where, field: p, before: v })
         else if (!known) out.push({ kind: 'unknown', where, field: p, before: v })
         else if (typeof formula === 'string' && typeof v === 'number' && v !== c[k]) out.push({ kind: 'changed', where, field: p, before: v, after: c[k], formula })
-        else walk(v, c[k], where, p, kind && FIELD_KINDS[kind][k])
+        else walk(v, c[k], where, p, each ?? (kind && FIELD_KINDS[kind][k]), kind && MAP_KINDS[kind]?.[k])
       }
       return
     }
@@ -282,6 +283,7 @@ const WORDS_DE: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'Durchbiegungsgrenze (Statik)',
   materialStock: 'Bezugsform des Werkstoffs', origin: 'Herkunft', lengthMm: 'Länge', widthMm: 'Breite', supplier: 'Lieferant', allowanceMm: 'Hobelzugabe', lengthAllowanceMm: 'Längenzugabe je Stück',
+  oneOff: 'nicht nachkaufbar',
   finish: 'Oberfläche', sealedEdges: 'Kanten versiegelt', faces: 'Oberfläche je Fläche', roleFinishes: 'Oberfläche der Bauteilart',
   installation: 'Einbauvorgaben', niche: 'Nische', gaps: 'Abstand', connections: 'Anschlussbereich', fixings: 'Befestigung', mm: 'Maß',
   min: 'mindestens', max: 'höchstens',
@@ -339,6 +341,7 @@ const WORDS_EN: Record<string, string> = {
   // the statics' deflection limit of a part (decision 0163)
   deflectionLimit: 'deflection limit (statics)',
   materialStock: 'stock form of the material', origin: 'comes from', lengthMm: 'length', widthMm: 'width', supplier: 'supplier', allowanceMm: 'planing allowance', lengthAllowanceMm: 'allowance in length per piece',
+  oneOff: 'cannot be bought again',
   finish: 'surface finish', sealedEdges: 'edges sealed', faces: 'finish per face', roleFinishes: 'surface finish of the role',
   installation: 'installation requirements', niche: 'niche', gaps: 'gap', connections: 'connection zone', fixings: 'fixing', mm: 'size',
   min: 'at least', max: 'at most',

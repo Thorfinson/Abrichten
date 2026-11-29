@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings, StockOnHand, WorkshopTolerances
+  Compensation, ConsumableSettings, StockForm, StockOnHand, WorkshopTolerances
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -80,6 +80,9 @@ export const KNOWN_FIELDS = {
   consumables: fieldsOf<ConsumableSettings>()(['glueKgPerSqm', 'finishLPerSqm', 'finishCoats', 'beadMlPerM', 'piecesPerBox']),
   // how exactly the workshop holds a size (decision 0226, utils/toleranceChains cleanTolerances); Project.measured is a map by part id
   tolerances: fieldsOf<WorkshopTolerances>()(['cutMm', 'thicknessMm', 'positionMm']),
+  // how a material is bought (decision 0134, utils/stockForms cleanStockForm): Project.materialStock holds lists of
+  // them in a map by material id (MAP_KINDS)
+  stockForm: fieldsOf<StockForm>()(['kind', 'lengthMm', 'widthMm', 'supplier', 'allowanceMm', 'lengthAllowanceMm', 'oneOff']),
   // a quantity of a material on hand (decision 0203, utils/stockForms cleanStockOnHand)
   stockOnHand: fieldsOf<StockOnHand>()(['kind', 'materialId', 'thicknessMm', 'widthMm', 'qty']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
@@ -139,7 +142,7 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation' },
-  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {},
+  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -159,6 +162,12 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   planSets: { revisions: 'planSetRevision' },
   planSetRevision: { changes: 'planSetChange' },
   planSetChange: {}
+}
+/** Fields that hold a map by id whose values are objects of a kind, or lists of them: the keys are ids, never fields,
+ *  and what they hold is read as that kind — an unknown field in it is listed, and a file for an older format leaves
+ *  out what that format does not know of it (utils/loadChanges, utils/fileFormat). */
+export const MAP_KINDS: Partial<Record<FileObjectKind, Record<string, FileObjectKind>>> = {
+  project: { materialStock: 'stockForm' }
 }
 
 /**

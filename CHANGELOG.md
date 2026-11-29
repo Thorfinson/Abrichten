@@ -216,6 +216,10 @@ The file says its format, the running app says what it holds, and the outputs ar
 - An old file whose own access rights forbid deleting it is refused before anything is written, instead of failing with a raw error or losing those rights on save (E37).
 - Local checks without CI: `npm run verify` (typecheck, unit tests, privacy scan, build, end-to-end, the real app; `--quick`), an opt-in pre-commit hook (`npm run hooks:install`), end-to-end runs that refuse an old build and name the one they test (T8, T9), the privacy scan of what would be published (A12), and the joints guard read through the TypeScript compiler (T10).
 
+### Connected — wave 6
+Where the design module, the model and the manufacturing output meet.
+- A stock form's fields are known fields: `Project.materialStock` is a map by material id, and what it holds is read as a kind of object of its own (`utils/validateProject.ts` `MAP_KINDS`). A copy for format 1 leaves out the allowances of rough stock and the mark of a material that cannot be bought again, each named (before, they went into the copy unread and unnamed); a field of a stock form the app does not know is listed in the load report; a dropped `oneOff` is named in words.
+
 ### Connected — wave 5
 Where the statics, the modelling tools, the files and tooling, and the interface meet.
 - The cross-checks of the outputs in the list of findings: a difference between two outputs (the cut list and the DXF, the sheet layout and the order list …) is a critical finding, in the report's own words and with the part it names; the manufacturing workspace counts what agrees and differs and opens the file checks, which list every check (`components/findings/crossCheckSource.ts` reads `utils/outputCrossCheck.ts`; decisions [0172](docs/decisions-log/0172-the-outputs-are-checked-against-each-other.md), [0180](docs/decisions-log/0180-one-list-of-findings.md)).
