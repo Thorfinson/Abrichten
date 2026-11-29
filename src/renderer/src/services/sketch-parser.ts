@@ -130,6 +130,7 @@ function toBoard(raw: unknown, path: string, customMaterials: readonly Material[
     materialId: mat.id,
     color: mat.color
   }, path)
+  // part-name-ok: a board the AI proposes is not in the project yet and has no label; its name is all it has
   return { board, note: found ? null : { board: board.name, word } }
 }
 

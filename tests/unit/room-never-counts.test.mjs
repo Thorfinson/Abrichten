@@ -102,6 +102,7 @@ const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
 const ALLOWED = {
   'utils/roomModel.ts': 'the room itself: reading it from a file, where its elements lie',
   'utils/roomChecks.ts': 'checks the parts against it',
+  'utils/findings.ts': 'the findings of the room check in the one list of findings (decision 0180), in its words; counts nothing of the room',
   'utils/roomText.ts': 'words for it',
   'utils/validateProject.ts': 'checks a loaded file',
   'utils/loadChanges.ts': 'reports what loading changed in it',
