@@ -58,21 +58,32 @@ Wishes from the same sources that the code in this repository already does.
 | macOS shortcuts and menu, trackpad gestures | `utils/shortcutKeys.ts`, `src/main/appMenu.ts`, `utils/canvasInput.ts` |
 | A marquee no longer selects parts the step view hides | `components/tools/MarqueeSelect.tsx:89-95` |
 | A part can be picked out with the X-ray, per part | `components/ui/PartsToggles.tsx:72-75` |
+| Surface finish per part or per role, printed in the cut list and the drawings; a glued joint on a face that takes no glue reported (first step of "surface finish, exposure and ageing") | `Board.finish`, `Project.roleFinishes`, `utils/surfaceFinish.ts`, [decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md) |
+| An appliance's installation requirements, entered from its manual and checked against the furniture around it (a first form) | `Board.installation`, `utils/installation.ts`, [decision 0137](../decisions/0137-an-appliance-states-its-installation.md) |
+| A key dimension between faces of two parts, with limits, source, compensating part and check step, in 3D, the shop drawings, the step panel and the instruction (stage 1 of "key dimensions and tolerances") | `Project.keyDimensions`, `utils/keyDims.ts`, [decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md) |
+| Where a part comes from: stock on hand, bought material, the supplier's cut, after a site survey, bought ready; the order list groups by it | `Board.origin`, `utils/stockForms.ts`, `utils/orderList.ts`, [decision 0135](../decisions/0135-where-a-part-comes-from.md) |
+| **Bulk edit by a plane:** what lies beyond a plane moves, what crosses it stretches, joints follow, cutouts, machining and stated fasteners keep their reference edges; a preview first, one undo step (the fork's scripts 2 and 28) | `utils/bulkEdit.ts`, store `editByPlane`, `components/modelling/PlaneEditDialog.tsx`, [decision 0150](../decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md) |
+| **Split a part** with a joint gap, its cutouts, machining, edges, joints, fasteners and key dimensions shared by where they lie (script 31); **notch around a part** with a clearance, open towards a chosen edge or as a hole (script 12, and the second stage of "Can it be put in?"); **joints from contacts**, proposed with a type and fasteners, added only when confirmed (script 8) | `utils/splitPart.ts`, `utils/notchAround.ts`, `utils/jointsFromContacts.ts`; store `splitBoard`, `notchAround`, `addJoints`; `components/modelling/`; [decision 0151](../decisions/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md) |
+| **Same function, same material:** parts of one role and size, or visible parts in one plane, that differ in material or thickness are findings; an exception records its reason | `utils/sameMaterial.ts`, `Board.materialReason`, `components/modelling/SameMaterialDialog.tsx`, [decision 0152](../decisions/0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md) |
+| **Levelling and compensation:** a shim, a foot or a strip marked as taking up a stated tolerance along an axis; a key dimension naming it is judged against it; the step that installs it says compensation is planned there (script 1) | `Board.compensation`, `utils/compensation.ts`, `components/modelling/CompensationStepSection.tsx`, [decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md) |
+| **Material grades:** a solid wood graded with an EN 338 strength class and its source, which the statics computes with; "unknown" is not checked, never a silent C24 | `Project.materialGrades`, `data/materials.ts` `STRENGTH_CLASSES`, `utils/materialGrades.ts`, [decision 0154](../decisions/0154-a-material-grade-names-its-class-and-source-unknown-is-not-checked.md) |
+| **Consumables** estimated from the model into the order list: glue, oil, wax, lacquer, paint and sealer, edge sealant, silicone, screws and nails by the box; guide values said, the project's own rates on request | `Project.consumables`, `utils/consumables.ts`, `utils/orderList.ts`, [decision 0155](../decisions/0155-consumables-are-estimated-from-the-model-said-as-guide-values.md) |
+| **Design variants compared** side by side — parts, materials, cost, weight, statics, collisions, key dimensions, findings — from two sets of ticked assemblies or another project file; one chosen in one step | `utils/variants.ts`, store `setCountingAssemblies`, `components/modelling/VariantsDialog.tsx`, [decision 0157](../decisions/0157-variants-are-compared-as-the-outputs-count-them.md) |
+| **Replace before delete:** a material or hardware item in use is moved to another item on every part (ticked or not) with what the project keeps by its id, then deleted; without a replacement it stays | `utils/replaceItem.ts`, `services/confirmRemoval.ts` `askRemoval`, `components/modelling/ReplaceItemDialog.tsx`, [decision 0156](../decisions/0156-a-used-item-is-replaced-before-it-is-deleted.md) |
+| **Edit cutouts on the part drawing:** in the shop drawings a cutout is dragged on the part's drawing, which shows what the DXF cuts, and its distances from its reference edges typed | `utils/cutoutDrawing.ts`, `components/modelling/CutoutDrawingEditor.tsx`, store `updateCutout`, [decision 0158](../decisions/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md) |
 
 ## Open ideas
 
 ### Modelling
 
-**Surface finish, exposure and ageing per part.**
-A part says how it is finished (oiled, sealed, film-faced) and what follows from it: whether glue holds on it, and whether cut edges must be sealed. Cut list and workshop output show it, and a glued joint on a face that takes no glue is reported. A second step rates each part's material against what it faces: heat, water, how often it is used, stains, smells, and how the material ages.
-Today: **the first step is built** ([decision 0136](../decisions/0136-a-surface-finish-says-whether-glue-holds.md)): a part states its finish, or its role does for all its parts (`Board.finish`, `Project.roleFinishes`: raw, oiled, waxed, lacquered, painted, film-faced, melamine, sealed, and sealed edges); the cut list and every part drawing print it; a glued joint on a face that takes no glue, or on a sealed edge, is reported (`utils/surfaceFinish.ts` `glueProblems`). Still open: a finish per face, whether cut edges must be sealed (said, not checked), and the second step (exposure and ageing).
+What waves 1 to 5 built of this section is in "Already built" above; what is left of each item is here.
+
+**Surface finish, exposure and ageing per part: what is left.**
+The first step is built (a finish per part or role, glue on a face that takes none reported; see "Already built"). Still open: a finish per face, a check that cut edges which must be sealed are sealed (today only said), and the second step: each part's material rated against what it faces — heat, water, how often it is used, stains, smells — and how the material ages.
 Source: wish list; the fork's working notes.
 
-**Installation requirements of appliances.**
-- **The data.** An appliance carries its installation data: niche size, ventilation gap, connections, fixing.
-- **The check.** The app checks the furniture against it, for example a niche that became too narrow.
-- **The fork's drafted story:** check a dimension between two named faces against a limit with a source; answer "unknown" while an input is open; never block editing.
-Today: **a first form is built** ([decision 0137](../decisions/0137-an-appliance-states-its-installation.md)): an appliance part carries its installation requirements, entered per project with their source (`Board.installation`: niche width, height and depth with their limits, free gaps per side, connection zones, fixing sides); the properties card shows what the furniture around it gives, "not known" where the model gives no side, never met then (`utils/installation.ts`). Still open: the room's walls as niche sides, the appliance's fixing joints generated from it, the limits shared with key dimensions (a niche size is not a key dimension yet), and the checks in the outputs and the assembly steps.
+**Installation requirements of appliances: what is left.**
+A first form is built (see "Already built"). Still open: the room's walls as niche sides, the appliance's fixing joints generated from it (the fork's script 10), the limits shared with key dimensions (a niche size is not a key dimension yet), and the checks in the outputs and the assembly steps.
 Size: L. Shares its limits with "Key dimensions and tolerances" below; the two need one design, or two systems appear.
 Source: wish list; a story drafted in the fork.
 
@@ -80,65 +91,44 @@ Source: wish list; a story drafted in the fork.
 - **The mark.** A part can be marked as cladding (a plinth facing, a tile strip). The statics then never uses it as a support, and says "rests on cladding, not counted".
 - **Its own weight still counts.** The fork's drafted story adds that such a part carries no one else's load, but its own weight still needs a path to the floor.
 - **A guess.** The app may guess from role and thickness, and ask once where something rests on such a part.
-Today: any board whose top lies under another within reach is a support (`services/static-sim.ts:550-582`); no field says otherwise.
+Today: any board whose top lies under another within reach is a support (`services/static-sim.ts`); no field says otherwise.
 Size: S once parts can carry a purpose ([06](06-design-decisions.md)).
 Source: wish list; a story drafted in the fork.
 
-**Key dimensions and tolerances.**
-Not every dimension matters equally. In stages, each useful alone:
-1. **A key dimension** as an annotation between two faces of two parts: target, limits, source, where it is compensated, and the step at which it is checked. It is shown on the part, in the shop drawing as a toleranced dimension, and in the assembly step as a check. This also covers "mark this dimension on the workpiece" for a dimension or drilling that is not final.
+**Key dimensions and tolerances: stages 2 to 4.**
+Stage 1, a key dimension between two faces of two parts, is built (see "Already built"), and a part can be marked as taking up a tolerance that a key dimension names ([decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)). Still open, in stages, each useful alone:
 2. **A joint gap** between two parts as an annotation with target and limits; the app checks it. A first form is a report of the gaps between all visible parts that face each other.
-3. **Tolerance chains** along the contacts, worst case: which parts are in a chain, how much each may deviate, and a warning for a chain without a compensating element. This also tells which cross-sections must be exact and which may vary.
+3. **Tolerance chains** along the contacts, worst case: which parts are in a chain, how much each may deviate, and a warning for a chain without a compensating element — and that the compensating part is fitted last and the chains of the item above end at it. This also tells which cross-sections must be exact and which may vary.
 4. **Measured sizes.** Enter the sizes measured after machining, and recompute what depends on them.
 
 Angles, twist and statistics stay out; they remain check steps in assembly. The fork's scripts did stages 2 and 3 outside the app, but with heights written into the code, so they stopped finding chains when the model changed.
-Today: the tolerance panel is a fixed list of standard clearances (`components/panels/TolerancePanel.tsx:139-142`). **Stage 1 is built:** a key dimension between two faces of two parts with target, limits, source, compensating part and check step, checked against the model (ok, out, to mark, or not checked with the reason), shown on the parts in 3D, in the shop drawings as a toleranced dimension, at its step in the assembly workspace and in the binder's instruction (`Project.keyDimensions`, `utils/keyDims.ts`, [decision 0102](../decisions/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). The step panel of the assembly workspace does not list them yet. Nothing names a gap (stage 2).
-Size: stage 1 M (built), stages 3 and 4 L with high risk. Stages 1 to 3 need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
+Today: nothing names a gap; a compensating part's range is compared with a key dimension's deviation, not with a chain (`utils/compensation.ts`).
+Size: stages 3 and 4 L with high risk. They need the dimensioning of the drilling plan ([05](05-drillings-from-joints.md)).
 Source: wish list; the fork's check scripts.
 
-**Levelling and compensation as a modelled concept.**
-Shims and levelling feet under a base, with the zone they take up, as parts with a role instead of loose boards at fixed places. A compensating part is fitted last, and the tolerance chains of the item above end at it.
-Today: no such role (`types/furniture.ts:23`); levelling shims exist only as hardware that bridges a floor gap in the statics (`services/static-sim.ts:553-556`).
-Source: the fork's check scripts.
-
-**Where a part comes from.**
-One field per part: made from stock on hand, made from a bought sheet, cut by the supplier, made to measure after a site survey, or bought ready. The order list, the workshop help and the assembly all read it. It is also the way to keep an appliance's weight in the statics without nesting it as sheet material ([W5](../known-defects.md)).
-Today: **built** ([decision 0135](../decisions/0135-where-a-part-comes-from.md)): `Board.origin` (`stock`, `purchase`, `supplier`, `survey`, `ready`), "Comes from" in the properties card. Stock on hand is laid out apart and listed as not ordered; a supplier's part goes into the supplier's cut order with its finished size; a survey part is listed with its planned size and not nested; a part bought ready is not sawn. The order list groups by it on request (`utils/orderList.ts` `groupBy: 'origin'`, `orderSections`). Still open: the workshop help and the assembly do not read it; stock on hand as quantities set against the need.
+**Where a part comes from: what is left.**
+Built (see "Already built"). Still open: the workshop help and the assembly do not read it; stock on hand as quantities set against the need.
 Source: wish list.
 
-**Material grades and consumables.**
-- **Grades:** a material can carry its grade: a veneer quality class, a bond class, a timber strength class. For timber from old, ungraded stock, the class is "unknown", not a silent C24.
-- **Consumables:** sealant, glue or resin by length or amount can be hardware items.
-- **Fasteners:** an aluminium fastener can be entered.
-- **Quality groups:** pieces of one cross-section can be sorted into quality groups.
-Today: a material has no grade field (`types/furniture.ts:144-160`). Fastener materials are steel, stainless and brass only (`utils/validateProject.ts:27`). Spruce is fixed at C24 values (`data/materials.ts:36-46`).
+**Material grades and consumables: what is left.**
+Timber strength classes with the source of the grading, "unknown" not checked, and consumables estimated into the order list are built (see "Already built"). Still open:
+- **Other grades:** a veneer quality class, a bond class.
+- **Fasteners:** an aluminium fastener can be entered (fastener materials are steel, stainless and brass only, `utils/validateProject.ts`).
+- **Quality groups:** pieces of one cross-section sorted into quality groups.
+- **Consumables as items:** a consumable with its own article number and price (today estimated without a price).
 Source: fork review.
 
-**Same function, same material.**
-A rule the design can be checked against: parts with the same function and the same demands get the same material, and parts seen together that look alike do too, unless construction or function argue otherwise. The app reports where this rule is broken, per role.
-Today: grouping by role and by material exists (`utils/boardGroups.ts`); nothing compares them.
-Source: the fork's requirement notes (agreed).
-
-**Bulk edits by a plane.**
-- **Stretch by a plane.** Move every face beyond a plane by a distance, stretch the parts that cross it, and let joints and fasteners follow. This changes an overall height or length in one step, and warns about stretched parts with cutouts.
-- **Change a cross-section.** Change the section of all parts of one kind, with fixed faces staying where they are and neighbours following, and report the conflicts.
-Today: formulas tie a part's size to parameters (`types/furniture.ts:105-108`, `store/useProjectStore.ts:95-104`), but there is no formula for a position and no stretch tool.
+**Change a cross-section.**
+Change the section of all parts of one kind, with fixed faces staying where they are and neighbours following, and report the conflicts (the other half of "bulk edits by a plane"; stretching by a plane is built, see "Already built").
+Today: formulas tie a part's size to parameters (`utils/boardFormulas.ts`), but there is no formula for a position.
 Size: M.
-Source: the fork's check scripts.
+Source: the fork's check scripts (script 6).
 
-**Split a part; notch around a part; joints from contacts.**
-- **Split** a part lengthwise into two, with a set joint gap.
-- **Notch around a part.** Cut a notch around a part that passes through, with a set clearance, open towards a chosen side.
-- **Joints from contacts.** Create joints for a set of touching parts in one step.
-Today: none of these commands exists; each was done by a script that writes the file.
-Size: S each.
-Source: the fork's check scripts.
-
-**Design variants.**
-- **Named variants**, compared side by side or by switching in the same view, with the rejected ones and their reasons. The chosen one becomes the plan.
-- **"What if" checks**, such as swapping two shelves: what they would hit, rest on and be joined to.
+**Design variants: what is left.**
+Two variants compared side by side, and choosing one, are built (see "Already built"). Still open:
+- **Named variants** with the rejected ones and their reasons.
+- **"What if" checks**, such as swapping two shelves: what they would hit, rest on and be joined to (the fork's script 16).
 - **Context comes along.** When a chosen variant enters the model, its context, validity, affected parts and open decisions come with it.
-Today: the only tool is the assembly tick, which switches whole assemblies on and off (`utils/activeParts.ts:3-13`).
 Source: the fork's requirement notes; the fork's check scripts.
 
 ### Statics
@@ -328,8 +318,8 @@ Size: L; the content is the risk, not the code.
 Source: wish list.
 
 **Can it be put in? (first stage)**
-Report a closed cutout that another part passes through: a post in a hole that is closed all round cannot be inserted. A second stage generates the notch: open towards a chosen side, with a set clearance.
-Today: an overlap inside a cutout is simply not a collision (`utils/collision.ts:220-227`), and a round hole counts as its square ([W13](../known-defects.md)). Nothing looks at whether the cutout is open.
+Report a closed cutout that another part passes through: a post in a hole that is closed all round cannot be inserted. The second stage, generating the notch open towards a chosen side with a set clearance, is built ("notch around a part", see "Already built").
+Today: an overlap inside a cutout is simply not a collision (`utils/collision.ts`), and a round hole counts as its square ([W13](../known-defects.md)). Nothing looks at whether the cutout is open.
 Size: S.
 Source: wish list; the fork's check scripts.
 
@@ -406,12 +396,6 @@ Source: the fork's working notes.
 
 ### Files and safety
 
-**Replace before delete.**
-Deleting a material or hardware item that is in use offers a replacement first, and is blocked otherwise. The count covers every user of the item, not only boards.
-Today: the app asks and names the number of boards (`services/confirmRemoval.ts:11`, `utils/usage.ts:11-20`). A board left without its material then weighs 0 kg in the statics ([S23](../known-defects.md)).
-Size: S.
-Source: defect survey.
-
 **A format version, and files in both directions.**
 - **A version field.** A project file names its format version, so that a reader can tell an old or foreign file.
 - **The question it answers.** Must a file written by the fork open in the upstream app? The fork asked for compatibility. Known cases:
@@ -468,10 +452,9 @@ Today: not looked at in the code.
 Size: L.
 Source: the fork's working notes.
 
-**Edit cutouts on the part drawing.**
-Click a dimension and type, drag a cutout, click an edge to measure from it, with the hint at the cutout. A short help explains how to choose the reference edge and the centre of a round hole. The fork has a working browser prototype.
-Today: the cutout editor is a form (`components/overlays/CutoutEditor.tsx`), with no pointer handling.
-Size: M.
+**Edit cutouts on the part drawing: what is left.**
+Dragging a cutout on the part drawing and typing its distances from its reference edges is built (see "Already built"). Still open: click a dimension on the drawing to type it, click an edge to measure from it, drag a cutout's size, the hint at the cutout, and a short help on choosing the reference edge and the centre of a round hole. The fork has a working browser prototype.
+Size: S.
 Source: the fork's working notes.
 
 ### Tooling
@@ -524,22 +507,22 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 
 | # | What the script does | App capability it stands for | Covered by |
 |---|---|---|---|
-| 1 | Adds levelling shims under a base at fixed places, with a material for them | Levelling elements as a modelled concept | backlog "Levelling and compensation" |
-| 2 | Moves every face beyond a plane, stretches the parts that cross it, moves joints, shortens screws | Stretch by a plane | backlog "Bulk edits by a plane" |
+| 1 | Adds levelling shims under a base at fixed places, with a material for them | Levelling elements as a modelled concept | built: a part marked as compensating ([decision 0153](../decisions/0153-compensation-is-stated-on-the-part-that-takes-it-up.md)) |
+| 2 | Moves every face beyond a plane, stretches the parts that cross it, moves joints, shortens screws | Stretch by a plane | built ([decision 0150](../decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)); screws keep their size and the drilling list says when one no longer fits |
 | 3 | Reports the gap between every pair of visible parts that face each other | Reveal and joint-gap report | backlog "Key dimensions", stage 2 |
 | 4 | Follows vertical dimension chains from the underside of the top down to the floor | Tolerance chains | backlog "Key dimensions", stage 3 |
 | 5 | Finds which part dimensions lie in a closed chain, and so must be exact | Critical dimensions | backlog "Key dimensions", stages 1 and 3 |
-| 6 | Changes the cross-section of every timber part; fixed faces stay, others follow their neighbours, conflicts are reported | Section change with neighbours following | backlog "Bulk edits by a plane" |
+| 6 | Changes the cross-section of every timber part; fixed faces stay, others follow their neighbours, conflicts are reported | Section change with neighbours following | backlog "Change a cross-section" |
 | 7 | Lists parts lying over a gap of 0.5–5 mm, which the statics then counted as support | Gap-as-support warning | already built ([decision 0006](../decisions/0006-air-counts-only-when-explained.md)) |
-| 8 | Adds glued joints for a set of touching parts | Joints from contacts | backlog "Split a part; notch around a part; joints from contacts" |
+| 8 | Adds glued joints for a set of touching parts | Joints from contacts | built ([decision 0151](../decisions/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md)) |
 | 9 | Moves runner hardware from a drawer bottom to each drawer side | Runners on the right parts, as a pair | [04](04-drawer-runners.md) |
 | 10 | Adds the joints an appliance's manual asks for (front screwed to the side panels) | Appliance fixing from installation data | backlog "Installation requirements of appliances" |
 | 11 | Per cutout: which parts pass through, with how much play per side, and what blocks the opening behind it | Insertability; what lies behind an opening | backlog "Can it be put in?"; [07](07-room-reference.md) item 7 (built: what lies behind it, for a cutout that names its room element) |
-| 12 | Cuts notches around passing posts, open towards the wall, with clearance | Generate a notch around a part | backlog "Can it be put in?" (second stage) |
+| 12 | Cuts notches around passing posts, open towards the wall, with clearance | Generate a notch around a part | built ([decision 0151](../decisions/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md)) |
 | 13 | Sets an appliance's weight from its data sheet | Appliance data from the data sheet | already built (`Board.weightKg`); the rest in backlog "Installation requirements of appliances" |
 | 14 | Lists the parts in a region of the model | Spatial query | [09](09-design-module.md) part 6 (an id and its neighbours); backlog "Named scope and a stable interface" |
 | 15 | Lists the parts present at only one of two shelf heights | Spatial query | as 14 |
-| 16 | Checks whether two shelves could swap heights: what they would hit, rest on, and be joined to | "What if" check of a variant | backlog "Design variants" |
+| 16 | Checks whether two shelves could swap heights: what they would hit, rest on, and be joined to | "What if" check of a variant | backlog "Design variants" (comparing two variants is built, [decision 0157](../decisions/0157-variants-are-compared-as-the-outputs-count-them.md)) |
 | 17 | Validates a file, counts parts and joints, and compares collisions before and after a change | Change report | [01](01-headless-editing.md) dry run; [02](02-outside-changes.md) "compare" |
 | 18 | Per screwed joint: which part the screw passes first, embedment, whether it grips or comes out, end grain, panel edge; joints whose parts do not touch | Joint and fastener check | backlog "Check the joints"; [05](05-drillings-from-joints.md): built in part (direction, too short, coming out, parts that do not touch) |
 | 19 | Total weight, centre of gravity, distance to the tipping edge, an open door inside the footprint | Stability | backlog "Stability at a glance" |
@@ -551,10 +534,10 @@ The fork kept 37 scripts next to its project, and 35 of them stand for something
 | 25 | Writes a generated page per topic with a checksum, and detects edits by hand | Generated views for people | [06](06-design-decisions.md) item 4; [09](09-design-module.md) part 6 |
 | 26 | Builds an upstand into a copy, with parts placed relative to the room ("x mm in front of the tile"); stops on an open value | Parts positioned from room values | [07](07-room-reference.md), "parts that follow a room value" |
 | 27 | Moves an appliance to the wall, splits parts, notches a standing back panel, fits a front between partitions | Positioning against the room; cutouts in standing panels | [07](07-room-reference.md); known defect [S5](../known-defects.md) |
-| 28 | Changes the worktop height: parts above a plane move, crossing parts stretch, appliances stay, joints move; warns about stretched parts with cutouts | Stretch by a plane; parametric overall height | backlog "Bulk edits by a plane" |
+| 28 | Changes the worktop height: parts above a plane move, crossing parts stretch, appliances stay, joints move; warns about stretched parts with cutouts | Stretch by a plane; parametric overall height | built ([decision 0150](../decisions/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)) |
 | 29 | Applies a change list (set, create or remove a part, joint, hardware item or material; a "before" guard; a base hash) to a temporary copy, runs the checks, backs up, logs, replaces atomically; aborts if the file changed | Headless editing with the app's rules; outside-change guard | [01](01-headless-editing.md) (built; a request names the ids of what it creates, so it can create and join in one run: [decision 0111](../decisions/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)); [02](02-outside-changes.md) item 4 |
 | 30 | Shows what the validator would change on load (by id), and joints stored in an assembly that holds neither board | Load report; joint ownership | already built (`utils/loadChanges.ts`, `utils/activeParts.ts`); [01](01-headless-editing.md) item 4 |
-| 31 | Splits a shelf lengthwise into two boards, with a joint gap and air to the posts | Split a part | backlog "Split a part; notch around a part; joints from contacts" |
+| 31 | Splits a shelf lengthwise into two boards, with a joint gap and air to the posts | Split a part | built ([decision 0151](../decisions/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md)); the air to the posts with "notch around a part" |
 | 32 | Lists every value that is not measured (photo, estimate, computed, open), with tolerance, source, parts and the entries that depend on it | How a value is known, and what depends on it | [07](07-room-reference.md) items 2 and 6 (built: the room list shows every value with status, source and tolerance; what depends on it, not yet); [09](09-design-module.md) parts 1 and 8 |
 | 33 | Runs the statics without a window and lists what "problems only" would show; "unknown" is never 0 | Headless statics with a named scope | backlog "Named scope and a stable interface" (the scope is built) |
 | 34 | Searches a path (position and angle) to slide and turn a loose shelf out past posts and walls | Removal and insertion paths | backlog "Insertion and removal paths" |
