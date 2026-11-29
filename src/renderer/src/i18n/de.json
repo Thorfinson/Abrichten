@@ -697,6 +697,14 @@
     "itemSize": "B × H × T ({{unit}})"
   },
   "measurements": {
+    "title": "Messungen",
+    "empty": "Noch keine Messungen.",
+    "clearAll": "Alle löschen",
+    "csv": "CSV exportieren",
+    "count_one": "{{count}} Messung",
+    "count_other": "{{count}} Messungen",
+    "notSaved": "Messungen gelten für diese Sitzung: Sie werden nicht mit dem Projekt gespeichert und sind nach dem Schließen weg. „CSV exportieren“ hält sie fest.",
+    "start": "Messen starten",
     "delete": "Messung l\u00f6schen",
     "distance": "Abstand",
     "angle": "Winkel",
@@ -708,6 +716,11 @@
   },
   "parameters": {
     "title": "Parameter",
+    "valuePlaceholder": "z. B. 720",
+    "boards": "Bauteile",
+    "usedIn": "Verwendet in {{count}} Bauteil(en)",
+    "renameAll": "Doppelklick auf den Namen zum Umbenennen — alle Formeln werden aktualisiert.",
+    "firstDefine": "Lege zuerst den Parameter an, den eine Formel nennt (hier H und B).",
     "add": "Parameter hinzuf\u00fcgen",
     "name": "Name",
     "value": "Wert (mm)",
@@ -741,6 +754,19 @@
     "bridges": "Überbrückt Spalt (mm)",
     "bridgesFrom": "von",
     "bridgesTo": "bis",
+    "noGap": "kein Spalt",
+    "setGap": "Spalt angeben …",
+    "addColumn": "Hinzufügen",
+    "ownCopyColumn": "Eigene Kopie",
+    "priceColumn": "Einzelpreis",
+    "noCustom": "Keine eigenen Beschläge.",
+    "newItem": "Neuer Beschlag",
+    "nameDe": "Name (DE)",
+    "nameEn": "Name (EN)",
+    "create": "Anlegen",
+    "addCustom": "Eigenen Beschlag anlegen",
+    "remove": "Löschen",
+    "customTab": "Eigene",
     "bridgesHint": "Spalt, den der Beschlag zwischen seinem Teil und dem Nachbarn überbrückt, von–bis in mm (z. B. seitlicher Auszug 12,5–13). Nur so zählt ein Spalt in der Statik als Auflager.",
     "articleNo": "Artikelnummer",
     "nominalLength": "Nennlänge",
@@ -1335,7 +1361,59 @@
     "m": "m"
   },
   "tolerance": {
-    "title": "Toleranzen"
+    "title": "Toleranz-Referenz",
+    "colDiagram": "Skizze",
+    "colName": "Bezeichnung",
+    "colValue": "Maß (mm)",
+    "colNote": "Hinweis",
+    "preset": {
+      "door_reveal": {
+        "label": "Türspalt umlaufend",
+        "note": "Standard EU-Küche, Blum CLIP top"
+      },
+      "door_reveal_3": {
+        "label": "Türspalt (grob)",
+        "note": "Massivholz, mehr Spielraum"
+      },
+      "drawer_side_blum": {
+        "label": "Schublade Seite (Blum)",
+        "note": "Blum TANDEM / Legrabox pro Seite"
+      },
+      "drawer_side_grass": {
+        "label": "Schublade Seite (Grass)",
+        "note": "Grass Nova Pro pro Seite"
+      },
+      "drawer_height": {
+        "label": "Schublade Höhenspiel",
+        "note": "Über dem Schubladenkasten"
+      },
+      "shelf_pin": {
+        "label": "Regalboden Einbaumaß",
+        "note": "Luft zur Seite"
+      },
+      "back_panel_groove": {
+        "label": "Rückwand Nuttiefe",
+        "note": "Übliche Nuttiefe für Rückwände"
+      },
+      "domino_gap": {
+        "label": "Domino/Dübel Einpress",
+        "note": "Einpresstoleranz"
+      },
+      "hinge_overlay": {
+        "label": "Scharnier Überschlag",
+        "note": "Blum CLIP top Vollüberschlag"
+      },
+      "hinge_overlay_half": {
+        "label": "Scharnier Halbüberschlag",
+        "note": "Blum CLIP top Halbüberschlag"
+      }
+    },
+    "nudge": "Gewählte Teile verschieben",
+    "nudgeValue": "Wert (mm)",
+    "nudgeAxis": "Achse",
+    "nudgeBy": "{{value}} mm entlang {{axis}}",
+    "pick": "{{value}} mm übernehmen",
+    "selectToNudge": "Ein Teil wählen, um es um einen dieser Werte zu verschieben."
   },
   "shopDrawings": {
     "title": "Werkstattzeichnung",
@@ -1354,8 +1432,8 @@
     "panelThickness": "Plattendicke (mm)",
     "backPanel": "R\u00fcckwand",
     "backNone": "Keine",
-    "backGroove": "Nut (Standard 8mm)",
-    "backFace": "Angeschraubt",
+    "backGroove": "In Nut ({{depth}} tief), {{thickness}}",
+    "backFace": "Angeschraubt, {{thickness}}",
     "withTop": "Deckel",
     "withBottom": "Boden",
     "shelves": "Einleb\u00f6den (Anzahl)",

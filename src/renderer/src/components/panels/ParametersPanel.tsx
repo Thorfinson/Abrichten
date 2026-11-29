@@ -22,8 +22,7 @@ function countUsage(paramName: string, assemblies: { boards: { widthFormula?: st
 }
 
 export function ParametersPanel() {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language as 'de' | 'en'
+  const { t } = useTranslation()
   const project = useProjectStore((s) => s.project)
   const setParameter = useProjectStore((s) => s.setParameter)
   const removeParameter = useProjectStore((s) => s.removeParameter)
@@ -93,6 +92,8 @@ export function ParametersPanel() {
         {t('dlg.paramsHint')}{' '}
         <code className="rounded bg-chrome-deep px-1 py-px font-mono text-accent">=H-18</code>{' '}
         <code className="rounded bg-chrome-deep px-1 py-px font-mono text-accent">=B/2</code>
+        {/* the examples name parameters: say that they are made first, while there are none */}
+        {entries.length === 0 && <> {t('parameters.firstDefine')}</>}
       </p>
 
       {entries.length === 0 ? (
@@ -103,9 +104,7 @@ export function ParametersPanel() {
             <tr>
               <th className={TH_CLASS}>{t('parameters.name')}</th>
               <th className={`${TH_CLASS} text-right`}>{t('parameters.value')}</th>
-              <th className={`${TH_CLASS} text-center`}>
-                {lang === 'de' ? 'Bauteile' : 'Boards'}
-              </th>
+              <th className={`${TH_CLASS} text-center`}>{t('parameters.boards')}</th>
               <th className={`${TH_CLASS} w-8`}><span className="sr-only">{t('parameters.delete')}</span></th>
             </tr>
           </thead>
@@ -133,7 +132,7 @@ export function ParametersPanel() {
                     <span
                       onDoubleClick={() => startRename(name)}
                       className="cursor-text select-none"
-                      title={lang === 'de' ? 'Doppelklick zum Umbenennen' : 'Double-click to rename'}
+                      title={t('layout.toolbar.renameHint')}
                     >
                       {name}
                     </span>
@@ -158,7 +157,7 @@ export function ParametersPanel() {
                   {usageCounts[name] > 0 ? (
                     <span
                       className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-chrome-surface px-1.5 text-xs font-bold text-chrome-text"
-                      title={`${lang === 'de' ? 'Verwendet in' : 'Used in'} ${usageCounts[name]} ${lang === 'de' ? 'Bauteil(en)' : 'board(s)'}`}
+                      title={t('parameters.usedIn', { count: usageCounts[name] })}
                     >
                       {usageCounts[name]}
                     </span>
@@ -204,21 +203,19 @@ export function ParametersPanel() {
             type="number"
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
-            placeholder="720"
-            className={`${FIELD_CLASS} w-full text-right`}
+            placeholder={t('parameters.valuePlaceholder')}
+            className={`${FIELD_CLASS} w-full`}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
           />
         </label>
-        <Button variant="primary" onClick={handleAdd} disabled={!newName.trim() || !newValue}>
+        <Button variant="primary" size="sm" onClick={handleAdd} disabled={!newName.trim() || !newValue} data-testid="parameters-add" className="border border-transparent">
           {t('parameters.add')}
         </Button>
       </div>
 
       {entries.length > 0 && (
         <p className="mt-2 text-[11px] text-chrome-hint">
-          {lang === 'de'
-            ? 'Doppelklick auf den Namen zum Umbenennen — alle Formeln werden aktualisiert.'
-            : 'Double-click a name to rename — all formulas update automatically.'}
+          {t('parameters.renameAll')}
         </p>
       )}
     </Dialog>
