@@ -17,8 +17,7 @@ import { planBars, type BarGroup, type BarSettings } from './barCutting'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
-import { fastenerLabel, hardwareLabel, type InstructionImages } from './assemblyInstructions'
-import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep } from './keyDims'
+import { fastenerLabel, hardwareLabel, instructionChecks, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
@@ -59,6 +58,9 @@ export interface BinderOptions {
   /** the plan set's sheets (utils/planSet planSetSpecs) and its revision line (utils/planSetLog revisionLine) */
   planSheets: PlanSheetSpec[]
   planRevision: string
+  /** the build state, check list and key dimensions of every assembly step (utils/assemblyInstructions instructionChecks),
+   *  as the step panel prints them; missing: computed here when the assembly section is wanted */
+  checks?: InstructionChecks
 }
 
 export interface BinderContext {
@@ -234,7 +236,8 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
     assembly: () => {
       const plan = planAssembly(project)
       const reach = reachProblems(project)
-      const checks = keyDimensionChecks(project)
+      // the step's build state, check list, key dimensions and wall fixings: the block the step panel's print has too
+      const checks = opts.checks ?? instructionChecks(project, plan)
       const picture = (src: string | undefined, alt: string): string => (src && SAFE_IMAGE.test(src) ? `<img src="${src}" alt="${e(alt)}">` : '')
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
       const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
@@ -245,7 +248,6 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
         const fx = fastenerLines(made)
         const hw = hardwareLines(s.boards.map((p) => p.board), project.customHardware)
         const blocked = reach.filter((r) => r.step === i)
-        const atStep = keyDimensionsAtStep(checks, s.step.id)
         return `<div class="step" data-step="${i + 1}">
 <h2>${e(t('montage.stepOf', { n: i + 1, total: plan.steps.length }))} · ${e(s.step.title)}</h2>
 ${s.step.note ? `<p>${e(s.step.note)}</p>` : ''}
@@ -255,8 +257,9 @@ ${picture(opts.images?.steps[i], s.step.title)}
 ${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${blocked.map((r) => `<li class="warn">${e(t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
           fastener: t(`joints.f_${r.fastenerType}`), part: name(r.throughId), blocker: name(r.blockerId), step: r.blockerStep + 1, count: r.count }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>` : ''}
 ${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}</li>`).join('')}</ul>` : ''}
-${atStep.length ? `<h3>${e(t('keyDims.stepChecks'))}</h3><ul class="fx" data-step-checks>${atStep.map((c) => `<li${c.state === 'out' ? ' class="warn"' : ''}>☐ ${e(keyDimensionLine(c, t, lang, name))}</li>`).join('')}</ul>` : ''}
-</div></div></div>`
+</div></div>
+${stepChecksHtml(project, plan, i, checks, t, lang, name)}
+</div>`
       }).join('')
       const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board)))}</div>` : ''
       return `${picture(opts.images?.overview, project.name)}${steps}${unplanned}`

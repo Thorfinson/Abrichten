@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, suggestSteps, hardwareLines, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
-import { buildState, buildStates, finishedState, stepChecks } from '../../utils/buildStates'
+import { assemblyInstructionHtml, buildStateLines, checkLines, fastenerLabel, hardwareLabel, instructionChecks, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildState, finishedState, stepChecks } from '../../utils/buildStates'
+import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -127,10 +128,8 @@ export function AssemblyModePanel() {
   }
   const print = (): void => {
     const images = renderAssemblySnapshots(project, plan)
-    // every step's build state and check list on its page (utils/buildStates)
-    const states = buildStates(project)
-    const lists = plan.steps.map((_, i) => stepChecks(project, plan, i, states[i]))
-    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, { states, lists }))
+    // every step's build state, check list and key dimensions on its page: the checks the binder prints too
+    printHtml(assemblyInstructionHtml(project, plan, images, tr, lang, reach, instructionChecks(project, plan)))
   }
 
   const stepOptions = (
@@ -150,6 +149,8 @@ export function AssemblyModePanel() {
   const stateLines: StepLine[] = state ? buildStateLines(state, tr, partName) : []
   const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined), tr, partName, lang) : []
   const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
+  // the key dimensions checked at this step (utils/keyDims, decision 0102), in the words the print and the binder use
+  const keyDims = current ? keyDimensionStepLines(keyDimensionChecks(project), current.step.id, tr, lang, partName) : []
   const lineClass = (l: StepLine): string => (l.warn ? 'text-amber-200' : 'text-white/70')
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
@@ -340,6 +341,14 @@ export function AssemblyModePanel() {
               <h3 className={`${LABEL} mb-1`}>{t('montage.check.title')}</h3>
               <ul className="space-y-0.5 text-[10px]">{checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
             </section>
+
+            {/* The key dimensions to check at this step: measured here, against their limits */}
+            {keyDims.length > 0 && (
+              <section data-testid="assembly-step-keydims">
+                <h3 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h3>
+                <ul className="space-y-0.5 text-[10px]">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+              </section>
+            )}
           </>
         )}
 

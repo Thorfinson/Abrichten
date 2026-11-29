@@ -26,7 +26,9 @@ test('the step panel says what stands after each step, what to check, and when t
         { id: 's1', title: 'Seite und Boden', boardIds: ['links', 'boden'] },
         { id: 's2', title: 'Zweite Seite und Deckel', boardIds: ['rechts', 'deckel'] },
         { id: 's3', title: 'Platte', boardIds: ['platte'] }
-      ]
+      ],
+      // a key dimension checked at step 2 (utils/keyDims): the clear height between the bottom and the top
+      keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'deckel', face: '-y' }, target: 1664, minus: 0, plus: 1, checkStepId: 's2' }]
     })
     window.__uiStore.getState().setWorkspace('assembly')
     window.__uiStore.getState().setAssemblyStep(0)
@@ -38,8 +40,12 @@ test('the step panel says what stands after each step, what to check, and when t
   await expect(checks).toContainText(/Lot: .*Seite links|Plumb: .*Seite links/)
   await expect(checks).toContainText(/Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2|Later steps fasten to the parts of this step: step 2/)
 
+  // the key dimension is checked at step 2, not here
+  await expect(panel.getByTestId('assembly-step-keydims')).toHaveCount(0)
   await panel.getByRole('button', { name: /Nächster|Next/ }).click()
   await expect(state).toContainText(/steht für sich|stands on its own/)
+  // the key dimension to check here, in the words the print and the workshop binder use
+  await expect(panel.getByTestId('assembly-step-keydims')).toContainText(/K1 Lichte Höhe: 1664 \+1 \/ −0/)
   // the frame is closed here: both diagonals of the front, 600 × 1800 mm
   await expect(checks).toContainText(/Winkel: die beiden Diagonalen der Front \(600 × 1\.?800 mm\)|Square: the two diagonals of the front \(600 × 1,?800 mm\)/)
 
