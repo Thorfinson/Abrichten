@@ -124,6 +124,8 @@ const PLAN_ACTIONS = {
   setAssemblySteps: [[{ id: 's9', title: 'Neu', boardIds: ['a2'] }]],
   addAssemblyStep: ['Drei'],
   updateAssemblyStep: ['s1', { title: 'Erster' }],
+  // a step's own picture view is part of the plan (decision 0184)
+  setAssemblyStepView: ['s1', { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }],
   removeAssemblyStep: ['s1'],
   moveAssemblyStep: ['s2', 0],
   assignBoardsToStep: [['a2'], 's1'],
