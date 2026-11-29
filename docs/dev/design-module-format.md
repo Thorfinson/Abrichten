@@ -105,6 +105,25 @@ node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD
 
 The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)).
 
+## The decisions log as a page
+
+`decisions-log.md` (`src/shared/designFile.ts` `DECISIONS_LOG_FILE`) is the entries file as a page to read, built by `design/decisionsLog.ts` `decisionsLogMarkdown` ([decision 0191](../decisions-log/0191-a-projects-decisions-log-is-a-page-built-from-its-entries.md)). It is generated and never edited: a decision is changed in the entries.
+
+- **From the window:** the entries panel, "Decisions log (.md)"; the switch "without provenance".
+- **Without a window:** `node scripts/export-documents.mjs PROJECT_FILE OUTDIR --only decisionsLog`; with `--settings FILE.json` holding `{ "decisionsLog": { "provenance": false } }` for the switch. The same bytes as the window's for the same files and language. Without an entries file that reads, the page is not written and the manifest's notes say why.
+- **What it holds:** every entry in the order written, with id, kind, status, statement, who decided and when, who entered it and from which source, date, how known, what it points at (labels, no values), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
+
+## Without provenance
+
+What counts as provenance is one rule: `design/designModel.ts` `withoutProvenance(design)` takes an entries file as read and returns it without its provenance. The decisions log's switch is that function followed by the same page; a script that writes an entries file to publish calls the same function and writes its result (`designFileContent`). The file given is not touched, and the result reads as a valid entries file.
+
+| | Fields |
+|---|---|
+| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, and in a bundle's `released` |
+| **Kept** | `id`, `kind`, `status`, `statement`, `known`, `variants`, `links` with `seen`, `relations`, `check`, `groups`, `toCheck`; every record of `history` with its `status` and `reason`; unknown fields; bundles with id, title and entries |
+| **Kept on purpose** | `agent` (person, AI, tool), wherever it stands: it names nobody, and without it a decision an AI took would read as a person's |
+| **A mark stays a mark** | `checked` and `released` stay as objects without who and when (empty, `{}`, when nothing else is in them): an entry checked against the model does not read as never checked. A `provenance` left with nothing in it is removed |
+
 ## Minimal example
 
 ```json
@@ -132,4 +151,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts` and `118-design-outputs.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts` and `140-design-decisions-log.spec.ts` (the window).

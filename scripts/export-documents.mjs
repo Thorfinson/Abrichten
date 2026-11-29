@@ -11,7 +11,7 @@
  *
  *   --lang      the language of the documents (default: de)
  *   --only      a comma list of documents: cutList, barPlan, nesting, drillingList, drillingDiagrams, shopDrawings,
- *               partDrawings, dxf, orderList, instruction, planSet, binder (default: all)
+ *               partDrawings, dxf, orderList, instruction, planSet, binder, decisionsLog (default: all)
  *   --settings  a JSON object with the panels' fields, every one optional (defaults: the panels' start values):
  *               { "date": "2026-11-29", "csvDelimiter": ";",
  *                 "sheet": { "widthMm": 2800, "heightMm": 2070, "kerfMm": 3, "allowRotation": false, "grain": "width" },
@@ -20,7 +20,7 @@
  *                           "minHeight": 400, "fromHardware": null },
  *                 "planSections": [{ "view": "front", "section": 150 }], "binderSections": ["cover", "cutList", …],
  *                 "pictures": "auto" | "render" | "lines" | "none", "cutList": { "sortCol": "nr", "groupIdentical": false, … },
- *                 "order": { "groupBy": "kind" | "origin" } }
+ *                 "order": { "groupBy": "kind" | "origin" }, "decisionsLog": { "provenance": true } }
  *               "date" is the day the documents are dated; without it, the day of the project's last change, so the
  *               same file gives the same set. "pictures" of the instruction and the binder: the window's 3D pictures,
  *               drawn with WebGL by Electron in a window that is never shown, or where that fails line pictures from
@@ -33,7 +33,10 @@
  *
  * With the design module's entries file beside PROJECT (<name>.entwurf.json, decision 0070), the cut list and the shop
  * drawings carry each part's check list and the instruction's steps what the entries say at them, as in the window; a
- * file with problems is said in those lists instead. The file is read, never written; the manifest names it.
+ * file with problems is said in those lists instead. The file is read, never written; the manifest names it. The
+ * entries are also written as a page to read, decisions-log.md (decision 0191; "decisionsLog": { "provenance": false }
+ * leaves out who, when, source and wording): it is no workshop document and carries no release mark. Without an entries
+ * file that reads it is not written, and the manifest's notes say why.
  *
  * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
  * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
@@ -67,6 +70,9 @@ const { readDesignText } = await app('renderer/src/design/designModel.ts')
 const { designReport } = await app('renderer/src/design/designChecks.ts')
 const { modelIndex } = await app('renderer/src/design/designRefs.ts')
 const { designStepLines, partNotesInput } = await app('renderer/src/design/designOutputs.ts')
+// the decisions log, from the builder the entries panel calls (decision 0191)
+const { decisionsLogMarkdown } = await app('renderer/src/design/decisionsLog.ts')
+const { DECISIONS_LOG_FILE } = await app('shared/designFile.ts')
 
 /** What a manifest says it is, so a folder of this command is told from any other */
 export const MANIFEST = 'manifest.json'
@@ -99,9 +105,10 @@ const plainName = (name) => typeof name === 'string' && name !== '' && name !== 
 /**
  * The design module's entries file beside the project file, read as the window reads it (design/designSync take): what
  * the cut list and the shop drawings get per part and the instruction at each step (design/designOutputs, the rule the
- * window's panels use), and what the manifest says of the file. Without one: nothing, and the documents are as before.
+ * window's panels use), the decisions log as a page (design/decisionsLog) or why there is none, and what the manifest
+ * says of the file. Without one: nothing, and the documents are as before.
  */
-async function designInput(file, project, t, lang) {
+async function designInput(file, project, t, lang, settings) {
   const obs = await readDesignFile(file)
   if (obs.kind !== 'file' && obs.kind !== 'unavailable') return { manifest: null }
   const reading = obs.kind === 'file' ? readDesignText(obs.content) : null
@@ -111,7 +118,10 @@ async function designInput(file, project, t, lang) {
   return {
     manifest: { file: obs.name, state: read.status, ...(obs.kind === 'file' ? { sha256: obs.hash } : {}) },
     notes: partNotesInput(read, report, words) ?? undefined,
-    steps: designStepLines(read, report, words) ?? undefined
+    steps: designStepLines(read, report, words) ?? undefined,
+    log: reading?.design
+      ? { file: DECISIONS_LOG_FILE, content: decisionsLogMarkdown(reading.design, words, { provenance: settings.decisionsLog.provenance, name: obs.name }) }
+      : { none: `${obs.name} beside the project cannot be used (${read.status})` }
   }
 }
 
@@ -203,8 +213,8 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
       }
     }
     // the design module's entries beside the project file, when there are any: the same check lists as in the window
-    const design = await designInput(file, project, t, lang)
-    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}) }, kinds)
+    const design = await designInput(file, project, t, lang, settings)
+    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}), ...(design.log ? { decisionsLog: design.log } : {}) }, kinds)
     if (design.manifest) {
       set.notes.push(design.manifest.state === 'loaded'
         ? `design module: ${design.manifest.file} beside the project is read; the cut list and the shop drawings carry each part's check list, the instruction what the entries say at a step`
@@ -227,7 +237,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
       set.notes.push('binder PDF: printed by Electron in a hidden window; it holds its time of creation, so it differs between runs')
     }
     const documents = files.map((f) => ({
-      file: f.file, document: f.document, format: f.format, release: set.releaseState, modelFingerprint: set.modelFingerprint,
+      file: f.file, document: f.document, format: f.format, release: f.releaseMark === false ? null : set.releaseState, modelFingerprint: set.modelFingerprint,
       sha256: f.data ? sha256(f.data) : null, bytes: f.data ? f.data.length : null, ...(f.part !== undefined ? { part: f.part } : {}), ...(f.sheet ? { sheet: f.sheet } : {})
     }))
     const manifest = {
