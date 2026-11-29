@@ -1101,7 +1101,93 @@
     "hotspotLegend": "Maximum",
     "location": "{{a}} · {{b}}"
 ,
-    "jointsLegend": "Joined (selected board)"
+    "jointsLegend": "Joined (selected board)",
+    "level": {
+      "crumbs": "Levels of the statics",
+      "crumb1": "Does it hold?",
+      "crumb2": "Where does it break?",
+      "crumb3": "Why, what to do?",
+      "chip": {
+        "critical": "{{count}} critical",
+        "unsupported": "{{count}} unsupported",
+        "warning": "{{count}} warning",
+        "ok": "{{count}} OK"
+      },
+      "chipFilter": "A click filters the table by it, another click shows all again.",
+      "rowHint": "Click a row: the part is selected, the view shows it, and its load path follows here.",
+      "escHint": "Esc: one level back",
+      "answer": {
+        "none": "No parts computed.",
+        "fails": "Does not hold: {{list}}.",
+        "also": "Also: {{list}}.",
+        "unsure": "Not sure: nothing breaks, but {{list}}.",
+        "warnings_one": "Holds as far as this calculation goes; {{count}} part is near its limit (warning).",
+        "warnings_other": "Holds as far as this calculation goes; {{count}} parts are near their limit (warning).",
+        "holds": "Holds as far as this calculation goes – a planning aid, not a proof."
+      },
+      "fail": {
+        "critical_one": "{{count}} part critical",
+        "critical_other": "{{count}} parts critical",
+        "criticalU_one": "{{count}} part critical · up to {{u}} %",
+        "criticalU_other": "{{count}} parts critical · up to {{u}} %",
+        "unsupported_one": "{{count}} part without support",
+        "unsupported_other": "{{count}} parts without support",
+        "pathBroken_one": "the load of {{count}} part does not reach the floor",
+        "pathBroken_other": "the load of {{count}} parts does not reach the floor"
+      },
+      "doubt": {
+        "notChecked_one": "{{count}} part not checked",
+        "notChecked_other": "{{count}} parts not checked",
+        "unsure_one": "{{count}} part unsure",
+        "unsure_other": "{{count}} parts unsure",
+        "balance": "{{count}} kg do not arrive at the floor",
+        "unknownWeight_one": "the weight of {{count}} part is not known",
+        "unknownWeight_other": "the weight of {{count}} parts is not known"
+      },
+      "path": {
+        "title": "Load path",
+        "reaches_one": "The load reaches the floor: it goes through {{count}} part.",
+        "reaches_other": "The load reaches the floor: it goes through {{count}} parts.",
+        "ends": "The load does not reach the floor: it ends in {{parts}}.",
+        "linkHint": "Click: why here and what to do",
+        "toFloor": "→ floor: {{kg}} kg",
+        "pullFloor": "↑ pulls at the base: {{kg}} kg",
+        "toPart": "→ {{part}}: {{kg}} kg",
+        "pullPart": "↑ pulls on {{part}}: {{kg}} kg",
+        "endNoSupport": "ends here: no sufficient support",
+        "endNowhere": "ends here: hands the load on to nothing"
+      },
+      "toWhy": "Why here and what to do?",
+      "places": "Other places",
+      "place": {
+        "critical": "critical",
+        "unsupported": "unsupported",
+        "pathBroken": "load path broken",
+        "jointAir": "joint across air",
+        "contact": "structural problem at a contact",
+        "notChecked": "not checked",
+        "unsure": "unsure"
+      },
+      "ownWeight": "Own weight (kg)",
+      "buckling": "buckling",
+      "numbers": "Numbers",
+      "supports": "Hands its load to",
+      "noSupports": "nothing: no support, no joint that holds",
+      "said": "Notes",
+      "whatToDo": "What to do",
+      "advice": {
+        "thicker": "Make it thicker: at least {{min}} mm instead of {{now}} mm – or shorten the span, add a post or a part below.",
+        "thickerNoHelp": "Thicker does not help (its own weight grows with it): shorten the span, support it, or use a stiffer material.",
+        "support": "Give it a support: a part below, a joint with its fastener entered, shelf pins, a groove or a cleat.",
+        "pathEnds": "The load ends in {{parts}}: give it a support or a way to the floor there.",
+        "closeGap": "{{type}} across {{mm}} mm of air to {{part}}: close the gap or enter the hardware that bridges it.",
+        "pins": "Shelf pins overloaded ({{kg}} kg, one holds {{cap}} kg): more pins, stronger pins or less load.",
+        "notChecked": "To have it checked: enter its material, the material's values or the grain direction (see the note above).",
+        "contact": "Contact with {{part}}: {{advice}}",
+        "nothing": "As far as this calculation goes, nothing to do here.",
+        "none": "The calculation names nothing to do here – see the notes."
+      }
+    }
   },
   "workspace": {
     "label": "Workspace",
