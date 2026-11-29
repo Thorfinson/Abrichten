@@ -4,10 +4,15 @@
  * findings as the window computes and words them, with what was read named — the scope and the code version.
  *
  *   node scripts/evaluate-project.mjs [--lang de|en] [--all] [--payload KG] [--text] FILE
+ *   node scripts/evaluate-project.mjs --parts [--region X0,Y0,Z0,X1,Y1,Z1] [--inside] [--at AXIS=MM] [--not-at AXIS=MM] [--all] [--text] FILE
+ *
+ * The second form is a spatial question (queryProject, QUERY_INTERFACE): the parts that reach into a region (`-` for an
+ * open side: `-,700,-,-,900,-` is the slab between two heights), the parts at a plane (`--at y=720`), the parts at one
+ * plane and not another (`--at y=720 --not-at y=400`). Exit code 0: answered; 1: the file does not load; 2: wrong use.
  *
  * The result is one JSON object on stdout (with --text: the lines a person reads). Exit code 0: evaluated, and nothing
  * needs a look; 1: something needs a look or is not known, or the file does not load; 2: wrong use.
- * As a module: import { evaluateProject, INTERFACE } from './scripts/evaluate-project.mjs'.
+ * As a module: import { evaluateProject, INTERFACE, queryProject, QUERY_INTERFACE } from './scripts/evaluate-project.mjs'.
  *
  * What is stable is INTERFACE below: the result's fields and what their values may be. A tool reads these and nothing
  * else of the app; tests/unit/evaluate-contract.test.mjs breaks when either side changes.
@@ -35,6 +40,8 @@ const { collectFindings } = await app('renderer/src/utils/findings.ts')
 const { partLabels, partTitle } = await app('renderer/src/utils/partLabel.ts')
 const { fileFormatOf } = await app('renderer/src/utils/fileFormat.ts')
 const { contentHash } = await app('main/safeWrite.ts')
+const { queryParts, isSpatialQuery } = await app('renderer/src/utils/spatialQuery.ts')
+const { activeAssemblies } = await app('renderer/src/utils/activeParts.ts')
 
 /** The payload per shelf the window starts with, kg (the statics legend's start value) */
 export const DEFAULT_PAYLOAD_KG = 20
@@ -61,6 +68,59 @@ export const INTERFACE = Object.freeze({
   finding: ['key', 'kind', 'severity', 'partIds', 'text'],
   severities: ['critical', 'warning', 'unknown', 'notChecked', 'info']
 })
+
+/**
+ * The contract of a spatial question (queryProject): its own version, beside INTERFACE, which it leaves as it is.
+ * `box` is the box around the part in the room's axes, mm; `turned` says that the part is turned at an angle and was
+ * found by that box, which is larger than the part.
+ */
+export const QUERY_INTERFACE = Object.freeze({
+  version: 1,
+  result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'query', 'parts', 'lines'],
+  query: ['region', 'inside', 'at', 'notAt'],
+  part: ['id', 'label', 'name', 'assemblyId', 'role', 'box', 'turned']
+})
+
+/** A project file read as every evaluation reads it: the bytes' hash, the format, the project in the scope asked for */
+async function readInScope(file, all, t) {
+  const head = { code: { version: packageVersion, sources: (await sourcesHash()).hash }, file: resolve(file) }
+  try {
+    const bytes = await readFile(resolve(file))
+    const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes))
+    const loaded = validateProject(structuredClone(raw))
+    const project = all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+    return { head: { ...head, sha256: contentHash(bytes), format: fileFormatOf(raw) }, project }
+  } catch (err) {
+    return { head, error: { code: 'invalid-file', message: t('actions.invalidProjectFile', { reason: err.message }) } }
+  }
+}
+
+/**
+ * A spatial question about a project file (utils/spatialQuery): the parts that count (`all`: of every assembly) in a
+ * region, at a plane, at one plane and not another. `query`: { region?: { min: {x?, y?, z?}, max: {…} }, inside?,
+ * at?: {x?, y?, z?}, notAt?: {…} }. A query that asks for nothing is refused: it would list every part as "found".
+ */
+export async function queryProject(file, query, { lang = 'de', all = false } = {}) {
+  const t = await translator(lang)
+  const { head, project, error } = await readInScope(file, all, t)
+  const result = { ok: false, interface: QUERY_INTERFACE.version, ...head }
+  if (error) return { ...result, error }
+  if (!isSpatialQuery(query)) return { ...result, error: { code: 'empty-query', message: 'The query names no region and no plane.' } }
+  const labels = partLabels(project.assemblies)
+  const round = (v) => Math.round(v * 1000) / 1000
+  const corner = (p) => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
+  result.scope = { kind: all ? 'all' : 'counting', parts: activeAssemblies(project).reduce((n, a) => n + a.boards.length, 0) }
+  result.query = { ...(query.region ? { region: query.region } : {}), ...(query.inside ? { inside: true } : {}), ...(query.at ? { at: query.at } : {}), ...(query.notAt ? { notAt: query.notAt } : {}) }
+  result.parts = queryParts(project, query).map((f) => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: f.board.name, assemblyId: f.assemblyId,
+    role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
+  const mm = (v) => String(round(v))
+  result.lines = [
+    `parts: ${result.parts.length} of ${result.scope.parts} · scope: ${result.scope.kind} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`,
+    ...result.parts.map((p) => `${partTitle(p.label, p.name)}: x ${mm(p.box.min.x)}–${mm(p.box.max.x)}, y ${mm(p.box.min.y)}–${mm(p.box.max.y)}, z ${mm(p.box.min.z)}–${mm(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`)
+  ]
+  result.ok = true
+  return result
+}
 
 /** What a problem kind means for the part: to look at, or not known */
 const UNKNOWN_KINDS = new Set(['notChecked', 'unsure'])
@@ -143,8 +203,25 @@ async function main(argv) {
   const value = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; const [, v] = args.splice(i, 2); return v }
   const lang = value('--lang') ?? 'de', text = flag('--text'), all = flag('--all'), payload = value('--payload')
   const payloadKg = payload === undefined ? DEFAULT_PAYLOAD_KG : Number(payload)
+  const USAGE = 'usage: node scripts/evaluate-project.mjs [--lang de|en] [--all] [--payload KG] [--text] FILE\n'
+    + '       node scripts/evaluate-project.mjs --parts [--region X0,Y0,Z0,X1,Y1,Z1] [--inside] [--at AXIS=MM] [--not-at AXIS=MM] [--all] [--text] FILE\n'
+  // a spatial question: the parts in a region, at a plane, at one plane and not another
+  if (flag('--parts')) {
+    const region = value('--region'), inside = flag('--inside')
+    const plane = (name) => { const out = {}; for (let v = value(name); v !== undefined; v = value(name)) { const m = /^([xyz])=(-?\d+(?:\.\d+)?)$/.exec(v); if (!m) return null; out[m[1]] = Number(m[2]) } return out }
+    const at = plane('--at'), notAt = plane('--not-at')
+    const sides = region === undefined ? null : region.split(',').map((v) => (v === '-' ? undefined : Number(v)))
+    const badRegion = sides && (sides.length !== 6 || sides.some((v) => v !== undefined && !Number.isFinite(v)))
+    if (args.length !== 1 || !['de', 'en'].includes(lang) || !at || !notAt || badRegion) { process.stderr.write(USAGE); return 2 }
+    const side = (i) => Object.fromEntries(['x', 'y', 'z'].flatMap((k, n) => (sides[i + n] === undefined ? [] : [[k, sides[i + n]]])))
+    const query = { ...(sides ? { region: { min: side(0), max: side(3) } } : {}), ...(inside ? { inside: true } : {}), ...(Object.keys(at).length ? { at } : {}), ...(Object.keys(notAt).length ? { notAt } : {}) }
+    const found = await queryProject(args[0], query, { lang, all })
+    if (found.error?.code === 'empty-query') { process.stderr.write(USAGE); return 2 }
+    process.stdout.write(text ? `${(found.lines ?? [found.error.message]).join('\n')}\n` : `${JSON.stringify(found, null, 2)}\n`)
+    return found.ok ? 0 : 1
+  }
   if (args.length !== 1 || !['de', 'en'].includes(lang) || !Number.isFinite(payloadKg) || payloadKg < 0) {
-    process.stderr.write('usage: node scripts/evaluate-project.mjs [--lang de|en] [--all] [--payload KG] [--text] FILE\n')
+    process.stderr.write(USAGE)
     return 2
   }
   const result = await evaluateProject(args[0], { lang, all, payloadKg })

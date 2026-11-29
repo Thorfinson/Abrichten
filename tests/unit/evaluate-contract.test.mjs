@@ -145,3 +145,51 @@ test('the command line gives the module\'s result; a file that does not load is 
   assert.deepEqual([good.statics.verdict, good.statics.parts.map((p) => p.verdict)], ['holds', ['ok', 'ok']])
   assert.equal((await run(fine)).code, good.ok ? 0 : 1)
 })
+
+// Spatial questions through the same interface (queryProject, utils/spatialQuery). Before: a script that wanted "the
+// parts in this region" or "the parts at this height and not at that one" read the JSON and worked the boxes out itself,
+// with the places written into it. Known answers on the same shelf unit (sides 0–720 high, the bottom at 340–358, a
+// brace turned by 20° beside it, an unticked assembly with one board):
+//  - at the height 350: both sides and the bottom; at 350 and not at 700: the bottom alone;
+//  - in the region x 0–100: the left side and the bottom, which reaches into it; wholly inside it: the left side; a
+//    region that begins where the side ends does not hold the side;
+//  - the turned brace is found by the box around it and marked as turned;
+//  - the scope is named, and only 'all' finds the board of the unticked assembly;
+//  - a result has exactly the fields of QUERY_INTERFACE; a query that asks for nothing is refused, never "every part".
+test('spatial questions: the parts in a region, at a plane, at one plane and not another', async () => {
+  const { queryProject, QUERY_INTERFACE } = await import('../../scripts/evaluate-project.mjs')
+  const ids = async (query, options) => (await queryProject(file, query, options)).parts.map((p) => p.id)
+  assert.deepEqual(await ids({ at: { y: 350 } }), ['links', 'rechts', 'boden'])
+  assert.deepEqual(await ids({ at: { y: 350 }, notAt: { y: 700 } }), ['boden'])
+  assert.deepEqual(await ids({ region: { min: { x: 0 }, max: { x: 100 } } }), ['links', 'boden'])
+  assert.deepEqual(await ids({ region: { min: { x: 0 }, max: { x: 100 } }, inside: true }), ['links'])
+  assert.deepEqual(await ids({ region: { min: { x: 18 }, max: { x: 100 } } }), ['boden'])
+  // a face on the plane is at it: the bottom's underside lies at 340
+  assert.deepEqual(await ids({ at: { y: 340 }, region: { min: { x: 18 }, max: { x: 582 } } }), ['boden'])
+
+  const brace = await queryProject(file, { region: { min: { x: 650 }, max: { x: 1100 } } })
+  assert.deepEqual(brace.parts.map((p) => [p.id, p.turned]), [['strebe', true]])
+  assert.deepEqual(await ids({ region: { min: { x: 1100 }, max: {} } }), [])
+  assert.deepEqual(await ids({ region: { min: { x: 1100 }, max: {} } }, { all: true }), ['extra'])
+
+  const r = await queryProject(file, { at: { y: 350 }, notAt: { y: 700 } })
+  assert.deepEqual(keys(r), sorted(QUERY_INTERFACE.result))
+  assert.deepEqual(keys(r.parts[0]), sorted(QUERY_INTERFACE.part))
+  assert.ok(keys(r.query).every((k) => QUERY_INTERFACE.query.includes(k)))
+  assert.deepEqual([r.ok, r.interface, r.scope, r.code.version], [true, QUERY_INTERFACE.version, { kind: 'counting', parts: 4 }, packageVersion])
+  assert.deepEqual(r.parts[0], { id: 'boden', label: 'Regal 3', name: 'Boden', assemblyId: 'r', role: null, box: { min: { x: 18, y: 340, z: 0 }, max: { x: 582, y: 358, z: 300 } }, turned: false })
+  const empty = await queryProject(file, {})
+  assert.deepEqual([empty.ok, empty.error.code, 'parts' in empty], [false, 'empty-query', false])
+
+  const run = (...args) => promisify(execFile)(process.execPath, ['scripts/evaluate-project.mjs', ...args], { cwd: new URL('../..', import.meta.url), windowsHide: true })
+    .then((x) => ({ code: 0, ...x }), (err) => ({ code: err.code, stdout: err.stdout, stderr: err.stderr }))
+  const text = await run('--parts', '--at', 'y=350', '--not-at', 'y=700', '--text', file)
+  assert.equal(text.code, 0)
+  assert.match(text.stdout.split('\n')[0], /^parts: 1 of 4 · scope: counting · code: /)
+  assert.equal(text.stdout.split('\n')[1], 'Regal 3 Boden: x 18–582, y 340–358, z 0–300')
+  const json = await run('--parts', '--region', '0,-,-,100,-,-', '--inside', file)
+  assert.deepEqual(JSON.parse(json.stdout), await queryProject(file, { region: { min: { x: 0 }, max: { x: 100 } }, inside: true }))
+  assert.equal((await run('--parts', file)).code, 2)
+  assert.equal((await run('--parts', '--at', 'q=1', file)).code, 2)
+  assert.equal((await run('--parts', '--region', '0,0,0', file)).code, 2)
+})
