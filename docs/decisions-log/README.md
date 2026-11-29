@@ -122,6 +122,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0211](0211-a-finding-is-open-seen-or-accepted-with-a-reason.md) | A finding is open, seen or accepted with a reason; the note holds while the finding is the same; a part shows its findings | findings |
 | [0212](0212-a-step-says-what-it-builds-on-how-its-parts-come-in-and-when-a-prop-can-go.md) | A step says what it builds on, which parts are only placed, when a prop can go, and how its parts come in (words and an arrow in its picture) | assembly |
 | [0213](0213-a-script-cannot-accept-a-finding.md) | A script cannot accept a finding; an accepted finding is to become an entry of the design module (supersedes 0211 in that point) | findings |
+| [0214](0214-the-suggested-order-reads-the-insertion-check-and-tipping.md) | The suggested order reads the insertion check and tipping, and takes a change only when it helps; a suggested step says how it joins its parts | assembly |
 
 ## When to write one
 

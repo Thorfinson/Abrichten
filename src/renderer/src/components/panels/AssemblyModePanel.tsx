@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type PlacedBoard } from '../../utils/assemblySteps'
+import { planAssembly, fastenerLines, suggestSteps, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard } from '../../utils/assemblySteps'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
@@ -152,7 +152,12 @@ export function AssemblyModePanel() {
   }
   const current = plan.steps[index]
 
-  const stepTitle = (kind: Parameters<Parameters<typeof suggestSteps>[1]>[0], path?: string, bay?: number): string => t(`montage.s_${kind}`, { path, bay })
+  // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
+  // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
+  const stepTitle = (kind: Parameters<Parameters<typeof suggestSteps>[1]>[0], path?: string, bay?: number, joining: Joining[] = []): string => {
+    const what = t(`montage.s_${kind}`, { path, bay })
+    return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
+  }
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
   const suggest = (keep = 0): void => {
