@@ -7,7 +7,7 @@ import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
 import { cutoutCheckText, roomFindingText } from './roomText'
 import { drillingNoteText } from './drillingText'
 import type { DrillingPlan, DrillingNote } from './drillings'
-import { describeMachining, jointMachining } from './machining'
+import { describeMachining, jointMachining, machiningRefs } from './machining'
 import { cutoutWarnings } from './geometry'
 import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
 import { insertionLines } from './assemblyInstructions'
@@ -88,8 +88,9 @@ export type FindingDetail =
 export type FindingState = 'open' | 'seen' | 'accepted'
 
 export interface Finding {
-  /** Stable while the finding is the same: its kind and what it is about, never its place in a list. Two findings of
-   *  one check about the same things are told apart by a count at the end ("#2") */
+  /** Stable while the finding is the same: its check and what it is about by id — a part, a joint, a cut-out, a
+   *  machining step, an assembly step — never a place in a list or a name. Two findings of one check about the same
+   *  things are told apart by a count at the end ("#2"): those are told apart by their place (`byPlace`) */
   key: string
   kind: FindingKind
   severity: Severity
@@ -104,6 +105,9 @@ export interface Finding {
   value?: number
   /** The assembly step it belongs to (0-based), for findings of a step */
   step?: number
+  /** Another finding of the list has the same key but for the count at its end: the two are told apart by their place
+   *  only. Such a key can come to mean the other finding */
+  byPlace?: boolean
   detail: FindingDetail
   /** Where the person stands with it, once the project's notes are laid over the list (utils/findingNotes applyNotes) */
   state?: FindingState
@@ -176,6 +180,23 @@ export interface FindingList {
 
 const RANK: Record<Severity, number> = { critical: 0, warning: 1, unknown: 2, notChecked: 3, info: 4 }
 
+/**
+ * The check a key belongs to, by the key's first word (the keys are made in collectFindings, below): what tells, for a
+ * key the list does not hold, which check would have to give it. A key's first word that is not here belongs to no
+ * check of this list.
+ */
+const KEY_KINDS: Readonly<Record<string, FindingKind>> = {
+  statics: 'statics', piece: 'statics', stability: 'stability', racking: 'stability', collision: 'collision', 'collision?': 'collision',
+  room: 'room', 'room-cutout': 'room', drilling: 'drilling', machining: 'machining', openEdges: 'machining', cutout: 'cutout', glue: 'glue',
+  insertion: 'insertion', reach: 'reach', build: 'buildState', keyDimension: 'keyDimension', chain: 'keyDimension', compensation: 'compensation',
+  installation: 'installation', 'installation?': 'installation', sameMaterial: 'sameMaterial', design: 'design', release: 'release', crossCheck: 'crossCheck'
+}
+/** The check a finding's key belongs to (its first word); undefined for a key no check of this list makes */
+export function findingKindOfKey(key: string): FindingKind | undefined {
+  const head = key.split(':', 1)[0]
+  return Object.hasOwn(KEY_KINDS, head) ? KEY_KINDS[head] : undefined
+}
+
 /** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
 const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'eachBridged', 'handleNotPlaced', 'camLockNotPlaced'])
 /** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
@@ -209,15 +230,23 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   const out: Finding[] = []
   const pending: FindingKind[] = []
   const absent: FindingKind[] = []
-  // a key names what the finding is about, never its place in a list (a note is kept by it, utils/findingNotes); a
-  // second finding with the same key gets a count
+  // a key names what the finding is about by id, never its place in a list (a note is kept by it, utils/findingNotes);
+  // a second finding with the same key gets a count
+  const boardOf = new Map(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
+  // a cut-out by its own id: its number in the part's list moves when one before it goes
+  const cutoutRef = (boardId: string, n: number): string => boardOf.get(boardId)?.cutouts?.[n - 1]?.id || String(n)
+  const joined = (ids: readonly string[]): string => [...ids].sort().join(',')
   const keys = new Map<string, number>()
+  const firstOf = new Map<string, Finding>()
   // how sure: as the check says (`certainty`), else open for what it could not decide and decided for the rest
   const add = (g: Omit<Finding, 'certainty'> & { certainty?: Certainty }): void => {
     const f: Finding = { ...g, certainty: g.certainty ?? (g.severity === 'unknown' || g.severity === 'notChecked' ? 'open' : 'decided') }
     const n = (keys.get(f.key) ?? 0) + 1
     keys.set(f.key, n)
-    out.push(n > 1 ? { ...f, key: `${f.key}#${n}` } : f)
+    if (n === 1) { firstOf.set(f.key, f); out.push(f); return }
+    // told apart by a count: both are findings by their place in the check's list
+    firstOf.get(f.key)!.byPlace = true
+    out.push({ ...f, key: `${f.key}#${n}`, byPlace: true })
   }
 
   // the statics and the stability (one simulation: store/useStaticStore staticSimulation)
@@ -275,7 +304,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
 
   // collisions, and the overlaps whose groove is not known: neither a collision nor clear (decision 0100)
   for (const c of projectCollisions(project)) {
-    add({ key: `collision:${c.boardIdA}:${c.boardIdB}`, kind: 'collision', severity: 'critical', partIds: [c.boardIdA, c.boardIdB],
+    add({ key: `collision:${[c.boardIdA, c.boardIdB].sort().join(':')}`, kind: 'collision', severity: 'critical', partIds: [c.boardIdA, c.boardIdB],
       text: t('layout.hud.collisionPair', { a: w.part(c.boardIdA), b: w.part(c.boardIdB), depth: formatValue(overlapDepth(c.overlapAABB), w.unit, lang) }),
       value: Math.round(overlapDepth(c.overlapAABB) * 10) / 10, detail: { view: 'collision' } })
   }
@@ -295,7 +324,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     }
     for (const c of report.purposes) {
       const severity: Severity | null = isCutoutUnknown(c) ? 'unknown' : !isCutoutProblem(c) ? null : c.state === 'blocked' ? 'critical' : 'warning'
-      if (severity) add({ key: `room-cutout:${c.boardId}:${c.n}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(c, words), detail: { view: 'room' } })
+      if (severity) add({ key: `room-cutout:${c.boardId}:${cutoutRef(c.boardId, c.n)}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(c, words), detail: { view: 'room' } })
     }
   }
 
@@ -312,12 +341,14 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // machining and cut-outs that are not built as entered, glue on a face that takes none
   const joints = jointMachining(project)
   for (const board of activeAssemblies(project).flatMap((a) => a.boards)) {
-    for (const m of describeMachining(board, joints, t, w.part)) {
-      if (m.warn) add({ key: `machining:${board.id}:${m.n}`, kind: 'machining', severity: 'warning', partIds: [board.id], text: `${w.part(board.id)}: M${m.n} ${m.text}`, detail: { view: 'card' } })
+    // a step by its own id (a joint's groove by its joint): its number moves when a step before it goes
+    const refs = machiningRefs(board, joints)
+    for (const [i, m] of describeMachining(board, joints, t, w.part).entries()) {
+      if (m.warn) add({ key: `machining:${board.id}:${refs[i] || m.n}`, kind: 'machining', severity: 'warning', partIds: [board.id], text: `${w.part(board.id)}: M${m.n} ${m.text}`, detail: { view: 'card' } })
     }
     for (const c of cutoutWarnings(board)) {
       const key = c.problem === 'splits' && c.other ? 'splitsWith' : c.problem
-      add({ key: `cutout:${board.id}:${c.n}:${c.problem}`, kind: 'cutout', severity: 'warning', partIds: [board.id],
+      add({ key: `cutout:${board.id}:${cutoutRef(board.id, c.n)}:${c.problem}`, kind: 'cutout', severity: 'warning', partIds: [board.id],
         text: `${w.part(board.id)}: ${t('findings.text.cutout', { n: c.n })} ${t(`cutout.problem.${key}`, { n: c.other })}`, detail: { view: 'card' } })
     }
   }
@@ -364,15 +395,17 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     const names = (ids: string[]): string => ids.map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
     for (const s of steps.states) {
       const at = { step: s.step, detail: { view: 'step' as const, step: s.step } }
+      // the step by its id: its place in the order moves when a step is put in before it
+      const sid = project.assemblySteps?.[s.step]?.id || String(s.step)
       for (const n of s.needSupport) {
-        add({ key: `build:${s.step}:support:${n.id}`, kind: 'buildState', severity: 'warning', partIds: [n.id], ...at,
+        add({ key: `build:${sid}:support:${n.id}`, kind: 'buildState', severity: 'warning', partIds: [n.id], ...at,
           text: t('montage.state.needSupport', { parts: w.part(n.id) }) + (n.until !== undefined ? t('montage.state.until', { step: n.until + 1 }) : '') })
       }
-      if (s.pathBroken.length) add({ key: `build:${s.step}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
-      s.tips.forEach((x, i) => add({ key: `build:${s.step}:tips:${i}`, kind: 'buildState', severity: 'warning', partIds: x.ids, ...at,
+      if (s.pathBroken.length) add({ key: `build:${sid}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
+      s.tips.forEach((x) => add({ key: `build:${sid}:tips:${joined(x.ids)}`, kind: 'buildState', severity: 'warning', partIds: x.ids, ...at,
         text: t('montage.state.tips', { parts: names(x.ids), dirs: x.dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }) }))
-      s.held.forEach((ids, i) => add({ key: `build:${s.step}:held:${i}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: t('montage.state.held', { parts: names(ids) }) }))
-      if (s.notChecked.length) add({ key: `build:${s.step}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
+      s.held.forEach((ids) => add({ key: `build:${sid}:held:${joined(ids)}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: t('montage.state.held', { parts: names(ids) }) }))
+      if (s.notChecked.length) add({ key: `build:${sid}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
     }
   }
 
@@ -400,8 +433,8 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   }
 
   // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials
-  pieceProblemTexts(pieces(activeAssemblies(project).flatMap((a) => a.boards)), t, w.part).forEach((x, i) =>
-    add({ key: `piece:${x.partIds.join(',')}:${i}`, kind: 'statics', severity: 'warning', partIds: x.partIds, text: x.text, detail: { view: 'card' } }))
+  pieceProblemTexts(pieces(activeAssemblies(project).flatMap((a) => a.boards)), t, w.part).forEach((x) =>
+    add({ key: `piece:${joined(x.partIds)}`, kind: 'statics', severity: 'warning', partIds: x.partIds, text: x.text, detail: { view: 'card' } }))
 
   // an appliance's installation requirements against the furniture around it (decision 0137)
   for (const c of installationChecks(project)) {
