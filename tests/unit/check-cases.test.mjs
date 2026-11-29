@@ -187,3 +187,27 @@ test('the command: a table or JSON; exit code 1 on a deviation, 0 without, 2 on 
   const other = await files(t, { schema: 'something-else/1', cases: [] })
   assert.equal(run(other.c, other.p).status, 2)
 })
+
+// One door for outside evaluations (decision 0224): the check cases run the statics through the evaluation interface,
+// not through a second reading of the app's inputs beside it.
+test('the check cases run the statics through the evaluation interface, and both give the same parts', async (t) => {
+  const { readFile } = await import('node:fs/promises')
+  const { evaluateProject, runStatics } = await import('../../scripts/evaluate-project.mjs')
+  const source = await readFile(new URL('../../scripts/check-cases.mjs', import.meta.url), 'utf8')
+  assert.match(source, /import \{ runStatics \} from '\.\/evaluate-project\.mjs'/)
+  assert.match(source, /= runStatics\(raw, \{ payloadKg \}\)/)
+  assert.doesNotMatch(source, /simulateStatics|staticInputs\(|clearStaticCache/, 'no run of the statics of its own')
+  // the same file through both: every part the interface rates has the check cases' status, and no part is missing
+  const { p } = await files(t)
+  const outside = await evaluateProject(p, { payloadKg: 20 })
+  const inside = appValuesPerPart(JSON.parse(await readFile(p, 'utf8')), { payloadKg: 20 })
+  assert.ok(outside.statics.parts.length > 0)
+  assert.deepEqual(outside.statics.parts.map((p) => [p.id, p.status]), [...inside.parts].map(([id, v]) => [id, v.status]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+  // the door's own answer for a project in memory: the project is not changed, the scope is the ticked assemblies
+  const raw = musterregal()
+  const before = JSON.stringify(raw)
+  const run = runStatics(raw, { payloadKg: 20 })
+  assert.equal(JSON.stringify(raw), before)
+  assert.deepEqual([...run.sim.results.keys()].sort(), [...inside.parts.keys()].sort())
+  assert.ok(runStatics(raw, { all: true, payloadKg: 20 }).boards.length > run.boards.length, 'all: the unticked assembly too')
+})

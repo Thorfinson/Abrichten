@@ -46,6 +46,26 @@ const { activeAssemblies } = await app('renderer/src/utils/activeParts.ts')
 /** The payload per shelf the window starts with, kg (the statics legend's start value) */
 export const DEFAULT_PAYLOAD_KG = 20
 
+/** The scope and one run of the statics for a project that passed the file check: the ticked assemblies, or all */
+function runLoaded(loaded, { all, payloadKg }) {
+  const project = all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+  const { boards, options } = staticInputs(project)
+  clearStaticCache()
+  return { loaded, project, boards, sim: simulateStatics(boards, { payloadKg, ...options }) }
+}
+
+/**
+ * The structural check of a project a script holds in memory, run as the window runs it: the file check of opening
+ * (the project given is not changed), the scope (`all`: also the unticked assemblies), the statics' own inputs with
+ * the graded materials (utils/activeParts staticInputs) and one run with `payloadKg` per shelf. The one door through
+ * which a script runs the statics: evaluateProject reads it for a file, scripts/check-cases.mjs for a project with a
+ * case's loads on it. Returns the checked project (`loaded`), the project in scope, its boards and the simulation —
+ * the app's own objects, for a script of this repository; the contract below is what an outside tool reads.
+ */
+export function runStatics(project, { all = false, payloadKg = DEFAULT_PAYLOAD_KG } = {}) {
+  return runLoaded(validateProject(structuredClone(project)), { all, payloadKg })
+}
+
 /**
  * The contract: the version of this interface, the fields of a result and the values that are fixed words. A change to
  * any of them is a new version. Texts (`text`, `why`, `limits`) are the app's own sentences in the language asked for
@@ -145,9 +165,8 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
   }
   result.format = fileFormatOf(raw)
   // the scope: the assemblies that count (the tick), or every one; named in the result either way
-  const project = all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+  const { project, boards, sim } = runLoaded(loaded, { all, payloadKg })
   const named = (a) => ({ id: a.id, name: a.name })
-  const { boards, options } = staticInputs(project)
   result.scope = {
     kind: all ? 'all' : 'counting',
     assemblies: project.assemblies.filter(assemblyCounts).map(named),
@@ -156,8 +175,6 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
   }
   result.payloadKg = payloadKg
 
-  clearStaticCache()
-  const sim = simulateStatics(boards, { payloadKg, ...options })
   const labels = partLabels(project.assemblies)
   const byId = new Map(boards.map((b) => [b.id, b]))
   const title = (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }

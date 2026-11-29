@@ -23,11 +23,12 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, packageVersion } from './lib/app.mjs'
+// the one door through which a script runs the app's structural check (decision 0224)
+import { runStatics } from './evaluate-project.mjs'
 
 globalThis.performance ??= { now: () => Date.now() }
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
-const { staticInputs, assemblyCounts } = await app('renderer/src/utils/activeParts.ts')
-const { simulateStatics, clearStaticCache } = await app('renderer/src/services/static-sim.ts')
+const { assemblyCounts } = await app('renderer/src/utils/activeParts.ts')
 const { permanentMaterial, grainDependent } = await app('renderer/src/data/materials.ts')
 
 export const SCHEMA = 'abrichten-check-cases/1'
@@ -152,7 +153,8 @@ export function checkSelf(c) {
 
 /**
  * The app's structural check run on a project, and its values per part: THE one function of this script that asks the
- * app. `project`: a project as the file holds it (it is validated as the window does on opening; never changed).
+ * app, through the interface for outside evaluations (scripts/evaluate-project.mjs runStatics: the window's file check,
+ * scope and inputs, one run). `project`: a project as the file holds it (never changed).
  * `payloadKg`: the payload per shelf of the run (the legend's value in the window; 0 where nothing is said).
  * `loads`: loads of a case put on parts for this run only: { part, payloadKg } (the part's own Payload field) or
  * { part, placedKg, x, z, w, d } (a placed load, mm from the part's left and back edge).
@@ -169,10 +171,7 @@ export function appValuesPerPart(project, { payloadKg = 0, loads = [] } = {}) {
     else if (typeof l.placedKg === 'number') b.loads = [...(Array.isArray(b.loads) ? b.loads : []), { id: `check-case-${(b.loads ?? []).length}`, x: l.x, z: l.z, w: l.w, d: l.d, kg: l.placedKg }]
     else loadsNotSet.push({ part: l.part, reason: 'a load gives payloadKg, or placedKg with x, z, w and d' })
   }
-  const checked = validateProject(raw)
-  const { boards, options } = staticInputs(checked)
-  clearStaticCache()
-  const sim = simulateStatics(boards, { payloadKg, ...options })
+  const { loaded: checked, boards, sim } = runStatics(raw, { payloadKg })
   // what the app took of the loads asked for (its own rules: a placed load outside the part is dropped on loading, and
   // counts only on a lying part whose height is its thickness)
   const asked = new Map()
