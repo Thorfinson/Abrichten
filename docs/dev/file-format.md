@@ -537,7 +537,7 @@ What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decis
 
 ## Finding note
 
-Where the person stands with one finding of the checks (`utils/findingNotes.ts`, [decision 0211](../decisions-log/0211-a-finding-is-open-seen-or-accepted-with-a-reason.md)). A note changes no check and no output. It holds while the finding has the severity and the basis it was written on; otherwise the finding is open again. The app writes it from the list of findings (store `setFindingNote`, also `scripts/edit-project.mjs`).
+Where the person stands with one finding of the checks (`utils/findingNotes.ts`, [decision 0211](../decisions-log/0211-a-finding-is-open-seen-or-accepted-with-a-reason.md)). A note changes no check and no output. It holds while the finding has the severity and the basis it was written on; otherwise the finding is open again. The app writes it from the list of findings (store `setFindingNote`). `scripts/edit-project.mjs` can set "seen" and take a note away, never "accepted": a person decides that at the window ([decision 0213](../decisions-log/0213-a-script-cannot-accept-a-finding.md)). The field is to be replaced: an accepted finding becomes an entry of the design module ([known defects](../known-defects.md), E42).
 
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|

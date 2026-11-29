@@ -127,7 +127,8 @@ export const ACTIONS = Object.freeze({
   // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
   recordPlanSet: [],
   // a note on a finding of the checks, by the finding's key (utils/findingNotes, decision 0211):
-  // { state: 'seen' | 'accepted', kind, severity, reason? (needed for accepted), basis?, text? }; null takes it away
+  // { state: 'seen', kind, severity, basis?, text? }; null takes it away. A script cannot set 'accepted': a person
+  // decides that, at the window (decision 0213, personOnly below)
   setFindingNote: ['str', 'obj|null'],
   // modelling tools (decisions 0150–0158), each one change:
   // a bulk edit by a plane { axis: 'x' | 'y' | 'z', at, by, side?: '+' | '-', boardIds? } (utils/bulkEdit)
@@ -387,6 +388,20 @@ function uiCheck(name, args, t) {
 }
 
 /**
+ * What only a person decides, at the window (decision 0213): a finding of the checks accepted as it is. "Accepted,
+ * because …" is a decision about the piece with its reason, and a person decides (docs/intent.md); a script may mark a
+ * finding as seen and take a note away, never accept one. The window's own call of the store is not touched.
+ */
+function personOnly(name, args, lang) {
+  if (name === 'setFindingNote' && args[1]?.state === 'accepted') {
+    return lang === 'de'
+      ? 'Ein Skript kann einen Befund nicht als akzeptiert markieren: das entscheidet eine Person, im Fenster in der Befundliste. Ein Skript kann „gesehen“ setzen oder die Notiz entfernen.'
+      : 'A script cannot mark a finding as accepted: a person decides that, at the window in the list of findings. A script can set "seen" or take the note away.'
+  }
+  return null
+}
+
+/**
  * A room description (setRoom, setRoomElement) that reading would change is refused, with each change in the
  * load report's words: a value without a known status or with an unusable number would become open, an
  * unknown kind a box. The store reads it as a file is read (utils/roomModel), so nothing would be said there.
@@ -532,7 +547,7 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
         if (why) throw new Refusal('invalid-request', `Action ${i + 1} (${action}), argument ${k + 1}: ${why} expected.`)
       })
       const before = store().project
-      const ui = uiCheck(action, args, t)
+      const ui = uiCheck(action, args, t) ?? personOnly(action, args, lang)
       if (ui) throw new Refusal('rule', ui, [`${i + 1}: ${action}`])
       const roomLines = roomRepairs(action, args, lang)
       if (roomLines.length) {
