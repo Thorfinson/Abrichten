@@ -6,7 +6,7 @@
 
 ## Context
 
-On a real kitchen a cladding was screwed through a batten into a post, and an end panel through a filler into a carcass side. The joint was drawn between the two outer parts, which do not touch. The statics reported it as a screw "across air" (40 mm of air, connects nothing) and the cladding as unsupported; the drilling list said "the parts do not touch – no holes".
+On a large real model screws went from one part through a second into a third, as a cladding is screwed through a batten into a post, or an end panel through a filler into a carcass side. The joint was drawn between the two outer parts, which do not touch. The statics reported it as a screw "across air" (40 mm of air, connects nothing) and the cladding as unsupported; the drilling list said "the parts do not touch – no holes".
 
 ## Decision
 

@@ -6,7 +6,7 @@
 
 ## Context
 
-The load balance is the self-check of a run: everything put in (`inN`) reaches the floor, a wall fixing, is lost in a loop (`droppedN`) or stays in a part without a way down (`stuckN`). On a real kitchen the "lost" load was negative, −21 to −37 kg at 0 kg payload: more reached the floor than was put in. Random models of touching boards and joints found three ways to make load from nowhere:
+The load balance is the self-check of a run: everything put in (`inN`) reaches the floor, a wall fixing, is lost in a loop (`droppedN`) or stays in a part without a way down (`stuckN`). On a large real model the "lost" load was negative at 0 kg payload: more reached the floor than was put in. Random models of touching boards and joints found three ways to make load from nowhere:
 
 - **A pull nothing holds.** Fastened joints hand on push and pull (decision 0027). A plank screwed onto two rails with a load on its overhang pulls the far rail up. Where that rail stands loose on a block, nothing holds it down: it ended with less than nothing (−15 kg), and the push the plank gave the near rail was more than the plank weighs.
 - **A pull through a contact.** A node held by a joint and by a contact beside it split its reaction evenly between both, so a pull went into a board the node only rests on.
