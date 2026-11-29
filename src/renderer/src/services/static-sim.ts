@@ -608,6 +608,8 @@ export interface CarriedBy {
   /** Compared (proof proven or exceeded): what is compared (the most loaded pin, the pair, the fixings together) and what it holds, kg */
   comparedKg?: number
   capacityKg?: number
+  /** A runner pair (by 'runner'): the hardware item that carries, as on the part that has it (BoardStatic.runner) */
+  hardwareId?: string
 }
 
 /** Why a part has no adequate support (BoardStatic.unsupported) */
@@ -693,7 +695,7 @@ export interface SimulationOptions {
    * Joints between the boards (Assembly.joints of the visible assemblies): connections; a glued one explains
    * a gap up to the glue bed. A butt or mitre joint counts only with fasteners (fastenedJoint).
    */
-  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length'>>)[]; position?: Joint['position'] })[]
+  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter'>>)[]; position?: Joint['position'] })[]
   /** Project hardware, to recognise custom shelf pins and the gaps hardware bridges */
   customHardware?: CustomHardwareItem[]
   /** The gaps catalogue hardware bridges in this project (Project.hardwareBridges) */
@@ -1857,7 +1859,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   }
   // a joint of a screw kind without a screw entered: it holds nothing, and which screw is meant is not known; reported
   // also where the boards do not need it (then it is harmless), so the plan can be completed
-  for (const j of [...(options.joints ?? [])].sort((p, q) => byKey(p, q, (x) => idPair(x.boardA, x.boardB)))) {
+  for (const j of sizedJoints(options.joints ?? []).sort((p, q) => byKey(p, q, (x) => idPair(x.boardA, x.boardB)))) {
     const key = idPair(j.boardA, j.boardB)
     if (!SCREW_JOINTS.includes(j.type) || (j.fasteners?.length ?? 0) > 0 || !byId.has(j.boardA) || !byId.has(j.boardB) || pairs.has(key)) continue
     const at = j.position ?? byId.get(j.boardA)!.position
@@ -2133,7 +2135,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
-  const all = throughJoints(options.joints ?? [], members)
+  const all = throughJoints(sizedJoints(options.joints ?? []), members)
   const pairs = pairJoints(all, members)
   const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
@@ -2357,7 +2359,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   for (const m of members) {
     const r = results.get(m.raw.id)
     if (!r || !r.reactions.length) continue
-    const carriedBy = carriedByOf(m, r, members, pairs)
+    const carriedBy = carriedByOf(m, r, members, pairs, results)
     if (carriedBy.length) results.set(m.raw.id, { ...r, carriedBy })
   }
 
@@ -2439,7 +2441,11 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
  * capacity entered, exceeded, assumed or not known. The app checks parts, not connections: only a fitting with a capacity
  * is ever proven.
  */
-function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<string, PairJoints>): CarriedBy[] {
+function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<string, PairJoints>, results: Map<string, BoardStatic>): CarriedBy[] {
+  // the runner pair this part rests on: its own, or that of the drawer box it belongs to (the pair is on one part of the
+  // box, and every part of the box that rests on it is judged by it: before, only the part with the runner was)
+  const owner = members.find((x) => x.runner?.unit.includes(m.index))
+  const pairOn = r.runner ?? (owner ? results.get(owner.raw.id)?.runner : undefined)
   const groups = new Map<string, { to: string | null; wall: boolean; N: number }>()
   for (const x of r.reactions) {
     if (!(x.F > 0)) continue
@@ -2462,12 +2468,12 @@ function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<st
     const compared = (c: number | undefined, against: number): Pick<CarriedBy, 'proof' | 'basis' | 'comparedKg' | 'capacityKg'> =>
       c === undefined ? { proof: 'unknown', basis: 'noCapacity' } : { proof: against > c ? 'exceeded' : 'proven', basis: 'capacity', comparedKg: against, capacityKg: c }
     const proof = by === 'pins' ? (r.pinLoad ? compared(r.pinLoad.capacityKg, r.pinLoad.kg) : compared(undefined, 0))
-      : by === 'runner' ? (r.runner?.state === 'carried' ? compared(r.runner.capacityKg, r.runner.kg ?? 0) : compared(undefined, 0))
+      : by === 'runner' ? (pairOn?.state === 'carried' ? compared(pairOn.capacityKg, pairOn.kg ?? 0) : compared(undefined, 0))
         : by === 'wall' ? compared(r.wallLoad?.capacityKg, r.wallLoad?.kg ?? 0)
           : by === 'floor' ? { proof: 'assumed' as const, basis: 'rigid' as const }
             : by === 'joint' || by === 'groove' ? { proof: 'assumed' as const, basis: 'joint' as const }
               : { proof: 'assumed' as const, basis: 'bearing' as const }
-    out.push({ to: g.to, ...(g.wall ? { wall: true as const } : {}), by, kg, ...proof })
+    out.push({ to: g.to, ...(g.wall ? { wall: true as const } : {}), by, kg, ...proof, ...(by === 'runner' && pairOn ? { hardwareId: pairOn.hardwareId } : {}) })
   }
   return out
 }
@@ -2668,6 +2674,21 @@ export function fastenedJoint(j: { type?: JointType; fasteners?: unknown[] }): b
   if (PRESS_ONLY.includes(j.type)) return false
   if (j.type === undefined || j.type === 'butt' || j.type === 'miter' || SCREW_JOINTS.includes(j.type)) return fastened
   return true
+}
+
+/**
+ * A fastener that is there (decision 0197): one whose length or diameter is given as 0 or less is none. A screw of no
+ * length holds nothing, whatever the file says of it; the file check lets any size through (utils/validateProject
+ * validateFastener). A size that is not given at all (the trial joints of withContacts) is not judged.
+ */
+export function fastenerHolds(f: { length?: unknown; diameter?: unknown }): boolean {
+  const none = (v: unknown): boolean => typeof v === 'number' && !(v > 0)
+  return !none(f.length) && !none(f.diameter)
+}
+
+/** The joints with only the fasteners that are there (fastenerHolds): what every rule below counts as "has a fastener" */
+function sizedJoints(joints: JointIn[]): JointIn[] {
+  return joints.map((j) => (j.fasteners?.some((f) => !fastenerHolds(f)) ? { ...j, fasteners: j.fasteners.filter(fastenerHolds) } : j))
 }
 
 const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
