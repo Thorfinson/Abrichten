@@ -1,16 +1,18 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useDesignStore } from '../../design/useDesignStore'
-import { designReport } from '../../design/designChecks'
+import { designReport, staticsVersion, subscribeStatics } from '../../design/designChecks'
 import { modelIndex } from '../../design/designRefs'
 import { acceptFindingInWindow, notWritable, writesNoEntries } from '../../design/designSync'
 import type { Translate } from '../../services/contactText'
 import type { DesignFinding, FindingAcceptance, FindingList } from '../../utils/findings'
 import { findingsNow, type FindingsNow } from '../../utils/findingStates'
 import { designFindingsOf, findingAcceptancesOf } from './designFindingList'
+// the statics an entry's criterion reads come from the window's background runs (decision 0260)
+import './designStatics'
 
 /**
  * The design module in the list of findings (decisions 0180, 0233), both ways, each as the list's own type so the list
@@ -54,11 +56,13 @@ export function useDesignLayer(base: FindingList | null): DesignLayer {
   }, [base, project])
   // the module's own views (the entries panel, the card, its light, the AI context) read the same findings
   useEffect(() => { if (now && useDesignStore.getState().findings !== now) useDesignStore.getState().setFindings(now) }, [now])
+  // made again once a run of the statics an entry reads arrives (./designStatics)
+  const statics = useSyncExternalStore(subscribeStatics, staticsVersion)
   return useMemo(() => {
     if (!design) return NONE
     const words = { t: t as unknown as Translate, lang, unit: project.displayUnit, index: modelIndex(project, now) } as const
     return { findings: designFindingsOf(designReport(design, project, now), words), acceptances: findingAcceptancesOf(designReport(design, project, now)) }
-  }, [design, project, now, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [design, project, now, lang, statics]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Opens a design entry in the entries panel */

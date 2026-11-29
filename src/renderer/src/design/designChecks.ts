@@ -51,7 +51,7 @@ export type CheckResult = 'met' | 'notMet' | 'unknown'
  * after it; stepMissing, the step is gone; and for "stands": needsSupport, it needs a temporary support there (or is
  * not carried in the finished piece); notRated, the statics cannot rate it
  */
-export type UnknownWhy = 'missing' | 'notCounted' | 'notBuilt' | 'noRole' | 'noPart' | 'notInstalled' | 'stepMissing' | 'needsSupport' | 'notRated'
+export type UnknownWhy = 'missing' | 'notCounted' | 'notBuilt' | 'noRole' | 'noPart' | 'notInstalled' | 'stepMissing' | 'needsSupport' | 'notRated' | 'computing'
 
 export interface PartResult {
   partId: string
@@ -63,20 +63,50 @@ export interface PartResult {
   step?: string
 }
 
-/** The statics a criterion "stands" reads, worked out once per version of the model and only when asked */
+/** The statics a criterion "stands" reads, worked out once per version of the model and only when asked; null: not
+ *  worked out yet (StaticsSource) */
 interface StaticsOf {
-  finished: () => StaticSimulation
-  at: (stepIndex: number) => BuildState
+  finished: () => StaticSimulation | null
+  at: (stepIndex: number) => BuildState | null
 }
+
+/**
+ * Where the statics a criterion "stands" reads come from, when not worked out here (decision 0260): the window hands
+ * over what its background runs have (components/findings/designFindings), so the report never runs the statics on
+ * the window's thread. Null where a run for the project is not there yet: the criterion is unknown ("being worked out")
+ * until it is. `version`: an object that is another one once a run arrives, so a report made before is not kept;
+ * `subscribe`: called when it may be. Without a source (a script, a test) the statics are worked out here.
+ */
+export interface StaticsSource {
+  finished: (project: Project) => StaticSimulation | null
+  at: (project: Project, stepIndex: number) => BuildState | null
+  version: () => object
+  subscribe: (listener: () => void) => () => void
+}
+let source: StaticsSource | null = null
+/** The window's source of the statics (null: worked out here) */
+export function setStaticsSource(s: StaticsSource | null): void {
+  source = s
+}
+const NO_SOURCE = {}
+/** What the statics handed over are now: a report is kept per version (designReport) */
+export const staticsVersion = (): object => source?.version() ?? NO_SOURCE
+/** Listens for a change of the statics handed over (none without a source) */
+export const subscribeStatics = (listener: () => void): (() => void) => source?.subscribe(listener) ?? (() => {})
+
 const staticsCache = new WeakMap<Project, StaticsOf>()
 function staticsOf(project: Project): StaticsOf {
+  if (source) {
+    const from = source
+    return { finished: () => from.finished(project), at: (i) => from.at(project, i) }
+  }
   const hit = staticsCache.get(project)
   if (hit) return hit
   let finished: StaticSimulation | null = null
   const states = new Map<number, BuildState>()
   const s: StaticsOf = {
     finished: () => (finished ??= finishedState(project)),
-    at: (i) => { if (!states.has(i)) states.set(i, buildState(project, i, s.finished())); return states.get(i)! }
+    at: (i) => { if (!states.has(i)) states.set(i, buildState(project, i, s.finished()!)); return states.get(i)! }
   }
   staticsCache.set(project, s)
   return s
@@ -152,12 +182,15 @@ export function evaluateCheck(check: DesignCheck, board: Board, index: ModelInde
   switch (check.kind) {
     case 'stands': {
       const s = staticsOf(index.project)
-      const r = s.finished().results.get(board.id)
+      const finished = s.finished()
+      if (!finished) return { result: 'unknown', why: 'computing' }
+      const r = finished.results.get(board.id)
       if (!r) return { result: 'unknown', why: 'notCounted' }
       if (r.status === 'notChecked') return { result: 'unknown', why: 'notRated' }
       if (r.status === 'unsupported' || r.loadPath) return { result: 'notMet', why: 'needsSupport' }
       if (!at) return { result: 'met' }
       const st = s.at(at.stepIndex)
+      if (!st) return { result: 'unknown', why: 'computing' }
       if (st.notChecked.includes(board.id)) return { result: 'unknown', why: 'notRated' }
       const needs = st.needSupport.some((n) => n.id === board.id) || st.pathBroken.includes(board.id) || st.tips.some((p) => p.ids.includes(board.id))
       return needs ? { result: 'notMet', why: 'needsSupport' } : { result: 'met' }
@@ -221,25 +254,29 @@ export function decidedBy(e: DesignEntry): Agent | undefined {
   return decidedRecord(e)?.agent ?? e.provenance?.agent
 }
 
-const reportCache = new WeakMap<DesignFile, WeakMap<Project, WeakMap<object, DesignReport>>>()
+const reportCache = new WeakMap<DesignFile, WeakMap<Project, WeakMap<object, WeakMap<object, DesignReport>>>>()
 /** The place in the cache of a report worked out without findings */
 const NO_FINDINGS = {}
 
 /**
- * The report of every entry against the model now; worked out once per version of entries, model and findings.
+ * The report of every entry against the model now; worked out once per version of entries, model, findings and the
+ * statics handed over (StaticsSource).
  * `findings`: the findings of the checks as they are now, for the entries that point at one (utils/findingStates
  * findingsNow); those of another version of the model are not read.
  */
 export function designReport(design: DesignFile, project: Project, findings?: FindingsNow | null): DesignReport {
   const now = findings && findings.project === project ? findings : null
+  const version = staticsVersion()
   let inner = reportCache.get(design)
   let byFindings = inner?.get(project)
-  const hit = byFindings?.get(now ?? NO_FINDINGS)
+  let byVersion = byFindings?.get(now ?? NO_FINDINGS)
+  const hit = byVersion?.get(version)
   if (hit) return hit
   const report = buildReport(design, project, now)
   if (!inner) { inner = new WeakMap(); reportCache.set(design, inner) }
   if (!byFindings) { byFindings = new WeakMap(); inner.set(project, byFindings) }
-  byFindings.set(now ?? NO_FINDINGS, report)
+  if (!byVersion) { byVersion = new WeakMap(); byFindings.set(now ?? NO_FINDINGS, byVersion) }
+  byVersion.set(version, report)
   return report
 }
 

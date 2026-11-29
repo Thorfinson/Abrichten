@@ -2,7 +2,9 @@ import { useState, useMemo, useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore, type StaticLevel } from '../../store/useUIStore'
-import { useStaticSimulation, useStaticStore } from '../../store/useStaticStore'
+import { useStaticStore } from '../../store/useStaticStore'
+import { useStatics } from '../../store/useCheckRuns'
+import { COMPUTING_DOT } from '../overlays/hudLight'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { GRAVITY, utilisationCss, type StaticStatus } from '../../services/static-calc'
@@ -60,7 +62,22 @@ export function StaticSummaryPanel() {
 }
 
 function StaticView() {
-  const sim = useStaticSimulation()
+  // worked out in the background (store/useCheckRuns, decision 0260): the last run is shown, said as computing, until the next is there
+  const { t } = useTranslation()
+  const run = useStatics()
+  if (!run.result) {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
+        <div role="dialog" aria-modal="true" aria-label={t('sim.summaryTitle')} data-testid="static-summary-pending" className="bg-chrome-bg text-chrome-muted border border-chrome-border rounded-lg shadow-2xl px-4 py-3 text-xs">
+          {run.error ? t('layout.hud.staticsFailed', { why: run.error }) : t('layout.hud.staticsPending')}
+        </div>
+      </div>
+    )
+  }
+  return <StaticViewOf sim={run.result} computing={run.computing} />
+}
+
+function StaticViewOf({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
   const focus = useUIStore((s) => s.staticFocus)
   const selected = useUIStore((s) => s.selectedBoardIds)
   const deep = focus.level > 1 && !!focus.boardId && sim.results.has(focus.boardId)
@@ -89,7 +106,7 @@ function StaticView() {
     useUIStore.getState().setStaticFocus(focus.level, selected[0])
   }, [selected]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return deep ? <FocusPanel sim={sim} level={focus.level as 2 | 3} boardId={focus.boardId!} /> : <SummaryDialog sim={sim} />
+  return deep ? <FocusPanel sim={sim} level={focus.level as 2 | 3} boardId={focus.boardId!} /> : <SummaryDialog sim={sim} computing={computing} />
 }
 
 /** Chooses a part on a level: selected, the colours on, the camera framed on it, the view kept open */
@@ -285,7 +302,7 @@ function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | n
 }
 
 /** Level 1: does the piece hold? The answer, the counters as filters, every part in a table. */
-function SummaryDialog({ sim }: { sim: StaticSimulation }) {
+function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
   const w = useStaticWords(sim)
   const { t, lang, tr } = w
   const assemblies = useProjectStore((s) => s.project.assemblies)
@@ -369,6 +386,7 @@ function SummaryDialog({ sim }: { sim: StaticSimulation }) {
         <div className="px-4 py-3 border-b border-chrome-border flex items-center gap-3 shrink-0">
           <h2 id="static-summary-title" className="text-sm font-semibold">{t('sim.summaryTitle')}</h2>
           <Crumbs level={1} boardId={null} w={w} />
+          {computing && <span data-testid="static-summary-computing" className={`text-xs text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
           <label className="ml-auto flex items-center gap-1.5 text-xs text-chrome-secondary cursor-pointer">
             <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} className="accent-[var(--color-action)]" />
             {t('sim.onlyIssues')}

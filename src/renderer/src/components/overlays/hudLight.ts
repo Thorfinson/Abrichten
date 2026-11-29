@@ -23,3 +23,7 @@ export function lightDot(state: UiState | null, on: boolean): string {
 
 /** The "?N" of what a light cannot decide (not checked, unsure, a value open) */
 export const UNKNOWN_COUNT = `font-mono tabular-nums ${STATE_CLASSES.unknown.soft}`
+
+/** The dot of a light whose check is being worked out (decision 0260): it pulses until the result of the model now is
+ *  there (not where the person asked for less motion); the light's title says it in words */
+export const COMPUTING_DOT = 'motion-safe:animate-pulse'

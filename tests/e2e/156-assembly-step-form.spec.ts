@@ -38,7 +38,8 @@ test('the suggestion puts the unit whose side would close the access after the s
 
   // the suggestion reads the same check: the right unit first, then the left one, and nothing is out of reach
   await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
-  expect(await steps(page)).toEqual([['side', 'bottom'], ['neighbour']])
+  // worked out in the background (decision 0260): taken a moment later
+  await expect.poll(() => steps(page)).toEqual([['side', 'bottom'], ['neighbour']])
   for (const i of [0, 1]) {
     await page.evaluate((n) => window.__uiStore.getState().setAssemblyStep(n), i)
     await expect(panel.getByTestId('assembly-step-label')).toContainText(String(i + 1))

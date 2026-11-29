@@ -1,0 +1,133 @@
+import type { Assembly, CustomHardwareItem, Material, Project } from '../types/furniture'
+import { simulateStatics, type StaticSimulation } from './static-sim'
+import { staticInputs } from '../utils/activeParts'
+import { buildStates } from '../utils/buildStates'
+import { insertionPaths, type PartInsertion } from '../utils/insertionPaths'
+import { reachProblems } from '../utils/drillingReach'
+import { insertionBySuggestedOrder } from '../utils/insertionSuggested'
+import { finishedStatics, suggestOrder, type SuggestedDraft } from '../utils/assemblySteps'
+import type { StepResults } from '../utils/findings'
+import type { OutsideLoad } from '../utils/stability'
+
+/*
+ * The checks that cost a run, as jobs the window hands to a worker (decision 0260): the statics, the checks of every
+ * assembly step, and the suggested order. Each job is the same call a script makes (scripts/evaluate-project.mjs,
+ * utils/findingsDocument): one implementation, run here in the window's worker (services/checks.worker.ts, through
+ * services/checkWorker.ts) or, where no worker can be started, on the window's thread. A job carries the data it reads
+ * and nothing else, so its result is a function of the job alone: the same job again gives the result kept for it.
+ */
+
+/** The statics as the window shows them (store/useStaticStore staticSimulation): graded materials, the payload per
+ *  shelf of the statics view, the outside load of the stability check */
+export interface StaticsJob {
+  kind: 'statics'
+  assemblies: Assembly[]
+  customMaterials?: Material[]
+  customHardware?: CustomHardwareItem[]
+  hardwareBridges?: Record<string, [number, number]>
+  payloadKg: number
+  outsideLoad?: OutsideLoad
+}
+
+/** What the checks of the assembly steps read of a project (stepsProject) */
+export type StepsProject = Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges' | 'materialGrades' | 'assemblySteps'>
+
+/** The checks of every assembly step: build states, insertion, reach; without planned steps the insertion check along the
+ *  suggested order (utils/findingsDocument findingSources, the same calls) */
+export interface StepsJob { kind: 'steps'; project: StepsProject }
+
+/** The suggested order after the first `keep` steps (utils/assemblySteps suggestOrder) */
+export interface SuggestJob { kind: 'suggest'; project: StepsProject; keep: number }
+
+/** The finished piece's statics, empty, as the build states and the design module's criterion "stands" read them
+ *  (utils/assemblySteps finishedStatics); the steps play no part */
+export interface FinishedJob { kind: 'finished'; project: StepsProject }
+
+export type CheckJob = StaticsJob | StepsJob | SuggestJob | FinishedJob
+
+export interface StepsResult {
+  /** With planned steps: the checks of every step; null without */
+  steps: StepResults | null
+  /** Without planned steps: what cannot be put in along the suggested order; null with planned steps */
+  suggested: PartInsertion[] | null
+}
+
+export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedDraft[]; finished: StaticSimulation }
+export type ResultOf<J extends CheckJob> = CheckResults[J['kind']]
+
+/** What the finished piece's statics read of a project (FinishedJob): as stepsProject, without the steps */
+export function finishedProject(project: StepsProject): StepsProject {
+  return { ...stepsProject(project), assemblySteps: undefined }
+}
+
+/**
+ * What the checks of the assembly steps read of a project, and nothing else: the parts, joints and materials the
+ * statics read, and of the steps the parts each installs. A step's title, note or picture view changes none of these
+ * checks, so renaming a step gives the same job (and its kept result).
+ */
+export function stepsProject(project: StepsProject): StepsProject {
+  return {
+    assemblies: project.assemblies,
+    customMaterials: project.customMaterials,
+    customHardware: project.customHardware,
+    hardwareBridges: project.hardwareBridges,
+    materialGrades: project.materialGrades,
+    assemblySteps: project.assemblySteps?.map((s) => ({ id: s.id, title: '', boardIds: s.boardIds }))
+  }
+}
+
+/** The checks read a whole project; the job holds the parts of it they read (stepsProject) */
+const asProject = (p: StepsProject): Project => p as Project
+
+function run(job: CheckJob): unknown {
+  switch (job.kind) {
+    case 'statics': {
+      // the one reading of what the statics see (utils/activeParts staticInputs), as store/useStaticStore staticSimulation
+      const { boards, options } = staticInputs({ assemblies: job.assemblies, customMaterials: job.customMaterials, customHardware: job.customHardware, hardwareBridges: job.hardwareBridges })
+      return simulateStatics(boards, { payloadKg: job.payloadKg, ...options, ...(job.outsideLoad ? { outsideLoad: job.outsideLoad } : {}) })
+    }
+    case 'steps': {
+      const project = asProject(job.project)
+      const hasSteps = (project.assemblySteps?.length ?? 0) > 0
+      return {
+        steps: hasSteps ? { states: buildStates(project), insertion: insertionPaths(project), reach: reachProblems(project) } : null,
+        // no steps planned: the suggested order is asked whether every part can be put in
+        suggested: hasSteps ? null : insertionBySuggestedOrder(project)?.problems ?? null
+      } satisfies StepsResult
+    }
+    case 'suggest':
+      return suggestOrder(asProject(job.project), { keep: job.keep })
+    case 'finished':
+      return finishedStatics(asProject(job.project))
+  }
+}
+
+/** How many results of each kind are kept for the same job asked again (an undo, a step renamed and back) */
+const KEPT = 4
+const kept = new Map<CheckJob['kind'], Map<string, unknown>>()
+
+/**
+ * The result of a job: worked out, or the one kept for the same job (the same data, compared as text). A result is
+ * handed on as it is: through the worker it arrives as a copy, so nothing that reads it changes the one kept; on the
+ * window's thread (no worker) it is the one object, read only, as every result of the checks is.
+ */
+export function runCheckJob<J extends CheckJob>(job: J): ResultOf<J> {
+  const key = JSON.stringify(job)
+  let byKey = kept.get(job.kind)
+  if (!byKey) { byKey = new Map(); kept.set(job.kind, byKey) }
+  if (byKey.has(key)) {
+    const hit = byKey.get(key)
+    byKey.delete(key)
+    byKey.set(key, hit)
+    return hit as ResultOf<J>
+  }
+  const result = run(job)
+  byKey.set(key, result)
+  if (byKey.size > KEPT) byKey.delete(byKey.keys().next().value!)
+  return result as ResultOf<J>
+}
+
+/** Forgets the kept results (tests) */
+export function clearCheckJobs(): void {
+  kept.clear()
+}

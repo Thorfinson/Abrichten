@@ -2,8 +2,9 @@
 // utils/materialGrades gradedMaterials). Before, the HUD's statics light ran the window's memoised run with the
 // ungraded materials: for a timber graded "unknown" the light showed nothing to look at while the statics view and the
 // list of findings said "not checked". There are two ways to run the statics, and both grade:
-//  - the window's memoised run (store/useStaticStore staticSimulation) takes the materials from its caller: every
-//    caller hands it gradedMaterials(project), directly or as a store selector;
+//  - the window's run takes the materials from its inputs (store/useCheckRuns StaticsInput), worked out in the
+//    background (services/checkJobs, decision 0260) or on the window's thread (store/useStaticStore staticSimulation, for
+//    the test hook): the inputs are made in one place, with gradedMaterials(project), directly or as a store selector;
 //  - every other run takes its inputs from utils/activeParts staticInputs, which grades.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,7 +45,7 @@ function callsOf(text, name) {
   return calls
 }
 
-test('the window\'s memoised run gets graded materials from every caller', async () => {
+test('the window\'s run gets graded materials from the one place that makes its inputs', async () => {
   const callers = []
   for (const file of await sources(ROOT, /\.(ts|tsx)$/)) {
     const text = await readFile(file, 'utf8')
@@ -54,17 +55,20 @@ test('the window\'s memoised run gets graded materials from every caller', async
     if (calls.length === 0) continue
     callers.push(rel)
     for (const args of calls) {
-      const materials = args[2]
-      assert.ok(materials, `${rel}: staticSimulation is called without the materials`)
-      if (/^gradedMaterials\(\s*project\s*\)$/.test(materials)) continue
-      assert.match(materials, /^\w+$/, `${rel}: the materials of the statics are "${materials}", not the graded ones`)
-      const selector = new RegExp(`const ${materials} = useProjectStore\\(\\(s\\) => gradedMaterials\\(s\\.project\\)\\)`)
-      assert.match(text, selector, `${rel}: "${materials}" is not the project's graded materials (utils/materialGrades gradedMaterials)`)
+      // the test hook runs it on the inputs of the background run, made by store/useCheckRuns
+      assert.equal(args[2], 'input.customMaterials', `${rel}: the materials of the statics are "${args[2]}", not the inputs' graded ones`)
+      assert.match(text, /const input = currentStaticsInput\(\)/, `${rel}: the statics' inputs are not those of store/useCheckRuns`)
     }
   }
-  // the statics view's hook, the HUD light and the list of findings
-  assert.deepEqual(callers.sort(), ['components/findings/useFindings.ts', 'components/overlays/ContextHUD.tsx', 'store/useStaticStore.ts'],
-    'a new caller of the window\'s statics run: it hands in gradedMaterials(project), and is named here')
+  assert.deepEqual(callers.sort(), ['store/useStaticStore.ts'],
+    'a new caller of the window\'s statics run on its thread: it hands in the inputs of store/useCheckRuns, and is named here')
+  // the inputs of the window's run, in one place: from a project, and as a hook
+  const runs = await readFile(join(ROOT, 'store/useCheckRuns.ts'), 'utf8')
+  assert.match(runs, /customMaterials: gradedMaterials\(project\)/, 'staticsInputOf grades')
+  assert.match(runs, /const customMaterials = useProjectStore\(\(s\) => gradedMaterials\(s\.project\)\)/, 'useStaticsInput grades')
+  // the background run hands them on as the window's run on its thread does
+  const jobs = await readFile(join(ROOT, 'services/checkJobs.ts'), 'utf8')
+  assert.match(jobs, /staticInputs\(\{ assemblies: job\.assemblies, customMaterials: job\.customMaterials,/)
 })
 
 test('every other run of the statics takes its inputs from staticInputs, which grades', async () => {
@@ -84,6 +88,6 @@ test('every other run of the statics takes its inputs from staticInputs, which g
       assert.doesNotMatch(args.slice(1).join(','), /customMaterials\s*:/, `${rel} hands the statics materials of its own; staticInputs gives the graded ones`)
     }
   }
-  assert.ok(runners.includes('utils/findingsDocument.ts') && runners.includes('scripts/evaluate-project.mjs') && runners.includes('store/useStaticStore.ts'),
+  assert.ok(runners.includes('utils/findingsDocument.ts') && runners.includes('scripts/evaluate-project.mjs') && runners.includes('store/useStaticStore.ts') && runners.includes('services/checkJobs.ts'),
     `the runs found: ${runners.join(', ')}`)
 })
