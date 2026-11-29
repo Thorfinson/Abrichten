@@ -201,6 +201,12 @@ export interface UIState {
   /** A request to frame these parts in every view (CameraController); `n` counts the requests */
   frameRequest: { ids: string[]; n: number }
   frameParts: (ids: string[]) => void
+  /** The one list of findings of every check (components/findings/FindingsPanel.tsx, decision 0180): docked beside the
+   *  model, not a modal, so a finding can be followed to its part while the list stays open */
+  showFindingsPanel: boolean
+  /** The list shows only the findings about this part (the properties card's way to the list); null: all */
+  findingsPart: string | null
+  setShowFindingsPanel: (show: boolean, partId?: string | null) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -410,6 +416,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   setStaticFocus: (level, boardId = null) => set({ staticFocus: level > 1 && boardId ? { level, boardId } : { level: 1, boardId: null } }),
   frameRequest: { ids: [], n: 0 },
   frameParts: (ids) => set((s) => ({ frameRequest: { ids: [...ids], n: s.frameRequest.n + 1 } })),
+  showFindingsPanel: false,
+  findingsPart: null,
+  setShowFindingsPanel: (show, partId = null) => set({ showFindingsPanel: show, findingsPart: show ? partId : null }),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0

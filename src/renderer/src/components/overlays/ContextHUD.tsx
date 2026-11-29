@@ -18,6 +18,7 @@ import type { StaticSimulation } from '../../services/static-sim'
 import { isDragActive } from '../../utils/transformLock'
 import { partTitle } from '../../utils/partLabel'
 import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
+import { FindingsHudPill } from '../findings/FindingsHudPill'
 
 function LedPill({
   label, active, warn, count, unknown, title, testId, onClick
@@ -220,6 +221,9 @@ export function ContextHUD() {
     >
       {/* Overlay toggles + fold button */}
       <div className="flex items-center gap-0.5 px-1.5 py-1.5">
+        {/* every check in one light, before the lights of the single checks (decision 0180) */}
+        <FindingsHudPill />
+        <span aria-hidden="true" className="w-px h-3.5 bg-chrome-border mx-0.5" />
         <LedPill
           label={lang === 'de' ? 'Statik' : 'Static'}
           active={showStaticOverlay}

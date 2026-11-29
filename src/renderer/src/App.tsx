@@ -38,6 +38,7 @@ import { FloatingPropertiesCard } from './components/overlays/FloatingProperties
 import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
 import { ContextHUD } from './components/overlays/ContextHUD'
+import { FindingsPanel } from './components/findings/FindingsPanel'
 import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
@@ -111,6 +112,8 @@ export default function App() {
 
         {/* Right column of the assembly workspace: the shown step */}
         <AssemblyModePanel />
+        {/* The one list of findings, docked beside the model in every workspace (decision 0180) */}
+        <FindingsPanel />
       </div>
 
       {/* Status bar, with the unsaved-changes marker */}

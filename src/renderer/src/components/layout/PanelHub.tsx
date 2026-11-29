@@ -59,6 +59,7 @@ export function PanelHub() {
   const setShowPlanSet        = useUIStore((s) => s.setShowPlanSetPanel)
   const setShowBinder         = useUIStore((s) => s.setShowBinderPanel)
   const setShowChatPanel      = useUIStore((s) => s.setShowChatPanel)
+  const setShowFindings       = useUIStore((s) => s.setShowFindingsPanel)
   const setWorkspace          = useUIStore((s) => s.setWorkspace)
   const locked                = useDesignLocked()
   const { inDesign, readOnly } = useDesignHint()
@@ -128,6 +129,15 @@ export function PanelHub() {
       titleDe: 'Analyse',
       titleEn: 'Analysis',
       items: [
+        {
+          // every check in one list, docked beside the model (decision 0180)
+          icon: 'table',
+          labelDe: t('findings.title', { lng: 'de' }),
+          labelEn: t('findings.title', { lng: 'en' }),
+          descDe: t('findings.desc', { lng: 'de' }),
+          descEn: t('findings.desc', { lng: 'en' }),
+          action: () => open(setShowFindings)
+        },
         {
           icon: 'table',
           labelDe: 'Statik-Übersicht',

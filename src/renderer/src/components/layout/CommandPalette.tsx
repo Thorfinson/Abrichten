@@ -217,6 +217,12 @@ export function CommandPalette() {
       description: t('workspace.designDesc'),
       keywords: ['entwurf', 'design', 'modell', 'model', 'arbeitsbereich', 'workspace'],
       action: () => { setShow(false); ui().setWorkspace('design') } },
+    // every check in one list (decision 0180), docked beside the model in every workspace
+    { id: 'findings', category: 'analyse',
+      label: t('findings.title'),
+      description: t('findings.desc'),
+      keywords: ['befund', 'befunde', 'finding', 'findings', 'prüfung', 'check', 'fehler', 'problem', 'warnung', 'warning', 'liste', 'list'],
+      action: () => { setShow(false); ui().setShowFindingsPanel(true) } },
     { id: 'drawings', category: 'export',
       label: t('shopDrawings.title'),
       description: lang === 'de' ? 'Werkstattzeichnungen (DXF/PDF)' : 'Shop drawings export (DXF/PDF)',
