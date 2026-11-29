@@ -81,7 +81,7 @@ export function AssemblyBand() {
         onClick={() => setWorkspace('design')}
         className={`${total > 0 ? '' : 'ml-auto '}h-6 px-2.5 rounded border border-ws-assembly-text/60 font-semibold hover:bg-ws-assembly-text/10`}
       >
-        {t('montage.leave')}
+        {t('workspace.leave')}
       </button>
     </div>
   )

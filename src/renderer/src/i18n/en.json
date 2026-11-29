@@ -214,7 +214,7 @@
     "title": "Assembly",
     "modeTitle": "Assembly mode",
     "modeDesc": "Plan assembly steps and print them as instructions",
-    "close": "Leave assembly mode",
+    "close": "Exit assembly",
     "instruction": "Assembly instructions",
     "linePicture": "Simplified line picture from the model geometry (each part as its box), not a 3D rendering",
     "step": "Step {{n}}",
@@ -379,7 +379,6 @@
     },
     "steps": "Steps",
     "noStepsHint": "No steps yet. Choose “Suggest an order” on the right.",
-    "leave": "Exit",
     "level": {
       "overview": "Overview",
       "step": "Step {{n}}",
@@ -2468,6 +2467,7 @@
   },
   "workspace": {
     "label": "Workspace",
+    "leave": "Exit",
     "design": "Design",
     "designDesc": "Plan and edit the model",
     "assembly": "Assembly",
@@ -2659,7 +2659,6 @@
     "readOnly": "The design is read only here – change it in the design workspace ({{key}})",
     "colorByRole": "Colour by role",
     "colorByRoleHint": "The 3D model in the colours of the part roles, as the parts drawer shows them by role; parts without a role in red. A view only: nothing in the project changes.",
-    "leave": "Exit",
     "outputs": "Workshop outputs",
     "release": "Release for cutting",
     "releaseHere": "Releasing is a change of the design: it is done in the design workspace ({{key}})",
