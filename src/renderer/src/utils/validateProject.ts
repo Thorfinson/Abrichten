@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings
+  Compensation, ConsumableSettings, WorkshopTolerances
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -11,6 +11,7 @@ import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furnitu
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
 import { validateKeyDimensions } from './keyDims'
+import { cleanMeasuredSizes, cleanTolerances } from './toleranceChains'
 import { validatePlanSets } from './planSetLog'
 import { cleanSteps } from './assemblySteps'
 import { sanitizeParents } from './assemblyTree'
@@ -45,7 +46,7 @@ const LOAD_EDGE_TOLERANCE_MM = 0.5
 const JOINT_TYPES: readonly JointType[] = ['butt', 'miter', 'dado', 'rabbet', 'dowel', 'biscuit', 'screw', 'pocket_screw', 'dovetail', 'lap', 'glued', 'bed', 'loose']
 const FASTENER_TYPES: readonly FastenerType[] = ['wood_screw', 'confirmat', 'dowel_pin', 'biscuit', 'pocket_screw', 'angle_bracket', 'joist_hanger', 'nail', 'flat_connector', 'cam_lock']
 const HEAD_TYPES: readonly HeadType[] = ['countersunk', 'pan', 'hex']
-const FASTENER_MATERIALS: readonly FastenerMaterial[] = ['steel', 'stainless', 'brass']
+const FASTENER_MATERIALS: readonly FastenerMaterial[] = ['steel', 'stainless', 'brass', 'aluminium']
 const GRAIN_DIRECTIONS: readonly GrainDirection[] = ['width', 'height', 'depth']
 const MATERIAL_CATEGORIES: readonly MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
 /** Colours end up in style={{ background }}; hex only, so no url(…) or other CSS gets through. */
@@ -68,17 +69,19 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
-    'compensation', 'materialReason']),
+    'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
   // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
   consumables: fieldsOf<ConsumableSettings>()(['glueKgPerSqm', 'finishLPerSqm', 'finishCoats', 'beadMlPerM', 'piecesPerBox']),
+  // how exactly the workshop holds a size (decision 0226, utils/toleranceChains cleanTolerances); Project.measured is a map by part id
+  tolerances: fieldsOf<WorkshopTolerances>()(['cutMm', 'thicknessMm', 'positionMm']),
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
-  finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note']),
+  finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note', 'faces']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
   installation: fieldsOf<ApplianceInstallation>()(['source', 'niche', 'gaps', 'connections', 'fixings']),
   niche: fieldsOf<NonNullable<ApplianceInstallation['niche']>>()(['width', 'height', 'depth']),
@@ -117,7 +120,7 @@ export const KNOWN_FIELDS = {
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
   release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
   // key dimensions (utils/keyDims validateKeyDimension)
-  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
+  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark', 'limit']),
   keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
   // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
   planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash']),
@@ -130,11 +133,11 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation' },
-  compensation: {}, consumables: {},
+  compensation: {}, consumables: {}, tolerances: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -224,7 +227,10 @@ export function validateProject(raw: unknown): Project {
     // annotations between faces of parts (utils/keyDims); missing: none, as before
     keyDimensions: validateKeyDimensions(raw.keyDimensions),
     // the printed plan sets (utils/planSetLog); missing: none printed yet
-    planSets: validatePlanSets(raw.planSets)
+    planSets: validatePlanSets(raw.planSets),
+    // the workshop's tolerances and the sizes measured after machining (decision 0226); missing: not stated, none measured
+    tolerances: cleanTolerances(raw.tolerances),
+    measured: cleanMeasuredSizes(raw.measured)
   }
 }
 
@@ -286,7 +292,7 @@ export function validateBoard(b: unknown, path: string): Board {
     role: isBoardRole(b.role) ? b.role : undefined,
     front: isPartFront(b.front) ? b.front : undefined,
     origin: isPartOrigin(b.origin) ? b.origin : undefined,
-    finish: cleanFinish(b.finish),
+    finish: cleanFinish(b.finish, true),
     installation: cleanInstallation(b.installation),
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
@@ -300,6 +306,11 @@ export function validateBoard(b: unknown, path: string): Board {
     // the tolerance it takes up (decision 0153) and the reason its material differs (decision 0152); else dropped (reported)
     compensation: cleanCompensation(b.compensation),
     materialReason: cleanName(b.materialReason, '') || undefined,
+    // the part carries nothing but itself (decision 0220): yes or no; anything else dropped (reported)
+    carriesNothing: typeof b.carriesNothing === 'boolean' ? b.carriesNothing : undefined,
+    // the main plate of the piece it is a leg of (decision 0223): an id; a main plate that is not there is kept and said
+    // by the check (utils/pieces), as a key dimension's parts are
+    pieceOf: typeof b.pieceOf === 'string' && b.pieceOf !== '' ? b.pieceOf : undefined,
     loads: Array.isArray(b.loads)
       ? b.loads.flatMap((l) => validatePlacedLoad(l, b.width as number, b.depth as number)).slice(0, MAX_LOADS_PER_BOARD)
       : undefined,

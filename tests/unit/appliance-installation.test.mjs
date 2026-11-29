@@ -83,3 +83,42 @@ test('loading keeps usable requirements and reports the rest', () => {
   assert.deepEqual([inst.niche, inst.gaps, inst.fixings], [{ width: { max: 568 } }, [{ side: '-z', mm: 50 }], undefined])
   assert.deepEqual(describeLoadChanges(raw, p).map((c) => c.field), ['installation.niche.width.min', 'installation.gaps[0]', 'installation.fixings'])
 })
+
+// The fixing joints of an appliance (decision 0229). Before: a fixing side was met as soon as a part lay there to fix
+// into; that the appliance is in fact joined to it — so that the fixing is in the assembly steps and the lists — was
+// asked nowhere, and the joints had to be drawn one by one. Known answers on the same cabinet, the oven fixed to both
+// sides:
+//  - without joints both fixing sides have their part and no joint; the two joints asked for are screwed joints from
+//    the oven to each side, with no screws invented and the source of the requirements as their note;
+//  - with the left joint in the model only the right one is asked for; with both, none;
+//  - a fixing side with no part there asks for no joint (that is the finding "no part to fix it to");
+//  - two fixing sides that meet the same part give one joint.
+test('a fixing side says whether its joint is in the model, and the joints still missing are proposed', async () => {
+  const { fixingJoints, unjoinedFixings } = await import('../../src/renderer/src/utils/installation.ts')
+  const fixed = oven({ installation: { ...req, fixings: [{ side: '-x', note: '2 Schrauben 4 × 16 durch den Rahmen' }, { side: '+x' }] } })
+  const project = (joints = [], boards = [left, right, below, above, back, fixed]) => ({ assemblies: [{ id: 'a', name: 'Hochschrank', visible: true, boards, joints }] })
+  const check = (p) => installationChecks(p)[0]
+  assert.deepEqual(check(project()).fixings, [{ side: '-x', partId: 'links', state: 'ok' }, { side: '+x', partId: 'rechts', state: 'ok' }])
+  assert.equal(unjoinedFixings(check(project())).length, 2)
+  const asked = fixingJoints(project(), 'backofen')
+  assert.deepEqual(asked.map((j) => [j.type, j.boardA, j.boardB, j.fasteners, j.note]), [
+    ['screw', 'backofen', 'links', [], '2 Schrauben 4 × 16 durch den Rahmen'],
+    ['screw', 'backofen', 'rechts', [], 'Einbauanleitung S. 3']
+  ])
+  assert.ok(asked.every((j) => ['x', 'y', 'z'].every((k) => Number.isFinite(j.position[k])) && !('fastenFrom' in j)))
+
+  // the left one drawn (in either direction): only the right one is asked for
+  const drawn = { id: 'j1', type: 'screw', boardA: 'links', boardB: 'backofen', position: { x: 0, y: 0, z: 0 }, fasteners: [] }
+  assert.deepEqual(check(project([drawn])).fixings.map((f) => f.jointId ?? null), ['j1', null])
+  assert.deepEqual(fixingJoints(project([drawn]), 'backofen').map((j) => j.boardB), ['rechts'])
+  const both = [drawn, { ...drawn, id: 'j2', boardA: 'backofen', boardB: 'rechts' }]
+  assert.deepEqual(fixingJoints(project(both), 'backofen'), [])
+  assert.equal(unjoinedFixings(check(project(both))).length, 0)
+
+  // no part on a fixing side: no joint to propose; a part without requirements: none
+  assert.deepEqual(fixingJoints(project([], [left, below, above, back, fixed]), 'backofen').map((j) => j.boardB), ['links'])
+  assert.deepEqual(fixingJoints(project(), 'links'), [])
+  // the same part met by two fixing sides: one joint
+  const twice = oven({ installation: { ...req, fixings: [{ side: '-x' }, { side: '-x', note: 'oben' }] } })
+  assert.equal(fixingJoints(project([], [left, right, below, above, back, twice]), 'backofen').length, 1)
+})

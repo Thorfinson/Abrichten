@@ -14,7 +14,8 @@ export type JointType = 'butt' | 'miter' | 'dado' | 'rabbet' | 'dowel' | 'biscui
  */
 export type FastenerType = 'wood_screw' | 'confirmat' | 'dowel_pin' | 'biscuit' | 'pocket_screw' | 'angle_bracket' | 'joist_hanger' | 'nail' | 'flat_connector' | 'cam_lock'
 export type HeadType = 'countersunk' | 'pan' | 'hex'
-export type FastenerMaterial = 'steel' | 'stainless' | 'brass'
+/** aluminium: rivets, aluminium screws and nails. An older build reads it as 'steel' and its load report says so. */
+export type FastenerMaterial = 'steel' | 'stainless' | 'brass' | 'aluminium'
 
 /**
  * What a part is, the way a cabinetmaker sorts it: decides material, edge and
@@ -198,6 +199,11 @@ export type SurfaceFinishKind = (typeof SURFACE_FINISHES)[number]
 export interface SurfaceFinish {
   /** The finish of its faces */
   kind: SurfaceFinishKind
+  /** The finish of one face where it differs from `kind` (decision 0228): 'min' the face at the start of the part's
+   *  thickness axis, 'max' the far one, as machining names them (the outputs name them in the room: "unten"). On a
+   *  part's own finish only — which face is which differs from part to part, so a role's finish names none. Missing:
+   *  both faces as `kind`. An older build keeps the field unread and takes both faces as `kind`. */
+  faces?: { min?: SurfaceFinishKind; max?: SurfaceFinishKind }
   /** Its cut edges are sealed too (lacquer, edge sealant): they take no glue either. Missing: the edges are not sealed */
   sealedEdges?: boolean
   /** The finish as bought or done ("Hartwachsöl, 2 Schichten"), one line */
@@ -262,6 +268,16 @@ export interface Board {
   /** Why the part's material or thickness differs from the other parts of its role and size, one line (utils/sameMaterial,
    *  decision 0152): the exception is then shown with its reason, not as a finding. Missing: none recorded. */
   materialReason?: string
+  /** The part carries nothing but itself (a plinth facing, a cladding strip, a cover: decision 0220). The statics never
+   *  takes it as a support, puts no payload on it and does not count it as standing ground against tipping; what would
+   *  rest on it is said (utils/carriesNothing). Its own weight still needs its way to the floor. Missing or false: it
+   *  carries what rests on it, as before. An older build keeps the field unread and counts the part as a support. */
+  carriesNothing?: boolean
+  /** The plate is a leg of a piece of several plates — an angle, a channel, a T or a tube profile (decision 0223): the id
+   *  of the piece's main plate (Board.id), which is no leg itself. Together they are one part, bought or made as one: the
+   *  statics takes them as rigidly joined, and the lists say that they are one piece (utils/pieces). Missing: a part of
+   *  its own. An older build keeps the field unread and reads every plate as a part. */
+  pieceOf?: string
   // Formula strings for parametric dimensions (raw expression, e.g. "H - 40")
   widthFormula?: string
   heightFormula?: string
@@ -686,14 +702,17 @@ export interface SizeRange {
 /**
  * What an appliance needs of the furniture around it, entered per project from its manual (decision 0137; the app
  * carries no maker's data). Sides and places are in the room's axes from the appliance's box: '+y' above, '-z' behind,
- * a connection zone from the box's min corner (left, bottom, back). The checks (utils/installation) read the parts
+ * a connection zone from the box's min corner (left, bottom, back); the niche's width and depth follow the appliance's
+ * front (decision 0222). The checks (utils/installation) read the parts
  * that count; a requirement they cannot measure in the model is "not known", never met. An older build keeps the field
  * unread.
  */
 export interface ApplianceInstallation {
   /** Where the requirements come from (the manual, its page), one line. Missing: not said */
   source?: string
-  /** The clear niche: its width (x), height (y) and depth (z) between the parts around the appliance */
+  /** The clear niche between the parts around the appliance: its width across the appliance's front, its height, and
+   *  its depth from the part behind it to the front faces of the parts beside it (Board.front; missing '+z': width along
+   *  x, depth along z, as before). Each is also a key dimension the appliance states (decision 0222) */
   niche?: { width?: SizeRange; height?: SizeRange; depth?: SizeRange }
   /** A free gap it needs on one side (ventilation, a door that opens), mm */
   gaps?: { side: PartFace; mm: number; note?: string }[]
@@ -729,6 +748,10 @@ export interface KeyDimension {
    *  "limits not given" instead of a result. */
   minus?: number
   plus?: number
+  /** A limit on one side only (decision 0225): 'atLeast' — not smaller than target − minus (minus missing: 0), open
+   *  above ("a gap of at least 3"); 'atMost' — not larger than target + plus (plus missing: 0), open below. Missing: both
+   *  sides, by minus and plus. An older build keeps the field unread and judges both sides, or says "limits not given". */
+  limit?: 'atLeast' | 'atMost'
   /** Where the target comes from (a data sheet, the room), one line. Missing: not said. */
   source?: string
   /** The part that takes up a deviation (a filler strip, levelling feet), by its id. Missing: none named. */
@@ -740,6 +763,30 @@ export interface KeyDimension {
   mark?: boolean
 }
 
+/**
+ * How exactly the workshop holds a size, ± mm (decision 0226): what a tolerance chain takes each of its links with
+ * (utils/toleranceChains). Every value is optional; one not stated is not taken as 0 — a chain with such a link has no
+ * worst case and says how much each link may be off instead. An older build keeps the field unread.
+ */
+export interface WorkshopTolerances {
+  /** A size that is cut: a length or a width */
+  cutMm?: number
+  /** The thickness of a sheet or a planed board, as bought or thicknessed */
+  thicknessMm?: number
+  /** Where one part sits on another: a drilling, a marking, a stop */
+  positionMm?: number
+}
+
+/**
+ * The sizes of a part as measured after machining, mm (decision 0226), by the names of its sizes in the model. A record
+ * of the workpiece, not the design: the part and every output keep the model's sizes; the tolerance chains of the key
+ * dimensions take a measured size as it is (utils/toleranceChains). A size not measured is left out.
+ */
+export interface MeasuredSizes {
+  width?: number
+  height?: number
+  depth?: number
+}
 /** A part as the last printed plan set saw it (utils/planSetLog partPrint): its label then, its size (w×h×d), place
  *  (x,y,z), turn (x,y,z), material id, and a hash of its cutouts, machining, edges, hardware, grain and role. */
 export interface PlanSetPart {
@@ -824,4 +871,10 @@ export interface Project {
   keyDimensions?: KeyDimension[]
   /** The printed plan sets and what the last one saw (PlanSetLog). Missing: no set printed yet. */
   planSets?: PlanSetLog
+  /** How exactly the workshop holds a cut size, a thickness and a position (WorkshopTolerances, decision 0226). Missing:
+   *  not stated; the tolerance chains then give no worst case. */
+  tolerances?: WorkshopTolerances
+  /** The sizes measured after machining, by part id (MeasuredSizes, decision 0226): records beside the design — a part
+   *  that is copied does not take them along, and a part that is gone keeps its record unread. Missing: none measured. */
+  measured?: Record<string, MeasuredSizes>
 }

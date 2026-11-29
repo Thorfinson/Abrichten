@@ -173,8 +173,8 @@ const NO_PAYLOAD_ROLES: readonly BoardRole[] = ['substructure', 'plinth', 'back'
  * Whether the global payload per shelf goes on this part when it lies with a free top (and has no Payload of its
  * own): by its part role, never by its name; never on an appliance placeholder (a hob carries no shelf load).
  */
-export function takesPayload(b: Pick<Board, 'role' | 'width' | 'height' | 'depth'>, material: Material | undefined): boolean {
-  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && !isBody(b, material)
+export function takesPayload(b: Pick<Board, 'role' | 'width' | 'height' | 'depth' | 'carriesNothing'>, material: Material | undefined): boolean {
+  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && !isBody(b, material) && !b.carriesNothing
 }
 
 /** Turned by other than multiples of 90°: the simulation takes its world-aligned bounding box (utils/projection worldAligned). */
@@ -273,6 +273,8 @@ interface Member {
   unproven: { by: number; kind: UnprovenKind; axis: HAxis | null; at: { x: number; y: number; z: number } }[]
   /** A runner on this board: the drawer it carries and what it is bound to (bindRunners, decision 0121) */
   runner?: RunnerPair
+  /** The parts under it that carry nothing (Board.carriesNothing, decision 0220): it lies on them, they are no support */
+  idleUnder: { by: number; at: { x: number; y: number; z: number } }[]
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -440,6 +442,11 @@ export interface UnprovenSupport {
 
 export interface BoardStatic {
   boardId: string
+  /**
+   * The parts under it that carry nothing (Board.carriesNothing, decision 0220): it lies on them, and none is counted as
+   * a support. Missing: none. Words: utils/carriesNothing.
+   */
+  onIdle?: { by: string; at: { x: number; y: number; z: number } }[]
   /** 'vertical': the height is the largest dimension (as before) */
   kind: 'horizontal' | 'vertical'
   /** plate: lying board; plane: standing board; none: not bent (on the floor, a block) */
@@ -791,6 +798,7 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     braces: [],
     air: [],
     unproven: [],
+    idleUnder: [],
     cuts: cutoutBoxes(raw),
     carry: (raw.wallFixings ?? []).filter(carriesWeight)
   }
@@ -926,6 +934,14 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       const sb = s.box
       const ox = overlap(b.x0, b.x1, sb.x0, sb.x1)
       const oz = overlap(b.z0, b.z1, sb.z0, sb.z1)
+      // a part that carries nothing (Board.carriesNothing, decision 0220) is no support, below or at an end: what lies on
+      // it is noted and said, and must be carried by something else
+      if (s.raw.carriesNothing) {
+        if (Math.abs(b.y0 - sb.y1) <= CONTACT_MM + GAP_EPS_MM && sb.y0 < b.y0 && ox > MIN_OVERLAP_MM && oz > MIN_OVERLAP_MM) {
+          m.idleUnder.push({ by: s.index, at: { x: (Math.max(b.x0, sb.x0) + Math.min(b.x1, sb.x1)) / 2, y: b.y0, z: (Math.max(b.z0, sb.z0) + Math.min(b.z1, sb.z1)) / 2 } })
+        }
+        continue
+      }
       // near enough to rest on it: within CONTACT_MM either way. A hardware range does not
       // reach further: it has no direction, and a runner's 12.7 mm beside a drawer side must
       // not make it rest on what is 12.7 mm below (that gap counts through the runner's joint)
@@ -1114,7 +1130,11 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     const resting = m.supports.filter((s) => s.by >= 0)
     if (resting.length && standsOn(m, resting)) for (const s of resting) steps[s.by].push({ to: m.index, w: 0 })
   }
-  for (const { a, b } of pairs.values()) { steps[a].push({ to: b, w: 1 }); steps[b].push({ to: a, w: 1 }) }
+  // a part that carries nothing gives no other part its place (decision 0220)
+  for (const { a, b } of pairs.values()) {
+    if (!members[a].raw.carriesNothing) steps[a].push({ to: b, w: 1 })
+    if (!members[b].raw.carriesNothing) steps[b].push({ to: a, w: 1 })
+  }
   const deque: number[] = members.filter((m) => standing[m.index]).map((m) => m.index)
   for (let head = 0; head < deque.length; head++) {
     const i = deque[head]
@@ -1144,7 +1164,7 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     else if (dist[a] !== dist[b] && !(standing[a] && standing[b])) {
       ;[carrier, held] = dist[a] < dist[b] ? [a, b] : [b, a]
     }
-    if (carrier < 0 || members[held].supports.some((s) => s.kind === 'floor' || s.by === WALL)) continue
+    if (carrier < 0 || members[carrier].raw.carriesNothing || members[held].supports.some((s) => s.kind === 'floor' || s.by === WALL)) continue
     // a joint across an explained gap (glue bed, drawer runner) carries; its width is shown.
     // It acts on the held board's own face, not in the middle of the air (the solver looks
     // for supports at the board)
@@ -2380,6 +2400,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     if (gaps.length || air.length || unproven.length) {
       results.set(m.raw.id, { ...r, ...(gaps.length ? { gaps } : {}), ...(air.length ? { air } : {}), ...(unproven.length ? { unproven } : {}) })
     }
+    // what it lies on that carries nothing (decision 0220): said, never counted
+    if (m.idleUnder.length) {
+      const onIdle = m.idleUnder.map((x) => ({ by: members[x.by].raw.id, at: x.at })).sort((p, q) => byKey(p, q, (x) => x.by))
+      results.set(m.raw.id, { ...results.get(m.raw.id)!, onIdle })
+    }
   }
 
   let critical = 0, warning = 0, unsupported = 0
@@ -2420,7 +2445,8 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
     const d = turned ? diagonal(m.raw.rotation) : undefined
     return {
       id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightKnown(m),
-      floor: m.supports.some((s) => s.kind === 'floor') ? footprint(m.box) : null,
+      // a part that carries nothing is no standing ground against tipping (decision 0220)
+      floor: m.supports.some((s) => s.kind === 'floor') && !m.raw.carriesNothing ? footprint(m.box) : null,
       onWall: m.supports.some((s) => s.by === WALL), turned, wallFixings: m.raw.wallFixings ?? [],
       thickness: WORLD_AXIS[m.face.thicknessAxis], ...(d ? { diagonal: d } : {}), heldTo: heldTo.get(m.raw.id) ?? []
     }
@@ -2821,7 +2847,7 @@ function reportBareContacts(members: Member[], joints: Map<string, PairJoints>):
       // a back panel too thin to hold the end of another holds no part hung on it either (MIN_END_SUPPORT_THICKNESS_MM);
       // a steel angle is thin and holds
       const thin = o.face.thickness < MIN_END_SUPPORT_THICKNESS_MM && o.material?.category !== 'metal'
-      if (o === m || thin || joints.has(idPair(m.raw.id, o.raw.id))) continue
+      if (o === m || thin || o.raw.carriesNothing || joints.has(idPair(m.raw.id, o.raw.id))) continue
       if (o.supports.some((s) => s.by === m.index) || m.unproven.some((u) => u.by === o.index) || m.air.some((a) => a.by === o.index)) continue
       if (separation(m.box, o.box) > GAP_SHOWN_MM + GAP_EPS_MM) continue
       const r = contactRegion(m.box, o.box, GAP_SHOWN_MM + GAP_EPS_MM)

@@ -6,6 +6,8 @@ import { squareToRoom, toFace } from './machiningFace'
 import { boardFace } from './boardFace'
 import { faceDrawing } from './faceDrawing'
 import type { RoomAxis } from './cutoutPlace'
+import { limitState, limitsText, toleranceLimits, type Limits } from './limits'
+import { nicheKeyDimensions, type NicheDim } from './installation'
 
 /**
  * Key dimensions (stage 1 of "key dimensions and tolerances", decision 0102): a dimension between a face of one part
@@ -37,6 +39,7 @@ export type KeyDimUnknown =
   | 'turned'        // a part is turned at an angle: its faces lie across no room axis
   | 'axes'          // the two faces lie across different axes: no distance between them
   | 'noLimits'      // its limits are not given: the value is shown, not judged
+  | 'nicheOpen'     // a niche size (decision 0222): no part on one side of the niche, so nothing to measure between
 
 export interface KeyDimCheck {
   dim: KeyDimension
@@ -51,6 +54,9 @@ export interface KeyDimCheck {
   /** The axis it runs along, and where the two faces lie on it */
   axis?: RoomAxis
   at?: [number, number]
+  /** Not one of the project's stated key dimensions, but a niche size an appliance states in its installation
+   *  requirements (decision 0222, utils/installation nicheKeyDimensions): derived, edited on the appliance */
+  from?: { boardId: string; dim: NicheDim }
 }
 
 const EPS = 1e-6
@@ -71,16 +77,22 @@ export function keyDimensionCheck(dim: KeyDimension, n: number, boards: Map<stri
   const deviation = round(actual - dim.target)
   const measured = { dim, n, actual, deviation, axis, at: [pa, pb] as [number, number] }
   if (dim.mark) return { ...measured, state: 'mark' }
-  if (dim.minus === undefined || dim.plus === undefined) return { ...measured, state: 'unknown', reason: 'noLimits' }
-  const within = deviation >= -dim.minus - EPS && deviation <= dim.plus + EPS
-  return { ...measured, state: within ? 'ok' : 'out' }
+  // judged by the one limits rule (utils/limits), as an appliance's niche is
+  const limits = toleranceLimits(dim)
+  if (!limits) return { ...measured, state: 'unknown', reason: 'noLimits' }
+  return { ...measured, state: limitState(actual, limits) === 'ok' ? 'ok' : 'out' }
 }
 
-/** Every key dimension of the project, checked against the model, numbered as listed. */
-export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'>): KeyDimCheck[] {
+/**
+ * Every key dimension of the project, checked against the model, numbered as listed; after them the niche sizes the
+ * appliances that count state in their installation requirements (decision 0222), each a key dimension of its own
+ * (`from`), numbered on.
+ */
+export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps' | 'language'>>): KeyDimCheck[] {
   const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const counts = new Set(project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards.map((b) => b.id)))
-  return (project.keyDimensions ?? []).map((d, i) => keyDimensionCheck(d, i + 1, boards, counts))
+  const stated = (project.keyDimensions ?? []).map((d, i) => keyDimensionCheck(d, i + 1, boards, counts))
+  return [...stated, ...nicheKeyDimensions(project, stated.length + 1)]
 }
 
 /** The key dimensions that name a part, at either end or as the part that takes up a deviation. */
@@ -127,7 +139,11 @@ export function mmText(v: number, lang: string): string {
 }
 
 /** "712 +0,5 / −0", the toleranced value; "712 (Grenzen fehlen)" without limits. */
-export function toleranceText(dim: Pick<KeyDimension, 'target' | 'minus' | 'plus'>, t: T, lang: string): string {
+export function toleranceText(dim: Pick<KeyDimension, 'target' | 'minus' | 'plus' | 'limit'> & { range?: Limits }, t: T, lang: string): string {
+  // a niche size states a range, which may be open on one side: "560–568", "≥ 550"
+  if (dim.range) return limitsText(dim.range, (v) => mmText(v, lang))
+  // a limit on one side only (decision 0225): "≥ 3", "≤ 600"
+  if (dim.limit) return limitsText(toleranceLimits(dim)!, (v) => mmText(v, lang))
   if (dim.minus === undefined || dim.plus === undefined) return `${mmText(dim.target, lang)} (${t('keyDims.noLimitsShort')})`
   return `${mmText(dim.target, lang)} +${mmText(dim.plus, lang)} / −${mmText(dim.minus, lang)}`
 }
@@ -154,6 +170,7 @@ export function keyDimensionLine(c: KeyDimCheck, t: T, lang: string, label: (id:
     `${endText(c.dim.a, t, label)} – ${endText(c.dim.b, t, label)}`,
     stateText(c, t, lang)
   ]
+  if (c.from) parts.push(t('keyDims.fromAppliance', { part: label(c.from.boardId) }))
   if (c.dim.source) parts.push(t('keyDims.sourceShort', { source: c.dim.source }))
   if (c.dim.compensatedBy) parts.push(t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) }))
   return parts.join(' · ')
@@ -172,14 +189,15 @@ function validateEnd(v: unknown): KeyDimensionEnd | null {
 
 /**
  * One key dimension as a file or a script gives it, or null when it is none: both ends a part's id and a face, a
- * target of 0 up to MAX_MM. Limits that are not such a number are dropped (the check then says they are not given);
+ * target of 0 up to MAX_MM. Limits that are not such a number are dropped (the check then says they are not given), as
+ * is a `limit` that is neither 'atLeast' nor 'atMost' (the dimension is then judged on both sides);
  * texts are one line; unknown fields stay. A part or step it names that is not there is kept: the check says so.
  */
 export function validateKeyDimension(raw: unknown): KeyDimension | null {
   if (!isRecord(raw)) return null
   const a = validateEnd(raw.a), b = validateEnd(raw.b), target = mm(raw.target)
   if (!a || !b || target === undefined) return null
-  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, ...rest } = raw
+  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, limit: _l, ...rest } = raw
   const source = typeof raw.source === 'string' ? cleanName(raw.source, '') : ''
   const minus = mm(raw.minus), plus = mm(raw.plus)
   return {
@@ -189,6 +207,7 @@ export function validateKeyDimension(raw: unknown): KeyDimension | null {
     a, b, target,
     ...(minus !== undefined && { minus }),
     ...(plus !== undefined && { plus }),
+    ...((raw.limit === 'atLeast' || raw.limit === 'atMost') && { limit: raw.limit }),
     ...(source && { source }),
     ...(id(raw.compensatedBy) && { compensatedBy: raw.compensatedBy as string }),
     ...(id(raw.checkStepId) && { checkStepId: raw.checkStepId as string }),

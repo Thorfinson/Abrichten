@@ -93,7 +93,7 @@
   },
   "install": {
     "title": "Einbauvorgaben",
-    "hint": "Aus der Einbauanleitung des Geräts, je Projekt eingetragen; die App kennt keine Herstellerdaten. Seiten in den Achsen des Raums.",
+    "hint": "Aus der Einbauanleitung des Geräts, je Projekt eingetragen; die App kennt keine Herstellerdaten. Seiten in den Achsen des Raums; Breite und Tiefe der Nische quer und längs zur Vorderseite des Geräts.",
     "source": "Quelle (Anleitung, Seite)",
     "min": "mindestens",
     "max": "höchstens",
@@ -118,13 +118,20 @@
     "nicheOut": "Nische {{dim}} {{mm}} mm – verlangt {{range}} mm",
     "nicheUnknown": "Nische {{dim}}: unbekannt – {{why}}",
     "fromFloor": "(ab Fußboden, y = 0)",
+    "nicheAxes": "Breite und Tiefe der Nische folgen der Vorderseite des Geräts: Breite entlang {{width}}, Tiefe entlang {{depth}}.",
+    "asKeyDims": "Die Nischenmaße sind Schlüsselmaße ({{keys}}): in 3D, auf den Teilezeichnungen und am Schritt, der das Gerät einbaut.",
     "why": {"nothingAbove": "nichts darüber im Modell", "nothingBeside": "nicht auf beiden Seiten ein Teil im Modell", "nothingBehind": "nichts dahinter im Modell"},
     "gapFree": "{{side}}: frei, kein Teil im Modell (verlangt {{need}} mm)",
     "gapOk": "{{side}}: {{mm}} mm bis {{part}} – erfüllt {{need}} mm",
     "gapOut": "{{side}}: nur {{mm}} mm bis {{part}} – verlangt {{need}} mm",
     "zoneOk": "{{name}}: frei",
+    "zoneFreed": "{{name}}: frei – Ausschnitt in {{parts}}",
     "zoneOut": "{{name}}: nicht frei – {{parts}}",
     "fixingOk": "Befestigung {{side}}: an {{part}}",
+    "fixingJoined": "Befestigung {{side}}: an {{part}}, mit Verbindung",
+    "fixingNoJoint": "Befestigung {{side}}: {{part}} ist zum Befestigen da, aber noch keine Verbindung – die Befestigung steht in keiner Liste",
+    "addJoints_one": "{{count}} Befestigung als Verbindung anlegen",
+    "addJoints_other": "{{count}} Befestigungen als Verbindungen anlegen",
     "fixingOut": "Befestigung {{side}}: kein Teil, an dem es befestigt werden kann"
   },
   "finish": {
@@ -133,6 +140,12 @@
     "asRole": "wie die Bauteilart: {{finish}}",
     "ofRole": "Oberfläche aller Teile „{{role}}“",
     "edgesSealed": "Kanten versiegelt",
+    "face": {"min": "erste Fläche", "max": "zweite Fläche"},
+    "ofFace": "Oberfläche der Fläche {{face}}",
+    "asPart": "wie das Teil",
+    "openEdges": "Schnittkanten offen ({{finish}}): {{what}} – bekanten oder versiegeln, dort ist die Beschichtung durchtrennt",
+    "openCutouts_one": "{{count}} Ausschnitt",
+    "openCutouts_other": "{{count}} Ausschnitte",
     "kind": {"raw": "roh (geschliffen)", "oiled": "geölt", "waxed": "gewachst", "lacquered": "lackiert", "painted": "deckend gestrichen", "filmFaced": "filmbeschichtet", "melamine": "melaminbeschichtet", "sealed": "versiegelt"},
     "glueOnFace": "{{type}} mit {{part}}: Leim auf einer Fläche „{{finish}}“ hält nicht – Leimfläche roh lassen oder anders verbinden",
     "glueOnEdge": "{{type}} mit {{part}}: Leim auf einer versiegelten Kante hält nicht – Leimfläche roh lassen oder anders verbinden"
@@ -607,6 +620,7 @@
     "fmat_steel": "Stahl",
     "fmat_stainless": "Edelstahl",
     "fmat_brass": "Messing",
+    "fmat_aluminium": "Aluminium",
     "qty": "Anzahl",
     "edgeBandingM": "m Kantenband",
     "bandMissing_one": "{{count}} Teil mit Kantenband hat keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, wird es pro Kante um die Kantenstärke zu groß gesägt.",
@@ -925,9 +939,64 @@
     "checkNow": "Prüfen:",
     "noLimitsShort": "Grenzen fehlen",
     "sourceShort": "Quelle: {{source}}",
+    "fromAppliance": "Einbauvorgabe von {{part}}",
     "compensatedShort": "Ausgleich: {{part}}",
     "toleranced": "Schlüsselmaß",
     "stepChecks": "Prüfmaße in diesem Schritt",
+    "chain": {
+      "label": "Maßkette",
+      "direct": "die beiden Flächen treffen sich ohne Glied",
+      "size": "{{part}} ({{dim}} {{mm}})",
+      "sizeMeasured": "{{part}} ({{dim}} {{mm}}, gemessen {{measured}})",
+      "sizeCompensates": "{{part}} ({{dim}} {{mm}}, gleicht aus)",
+      "position": "Lage {{part}} auf {{on}}",
+      "dim": { "width": "Breite", "height": "Höhe", "depth": "Tiefe", "thickness": "Dicke" },
+      "band": "Worst Case ±{{worst}} ({{low}}–{{high}})",
+      "bandNoWorst": "erwartet {{forecast}}, Toleranzen nicht angegeben",
+      "later": "{{part}} wird in Schritt {{step}} eingebaut, danach kommen noch {{parts}}: die Kette ist beim Einpassen noch nicht geschlossen",
+      "state": {
+        "open": "Maßkette: nicht über sich berührende Teile verbunden – das Maß entsteht am Raum oder von Hand",
+        "notJudged": "nicht beurteilt: keine Grenzen, oder anzuzeichnen",
+        "modelOut": "das Modell liegt selbst außerhalb der Grenzen",
+        "holds": "{{band}}: hält ohne Ausgleich",
+        "noTolerances": "Toleranzen der Werkstatt nicht angegeben, kein Worst Case: jedes der {{n}} Glieder darf höchstens ±{{share}} abweichen",
+        "noTolerancesNoShare": "Toleranzen der Werkstatt nicht angegeben: kein Worst Case",
+        "compensated": "{{band}} überschreitet die Grenzen um {{by}}; {{parts}} gleicht das aus",
+        "beyond": "{{band}} überschreitet die Grenzen um {{by}}: mehr, als {{parts}} ausgleichen kann",
+        "uncompensated": "{{band}} überschreitet die Grenzen um {{by}}, und kein Teil der Kette gleicht aus",
+        "forecastOut": "aus den gemessenen Maßen erwartet: {{forecast}} – außerhalb der Grenzen, und kein Teil gleicht aus"
+      }
+    },
+    "tolerances": {
+      "label": "Toleranzen der Werkstatt (± mm)",
+      "cutMm": "Zuschnitt",
+      "thicknessMm": "Dicke",
+      "positionMm": "Lage",
+      "hint": "Womit jedes Glied einer Maßkette angesetzt wird. Leer: nicht angegeben, dann gibt es keinen Worst Case."
+    },
+    "limit": {
+      "label": "Grenzen",
+      "both": "beidseitig: kleiner um … und größer um …",
+      "atLeast": "mindestens: nicht kleiner als das Sollmaß abzüglich „kleiner um“, nach oben offen",
+      "atMost": "höchstens: nicht größer als das Sollmaß zuzüglich „größer um“, nach unten offen"
+    },
+    "gaps": {
+      "show": "Fugen zeigen",
+      "hide": "Fugen ausblenden",
+      "allParts": "alle Teile (sonst die Sichtteile)",
+      "hint": "Flächen zweier Teile, die sich mit bis zu 10 mm Abstand gegenüberliegen. Geprüft wird eine Fuge erst als Schlüsselmaß.",
+      "summary": "{{count}} Fugen zwischen {{parts}} Teilen: {{sizes}}.",
+      "noneVisible": "Keine Fuge zwischen den {{parts}} Teilen mit der Bauteilart „Sichtteil“.",
+      "noneAll": "Keine Fuge zwischen den {{parts}} Teilen.",
+      "turned": "Schräg gedreht, nicht gemessen: {{parts}}.",
+      "gap": "Fuge (mm)",
+      "facing": "Gegenüber (mm)",
+      "between": "in der Fuge: {{parts}}",
+      "odd": "weicht von der häufigsten Fuge ab",
+      "take": "als Schlüsselmaß",
+      "name": "Fuge {{a}} – {{b}}",
+      "more": "{{count}} weitere Fugen nicht gezeigt."
+    },
     "face": {
       "+x": "rechte Seite",
       "-x": "linke Seite",
@@ -947,7 +1016,8 @@
       "notCounting": "ein Teil zählt nicht (Haken seiner Baugruppe)",
       "turned": "ein Teil ist schräg gedreht",
       "axes": "die beiden Flächen liegen nicht quer zur selben Richtung",
-      "noLimits": "Grenzen nicht angegeben, {{actual}} im Modell"
+      "noLimits": "Grenzen nicht angegeben, {{actual}} im Modell",
+      "nicheOpen": "an einer Seite der Nische steht kein Teil im Modell"
     }
   },
   "nesting": {
@@ -1279,6 +1349,7 @@
     "again": "„{{name}}“ wurde inzwischen noch einmal geändert. Die App fragt neu.",
     "stale": "„{{name}}“ wurde nicht geladen: In der App kam inzwischen eine neuere Änderung dazu.",
     "openRefused": "„{{name}}“ wurde nicht geladen: Die Datei hat sich beim Öffnen geändert. Die App behält ihren Stand; öffne die Datei noch einmal.",
+    "startUnsaved": "„{{name}}“ wurde nicht geöffnet: Die App hat ungespeicherte Änderungen. Speichere oder verwirf sie, dann öffne die Datei über „Öffnen“.",
     "conflict_changed": "„{{name}}“ wurde außerhalb der App geändert, seit die App sie gelesen oder gespeichert hat. Nichts wurde geschrieben. Lade die Datei, behalte den Stand der App oder speichere unter einem anderen Namen.",
     "conflict_busy": "„{{name}}“ wird gerade von einem anderen Abrichten-Vorgang geschrieben (etwa einem Skript). Nichts wurde geschrieben. Versuche es gleich noch einmal.",
     "conflict_readback": "„{{name}}“ wurde geschrieben, enthält beim Nachlesen aber etwas anderes. Das Projekt bleibt ungespeichert; prüfe die Datei."
@@ -2734,6 +2805,34 @@
     }
   },
   "modelling": {
+    "piece": {
+      "label": "Ein Stück mit",
+      "own": "eigenes Teil",
+      "main": "Hauptplatte eines Stücks",
+      "hint": "Ein Winkel-, U-, T- oder Rohrprofil wird aus seinen Platten modelliert; jede weitere Platte nennt hier die Hauptplatte. Zusammen sind sie ein Teil: als Ganzes gekauft oder gefertigt. Die Statik nimmt die Platten als starr verbunden.",
+      "note": "ein Stück mit {{others}}: {{section}}, {{length}} lang – nicht einzeln zuschneiden oder bestellen",
+      "noteNoSection": "ein Stück mit {{others}} – nicht einzeln zuschneiden oder bestellen",
+      "stray": {
+        "missing": "{{part}}: Die Hauptplatte des Stücks fehlt oder zählt nicht – das Teil steht für sich",
+        "chain": "{{part}}: Die genannte Hauptplatte gehört selbst zu einem Stück – das Teil steht für sich",
+        "self": "{{part}}: nennt sich selbst als Hauptplatte – das Teil steht für sich"
+      },
+      "problem": {
+        "turned": "{{part}}: Eine Platte des Stücks ist schräg gedreht – kein Querschnitt lesbar, in der Statik nicht verbunden",
+        "apart": "{{part}}: Eine Platte des Stücks berührt keine andere",
+        "materials": "{{part}}: Die Platten des Stücks haben verschiedene Werkstoffe"
+      }
+    },
+    "idle": {
+      "label": "Trägt",
+      "unset": "nicht angegeben (trägt, wie bisher)",
+      "carries": "trägt, was aufliegt",
+      "nothing": "trägt nichts (Blende, Verkleidung)",
+      "hint": "Eine Blende, eine Verkleidung oder ein Deckstreifen trägt nichts: Die Statik zählt das Teil dann nie als Auflager, legt keine Nutzlast darauf und rechnet es nicht als Standfläche gegen Kippen. Sein Eigengewicht braucht weiter einen Weg zum Boden.",
+      "restsOn": "{{part}} liegt auf {{on}} auf – das trägt nichts und zählt nicht als Auflager",
+      "restsOnOnly": "{{part}} liegt nur auf {{on}} auf – das trägt nichts und zählt nicht als Auflager: Nichts trägt das Teil",
+      "guess": "{{part}} sieht nach einer Blende aus, und die Statik lässt {{carries}} darauf aufliegen: Trägt es wirklich? Am Teil angeben („Trägt“)."
+    },
     "grade": {
       "unknown": "Festigkeitsklasse unbekannt",
       "none": "Sortierklasse: keine (die Werte des Werkstoffs)",
@@ -2993,6 +3092,13 @@
       "title": "Gleiche Funktion, gleicher Werkstoff",
       "desc": "Prüft, ob Teile gleicher Bauteilart und Größe denselben Werkstoff haben"
     },
+    "measured": {
+      "label": "Gemessen nach der Bearbeitung (mm)",
+      "hint": "Breite, Höhe und Tiefe des Werkstücks, wie gemessen. Das Teil und alle Listen behalten die Maße des Modells; die Maßketten der Schlüsselmaße rechnen mit dem gemessenen Maß.",
+      "exact": "{{dim}}: in der Maßkette von {{dims}} – auf ±{{share}} mm halten",
+      "exactNoShare": "{{dim}}: in der Maßkette von {{dims}} – muss stimmen",
+      "free": "{{dim}}: in der Maßkette von {{dims}} – wird ausgeglichen oder nicht beurteilt, darf abweichen"
+    },
     "same": {
       "hint": "Teile gleicher Bauteilart und etwa gleicher Größe, und Sichtteile in einer Ebene, sollen denselben Werkstoff und dieselbe Dicke haben – oder einen Grund, warum nicht. Ein Grund macht den Befund akzeptiert.",
       "kind": {
@@ -3014,6 +3120,8 @@
       "none": "Keine Abweichung gefunden.",
       "noRole_one": "{{count}} Teil ohne Bauteilart wird nicht verglichen",
       "noRole_other": "{{count}} Teile ohne Bauteilart werden nicht verglichen",
+      "layered_one": "{{count}} Teil ist Lage eines Aufbaus (flächig aufeinander, fast über die ganze Fläche) und wird nicht verglichen: {{parts}}",
+      "layered_other": "{{count}} Teile sind Lagen eines Aufbaus (flächig aufeinander, fast über die ganze Fläche) und werden nicht verglichen: {{parts}}",
       "summary": "{{open}} offen von {{total}} Befunden · {{groups}} Gruppen verglichen"
     },
     "variants": {

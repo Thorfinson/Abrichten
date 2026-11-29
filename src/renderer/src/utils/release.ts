@@ -30,7 +30,8 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   place: (b) => [b.position, b.rotation],
   // where the part comes from decides the sheet layout and the order list (decision 0135); only when set
   // and its surface finish, printed in the lists and drawings (decision 0136)
-  material: (b) => (b.origin || b.finish ? [b.materialId, b.grainDirection ?? null, b.origin ?? null, b.finish ?? null] : [b.materialId, b.grainDirection ?? null]),
+  // and the piece it is a leg of, which its row in the cut list says (decision 0223); each only when set
+  material: (b) => (b.origin || b.finish || b.pieceOf ? [b.materialId, b.grainDirection ?? null, b.origin ?? null, b.finish ?? null, ...(b.pieceOf ? [b.pieceOf] : [])] : [b.materialId, b.grainDirection ?? null]),
   // where the part's front faces names its edges in every output (decision 0131); only when set, so an older release holds
   edges: (b) => (b.front ? [b.edgeBanding ?? null, b.front] : b.edgeBanding ?? null),
   cutouts: (b) => b.cutouts ?? [],
@@ -96,10 +97,13 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
   // when there are any, so a release made before them still holds
   // the stock forms (sheet sizes, bar lengths, supplier cuts, decision 0134) and the finishes per role (decision 0136)
   // belong to the materials; only when set, so a release made before them still holds
+  // the niche sizes the appliances state are key dimensions too (decision 0222): their limits, and the source printed
+  // with them; only when there are any, so a release of a project without them still holds
+  const niches = activeAssemblies(project).flatMap((a) => a.boards).flatMap((b) => (b.installation?.niche ? [[b.id, b.installation.niche, b.installation.source ?? null]] : []))
   const extra = { ...(project.materialStock ? { stock: project.materialStock } : {}), ...(project.roleFinishes ? { roleFinishes: project.roleFinishes } : {}) }
   const data = {
     materials: hashOf(Object.keys(extra).length ? [project.customMaterials ?? [], extra] : project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
-    ...(project.keyDimensions?.length ? { keyDimensions: hashOf(project.keyDimensions) } : {})
+    ...(project.keyDimensions?.length || niches.length ? { keyDimensions: hashOf(niches.length ? [project.keyDimensions ?? [], niches] : project.keyDimensions) } : {})
   }
   const fingerprint = hashText(canonical({ parts, joints, data }))
   return { fingerprint, parts, joints, data }

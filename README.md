@@ -40,9 +40,12 @@ npm run dev
 
 # production build
 npm run build
+
+# the built app, with a project file to open (optional)
+npm start -- path/to/Musterregal.abrichten.json
 ```
 
-`npm run dev` starts a Vite dev server on `localhost:5173` and opens the Electron window.
+`npm run dev` starts a Vite dev server on `localhost:5173` and opens the Electron window. `npm start` runs the built app; a project file named after `--` (or on any command line that starts the app, such as a start script or a file association) is opened at startup through the same guarded open as "Open" ([decision 0221](docs/decisions-log/0221-the-app-opens-the-file-it-is-started-with.md)).
 
 ## Testing
 

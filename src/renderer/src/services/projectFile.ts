@@ -182,12 +182,35 @@ export function openProjectFile(): Promise<boolean> {
   return transaction('open', false, () => openFile(api))
 }
 
-async function openFile(api: NonNullable<Window['electronAPI']>): Promise<boolean> {
+/**
+ * The file the app was started with (a command-line argument, a double click on a file: src/main/startFile.ts,
+ * decision 0221), opened as the open dialog's choice is: validated, accepted by the main process, then loaded. After the
+ * startup restore, so the auto-save is known. Not opened over unsaved work (a crash recovery): said, and the window
+ * keeps its state; the file the window holds again anyway is not loaded a second time.
+ * Returns true when a project was loaded.
+ */
+export function openStartFile(): Promise<boolean> {
+  const api = window.electronAPI
+  if (!api?.startFile) return Promise.resolve(false)
+  return transaction('open', false, () => openFile(api, async () => {
+    const result = await api.startFile!()
+    if (!result) return null
+    // the file the restore holds again: its own question asks when it changed outside
+    if (result.kind === 'file' && ui().projectFile?.target === result.revision.target) return null
+    if (isProjectDirty(store())) {
+      say(i18n.t('fileChanged.startUnsaved', { name: fileNameOf(result.kind === 'file' ? result.revision.path : result.path) }))
+      return null
+    }
+    return result
+  }))
+}
+
+async function openFile(api: NonNullable<Window['electronAPI']>, choose: () => Promise<FileObservation | null> = () => api.fileOpen!()): Promise<boolean> {
   try {
     await checking
     // edits made while the dialog is open are newer than the user's "open": they are not overwritten
     const before = { project: store().project, generation }
-    const result = await api.fileOpen!()
+    const result = await choose()
     if (!result) return false
     if (result.kind === 'unavailable') throw new Error(result.reason)
     const check = checkFileContent(result.content)
@@ -319,6 +342,9 @@ let restoring: Promise<void> | null = null
 export function restoreAutoSave(): Promise<void> {
   restoring ??= transaction('restore', undefined, restore).finally(() => {
     window.electronAPI?.onFileNotice?.(() => requestFileCheck())
+    // the file the app was started with, and one the system hands over later (macOS)
+    window.electronAPI?.onStartFile?.(() => { void openStartFile() })
+    void openStartFile()
   })
   return restoring
 }

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade } from '../types/furniture'
+import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, WorkshopTolerances } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
@@ -26,6 +26,7 @@ import { describeLoadChanges, isLoadChange, type LoadChange } from '../utils/loa
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
 import { releaseSnapshot } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
+import { cleanMeasured, cleanTolerances } from '../utils/toleranceChains'
 import { withPrintedSet } from '../utils/planSetLog'
 import { cleanStepView } from '../utils/stepView'
 import { newId, nowIso } from './idSource'
@@ -336,6 +337,12 @@ interface ProjectState {
   setConsumables: (settings: ConsumableSettings | null | undefined) => void
   /** The tolerance a part takes up (utils/compensation), cleaned as on loading; null removes it */
   setCompensation: (assemblyId: string, boardId: string, compensation: Compensation | null | undefined) => void
+  /** How exactly the workshop holds a cut size, a thickness and a position (utils/toleranceChains), cleaned as on loading;
+   *  null: not stated */
+  setTolerances: (tolerances: WorkshopTolerances | null | undefined) => void
+  /** A part's sizes as measured after machining (utils/toleranceChains), cleaned as on loading; null removes its record.
+   *  A part that is not in the project changes nothing. */
+  setMeasured: (boardId: string, sizes: MeasuredSizes | null | undefined) => void
   /** Exactly these assemblies count, the others not (the variant chosen, utils/variants); unknown ids are ignored */
   setCountingAssemblies: (ids: string[]) => void
   /** Every part of material `fromId` made of `toId`; `remove`: the project's own material deleted with what is kept by its id (utils/replaceItem) */
@@ -1135,6 +1142,23 @@ export const useProjectStore = create<ProjectState>()(
         if (sameJson(clean ?? {}, s.project.consumables ?? {})) return s
         const { consumables: _old, ...rest } = s.project
         return { project: { ...rest, updatedAt: now(), ...(clean ? { consumables: clean } : {}) } }
+      }),
+
+      setTolerances: (tolerances) => set((s) => {
+        const clean = tolerances == null ? undefined : cleanTolerances(tolerances)
+        if (sameJson(clean ?? {}, s.project.tolerances ?? {})) return s
+        const { tolerances: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(clean ? { tolerances: clean } : {}) } }
+      }),
+
+      setMeasured: (boardId, sizes) => set((s) => {
+        if (!s.project.assemblies.some((a) => a.boards.some((b) => b.id === boardId))) return s
+        const clean = sizes == null ? undefined : cleanMeasured(sizes)
+        const { [boardId]: old, ...others } = s.project.measured ?? {}
+        if (sameJson(clean ?? null, old ?? null)) return s
+        const next = clean ? { ...others, [boardId]: clean } : others
+        const { measured: _old, ...rest } = s.project
+        return { project: { ...rest, updatedAt: now(), ...(Object.keys(next).length ? { measured: next } : {}) } }
       }),
 
       setCompensation: (assemblyId, boardId, compensation) => {

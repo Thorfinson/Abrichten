@@ -122,6 +122,16 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0192](0192-an-entry-gives-its-reason-apart-from-statement-wording-and-source.md) | An entry gives its reason in a field of its own, apart from statement, wording and source; the format version stays 1 | design module |
 | [0193](0193-the-assistant-always-gets-the-decisions-in-force.md) | The assistant always gets the decisions in force, in short, within a stated budget; what the budget cuts is named; it is told that it does not decide | design module, AI |
 | [0194](0194-an-entry-says-through-which-door-it-came.md) | An entry says through which door it came, the window or a script, set by the code path; what a script entered is marked until a person confirms it in the window; an old file reads "not known" | design module, scripts |
+| [0220](0220-a-part-may-say-that-it-carries-nothing.md) | A part may say that it carries nothing (a facing, a cladding); the statics never takes it as a support, and says what lies on it | statics, model |
+| [0221](0221-the-app-opens-the-file-it-is-started-with.md) | The app opens the project file it is started with (an argument, a double click), through the window's guarded open; never over unsaved work | files |
+| [0222](0222-a-niche-follows-the-appliances-front-and-its-sizes-are-key-dimensions.md) | An appliance's niche follows its front; a cut-out frees a connection zone; niche sizes are key dimensions under one limits rule | model |
+| [0223](0223-plates-that-are-one-piece-say-so.md) | Plates that are one piece say so (an angle, a channel): one part with its section, rigid in the statics; the lists say which rows are one piece | model |
+| [0224](0224-outside-evaluations-come-through-one-interface-with-a-contract.md) | Outside evaluations come through one interface with a contract: scope and code version named, "unsure" handed on | tooling |
+| [0225](0225-the-gaps-there-are-are-reported-and-a-limit-may-be-one-sided.md) | The gaps there are between facing parts are reported, never judged; a gap becomes a rule as a key dimension, whose limit may be on one side only ("at least 3") | model |
+| [0226](0226-a-key-dimension-has-a-chain-and-a-measured-size-is-a-record.md) | A key dimension has a tolerance chain found from the parts that touch, judged worst case against stated tolerances and its compensating part; a measured size is a record beside the design | model |
+| [0227](0227-the-layers-of-one-build-up-are-not-compared.md) | The layers of one build-up (face on face over nearly their whole area) are not compared by "same function, same material", and the result says how many were left out | model |
+| [0228](0228-a-face-may-have-its-own-finish-and-cut-edges-of-a-coated-board-are-checked.md) | A face may have its own finish, and glue is judged by the face it lies on; the cut edges of a board that came coated are open until banded or sealed | model |
+| [0229](0229-an-appliances-fixing-sides-ask-for-joints.md) | An appliance's fixing sides ask for joints: a side with its part and no joint is a finding, and the missing joints are added in one step without inventing screws | model |
 
 ## When to write one
 
