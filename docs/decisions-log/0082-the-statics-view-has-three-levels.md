@@ -1,6 +1,6 @@
 # 0082. The statics view has three levels, read from the one simulation; only what fails is loud
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0293](0293-the-statics-overview-says-its-answer-first-and-fits-its-table.md): on level 1 a part's notes are a row under it that opens on a click, what the answer rests on (payload, limits, load balance, stability) is one closed disclosure, and a crumb shows once its level can be reached.
 - **Code:** `utils/staticLevels.ts` (`staticCounts`, `staticAnswer`, `loadChain`, `problemPlaces`, `adviceFor`), `components/panels/StaticSummaryPanel.tsx`, `components/overlays/StaticOverlay3D.tsx` (`isLoudLabel`, the path highlight, labels in one quadrant), `components/CameraController.tsx` (`frameRequest`), `store/useUIStore.ts` (`staticFocus`, `frameParts`)
 - **Guard:** `tests/unit/static-levels.test.mjs`, `tests/e2e/87-statics-levels.spec.ts`
 
