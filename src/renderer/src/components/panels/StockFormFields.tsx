@@ -4,12 +4,15 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import { STOCK_KINDS, type Material, type StockForm, type StockKind } from '../../types/furniture'
 import { statesStock, stockFormsOf, MAX_ALLOWANCE_MM, MAX_LENGTH_ALLOWANCE_MM, MAX_STOCK_MM } from '../../utils/stockForms'
-import { numberFieldValue } from '../../utils/units'
+import { formatNumber, numberFieldValue } from '../../utils/units'
 
 /** One form as typed */
 interface Row { kind: StockKind; length: string; width: string; supplier: string; allowance: string; lengthAllowance: string; oneOff: boolean }
-const rowOf = (f: StockForm): Row => ({ kind: f.kind, length: f.lengthMm ? String(f.lengthMm) : '', width: f.widthMm ? String(f.widthMm) : '', supplier: f.supplier ?? '',
-  allowance: f.allowanceMm ? String(f.allowanceMm) : '', lengthAllowance: f.lengthAllowanceMm ? String(f.lengthAllowanceMm) : '', oneOff: !!f.oneOff })
+/** A form as the fields show it, in the language's decimals (the parser reads either) */
+const rowOf = (f: StockForm, lang: string): Row => {
+  const n = (v: number | undefined): string => (v ? formatNumber(v, 'mm', lang) : '')
+  return { kind: f.kind, length: n(f.lengthMm), width: n(f.widthMm), supplier: f.supplier ?? '', allowance: n(f.allowanceMm), lengthAllowance: n(f.lengthAllowanceMm), oneOff: !!f.oneOff }
+}
 
 /**
  * How a material is bought (decision 0134), for catalogue and project materials alike, stored in the project
@@ -20,7 +23,7 @@ const rowOf = (f: StockForm): Row => ({ kind: f.kind, length: f.lengthMm ? Strin
  */
 // design-lock-ok: shown only inside MaterialsPanel, which the assembly workspace leaves out
 export function StockFormFields({ material }: { material: Material }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const stock = useProjectStore((s) => s.project.materialStock)
   const setMaterialStock = useProjectStore((s) => s.setMaterialStock)
   const [open, setOpen] = useState(false)
@@ -29,18 +32,20 @@ export function StockFormFields({ material }: { material: Material }) {
   const stated = statesStock(material.id, stock)
   const forms = stockFormsOf(material.id, material, stock)
 
+  // sizes in the language's decimals ("2,5 mm")
+  const mm = (v: number): string => formatNumber(v, 'mm', i18n.language)
   const words = (f: StockForm): string => [
     t(`stock.kind.${f.kind}`),
-    f.kind === 'sheet' && (f.lengthMm || f.widthMm) ? `${f.lengthMm ?? '…'} × ${f.widthMm ?? '…'} mm` : '',
-    f.kind === 'bar' && f.lengthMm ? `${f.lengthMm} mm` : '',
-    f.allowanceMm ? t('stock.allowanceShort', { mm: f.allowanceMm }) : '',
-    f.kind === 'bar' && f.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: f.lengthAllowanceMm }) : '',
-    f.kind === 'sheet' && f.lengthAllowanceMm ? t('stock.trimShort', { mm: f.lengthAllowanceMm }) : '',
+    f.kind === 'sheet' && (f.lengthMm || f.widthMm) ? `${f.lengthMm ? mm(f.lengthMm) : '…'} × ${f.widthMm ? mm(f.widthMm) : '…'} mm` : '',
+    f.kind === 'bar' && f.lengthMm ? `${mm(f.lengthMm)} mm` : '',
+    f.allowanceMm ? t('stock.allowanceShort', { mm: mm(f.allowanceMm) }) : '',
+    f.kind === 'bar' && f.lengthAllowanceMm ? t('stock.lengthAllowanceShort', { mm: mm(f.lengthAllowanceMm) }) : '',
+    f.kind === 'sheet' && f.lengthAllowanceMm ? t('stock.trimShort', { mm: mm(f.lengthAllowanceMm) }) : '',
     f.supplier ?? '',
     f.oneOff ? `(${t('stock.oneOff')})` : ''
   ].filter(Boolean).join(' ')
 
-  const start = (): void => { setRows(forms.map(rowOf)); setError(''); setOpen(true) }
+  const start = (): void => { setRows(forms.map((f) => rowOf(f, i18n.language))); setError(''); setOpen(true) }
   const set = (i: number, patch: Partial<Row>): void => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)))
   const save = (): void => {
     const out: StockForm[] = []

@@ -6,19 +6,13 @@ import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, SECTION_LABEL_CLASS, CHECK_CL
 import { materials as builtinMaterials } from '../../data/materials'
 import type { Material, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue, parseNumberList } from '../../utils/units'
+import { formatNumber, numberFieldValue, parseNumberList } from '../../utils/units'
 import { isDimension } from '../../utils/validateProject'
 import { askRemoval } from '../../services/confirmRemoval'
+import { gradeApplies } from '../../utils/materialGrades'
+import { materialList, type MaterialEntry } from '../../utils/materialList'
 import { StockFormFields } from './StockFormFields'
 import { MaterialGradeFields } from '../modelling/MaterialGradeFields'
-
-const CATEGORY_LABELS: Record<MaterialCategory, { de: string; en: string }> = {
-  solid_wood: { de: 'Massivholz',  en: 'Solid Wood' },
-  panel:      { de: 'Platte',      en: 'Panel'      },
-  stone:      { de: 'Stein',       en: 'Stone'      },
-  glass:      { de: 'Glas',        en: 'Glass'      },
-  metal:      { de: 'Metall',      en: 'Metal'      }
-}
 
 const CATEGORIES: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
 
@@ -37,6 +31,9 @@ interface FormState {
   grain: boolean
 }
 
+/** Thicknesses as the panel shows them everywhere: the language's decimals, ";" between them ("6,5; 9; 12") */
+const thicknessList = (list: readonly number[], lang: string): string => list.map((n) => formatNumber(n, 'mm', lang)).join('; ')
+
 /**
  * The form for a material, or for a new one. A new material starts without density, E-modulus and bending strength:
  * the structural check computes with what is entered and with no stand-in (a strength of 80 N/mm², compact laminate,
@@ -44,8 +41,6 @@ interface FormState {
  */
 function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
   const given = (v: number | undefined): string => (typeof v === 'number' && v > 0 ? String(v) : '')
-  // thicknesses with ";" between them and the decimal comma of the language: "18,5; 22"
-  const thickness = (n: number): string => (lang === 'de' ? String(n).replace('.', ',') : String(n))
   return {
     name:            mat?.name ?? '',
     nameEn:          mat?.nameEn ?? '',
@@ -55,7 +50,8 @@ function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
     bendingStrength: given(mat?.bendingStrength),
     eModulAcross:    given(mat?.eModulAcross),
     bendingStrengthAcross: given(mat?.bendingStrengthAcross),
-    thicknesses:     (mat?.defaultThickness ?? [18, 22, 25]).map(thickness).join('; '),
+    // thicknesses with ";" between them and the decimal comma of the language: "18,5; 22"
+    thicknesses:     thicknessList(mat?.defaultThickness ?? [18, 22, 25], lang),
     color:           mat?.color ?? '#C8A882',
     grain:           mat?.grain ?? false
   }
@@ -65,6 +61,12 @@ function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
  *  size the file check takes (isDimension, as on loading); `bad` is the first entry that is none, as typed. */
 const parseThicknesses = (raw: string): { values: number[]; bad: string | null } => parseNumberList(raw, isDimension)
 
+/**
+ * The project's and the catalogue's materials in one list of one row style (utils/materialList): what the project uses
+ * and what is open first — a timber whose strength is not known leads, in the colour of what is not known — the other
+ * catalogue materials folded. How a material is bought and its grade show as lines when the project states them or one
+ * is open; otherwise one control per row opens them.
+ */
 export function MaterialsPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
@@ -72,8 +74,8 @@ export function MaterialsPanel() {
   const showMaterialsPanel = useUIStore((s) => s.showMaterialsPanel)
   const setShowMaterialsPanel = useUIStore((s) => s.setShowMaterialsPanel)
 
-  const customMaterialsRaw = useProjectStore((s) => s.project.customMaterials)
-  const customMaterials = customMaterialsRaw ?? []
+  const project = useProjectStore((s) => s.project)
+  const customMaterials = project.customMaterials ?? []
   const addCustomMaterial = useProjectStore((s) => s.addCustomMaterial)
   const updateCustomMaterial = useProjectStore((s) => s.updateCustomMaterial)
 
@@ -81,6 +83,7 @@ export function MaterialsPanel() {
   const [isCreating, setIsCreating] = useState(false)
   const [form, setForm] = useState<FormState>(formDefaults(lang))
   const [error, setError] = useState('')
+  const [showMore, setShowMore] = useState(false)
 
   // a tool of the design: not in the assembly workspace (store/designLock.ts)
   const locked = useDesignLocked()
@@ -118,10 +121,10 @@ export function MaterialsPanel() {
     return n !== null && n > 0 ? n : null
   }
   const validateForm = (): boolean => {
-    if (!form.name.trim()) { setError(lang === 'de' ? 'Name erforderlich' : 'Name required'); return false }
+    if (!form.name.trim()) { setError(t('materials.form.nameMissing')); return false }
     const list = parseThicknesses(form.thicknesses)
     if (list.bad !== null) { setError(t('materials.thicknessBad', { text: list.bad })); return false }
-    if (list.values.length === 0) { setError(lang === 'de' ? 'Mind. eine Dicke' : 'At least one thickness'); return false }
+    if (list.values.length === 0) { setError(t('materials.form.thicknessMissing')); return false }
     // no stand-in values: what the structural check computes with is what was entered
     if ([form.density, form.eModul, form.bendingStrength].some((v) => positive(v) === null)) { setError(t('materials.staticValuesMissing')); return false }
     // across the grain: both values or neither, and a material with values across has a direction (decision 0060)
@@ -163,23 +166,23 @@ export function MaterialsPanel() {
 
   const setF = (key: keyof FormState, val: any) => setForm((f) => ({ ...f, [key]: val }))
 
-  const formOpen = isCreating || editingId !== null
   const field = `${FIELD_CLASS} w-full`
+  const list = materialList(project, builtinMaterials)
 
   const MaterialForm = (
-    <div className="flex flex-col gap-2.5 rounded border border-action/50 bg-chrome-deep/60 p-3">
+    <div className="flex flex-col gap-2.5 rounded border border-action/50 bg-chrome-deep/60 p-3" data-testid="material-form">
       <div className="grid grid-cols-2 gap-2">
         <label>
-          <span className={LABEL_CLASS}>{lang === 'de' ? 'Name (DE)' : 'Name'}</span>
+          <span className={LABEL_CLASS}>{t('materials.form.name')}</span>
           <input
             className={field}
             value={form.name}
             onChange={(e) => setF('name', e.target.value)}
-            placeholder={lang === 'de' ? 'z. B. Spanplatte Spezial' : 'e.g. Special Particleboard'}
+            placeholder={t('materials.form.namePlaceholder')}
           />
         </label>
         <label>
-          <span className={LABEL_CLASS}>Name (EN)</span>
+          <span className={LABEL_CLASS}>{t('materials.form.nameEn')}</span>
           <input
             className={field}
             value={form.nameEn}
@@ -191,31 +194,31 @@ export function MaterialsPanel() {
 
       <div className="grid grid-cols-3 gap-2">
         <label>
-          <span className={LABEL_CLASS}>{lang === 'de' ? 'Kategorie' : 'Category'}</span>
+          <span className={LABEL_CLASS}>{t('materials.form.category')}</span>
           <select
             className={field}
             value={form.category}
             onChange={(e) => setF('category', e.target.value as MaterialCategory)}
           >
             {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{CATEGORY_LABELS[c][lang]}</option>
+              <option key={c} value={c}>{t(`materials.category.${c}`)}</option>
             ))}
           </select>
         </label>
         <div>
-          <span className={LABEL_CLASS}>{lang === 'de' ? 'Farbe' : 'Color'}</span>
+          <span className={LABEL_CLASS}>{t('materials.form.color')}</span>
           <div className="flex items-center gap-1">
             <input
               type="color"
               value={form.color}
-              aria-label={lang === 'de' ? 'Farbe' : 'Color'}
+              aria-label={t('materials.form.color')}
               onChange={(e) => setF('color', e.target.value)}
               className="h-7 w-8 cursor-pointer rounded border border-chrome-border bg-chrome-deep p-0.5"
             />
             <input
               className={`${FIELD_CLASS} min-w-0 flex-1 font-mono`}
               value={form.color}
-              aria-label={lang === 'de' ? 'Farbe (Hex)' : 'Color (hex)'}
+              aria-label={t('materials.form.colorHex')}
               onChange={(e) => setF('color', e.target.value)}
               maxLength={7}
             />
@@ -229,22 +232,22 @@ export function MaterialsPanel() {
               onChange={(e) => setF('grain', e.target.checked)}
               className={CHECK_CLASS}
             />
-            {lang === 'de' ? 'Maserung' : 'Grain'}
+            {t('materials.form.grain')}
           </label>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
         <label>
-          <span className={LABEL_CLASS}>{lang === 'de' ? 'Dichte (kg/m³)' : 'Density (kg/m³)'}</span>
+          <span className={LABEL_CLASS}>{t('materials.form.density')}</span>
           <input type="number" min={0} className={field} value={form.density} placeholder={t('materials.fromDatasheet')} data-testid="material-density" onChange={(e) => setF('density', e.target.value)} />
         </label>
         <label>
-          <span className={LABEL_CLASS}>E-Modul (N/mm²)</span>
+          <span className={LABEL_CLASS}>{t('materials.form.eModul')}</span>
           <input type="number" min={0} className={field} value={form.eModul} placeholder={t('materials.fromDatasheet')} data-testid="material-emodul" onChange={(e) => setF('eModul', e.target.value)} />
         </label>
         <label>
-          <span className={LABEL_CLASS}>{lang === 'de' ? 'Biegefestigkeit' : 'Bending Str.'} (N/mm²)</span>
+          <span className={LABEL_CLASS}>{t('materials.form.strength')}</span>
           <input type="number" min={0} className={field} value={form.bendingStrength} placeholder={t('materials.fromDatasheet')} data-testid="material-strength" onChange={(e) => setF('bendingStrength', e.target.value)} />
         </label>
       </div>
@@ -276,114 +279,95 @@ export function MaterialsPanel() {
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" onClick={cancelForm}>{lang === 'de' ? 'Abbrechen' : 'Cancel'}</Button>
+        <Button size="sm" onClick={cancelForm}>{t('materials.form.cancel')}</Button>
         <Button size="sm" variant="primary" onClick={editingId ? handleUpdate : handleCreate}>
-          {editingId
-            ? (lang === 'de' ? 'Speichern' : 'Save')
-            : (lang === 'de' ? 'Hinzufügen' : 'Add')}
+          {editingId ? t('materials.form.save') : t('materials.form.add')}
         </Button>
       </div>
     </div>
   )
 
+  const row = (e: MaterialEntry) => (editingId === e.material.id
+    ? <div key={e.material.id}>{MaterialForm}</div>
+    : <MaterialRow key={e.material.id} entry={e} lang={lang} onEdit={() => startEdit(e.material)} />)
+
   return (
     <Dialog
-      title={lang === 'de' ? 'Materialien' : 'Materials'}
+      title={t('materials.title')}
       titleId="materials-title"
       onClose={handleClose}
       className="w-[700px]"
-      headerExtra={
-        // the main action until a form is open; then the form's Save is
-        <Button size="sm" variant={formOpen ? 'secondary' : 'primary'} onClick={startCreate} disabled={isCreating}>
-          + {lang === 'de' ? 'Neues Material' : 'New Material'}
-        </Button>
-      }
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">
-          {customMaterials.length} {lang === 'de' ? 'eigene' : 'custom'} · {builtinMaterials.length} {lang === 'de' ? 'Standard' : 'built-in'}
+          {t('materials.footer', { own: customMaterials.length, builtin: builtinMaterials.length })}
         </span>
         <Button onClick={handleClose}>{t('ui.close')}</Button>
       </>}
     >
-      <div className="flex flex-col gap-5">
-        {/* Create form */}
+      <div className="flex flex-col gap-3">
+        {/* adding is a step of the list, not the dialog's main action: at the top of the list, secondary */}
+        <div className="flex items-center justify-between gap-3">
+          <h3 className={SECTION_LABEL_CLASS}>{t('materials.shownHead')} ({list.shown.length})</h3>
+          <Button size="sm" onClick={startCreate} disabled={isCreating} data-testid="material-new">+ {t('materials.new')}</Button>
+        </div>
         {isCreating && MaterialForm}
 
-        {/* Custom materials */}
-        {customMaterials.length > 0 && (
+        <div className="flex flex-col" data-testid="materials-shown">{list.shown.map(row)}</div>
+
+        {list.more.length > 0 && (
           <section>
-            <h3 className={`${SECTION_LABEL_CLASS} mb-2`}>
-              {lang === 'de' ? 'Eigene Materialien' : 'Custom Materials'}
-            </h3>
-            <div className="flex flex-col gap-1">
-              {customMaterials.map((mat) => (
-                <div key={mat.id}>
-                  {editingId === mat.id ? (
-                    MaterialForm
-                  ) : (
-                    <div className="flex items-center gap-2 rounded border border-chrome-border bg-chrome-surface/40 px-2 py-1.5">
-                      <div
-                        className="h-5 w-5 shrink-0 rounded border border-chrome-divider"
-                        style={{ background: mat.color }}
-                      />
-                      <div className="min-w-0 flex-1 text-xs">
-                        <span className="font-medium text-chrome-text">{lang === 'de' ? mat.name : mat.nameEn}</span>
-                        <span className="ml-2 text-chrome-muted">{CATEGORY_LABELS[mat.category][lang]}</span>
-                        <span className="ml-2 font-mono text-chrome-hint">{mat.defaultThickness.join('; ')} mm</span>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => startEdit(mat)}
-                        title={lang === 'de' ? 'Bearbeiten' : 'Edit'}
-                        aria-label={lang === 'de' ? 'Bearbeiten' : 'Edit'}
-                      >✎</Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        disabled={locked}
-                        onClick={() => askRemoval('material', mat.id, lang === 'de' ? mat.name : mat.nameEn)}
-                        title={lang === 'de' ? 'Löschen' : 'Delete'}
-                        aria-label={lang === 'de' ? 'Löschen' : 'Delete'}
-                      >×</Button>
-                    </div>
-                  )}
-                  {/* how it is bought: sheets, bars, pieces, m², a supplier's cut (decision 0134) */}
-                  <StockFormFields material={mat} />
-                  {/* its grade: a strength class with its source, or unknown (decision 0154) */}
-                  <MaterialGradeFields material={mat} />
-                </div>
-              ))}
-            </div>
+            <button type="button" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} data-testid="materials-more"
+              className="flex items-center gap-1.5 rounded px-1 py-0.5 text-xs text-chrome-secondary outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">
+              <span aria-hidden="true">{showMore ? '▾' : '▸'}</span>
+              {t('materials.more', { count: list.more.length })}
+            </button>
+            {showMore && <div className="mt-1 flex flex-col" data-testid="materials-more-list">{list.more.map(row)}</div>}
           </section>
         )}
-
-        {/* Built-in materials (read-only) */}
-        <section>
-          <h3 className={`${SECTION_LABEL_CLASS} mb-2`}>
-            {lang === 'de' ? 'Standard-Materialien' : 'Built-in Materials'} ({builtinMaterials.length})
-          </h3>
-          <div className="flex flex-col">
-            {builtinMaterials.map((mat) => (
-              <div key={mat.id} className="border-b border-chrome-border">
-                <div className="grid grid-cols-[0.875rem_minmax(0,1fr)_6rem_17.5rem] items-center gap-2 px-1 py-1 text-xs">
-                  <div
-                    className="h-3.5 w-3.5 shrink-0 rounded-sm border border-chrome-divider"
-                    style={{ background: mat.color }}
-                  />
-                  <span className="truncate text-chrome-text">{lang === 'de' ? mat.name : mat.nameEn}</span>
-                  <span className="text-chrome-muted">{CATEGORY_LABELS[mat.category][lang]}</span>
-                  <span className="whitespace-nowrap text-right font-mono text-chrome-hint">{mat.defaultThickness.join(', ')} mm</span>
-                </div>
-                {/* how it is bought in this project (decision 0134) */}
-                <StockFormFields material={mat} />
-                {/* its grade in this project (decision 0154) */}
-                <MaterialGradeFields material={mat} />
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
     </Dialog>
+  )
+}
+
+/**
+ * One material, the same row for the project's own and the catalogue's: a swatch, its name, its kind and thicknesses,
+ * and its actions. How it is bought and its grade are lines below it when the project states them or the grade is open
+ * (an unknown strength leads there, in the colour of what is not known); else one control opens them.
+ */
+function MaterialRow({ entry, lang, onEdit }: { entry: MaterialEntry; lang: 'de' | 'en'; onEdit: () => void }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const m = entry.material
+  const name = lang === 'de' ? m.name : m.nameEn
+  const lines = entry.stated || entry.open || open
+  const wood = gradeApplies(m)
+  return (
+    <div className="border-b border-chrome-border py-1" data-testid={`material-row-${m.id}`} data-open={entry.open || undefined} data-used={entry.used || undefined}>
+      <div className="flex min-h-7 items-center gap-2 px-1 text-xs">
+        <div className="h-3.5 w-3.5 shrink-0 rounded-sm border border-chrome-divider" style={{ background: m.color }} />
+        <span className="min-w-0 truncate text-chrome-text">{name}</span>
+        {entry.custom && <span className="shrink-0 rounded bg-chrome-surface px-1 text-[11px] text-chrome-secondary">{t('materials.own')}</span>}
+        <span className="shrink-0 text-chrome-muted">{t(`materials.category.${m.category}`)}</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-chrome-hint" data-testid="material-thicknesses-shown">{thicknessList(m.defaultThickness, lang)} mm</span>
+        <span className="flex-1" />
+        {!lines && (
+          <Button variant="ghost" size="sm" onClick={() => setOpen(true)} title={t('materials.supplyTitle')} data-testid="material-supply">
+            {wood ? t('materials.supply') : t('materials.supplyOnly')}
+          </Button>
+        )}
+        {entry.custom && <>
+          <Button variant="ghost" size="sm" onClick={onEdit}>{t('materials.edit')}</Button>
+          <Button variant="danger" size="sm" onClick={() => askRemoval('material', m.id, name)}>{t('materials.delete')}</Button>
+        </>}
+      </div>
+      {lines && <>
+        {/* its grade first when open: what leaves parts unchecked leads (decision 0154) */}
+        {entry.open && <MaterialGradeFields material={m} />}
+        {/* how it is bought: sheets, bars, pieces, m², a supplier's cut (decision 0134) */}
+        <StockFormFields material={m} />
+        {/* its grade: a strength class with its source, or unknown (decision 0154) */}
+        {!entry.open && <MaterialGradeFields material={m} />}
+      </>}
+    </div>
   )
 }
