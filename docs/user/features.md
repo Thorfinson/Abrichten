@@ -193,6 +193,13 @@ Three commands work on a project file without the window, with the app's own cod
   - *The plan set* carries the last printed revision when the model is unchanged since, else the revision it would get, marked "not printed"; the command never records one.
 - **Your own script** — `scripts/lib/app.mjs` loads the app's TypeScript in Node with every import form the code uses and gives the window's words (`app('renderer/src/utils/…')`, `translator('de')`); the three commands use it.
 
+## The web page
+- **The app in a browser** — the web page is the window part of the same build, served as plain files. It keeps nothing: nothing is uploaded, nothing is stored in the browser, and no auto-save is written, so what you do there ends with the tab unless you save it as a file. A band under the toolbar says so once; the status bar keeps one line that brings it back ([decision 0240](../decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
+- **The example** — "Open the example" in the welcome and in the command palette, or the link `?example=example-kitchen`, opens the published example project as a file is opened, with the load report and with its entries: the decisions behind the piece, without who decided, when, from which source and in which words. The entries are shown and not changed there.
+- **Open and Save** — "Open" reads a file you choose inside the browser, without the entries beside it; "Save" hands the project over as a download; the browser asks before a tab with unsaved changes is left.
+- **Only in the desktop app** — working on a file on your disk (saving into it, the auto-save, noticing a change made outside), reading and writing the entries beside a project, the assistant, and the scripts.
+- **Publishing it** — `node scripts/build-pages.mjs` assembles the folder (`out/pages`) from the build; `node scripts/publish-example.mjs <project folder>` produces the example from a private project folder, without provenance, and reports what a person should read before it is committed ([decision 0241](../decisions-log/0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md)).
+
 ## Workflow
 - **Undo / Redo** — up to 200 steps via zundo (Zustand temporal middleware). An edit that changes nothing records no step. Opening a file or starting a new project starts a fresh history.
 - **Unsaved changes** — while the project differs from the last saved file, the window title gets a " •" after the file or project name and the status bar shows "Unsaved changes". New and Open ask first, and closing the window asks to discard (`hooks/useUnsavedChanges.ts`). Discarding resets the auto-save to the last saved version; after a crash the auto-save comes back marked as unsaved.

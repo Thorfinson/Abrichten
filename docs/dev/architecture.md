@@ -46,6 +46,7 @@ src/
         │   ├── findings/   # the one list of findings: its panel, its HUD light, the jump to part and detail
         │   ├── manufacturing/ # the manufacturing workspace: band and column
         │   ├── onboarding/ # WelcomeDialog with sample project
+        │   ├── web/        # what the web page says about itself (WebPageNotice); nothing of it in the desktop app
         │   └── ui/         # Dialog, ContextMenu, shared controls
         ├── design/         # the optional design module (specs 06, 09): entries beside the project file, their
         │                   # checks against the model, card section, entries panel, HUD light, AI view
@@ -53,7 +54,8 @@ src/
         ├── data/           # Materials, hardware catalogue, board presets, guide prices
         ├── hooks/          # useKeyboard, useAutoSave, useUnsavedChanges, measurement hooks
         ├── i18n/           # de.json, en.json
-        ├── services/       # Statics, boring, OpenRouter client, IndexedDB storage, project file, undo history
+        ├── services/       # Statics, boring, OpenRouter client, IndexedDB storage, project file, undo history;
+        │                   # webPage (the web page's mark, and that it keeps nothing), webFiles (files as a browser can)
         ├── store/          # useProjectStore, useUIStore, useStaticStore (Zustand); designLock
         ├── types/          # TypeScript interfaces (Board, Assembly, Joint, …)
         └── utils/          # Units, board face/thickness, collision, snap, DXF, nesting, projection,
@@ -66,11 +68,14 @@ scripts/
 ├── check-cases.mjs       # hand check cases against the app's structural check: each case in itself and against the app (dev/check-cases.md)
 ├── evaluate-project.mjs  # the supported interface for outside evaluations: statics and findings as the window, with a contract
 ├── app-state.mjs         # what a running app holds (its state file)
-├── verify.mjs            # the local checks in order (no CI); install-hooks.mjs: the opt-in pre-commit hook
+├── verify.mjs            # the local checks in order (no CI but the one workflow that publishes the web page); install-hooks.mjs: the opt-in pre-commit hook
 ├── build-stamp.mjs       # the build's source hash; the test runs refuse an old build
+├── build-pages.mjs       # the folder the web page is published from: the build, marked, and the published example
+├── publish-example.mjs   # the example project from a private project folder, without provenance; it reports and never changes
 ├── trust-map.mjs         # the trust map per function (docs/dev/trust-map.md); privacy-scan.mjs: what would be published
 └── lib/                  # app.mjs: the one loader of the app's TypeScript for the scripts, and the window's words;
-                          # hidden-window.mjs/.cjs: PDF and 3D pictures by Electron in a window that is never shown
+                          # hidden-window.mjs/.cjs: PDF and 3D pictures by Electron in a window that is never shown;
+                          # example.mjs: the one example in git, its name and its four files
 tests/
 ├── e2e/                  # Playwright specs, static server, drag/camera helpers
 ├── integration/          # the built Electron app, driven by Playwright
@@ -86,6 +91,8 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The thickness of a board is the dimension it names (`thicknessAxis`), else its smallest; cost, edge banding, nesting, DXF and boring work on the other two | `utils/boardFace.ts` ([decision 0028](../decisions-log/0028-a-part-may-name-its-thickness.md)) |
 | An unticked assembly is out of the view and out of every list and total (cutting list, cost, nesting, boring, shop drawings, statics, assembly steps) | `utils/activeParts.ts` `assemblyCounts` ([decision 0004](../decisions-log/0004-tick-counts-eye-hides.md)) |
 | Nesting of assemblies: what moves, hides and deletes with a group | `utils/assemblyTree.ts` |
+| The web page keeps nothing: what makes a page the web page, the store that ends with the tab in the place of the browser's, no auto-save database; files as a browser can, in the place of the desktop app's bridge | `services/webPage.ts` (`readWebPageMark`, `keepNothing`), `services/storage.ts`, `services/webFiles.ts` ([decision 0240](../decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)) |
+| The one example in git: its name, its four files, and that it is what the script wrote | `scripts/lib/example.mjs`, `scripts/publish-example.mjs`, `scripts/build-pages.mjs` `exampleToPublish` ([decision 0241](../decisions-log/0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md)) |
 | How typed numbers are read and shown; what drag handles write on release | `utils/units.ts`, `utils/handleRelease.ts` ([model sheet](model/inputs.md), [decision 0007](../decisions-log/0007-numbers-stay-as-typed.md)) |
 | What loading may change in a file, and that every change is reported | `utils/validateProject.ts`, `utils/loadChanges.ts` ([model sheet](model/load-reports.md), [decision 0008](../decisions-log/0008-loading-reports-every-change.md)) |
 | The assembly workspace (Montage) writes only the assembly plan; everything else belongs to the design workspace (Entwurf) | `store/designLock.ts`, applied in the project store and in `services/history.ts` ([decision 0005](../decisions-log/0005-assembly-workspace-reads-the-design.md)) |
