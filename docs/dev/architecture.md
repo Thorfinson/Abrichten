@@ -63,6 +63,7 @@ scripts/
 ├── edit-design.mjs       # the design module's entries without a window: same actions and checks, same guarded write
 ├── export-documents.mjs  # every workshop document without a window, into a folder with a manifest
 ├── check-project.mjs     # a file's format, load report, outputs against each other; the impact of a change; a copy for an older format
+├── evaluate-project.mjs  # the supported interface for outside evaluations: statics and findings as the window, with a contract
 ├── app-state.mjs         # what a running app holds (its state file)
 ├── verify.mjs            # the local checks in order (no CI); install-hooks.mjs: the opt-in pre-commit hook
 ├── build-stamp.mjs       # the build's source hash; the test runs refuse an old build
@@ -141,6 +142,7 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | The instruction's pictures without the window: the window's code in a window never shown (`scripts/lib/hidden-window.mjs`), else line pictures from the model geometry, said as such, accepted only when declared | `utils/assemblyLinePictures.ts`, `utils/assemblyInstructions.ts` `instructionPicture` ([decision 0112](../decisions-log/0112-without-webgl-the-instruction-shows-line-pictures-said-as-such.md)) |
 | Where a new id and the time of a change come from: random and now in the window, named by a script's request | `store/idSource.ts`, `scripts/edit-project.mjs` ([decision 0111](../decisions-log/0111-a-script-names-the-ids-it-creates-and-the-time-of-its-change.md)) |
 | How a script loads the app's code (every import form) and its words | `scripts/lib/app.mjs` (`tests/unit/script-loader.test.mjs`) |
+| What an outside tool may read of an evaluation: the result's fields and fixed words, the scope and the code version named, "unsure" handed on as a verdict | `scripts/evaluate-project.mjs` `INTERFACE`, `evaluateProject` ([decision 0224](../decisions-log/0224-outside-evaluations-come-through-one-interface-with-a-contract.md), `tests/unit/evaluate-contract.test.mjs`) |
 | A bulk edit by a plane: what moves, what stretches, what keeps its reference edge, and the joints that follow | `utils/bulkEdit.ts` `planeEditPlan`, `applyPlaneEdit` ([decision 0150](../decisions-log/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)) |
 | Splitting a part, a notch around another, joints proposed from contacts | `utils/splitPart.ts`, `utils/notchAround.ts`, `utils/jointsFromContacts.ts` ([decision 0151](../decisions-log/0151-split-notch-and-joints-from-contacts-follow-where-things-lie.md)) |
 | Same function, same material: the groups, the reference, the findings and their reasons | `utils/sameMaterial.ts` `sameMaterialFindings` ([decision 0152](../decisions-log/0152-same-function-same-material-is-a-finding-an-exception-gives-its-reason.md)) |
