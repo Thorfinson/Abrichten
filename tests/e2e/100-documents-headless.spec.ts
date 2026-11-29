@@ -11,7 +11,8 @@ import { ENTRIES_NAME, entries, startWithEntries } from './design-fixture'
  * The window and the command write the same documents (scripts/export-documents.mjs, utils/documentSet): for the same
  * project and the same settings, every workshop document the window exports or prints is byte for byte what the
  * command writes — cut list (CSV, print), DXF, sheet SVG, drilling list and drilling diagram, shop drawings (all and
- * one part), order list (CSV, print), assembly instruction, bar plan, plan set and binder — and under the same name.
+ * one part), order list (CSV, print), list of findings, assembly instruction, bar plan, plan set and binder — and under
+ * the same name.
  * The project file the command reads is the window's project as it saves it. Pictures need WebGL in the window; here
  * WebGL is taken away for them, and the command makes none ("pictures": "none"), so both print the same pages.
  */
@@ -97,7 +98,7 @@ test.describe('Every workshop document without the window', () => {
     const printed = await catchPrints(page)
     await noNewWebGL(page)
     const file = await saveProject(page, dir, 'Wandschrank.abrichten.json')
-    const set = await exportSet(dir, file, ['cutList', 'dxf', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'orderList', 'instruction'], 'set')
+    const set = await exportSet(dir, file, ['cutList', 'dxf', 'nesting', 'drillingList', 'drillingDiagrams', 'shopDrawings', 'partDrawings', 'orderList', 'instruction', 'findings'], 'set')
     const of = (document: string, ext: string) => set.filter((d) => d.document === document && d.file.endsWith(ext))
     const same = (window: { name: string; text: string }, script: { file: string; text: string } | undefined, what: string) => {
       expect(script, what).toBeTruthy()
@@ -156,6 +157,17 @@ test.describe('Every workshop document without the window', () => {
     same(await download(page, () => order.getByRole('button', { name: 'Als CSV exportieren' }).click()), of('orderList', '.csv')[0], 'order list CSV')
     expect(await print(() => order.getByRole('button', { name: 'PDF drucken' }).click()) === of('orderList', '.html')[0].text, 'order list print: the same bytes').toBe(true)
     await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(false))
+
+    // the list of findings: every finding once every check is worked out, with the release mark
+    await page.evaluate(() => window.__uiStore.getState().setShowFindingsPanel(true))
+    const findings = page.getByTestId('findings-panel')
+    await findings.getByTestId('findings-severity-all').click()
+    await expect(findings.getByTestId('finding').first()).toBeVisible({ timeout: 15_000 })
+    await expect(findings.getByTestId('findings-pending')).toHaveCount(0, { timeout: 15_000 })
+    const findingsPage = await print(() => findings.getByRole('button', { name: 'Drucken', exact: true }).click())
+    expect(findingsPage).toContain('<div class="release-mark" data-release="draft"')
+    expect(findingsPage === of('findings', '.html')[0].text, 'list of findings: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowFindingsPanel(false))
 
     // the assembly instruction, printed in the assembly workspace, with the release mark
     await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))

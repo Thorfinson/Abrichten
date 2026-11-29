@@ -2,25 +2,17 @@ import { useMemo } from 'react'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignWords } from '../../design/designUi'
 import { useDesignStore } from '../../design/useDesignStore'
-import { reasonText, type DesignWords } from '../../design/designText'
-import { designReport, type DesignReport } from '../../design/designChecks'
+import { designReport } from '../../design/designChecks'
 import type { DesignFinding } from '../../utils/findings'
+import { designFindingsOf } from './designFindingList'
 
 /**
  * The design module in the list of findings (decision 0180): the entries in use that are not OK yet, handed to the list
  * as its own type (utils/findings DesignFinding), so the list never reads the module (decision 0070). Null without an
- * entries file. The one other place the list reaches the module: opening an entry in its panel.
+ * entries file. The one other place the list reaches the module: opening an entry in its panel. The rule itself is
+ * designFindingsOf (./designFindingList), which the export command reads too.
  */
-export function designFindingsOf(report: DesignReport, words: DesignWords): DesignFinding[] {
-  const partsOf = new Map<string, string[]>()
-  for (const [partId, entries] of report.byPart) for (const e of entries) partsOf.set(e.entry.id, [...(partsOf.get(e.entry.id) ?? []), partId])
-  return report.entries.filter((e) => !e.superseded && e.notOk.length > 0).map((e) => ({
-    entryId: e.entry.id,
-    kinds: [...e.notOk],
-    partIds: partsOf.get(e.entry.id) ?? [],
-    text: [`${e.entry.id}: ${e.entry.statement}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – ')
-  }))
-}
+export { designFindingsOf }
 
 /** The entries not OK yet, as findings, worked out when the entries or the model change; null without an entries file */
 export function useDesignFindings(): DesignFinding[] | null {
