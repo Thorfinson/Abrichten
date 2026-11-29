@@ -22,3 +22,4 @@ The fork's story #9 asks for plan sets from the model: elevations and sections w
 - The preview shows the revision the set would get and what changed since the last one, before anything is printed.
 - Not built yet from the story: a headless command that writes the sheets, how each dimension's value is known (all values come from the model), the decisions used, marks for parts that rest on an uncertain value, a proposal that is not the model, and the file's own checksum (the model's fingerprint stands for it).
 - The change list keeps the last 50 sets.
+- Recording a set is a change of the project like any other: it makes the project unsaved, and undo takes it back (an undo past the print removes its record).
