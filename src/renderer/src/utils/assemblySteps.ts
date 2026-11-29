@@ -32,14 +32,29 @@ export function stepIndexOf(steps: AssemblyStep[] | undefined): Map<string, numb
   return index
 }
 
-/** How a board shows in the step view: as usual (no steps), installed earlier, installed now, or not yet. */
-export type StepState = 'normal' | 'earlier' | 'current' | 'hidden'
+/** How a board shows in the step view: as usual (no steps), installed earlier, installed now, not yet, or — in the view,
+ *  while the shown step holds no part — not planned yet, shown faint to be picked (E30). */
+export type StepState = 'normal' | 'earlier' | 'current' | 'hidden' | 'unplanned'
 
-/** The state of a board while step `current` is shown (current < 0: no step view). Unplanned boards are hidden. */
-export function boardStepState(steps: AssemblyStep[] | undefined, current: number, boardId: string): StepState {
+/** Step `current` holds no part (a board counts in its first step): a new, empty step */
+export function stepIsEmpty(steps: AssemblyStep[] | undefined, current: number): boolean {
+  const step = steps?.[current]
+  if (!step) return false
+  const at = stepIndexOf(steps)
+  return step.boardIds.every((id) => at.get(id) !== current)
+}
+
+/**
+ * The state of a board while step `current` is shown (current < 0: no step view). Unplanned boards are hidden — except in
+ * the view (`view`: the 3D boards and what picks them) while the shown step holds no part yet: then they show faint,
+ * 'unplanned', so they can be picked and put into it (E30: an empty first step left nothing to pick). The pictures of the
+ * instruction never show them.
+ */
+export function boardStepState(steps: AssemblyStep[] | undefined, current: number, boardId: string, view = false): StepState {
   if (!steps || steps.length === 0 || current < 0) return 'normal'
   const i = stepIndexOf(steps).get(boardId)
-  if (i === undefined || i > current) return 'hidden'
+  if (i === undefined) return view && stepIsEmpty(steps, current) ? 'unplanned' : 'hidden'
+  if (i > current) return 'hidden'
   return i === current ? 'current' : 'earlier'
 }
 
@@ -54,10 +69,12 @@ export function stepHiddenIds(project: Pick<Project, 'assemblies' | 'assemblySte
   const steps = project.assemblySteps
   if (!steps || steps.length === 0 || current < 0) return hidden
   const at = stepIndexOf(steps)
+  // while the shown step holds no part, the parts in no step can be seen and picked (E30, boardStepState)
+  const pickUnplanned = stepIsEmpty(steps, current)
   for (const a of project.assemblies) {
     for (const b of a.boards) {
       const i = at.get(b.id)
-      if (i === undefined || i > current) hidden.add(b.id)
+      if ((i === undefined && !pickUnplanned) || (i !== undefined && i > current)) hidden.add(b.id)
     }
   }
   return hidden
