@@ -6,9 +6,9 @@ What it is for, and what it is not: [docs/intent.md](docs/intent.md).
 
 **Try it in the browser:** [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/), or open the example kitchen with its decisions directly: [thorfinson.github.io/Abrichten/?example=example-kitchen](https://thorfinson.github.io/Abrichten/?example=example-kitchen). The page keeps nothing; see [Web page](#web-page).
 
-![Abrichten — 3D view of an L-shaped timber-frame kitchen with a slate top; the properties card lists the selected beam's joints and fasteners](docs/images/screenshot.png)
+![Abrichten — 3D view of the example project, an L-shaped timber-frame kitchen with a slate top and a ceramic sink; the properties card shows the selected beam](docs/images/screenshot.png)
 
-*(regenerate with `npm run build && npm run screenshot [project.abrichten.json] [quad|3d] [board name]`; without a file the bundled sample project is used)*
+*(regenerate with `npm run build && npm run screenshot projects/example-kitchen/example-kitchen.abrichten.json 3d "Hob side wall beam, top"`; the arguments are `[project.abrichten.json] [quad|3d] [board name]`, and without a file the bundled sample project is used)*
 
 ## Features
 
