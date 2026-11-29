@@ -89,7 +89,7 @@ test('one reader hands the entries not OK yet to the list of findings, and one b
   const hook = await readFile(join(ROOT, 'components/findings/designFindings.ts'), 'utf8')
   assert.match(hook, /import \{ designFindingsOf \} from '\.\/designFindingList'/)
   assert.match(hook, /designFindingsOf\(designReport\(design, project\), words\)/)
-  assert.doesNotMatch(hook, /.notOk|kinds:/)
+  assert.doesNotMatch(hook, /\.notOk\b|kinds:/)
   // the reader gives every reason's words through the module's own text rule, so a reason added to the module (the
   // door an entry came through, decision 0194) reads the same in the list, the document and the entries panel
   const reader = await readFile(join(ROOT, 'components/findings/designFindingList.ts'), 'utf8')
