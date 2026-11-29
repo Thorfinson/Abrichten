@@ -239,7 +239,7 @@ const WORDS_DE: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'Dateiformat',
   // workshop documents: fastener places stated per joint
-  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von',
+  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', intoA: 'davon in Teil A',
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
@@ -287,7 +287,8 @@ const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'file format',
   // workshop documents: fastener places stated per joint
-  positions: 'place along the joint', positionsFrom: 'places measured from',
+  positions: 'place along the joint', positionsFrom: 'places measured from', intoA: 'pieces into part A',
+
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
   compensatedBy: 'taken up by', checkStepId: 'check step', mark: 'to mark',

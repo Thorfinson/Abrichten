@@ -324,6 +324,13 @@ export interface Fastener {
    *  positions: alternately A, B), never through one part into the other. Missing: as the joint says. An older
    *  build keeps the field unread and drills the pieces as through-screws. */
   fastenFrom?: 'a' | 'b' | 'each'
+  /** Of a fastener fixed into each part (`fastenFrom` 'each'): how many of its pieces go into part A (`Joint.boardA`);
+   *  the rest go into part B (decision 0200). A bracket with two screws in one leg and four in the other, or a row of
+   *  screws that all go into one part (0, or the quantity) beside a row of another size for the other part. Of stated
+   *  positions the first `intoA` are part A's. Missing: half into each part (stated positions alternately), as
+   *  before. An older build keeps the field unread and splits the pieces half and half. */
+  intoA?: number
+
 }
 
 /**

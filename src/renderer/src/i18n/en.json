@@ -548,7 +548,10 @@
     "fastenerFromJoint": "as the joint",
     "fastenerFromThrough": "through {{part}} into the other part",
     "fastenerFromEach": "into each part (the screws of a bracket or a plate)",
-    "fastenerFromHint": "A bracket’s screws go from the bracket’s side into each part, not through one part into the other: half of them into each part, stated places alternately A, B.",
+    "fastenerFromHint": "A bracket’s screws go from the bracket’s side into each part, not through one part into the other: half of them into each part, stated places alternately A, B. “Of them into” fixes how many go into the first part (the rest into the other; of stated places the first ones). Where the parts are apart, the bracket bridges the gap.",
+    "fastenerIntoA": "of them into {{part}}",
+    "fastenerIntoALabel": "Pieces of fastener {{n}} into the first part",
+    "fastenerIntoAHalf": "half",
     "positions": "Places along the joint",
     "positionsEven": "spread evenly",
     "positionsFrom": "distances from the {{end}}",
@@ -787,6 +790,9 @@
       "eachGuidePlace": "screwed into each part, no bracket or plate on the joint: placed {{mm}} mm beside the seam (guide value)",
       "eachOdd": "{{count}} pieces into each part: an odd number, the one more goes into part A",
       "eachComesThrough": "too long: would come out of the part’s other face ({{mm}} mm thick) – not placed",
+      "eachBridged": "the parts are {{mm}} mm apart: the bracket bridges the gap (leg {{count}} mm), its screws sit where it lies on the part",
+      "eachGapWide": "the parts are {{mm}} mm apart: a leg of {{count}} mm then lies too short on the part – no holes; enter a longer bracket",
+
       "bracketScrews": "the joint has a bracket or plate: if these are its screws, choose “into each part” for the fastener"
     }
   },

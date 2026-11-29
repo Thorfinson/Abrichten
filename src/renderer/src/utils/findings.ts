@@ -138,7 +138,7 @@ export interface FindingList {
 const RANK: Record<Severity, number> = { critical: 0, warning: 1, unknown: 2, notChecked: 3, info: 4 }
 
 /** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
-const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'handleNotPlaced', 'camLockNotPlaced'])
+const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'eachBridged', 'handleNotPlaced', 'camLockNotPlaced'])
 /** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
 const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough'])
 

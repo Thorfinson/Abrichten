@@ -2,7 +2,7 @@ import type { Board, Joint } from '../types/furniture'
 import { FASTENER_RULES } from '../data/fasteners'
 import { boardFace } from './boardFace'
 import { boardBox } from './snap'
-import { bracketCorner, jointContact, jointDrillings } from './drillings'
+import { bracketCorner, bridgedGap, jointContact, jointDrillings } from './drillings'
 import { roomAxisOfDim } from './machiningFace'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -28,14 +28,22 @@ const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.m
  * in the inner corner: one leg on the face of the part that touches with its face, one on the face of the other
  * that looks toward the first part's middle; its width is the fastener's diameter, each leg as long as its length.
  * A flat connector is a plate across the seam, on the face both parts share, or on the face of the part that
- * touches with its edge. One rule for the 3D view and its test.
+ * touches with its edge. Where the parts are apart and the joint's screws are fixed into each part, the bracket reaches
+ * over the gap (utils/drillings bridgedGap): its corner on the part that meets with its face, the other leg over the gap
+ * onto the other part. One rule for the 3D view and its test.
  */
 export function fastenerBodies(joint: Joint, a: Board, b: Board): BodyBox[] {
   const withBody = joint.fasteners.filter((f) => f.quantity > 0 && FASTENER_RULES[f.type]?.body)
   if (withBody.length === 0) return []
-  const contact = jointContact(a, b)
-  if (contact === 'noContact' || contact === 'turned') return []
-  const places = jointDrillings({ ...joint, fasteners: withBody }, a, b).places
+  const touching = jointContact(a, b)
+  if (touching === 'turned') return []
+  // apart: only a bracket whose own screws are fixed into each part, and whose leg reaches the other part
+  const bridged = touching === 'noContact' ? bridgedGap(joint, a, b) : null
+  if (touching === 'noContact' && !bridged?.bridges) return []
+  const contact = touching === 'noContact' ? bridged!.contact : touching
+  const gap = bridged?.gap ?? 0
+  // over a gap the bracket is placed with its own screws, so the joint is read with them
+  const places = jointDrillings(bridged ? joint : { ...joint, fasteners: withBody }, a, b).places
   const A = boardBox(a), B = boardBox(b)
   const out: BodyBox[] = []
   for (const p of places) {
@@ -45,13 +53,14 @@ export function fastenerBodies(joint: Joint, a: Board, b: Board): BodyBox[] {
     const n = contact.normal, l = contact.line
     const pt = [p.point.x, p.point.y, p.point.z]
     const along: [number, number] = [pt[idx(l)] - w / 2, pt[idx(l)] + w / 2]
-    const plane = contact.plane
     // the part touching with its face, and the other (with an edge); face to face: a plate only
     const faceIsA = contact.faceA && !contact.faceB, faceIsB = contact.faceB && !contact.faceA
     const body = FASTENER_RULES[f.type].body
     if (body === 'bracket' && (faceIsA || faceIsB)) {
       const E = faceIsA ? b : a, F = faceIsA ? a : b
       const sideE = faceIsA ? contact.sideB : contact.sideA
+      // the face part's face toward the edge part: the contact plane, or its side of a gap
+      const plane = contact.plane - sideE * gap / 2
       // the inner corner, as the bracket's own screws are placed (utils/drillings bracketCorner)
       const { tE, up, faceE } = bracketCorner(E, F)
       const r1 = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
@@ -72,7 +81,9 @@ export function fastenerBodies(joint: Joint, a: Board, b: Board): BodyBox[] {
     const top = hostBox.max[t]
     const r = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
     r[t] = span(top, top + METAL_MM)
+    const plane = contact.plane
     r[n] = host ? span(plane, plane + (host === a ? contact.sideA : contact.sideB) * leg / 2) : span(plane - leg / 2, plane + leg / 2)
+
     r[l] = along
     out.push(box(r))
   }

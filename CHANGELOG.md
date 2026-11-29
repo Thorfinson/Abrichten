@@ -8,6 +8,10 @@
 - A project planned with the app has its place: `projects/<name>/`, with the project file, its entries file and the decisions log generated from it. The folder is not in git ([projects/README.md](projects/README.md)).
 - [AGENTS.md](AGENTS.md) at the root tells a session which log belongs to which work: the app's decisions log in `docs/`, or a project's own log; neither takes the other's decisions ([decision 0190](docs/decisions-log/0190-the-app-and-each-project-keep-a-decisions-log-of-their-own.md)).
 
+### Manufacturing output
+What the backlog's section on manufacturing output still held, taken in the order of what someone needs to cut, drill and order correctly.
+- A bracket's own screws state their split: a fastener fixed into each part may say how many of its pieces go into part A (`Fastener.intoA`), the rest go into part B; screws of two sizes are two rows. Without it, half and half as before. A bracket across a gap between two parts is drilled where its leg lies on each part, and the drilling list says the gap is bridged; a leg that does not reach is said and not drilled. The bracket's body in 3D and the reach check follow ([decision 0200](docs/decisions-log/0200-a-bracket-states-its-split-and-reaches-over-a-gap.md)).
+
 ### Modelling tools
 The rest of the backlog's modelling section that fits a local planning tool, each a store action on the list of `scripts/edit-project.mjs`, under the design lock, one undo step, with a dialog in the window ("Modelling tools" in the Panels menu, the command palette, the board's context menu). See decisions [0150](docs/decisions-log/0150-a-bulk-edit-by-a-plane-moves-what-lies-beyond-and-stretches-what-crosses.md)–[0158](docs/decisions-log/0158-a-cutout-dragged-on-the-part-drawing-keeps-its-reference-edges.md) and the [file format](docs/dev/file-format.md).
 - Stretch or move by a plane: what lies beyond a plane moves by a distance, what crosses it stretches; joints follow, cut-outs, machining and stated fasteners keep their reference edges, and a preview says what changes and warns where that contradicts where they lie (`editByPlane`).
