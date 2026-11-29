@@ -152,7 +152,7 @@ test.describe('Layout chrome', () => {
     await expect(hud.getByRole('switch', { name: /Verbindungen|Joints/ })).toHaveAttribute('aria-checked', 'false')
 
     await page.reload()
-    await page.getByRole('button', { name: /Beispielprojekt laden|Load Sample Project/i }).click()
+    await page.getByRole('button', { name: /Kleines Beispiel|Small sample/i }).click()
     await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'false')
     await page.getByTestId('context-hud').getByRole('button', { name: /Kürzel einblenden|Show shortcuts/ }).click()
     await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'true')

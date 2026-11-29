@@ -27,6 +27,8 @@ test('stone is a supplier cut; chipboard on its own sheet size; stock on hand ap
   // the materials panel: granite by its category, chipboard given its own sheet size
   await page.evaluate(() => window.__uiStore.getState().setShowMaterialsPanel(true))
   const materials = page.getByRole('dialog', { name: 'Materialien' })
+  // the lines of how a material is bought show when the project states it; else one control per row opens them (MaterialsPanel)
+  for (const id of ['granit', 'spanplatte']) await materials.getByTestId(`material-row-${id}`).getByTestId('material-supply').click()
   await expect(materials.getByTestId('stock-granit').getByTestId('stock-summary')).toHaveText('Bezugsform nach Kategorie: Zuschnitt beim Lieferanten')
   const chip = materials.getByTestId('stock-spanplatte')
   await chip.getByTestId('stock-edit').click()

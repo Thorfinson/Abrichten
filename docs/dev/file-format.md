@@ -439,7 +439,7 @@ A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decis
 | `nameEn` | string | – | English name | filled | `name` |
 | `category` | string | – | The app knows `hinges`, `slides`, `shelfPins`, `handles`, `camLocks` (`data/hardware.ts`), but any non-empty string loads | filled | `"hinges"` |
 | `drillingDiameter` | number | mm | Bore diameter | no | Dropped unless 0 < value ≤ 100,000 |
-| `unitPrice` | number | per piece | Price | filled | 0, unless finite and ≥ 0 |
+| `unitPrice` | number | per piece | Price. 0 is read as no price: a missing price loads as 0, so the two cannot be told apart, and the cost list says "no price" and that its total is incomplete ([decision 0272](../decisions-log/0272-a-sum-with-a-missing-price-says-it-is-incomplete.md)) | filled | 0, unless finite and ≥ 0 |
 | `manufacturer` | string | – | Maker, one line | no | Cleaned to one line; dropped when empty or not a string |
 | `bridgesMm` | `[from, to]` | mm | The gap this hardware bridges between its board and the next (a drawer runner: 12.5 to 13). Only such a range lets the statics count a support or joint across air. | no | Two finite numbers, sorted, 0 ≤ from ≤ to ≤ 100 (`data/hardware.ts` `cleanBridgesMm`); otherwise dropped |
 | `articleNo` | string | – | The maker's article (order) number. The order list groups by it. | no | Cleaned to one line; dropped when empty or not a string (reported) |

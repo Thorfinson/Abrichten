@@ -112,15 +112,7 @@ const KNOWN_LEFT = {
   'components/views3d/Board3D.tsx': 'the board body: not yet migrated (editing area)',
   'components/views3d/Machining3D.tsx': 'machining inlays: not yet migrated (editing area)',
   'components/panels/StaticSummaryPanel.tsx': 'the statics view: not yet migrated (statics area)',
-  'components/panels/TolerancePanel.tsx': 'a reference table: not yet migrated',
-  'components/panels/KeyDimensionsPanel.tsx': 'not yet migrated (workshop outputs)',
-  'components/ai/ChatPanel.tsx': 'not yet migrated',
-  'design/DesignEntryForm.tsx': 'the design module: not yet migrated',
-  'design/DesignHudPill.tsx': 'the design module: not yet migrated',
-  'design/DesignMarks.tsx': 'the design module: not yet migrated',
-  'design/DesignPanel.tsx': 'the design module: not yet migrated',
-  'design/DesignPartSection.tsx': 'the design module: not yet migrated',
-  'design/designUi.tsx': 'the design module: not yet migrated',
+  'components/ai/ChatPanel.tsx': 'not yet migrated'
 }
 
 test('no view writes a state colour of its own outside the palette; the list of those left only shrinks', async () => {
@@ -146,7 +138,11 @@ test('the HUD, the 3D overlays, the layout, the findings, the workspaces and the
     'components/findings/FindingsPanel.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts',
     // since decision 0218: the room's list, the drawer calculators and the release gate
     'components/panels/RoomPanel.tsx', 'components/panels/DrawerCalcPanel.tsx', 'components/panels/DrawerTravelCheck.tsx', 'components/release/ReleasePanel.tsx',
-    'components/findings/FindingHover3D.tsx', 'utils/stepPictureMarks.ts', 'components/ui/KnownKey.tsx']
+    'components/findings/FindingHover3D.tsx', 'utils/stepPictureMarks.ts', 'components/ui/KnownKey.tsx',
+    // since decisions 0272–0274: the cost list, the release gate's counts, the materials' grade, the key dimensions, the
+    // hinge calculator and the design module
+    'components/panels/CostPanel.tsx', 'utils/releaseChecks.ts', 'components/modelling/MaterialGradeFields.tsx', 'components/panels/KeyDimensionsPanel.tsx',
+    'components/panels/HingeCalcPanel.tsx', 'design/designUi.tsx', 'design/DesignHudPill.tsx', 'design/DesignPanel.tsx']
   for (const rel of covered) {
     assert.ok(!(rel in KNOWN_LEFT), `${rel} is meant to be covered`)
     const text = await readFile(join(ROOT, rel), 'utf8')

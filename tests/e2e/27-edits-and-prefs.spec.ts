@@ -42,7 +42,7 @@ test.describe('Edits and preferences', () => {
     await page.reload()
     await page.waitForLoadState('networkidle')
     // the welcome screen comes back (the test's init script clears its flag) — now in English
-    await expect(page.getByRole('button', { name: /Load Sample Project/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Small sample/ })).toBeVisible()
   })
 
   test('closing the AI panel mid-reply keeps the partial reply and says it was stopped', async ({ page }) => {

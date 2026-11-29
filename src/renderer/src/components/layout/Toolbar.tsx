@@ -18,17 +18,18 @@ function Sep() {
 }
 
 function Btn({
-  onClick, title, children, className = '', disabled = false
+  onClick, title, children, className = '', disabled = false, ariaLabel
 }: {
   onClick: () => void; title?: string; children: React.ReactNode
-  className?: string; disabled?: boolean
+  className?: string; disabled?: boolean; ariaLabel?: string
 }) {
   return (
     <button
       onClick={onClick}
       title={title}
+      aria-label={ariaLabel}
       disabled={disabled}
-      className={`h-7 px-2.5 rounded text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${className}`}
+      className={`h-7 shrink-0 px-2.5 rounded text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${className}`}
     >
       {children}
     </button>
@@ -36,8 +37,7 @@ function Btn({
 }
 
 export function Toolbar() {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language as 'de' | 'en'
+  const { t } = useTranslation()
 
   const project              = useProjectStore((s) => s.project)
   const setProjectName       = useProjectStore((s) => s.setProjectName)
@@ -76,7 +76,7 @@ export function Toolbar() {
   const apiKeyConfigured = !!getApiKey()
 
   return (
-    <div className="h-9 bg-chrome-bg border-b border-chrome-border text-chrome-text flex items-center px-3 gap-1.5 shrink-0">
+    <div data-testid="toolbar" className="h-9 bg-chrome-bg border-b border-chrome-border text-chrome-text flex items-center px-3 gap-1.5 shrink-0">
 
       {/* Assembly drawer toggle */}
       <button
@@ -84,7 +84,7 @@ export function Toolbar() {
         title={t('layout.toolbar.drawerTitle')}
         aria-label={t('layout.toolbar.drawer')}
         aria-pressed={showAssemblyDrawer}
-        className={`h-7 w-7 flex items-center justify-center rounded transition-colors ${
+        className={`h-7 w-7 shrink-0 flex items-center justify-center rounded transition-colors ${
           showAssemblyDrawer
             ? 'bg-action text-action-text'
             : 'text-chrome-muted hover:bg-chrome-surface hover:text-chrome-text'
@@ -93,8 +93,8 @@ export function Toolbar() {
         <Icon name="sidebar" />
       </button>
 
-      {/* Brand */}
-      <span className="font-semibold text-info text-sm tracking-tight shrink-0">
+      {/* Brand: gives way below 1280 px, before the workspace names do (review 6.1) */}
+      <span className="hidden xl:inline font-semibold text-info text-sm tracking-tight shrink-0">
         {t('app.title')}
       </span>
 
@@ -114,7 +114,8 @@ export function Toolbar() {
           autoFocus
           type="text"
           defaultValue={project.name}
-          className="h-7 text-xs bg-chrome-surface text-chrome-text border border-action rounded px-2 w-40 outline-none"
+          aria-label={t('layout.toolbar.projectName')}
+          className="h-7 text-xs bg-chrome-surface text-chrome-text border border-action rounded px-2 w-60 min-w-0 shrink outline-none"
           onBlur={(e) => { const v = e.target.value.trim(); if (v) setProjectName(v); setEditingName(false) }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
@@ -122,9 +123,11 @@ export function Toolbar() {
           }}
         />
       ) : (
+        // the name takes the free space of the toolbar and is the first thing cut when there is none (review 6.1)
         <span
-          className="text-chrome-secondary cursor-pointer hover:text-chrome-text text-xs max-w-[160px] truncate px-1 py-0.5 rounded hover:bg-chrome-surface"
-          title={lang === 'de' ? 'Doppelklick zum Umbenennen' : 'Double-click to rename'}
+          data-testid="toolbar-project-name"
+          className="text-chrome-secondary cursor-pointer hover:text-chrome-text text-xs min-w-16 shrink truncate px-1 py-0.5 rounded hover:bg-chrome-surface"
+          title={`${project.name} · ${t('layout.toolbar.renameHint')}`}
           onDoubleClick={() => setEditingName(true)}
         >
           {project.name}
@@ -137,9 +140,9 @@ export function Toolbar() {
       <button
         onClick={() => undo()}
         disabled={undoCount === 0}
-        title={`${t('actions.undo')} (${keyCombo('Z', ['cmd'])}) — ${undoCount} ${lang === 'de' ? 'Schritte' : 'steps'}`}
+        title={`${t('actions.undo')} (${keyCombo('Z', ['cmd'])}) — ${t('layout.toolbar.historySteps', { count: undoCount })}`}
         aria-label={t('actions.undo')}
-        className="h-7 w-8 flex items-center justify-center rounded text-chrome-secondary hover:bg-chrome-surface hover:text-chrome-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors relative"
+        className="h-7 w-8 shrink-0 flex items-center justify-center rounded text-chrome-secondary hover:bg-chrome-surface hover:text-chrome-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors relative"
       >
         <Icon name="undo" />
         {undoCount > 0 && (
@@ -151,9 +154,9 @@ export function Toolbar() {
       <button
         onClick={() => redo()}
         disabled={redoCount === 0}
-        title={`${t('actions.redo')} (${keyCombo('Z', ['cmd', 'shift'])}) — ${redoCount} ${lang === 'de' ? 'Schritte' : 'steps'}`}
+        title={`${t('actions.redo')} (${keyCombo('Z', ['cmd', 'shift'])}) — ${t('layout.toolbar.historySteps', { count: redoCount })}`}
         aria-label={t('actions.redo')}
-        className="h-7 w-8 flex items-center justify-center rounded text-chrome-secondary hover:bg-chrome-surface hover:text-chrome-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors relative"
+        className="h-7 w-8 shrink-0 flex items-center justify-center rounded text-chrome-secondary hover:bg-chrome-surface hover:text-chrome-text disabled:opacity-30 disabled:cursor-not-allowed transition-colors relative"
       >
         <Icon name="redo" />
         {redoCount > 0 && (
@@ -181,20 +184,23 @@ export function Toolbar() {
         {t('actions.save')}
       </Btn>
 
-      {/* Workspaces, centred between the file group and the search */}
-      <div className="flex-1 flex justify-center min-w-0 px-2">
+      {/* Workspaces, centred between the file group and the search. Never narrower than the switcher with its
+          names: the space it gives up comes from the project name (review 6.1) */}
+      <div className="flex-1 flex justify-center px-2" data-testid="toolbar-workspaces">
         <WorkspaceSwitcher />
       </div>
 
       {/* ⌘K Search pill */}
       <button
         onClick={() => setShowCommandPalette(true)}
-        title={`${lang === 'de' ? 'Werkzeuge & Panels suchen' : 'Search tools & panels'} (${keyCombo('K', ['cmd'])})`}
-        className="h-7 flex items-center gap-2 px-3 rounded-full border border-chrome-divider bg-chrome-surface text-chrome-muted hover:border-chrome-hover hover:text-chrome-secondary hover:bg-chrome-hover transition-colors min-w-[140px] cursor-pointer"
+        title={t('layout.toolbar.searchTitle', { shortcut: keyCombo('K', ['cmd']) })}
+        aria-label={t('layout.toolbar.searchTitle', { shortcut: keyCombo('K', ['cmd']) })}
+        className="h-7 shrink-0 flex items-center gap-2 px-3 rounded-full border border-chrome-divider bg-chrome-surface text-chrome-muted hover:border-chrome-hover hover:text-chrome-secondary hover:bg-chrome-hover transition-colors xl:min-w-[140px] cursor-pointer"
       >
         <Icon name="search" className="w-3.5 h-3.5" />
-        <span className="flex-1 text-left text-[11px]">
-          {lang === 'de' ? 'Suchen …' : 'Search …'}
+        {/* below 1280 px the pill keeps its icon and key only */}
+        <span className="hidden xl:inline flex-1 text-left text-[11px]">
+          {t('layout.toolbar.search')}
         </span>
         <kbd className="text-[9px] bg-chrome-bg border border-chrome-divider px-1.5 py-0.5 rounded text-chrome-muted">
           {IS_MAC ? '⌘K' : 'Ctrl K'}
@@ -205,38 +211,43 @@ export function Toolbar() {
       <button
         onClick={() => setShowPanelHub(!showPanelHub)}
         title={t('layout.toolbar.panels')}
+        aria-label={t('layout.toolbar.panelsShort')}
         aria-pressed={showPanelHub}
-        className={`h-7 flex items-center gap-1.5 px-2.5 rounded text-xs font-medium transition-colors ${
+        className={`h-7 shrink-0 flex items-center gap-1.5 px-2.5 rounded text-xs font-medium transition-colors ${
           showPanelHub
             ? 'bg-action text-action-text'
             : 'bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover hover:text-chrome-text'
         }`}
       >
         <Icon name="panels" className="w-3.5 h-3.5" />
-        {t('layout.toolbar.panelsShort')}
+        <span className="hidden xl:inline">{t('layout.toolbar.panelsShort')}</span>
       </button>
 
       <Sep />
 
-      {/* AI */}
-      <Btn
-        onClick={() => setShowChatPanel(!showChatPanel)}
-        disabled={locked || IS_WEB_PAGE}
-        className={showChatPanel
-          ? 'bg-ai text-ai-text'
-          : 'bg-chrome-surface text-ai-text hover:bg-ai-dim hover:text-ai-text'
-        }
-        title={IS_WEB_PAGE ? t('webPage.assistant') : locked ? readOnly : !apiKeyConfigured ? (lang === 'de' ? 'API-Schlüssel konfigurieren' : 'Configure API key') : undefined}
-      >
-        {t('ai.title')}
-      </Btn>
+      {/* AI: the desktop app's (decision 0240); the web page has no assistant, so no button (decision 0279) */}
+      {!IS_WEB_PAGE && (
+        <Btn
+          onClick={() => setShowChatPanel(!showChatPanel)}
+          disabled={locked}
+          ariaLabel={t('ai.title')}
+          className={`shrink-0 flex items-center gap-1.5 ${showChatPanel
+            ? 'bg-ai text-ai-text'
+            : 'bg-chrome-surface text-ai-text hover:bg-ai-dim hover:text-ai-text'
+          }`}
+          title={locked ? readOnly : !apiKeyConfigured ? t('layout.toolbar.configureKey') : t('ai.title')}
+        >
+          <Icon name="ai" className="w-3.5 h-3.5" />
+          <span className="hidden xl:inline">{t('ai.title')}</span>
+        </Btn>
+      )}
 
       {/* Settings */}
       <button
         onClick={() => setSettingsOpen(true)}
         title={t('settings.title')}
         aria-label={t('settings.title')}
-        className="h-7 w-7 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface transition-colors"
+        className="h-7 w-7 shrink-0 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface transition-colors"
       >
         <Icon name="settings" />
       </button>

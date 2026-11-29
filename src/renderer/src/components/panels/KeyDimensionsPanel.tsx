@@ -12,13 +12,21 @@ import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
 import { endText, keyDimensionCheck, keyDimensionChecks, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
 import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
-import { chainText, isChainProblem, toleranceChains } from '../../utils/toleranceChains'
+import { chainText, toleranceChains, type ChainState } from '../../utils/toleranceChains'
+import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { CommitInput } from '../ui/CommitInput'
 import { PART_FACES, type Board, type KeyDimension, type PartFace } from '../../types/furniture'
 
-const STATE_CLASS: Record<KeyDimCheck['state'], string> = {
-  ok: 'text-success-text', out: 'text-danger', mark: 'text-amber-400', unknown: 'text-amber-400'
+/** The state of a key dimension, as the 3D label shows it (decision 0181): within its limits the ok grey (no proof,
+ *  never green), outside critical, to mark a warning, not known violet */
+const KEY_STATE: Record<KeyDimCheck['state'], UiState> = { ok: 'ok', out: 'critical', mark: 'warning', unknown: 'unknown' }
+/** The state of a chain, as the list of findings rates it (utils/findings): expected outside critical, worst case
+ *  beyond what is taken up a warning, open or without the workshop's tolerances not known, not judged not checked */
+const CHAIN_STATE: Record<ChainState, UiState> = {
+  notMeasured: 'notChecked', open: 'unknown', notJudged: 'notChecked', modelOut: 'critical', holds: 'ok', noTolerances: 'unknown',
+  compensated: 'ok', beyond: 'warning', uncompensated: 'warning', forecastOut: 'critical'
 }
+const stateTone = (s: UiState): string => (s === 'ok' ? STATE_CLASSES.ok.text : STATE_CLASSES[s].soft)
 
 /** The form as typed: numbers as text (read with parseNumber), the rest as chosen. */
 interface Draft {
@@ -73,6 +81,8 @@ export function KeyDimensionsPanel() {
   const { readOnly } = useDesignHint()
   const labels = usePartLabels()
   const [draft, setDraft] = useState<Draft | null>(null)
+  // a key dimension asked about before it is removed (two steps, as in the room's list)
+  const [removing, setRemoving] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
   // the gaps there are (utils/gapReport, decision 0225): worked out only while shown; between the visible parts, or all
   const [showGaps, setShowGaps] = useState(false)
@@ -86,6 +96,8 @@ export function KeyDimensionsPanel() {
   if (!show) return null
 
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
+  // the column of the step it is checked at, only when one of them names a step
+  const withSteps = checks.some((c) => !!c.dim.checkStepId)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const label = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : t('keyDims.partGone') }
   const stepWords = (id: string | undefined): string => {
@@ -156,7 +168,8 @@ export function KeyDimensionsPanel() {
       onClose={() => setShow(false)}
       className="max-h-[85vh] w-[920px]"
       footer={<>
-        <span className="mr-auto text-xs text-chrome-muted">{locked ? readOnly : t('keyDims.hint')}</span>
+        {/* one row: the hint gives way, the whole of it in its title */}
+        <span className="mr-auto min-w-0 flex-1 truncate text-xs text-chrome-muted" title={locked ? readOnly : t('keyDims.hint')} data-testid="key-dimension-hint">{locked ? readOnly : t('keyDims.hint')}</span>
         {!locked && <Button onClick={startNew} disabled={boards.length === 0} data-testid="key-dimension-add">{t('keyDims.add')}</Button>}
         <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
@@ -170,7 +183,7 @@ export function KeyDimensionsPanel() {
             <th className={TH_CLASS}>{t('keyDims.value')}</th>
             <th className={TH_CLASS}>{t('keyDims.between')}</th>
             <th className={TH_CLASS}>{t('keyDims.result')}</th>
-            <th className={TH_CLASS}>{t('keyDims.step')}</th>
+            {withSteps && <th className={TH_CLASS}>{t('keyDims.step')}</th>}
             <th className={TH_CLASS} />
           </tr></thead>
           <tbody>
@@ -180,26 +193,32 @@ export function KeyDimensionsPanel() {
                 <td className={TD_CLASS}>
                   {c.dim.name}
                   {/* a niche size an appliance states (decision 0222): derived, edited on the appliance */}
-                  {c.from && <div className="text-[10px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
-                  {c.dim.source && <div className="text-[10px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
-                  {c.dim.compensatedBy && <div className="text-[10px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
+                  {c.from && <div className="text-[11px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
+                  {c.dim.source && <div className="text-[11px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
+                  {c.dim.compensatedBy && <div className="text-[11px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
                 </td>
                 <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{toleranceText(c.dim, t, lang)}</td>
                 <td className={TD_CLASS}>
                   {endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}
+                  {/* the chain behind it: one word that opens to its links and what follows (decision 0226) */}
                   {chains[i] && chainText(chains[i], t, lang, label) && (
-                    <div className={`text-[10px] ${isChainProblem(chains[i]) ? STATE_CLASS.unknown : 'text-chrome-muted'}`} data-testid="key-dimension-chain" data-chain={chains[i].state}>
-                      {chainText(chains[i], t, lang, label)}
-                    </div>
+                    <details className="mt-0.5 text-[11px]" data-testid="key-dimension-chain" data-chain={chains[i].state}>
+                      <summary className={`cursor-pointer select-none ${stateTone(CHAIN_STATE[chains[i].state])}`} data-testid="key-dimension-chain-word" data-state={CHAIN_STATE[chains[i].state]}>
+                        {t(`keyDims.chain.word.${chains[i].state}`)}
+                      </summary>
+                      <div className="mt-0.5 text-chrome-muted">{chainText(chains[i], t, lang, label)}</div>
+                    </details>
                   )}
                 </td>
-                <td className={`${TD_CLASS} ${STATE_CLASS[c.state]}`} data-testid="key-dimension-state">{stateText(c, t, lang)}</td>
-                <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>
+                <td className={`${TD_CLASS} ${stateTone(KEY_STATE[c.state])}`} data-testid="key-dimension-state" data-tone={KEY_STATE[c.state]}>{stateText(c, t, lang)}</td>
+                {withSteps && <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>}
                 <td className={`${TD_CLASS} whitespace-nowrap`}>
                   {!locked && !c.from && <>
                     <Button size="sm" onClick={() => { setProblem(''); setDraft(draftOf(c.dim, lang)) }}>{t('keyDims.edit')}</Button>
-                    {/* design-lock-ok: the button is shown only in the design workspace */}
-                    <Button size="sm" variant="ghost" onClick={() => useProjectStore.getState().removeKeyDimension(c.dim.id)} aria-label={t('keyDims.remove', { n: c.n })}>✕</Button>
+                    {removing === c.dim.id
+                      // design-lock-ok: the button is shown only in the design workspace
+                      ? <Button size="sm" variant="danger" onClick={() => { setRemoving(null); useProjectStore.getState().removeKeyDimension(c.dim.id) }} data-testid="key-dimension-remove-confirm">{t('keyDims.removeConfirm')}</Button>
+                      : <Button size="sm" variant="ghost" onClick={() => setRemoving(c.dim.id)} aria-label={t('keyDims.remove', { n: c.n })} data-testid="key-dimension-remove">{t('keyDims.removeShort')}</Button>}
                   </>}
                 </td>
               </tr>
@@ -314,7 +333,7 @@ export function KeyDimensionsPanel() {
                         </td>
                         <td className={TD_CLASS}>
                           {endText(g.a, t, label)} – {endText(g.b, t, label)}
-                          {g.between.length > 0 && <div className="text-[10px] text-chrome-muted">{t('keyDims.gaps.between', { parts: g.between.map(label).join(', ') })}</div>}
+                          {g.between.length > 0 && <div className="text-[11px] text-chrome-muted">{t('keyDims.gaps.between', { parts: g.between.map(label).join(', ') })}</div>}
                         </td>
                         <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{mmText(g.along, lang)} × {mmText(g.across, lang)}</td>
                         <td className={`${TD_CLASS} whitespace-nowrap`}>

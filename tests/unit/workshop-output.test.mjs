@@ -31,14 +31,13 @@ async function sources(dir) {
 
 test('every switch in the panels menu switches something that is shown', async () => {
   // "Show borings" toggled a flag no component read; a switch must change what some view draws
-  const hub = await readFile(join(ROOT, 'components/layout/PanelHub.tsx'), 'utf8')
-  const selectors = Object.fromEntries([...hub.matchAll(/const (\w+)\s*=\s*useUIStore\(\(s\) => s\.(\w+)\)/g)].map((m) => [m[1], m[2]]))
-  const switched = [...hub.matchAll(/switchOn:\s*(\w+)/g)].map((m) => selectors[m[1]])
+  const hub = await readFile(join(ROOT, 'components/layout/panelHubItems.ts'), 'utf8')
+  const switched = [...hub.matchAll(/kind: 'switch', flag: '(\w+)'/g)].map((m) => m[1])
   assert.ok(switched.length >= 2, `switches found: ${switched}`)
   const others = []
   for (const f of await sources(join(ROOT, 'components'))) {
     const rel = relative(ROOT, f)
-    if (rel === 'components/layout/PanelHub.tsx' || rel === 'components/layout/CommandPalette.tsx') continue
+    if (rel === 'components/layout/PanelHub.tsx' || rel === 'components/layout/panelHubItems.ts' || rel === 'components/layout/CommandPalette.tsx') continue
     others.push(await readFile(f, 'utf8'))
   }
   for (const flag of switched) {
@@ -68,7 +67,8 @@ test('cost: a material without a price says so in print and CSV, and the total s
   const text = {
     money: (v) => `${v.toFixed(2).replace('.', ',')} €`, area: (v) => `${v} m²`, roleLabel: () => 'Korpus',
     type: { material: 'Material', hardware: 'Beschlag' }, missing: 'fehlt', guidePrice: 'Richtwert', noPrice: 'Kein Preis',
-    notes: { guide: 'Richtwert.', missing: 'Beschlag fehlt.', noPrice: 'Ein Material hat keinen Preis.' }, extrasHeading: 'Arbeit'
+    notes: { guide: 'Richtwert.', missing: 'Beschlag fehlt.', noPrice: 'Ein Material hat keinen Preis.' }, extrasHeading: 'Arbeit',
+    incompleteTotal: (amount) => `mind. ${amount} – unvollständig`   // decision 0272
   }
   const unpriced = { kind: 'material', row: { materialId: 'eigen', name: 'Eigene Platte', areaSqm: 2, cost: 0 }, unitPrice: 0, guide: false, noPrice: true }
   // before, this line printed "0,00" and the total left it out without a word
@@ -76,6 +76,8 @@ test('cost: a material without a price says so in print and CSV, and the total s
   const table = { byRole: false, groups: [{ role: undefined, items: [unpriced] }], extras: [], total: 0 }
   assert.deepEqual(cost.costNotes(table, text), ['Ein Material hat keinen Preis.'])
   assert.deepEqual(cost.costCsvRows(table, text, { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: 'Rolle' }).at(-1), ['Ein Material hat keinen Preis.'])
+  // and the total reads as a lower bound, not as the sum (decision 0272)
+  assert.deepEqual(cost.costCsvRows(table, text, { type: 'Typ', name: 'Name', qty: 'Menge', unit: 'Einheitspreis', total: 'Gesamt', role: 'Rolle' }).at(-2), ['', '', '', '', 'mind. 0,00 € – unvollständig'])
   // an own price of 0 is a price: shown as 0,00, no note
   const free = { ...unpriced, noPrice: false }
   assert.equal(cost.costLineCells(free, text).total, '0,00 €')

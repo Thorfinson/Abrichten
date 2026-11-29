@@ -1,6 +1,6 @@
 import type { Assembly, BoardRole, CustomHardwareItem, FastenerMaterial, FastenerType, HeadType, Joint, Project } from '../types/furniture'
 import { materials } from '../data/materials'
-import { hardwareById, hardwareItems } from '../data/hardware'
+import { hardwareById, hardwareItems, hardwarePrice } from '../data/hardware'
 
 // What deleting a project material or hardware item
 // would leave behind. Counted in every assembly, ticked or not: an unticked design variant still
@@ -62,6 +62,9 @@ export interface HardwareCostRow {
   cost: number
   /** No such item, neither built-in nor in the project (deleted, or an older file): shown, priced 0 */
   missing: boolean
+  /** No price: the item is missing, or it has none (data/hardware hardwarePrice; a 0 counts as none). Its cost is 0
+   *  and the cost list says the total is incomplete (decision 0272) */
+  noPrice: boolean
 }
 
 /**
@@ -82,10 +85,11 @@ export function hardwareCostRows(
         const hw = hardwareById(attached.hardwareId, customHardware)
         const role = byRole ? board.role : undefined
         const key = byRole ? `${role ?? ''}|${attached.hardwareId}` : attached.hardwareId
-        const unitPrice = hw?.unitPrice ?? 0
+        const price = hardwarePrice(hw)
+        const unitPrice = price ?? 0
         const prev = rows.get(key) ?? {
           hardwareId: attached.hardwareId, role, name: hw ? (lang === 'de' ? hw.name : hw.nameEn) : attached.hardwareId,
-          qty: 0, unitPrice, cost: 0, missing: !hw
+          qty: 0, unitPrice, cost: 0, missing: !hw, noPrice: price === undefined
         }
         rows.set(key, { ...prev, qty: prev.qty + attached.quantity, cost: prev.cost + attached.quantity * unitPrice })
       }

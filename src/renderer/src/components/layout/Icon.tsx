@@ -58,6 +58,29 @@ const ICONS = {
   cost: <><path d="M4 10h12M4 14h9" /><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2" /></>,
   assembly: <><path d="M10 6h11M10 12h11M10 18h11" /><path d="M4 4.5 5.5 4v4.5M4 8.5h3M4 14.2c.3-.6 1-.9 1.6-.7.8.3.9 1.2.3 1.8L4 17.5h3" /></>,
   drawings: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2" /></>,
+  // one icon per hub item (components/layout/panelHubItems.ts, decision 0281): what each opens, told apart
+  // the list of findings: rows with a mark in front
+  findings: <><path d="M10 6h11M10 12h11M10 18h11" /><circle cx="4.5" cy="6" r="1.5" /><path d="M4.5 10.5v3M4.5 16.5v3" /></>,
+  // the statics overview: a beam on two supports over its table
+  staticSummary: <><path d="M3 5h18" /><path d="M5 5 3.5 8h3zM19 5l-1.5 3h3z" /><rect x="3" y="11" width="18" height="10" rx="1.5" /><path d="M3 16h18M10 11v10" /></>,
+  // a dimension line between two extension lines, with ticks
+  dimension: <><path d="M4 4v16M20 4v16M4 12h16" /><path d="m7 9-3 3 3 3M17 9l3 3-3 3" /><path d="M9 7h6" /></>,
+  // a calliper: a key dimension checked between two faces
+  keyDims: <><path d="M5 3v18M5 3h14v4H9v3H5" /><path d="M9 10v11M13 7v4" /></>,
+  // a room's corner seen from above: two walls, a door swing
+  room: <><path d="M3 21V3h18" /><path d="M3 13h5a5 5 0 0 0 5-5V3" /><path d="M21 3v18H9" /></>,
+  // the release: a seal with a tick
+  release: <><circle cx="12" cy="10" r="6.5" /><path d="m9.2 10 2 2 3.6-3.8" /><path d="M8.5 15.5 7 22l5-2.5 5 2.5-1.5-6.5" /></>,
+  // the cut list: rows with a saw tooth line at the side
+  cutList: <><path d="M9 5h12M9 12h12M9 19h12" /><path d="M3 4l2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2" /></>,
+  // the order list: a basket
+  cart: <><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6" /><circle cx="9.5" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></>,
+  // the plan set: three views of one body
+  planSet: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="8" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /><path d="M13 17h8M17 13v8" /></>,
+  // the workshop binder: a ring binder
+  binder: <><rect x="5" y="2.5" width="15" height="19" rx="1.5" /><path d="M9 2.5v19M3 7h4M3 12h4M3 17h4M12 8h5" /></>,
+  // the modelling tools: a pencil over a square
+  modelling: <><path d="M3 21h7M3 21v-7" /><path d="m14.5 4.5 5 5L10 19l-5.5.5L5 14z" /><path d="m12.5 6.5 5 5" /></>,
   // the manufacturing workspace: a saw blade
   manufacturing: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" /><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1" /></>,
   ai: <><path d="m12 3 1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" /><path d="m19 15 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>

@@ -19,6 +19,11 @@ function typeIcon(m: Measurement): string {
   return '•'
 }
 
+/**
+ * The measurements of this session. They live in the window (store/useUIStore), not in the project: the panel says
+ * so, and "Export CSV" is the way to keep them. With none there is nothing to export, so there is no button for it;
+ * the empty list offers to start measuring instead.
+ */
 export function MeasurementPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
@@ -38,58 +43,61 @@ export function MeasurementPanel() {
       { index: t('measurements.csvIndex'), type: t('measurements.csvType'), value: t('measurements.csvValue'), kinds }, displayUnit, lang)
     void exportFile(csv, t('measurements.csvFile'), 'text/csv')
   }
+  const close = (): void => setShowMeasurementPanel(false)
+  // the distance tool (key 2), as the tool strip and the shortcut choose it
+  const startMeasuring = (): void => {
+    useUIStore.getState().setActiveTool('measure')
+    close()
+  }
 
   return (
     <Dialog
-      title={lang === 'de' ? 'Messungen' : 'Measurements'}
+      title={t('measurements.title')}
       titleId="measurements-title"
-      onClose={() => setShowMeasurementPanel(false)}
+      onClose={close}
       className="w-[480px]"
       headerExtra={measurements.length > 0 && (
-        <Button variant="danger" size="sm" onClick={clearMeasurements}>
-          {lang === 'de' ? 'Alle löschen' : 'Clear all'}
-        </Button>
+        <Button variant="danger" size="sm" onClick={clearMeasurements}>{t('measurements.clearAll')}</Button>
       )}
       footer={<>
-        <span className="mr-auto text-xs text-chrome-muted">
-          {measurements.length} {lang === 'de' ? 'Messungen' : 'measurements'}
-        </span>
-        <Button variant="primary" onClick={handleExportCsv} disabled={measurements.length === 0}>
-          {lang === 'de' ? 'CSV Export' : 'Export CSV'}
-        </Button>
-        <Button onClick={() => setShowMeasurementPanel(false)}>{t('ui.close')}</Button>
+        {measurements.length > 0 && <>
+          <span className="mr-auto text-xs text-chrome-muted">{t('measurements.count', { count: measurements.length })}</span>
+          <Button variant="primary" onClick={handleExportCsv} data-testid="measurements-csv">{t('measurements.csv')}</Button>
+        </>}
+        <Button onClick={close}>{t('ui.close')}</Button>
       </>}
     >
       {measurements.length === 0 ? (
-        <div className="py-8 text-center">
-          <p className="mb-2 text-sm italic text-chrome-muted">
-            {lang === 'de' ? 'Noch keine Messungen.' : 'No measurements yet.'}
-          </p>
-          <p className="text-xs text-chrome-hint">
-            {t('dlg.measureHint')}
-          </p>
+        <div className="py-6 text-center">
+          <p className="mb-2 text-sm italic text-chrome-muted">{t('measurements.empty')}</p>
+          <p className="mb-3 text-xs text-chrome-hint">{t('dlg.measureHint')}</p>
+          <Button variant="ghost" size="sm" onClick={startMeasuring} data-testid="measurements-start">{t('measurements.start')}</Button>
         </div>
       ) : (
-        <ul className="flex flex-col gap-1">
-          {measurements.map((m, i) => (
-            <li key={i} className="flex items-center gap-2 rounded border border-chrome-border px-2 py-1.5 hover:bg-chrome-surface/40">
-              <span className="w-6 shrink-0 text-center text-base text-accent" aria-hidden="true">
-                {typeIcon(m)}
-              </span>
-              <span className="flex-1 text-xs text-chrome-text">
-                <span className="mr-1 font-mono text-chrome-hint">#{i + 1}</span>
-                {measurementLabel(m, displayUnit, lang, kinds[m.type])}
-              </span>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => removeMeasurement(i)}
-                title={t('measurements.delete')}
-                aria-label={t('measurements.delete')}
-              >×</Button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-col gap-1">
+            {measurements.map((m, i) => (
+              <li key={i} className="flex items-center gap-2 rounded border border-chrome-border px-2 py-1.5 hover:bg-chrome-surface/40">
+                <span className="w-6 shrink-0 text-center text-base text-accent" aria-hidden="true">
+                  {typeIcon(m)}
+                </span>
+                <span className="flex-1 text-xs text-chrome-text">
+                  <span className="mr-1 font-mono text-chrome-hint">#{i + 1}</span>
+                  {measurementLabel(m, displayUnit, lang, kinds[m.type])}
+                </span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => removeMeasurement(i)}
+                  title={t('measurements.delete')}
+                  aria-label={t('measurements.delete')}
+                >×</Button>
+              </li>
+            ))}
+          </ul>
+          {/* they are the window's, not the project's (review notes, panel 29) */}
+          <p className="mt-3 text-[11px] leading-snug text-chrome-muted" data-testid="measurements-not-saved">{t('measurements.notSaved')}</p>
+        </>
       )}
     </Dialog>
   )

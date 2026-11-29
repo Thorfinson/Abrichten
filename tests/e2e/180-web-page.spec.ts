@@ -110,8 +110,11 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await expect(welcome(page)).toBeVisible()
   await page.getByRole('button', { name: 'Empty project' }).click()
 
-  // once, quietly: a band under the toolbar
-  await expect(notice(page)).toContainText('Web page. Abrichten runs here in your browser only. Nothing is uploaded, and nothing is kept, on a server or in this browser: your work ends with the tab, and “Save” hands you the project as a file.')
+  // once, quietly: one line under the toolbar (decision 0279); the whole sentence in its tooltip
+  await expect(page.getByTestId('web-page-line')).toHaveText('Web page – nothing is kept. “Save” downloads the project.')
+  await expect(page.getByTestId('web-page-line')).toHaveAttribute('title', 'Abrichten runs here in your browser only. Nothing is uploaded, and nothing is kept, on a server or in this browser: your work ends with the tab, and “Save” hands you the project as a file.')
+  // while the notice is shown the status bar does not say it again
+  await expect(page.getByTestId('web-page-status')).toHaveCount(0)
   await expect(page.getByTestId('web-page-desktop-list')).toHaveCount(0)
   await page.getByTestId('web-page-desktop-only').click()
   await expect(page.getByTestId('web-page-desktop-list').locator('li')).toHaveText([
@@ -127,17 +130,15 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await page.getByTestId('web-page-status').click()
   await expect(notice(page)).toBeVisible()
 
-  // the assistant is the desktop app's: not to be opened here, and no key to enter
-  const assistant = page.getByRole('button', { name: 'AI Assistant' })
-  await expect(assistant).toBeDisabled()
-  await expect(assistant).toHaveAttribute('title', /The assistant is part of the desktop app/)
+  // the assistant is the desktop app's: no button for it here (decision 0279), and no key to enter
+  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export', 'Keyboard Shortcuts'])
+  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export'])
   await page.keyboard.press('Escape')
   // asked for all the same, through the store's switch (as spec 173 opens it in the app): the panel is not mounted
   // here, so nothing of the assistant runs — its context, with the list of findings (decision 0236), is never made
   await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
-  await expect(page.getByTestId('web-page-status')).toBeVisible()
+  await expect(notice(page)).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'AI Assistant' })).toHaveCount(0)
   await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(false))
 
@@ -153,22 +154,24 @@ test.describe('in German', () => {
   test('no language is stored, so the page starts in the browser\'s', async ({ page }) => {
     await open(page, `${SITE}/`)
     await page.getByRole('dialog', { name: 'Willkommen bei Abrichten' }).getByRole('button', { name: 'Leeres Projekt' }).click()
-    await expect(notice(page)).toContainText('Webseite. Abrichten läuft hier nur in deinem Browser. Nichts wird hochgeladen, und nichts wird aufbewahrt')
+    await expect(page.getByTestId('web-page-line')).toHaveText('Webseite – nichts wird aufbewahrt. „Speichern“ lädt das Projekt herunter.')
+    await page.getByTestId('web-page-notice-close').click()
     await expect(page.getByTestId('web-page-status')).toHaveText('Webseite: nichts wird aufbewahrt')
   })
 })
 
 test('the page keeps nothing: no auto-save, nothing in the browser\'s storage, and a reload starts afresh', async ({ page, context }) => {
   await open(page, `${SITE}/`)
-  await welcome(page).getByRole('button', { name: /Load Sample Project/ }).click()
+  await welcome(page).getByRole('button', { name: /^Small sample/ }).click()
   await expect(welcome(page)).toHaveCount(0)
   // work: a change of the project, a preference, a setting
   await page.evaluate(() => window.__projectStore.getState().setProjectName('Mein Regal'))
   await page.evaluate(() => window.__uiStore.getState().setHudCollapsed(true))
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Deutsch' }).click()
-  await page.getByRole('button', { name: 'Übernehmen' }).click()
-  await expect(page.getByTestId('web-page-status')).toHaveText('Webseite: nichts wird aufbewahrt')
+  // the language applies at once; the settings close with one "Schließen" (decision 0280)
+  await page.getByRole('button', { name: 'Schließen' }).last().click()
+  await expect(page.getByTestId('web-page-line')).toHaveText('Webseite – nichts wird aufbewahrt. „Speichern“ lädt das Projekt herunter.')
   // longer than the auto-save waits (3 s): nothing says "auto-saved", because nothing was
   await page.waitForTimeout(3600)
   await expect(page.getByText(/Automatisch gesichert|Auto-saved/)).toHaveCount(0)
