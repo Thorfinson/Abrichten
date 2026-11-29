@@ -12,7 +12,8 @@ import { keyCombo } from '../utils/shortcutKeys'
  * Besides the plan, the assembly workspace keeps what is about the file, not the design:
  * the project's name, display unit and language, the time of the last change, and the record
  * of the printed plan sets (planSets: printing a set is about the documents, decision 0103), and the notes on the
- * findings of the checks (findingNotes: where the person stands with a finding changes no part and no output, decision 0211).
+ * findings of the checks that an earlier version left in the file (findingNotes: taking one away changes no part and
+ * no output, decisions 0211, 0234).
  * The manufacturing workspace is locked the same way (decision 0182): it reads the design and
  * its outputs, and releasing for cutting waits for the design workspace (decision 0081).
  */

@@ -10,12 +10,16 @@ import { FORMAT_VERSION, formatState } from '../../../shared/projectFile'
  * that was in the file and are not reported; nor is a value that is null in the file (it counts as absent).
  * A field this version does not know (utils/validateProject KNOWN_FIELDS) is kept as it is and listed as
  * 'unknown': it changes nothing, so on its own it does not make the project unsaved (isLoadChange).
+ * The same holds for what an earlier version wrote and this one keeps but no longer applies ('retired'): the notes on
+ * findings (Project.findingNotes, decision 0234).
  */
 export interface LoadChange {
   /** added: only for a part without an id (it gets one, which the file should keep: joints, steps and
    *  scripts name parts by it); every other value the check only adds is not reported.
-   *  format: the file is of a newer or an unreadable format (decision 0170): read only, nothing changed */
-  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown' | 'format'
+   *  format: the file is of a newer or an unreadable format (decision 0170): read only, nothing changed
+   *  retired: the file holds what an earlier version wrote and this one no longer applies; kept as it is, nothing
+   *  changed (`before`: what it holds, in numbers) */
+  kind: 'removed' | 'changed' | 'duplicate' | 'added' | 'unknown' | 'format' | 'retired'
   /** The part, assembly or "Projekt" the change belongs to, by its name in the file */
   where: string
   /** Path of the field inside it, e.g. "loads[0]" or "cutouts[1].depth" */
@@ -34,9 +38,12 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const idOf = (v: unknown): string | null => (isRecord(v) && typeof v.id === 'string' && v.id !== '' ? v.id : null)
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is
- *  and the note on a file's newer format (it changes nothing; the project is read only). */
-export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown' && c.kind !== 'format'
+/** A change to what the file says, which makes the loaded project unsaved: anything but an unknown field kept as it is,
+ *  the note on a file's newer format (it changes nothing; the project is read only) and the note on what an earlier
+ *  version wrote and this one keeps without applying it. */
+export const isLoadChange = (c: LoadChange): boolean => c.kind !== 'unknown' && c.kind !== 'format' && c.kind !== 'retired'
+/** A line that is said once per project and not on every opening: it changes nothing, and the file keeps saying it */
+export const isStandingNote = (c: LoadChange): boolean => c.kind === 'unknown' || c.kind === 'retired'
 const isPlain = (v: unknown): boolean => v === null || typeof v !== 'object'
 /** Two lists of plain values that hold the same values in another order (a range [13, 12.5] put as [12.5, 13]). */
 const reordered = (r: unknown[], c: unknown[]): boolean =>
@@ -132,6 +139,7 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   walk(raw, cleaned, 'Projekt', '', 'project')
   if (load) partIds(raw, cleaned, out)
   if (load) roomIds(raw, cleaned, out)
+  if (load) retiredNotes(cleaned, out)
   // a file of a newer or an unreadable format: said first, it is why the project is read only
   if (load && isRecord(raw)) {
     const f = formatState(raw.formatVersion)
@@ -154,6 +162,19 @@ export function fileFormatLine(raw: unknown, lang: string): string {
   const app = de ? `diese App liest und schreibt Format ${FORMAT_VERSION}` : `this app reads and writes format ${FORMAT_VERSION}`
   const ro = f.kind === 'newer' || f.kind === 'unknown' ? (de ? ': nur lesen, Speichern gesperrt' : ': read only, saving refused') : ''
   return `${file[0].toUpperCase()}${file.slice(1)} · ${app}${ro}`
+}
+
+/**
+ * The notes on findings an earlier version kept in the project file (Project.findingNotes, decision 0211). The app
+ * no longer applies them — an accepted finding is an entry of the design module, seen a mark of the window (decision
+ * 0233) — and it does not drop them: they stay in the file as they are, and loading says that they are there, how
+ * many of each, and where the person deals with them (decision 0234).
+ */
+function retiredNotes(cleaned: unknown, out: LoadChange[]): void {
+  const notes = isRecord(cleaned) && Array.isArray(cleaned.findingNotes) ? cleaned.findingNotes.filter(isRecord) : []
+  if (!notes.length) return
+  const accepted = notes.filter((n) => n.state === 'accepted').length
+  out.push({ kind: 'retired', where: 'Projekt', field: 'findingNotes', before: { accepted, seen: notes.length - accepted } })
 }
 
 /**
@@ -262,7 +283,7 @@ const WORDS_DE: Record<string, string> = {
   tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
-  // a note on a finding of the checks (decision 0211)
+  // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)
   findingNotes: 'Vermerk zu einem Befund', state: 'Stand', severity: 'Schwere', basis: 'Grundlage', text: 'Wortlaut',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
   assemblies: 'Baugruppe', hardware: 'Beschlag', parameters: 'Parameter', name: 'Name', shortName: 'Kurzwort',
@@ -322,7 +343,7 @@ const WORDS_EN: Record<string, string> = {
   tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints', roomHash: 'fingerprint of the room',
-  // a note on a finding of the checks (decision 0211)
+  // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)
   findingNotes: 'note on a finding', state: 'state', severity: 'severity', basis: 'basis', text: 'wording',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',
   hardware: 'hardware', parameters: 'parameter', name: 'name', shortName: 'short word', color: 'colour',
@@ -403,6 +424,12 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
   if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
   if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
+  if (c.kind === 'retired') {
+    const n = isRecord(c.before) ? c.before : {}
+    return de
+      ? `${c.where}: ${n.accepted ?? 0} × „angenommen“ und ${n.seen ?? 0} × „gesehen“ als Vermerke zu Befunden aus einer früheren Version – sie bleiben unverändert in der Datei und gelten nicht mehr: Jeder dieser Befunde ist offen. Ein angenommener Befund ist jetzt ein Eintrag in der Eintragsdatei; die Befundliste zeigt die Vermerke unter „Frühere Vermerke“ und übernimmt einen angenommenen als Eintrag`
+      : `${c.where}: ${n.accepted ?? 0} × "accepted" and ${n.seen ?? 0} × "seen" as notes on findings from an earlier version – they stay in the file as they are and no longer apply: each of these findings is open. An accepted finding is an entry in the entries file now; the list of findings shows the notes under "Earlier notes" and turns an accepted one into an entry`
+  }
   if (c.kind === 'format') {
     const f = formatState(c.before)
     const file = f.kind === 'newer' ? (de ? `Dateiformat ${f.version} ist neuer als diese App (Format ${FORMAT_VERSION})` : `file format ${f.version} is newer than this app (format ${FORMAT_VERSION})`)

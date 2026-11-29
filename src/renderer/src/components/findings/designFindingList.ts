@@ -1,6 +1,7 @@
 import { reasonText, type DesignWords } from '../../design/designText'
 import type { DesignReport } from '../../design/designChecks'
-import type { DesignFinding } from '../../utils/findings'
+import { acceptedFindings } from '../../design/designModel'
+import type { DesignFinding, FindingAcceptance } from '../../utils/findings'
 
 /**
  * The design module's entries in use that are not OK yet, as the list of findings reads them (utils/findings
@@ -17,4 +18,17 @@ export function designFindingsOf(report: DesignReport, words: DesignWords): Desi
     partIds: partsOf.get(e.entry.id) ?? [],
     text: [`${e.entry.id}: ${e.entry.statement}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – ')
   }))
+}
+
+/**
+ * The entries that accept a finding, as the list of findings reads them (utils/findings FindingAcceptance, decision
+ * 0233): per finding's key the entry, its reason and the finding's mark as the entry has it. Which entries accept is
+ * the module's rule (design/designModel acceptedFindings: a decision in force that gives its reason); whether an
+ * acceptance holds for the finding as it is now is the list's (utils/findingStates applyStates). The same reader for
+ * the window and for a script.
+ */
+export function findingAcceptancesOf(report: DesignReport): FindingAcceptance[] {
+  return report.entries.flatMap((r) => acceptedFindings(r.entry).map((l) => ({
+    key: l.id, entryId: r.entry.id, reason: (r.entry.reason ?? '').trim(), ...(l.seen?.self ? { mark: l.seen.self } : {})
+  })))
 }

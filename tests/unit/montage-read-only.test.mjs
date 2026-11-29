@@ -65,7 +65,9 @@ function fixture() {
     ],
     assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
     room: { elements: [wallElement('r0')] },
-    keyDimensions: [keyDim('k0')]
+    keyDimensions: [keyDim('k0')],
+    // a note on a finding as an earlier version kept it in the file (decisions 0211, 0234)
+    findingNotes: [{ key: 'collision:a1:b1', state: 'accepted', kind: 'collision', severity: 'critical', reason: 'Nut wird vor Ort gefräst' }]
   })
   told.length = 0
 }
@@ -153,8 +155,9 @@ const PLAN_ACTIONS = {
   setLanguage: ['en'],
   // the record of a printed plan set is about the documents (decision 0103)
   recordPlanSet: [],
-  // a note on a finding is about the checks' results: it changes no part and no output (decision 0211)
-  setFindingNote: ['collision:a1:b1', { state: 'accepted', kind: 'collision', severity: 'critical', reason: 'Nut wird vor Ort gefräst' }]
+  // a note on a finding that an earlier version left in the file is taken away (decision 0234): it changes no part and
+  // no output. Nothing else is written there: an accepted finding is an entry of the design module (decision 0233)
+  setFindingNote: ['collision:a1:b1', null]
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']

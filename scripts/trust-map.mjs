@@ -76,8 +76,8 @@ export const FUNCTIONS = Object.freeze([
     tests: ['assembly-order', 'insertion-paths', 'drilling-reach', 'assembly-order-reach', 'assembly-order-insertion', 'insertion-without-steps', 'closed-cutout-insertion', 'step-picture-marks'], defects: ['E30'], decisions: ['0031', '0140', '0141', '0206', '0210', '0214', '0217', '0231'] },
   { id: 'check.outputs', area: 'checks', name: 'The outputs against each other; impact of a change', modules: ['utils/outputCrossCheck.ts', 'utils/impactReport.ts'],
     tests: ['output-cross-check'], defects: [], decisions: ['0172'] },
-  { id: 'check.findings', area: 'checks', name: 'The one list of findings, its document and a person\'s notes on a finding', modules: ['utils/findings.ts', 'utils/findingsDocument.ts', 'utils/findingNotes.ts'],
-    tests: ['findings', 'findings-document', 'finding-notes', 'finding-certainty', 'findings-design-door'], defects: ['W34', 'E42'], decisions: ['0180', '0211', '0213', '0216', '0231'] },
+  { id: 'check.findings', area: 'checks', name: 'The one list of findings, its document and where a person stands with a finding', modules: ['utils/findings.ts', 'utils/findingsDocument.ts', 'utils/findingStates.ts', 'utils/findingNotes.ts', 'utils/findingsContext.ts'],
+    tests: ['findings', 'findings-document', 'finding-keys', 'finding-acceptance', 'finding-notes', 'finding-certainty', 'findings-design-door', 'findings-ai-context'], defects: ['W34', 'E42'], decisions: ['0180', '0211', '0213', '0216', '0231', '0233', '0234', '0236'] },
   // ── files ──
   { id: 'files.load', area: 'files', name: 'Opening a file: what loading checks, changes and reports', modules: ['utils/validateProject.ts', 'utils/loadChanges.ts', 'utils/fileFormat.ts'],
     tests: ['load-changes', 'load-unknown-fields', 'store-validate', 'file-format-version', 'file-format-new-fields', 'size-formula'], defects: ['E14', 'E15', 'E16', 'E17', 'E18', 'E19'], decisions: ['0008', '0015', '0016', '0017', '0170', '0230'] },

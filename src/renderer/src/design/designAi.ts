@@ -15,5 +15,5 @@ export function designAiContext(project: Project, partIds: string[], language: '
   const s = useDesignStore.getState()
   if (s.status !== 'loaded' || !s.design) return ''
   const t = translateFrom(language === 'de' ? de : en)
-  return `\n${designViewText(designView(s.design, project, { partIds }, t, language), t, s.name ?? '')}\n`
+  return `\n${designViewText(designView(s.design, project, { partIds, findings: s.findings }, t, language), t, s.name ?? '')}\n`
 }

@@ -1,12 +1,14 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
+import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, resolveLink, fingerprint, fingerprints } from './designRefs'
 
 /*
  * The design module's entries (specs 06 and 09; decisions 0070, 0071): decisions, requirements, open
  * questions, findings, measurements and sources, kept beside the project file in their own file
  * (src/shared/designFile.ts). An entry points into the model by id — a part, a joint, a cutout, a room
- * element, and a field of a part — and copies no values: what it shows of the model it reads from the model.
+ * element, a field of a part, and a finding of the checks by its key — and copies no values: what it shows of the
+ * model it reads from the model.
  * What it keeps of the model is a fingerprint per aspect (designRefs.ts), which tells that something changed
  * but holds no number. This file: the types, the check of a file, and the actions the window and
  * scripts/edit-design.mjs apply, one rule each. Nothing here uses React, the DOM or Node.
@@ -31,8 +33,9 @@ export type Via = (typeof VIAS)[number]
 export const SOURCE_KINDS = ['model', 'decisionLog', 'review', 'expert', 'manufacturer', 'site', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 /** What in the model an entry can point at, by its id; a step (Project.assemblySteps) makes its criterion be checked as
- *  built after that step (designChecks.ts) */
-export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement', 'step'] as const
+ *  built after that step (designChecks.ts); a finding is one of the list of findings, by its key (utils/findings
+ *  Finding.key): a decision in force that gives its reason and points at a finding accepts it (acceptedFindings) */
+export const LINK_KINDS = ['part', 'joint', 'cutout', 'roomElement', 'step', 'finding'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 /** A field of a part an entry reads (designRefs.ts linkValue); x, y, z: its position */
 export const PART_FIELDS = ['width', 'height', 'depth', 'thickness', 'material', 'role', 'grain', 'x', 'y', 'z'] as const
@@ -84,6 +87,7 @@ export interface DesignVariant {
  * A pointer into the model by id. With `field` (a part only) the entry reads that value, live; without it the
  * entry concerns the whole object. `seen`: a fingerprint per aspect of the object as it was when the entry was
  * written or last checked — no values (designRefs.ts). A link whose object is gone stays, and is reported.
+ * For a finding, `id` is its key and `seen.self` its mark (utils/findingStates findingMark): the finding as it was.
  */
 export interface DesignLink {
   kind: LinkKind
@@ -125,7 +129,8 @@ export interface DesignHistoryRecord extends DesignStamp {
 }
 
 export interface DesignEntry {
-  /** Fixed and never used again for another entry ("E7"; lastEntryNo keeps the highest one given) */
+  /** Fixed and never used again for another entry ("E7"; lastEntryNo keeps the highest number given, freeEntryNos the
+   *  numbers below it that never were) */
   id: string
   kind: EntryKind
   statement: string
@@ -172,6 +177,13 @@ export interface DesignFile {
   project?: { id: string }
   /** The highest entry number given ("E7" → 7): a new entry takes the next one */
   lastEntryNo?: number
+  /**
+   * The numbers below lastEntryNo that were never given: passed over when an entry was written with a higher number of
+   * its own (a log brought in with its numbers). Ranges [from, to], both ends in, ascending. An entry may take one of
+   * them by naming it (decision 0235). Missing: none — every number up to lastEntryNo counts as given, also one no
+   * entry of the file has any more.
+   */
+  freeEntryNos?: [number, number][]
   entries: DesignEntry[]
   bundles?: DesignBundle[]
 }
@@ -372,13 +384,21 @@ export function readDesign(raw: unknown): DesignReading {
   if (raw.format !== DESIGN_FORMAT) { c.problem('format', 'file', 'format', raw.format); return out() }
   if (!isNum(raw.version) || !Number.isInteger(raw.version) || raw.version < 1) { c.problem('version', 'file', 'version', raw.version); return out() }
   const newer = raw.version > DESIGN_VERSION
-  c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'entries', 'bundles'], 'file')
+  c.fields(raw, ['format', 'version', 'project', 'lastEntryNo', 'freeEntryNos', 'entries', 'bundles'], 'file')
   if (raw.project !== undefined) {
     if (!isObj(raw.project) || !isText(raw.project.id)) c.problem('value', 'file', 'project', raw.project)
     else c.fields(raw.project, ['id'], 'file.project')
   }
   if (raw.lastEntryNo !== undefined && !(isNum(raw.lastEntryNo) && Number.isInteger(raw.lastEntryNo) && raw.lastEntryNo >= 0)) {
     c.problem('value', 'file', 'lastEntryNo', raw.lastEntryNo)
+  }
+  if (raw.freeEntryNos !== undefined) {
+    const isNo = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 1
+    const ranges = raw.freeEntryNos
+    // ranges [from, to] of whole numbers, each from ≤ to, ascending and apart: anything else is not guessed at
+    if (!Array.isArray(ranges) || !ranges.every((r, i) => Array.isArray(r) && r.length === 2 && isNo(r[0]) && isNo(r[1]) && r[0] <= r[1] && (i === 0 || (ranges[i - 1] as number[])[1] < r[0]))) {
+      c.problem('value', 'file', 'freeEntryNos', raw.freeEntryNos)
+    }
   }
   if (!Array.isArray(raw.entries)) { c.problem('list', 'file', 'entries'); return out(newer) }
   const seen = new Set<string>()
@@ -420,15 +440,18 @@ export function readDesignText(content: string): DesignReading {
  * What an entry says and how it stands, as a fingerprint (designRefs fingerprint: it tells a change and holds no
  * value): kind, statement, reason, wording, date, status, how known, variants, criterion, groups, where it comes
  * from and who wrote it, what it points at, its relations, and every record of its history. Not in it: the check
- * against the model (`checked`, the links' fingerprints, a mark "to check"), the doors (`via`, `entered`,
- * `confirmedInWindow`) and fields this build does not know.
+ * against the model (`checked`, the links' fingerprints but a finding's, a mark "to check"), the doors (`via`,
+ * `entered`, `confirmedInWindow`) and fields this build does not know.
  */
 export function entryStanding(e: DesignEntry): string {
   const { via: _via, ...provenance } = e.provenance ?? {}
   return fingerprint({
     kind: e.kind, statement: e.statement, reason: e.reason, wording: e.wording, date: e.date, status: e.status, known: e.known,
     variants: e.variants, check: e.check, groups: e.groups, provenance,
-    links: (e.links ?? []).map((l) => [l.kind, l.id, l.field ?? null]),
+    // a link to a finding with the finding as it was (its mark): which finding an entry accepts is part of what it
+    // says, so taking the mark again for a finding that changed moves the door (a script cannot stretch what a person
+    // accepted to another fact unseen). Every other link reads as before
+    links: (e.links ?? []).map((l) => (l.kind === 'finding' ? [l.kind, l.id, l.field ?? null, l.seen?.self ?? null] : [l.kind, l.id, l.field ?? null])),
     relations: (e.relations ?? []).map((r) => [r.kind, r.to]),
     history: (e.history ?? []).map(({ via: _v, ...record }) => record)
   })
@@ -448,6 +471,22 @@ export function entryDoor(e: DesignEntry): EntryDoor {
   if (e.confirmedInWindow?.seen === standing) return 'confirmed'
   if (e.entered?.seen === standing && (e.entered.via === 'window' || e.entered.via === 'script')) return e.entered.via
   return 'unknown'
+}
+
+// ── An entry that accepts a finding ────────────────────────────────────────────
+
+/** In force: decided or entered in the model. A superseded entry has the status "superseded" and is never in force */
+export const inForce = (e: Pick<DesignEntry, 'status'>): boolean => e.status === 'decided' || e.status === 'inModel'
+
+/**
+ * The findings an entry accepts (decision 0233): it is a decision in force that gives its reason, and these are the
+ * findings it points at. A proposed entry, one without a reason, one of another kind and a superseded one accept
+ * nothing: their link is a pointer, no more. Computed, never stored. Whether an acceptance holds for the finding as it
+ * is now is the list's to say (utils/findingStates applyStates): only while the link's mark is the finding's.
+ */
+export function acceptedFindings(e: DesignEntry): DesignLink[] {
+  if (e.kind !== 'decision' || !inForce(e) || !e.reason?.trim()) return []
+  return (e.links ?? []).filter((l) => l.kind === 'finding')
 }
 
 // ── Without provenance ─────────────────────────────────────────────────────────
@@ -516,6 +555,9 @@ export interface DesignContext {
    *  scripts/edit-design.mjs. The code path says it, never a request. Missing: nothing is recorded, and what the action
    *  changes reads as "not known" */
   via?: Via
+  /** The findings of the checks as they are now (utils/findingStates findingsNow), worked out by the caller for
+   *  `project`: the module runs no check. Missing: a link to a finding is not written, and none is checked again */
+  findings?: FindingsNow | null
 }
 
 /** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
@@ -592,8 +634,25 @@ function checked(entry: unknown, before?: DesignEntry): DesignEntry {
 }
 
 const ENTRY_NO = /^E(\d+)$/
+/** The number of an id of the app's series ("E7", "E07" → 7); null for an id of the writer's own */
+const entryNo = (id: string): number | null => { const m = ENTRY_NO.exec(id); return m ? Number(m[1]) : null }
 function highestNo(design: DesignFile): number {
-  return Math.max(design.lastEntryNo ?? 0, ...design.entries.map((e) => Number(ENTRY_NO.exec(e.id)?.[1] ?? 0)))
+  return Math.max(design.lastEntryNo ?? 0, ...design.entries.map((e) => entryNo(e.id) ?? 0))
+}
+
+type Ranges = [number, number][]
+const inRanges = (ranges: Ranges, n: number): boolean => ranges.some(([from, to]) => from <= n && n <= to)
+/** The ranges without one number: its range ends before it, begins after it, or is split in two */
+const rangesWithout = (ranges: Ranges, n: number): Ranges =>
+  ranges.flatMap(([from, to]): Ranges => (n < from || n > to ? [[from, to]] : [...(from < n ? [[from, n - 1] as [number, number]] : []), ...(n < to ? [[n + 1, to] as [number, number]] : [])]))
+
+/**
+ * Where the file still names an id that no entry of it has: a relation of an entry, or a bundle. Such an id had an
+ * entry once (a relation and a bundle are written only to entries that are there), and it is gone.
+ */
+function namedBy(design: DesignFile, id: string): string | null {
+  for (const e of design.entries) if ((e.relations ?? []).some((r) => r.to === id)) return e.id
+  return (design.bundles ?? []).find((b) => b.entries.includes(id))?.id ?? null
 }
 
 /** A link as written now: its object must be in the model, and it takes the object's fingerprints */
@@ -606,7 +665,18 @@ function freshLink(raw: unknown, ctx: DesignContext): DesignLink {
   }
   const l = raw as DesignLink
   if (l.seen !== undefined) throw new DesignRefusal('seenGiven', { id: l.id })
-  const index = modelIndex(ctx.project)
+  const index = modelIndex(ctx.project, ctx.findings)
+  if (l.kind === 'finding') {
+    // a finding that is there now, by a key that stays its own (decision 0233): never one not worked out, never an
+    // entry's own state, never one the list tells from another only by its place
+    const now = index.findings
+    if (!now) throw new DesignRefusal('findingsNotRead', { id: l.id })
+    if (now.unlinkable(l.id) === 'entry') throw new DesignRefusal('findingOfEntry', { id: l.id })
+    const presence = now.presence(l.id)
+    if (presence === 'unknown') throw new DesignRefusal('findingNotKnown', { id: l.id })
+    if (presence === 'gone') throw new DesignRefusal('findingMissing', { id: l.id })
+    if (now.unlinkable(l.id) === 'byPlace') throw new DesignRefusal('findingByPlace', { id: l.id })
+  }
   if (!resolveLink(index, l).exists) throw new DesignRefusal('linkMissing', { kind: l.kind, id: l.id })
   return { kind: l.kind, id: l.id, ...(l.field ? { field: l.field } : {}), seen: fingerprints(index, l) ?? {} }
 }
@@ -631,16 +701,31 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     for (const k of ['seen', 'checked', 'history', 'toCheck', 'entered', 'confirmedInWindow']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
     // the door is the code path's to say, never the caller's
     if (isObj(raw.provenance) && raw.provenance.via !== undefined) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
+    // An id is never given twice (decision 0235): refused when an entry of the file has it, or had it. The next
+    // number given by the app is the one after the highest, always; an entry that names its own number may take a
+    // lower one that was never given — the file keeps those (freeEntryNos) — and passes over the ones below a higher.
     let id: string
     let no = highestNo(d)
+    let free: Ranges = d.freeEntryNos ?? []
     if (raw.id === undefined) id = `E${++no}`
     else {
       if (!isText(raw.id) || !raw.id.trim()) throw new DesignRefusal('invalid', { where: 'entry', field: 'id', value: show(raw.id) })
       id = raw.id
-      if (d.entries.some((e) => e.id === id)) throw new DesignRefusal('idTaken', { id })
-      const m = ENTRY_NO.exec(id)
-      if (m && Number(m[1]) <= no) throw new DesignRefusal('idUsed', { id })
-      if (m) no = Number(m[1])
+      const n = entryNo(id)
+      // the same id, or the same number written otherwise ("E07" beside "E7")
+      if (d.entries.some((e) => e.id === id || (n !== null && entryNo(e.id) === n))) throw new DesignRefusal('idTaken', { id })
+      // the file still points at it: it had an entry, which is gone. It does not come back with another meaning
+      const by = namedBy(d, id)
+      if (by !== null) throw new DesignRefusal('idPointedAt', { id, by })
+      if (n !== null && n > no) {
+        if (n > no + 1) free = [...free, [no + 1, n - 1]]
+        no = n
+      } else if (n !== null) {
+        // at or below the highest: free only where the file says the number was never given. A number an entry had
+        // and no longer has (taken out of the file by hand) is not among them, and stays refused
+        if (!inRanges(free, n)) throw new DesignRefusal('idUsed', { id })
+        free = rangesWithout(free, n)
+      }
     }
     const status = raw.status ?? 'proposed'
     if (status === 'superseded') throw new DesignRefusal('useSupersede', { id })
@@ -656,7 +741,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     // who writes and when, unless the entry says where it comes from itself
     const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
     const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
-    return { design: { ...d, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), entries: [...d.entries, entry] }, returned: id }
+    const { freeEntryNos: _free, ...rest } = d
+    return { design: { ...rest, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), ...(free.length ? { freeEntryNos: free } : {}), entries: [...d.entries, entry] }, returned: id }
   },
 
   /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
@@ -707,7 +793,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     return { design: next }
   },
 
-  /** Point at a part (or one of its fields), a joint, a cutout or a room element that is in the model now */
+  /** Point at a part (or one of its fields), a joint, a cutout, a room element or a step that is in the model now, or
+   *  at a finding the checks give now */
   link(d, [id, raw], ctx) {
     const e = entryOf(d, id)
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
@@ -748,13 +835,13 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
 
   /**
    * Checked against the model as it is now: every link whose object is there takes its fingerprints again (a
-   * link to an object that is gone keeps pointing at it and stays reported), the entry records who checked it
-   * and when, and a mark "to check" is cleared.
+   * link to an object that is gone keeps pointing at it and stays reported; so does a link to a finding that is gone
+   * or not known now), the entry records who checked it and when, and a mark "to check" is cleared.
    */
   confirm(d, [id], ctx) {
     const e = entryOf(d, id)
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
-    const index = modelIndex(ctx.project)
+    const index = modelIndex(ctx.project, ctx.findings)
     const links = e.links?.map((l) => {
       const now = fingerprints(index, l)
       return now ? { ...l, seen: now } : l

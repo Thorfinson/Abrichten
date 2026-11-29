@@ -4,7 +4,7 @@ import { useProjectStore } from '../store/useProjectStore'
 import { isDesignLocked } from '../store/designLock'
 import { conflictOf, ipcErrorReason, refusalOf } from '../utils/changedFile'
 import { designFileContent, type DesignObservation } from '../../../shared/designFile'
-import { applyDesignAction, DesignRefusal, readDesignText, todayText, type DesignActionName } from './designModel'
+import { applyDesignAction, DesignRefusal, emptyDesign, readDesignText, todayText, type DesignActionName, type DesignContext } from './designModel'
 import { refusalText } from './designText'
 import { OFF, useDesignStore } from './useDesignStore'
 
@@ -15,7 +15,8 @@ import { OFF, useDesignStore } from './useDesignStore'
  * may write it next to the running app), and an unchanged file is not read again. A change made in the window
  * is written at once, through the guarded write, over exactly the version read: one that changed outside is
  * refused, read again, and said. Without a project file or without an entries file nothing happens and
- * nothing is shown.
+ * nothing is shown. The one write that makes an entries file is the first acceptance of a finding (writeInWindow
+ * with `create`, decision 0233): beside a project file the window holds, where there is none yet.
  */
 
 const ui = useUIStore.getState
@@ -99,12 +100,14 @@ export function startDesignSync(): () => void {
   }
 }
 
-/** Why the window does not change the entries file now; null: it may */
-export function notWritable(): string | null {
+/** Why the window does not change the entries file now; null: it may. `create`: also where the held project file has
+ *  no entries file beside it yet (the write then makes it) */
+export function notWritable(create = false): string | null {
   const s = ds()
   if (s.status === 'invalid') return t('design.panel.readOnlyProblems')
   if (s.newer) return t('design.panel.readOnlyNewer')
   if (isDesignLocked()) return t('design.panel.readOnlyAssembly')
+  if (create && s.status === 'none' && !!s.projectTarget && s.projectTarget === ui().projectFile?.target) return null
   if (s.status !== 'loaded' || !s.design) return t('design.refused.noProject')
   return null
 }
@@ -115,24 +118,55 @@ export function notWritable(): string | null {
  * entries stay as they were. True when written.
  */
 export function applyInWindow(action: DesignActionName, args: unknown[]): Promise<boolean> {
+  return writeInWindow((apply) => { apply(action, args) })
+}
+
+/**
+ * A finding of the checks accepted in the window (decision 0233): a decision that stands as the model is, with the
+ * person's reason, pointing at the finding by its key, and checked against the finding as it is now — one write,
+ * through the door "window". The first one of a project makes its entries file. `statement` says what is accepted in
+ * words without a value; what the finding says is read from the list, live.
+ */
+export function acceptFindingInWindow(key: string, statement: string, reason: string): Promise<boolean> {
+  return writeInWindow((apply) => {
+    const id = apply('addEntry', [{ kind: 'decision', status: 'inModel', statement, reason: reason.trim(), links: [{ kind: 'finding', id: key }] }])
+    apply('confirm', [id])
+  }, true)
+}
+
+/**
+ * One write from the window of what `plan` applies (`apply` gives back what an action returns, a new entry's id): all
+ * of it applies, or nothing is written. With `create`, where the held project file has no entries file beside it yet,
+ * the actions are applied to an empty one and it is written as a new file (none expected: a file that appeared
+ * meanwhile is not overwritten). True when written.
+ */
+export function writeInWindow(plan: (apply: (action: DesignActionName, args: unknown[]) => unknown) => void, create = false): Promise<boolean> {
   return serial(async () => {
-    const why = notWritable()
+    const why = notWritable(create)
     if (why) { say(t('design.refused.notWritable', { why })); return false }
     const s = ds()
     const api = window.electronAPI
     const ref = ui().projectFile
-    if (!api?.designWrite || !ref || ref.target !== s.projectTarget || !s.design) { say(t('design.refused.noProject')); return false }
-    let next
+    const project = useProjectStore.getState().project
+    const before = s.design ?? (create && s.status === 'none' ? emptyDesign(project.id) : null)
+    if (!api?.designWrite || !ref || ref.target !== s.projectTarget || !before) { say(t('design.refused.noProject')); return false }
+    let next = before
     try {
-      next = applyDesignAction(s.design, action, args, { project: useProjectStore.getState().project, at: todayText(), agent: 'person', via: 'window' }).design
+      // the findings as the window has them now: what a pointer at a finding is written and checked against
+      const ctx: DesignContext = { project, at: todayText(), agent: 'person', findings: s.findings, via: 'window' }
+      plan((action, args) => {
+        const out = applyDesignAction(next, action, args, ctx)
+        next = out.design
+        return out.returned
+      })
     } catch (err) {
       if (err instanceof DesignRefusal) { say(refusalText(err, t)); return false }
       throw err
     }
     try {
-      const written = await api.designWrite(ref.target, designFileContent(next), s.hash)
+      const written = await api.designWrite(ref.target, designFileContent(next), s.design ? s.hash : null)
       if (ui().projectFile?.target !== ref.target) return false
-      useDesignStore.setState({ design: next, hash: written.hash, name: written.name, status: 'loaded' })
+      useDesignStore.setState({ design: next, hash: written.hash, name: written.name, status: 'loaded', problems: [], unknown: s.design ? s.unknown : [], newer: false, reason: null })
       return true
     } catch (err) {
       console.error('Writing the design entries failed:', err)

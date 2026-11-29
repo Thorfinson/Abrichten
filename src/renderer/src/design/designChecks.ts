@@ -4,6 +4,7 @@ import { isBuilt, jointMachiningOf, partMachining } from '../utils/machining'
 import { boardFace } from '../utils/boardFace'
 import { buildState, finishedState, installedUpTo, type BuildState } from '../utils/buildStates'
 import type { StaticSimulation } from '../services/static-sim'
+import type { FindingsNow } from '../utils/findingStates'
 import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
 import { entryDoor, type Agent, type DesignCheck, type DesignEntry, type DesignFile, type DesignHistoryRecord, type DesignLink, type EntryDoor, type HowKnown, type RelationKind } from './designModel'
 
@@ -13,6 +14,11 @@ import { entryDoor, type Agent, type DesignCheck, type DesignEntry, type DesignF
  * criterion on each part it points at (met, not met, unknown), and the four kinds of "not OK yet" — unchecked,
  * uncertain, outdated, contradictory. "To check" is never green, and unknown is never met. A superseded entry
  * is shown as such and is never used: no criterion of it is evaluated and nothing of it counts.
+ *
+ * A pointer at a finding of the checks (decision 0233) is read against the findings the caller hands in: a finding
+ * that is gone is reported as a pointer at a missing id is — an entry that accepted it is no longer needed —, one that
+ * changed since as a part that changed. Without findings handed in, or while the finding's check is not worked out,
+ * nothing is said about the pointer: not known is neither gone nor there.
  */
 
 export const NOT_OK_KINDS = ['unchecked', 'uncertain', 'outdated', 'contradictory'] as const
@@ -206,21 +212,30 @@ export function decidedBy(e: DesignEntry): Agent | undefined {
   return decidedRecord(e)?.agent ?? e.provenance?.agent
 }
 
-const reportCache = new WeakMap<DesignFile, WeakMap<Project, DesignReport>>()
+const reportCache = new WeakMap<DesignFile, WeakMap<Project, WeakMap<object, DesignReport>>>()
+/** The place in the cache of a report worked out without findings */
+const NO_FINDINGS = {}
 
-/** The report of every entry against the model now; worked out once per version of entries and model */
-export function designReport(design: DesignFile, project: Project): DesignReport {
+/**
+ * The report of every entry against the model now; worked out once per version of entries, model and findings.
+ * `findings`: the findings of the checks as they are now, for the entries that point at one (utils/findingStates
+ * findingsNow); those of another version of the model are not read.
+ */
+export function designReport(design: DesignFile, project: Project, findings?: FindingsNow | null): DesignReport {
+  const now = findings && findings.project === project ? findings : null
   let inner = reportCache.get(design)
-  const hit = inner?.get(project)
+  let byFindings = inner?.get(project)
+  const hit = byFindings?.get(now ?? NO_FINDINGS)
   if (hit) return hit
-  const report = buildReport(design, project)
+  const report = buildReport(design, project, now)
   if (!inner) { inner = new WeakMap(); reportCache.set(design, inner) }
-  inner.set(project, report)
+  if (!byFindings) { byFindings = new WeakMap(); inner.set(project, byFindings) }
+  byFindings.set(now ?? NO_FINDINGS, report)
   return report
 }
 
-function buildReport(design: DesignFile, project: Project): DesignReport {
-  const index = modelIndex(project)
+function buildReport(design: DesignFile, project: Project, findings: FindingsNow | null): DesignReport {
+  const index = modelIndex(project, findings)
   const byId = new Map(design.entries.map((e) => [e.id, e]))
   const supersededBy = new Map<string, string[]>()
   const pointedAt = new Set<string>()
@@ -255,6 +270,8 @@ function buildReport(design: DesignFile, project: Project): DesignReport {
     }
     const reasons: DesignReason[] = []
     for (const l of links) {
+      // a finding that is not known (no findings handed in, its check not worked out) is neither gone nor there
+      if (l.found.unknown) continue
       if (!l.found.exists) reasons.push({ kind: 'outdated', code: 'missing', link: l.link, ambiguous: !!l.found.ambiguous })
       else if (l.changed.length) reasons.push({ kind: 'outdated', code: 'changed', link: l.link, aspects: l.changed })
     }

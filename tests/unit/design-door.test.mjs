@@ -262,9 +262,11 @@ test('the views say it: what an AI gets, the decisions log, also without provena
 test('the door is said by the code path: the window says "window", the script says "script", and no request field does', async () => {
   const sync = await readFile(new URL('../../src/renderer/src/design/designSync.ts', import.meta.url), 'utf8')
   const script = await readFile(new URL('../../scripts/edit-design.mjs', import.meta.url), 'utf8')
-  assert.match(sync, /applyDesignAction\(s\.design, action, args, \{[^}]*\bvia: 'window' \}\)/, 'the window names its door where it applies an action')
+  // one context for every action of a write from the window (also the two of an accepted finding, decision 0233)
+  assert.match(sync, /const ctx: DesignContext = \{[^}]*\bvia: 'window' \}\s*plan\(\(action, args\) => \{\s*const out = applyDesignAction\(next, action, args, ctx\)/, 'the window names its door where it applies an action')
   assert.equal(sync.match(/\bvia:/g).length, 1)
+  assert.equal(sync.match(/applyDesignAction\(/g).length, 1, 'and applies actions in that one place')
   assert.match(script, /const ctx = \{.*\bvia: 'script' \}/, 'the script names its door where it builds the context')
   assert.equal(script.match(/\bvia: '/g).length, 1, 'and nowhere takes one from a request')
-  assert.match(script, /\['expectedSha256', 'agent', 'by', 'at', 'actions'\]/, 'the request\'s fields: no door among them')
+  assert.match(script, /\['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'actions'\]/, 'the request\'s fields: no door among them')
 })

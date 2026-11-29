@@ -12,17 +12,20 @@ import { useDesignStore } from './useDesignStore'
  * the model now, the words for it, and the marks for status, the four kinds of "not OK yet" and a result.
  */
 
-/** The report of the loaded entries against the model now (designChecks.ts), or null without entries */
+/** The report of the loaded entries against the model now and the findings the window has now (designChecks.ts), or
+ *  null without entries */
 export function useDesignReport(): DesignReport | null {
   const design = useDesignStore((s) => s.design)
+  const findings = useDesignStore((s) => s.findings)
   const project = useProjectStore((s) => s.project)
-  return design ? designReport(design, project) : null
+  return design ? designReport(design, project, findings) : null
 }
 
 export function useDesignWords(): DesignWords {
   const { t, i18n } = useTranslation()
   const project = useProjectStore((s) => s.project)
-  return { t: t as unknown as Translate, lang: i18n.language === 'en' ? 'en' : 'de', unit: project.displayUnit, index: modelIndex(project) }
+  const findings = useDesignStore((s) => s.findings)
+  return { t: t as unknown as Translate, lang: i18n.language === 'en' ? 'en' : 'de', unit: project.displayUnit, index: modelIndex(project, findings) }
 }
 
 /** The sign of each kind of "not OK yet"; the word is in the title and in the panel */

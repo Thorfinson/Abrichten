@@ -8,7 +8,10 @@
 // limit on one side (0225), the workshop's tolerances and the measured sizes (0226), how a fastener's pieces are split
 // between its two parts (0200), the room's hash of a plan set (0201) and the stock on hand (0203); and, in a stock
 // form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
-// material that cannot be bought again (0204); and the notes on findings of the checks (0211).
+// material that cannot be bought again (0204); and the notes on findings of the checks (0211). Those notes are no
+// longer written or applied (an accepted finding is an entry of the design module, 0233), but a file that has them
+// keeps them (0234): the field stays a field this app knows, is checked and kept on loading, and a copy for format 1
+// leaves it out and names it like the others. Loading says, in a line that changes nothing, that they no longer apply.
 // Known answers, on an invented shelf unit "Musterregal" that sets every one of them:
 //  - validated, the project keeps them all (the test is not about fields the loader drops);
 //  - the copy for format 1 holds none of them and no format field, and names each with the part, the step or the
@@ -23,7 +26,7 @@ import assert from 'node:assert/strict'
 import { app } from '../../scripts/lib/app.mjs'
 
 const { validateProject, KNOWN_FIELDS } = await app('renderer/src/utils/validateProject.ts')
-const { describeLoadChanges } = await app('renderer/src/utils/loadChanges.ts')
+const { describeLoadChanges, isLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { FORMAT_FIELDS, projectForFormat } = await app('renderer/src/utils/fileFormat.ts')
 const { FORMAT_VERSION } = await app('shared/projectFile.ts')
 
@@ -85,6 +88,11 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
+  // kept, and said: a file of this format that holds the notes reports them as kept and no longer applied (0234)
+  const own = JSON.parse(projectForFormat(p, FORMAT_VERSION).content)
+  const said = describeLoadChanges(own, validateProject(structuredClone(own)))
+  assert.deepEqual(said, [{ kind: 'retired', where: 'Projekt', field: 'findingNotes', before: { accepted: 0, seen: 1 } }])
+  assert.ok(!said.some(isLoadChange))
   assert.deepEqual(p.materialStock.fichte[0], { kind: 'bar', lengthMm: 3000, allowanceMm: 4, lengthAllowanceMm: 20, supplier: 'Holzhandel', oneOff: true })
   for (const [kind, field] of NEW_IN_FORMAT_2) assert.ok(KNOWN_FIELDS[kind].has(field), `${kind}.${field} is a field this app knows`)
 })

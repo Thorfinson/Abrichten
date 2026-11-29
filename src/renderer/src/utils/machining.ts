@@ -362,3 +362,16 @@ export function describeMachining(board: Board, joints: JointMachining, t: T, la
   const problems = (joints.miterProblems.get(board.id) ?? []).map((p) => ({ n: ++k, text: t(`machining.miterProblem.${p.problem}`, { part: label?.(p.partnerId) ?? '' }), warn: true }))
   return [...steps, ...miters, ...problems]
 }
+
+/**
+ * What each line of describeMachining is, in the same order, by something that stays when another line goes: a step's
+ * own id (a groove a joint asks for carries its joint's), a miter and a miter that cannot be told by their joint.
+ * A number in the list moves when a step before it is removed; this does not (utils/findings: a finding's key).
+ */
+export function machiningRefs(board: Board, joints: JointMachining): string[] {
+  return [
+    ...partMachining(board, joints).map((s) => s.step.id),
+    ...(joints.miters.get(board.id) ?? []).map((m) => `miter:${m.jointId}`),
+    ...(joints.miterProblems.get(board.id) ?? []).map((p) => `miter?:${p.jointId}`)
+  ]
+}

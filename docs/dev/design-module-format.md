@@ -8,8 +8,8 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
 - **Where:** in the folder of the project file, named after it: the project file's final `.json` (any case) replaced by `.entwurf.json`, or `.entwurf.json` appended when it has none (`src/shared/designFile.ts` `designFileName`). `Musterregal.abrichten.json` → `Musterregal.abrichten.entwurf.json`.
 - **Text:** JSON in UTF-8, written with `JSON.stringify(design, null, 2)` (`designFileContent`). A byte order mark makes it unreadable, as for the project file. At most 10,000,000 bytes (`src/main/designFile.ts`).
-- **Optional:** without it the module is off and shows nothing. A project file opened without one behaves as without the module.
-- **Written:** by the window (a new entry, its fields, links, relations, a check, a status) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions-log/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
+- **Optional:** without it the module is off and shows nothing. A project file opened without one behaves as without the module. The window makes the file in one case: the first finding accepted in the list of findings ([an entry that accepts a finding](#an-entry-that-accepts-a-finding)).
+- **Written:** by the window (a new entry, its fields, links, relations, a check, a status; a finding accepted in the list of findings) and by `scripts/edit-design.mjs`, both through `writeProjectFile` (`src/main/safeWrite.ts`, [decision 0018](../decisions-log/0018-guarded-project-writes.md)): over the version the writer read only (none expected: there must be none yet), under a claim `.abrichten-<key>.lock` of its own, checked again just before the rename, read back.
 - **Read:** by the main process next to the project file the window holds (`src/main/designFile.ts` `readDesignFile`, IPC `design:read`), when the window takes another project file, on window focus and every 2.5 s (`design/designSync.ts`); an unchanged file (same SHA-256) is not read again.
 - **Checked** as it is (`design/designModel.ts` `readDesign`); nothing is repaired or dropped. A file with a problem is shown with its problems and is never written, by the window or the script, until it is corrected by hand. Unknown fields are kept, written back and named.
 - **Not in git:** `.gitignore` leaves `*.entwurf.json` out, as it leaves `*.abrichten.json` out. The one exception is the example published on purpose, `projects/example-kitchen/`, whose entries file is written [without provenance](#without-provenance).
@@ -22,6 +22,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `version` | integer ≥ 1 | required | Format version; this build writes 1. A higher one is shown, never written. A new optional field does not raise it: an older build keeps a field it does not know, writes it back and names it ([decision 0192](../decisions-log/0192-an-entry-gives-its-reason-apart-from-statement-wording-and-source.md)) |
 | `project` | `{ id }` | optional | The project id the entries were written for. Another id is said in the panel (copies share an id: a hint) |
 | `lastEntryNo` | integer ≥ 0 | optional | The highest entry number given ("E7" → 7): a new entry takes the next, so an id is never given twice |
+| `freeEntryNos` | `[from, to][]` | optional | The numbers below `lastEntryNo` that were never given: passed over when an entry was written with a higher number of its own. Ranges of whole numbers ≥ 1, both ends in, ascending and apart. An entry may name one of them as its id; it then leaves the list ([decision 0235](../decisions-log/0235-an-entry-may-take-a-number-that-was-never-given.md)). Missing: none, every number up to `lastEntryNo` counts as given |
 | `entries` | Entry[] | required | The entries, in the order written |
 | `bundles` | Bundle[] | optional | Sets of entries released together |
 
@@ -29,7 +30,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
 | Field | Type | | Meaning |
 |---|---|---|---|
-| `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>`, or by the writer |
+| `id` | text | required, unique | Fixed and never reused. Given by the app as `E<n>` (the number after the highest), or by the writer: refused when an entry has it or had it ([the ids](#an-entrys-id)) |
 | `kind` | `decision` · `requirement` · `question` · `finding` · `measurement` · `source` | required | What it is |
 | `statement` | text, not empty | required | What it says |
 | `reason` | text | | Why it is so, in words about the piece |
@@ -39,7 +40,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `known` | `measured` · `readOff` · `computed` · `assumed` · `decided` · `open` | | How it is known; `assumed` and `open` read as uncertain |
 | `variants` | `{ text, rejected?, reason? }[]` | | Variants considered; `rejected: true` with its reason |
 | `provenance` | `{ source?, sourceKind?, version?, by?, agent?, at?, via? }` | | Where it comes from. `source`: where it comes from or is recorded, one line; `sourceKind`: `model` · `decisionLog` · `review` · `expert` · `manufacturer` · `site` · `other`; `agent`: `person` · `ai` · `tool`; `version`: the state it was read from (a hash, a document version) |
-| `links` | Link[] | | What it points at in the model |
+| `links` | Link[] | | What it points at in the model, or among the findings of the checks |
 | `relations` | `{ kind, to }[]` | | Relations to other entries by id; `kind`: `concerns` · `reads` · `dependsOn` · `raises` · `supersedes` |
 | `check` | Criterion | | A criterion the app evaluates on every part the entry points at |
 | `checked` | `{ at?, by?, agent?, via? }` | set by the app | Last checked against the model (`confirm`). Not "confirmed in the window" |
@@ -53,12 +54,32 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 
 | Field | Type | | Meaning |
 |---|---|---|---|
-| `kind` | `part` · `joint` · `cutout` · `roomElement` · `step` | required | What it points at |
-| `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`, `AssemblyStep.id`) |
+| `kind` | `part` · `joint` · `cutout` · `roomElement` · `step` · `finding` | required | What it points at |
+| `id` | text | required | The object's id in the project file (`Board.id`, `Joint.id`, `BoardCutout.id`, `RoomElement.id`, `AssemblyStep.id`); for a finding its key in the list of findings (`utils/findings.ts` `Finding.key`, such as `collision:<part>:<part>`) |
 | `field` | `width` · `height` · `depth` · `thickness` · `material` · `role` · `grain` · `x` · `y` · `z` | parts only | The one field it reads (live, from the model) |
-| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions-log/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`; a step `self`, what is built after it (its parts and those of the steps before). No value |
+| `seen` | `{ <aspect>: <14 hex digits> }` | set by the app | Fingerprints of the object when the link was written or last checked ([decision 0071](../decisions-log/0071-an-entry-points-and-keeps-fingerprints.md)): a part's `size`, `position`, `material`, `role`, `joints`, `machining`; a field link its field; a joint, cutout or room element `self`; a step `self`, what is built after it (its parts and those of the steps before); a finding `self`, its mark: one hash of its severity and its basis — its parts as they are, its number, its step (`utils/findingStates.ts` `findingMark`). No value |
 
-A link is written only to an object that is there. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions-log/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
+A link is written only to an object that is there, and to a finding the checks give now. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions-log/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
+
+A link to a finding ([decision 0233](../decisions-log/0233-a-finding-is-accepted-by-an-entry.md)) is read against the findings the caller hands the module (`utils/findingStates.ts` `FindingsNow`); the module runs no check. It is refused for a key the checks do not give, for a finding whose check was not worked out, where no findings were handed in, for an entry's own state (the keys `design:<entry>`) and for a finding the list tells from another only by a count at the end of its key. Later, a finding that is gone is reported as a missing object is; one that changed (another mark) as a changed part is. A finding that is not known — no findings handed in, its check not worked out — is neither: nothing is said about the link. A file with a finding link is read by this build only (an older one names the link kind as a problem and writes nothing).
+
+## An entry that accepts a finding
+
+A finding of the checks is accepted while an entry accepts it (`design/designModel.ts` `acceptedFindings`): the entry is of the kind `decision`, in force (`decided` or `inModel`, not superseded), gives a `reason`, and has a link of the kind `finding` to the finding's key. Nothing else is stored for it. A proposal, an entry without a reason and an entry of another kind accept nothing.
+
+- **It holds for the finding as it was.** The list of findings reads the finding as accepted only while the link's `seen.self` is the finding's mark now. A finding that changed is open again and names the entry; the entry is to check, and `confirm` takes the mark again.
+- **In the window,** "Accept …" in the list of findings writes it in one write: `addEntry` (`kind: decision`, `status: inModel`, the person's reason, the link) and `confirm`. The statement names the check and no value.
+- **From a script:**
+
+```json
+{ "expectedSha256": null, "agent": "person", "by": "…", "actions": [
+  { "action": "addEntry", "args": [{ "kind": "decision", "status": "decided", "statement": "Der Fachboden greift in die Seite, bleibt so",
+      "reason": "Die Nut wird vor Ort gefräst", "links": [{ "kind": "finding", "id": "collision:fb:sl" }] }] },
+  { "action": "confirm", "args": ["E1"] } ] }
+```
+
+  The script runs every check of the list to know the findings (for `payloadKg` kg per shelf, default 20, named in the result as `findingsFor`). Its entry reads "entered by a script, not confirmed in the window" like any other. In the result each entry lists `accepts`: per finding `accepted`, `changed`, `gone` or `unknown`.
+- **Taken back** at the entry: another status, or a superseding entry. A superseded entry accepts nothing.
 
 ## Criterion
 
@@ -87,24 +108,42 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 
 | Action | Arguments | Does |
 |---|---|---|
-| `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id |
+| `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id: the one it names, if that is free ([the ids](#an-entrys-id)), else the next of the app's series |
 | `updateEntry` | id, `{ kind?, statement?, reason?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
 | `setStatus` | id, `proposed` · `decided` · `inModel`, reason? | sets the status, with a history record |
 | `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
-| `link` / `unlink` | id, link / id, kind, object id | points at an object that is there / stops pointing (also at one that is gone) |
+| `link` / `unlink` | id, link / id, kind, object id | points at an object that is there, or at a finding the checks give now / stops pointing (also at one that is gone) |
 | `relate` / `unrelate` | id, kind, other id | a relation to another entry (not `supersedes`) |
 | `confirm` | id | checked against the model now: fingerprints taken again, `checked` set, `toCheck` cleared |
 | `confirmInWindow` | id | a person confirms the entry as it stands: `confirmedInWindow` set. Only through the window and only by a person; a script is refused, whoever it says writes. Refused when there is nothing to confirm (the window's own entry, one confirmed already) |
 | `markToCheck` | id, reason | marks it to be looked at again |
 | `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
 
-The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step), `relate` and `unrelate`, `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step; a finding is linked by accepting it in the list of findings, and unlinked in the entries panel), `relate` and `unrelate`, `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+
+## An entry's id
+
+An id is never given twice ([decision 0235](../decisions-log/0235-an-entry-may-take-a-number-that-was-never-given.md)). `addEntry` refuses an id
+
+- that an entry of the file has — also the same number of the app's series written otherwise ("E07" beside "E7");
+- of the app's series, `E<n>`, at or below the highest number, unless the file lists the number in `freeEntryNos`: every other number up to the highest counts as given, also one whose entry was taken out of the file by hand;
+- that a relation of an entry or a bundle still names, though no entry has it.
+
+An entry written without an id takes the number after the highest, never a free one below. An entry written with a number above the highest passes over the numbers in between; they go into `freeEntryNos`. So a log that exists already is brought in with its own numbers in any order:
+
+```json
+{ "expectedSha256": null, "agent": "person", "actions": [
+  { "action": "addEntry", "args": [{ "id": "E12", "kind": "decision", "statement": "…" }] },
+  { "action": "addEntry", "args": [{ "id": "E3", "kind": "decision", "statement": "…" }] } ] }
+```
+
+A file with gaps that was written before the free numbers were kept does not list them: its gaps count as given.
 
 ## The door: window or script
 
 Every write records the door it came through ([decision 0194](../decisions-log/0194-an-entry-says-through-which-door-it-came.md)): `via` is `window` or `script`, in every stamp the app writes (`provenance`, the records of `history`, `checked`, `released`, `entered`, `confirmedInWindow`). The code path sets it: the window's write names `window`, `scripts/edit-design.mjs` names `script`. A request has no field for it, and an entry given with `provenance.via`, `entered` or `confirmedInWindow` is refused; `updateEntry` keeps the `via` of the provenance as recorded.
 
-`entered` and `confirmedInWindow` each hold `seen`: a fingerprint (14 hex digits, no value) of what the entry said and how it stood then — kind, statement, reason, wording, date, status, how known, variants, criterion, groups, provenance, links, relations and history; not `checked`, `toCheck`, the links' fingerprints or the doors (`design/designModel.ts` `entryStanding`). A stamp holds only while the entry still is what it names. From them an entry reads, computed and never stored (`entryDoor`):
+`entered` and `confirmedInWindow` each hold `seen`: a fingerprint (14 hex digits, no value) of what the entry said and how it stood then — kind, statement, reason, wording, date, status, how known, variants, criterion, groups, provenance, links, relations and history; not `checked`, `toCheck`, the links' fingerprints or the doors (`design/designModel.ts` `entryStanding`). One fingerprint is in it: the mark of a link to a finding, because which finding an entry accepts is part of what it says. A script that takes that mark again for a finding that changed therefore makes the entry the script's. A stamp holds only while the entry still is what it names. From them an entry reads, computed and never stored (`entryDoor`):
 
 | Reads | When |
 |---|---|
@@ -122,7 +161,7 @@ node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.jso
 node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE
 ```
 
-The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "actions": [{ "action": "addEntry", "args": [...] }] }`. `agent` and `by` say who writes; through which door is not the request's to say: every write of the script records `via: "script"`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status, its door and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)): always the decisions in force, in short and within a stated budget ([decision 0193](../decisions-log/0193-the-assistant-always-gets-the-decisions-in-force.md)), then the entries around the parts named, about a topic, or those open or not OK yet.
+The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "person" | "ai" | "tool", "by"?: "…", "at"?: "YYYY-MM-DD", "payloadKg"?: 20, "actions": [{ "action": "addEntry", "args": [...] }] }`. `payloadKg` is read only when an entry points at a finding: the script then works out the list of findings for that payload per shelf. `agent` and `by` say who writes; through which door is not the request's to say: every write of the script records `via: "script"`. The project file is read and never written; one the loader would repair is refused. The result is one JSON object: the entries file, the hashes before and after, what each action returned, and every entry with its status, its door and its reasons for "not OK yet". Exit code 0: written (or would be); 1: refused, both files byte-identical; 2: wrong use. `--show` prints the view an AI gets ([decision 0073](../decisions-log/0073-the-ai-gets-an-id-and-its-neighbours.md)): always the decisions in force, in short and within a stated budget ([decision 0193](../decisions-log/0193-the-assistant-always-gets-the-decisions-in-force.md)), then the entries around the parts named, about a topic, or those open or not OK yet.
 
 ## The decisions log as a page
 
@@ -130,7 +169,7 @@ The request: `{ "expectedSha256": <hash of the entries file> | null, "agent": "p
 
 - **From the window:** the entries panel, "Decisions log (.md)"; the switch "without provenance".
 - **Without a window:** `node scripts/export-documents.mjs PROJECT_FILE OUTDIR --only decisionsLog`; with `--settings FILE.json` holding `{ "decisionsLog": { "provenance": false } }` for the switch. The same bytes as the window's for the same files and language. Without an entries file that reads, the page is not written and the manifest's notes say why.
-- **What it holds:** every entry in the order written, with id, kind, status, statement, reason, who decided and when, who entered it and from which source, date, how known, what it points at (labels, no values), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
+- **What it holds:** every entry in the order written, with id, kind, status, statement, reason, who decided and when, who entered it and from which source, date, how known, what it points at (labels, no values; a finding by its key), variants, what it supersedes, relations, criterion, groups, what is not OK yet, and the wording. A superseded entry stays, its statement struck through, with what superseded it.
 
 ## Without provenance
 
@@ -172,4 +211,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts` and `143-design-door.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).

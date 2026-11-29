@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { SEVERITIES, SEVERITY_STATE, findingCounts, findingsOf } from '../../utils/findings'
-import { needsAttention, stateCounts } from '../../utils/findingNotes'
+import { needsAttention, stateCounts } from '../../utils/findingStates'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useFindings } from './useFindings'
 import { openFindingDetail } from './findingJump'
@@ -10,7 +10,7 @@ import { openFindingDetail } from './findingJump'
 const SHOWN = 3
 
 /**
- * The selected part's own findings, in the properties card (decisions 0180, 0211): the way back from a part to what
+ * The selected part's own findings, in the properties card (decisions 0180, 0233): the way back from a part to what
  * the checks say about it. It reads the one list of findings (useFindings), so it says what the list says: how many
  * ask for attention by severity, the worst few in the checks' own words (a click opens the view of the check), how
  * many the person accepted, and "Show in the list" for all of them. While a check is not worked out yet the section

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { findingCounts } from '../../utils/findings'
-import { needsAttention, stateCounts } from '../../utils/findingNotes'
+import { needsAttention, stateCounts } from '../../utils/findingStates'
 import { worstState } from '../../utils/stateColors'
 import { lightClass, lightDot, UNKNOWN_COUNT } from '../overlays/hudLight'
 import { useFindings } from './useFindings'
@@ -9,8 +9,8 @@ import { useFindings } from './useFindings'
 /**
  * The one light that counts every check (decision 0180): what is critical or a warning, and apart, in violet, what is
  * not known or not checked — never green for those; coloured by the worst it counts. A click opens the list of findings
- * (or closes it). Its tooltip names the counts and what was not worked out yet. A finding the person accepted with a
- * reason is not counted (a seen one still is); the tooltip says how many are accepted, so none goes unseen (decision 0211).
+ * (or closes it). Its tooltip names the counts and what was not worked out yet. A finding an entry of the design module
+ * accepts is not counted (a seen one still is); the tooltip says how many are accepted, so none goes unseen (decision 0233).
  */
 export function FindingsHudPill() {
   const { t } = useTranslation()
