@@ -259,6 +259,31 @@ test('a glue line in a panel\'s own plane does not brace it: two panels glued ed
   assert.ok(corner.uMax < loose.uMax, `across its edge: ${corner.uMax} vs ${loose.uMax}`)
 })
 
+test('a joint braces a panel only where it holds it in that direction: a groove alone does not hold its host', () => {
+  // two tall 16 mm chipboard sides with 10 kg on each top edge, and a shelf at mid height let 6 mm into a dado of each side
+  // (the sides are the hosts). The shelf's end meets each side across the side's thickness: bracing it sideways means
+  // holding a pull across the seam, which the groove alone does not (the shelf comes out of it); screws in the dado do
+  const sides = [
+    board('left', 16, 2400, 400, [0, 0, 0], { loadKg: 10 }),
+    board('right', 16, 2400, 400, [784, 0, 0], { loadKg: 10 })
+  ]
+  const shelf = board('shelf', 780, 19, 400, [10, 1200, 0])
+  const dado = (fasteners) => [joint('left', 'shelf', 'dado', fasteners), joint('right', 'shelf', 'dado', fasteners)]
+  const free = run(sides, [], 0).results.get('left')
+  const grooved = run([...sides, shelf], dado([]), 0).results
+  const screwed = run([...sides, shelf], dado(SCREWS), 0).results.get('left')
+  assert.equal(free.governing, 'buckling')
+  assert.notEqual(grooved.get('shelf').status, 'unsupported', 'the groove holds the shelf up')
+  // unbraced, it buckles over its full height, now with the shelf's weight on it too (before: braced, 27 % of free)
+  assert.ok(grooved.get('left').uMax >= free.uMax, `the groove alone does not brace its host: ${grooved.get('left').uMax} vs ${free.uMax}`)
+  assert.ok(screwed.uMax < free.uMax / 2, `screwed in the dado it braces the side: ${screwed.uMax} vs ${free.uMax}`)
+  // a top on the sides' edges, glued: it meets them across their height, so it braces them in shear (here at their ends,
+  // which are taken as pinned anyway: nothing changes the stretch between)
+  const top = board('top', 800, 19, 400, [0, 2400, 0])
+  const capped = run([...sides, shelf, top], [...dado(SCREWS), joint('top', 'left', 'glued'), joint('top', 'right', 'glued')], 0).results.get('left')
+  assert.ok(capped.uMax < free.uMax / 2, 'still braced at mid height by the screwed dado')
+})
+
 test('every standing board is checked for buckling, also one a millimetre wider than it is high', () => {
   // the same slender panel 999, 1000 and 1001 mm wide: buckling governs all three, no jump at the square
   const at = (w) => run([board('p', w, 1000, 4, [0, 0, 0], { materialId: 'hdf', loadKg: 30 })]).results.get('p')
