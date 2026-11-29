@@ -319,14 +319,22 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   return { checks, differences: checks.reduce((s, c) => s + c.differences.length, 0), settings }
 }
 
+const outputName = (o: OutputName, t: T): string => t(`crossCheck.output.${o}`)
+const headOf = (c: CrossCheck, t: T) => ({ a: outputName(c.a, t), b: outputName(c.b, t), what: t(`crossCheck.check.${c.id}`), count: c.compared })
+
+/** A check that found no difference, in words: the two outputs, what was compared and how many */
+export const crossCheckSameText = (c: CrossCheck, t: T): string => t('crossCheck.same', headOf(c, t))
+
+/** One difference in words: the part and what each of the two outputs says (the report's line, and the findings list's) */
+export const crossDifferenceText = (c: CrossCheck, d: CrossDifference, t: T): string =>
+  t(`crossCheck.diff.${d.what}`, { a: outputName(c.a, t), b: outputName(c.b, t), part: d.part, expected: d.expected ?? '–', found: d.found ?? '–' })
+
 /** The report in words, one line per check and one per difference, for the window and the command line */
 export function crossCheckLines(report: CrossCheckReport, t: T): string[] {
   const out: string[] = []
-  const name = (o: OutputName): string => t(`crossCheck.output.${o}`)
   for (const c of report.checks) {
-    const head = { a: name(c.a), b: name(c.b), what: t(`crossCheck.check.${c.id}`), count: c.compared }
-    out.push(c.differences.length ? t('crossCheck.differs', { ...head, n: c.differences.length }) : t('crossCheck.same', head))
-    for (const d of c.differences) out.push(`  ${t(`crossCheck.diff.${d.what}`, { a: name(c.a), b: name(c.b), part: d.part, expected: d.expected ?? '–', found: d.found ?? '–' })}`)
+    out.push(c.differences.length ? t('crossCheck.differs', { ...headOf(c, t), n: c.differences.length }) : crossCheckSameText(c, t))
+    for (const d of c.differences) out.push(`  ${crossDifferenceText(c, d, t)}`)
   }
   return out
 }

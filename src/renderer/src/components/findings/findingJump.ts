@@ -3,6 +3,7 @@ import { useUIStore, viewHiddenIds } from '../../store/useUIStore'
 import { stepIndexOf } from '../../utils/assemblySteps'
 import type { Finding } from '../../utils/findings'
 import { openDesignEntry } from './designFindings'
+import { useFileChecks } from '../onboarding/FileChecksDialog'
 
 /**
  * Following a finding (decision 0180): to its part — selected and framed in every view, shown where the eye hid it,
@@ -79,9 +80,11 @@ export function openFindingDetail(f: Finding): void {
       ui.setShowReleasePanel(true)
       return
     case 'crossChecks':
-      // the cross-checks sit with the outputs they compare, in the manufacturing workspace (decision 0182)
+      // the cross-checks sit with the outputs they compare, in the manufacturing workspace (decision 0182); every
+      // check and difference is listed in the file checks (decision 0172)
       ui.setWorkspace('manufacturing')
       showFindingPart(f)
+      useFileChecks.getState().show('cross')
       return
   }
 }

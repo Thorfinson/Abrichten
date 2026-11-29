@@ -4,8 +4,9 @@ import { bootWithSample } from './helpers'
 /**
  * The manufacturing workspace (components/manufacturing, decision 0182): a third workspace beside design and assembly.
  * Its band says the release state and that the design is read only; its column opens every workshop output, shows the
- * release gate (releasing waits for the design workspace, decision 0081), the cross-checks of the outputs (not there in
- * this build: said, never "they agree") and the findings the workshop acts on. The design does not change here.
+ * release gate (releasing waits for the design workspace, decision 0081), the cross-checks of the outputs (how many
+ * agree, differ or are not known; all of them in the file checks, decision 0172) and the findings the workshop acts on.
+ * The design does not change here.
  */
 test.describe('Manufacturing workspace', () => {
   test('the outputs, the release gate and the cross-checks together; the design is read only', async ({ page }) => {
@@ -33,8 +34,16 @@ test.describe('Manufacturing workspace', () => {
     await expect(page.getByTestId('release-locked')).toBeVisible()
     await page.keyboard.press('Escape')
 
-    // the cross-checks: not in this build, and said so
-    await expect(column.getByTestId('manufacturing-cross-none')).toBeVisible()
+    // the cross-checks of the outputs: on the sample every output agrees with the others, and the button lists them all
+    const cross = column.getByTestId('manufacturing-cross-summary')
+    await expect(cross).toBeVisible()
+    await expect(cross).toHaveAttribute('data-differs', '0')
+    await expect(cross).toHaveAttribute('data-unknown', '0')
+    await expect(cross).toContainText(/^[1-9]\d* stimmen überein/)
+    await column.getByTestId('manufacturing-cross-open').click()
+    await expect(page.getByTestId('file-checks-lines')).toContainText('Zuschnittliste und Plattenzuschnitt')
+    await page.getByTestId('file-checks').getByRole('button', { name: 'Schließen', exact: true }).last().click()
+    await expect(page.getByTestId('file-checks')).toHaveCount(0)
 
     // the design does not change here: the store refuses and says where it belongs
     const before = await page.evaluate((a) => window.__projectStore.getState().project.assemblies.find((x: { id: string }) => x.id === a).boards[0].width, assemblyId)
