@@ -120,7 +120,7 @@ export const KNOWN_FIELDS = {
   keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark']),
   keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
   // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
-  planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash']),
+  planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash', 'roomHash']),
   planSetRevision: fieldsOf<PlanSetRevision>()(['n', 'date', 'fingerprint', 'changes']),
   planSetChange: fieldsOf<PlanSetChange>()(['kind', 'label', 'what'])
 } as const

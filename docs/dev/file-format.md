@@ -531,9 +531,10 @@ What the printed plan sets were (`utils/planSetLog.ts`, [decision 0103](../decis
 
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|
-| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints", label, what? }`, `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
+| `revisions` | array of `{ n, date, fingerprint, changes }` | Each printed set: its number (1, 2 …), when (ISO 8601), the model's fingerprint (8 hex digits), and what changed since the set before: `{ kind: "added" \| "removed" \| "changed" \| "joints" \| "room", label, what? }` (`"room"`: the room the sheets show changed, decision 0201; an older build drops such a change, reported), `what` from `"size"`, `"position"`, `"rotation"`, `"material"`, `"details"`. The last 50 are kept. | filled | Not an array: `[]`; a revision without a whole number from 1, a date or a fingerprint dropped, a change of an unknown kind dropped (reported) |
 | `parts` | object part id → `{ l, s, p, r, m, o }` | Each part that counted at the last set: its label and name, size `w×h×d`, place `x,y,z`, turn `x,y,z`, material id, and a hash of its cutouts, machining, edges, hardware, grain and role | filled | Not an object: `{}`; an entry without all six strings dropped (reported) |
 | `jointsHash` | string | A hash of the joints and key dimensions that counted at the last set | filled | `""` |
+| `roomHash` | string | A hash of the room as the sheets of the last set showed it, `""` without a room ([decision 0201](../decisions-log/0201-the-plan-set-shows-the-room-and-dimensions-from-its-corner.md)); the next set says "room changed" from it. The room is in no fingerprint of the model | filled when a set is printed | Missing: not known, no change of the room is said until the next set; not a string: dropped (reported) |
 
 ## IDs and references
 
