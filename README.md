@@ -4,6 +4,8 @@ Desktop application for planning furniture, shelving, and kitchen projects in wo
 
 What it is for, and what it is not: [docs/intent.md](docs/intent.md).
 
+**Try it in the browser:** [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/), or open the example kitchen with its decisions directly: [thorfinson.github.io/Abrichten/?example=example-kitchen](https://thorfinson.github.io/Abrichten/?example=example-kitchen). The page keeps nothing; see [Web page](#web-page).
+
 ![Abrichten — 3D view of an L-shaped timber-frame kitchen with a slate top; the properties card lists the selected beam's joints and fasteners](docs/images/screenshot.png)
 
 *(regenerate with `npm run build && npm run screenshot [project.abrichten.json] [quad|3d] [board name]`; without a file the bundled sample project is used)*
@@ -49,7 +51,7 @@ npm start -- path/to/Musterregal.abrichten.json
 
 ## Web page
 
-The app is also shown as a web page: the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing. Nothing is uploaded, nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, the assistant, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
+The app is also shown as a web page, at [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/): the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing. Nothing is uploaded, nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, the assistant, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
 
 ```bash
 npm run build                    # the same build as for the desktop app
