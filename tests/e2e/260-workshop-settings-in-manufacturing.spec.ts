@@ -45,9 +45,9 @@ test('in the manufacturing workspace the sheet layout changes the workshop setti
   await width.press('Enter')
   await expect.poll(() => page.evaluate(() => window.__projectStore.getState().project.workshopSettings)).toEqual({ sheetWidthMm: 2500 })
   await expect(nesting).toContainText(/2500 × 2070 mm/)
-  // the release no longer holds, and says why — in the dialog's mark and, at once, in the band and the column
-  await expect(nesting.getByTestId('release-mark')).toHaveAttribute('data-state', 'void')
-  await expect(nesting.getByTestId('release-changes')).toContainText('Werkstatt-Einstellungen (Platte, Stab)')
+  // the release no longer holds, and says why — at once, in the band and the column's release card; the docked output
+  // has no band of its own that would repeat it (decision 0329)
+  await expect(nesting.getByTestId('release-mark')).toHaveCount(0)
   await expect(band).toHaveAttribute('data-state', 'void')
   await expect(band).toContainText('Entwurf – nicht freigegeben')
   await expect(column.getByTestId('manufacturing-release-card')).toContainText('Seit der Freigabe geändert: Werkstatt-Einstellungen (Platte, Stab)')

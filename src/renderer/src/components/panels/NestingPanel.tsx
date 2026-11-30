@@ -8,7 +8,7 @@ import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
 import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
 import { Button } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { useLinkedPart } from '../manufacturing/partRowLink'
 import { sheetOfPart } from '../manufacturing/partRows'
 import { SheetPieceLinks } from '../manufacturing/SheetPieceLinks'
@@ -16,7 +16,7 @@ import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 import { nestingPrintHtml } from '../../utils/documentSet'
 import { printHtml } from '../../utils/printHtml'
@@ -112,7 +112,7 @@ export function NestingPanel() {
         <Button variant="primary" onClick={handlePrint} disabled={!result || result.totalSheets === 0}>{t('nesting.printAll')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} />
+      <OutputReleaseMark mark={release} />
       {/* The workshop settings, kept in the project (decision 0265): edited here, shown as a line where they are read */}
       <WorkshopSettingsFields rotationDisablesGrain={allowRotation && !anyRequired} />
 

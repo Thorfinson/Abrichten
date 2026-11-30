@@ -12,10 +12,10 @@ import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import type { ReleaseMark as Mark } from '../../utils/releaseText'
 import { diagramScale, drilledParts, drillingDescription, drillingDiagramFile, drillingDiagramFileName, drillingDiagramSvg, drillingGroups, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
 import { printHtml } from '../../utils/printHtml'
@@ -161,7 +161,7 @@ export function BoringPanel() {
         <Button variant="primary" onClick={handlePrint} disabled={holes.length === 0 && plan.notes.length === 0}>{t('cutting.printPdf')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
+      <OutputReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
       <div className="space-y-4">
         <RowSettings open={rowHoles > 0 || fields.mode === 'all' || plan.rowFieldEmpty} summary={[t(`boring.rowsMode.${fields.mode}`), `${t('boring.autoFromHardware')}: ${plan.fromHardware ? t('boring.on') : t('boring.off')}`].join(' · ')}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">

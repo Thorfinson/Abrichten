@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, CloseButton, Dialog, IconButton, type DialogProps } from '../ui/Dialog'
 import { Icon } from '../layout/Icon'
+import { ReleaseMark } from '../release/ReleaseMark'
+import type { ReleaseMark as Mark } from '../../utils/releaseText'
 import { useOutputModelShown, useOutputSlot } from './OutputDock'
 import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
 
@@ -18,7 +20,7 @@ import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
  *   no modal: no backdrop, no focus trap, and Esc does not close it (store topModal leaves it out).
  *
  * A panel passes its footer without a close button: the dialog adds "Schließen" as its last button, the docked pane
- * closes with the × of its header.
+ * closes with the × of its header. Its release band is OutputReleaseMark: shown in the dialog, left out where docked.
  */
 
 /** An output's panel shows docked (the manufacturing workspace), not as a dialog */
@@ -73,4 +75,16 @@ function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, 
     </section>,
     slot
   )
+}
+
+/**
+ * The release state as a band inside an output (components/release/ReleaseMark) — in a dialog only. Docked in the
+ * manufacturing workspace the workspace's band right above the pane says the state, with the way to the release gate,
+ * and the column's release card says what changed since a release (decision 0329): one state, said once. What is
+ * printed, and its preview, keep every mark (the paper is read without the window).
+ */
+export function OutputReleaseMark({ mark, className }: { mark: Mark; className?: string }) {
+  const docked = useOutputIsDocked()
+  if (docked) return null
+  return <ReleaseMark mark={mark} className={className} />
 }

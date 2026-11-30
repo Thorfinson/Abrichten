@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { dockedOutput, useUIStore, type OutputFlag, type UIState } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { keyCombo } from '../../utils/shortcutKeys'
-import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
+import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
 import { ATTENTION, SEVERITY_STATE, type Finding, type FindingKind, type CrossCheckFinding } from '../../utils/findings'
+import { releaseCardState } from './releaseCard'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { exportFile } from '../../services/exportFile'
@@ -31,9 +32,8 @@ const WORKSHOP_KINDS: readonly FindingKind[] = ['collision', 'drilling', 'machin
 /** How many of them the column lists; the rest are in the list of findings */
 const SHOWN = 8
 
-const releaseState = (state: 'draft' | 'void' | 'released'): UiState => (state === 'released' ? 'released' : 'draft')
-
-/** Cyan band under the toolbar: the manufacturing workspace is on, the release state, the design read only, how to leave */
+/** Cyan band under the toolbar: the manufacturing workspace is on, the release state with the way to the release gate
+ *  (an output docked below it has no band of its own, decision 0329), the design read only, how to leave */
 export function ManufacturingBand() {
   const { t } = useTranslation()
   const shown = useUIStore(on)
@@ -42,11 +42,17 @@ export function ManufacturingBand() {
   const colorByRole = useUIStore((s) => s.colorByRole)
   const toggleColorByRole = useUIStore((s) => s.toggleColorByRole)
   const mark = useReleaseMark(shown)
+  const openRelease = useUIStore((s) => s.setShowReleasePanel)
   if (!shown) return null
   return (
     <div className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-manufacturing text-ws-manufacturing-text text-xs select-none" role="status" data-testid="manufacturing-band">
       <strong className="font-semibold">{t('manufacturing.title')}</strong>
       <span className="truncate font-medium" data-testid="manufacturing-release" data-state={mark.state}>{mark.title}</span>
+      {/* the way to the release gate, in the words every output's own band uses */}
+      <button type="button" onClick={() => openRelease(true)} data-testid="manufacturing-band-release"
+        className="shrink-0 rounded px-1 font-medium underline underline-offset-2 outline-none hover:bg-ws-manufacturing-text/10 focus-visible:ring-2 focus-visible:ring-ws-manufacturing-text">
+        {mark.state === 'released' ? t('release.manage') : t('release.toGate')}
+      </button>
       <span className="ml-auto opacity-80 hidden md:inline">{t('manufacturing.readOnly', { key: keyCombo('1', ['cmd']) })}</span>
       <label className="flex items-center gap-1 cursor-pointer" title={t('manufacturing.colorByRoleHint')}>
         <input type="checkbox" checked={colorByRole} onChange={toggleColorByRole} data-testid="manufacturing-color-by-role" />
@@ -93,7 +99,9 @@ export function ManufacturingColumn() {
   const workshop = useMemo(() => (findings?.findings ?? []).filter((f) => WORKSHOP_KINDS.includes(f.kind) && ATTENTION.includes(f.severity)), [findings])
   if (!shown) return null
 
-  const count = (kinds: FindingKind[] | undefined): number => (kinds ? workshop.filter((f) => kinds.includes(f.kind)).length : 0)
+  const of = (kinds: FindingKind[] | undefined): Finding[] => (kinds ? workshop.filter((f) => kinds.includes(f.kind)) : [])
+  /** The state of the worst of them: the colour of an output's dot */
+  const worst = (list: Finding[]): UiState => list.map((f) => SEVERITY_STATE[f.severity]).reduce((a, b) => (STATE_RANK[b] < STATE_RANK[a] ? b : a))
   const exportDxf = (): void => {
     // the same builder and settings as the cut list's "Export DXF" (utils/dxfDocument): the same bytes
     const file = dxfFileName(project, 'cutList', { t, release: mark })
@@ -111,7 +119,10 @@ export function ManufacturingColumn() {
     { id: 'planSet', icon: 'drawings', flag: 'showPlanSetPanel', open: () => ui().setShowPlanSetPanel(true) },
     { id: 'keyDims', icon: 'tolerance', flag: 'showKeyDimensionsPanel', open: () => ui().setShowKeyDimensionsPanel(true), kinds: ['keyDimension'] }
   ]
-  const rel = STATE_CLASSES[releaseState(mark.state)]
+  // the release card: neutral for a draft never released, the warning state when a release no longer holds, the
+  // released state while it does (decision 0329)
+  const relState = releaseCardState(mark.state)
+  const rel = relState ? STATE_CLASSES[relState] : null
   const crossCounts = cross.list ? { ok: cross.list.filter((c) => c.state === 'ok').length, differs: cross.list.filter((c) => c.state === 'differs').length, unknown: cross.list.filter((c) => c.state === 'unknown').length } : null
   const row = (f: Finding) => {
     const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
@@ -129,10 +140,10 @@ export function ManufacturingColumn() {
       className="w-72 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0 overflow-y-auto text-[11px]"
       onPointerDown={(e) => e.stopPropagation()}>
       {/* The release gate: the state every output carries */}
-      <section className={`m-2 rounded border p-2 ${rel.border}`} data-testid="manufacturing-release-card" data-state={mark.state}>
+      <section className={`m-2 rounded border p-2 ${rel ? rel.border : 'border-chrome-border'}`} data-testid="manufacturing-release-card" data-state={mark.state} data-look={relState ?? 'neutral'}>
         <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.release')}</h3>
-        <p className={`font-medium ${rel.soft}`}>{mark.title}</p>
-        {mark.changes.length > 0 && <p className="mt-1 text-chrome-muted">{t('release.changedSince', { list: mark.changes.join('; ') })}</p>}
+        <p className={`font-medium ${rel ? rel.soft : 'text-chrome-text'}`} data-testid="manufacturing-release-title">{mark.title}</p>
+        {mark.changes.length > 0 && <p className="mt-1 text-chrome-secondary" data-testid="manufacturing-release-changes">{t('release.changedSince', { list: mark.changes.join('; ') })}</p>}
         <p className="mt-1 text-meta text-chrome-hint">{t('manufacturing.releaseHere', { key: keyCombo('1', ['cmd']) })}</p>
         <button type="button" onClick={() => ui().setShowReleasePanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta" data-testid="manufacturing-open-release">
           {t('manufacturing.openRelease')}
@@ -144,7 +155,8 @@ export function ManufacturingColumn() {
         <h3 className="px-1 section-label text-chrome-hint mb-1">{t('manufacturing.outputs')}</h3>
         <ul className="space-y-0.5">
           {outputs.map((o) => {
-            const n = count(o.kinds)
+            const mine = of(o.kinds)
+            const n = mine.length
             const current = !!o.flag && o.flag === docked
             return (
               <li key={o.id}>
@@ -156,7 +168,15 @@ export function ManufacturingColumn() {
                     <span className="block truncate">{t(`manufacturing.out.${o.id}`)}{o.id === 'dxf' ? ` – ${t('manufacturing.export')}` : ''}</span>
                     <span className="block truncate text-meta text-chrome-hint">{t(`manufacturing.out.${o.id}Desc`)}</span>
                   </span>
-                  {n > 0 && <span className={`font-mono text-label px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`}>{t('manufacturing.notes', { count: n })}</span>}
+                  {/* how many findings concern it: a number with the dot of the worst of them, quiet; the words on hover */}
+                  {n > 0 && (
+                    <span className="flex shrink-0 items-center gap-1 font-mono text-meta tabular-nums text-chrome-muted" title={t('manufacturing.notes', { count: n })}
+                      data-testid="manufacturing-out-count" data-state={worst(mine)}>
+                      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATE_CLASSES[worst(mine)].dot}`} />
+                      <span aria-hidden="true">{n}</span>
+                      <span className="sr-only">{t('manufacturing.notes', { count: n })}</span>
+                    </span>
+                  )}
                 </button>
               </li>
             )

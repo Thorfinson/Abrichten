@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { orderLineCells, orderList, orderNotes, orderSections, orderSettingsOf, orderTotalIncomplete, orderTotalText, type OrderLine } from '../../utils/orderList'
 import { WorkshopSettingsLine } from './WorkshopSettingsFields'
 import { printHtml } from '../../utils/printHtml'
 import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { orderFieldsOf, orderListCsv, orderListFileName, orderListPrintHtml, orderText, type OrderContext, type OrderFields } from '../../utils/orderListDocument'
 import { ConsumableFields } from '../modelling/ConsumableFields'
 import { StockOnHandFields } from './StockOnHandFields'
@@ -107,7 +107,7 @@ export function OrderListPanel() {
         <Button variant="primary" onClick={handlePrint} disabled={!list || list.lines.length === 0}>{t('cutting.printPdf')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
+      <OutputReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
       <div className="space-y-4">
         {/* what the list is made with, in two lines: the workshop settings (decision 0265), and the consumables' rates and the
             stock on hand behind one "ändern" (decisions 0155, 0203) */}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { printHtml } from '../../utils/printHtml'
 import { parseNumber } from '../../utils/units'
 import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
@@ -11,7 +11,7 @@ import { changeText, changesSinceLastSet, withPrintedSet } from '../../utils/pla
 import { revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 
 /**
  * The plan set (story #9 of the fork, utils/planSet, decision 0103): the parts that count from the front, the side
@@ -73,7 +73,7 @@ export function PlanSetPanel() {
         <Button variant="primary" onClick={print}>{t('planSet.print')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-3 -mt-3" />
+      <OutputReleaseMark mark={release} className="-mx-3 -mt-3" />
       <div className="flex flex-wrap items-end gap-2 text-xs">
         <label><span className={LABEL_CLASS}>{t('planSet.sectionFrom')}</span>
           <select className={FIELD_CLASS} value={view} onChange={(e) => setView(e.target.value as PlanView)} aria-label={t('planSet.sectionFrom')}>
