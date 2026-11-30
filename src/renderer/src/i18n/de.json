@@ -1807,7 +1807,7 @@
   "webPage": {
     "label": "Über diese Webseite",
     "notice": "Webseite – nichts wird aufbewahrt. „Speichern“ lädt das Projekt herunter.",
-    "exampleNote": "Das Beispiel ist eine Küche in Planung: Ihre offenen Punkte und Befunde gehören dazu.",
+    "exampleNote": "Das Beispiel ist eine Küche in Planung: ihre offenen Punkte und Befunde gehören dazu.",
     "keepsNothing": "Abrichten läuft hier nur in deinem Browser. Nichts wird hochgeladen, und nichts wird aufbewahrt, weder auf einem Server noch in diesem Browser: Mit dem Tab endet deine Arbeit, und „Speichern“ gibt dir das Projekt als Datei.",
     "desktopOnly": "Was nur die Desktop-App kann",
     "desktopFiles": "Sie arbeitet an einer Projektdatei auf deiner Festplatte: Sie speichert in die Datei, hält eine automatische Sicherung und bemerkt Änderungen von außen. Hier liest „Öffnen“ eine Datei, die du wählst, im Browser, und „Speichern“ ist ein Download.",

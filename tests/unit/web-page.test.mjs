@@ -288,4 +288,7 @@ test('what a browser cannot do is left out of the bridge, so the window falls ba
       assert.equal(typeof w[key], 'string', `${lang}: webPage.${key}`)
     }
   }
+  // the example's open points are the kitchen's own ("ihre", its), not the reader's (the formal "Ihre")
+  const de = JSON.parse(await source('i18n/de.json')).webPage
+  assert.match(de.exampleNote, /: ihre offenen Punkte/)
 })
