@@ -395,7 +395,8 @@ export const isProjectDirty = (s: Pick<ProjectState, 'project' | 'savedProject'>
 
 const initialProject = createEmptyProject()
 
-export const useProjectStore = create<ProjectState>()(
+/** A project store: the window's one (useProjectStore), or one beside it for a dry run (scratchProjectStore) */
+const makeProjectStore = () => create<ProjectState>()(
   temporal(
     (rawSet, get) => {
       // Every change goes through here. In the assembly workspace only the assembly plan
@@ -1254,6 +1255,20 @@ export const useProjectStore = create<ProjectState>()(
     }
   )
 )
+
+export const useProjectStore = makeProjectStore()
+
+/**
+ * A store of its own that starts with `project`: the same actions and the same rules (the design lock, the bounds a
+ * file may hold, the part numbers), for a dry run that leaves the window's model alone (store/projectActions.ts
+ * runActions for a proposal). Nothing shows it, saves it or keeps it, and its history is its own.
+ */
+export function scratchProjectStore(project: Project): ReturnType<typeof makeProjectStore> {
+  const scratch = makeProjectStore()
+  scratch.setState({ project, savedProject: project })
+  scratch.temporal.getState().clear()
+  return scratch
+}
 
 if (typeof window !== 'undefined') {
   window.__projectStore = useProjectStore
