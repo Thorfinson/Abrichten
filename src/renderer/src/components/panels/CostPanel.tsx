@@ -14,7 +14,7 @@ import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_L
 import { groupByRole, roleKey, type RoleGroup } from '../../utils/boardRole'
 import type { BoardRole } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { formatCurrency, numberFieldValue } from '../../utils/units'
+import { formatMoney, formatPlain, numberFieldValue } from '../../utils/units'
 import { STATE_CLASSES, STATE_COLORS, knownClass } from '../../utils/stateColors'
 import { hardwareCostRows } from '../../utils/usage'
 import { exportFile } from '../../services/exportFile'
@@ -23,10 +23,7 @@ import { partLabels, partTitle } from '../../utils/partLabel'
 
 /** Format area (m²) locale-aware */
 function formatArea(value: number, lang: 'de' | 'en'): string {
-  return value.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3
-  })
+  return formatPlain(value, lang, { digits: 3, minDigits: 3 })
 }
 
 type MatRow = CostMaterialRow
@@ -165,15 +162,14 @@ export function CostPanel() {
   const grandTotal = cents(baseForOverhead + overheadAmount)
 
   const hasData = matRows.length > 0 || hwRows.length > 0
-  const locale = lang === 'de' ? 'de-DE' : 'en-US'
-  const pct = (v: number): string => `${(v * 100).toLocaleString(locale, { maximumFractionDigits: 2 })} %`
+  const pct = (v: number): string => `${formatPlain(v * 100, lang, { digits: 2 })} %`
   const breakdown = [
     { label: t('cost.materialCost'), value: totalMaterialCost, show: matRows.length > 0, incomplete: unpriced },
     { label: t('cost.hardwareCost'), value: totalHardwareCost, show: totalHardwareCost > 0 || hwUnpriced, incomplete: hwUnpriced },
     { label: t('cost.labor'), value: laborSubtotal, show: laborSubtotal > 0 },
     { label: `${t('cost.overhead')} (${pct(overheadPct)})`, value: overheadAmount, show: overheadAmount > 0 }
   ].filter((r) => r.show)
-  const money = (v: number) => `${cur}${formatCurrency(v, lang)}`
+  const money = (v: number) => formatMoney(v, lang)
   /** A subtotal: "mind. …" when one of its lines has no price */
   const sumText = (v: number, incomplete: boolean): string => (incomplete ? t('cost.totalAtLeast', { amount: money(v) }) : money(v))
 
@@ -182,7 +178,7 @@ export function CostPanel() {
     byRole,
     groups: lineGroups,
     extras: [
-      ...(laborSubtotal > 0 ? [{ label: t('cost.labor'), detail: `${laborHours.toLocaleString(locale)} h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
+      ...(laborSubtotal > 0 ? [{ label: t('cost.labor'), detail: `${formatPlain(laborHours, lang, { digits: 2 })} h × ${money(laborRate)}`, amount: laborSubtotal }] : []),
       ...(overheadAmount > 0 ? [{ label: t('cost.overhead'), detail: pct(overheadPct), amount: overheadAmount }] : [])
     ],
     total: grandTotal,

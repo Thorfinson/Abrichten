@@ -5,7 +5,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, formatPlain } from '../../utils/units'
 import { drawerMotion, insertionCheck, pulledOutCheck, runnerName, type TravelCheck, type TravelHit } from '../../utils/drawerTravel'
 import type { Assembly } from '../../types/furniture'
 import { FIELD_CLASS } from '../ui/Dialog'
@@ -49,7 +49,7 @@ export function DrawerTravelCheck() {
     setResult({ assemblies: project.assemblies, key, use: pulledOutCheck(project, motion, travel), put: insertionCheck(project, motion, travel), travel })
   }
   const hitLine = (h: TravelHit): string => t(h.atMm < 0 ? 'drawer.travel.hitIn' : 'drawer.travel.hit', {
-    moving: nameOf(h.movingId), other: nameOf(h.otherId), at: Math.abs(h.atMm).toLocaleString(lang), depth: h.depthMm.toLocaleString(lang)
+    moving: nameOf(h.movingId), other: nameOf(h.otherId), at: formatPlain(Math.abs(h.atMm), lang, { digits: 3 }), depth: formatPlain(h.depthMm, lang, { digits: 3 })
   })
   const list = (c: TravelCheck, free: string, testId: string) => (
     <div className="space-y-0.5" data-testid={testId}>

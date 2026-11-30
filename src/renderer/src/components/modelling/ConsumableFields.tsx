@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
 import { CONSUMABLE_BOUNDS, CONSUMABLE_GUIDE, consumableRates } from '../../utils/consumables'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, formatPlain } from '../../utils/units'
 import type { ConsumableSettings } from '../../types/furniture'
 
 const KEYS = Object.keys(CONSUMABLE_GUIDE) as (keyof ConsumableSettings)[]
@@ -24,7 +24,7 @@ export function ConsumableFields() {
   const [rows, setRows] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const { rates, guide } = consumableRates({ consumables })
-  const summary = KEYS.map((k) => `${t(`modelling.consumable.field.${k}`)} ${rates[k].toLocaleString(lang)}${guide[k] ? '*' : ''}`).join(' · ')
+  const summary = KEYS.map((k) => `${t(`modelling.consumable.field.${k}`)} ${formatPlain(rates[k], lang, { digits: 3 })}${guide[k] ? '*' : ''}`).join(' · ')
   const start = (): void => { setRows(Object.fromEntries(KEYS.map((k) => [k, consumables?.[k] === undefined ? '' : String(consumables[k])]))); setError(''); setOpen(true) }
   const save = (): void => {
     const out: ConsumableSettings = {}

@@ -19,7 +19,7 @@ import { assemblyPath } from '../../utils/assemblyTree'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { partTitle } from '../../utils/partLabel'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { formatNumber } from '../../utils/units'
+import { formatNumber, formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
@@ -442,7 +442,7 @@ export function AssemblyModePanel() {
                     <li key={l.hardwareId}>
                       <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
                       {l.accessories.map((a, i) => (
-                        <div key={i} className="pl-4 text-white/60">+ <span className="font-mono tabular-nums">{a.qty.toLocaleString(lang)} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
+                        <div key={i} className="pl-4 text-white/60">+ <span className="font-mono tabular-nums">{formatPlain(a.qty, lang, { digits: 3 })} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
                       ))}
                     </li>
                   ))}

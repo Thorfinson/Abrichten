@@ -52,7 +52,7 @@ test('no price is "Kein Preis", and a sum with such a line says it is at least t
   await expect(order.getByTestId('order-line-hardware').filter({ hasText: 'Topfband Muster' }).locator('td[data-col="total"]')).toHaveText(/9,00/)
   // the sum: at least, incomplete, in the colour of "not known"
   const total = order.getByTestId('order-total')
-  await expect(total).toHaveText(/^mind\. €[\d.]+,\d\d – unvollständig$/)
+  await expect(total).toHaveText(/^mind\. [\d.]+,\d\d\s€ – unvollständig$/)
   await expect(total).toHaveAttribute('data-incomplete', 'true')
   await expect(total).toHaveClass(/text-state-unknown/)
   // no article numbers anywhere: no column of dashes
@@ -62,13 +62,14 @@ test('no price is "Kein Preis", and a sum with such a line says it is at least t
   await order.getByRole('button', { name: 'PDF drucken' }).click()
   await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
   const html = await page.evaluate(() => (window as any).__printed[0] as string)
-  expect(html).toMatch(/mind\. €[\d.]+,\d\d – unvollständig/)
-  expect(html).not.toContain('€0,00')
+  // the print writes the space before the euro sign as &nbsp; (the locale's currency format, decision 0299)
+  expect(html).toMatch(/mind\. [\d.]+,\d\d(?:\s|&nbsp;)€ – unvollständig/)
+  expect(html).not.toMatch(/(?<![\d.])0,00(?:\s|&nbsp;)€/)
   const download = page.waitForEvent('download')
   await order.getByRole('button', { name: 'Als CSV exportieren' }).click()
   const csv = await readFile((await (await download).path())!, 'utf8')
-  expect(csv).toMatch(/mind\. €[\d.]+,\d\d – unvollständig/)
-  expect(csv).not.toContain('€0,00')
+  expect(csv).toMatch(/mind\. [\d.]+,\d\d\s€ – unvollständig/)
+  expect(csv).not.toMatch(/(?<![\d.])0,00\s€/)
 })
 
 test('the settings are one line; the consumables and the stock on hand fold behind one "ändern"', async ({ page }) => {

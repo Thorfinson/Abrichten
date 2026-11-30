@@ -9,8 +9,9 @@ import { Button, FIELD_CLASS, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dial
 import { NumField, ToolDialog, useAxisWords, usePartTitle } from './ToolDialog'
 import { planeEditPlan, planChangesNothing, type PartEdit, type PlaneEditOptions } from '../../utils/bulkEdit'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { formatPlain } from '../../utils/units'
 
-const mm = (v: number, lang: string): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
+const mm = (v: number, lang: string): string => formatPlain(v, lang)
 
 /**
  * Bulk edit by a plane (decision 0150): a plane across a room axis at a place, a distance; the preview lists every part

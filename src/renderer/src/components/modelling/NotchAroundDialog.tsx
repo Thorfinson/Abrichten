@@ -12,6 +12,7 @@ import { EDGE_KEYS, edgeRoomNames, type EdgeKey } from '../../utils/faceDrawing'
 import { faceAxesInRoom, placementOf } from '../../utils/cutoutPlace'
 import type { BoardCutout } from '../../types/furniture'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { formatPlain } from '../../utils/units'
 
 /**
  * Notch around a part (decision 0151): of the two selected parts, one gets a notch around the other with air on every
@@ -48,7 +49,7 @@ export function NotchAroundDialog() {
     const id = notchAround(host.assemblyId, host.b.id, other.b.id, options)
     if (id) { useUIStore.getState().setExportStatus(t('modelling.notch.done', { part: title(host.b.id) })); close() }
   }
-  const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
+  const mm = (v: number): string => formatPlain(v, lang)
   const place = (): string => {
     if (!plan || 'problem' in plan) return ''
     const p = placementOf(host.b, { id: '', ...plan.face, uFrom: plan.cutout.uFrom, vFrom: plan.cutout.vFrom } as BoardCutout)

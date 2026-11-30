@@ -49,14 +49,14 @@ test('a material and a hardware item without a price: "Kein Preis", and the tota
   await expect(hwRow).toContainText('Musterfuß (Produkt offen)')
   await expect(hwRow.locator('td').nth(2)).toHaveText('Kein Preis')
   await expect(hwRow.locator('td').nth(3)).toHaveText('–')
-  await expect(dialog).not.toContainText('€0,00')
+  await expect(dialog).not.toContainText(/(?<![\d.])0,00\s€/)
   // the notes name what has no price
   await expect(dialog.getByTestId('cost-no-price-note')).toContainText('Ein Material hat keinen Preis und fehlt in der Summe: Musterplatte.')
   await expect(dialog.getByTestId('cost-hw-no-price-note')).toContainText('Ein Beschlag hat keinen Preis und fehlt in der Summe: Musterfuß (Produkt offen).')
 
   // the total: a lower bound, incomplete, in the colour of what is not known
   const total = dialog.getByTestId('cost-total')
-  await expect(total).toHaveText(/^mind\. €\d/)
+  await expect(total).toHaveText(/^mind\. \d/)
   await expect(total).toHaveClass(/text-state-unknown/)
   await expect(dialog.getByTestId('cost-total-incomplete')).toHaveText('unvollständig (1 Material, 1 Beschlag ohne Preis)')
   await expect(dialog.getByTestId('cost-total-block')).toHaveAttribute('data-complete', 'false')
@@ -82,7 +82,8 @@ test('a material and a hardware item without a price: "Kein Preis", and the tota
   await dialog.getByRole('button', { name: 'PDF drucken' }).click()
   await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
   const html = await page.evaluate(() => (window as any).__printed[0].html as string)
-  expect(html).toMatch(new RegExp(`<td data-complete="false" style="color:#6d28d9">mind\\. ${amount.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} – unvollständig \\(1 Material, 1 Beschlag ohne Preis\\)</td>`))
+  // the print writes the space before the euro sign as &nbsp; (the locale's currency format, decision 0299)
+  expect(html).toMatch(new RegExp(`<td data-complete="false" style="color:#6d28d9">mind\\. ${amount.replace(/ /g, '&nbsp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} – unvollständig \\(1 Material, 1 Beschlag ohne Preis\\)</td>`))
 
   // a price given: the total is a total again
   await page.evaluate(({ mat, hw }) => {
@@ -91,7 +92,7 @@ test('a material and a hardware item without a price: "Kein Preis", and the tota
     s.updateCustomHardware(hw, { unitPrice: 2.5 } as any)
   }, ids)
   await expect(dialog.getByTestId('cost-total-block')).toHaveAttribute('data-complete', 'true')
-  await expect(total).toHaveText(/^€\d/)
+  await expect(total).toHaveText(/^[\d.]+,\d\d\s€$/)
   await expect(dialog.getByTestId('cost-total-incomplete')).toHaveCount(0)
   await expect(dialog.getByTestId('cost-hw-no-price')).toHaveCount(0)
 })

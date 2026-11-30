@@ -8,7 +8,7 @@ import { MAX_MM, MAX_QUANTITY, cleanPositions } from '../../utils/validateProjec
 import { fastenerPlaces, jointContact } from '../../utils/drillings'
 import { fastenerRule } from '../../data/fasteners'
 import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
-import { parseNumberList } from '../../utils/units'
+import { parseNumberList, formatPlain } from '../../utils/units'
 import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
@@ -82,7 +82,7 @@ function cleanFastener(f: Fastener): Fastener {
 
 /** "50; 150; 250" in the language's decimals, as the positions field shows them. */
 const positionsText = (list: number[] | undefined, lang: string): string =>
-  (list ?? []).map((v) => (Math.round(v * 10) / 10).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { useGrouping: false, maximumFractionDigits: 1 })).join('; ')
+  (list ?? []).map((v) => formatPlain(v, lang, { grouping: false })).join('; ')
 
 /**
  * Modal dialog for creating a joint between two boards, or editing one

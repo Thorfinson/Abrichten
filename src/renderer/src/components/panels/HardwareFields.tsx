@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { parseNumber } from '../../utils/units'
+import { parseNumber, formatPlain } from '../../utils/units'
 import { BOX_RULE_BOUNDS, MAX_QUANTITY } from '../../utils/validateProject'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../../types/furniture'
@@ -15,7 +15,7 @@ import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../.
  * hardware catalogue (Custom tab) and the drawer calculator.
  */
 
-const mmText = (n: number | undefined, lang: string): string => (n === undefined ? '' : n.toLocaleString(lang, { maximumFractionDigits: 3, useGrouping: false }))
+const mmText = (n: number | undefined, lang: string): string => (n === undefined ? '' : formatPlain(n, lang, { digits: 3, grouping: false }))
 
 /** A text field that commits once, on blur or Enter; Esc puts the stored value back */
 function CommitField({ value, onCommit, label, disabled, title, className = 'w-20', placeholder = '—', inputMode }: {

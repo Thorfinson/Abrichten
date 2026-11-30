@@ -7,7 +7,7 @@ import { hardwareById, getHardwareByCategory, cleanBridgesMm, HARDWARE_CATEGORIE
 import type { HardwareCategory, HardwareItem } from '../../data/hardware'
 import type { CustomHardwareItem } from '../../types/furniture'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { parseNumber, numberFieldValue, formatValue } from '../../utils/units'
+import { parseNumber, numberFieldValue, formatValue, formatMoney, formatQuantity, formatPlain } from '../../utils/units'
 import { askRemoval } from '../../services/confirmRemoval'
 import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
@@ -25,10 +25,9 @@ type TabType = HardwareCategory | 'custom'
 const NUM = `${TD_CLASS} text-right font-mono tabular-nums`
 
 /** A price in the locale's currency format: "3,20 €", "€3.20" (the catalogue's prices are in euros) */
-const priceText = (n: number, lang: string): string =>
-  n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { style: 'currency', currency: 'EUR' })
+const priceText = (n: number, lang: string): string => formatMoney(n, lang)
 /** A load in kg in the locale's numbers, with a space before the unit ("30 kg"); sizes take utils/units formatValue ("35 mm") */
-const kgText = (n: number, lang: string): string => `${n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })} kg`
+const kgText = (n: number, lang: string): string => formatQuantity(n, 'kg', lang)
 
 /** Which optional columns the catalogue table shows (one of its items has the value). */
 interface HardwareColumns { article: boolean; drilling: boolean; angle: boolean; length: boolean; nominal: boolean; load: boolean; ownCopy: boolean }
@@ -93,7 +92,7 @@ function CopyAsOwn({ item, name }: { item: HardwareItem; name: string }) {
   )
 }
 
-const mmText = (n: number, lang: string): string => n.toLocaleString(lang, { maximumFractionDigits: 3 })
+const mmText = (n: number, lang: string): string => formatPlain(n, lang, { digits: 3 })
 const mmNumber = (v: string): number | null => {
   const n = parseNumber(v) ?? NaN
   return v.trim() !== '' && Number.isFinite(n) ? n : null
