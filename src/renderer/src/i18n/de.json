@@ -3067,7 +3067,6 @@
     "findings": "Befunde für die Werkstatt",
     "findingsNone": "Keine der Werkstatt-Prüfungen findet etwas – kein Nachweis, dass es hält.",
     "allFindings": "Alle Befunde …",
-    "more": "und {{count}} weitere",
     "exported": "Exportiert: {{file}}",
     "export": "Exportieren",
     "notes_one": "{{count}} zu prüfen",
