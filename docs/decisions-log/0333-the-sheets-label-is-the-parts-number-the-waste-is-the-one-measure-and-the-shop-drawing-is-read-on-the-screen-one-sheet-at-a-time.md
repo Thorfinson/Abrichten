@@ -8,7 +8,7 @@
 
 The UI review of 2026-11-30 looked at the sheet layout and the shop drawings on the published example.
 
-- **The sheet layout** said two measures of one thing: "Verschnitt 54,6 %" above the sheet and "Effizienz 18,7 %" under the list — and the figure above the sheet was its material's, not the sheet's. The review also read a piece's big label ("Oven 1") as its assembly's name. It is not: it is the part's number, the assembly's short word and the part's number within it ([decision 0003](0003-part-labels.md)), the label the cutting list's first column gives the same part; the part's own name is the small line under it. The screen, the exported SVG and the printed sheets draw a sheet with one function and one map of labels. Nothing guarded that, though.
+- **The sheet layout** said two measures of one thing: "Verschnitt" with one percentage above the sheet and "Effizienz" with another under the list — and the figure above the sheet was its material's, not the sheet's. The review also read a piece's big label ("Oven 1") as its assembly's name. It is not: it is the part's number, the assembly's short word and the part's number within it ([decision 0003](0003-part-labels.md)), the label the cutting list's first column gives the same part; the part's own name is the small line under it. The screen, the exported SVG and the printed sheets draw a sheet with one function and one map of labels. Nothing guarded that, though.
 - **The shop drawings** opened on every part at once: 139 cards of 240 px, each with its holes as lines of 7 to 9 px prose ("1 clearance hole Ø 5 × through (36), countersink Ø 10 · X 1898 Y 14 · back face · Wood screw · Screw with …"). It is the paper's overview, and nothing on it can be read in a window.
 
 ## Decision
