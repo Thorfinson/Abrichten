@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T07:32:00.000Z",
+  "updatedAt": "2026-11-29T07:45:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -249,7 +249,7 @@
           "name": "Plinth frame, left",
           "width": 36,
           "height": 56,
-          "depth": 2660,
+          "depth": 1046,
           "position": {
             "x": 0,
             "y": 8,
@@ -656,7 +656,7 @@
           "height": 36,
           "depth": 438,
           "position": {
-            "x": 1060,
+            "x": 1200,
             "y": 64,
             "z": 56
           },
@@ -679,7 +679,7 @@
           "height": 36,
           "depth": 600,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 100,
             "z": 0
           },
@@ -702,7 +702,7 @@
           "height": 56,
           "depth": 492,
           "position": {
-            "x": 1070,
+            "x": 1210,
             "y": 829,
             "z": 36
           },
@@ -726,7 +726,7 @@
           "height": 693,
           "depth": 36,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 136,
             "z": 0
           },
@@ -749,7 +749,7 @@
           "height": 693,
           "depth": 36,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 136,
             "z": 564
           },
@@ -848,7 +848,7 @@
           "height": 693,
           "depth": 36,
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 136,
             "z": 0
           },
@@ -871,7 +871,7 @@
           "height": 693,
           "depth": 36,
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 136,
             "z": 564
           },
@@ -1251,7 +1251,7 @@
           "height": 36,
           "depth": 56,
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 174,
             "z": 0
           },
@@ -1270,7 +1270,7 @@
         {
           "id": "wex8apzo",
           "name": "Corner bay support, hob wall, 250",
-          "width": 1028,
+          "width": 1168,
           "height": 36,
           "depth": 56,
           "position": {
@@ -1321,7 +1321,7 @@
           "height": 36,
           "depth": 528,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 354,
             "z": 36
           },
@@ -1364,7 +1364,7 @@
         {
           "id": "sm2v97pn",
           "name": "Corner bay support, hob wall, 468",
-          "width": 1028,
+          "width": 1168,
           "height": 36,
           "depth": 56,
           "position": {
@@ -1415,7 +1415,7 @@
           "height": 36,
           "depth": 528,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 572,
             "z": 36
           },
@@ -1463,7 +1463,7 @@
           "depth": 907,
           "position": {
             "x": 0,
-            "y": 597,
+            "y": 595,
             "z": 1116.5
           },
           "rotation": {
@@ -1487,7 +1487,7 @@
           "depth": 907,
           "position": {
             "x": 514,
-            "y": 597,
+            "y": 595,
             "z": 1116.5
           },
           "rotation": {
@@ -1507,7 +1507,7 @@
           "id": "7ch0d587",
           "name": "Sink side sink post B, wall",
           "width": 36,
-          "height": 497,
+          "height": 495,
           "depth": 56,
           "position": {
             "x": 0,
@@ -1531,7 +1531,7 @@
           "id": "5cp3yas9",
           "name": "Sink side sink post B, front",
           "width": 36,
-          "height": 497,
+          "height": 495,
           "depth": 56,
           "position": {
             "x": 514,
@@ -1555,7 +1555,7 @@
           "id": "sy266mny",
           "name": "Sink side sink post C, wall",
           "width": 36,
-          "height": 497,
+          "height": 495,
           "depth": 56,
           "position": {
             "x": 0,
@@ -1579,7 +1579,7 @@
           "id": "fei1fnmn",
           "name": "Sink side sink post C, front",
           "width": 36,
-          "height": 497,
+          "height": 495,
           "depth": 56,
           "position": {
             "x": 514,
@@ -1635,7 +1635,7 @@
           "height": 8,
           "depth": 36,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 0,
             "z": 0
           },
@@ -1722,7 +1722,7 @@
           "height": 8,
           "depth": 36,
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 0,
             "z": 514
           },
@@ -1882,36 +1882,6 @@
           "color": "#6E7781",
           "role": "plinth",
           "partNo": 67,
-          "front": "+x",
-          "origin": "ready",
-          "compensation": {
-            "kind": "shim",
-            "axis": "y",
-            "minusMm": 7,
-            "plusMm": 7,
-            "note": "Stack of shims 1–5 mm, nominal 8 mm; takes up the unevenness of the floor (a difference in the floor from about 8 mm is to be recorded when measuring). The range 1–15 mm is an assumption until the floor is measured"
-          }
-        },
-        {
-          "id": "336yin3p",
-          "name": "Levelling pad 8 mm, left, end",
-          "width": 36,
-          "height": 8,
-          "depth": 42,
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 2654
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "kunststoff-unterleg",
-          "color": "#6E7781",
-          "role": "plinth",
-          "partNo": 68,
           "front": "+x",
           "origin": "ready",
           "compensation": {
@@ -2272,160 +2242,6 @@
           "partNo": 81
         },
         {
-          "id": "t30-endpfosten-vorn",
-          "name": "Hob side end post, front (E57)",
-          "width": 56,
-          "height": 693,
-          "depth": 36,
-          "position": {
-            "x": 1860,
-            "y": 136,
-            "z": 564
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "fichte",
-          "color": "#F5DEB3",
-          "grainDirection": "height",
-          "role": "substructure",
-          "origin": "stock",
-          "front": "+z",
-          "partNo": 82
-        },
-        {
-          "id": "k33-schwelle-herdfach-rechts",
-          "name": "Hob side sill, oven bay right, bottom (E57)",
-          "width": 56,
-          "height": 36,
-          "depth": 600,
-          "position": {
-            "x": 1720,
-            "y": 100,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "fichte",
-          "color": "#F5DEB3",
-          "grainDirection": "depth",
-          "role": "substructure",
-          "origin": "stock",
-          "front": "+z",
-          "partNo": 83
-        },
-        {
-          "id": "k33-endpfosten-hinten",
-          "name": "Hob side end post, rear (E57)",
-          "width": 56,
-          "height": 693,
-          "depth": 36,
-          "position": {
-            "x": 1860,
-            "y": 136,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "fichte",
-          "color": "#F5DEB3",
-          "grainDirection": "height",
-          "role": "substructure",
-          "origin": "stock",
-          "front": "+z",
-          "partNo": 84
-        },
-        {
-          "id": "k33-ausgleich-herdfach-hinten",
-          "name": "Levelling pad 8 mm, rear, oven bay right",
-          "width": 56,
-          "height": 8,
-          "depth": 36,
-          "position": {
-            "x": 1720,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "kunststoff-unterleg",
-          "color": "#6E7781",
-          "role": "plinth",
-          "origin": "ready",
-          "partNo": 85,
-          "compensation": {
-            "kind": "shim",
-            "axis": "y",
-            "minusMm": 7,
-            "plusMm": 7,
-            "note": "Stack of shims 1–5 mm, nominal 8 mm; takes up the unevenness of the floor (a difference in the floor from about 8 mm is to be recorded when measuring). The range 1–15 mm is an assumption until the floor is measured"
-          }
-        },
-        {
-          "id": "k33-ausgleich-herdfach-vorn",
-          "name": "Levelling pad 8 mm, front, hob side, oven bay right",
-          "width": 56,
-          "height": 8,
-          "depth": 36,
-          "position": {
-            "x": 1720,
-            "y": 0,
-            "z": 514
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "kunststoff-unterleg",
-          "color": "#6E7781",
-          "role": "plinth",
-          "origin": "ready",
-          "partNo": 86,
-          "compensation": {
-            "kind": "shim",
-            "axis": "y",
-            "minusMm": 7,
-            "plusMm": 7,
-            "note": "Stack of shims 1–5 mm, nominal 8 mm; takes up the unevenness of the floor (a difference in the floor from about 8 mm is to be recorded when measuring). The range 1–15 mm is an assumption until the floor is measured"
-          }
-        },
-        {
-          "materialId": "fichte",
-          "color": "#F5DEB3",
-          "role": "substructure",
-          "origin": "stock",
-          "front": "+x",
-          "id": "k38-diagonale-rueckfeld",
-          "name": "Diagonal, back field of the dishwasher bay (E65)",
-          "width": 36,
-          "height": 56,
-          "depth": 882.5,
-          "position": {
-            "x": 0,
-            "y": 464.5,
-            "z": 1949.75
-          },
-          "rotation": {
-            "x": -50.05,
-            "y": 0,
-            "z": 0
-          },
-          "grainDirection": "depth",
-          "partNo": 87
-        },
-        {
           "materialId": "fichte",
           "color": "#F5DEB3",
           "role": "substructure",
@@ -2447,7 +2263,256 @@
             "z": 54.22
           },
           "grainDirection": "width",
+          "partNo": 83
+        },
+        {
+          "id": "k61-frontbalken-innen-unten",
+          "name": "Hob side front beam, top, inner, third batten below (E78)",
+          "width": 1224,
+          "height": 56,
+          "depth": 36,
+          "position": {
+            "x": 36,
+            "y": 773,
+            "z": 528
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "width",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+z",
+          "deflectionLimit": "stone",
+          "partNo": 84
+        },
+        {
+          "id": "k63-wandbalken-herd-unten",
+          "name": "Hob side wall beam, top, second batten below (E80)",
+          "width": 1168,
+          "height": 56,
+          "depth": 36,
+          "position": {
+            "x": 36,
+            "y": 773,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "width",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+z",
+          "deflectionLimit": "stone",
+          "partNo": 85
+        },
+        {
+          "id": "k63-auflage-herdwand-468-zweite",
+          "name": "Corner bay support, hob wall, 468, second batten beside it (E80)",
+          "width": 1148,
+          "height": 36,
+          "depth": 56,
+          "position": {
+            "x": 56,
+            "y": 572,
+            "z": 56
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "width",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+z",
+          "partNo": 86
+        },
+        {
+          "id": "k63-querbalken-b-zweite",
+          "name": "Sink side cross beam B, top, second batten beside it (E80)",
+          "width": 492,
+          "height": 56,
+          "depth": 36,
+          "position": {
+            "x": 36,
+            "y": 829,
+            "z": 1024
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "width",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+x",
+          "deflectionLimit": "stone",
+          "partNo": 87
+        },
+        {
+          "width": 36,
+          "height": 56,
+          "depth": 1004,
+          "position": {
+            "x": 0,
+            "y": 8,
+            "z": 1082
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "depth",
+          "hardware": [
+            {
+              "hardwareId": "unterlegplaettchen",
+              "quantity": 7
+            }
+          ],
+          "role": "substructure",
+          "front": "+x",
+          "origin": "stock",
+          "id": "k64-sockelring-links-zweites",
+          "name": "Plinth frame, left, second piece (E81)",
           "partNo": 88
+        },
+        {
+          "id": "k64-stossklotz-sockelring-links",
+          "name": "Splice block of the plinth frame, left, at post B (E81)",
+          "width": 36,
+          "height": 56,
+          "depth": 200,
+          "position": {
+            "x": 36,
+            "y": 8,
+            "z": 982
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "depth",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+x",
+          "partNo": 89
+        },
+        {
+          "id": "k65-klotz-spuelenpfosten-b-vorn",
+          "name": "Tie block, sink post B front to post B front (E84)",
+          "width": 56,
+          "height": 200,
+          "depth": 36,
+          "position": {
+            "x": 508,
+            "y": 150,
+            "z": 1074
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "height",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+x",
+          "partNo": 90
+        },
+        {
+          "id": "k65-klotz-spuelenpfosten-c-vorn",
+          "name": "Tie block, sink post C front to post C front (E84)",
+          "width": 56,
+          "height": 200,
+          "depth": 36,
+          "position": {
+            "x": 508,
+            "y": 150,
+            "z": 2030
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "height",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+x",
+          "partNo": 91
+        },
+        {
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+x",
+          "id": "k66-diagonale-spuelenfach",
+          "name": "Diagonal, back field of the sink bay (E82)",
+          "width": 36,
+          "height": 56,
+          "depth": 594.5,
+          "position": {
+            "x": 0,
+            "y": 331.5,
+            "z": 1427.5
+          },
+          "rotation": {
+            "x": -46.62,
+            "y": 0,
+            "z": 0
+          },
+          "grainDirection": "depth",
+          "partNo": 92
+        },
+        {
+          "id": "k72-auflage-herdwand-250-zweite",
+          "name": "Corner bay support, hob wall, 250, second batten beside it (E108)",
+          "width": 1148,
+          "height": 36,
+          "depth": 56,
+          "position": {
+            "x": 56,
+            "y": 354,
+            "z": 56
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "width",
+          "role": "substructure",
+          "origin": "stock",
+          "front": "+z",
+          "partNo": 93
         }
       ],
       "joints": [
@@ -2457,7 +2522,7 @@
           "boardA": "zdizhjdu",
           "boardB": "jrno7utl",
           "position": {
-            "x": 1758,
+            "x": 1898,
             "y": 36,
             "z": 36
           },
@@ -2526,7 +2591,7 @@
           "boardA": "miqbwgjt",
           "boardB": "jrno7utl",
           "position": {
-            "x": 1758,
+            "x": 1898,
             "y": 36,
             "z": 514
           },
@@ -2641,7 +2706,7 @@
           "boardA": "jrno7utl",
           "boardB": "u378xxud",
           "position": {
-            "x": 1758,
+            "x": 1898,
             "y": 64,
             "z": 46
           },
@@ -2664,7 +2729,7 @@
           "boardA": "jrno7utl",
           "boardB": "l8p2dsbj",
           "position": {
-            "x": 1758,
+            "x": 1898,
             "y": 64,
             "z": 504
           },
@@ -2687,7 +2752,7 @@
           "boardA": "jrno7utl",
           "boardB": "3muob07m",
           "position": {
-            "x": 1758,
+            "x": 1898,
             "y": 64,
             "z": 275
           },
@@ -2710,7 +2775,7 @@
           "boardA": "jrno7utl",
           "boardB": "k7y9bauf",
           "position": {
-            "x": 1776,
+            "x": 1916,
             "y": 36,
             "z": 275
           },
@@ -2748,7 +2813,7 @@
           "position": {
             "x": 18,
             "y": 64,
-            "z": 1073
+            "z": 569
           },
           "fasteners": [
             {
@@ -2756,36 +2821,12 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 80,
-              "quantity": 6,
+              "quantity": 3,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "note": "from above through the bottom frame into the plinth frame"
-        },
-        {
-          "id": "jco17d4s",
-          "type": "screw",
-          "boardA": "iohy53rn",
-          "boardB": "1uijbhui",
-          "position": {
-            "x": 18,
-            "y": 36,
-            "z": 2696
-          },
-          "fasteners": [
-            {
-              "id": "yvbotrnv",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 80,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other",
-          "fastenFrom": "b"
         },
         {
           "id": "zxy8gmox",
@@ -2922,7 +2963,7 @@
           "boardA": "u378xxud",
           "boardB": "s7h5rtmw",
           "position": {
-            "x": 1088,
+            "x": 1228,
             "y": 82,
             "z": 56
           },
@@ -2946,7 +2987,7 @@
           "boardA": "u378xxud",
           "boardB": "ch173w8f",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 100,
             "z": 28
           },
@@ -2970,7 +3011,7 @@
           "boardA": "u378xxud",
           "boardB": "3muob07m",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 82,
             "z": 56
           },
@@ -2994,7 +3035,7 @@
           "boardA": "u378xxud",
           "boardB": "q9v4zr26",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 100,
             "z": 28
           },
@@ -3018,7 +3059,7 @@
           "boardA": "u378xxud",
           "boardB": "mnk6bu6z",
           "position": {
-            "x": 550,
+            "x": 602,
             "y": 100,
             "z": 28
           },
@@ -3042,7 +3083,7 @@
           "boardA": "u378xxud",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1433,
+            "x": 1573,
             "y": 95,
             "z": 0
           },
@@ -3113,7 +3154,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "s7h5rtmw",
           "position": {
-            "x": 1088,
+            "x": 1228,
             "y": 82,
             "z": 494
           },
@@ -3137,7 +3178,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "ch173w8f",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 100,
             "z": 522
           },
@@ -3161,7 +3202,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "3muob07m",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 82,
             "z": 494
           },
@@ -3185,7 +3226,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "q9v4zr26",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 100,
             "z": 522
           },
@@ -3209,7 +3250,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "mnk6bu6z",
           "position": {
-            "x": 558,
+            "x": 630,
             "y": 100,
             "z": 522
           },
@@ -3375,7 +3416,7 @@
           "boardA": "n1hs9r20",
           "boardB": "mnk6bu6z",
           "position": {
-            "x": 48,
+            "x": 28,
             "y": 100,
             "z": 328
           },
@@ -3764,7 +3805,7 @@
           "boardA": "avtft5ii",
           "boardB": "0qob3wtc",
           "position": {
-            "x": 1088,
+            "x": 1228,
             "y": 857,
             "z": 36
           },
@@ -3806,7 +3847,7 @@
           "boardA": "avtft5ii",
           "boardB": "fedqe5c9",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 829,
             "z": 18
           },
@@ -3830,7 +3871,7 @@
           "boardA": "avtft5ii",
           "boardB": "w9gle8hs",
           "position": {
-            "x": 1744,
+            "x": 1884,
             "y": 857,
             "z": 36
           },
@@ -3872,7 +3913,7 @@
           "boardA": "avtft5ii",
           "boardB": "biasls8m",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 829,
             "z": 18
           },
@@ -3896,7 +3937,7 @@
           "boardA": "avtft5ii",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1433,
+            "x": 1573,
             "y": 857,
             "z": 0
           },
@@ -3943,7 +3984,7 @@
           "boardA": "avtft5ii",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1190,
+            "x": 1330,
             "y": 885,
             "z": 18
           },
@@ -3991,7 +4032,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07, recommended) (4×35 instead of 4×40: a proposal, the 4×40 would come through)"
+          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "ewxj3y0o",
@@ -4024,7 +4065,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07, recommended) (4×35 instead of 4×40: a proposal, the 4×40 would come through)"
+          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "f6hsuqur",
@@ -4349,7 +4390,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07, recommended) (4×35 instead of 4×40: a proposal, the 4×40 would come through)"
+          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "suwbmua8",
@@ -4357,7 +4398,7 @@
           "boardA": "vitoiitu",
           "boardB": "cjffi6jz",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 829,
             "z": 582
           },
@@ -4381,7 +4422,7 @@
           "boardA": "vitoiitu",
           "boardB": "lq7tfayx",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 829,
             "z": 582
           },
@@ -4428,7 +4469,7 @@
           "boardA": "vitoiitu",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1190,
+            "x": 1330,
             "y": 885,
             "z": 582
           },
@@ -4451,7 +4492,7 @@
           "boardA": "6tvfhec4",
           "boardB": "0qob3wtc",
           "position": {
-            "x": 1088,
+            "x": 1228,
             "y": 857,
             "z": 528
           },
@@ -4493,7 +4534,7 @@
           "boardA": "6tvfhec4",
           "boardB": "w9gle8hs",
           "position": {
-            "x": 1744,
+            "x": 1884,
             "y": 857,
             "z": 528
           },
@@ -4558,7 +4599,7 @@
           "boardA": "6tvfhec4",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1190,
+            "x": 1330,
             "y": 885,
             "z": 546
           },
@@ -4940,7 +4981,7 @@
           "boardB": "ch173w8f",
           "position": {
             "y": 100,
-            "x": 1090,
+            "x": 1230,
             "z": 275
           },
           "fasteners": [
@@ -4963,7 +5004,7 @@
           "boardA": "ch173w8f",
           "boardB": "fedqe5c9",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 136,
             "z": 18
           },
@@ -4986,7 +5027,7 @@
           "boardA": "ch173w8f",
           "boardB": "cjffi6jz",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 136,
             "z": 582
           },
@@ -5009,7 +5050,7 @@
           "boardA": "ch173w8f",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 118,
             "z": 330
           },
@@ -5032,7 +5073,7 @@
           "boardA": "ch173w8f",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1105,
+            "x": 1245,
             "y": 118,
             "z": 0
           },
@@ -5055,7 +5096,7 @@
           "boardA": "fedqe5c9",
           "boardB": "87svr249",
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 192,
             "z": 18
           },
@@ -5088,7 +5129,7 @@
           "boardA": "fedqe5c9",
           "boardB": "wex8apzo",
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 372,
             "z": 18
           },
@@ -5121,7 +5162,7 @@
           "boardA": "fedqe5c9",
           "boardB": "s7k25gb7",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 372,
             "z": 36
           },
@@ -5154,7 +5195,7 @@
           "boardA": "fedqe5c9",
           "boardB": "sm2v97pn",
           "position": {
-            "x": 1064,
+            "x": 1204,
             "y": 590,
             "z": 18
           },
@@ -5187,7 +5228,7 @@
           "boardA": "fedqe5c9",
           "boardB": "ekr5sba0",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 590,
             "z": 36
           },
@@ -5221,7 +5262,7 @@
           "boardB": "4nqxf7yz",
           "position": {
             "z": 0,
-            "x": 1105,
+            "x": 1245,
             "y": 490
           },
           "fasteners": [
@@ -5244,7 +5285,7 @@
           "boardA": "cjffi6jz",
           "boardB": "s7k25gb7",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 372,
             "z": 564
           },
@@ -5277,7 +5318,7 @@
           "boardA": "cjffi6jz",
           "boardB": "ekr5sba0",
           "position": {
-            "x": 1092,
+            "x": 1232,
             "y": 590,
             "z": 564
           },
@@ -5310,7 +5351,7 @@
           "boardA": "cjffi6jz",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 488,
             "z": 573
           },
@@ -5333,7 +5374,7 @@
           "boardA": "3muob07m",
           "boardB": "q9v4zr26",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 100,
             "z": 275
           },
@@ -5354,10 +5395,10 @@
         {
           "id": "61spdolw",
           "type": "screw",
-          "boardA": "k33-schwelle-herdfach-rechts",
+          "boardA": "q9v4zr26",
           "boardB": "biasls8m",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 136,
             "z": 18
           },
@@ -5377,10 +5418,10 @@
         {
           "id": "x7k8z1ks",
           "type": "screw",
-          "boardA": "k33-schwelle-herdfach-rechts",
+          "boardA": "q9v4zr26",
           "boardB": "lq7tfayx",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 136,
             "z": 582
           },
@@ -5400,10 +5441,10 @@
         {
           "id": "yb1h4aih",
           "type": "screw",
-          "boardA": "k33-schwelle-herdfach-rechts",
+          "boardA": "q9v4zr26",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 118,
             "z": 330
           },
@@ -5423,10 +5464,10 @@
         {
           "id": "of8l5nvd",
           "type": "butt",
-          "boardA": "k33-schwelle-herdfach-rechts",
+          "boardA": "q9v4zr26",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 118,
             "z": 0
           },
@@ -5449,7 +5490,7 @@
           "boardA": "biasls8m",
           "boardB": "87svr249",
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 192,
             "z": 18
           },
@@ -5479,7 +5520,7 @@
         {
           "id": "6dhl9ai1",
           "type": "butt",
-          "boardA": "k33-endpfosten-hinten",
+          "boardA": "biasls8m",
           "boardB": "k7y9bauf",
           "position": {
             "x": 1916,
@@ -5495,7 +5536,7 @@
           "boardA": "biasls8m",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1748,
+            "x": 1888,
             "y": 490,
             "z": 0
           },
@@ -5519,7 +5560,7 @@
           "boardA": "lq7tfayx",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 488,
             "z": 573
           },
@@ -5539,7 +5580,7 @@
         {
           "id": "c13svlv7",
           "type": "butt",
-          "boardA": "t30-endpfosten-vorn",
+          "boardA": "lq7tfayx",
           "boardB": "k7y9bauf",
           "position": {
             "x": 1916,
@@ -6176,7 +6217,7 @@
           "boardA": "87svr249",
           "boardB": "4nqxf7yz",
           "position": {
-            "x": 1420,
+            "x": 1560,
             "y": 192,
             "z": 0
           },
@@ -6199,7 +6240,7 @@
           "boardA": "s7k25gb7",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 372,
             "z": 312
           },
@@ -6222,7 +6263,7 @@
           "boardA": "ekr5sba0",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 590,
             "z": 312
           },
@@ -6246,7 +6287,7 @@
           "boardB": "7ch0d587",
           "position": {
             "x": 18,
-            "y": 597,
+            "y": 595,
             "z": 1144.5
           },
           "fasteners": [
@@ -6270,7 +6311,7 @@
           "boardB": "sy266mny",
           "position": {
             "x": 18,
-            "y": 597,
+            "y": 595,
             "z": 1995.5
           },
           "fasteners": [
@@ -6294,7 +6335,7 @@
           "boardB": "89ox50td",
           "position": {
             "x": 0,
-            "y": 625,
+            "y": 623,
             "z": 1570
           },
           "fasteners": [
@@ -6318,7 +6359,7 @@
           "boardB": "6uc53bod",
           "position": {
             "x": 18,
-            "y": 625,
+            "y": 623,
             "z": 1116.5
           },
           "fasteners": [
@@ -6341,7 +6382,7 @@
           "boardB": "5cp3yas9",
           "position": {
             "x": 532,
-            "y": 597,
+            "y": 595,
             "z": 1144.5
           },
           "fasteners": [
@@ -6365,7 +6406,7 @@
           "boardB": "fei1fnmn",
           "position": {
             "x": 532,
-            "y": 597,
+            "y": 595,
             "z": 1995.5
           },
           "fasteners": [
@@ -6389,7 +6430,7 @@
           "boardB": "6uc53bod",
           "position": {
             "x": 532,
-            "y": 625,
+            "y": 623,
             "z": 1116.5
           },
           "fasteners": [
@@ -6412,7 +6453,7 @@
           "boardB": "89ox50td",
           "position": {
             "x": 0,
-            "y": 356,
+            "y": 347.5,
             "z": 1144.5
           },
           "fasteners": [
@@ -6436,7 +6477,7 @@
           "boardB": "89ox50td",
           "position": {
             "x": 0,
-            "y": 356,
+            "y": 347.5,
             "z": 1995.5
           },
           "fasteners": [
@@ -6460,7 +6501,7 @@
           "boardB": "ly05d0sq",
           "position": {
             "x": 18,
-            "y": 653,
+            "y": 651,
             "z": 1166.5
           },
           "fasteners": [
@@ -6483,7 +6524,7 @@
           "boardB": "ly05d0sq",
           "position": {
             "x": 532,
-            "y": 653,
+            "y": 651,
             "z": 1166.5
           },
           "fasteners": [
@@ -6506,7 +6547,7 @@
           "boardB": "1wcpyqoh",
           "position": {
             "x": 18,
-            "y": 653,
+            "y": 651,
             "z": 1973.5
           },
           "fasteners": [
@@ -6529,7 +6570,7 @@
           "boardB": "1wcpyqoh",
           "position": {
             "x": 532,
-            "y": 653,
+            "y": 651,
             "z": 1973.5
           },
           "fasteners": [
@@ -6551,7 +6592,7 @@
           "boardA": "wex8apzo",
           "boardB": "7q74r08g",
           "position": {
-            "x": 551,
+            "x": 621,
             "y": 390,
             "z": 47
           },
@@ -6577,7 +6618,7 @@
           "boardA": "s7k25gb7",
           "boardB": "7q74r08g",
           "position": {
-            "x": 1091,
+            "x": 1231,
             "y": 390,
             "z": 168.5
           },
@@ -6603,7 +6644,7 @@
           "boardA": "s7k25gb7",
           "boardB": "zp89t1fs",
           "position": {
-            "x": 1091,
+            "x": 1231,
             "y": 390,
             "z": 431.5
           },
@@ -6719,7 +6760,7 @@
               "material": "steel"
             }
           ],
-          "note": "Short post sideways onto the corner post, 2 × 5×90 to hold it in place, pre-drilled (S01); a proposal instead of 4×50, which does not reach through the 56 mm",
+          "note": "Short post sideways onto the corner post, 2 × 5×90 to hold it in place, pre-drilled (S01); 5×90 instead of 4×50, which does not reach through the 56 mm (E70)",
           "fastenFrom": "b"
         },
         {
@@ -6794,7 +6835,7 @@
         },
         {
           "id": "c05-balken-a-doppel",
-          "type": "screw",
+          "type": "glued",
           "boardA": "c04-wandbalken-a-unten",
           "boardB": "ub0re15m",
           "position": {
@@ -6814,7 +6855,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "two battens A: 10 × 5×100 from below through the lower into the upper, every 100 mm, pre-drilled, staggered (S08-a)"
+          "note": "Two battens A: glued over the full face and 10 × 5×100 from below through the lower into the upper, every 100 mm, pre-drilled, staggered; the screws press the glue line; glued faces stay unpainted (S08-a, E79)"
         },
         {
           "id": "c05-sitz-ecke-pfosten",
@@ -7009,198 +7050,6 @@
           "note": "Lower knee brace onto the sink-side front rail: 2 × 5×100 through the 45° end, pre-drilled (S08-b)"
         },
         {
-          "id": "t31-schwelle-pfosten",
-          "type": "screw",
-          "boardA": "q9v4zr26",
-          "boardB": "t30-endpfosten-vorn",
-          "position": {
-            "x": 1888,
-            "y": 136,
-            "z": 582
-          },
-          "fasteners": [
-            {
-              "id": "t31-schwelle-pfosten-f",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "The end sill carries the front end post: 2 × 5×100 from below through the sill, before standing it up (E57)"
-        },
-        {
-          "id": "t31-frontbalken-pfosten",
-          "type": "screw",
-          "boardA": "vitoiitu",
-          "boardB": "t30-endpfosten-vorn",
-          "position": {
-            "x": 1888,
-            "y": 829,
-            "z": 582
-          },
-          "fasteners": [
-            {
-              "id": "t31-frontbalken-pfosten-f",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "from above through the beam into the post: 2 × 5×100 (E57)"
-        },
-        {
-          "id": "k34-wandleiste-schwelle",
-          "type": "screw",
-          "boardA": "u378xxud",
-          "boardB": "k33-schwelle-herdfach-rechts",
-          "position": {
-            "x": 1748,
-            "y": 100,
-            "z": 28
-          },
-          "fasteners": [
-            {
-              "id": "k34f1",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 70,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "b",
-          "note": "from above through the sill into the bottom frame (E57)"
-        },
-        {
-          "id": "k34-frontleiste-schwelle",
-          "type": "screw",
-          "boardA": "l8p2dsbj",
-          "boardB": "k33-schwelle-herdfach-rechts",
-          "position": {
-            "x": 1748,
-            "y": 100,
-            "z": 522
-          },
-          "fasteners": [
-            {
-              "id": "k34f2",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 70,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "b",
-          "note": "from above through the sill into the bottom frame (E57)"
-        },
-        {
-          "id": "k34-schwelle-endpfosten-hinten",
-          "type": "screw",
-          "boardA": "q9v4zr26",
-          "boardB": "k33-endpfosten-hinten",
-          "position": {
-            "x": 1888,
-            "y": 136,
-            "z": 18
-          },
-          "fasteners": [
-            {
-              "id": "k34f3",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "The end sill carries the rear end post: 2 × 5×100 from below through the sill, before standing it up (E57)"
-        },
-        {
-          "id": "k34-wandbalken-endpfosten-hinten",
-          "type": "screw",
-          "boardA": "avtft5ii",
-          "boardB": "k33-endpfosten-hinten",
-          "position": {
-            "x": 1888,
-            "y": 829,
-            "z": 18
-          },
-          "fasteners": [
-            {
-              "id": "k34f4",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "from above through the beam into the post: 2 × 5×100 (E57)"
-        },
-        {
-          "id": "k39-rueckfeld-pfosten-c",
-          "type": "screw",
-          "boardA": "k38-diagonale-rueckfeld",
-          "boardB": "hb1g54yi",
-          "position": {
-            "x": 18,
-            "y": 176,
-            "z": 2086
-          },
-          "fasteners": [
-            {
-              "id": "k39-rueckfeld-pfosten-c-f",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "Back-field diagonal, foot at post C, wall: 2 × 5×100 through the angled end, pre-drilled (E65)"
-        },
-        {
-          "id": "k39-rueckfeld-pfosten-ende",
-          "type": "screw",
-          "boardA": "k38-diagonale-rueckfeld",
-          "boardB": "1uijbhui",
-          "position": {
-            "x": 18,
-            "y": 809,
-            "z": 2696
-          },
-          "fasteners": [
-            {
-              "id": "k39-rueckfeld-pfosten-ende-f",
-              "type": "wood_screw",
-              "diameter": 5,
-              "length": 100,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "fastenFrom": "a",
-          "note": "Back-field diagonal, head at the end wall post: 2 × 5×100 through the angled end, pre-drilled (E65)"
-        },
-        {
           "id": "k39-endrahmen-pfosten-wand",
           "type": "screw",
           "boardA": "k38-diagonale-endrahmen",
@@ -7247,9 +7096,407 @@
           ],
           "fastenFrom": "a",
           "note": "End-frame diagonal, head at the end front post: 2 × 5×100 through the angled end, pre-drilled (E65)"
+        },
+        {
+          "id": "k61-dritte-latte-innen",
+          "type": "glued",
+          "boardA": "k61-frontbalken-innen-unten",
+          "boardB": "6tvfhec4",
+          "position": {
+            "x": 648,
+            "y": 829,
+            "z": 546
+          },
+          "fasteners": [
+            {
+              "id": "k61f1",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 100,
+              "quantity": 11,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Third batten under the inner front beam: glued over the full face and 11 × 5×100 from below every 100 mm, pre-drilled, staggered; the screws press the glue line; glued faces stay unpainted (E78)"
+        },
+        {
+          "id": "k63-wandbalken-herd-doppel",
+          "type": "glued",
+          "boardA": "k63-wandbalken-herd-unten",
+          "boardB": "avtft5ii",
+          "position": {
+            "x": 620,
+            "y": 829,
+            "z": 18
+          },
+          "fasteners": [
+            {
+              "id": "k63f1",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 100,
+              "quantity": 10,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Second batten under the hob-wall beam: glued over the full face and 10 × 5×100 from below every 100 mm, pre-drilled, staggered; glued faces stay unpainted (E80)"
+        },
+        {
+          "id": "k63-auflage-herdwand-doppel",
+          "type": "glued",
+          "boardA": "k63-auflage-herdwand-468-zweite",
+          "boardB": "sm2v97pn",
+          "position": {
+            "x": 630,
+            "y": 590,
+            "z": 56
+          },
+          "fasteners": [
+            {
+              "id": "k63f2",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 70,
+              "quantity": 4,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Second batten beside the upper corner-bay support: glued over the full face and 4 × 5×70 from the side every 300 mm, pre-drilled; glued faces stay unpainted (E80)"
+        },
+        {
+          "id": "k63-auflage-brett-a-hinten",
+          "type": "loose",
+          "boardA": "k63-auflage-herdwand-468-zweite",
+          "boardB": "u6tpscn9",
+          "position": {
+            "x": 177.5,
+            "y": 608,
+            "z": 84
+          },
+          "fasteners": [],
+          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+        },
+        {
+          "id": "k63-auflage-brett-a-vorn",
+          "type": "loose",
+          "boardA": "k63-auflage-herdwand-468-zweite",
+          "boardB": "e6s92i6c",
+          "position": {
+            "x": 431.5,
+            "y": 608,
+            "z": 84
+          },
+          "fasteners": [],
+          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+        },
+        {
+          "id": "k63-querbalken-b-doppel",
+          "type": "glued",
+          "boardA": "k63-querbalken-b-zweite",
+          "boardB": "4lap2f6y",
+          "position": {
+            "x": 282,
+            "y": 857,
+            "z": 1060
+          },
+          "fasteners": [
+            {
+              "id": "k63f3",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 70,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Second batten beside cross beam B: glued over the full face and 2 × 5×70 from the side, pre-drilled; glued faces stay unpainted (E80)"
+        },
+        {
+          "id": "k63-zementfaser-querbalken-b-zweite",
+          "type": "screw",
+          "boardA": "pjt1od01",
+          "boardB": "k63-querbalken-b-zweite",
+          "position": {
+            "x": 282,
+            "y": 885,
+            "z": 1042
+          },
+          "fasteners": [
+            {
+              "id": "k63f4",
+              "type": "wood_screw",
+              "diameter": 4.2,
+              "length": 35,
+              "quantity": 3,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Fibre cement screws (corrosion-protected, drill point) from above through the board into the batten; spacing 150 mm within 600 mm of the shear walls (E54)"
+        },
+        {
+          "type": "screw",
+          "boardA": "k64-sockelring-links-zweites",
+          "boardB": "n1hs9r20",
+          "id": "k64-wandleiste-sockelring-zweites",
+          "position": {
+            "x": 18,
+            "y": 64,
+            "z": 1584
+          },
+          "fasteners": [
+            {
+              "id": "k64f1",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 80,
+              "quantity": 3,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "from above through the bottom frame into the plinth frame (second piece, E81)"
+        },
+        {
+          "id": "k64-stossklotz-erstes",
+          "type": "screw",
+          "boardA": "k64-stossklotz-sockelring-links",
+          "boardB": "iohy53rn",
+          "position": {
+            "x": 36,
+            "y": 36,
+            "z": 1032
+          },
+          "fasteners": [
+            {
+              "id": "k64f2",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 60,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Splice block onto the first piece of the plinth frame: 2 × 5×60 from the block side, pre-drilled; the joint lies over the levelling pad under post B, both ends seated on it (E81)"
+        },
+        {
+          "id": "k64-stossklotz-zweites",
+          "type": "screw",
+          "boardA": "k64-stossklotz-sockelring-links",
+          "boardB": "k64-sockelring-links-zweites",
+          "position": {
+            "x": 36,
+            "y": 36,
+            "z": 1132
+          },
+          "fasteners": [
+            {
+              "id": "k64f3",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 60,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Splice block onto the second piece of the plinth frame: 2 × 5×60 from the block side, pre-drilled; the joint lies over the levelling pad under post B, both ends seated on it (E81)"
+        },
+        {
+          "id": "k65-klotz-b-hauptpfosten",
+          "type": "screw",
+          "boardA": "k65-klotz-spuelenpfosten-b-vorn",
+          "boardB": "wc025r3u",
+          "position": {
+            "x": 564,
+            "y": 250,
+            "z": 1092
+          },
+          "fasteners": [
+            {
+              "id": "k65f1",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 80,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Tie block onto the main front post: 2 × 5×80 from the block side, pre-drilled (E84)"
+        },
+        {
+          "id": "k65-klotz-c-hauptpfosten",
+          "type": "screw",
+          "boardA": "k65-klotz-spuelenpfosten-c-vorn",
+          "boardB": "6uufwgym",
+          "position": {
+            "x": 564,
+            "y": 250,
+            "z": 2048
+          },
+          "fasteners": [
+            {
+              "id": "k65f2",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 80,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Tie block onto the main front post: 2 × 5×80 from the block side, pre-drilled (E84)"
+        },
+        {
+          "id": "k65-spuelenpfosten-b-klotz",
+          "type": "screw",
+          "boardA": "5cp3yas9",
+          "boardB": "k65-klotz-spuelenpfosten-b-vorn",
+          "position": {
+            "x": 532,
+            "y": 250,
+            "z": 1113.25
+          },
+          "fasteners": [
+            {
+              "id": "k65f3",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 90,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Sink post through the shear wall (6.5) into the tie block: 2 × 5×90, pre-drilled; the wall first, then the block, then the sink post (E84)"
+        },
+        {
+          "id": "k65-spuelenpfosten-c-klotz",
+          "type": "screw",
+          "boardA": "fei1fnmn",
+          "boardB": "k65-klotz-spuelenpfosten-c-vorn",
+          "position": {
+            "x": 532,
+            "y": 250,
+            "z": 2026.75
+          },
+          "fasteners": [
+            {
+              "id": "k65f4",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 90,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Sink post through the shear wall (6.5) into the tie block: 2 × 5×90, pre-drilled; the wall first, then the block, then the sink post (E84)"
+        },
+        {
+          "id": "k66-diagonale-fuss",
+          "type": "screw",
+          "boardA": "k66-diagonale-spuelenfach",
+          "boardB": "n1hs9r20",
+          "position": {
+            "x": 18,
+            "y": 144.2,
+            "z": 1530.2
+          },
+          "fasteners": [
+            {
+              "id": "k66-diagonale-fuss-f",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 100,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Sink-bay diagonal, foot: 2 × 5×100 through the angled end and the floor into the wall rail, bottom, pre-drilled (E82)"
+        },
+        {
+          "id": "k66-diagonale-kopf",
+          "type": "screw",
+          "boardA": "k66-diagonale-spuelenfach",
+          "boardB": "sy266mny",
+          "position": {
+            "x": 18,
+            "y": 554.8,
+            "z": 1949.5
+          },
+          "fasteners": [
+            {
+              "id": "k66-diagonale-kopf-f",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 100,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Sink-bay diagonal, top at sink post C, wall: 2 × 5×100 through the angled end and the partition into the sink post, pre-drilled (E82)"
+        },
+        {
+          "id": "k72-auflage-herdwand-250-doppel",
+          "type": "glued",
+          "boardA": "k72-auflage-herdwand-250-zweite",
+          "boardB": "wex8apzo",
+          "position": {
+            "x": 630,
+            "y": 372,
+            "z": 56
+          },
+          "fasteners": [
+            {
+              "id": "k72f1",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 70,
+              "quantity": 4,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Second batten beside the lower corner-bay support: glued over the full face and 4 × 5×70 from the side every 300 mm, pre-drilled; glued faces stay unpainted (E108)"
+        },
+        {
+          "id": "k72-auflage-brett-b-hinten",
+          "type": "loose",
+          "boardA": "k72-auflage-herdwand-250-zweite",
+          "boardB": "7q74r08g",
+          "position": {
+            "x": 630,
+            "y": 390,
+            "z": 84
+          },
+          "fasteners": [],
+          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
         }
       ],
-      "lastPartNo": 88
+      "lastPartNo": 93
     },
     {
       "id": "2f3j4yss",
@@ -7260,11 +7507,11 @@
         {
           "id": "mnk6bu6z",
           "name": "Corner bay shelf, bottom",
-          "width": 1028,
+          "width": 1213,
           "height": 18,
           "depth": 607,
           "position": {
-            "x": 36,
+            "x": -9,
             "y": 100,
             "z": -7
           },
@@ -7275,22 +7522,46 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e1": true
-          },
+          "edgeBanding": {},
           "role": "carcass",
           "partNo": 1,
           "finish": {
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "cutouts": [
+            {
+              "id": "k70-ausklinkung-eckpfosten",
+              "x": 0,
+              "z": 0,
+              "width": 47,
+              "depth": 121,
+              "purpose": "Notch around the corner post and the short post under the corner-bay support, 2 mm air (Q-D21 c)"
+            }
+          ],
+          "machining": [
+            {
+              "id": "k70-fase-e1-oben",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e1-unten",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         },
         {
           "id": "7q74r08g",
           "name": "Corner bay shelf B, rear board",
-          "width": 1068,
-          "height": 27,
+          "width": 1208,
+          "height": 30,
           "depth": 261,
           "position": {
             "x": 38,
@@ -7304,9 +7575,7 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e1": true
-          },
+          "edgeBanding": {},
           "cutouts": [],
           "grainDirection": "width",
           "role": "carcass",
@@ -7315,13 +7584,29 @@
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "machining": [
+            {
+              "id": "k70-fase-e1-oben",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e1-unten",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         },
         {
           "id": "zp89t1fs",
           "name": "Corner bay shelf B, front board",
-          "width": 1068,
-          "height": 27,
+          "width": 1208,
+          "height": 30,
           "depth": 261,
           "position": {
             "x": 38,
@@ -7335,9 +7620,7 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e1": true
-          },
+          "edgeBanding": {},
           "cutouts": [],
           "grainDirection": "width",
           "role": "carcass",
@@ -7346,13 +7629,29 @@
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "machining": [
+            {
+              "id": "k70-fase-e1-oben",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e1-unten",
+              "kind": "chamfer",
+              "edge": "e1",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         },
         {
           "id": "u6tpscn9",
           "name": "Corner bay shelf A, rear board",
           "width": 261,
-          "height": 27,
+          "height": 30,
           "depth": 1058,
           "position": {
             "x": 38,
@@ -7366,9 +7665,7 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e4": true
-          },
+          "edgeBanding": {},
           "cutouts": [],
           "grainDirection": "depth",
           "role": "carcass",
@@ -7378,13 +7675,29 @@
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "machining": [
+            {
+              "id": "k70-fase-e4-oben",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e4-unten",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         },
         {
           "id": "e6s92i6c",
           "name": "Corner bay shelf A, front board",
           "width": 261,
-          "height": 27,
+          "height": 30,
           "depth": 1058,
           "position": {
             "x": 301,
@@ -7398,9 +7711,7 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e4": true
-          },
+          "edgeBanding": {},
           "cutouts": [],
           "grainDirection": "depth",
           "role": "carcass",
@@ -7410,7 +7721,23 @@
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "machining": [
+            {
+              "id": "k70-fase-e4-oben",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e4-unten",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         }
       ],
       "joints": [
@@ -7453,7 +7780,7 @@
           "height": 729,
           "depth": 522,
           "position": {
-            "x": 1120,
+            "x": 1260,
             "y": 100,
             "z": 60
           },
@@ -7478,7 +7805,7 @@
           "height": 729,
           "depth": 522,
           "position": {
-            "x": 1702,
+            "x": 1842,
             "y": 100,
             "z": 60
           },
@@ -7497,7 +7824,7 @@
               "z": 0,
               "width": 50,
               "depth": 70,
-              "purpose": "L2 gas hose from the cooktop into the service duct (E12, F22); size as the gas fitter says"
+              "purpose": "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter"
             }
           ],
           "partNo": 2,
@@ -7513,7 +7840,7 @@
           "height": 18,
           "depth": 492,
           "position": {
-            "x": 1138,
+            "x": 1278,
             "y": 217,
             "z": 90
           },
@@ -7530,7 +7857,14 @@
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "compensation": {
+            "kind": "other",
+            "axis": "y",
+            "minusMm": 2,
+            "plusMm": 2,
+            "note": "The oven floor is set at fitting from the underside of the front beams with a gauge, so that the niche measures 593–594 (E90; data sheet 585–595, 5 mm of air above the oven front)"
+          }
         },
         {
           "id": "4nqxf7yz",
@@ -7539,7 +7873,7 @@
           "height": 795,
           "depth": 3,
           "position": {
-            "x": 1090,
+            "x": 1230,
             "y": 90,
             "z": -3
           },
@@ -7552,7 +7886,18 @@
           "color": "#C4A882",
           "role": "back",
           "partNo": 4,
-          "carriesNothing": true
+          "carriesNothing": true,
+          "cutouts": [
+            {
+              "id": "k72-oeffnung-doppelsteckdose",
+              "x": 460,
+              "z": 165,
+              "width": 170,
+              "depth": 100,
+              "purpose": "Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets",
+              "roomElementId": "raum-doppelsteckdose"
+            }
+          ]
         },
         {
           "id": "9z386uki",
@@ -7561,7 +7906,7 @@
           "height": 580,
           "depth": 548,
           "position": {
-            "x": 1140,
+            "x": 1280,
             "y": 235,
             "z": 34
           },
@@ -7620,7 +7965,7 @@
           "height": 595,
           "depth": 19.5,
           "position": {
-            "x": 1123,
+            "x": 1263,
             "y": 227.5,
             "z": 582
           },
@@ -7653,7 +7998,7 @@
           "height": 8,
           "depth": 510,
           "position": {
-            "x": 1130,
+            "x": 1250,
             "y": 935,
             "z": 33
           },
@@ -7703,7 +8048,7 @@
           "boardA": "4s45yzkc",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1138,
+            "x": 1278,
             "y": 217,
             "z": 336
           },
@@ -7712,7 +8057,7 @@
               "id": "0y72uxyg",
               "type": "angle_bracket",
               "diameter": 20,
-              "length": 540,
+              "length": 492,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7728,7 +8073,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 540 long: profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile. The floor rests on 510 mm (depth 90–600); behind it the ventilation gap stays open"
+          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 492 long, the depth of the floor (Q-D21 j): profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile; the profiles are set at fitting with the gauge of E90. The floor rests on its full depth (90–582); behind it the ventilation gap stays open"
         },
         {
           "id": "q9pcioz2",
@@ -7736,7 +8081,7 @@
           "boardA": "4s45yzkc",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1702,
+            "x": 1842,
             "y": 217,
             "z": 336
           },
@@ -7745,7 +8090,7 @@
               "id": "l0mxiiqo",
               "type": "angle_bracket",
               "diameter": 20,
-              "length": 540,
+              "length": 492,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7761,7 +8106,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 540 long: profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile. The floor rests on 510 mm (depth 90–600); behind it the ventilation gap stays open"
+          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 492 long, the depth of the floor (Q-D21 j): profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile; the profiles are set at fitting with the gauge of E90. The floor rests on its full depth (90–582); behind it the ventilation gap stays open"
         },
         {
           "id": "yalgqh9u",
@@ -7769,7 +8114,7 @@
           "boardA": "9z386uki",
           "boardB": "5y6g7eb6",
           "position": {
-            "x": 1420,
+            "x": 1560,
             "y": 525,
             "z": 582
           },
@@ -7782,7 +8127,7 @@
           "boardA": "ddn8ly9h",
           "boardB": "5y6g7eb6",
           "position": {
-            "x": 1130.5,
+            "x": 1270.5,
             "y": 525,
             "z": 582
           },
@@ -7795,7 +8140,7 @@
           "boardA": "x5encq3a",
           "boardB": "5y6g7eb6",
           "position": {
-            "x": 1709.5,
+            "x": 1849.5,
             "y": 525,
             "z": 582
           },
@@ -7808,7 +8153,7 @@
           "boardA": "biasls8m",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 780,
             "z": 48
           },
@@ -7841,7 +8186,7 @@
           "boardA": "biasls8m",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1720,
+            "x": 1860,
             "y": 150,
             "z": 48
           },
@@ -7873,7 +8218,7 @@
           "boardA": "tb69q4b7",
           "boardB": "nyeznjbl",
           "position": {
-            "x": 1135,
+            "x": 1255,
             "y": 935,
             "z": 288
           },
@@ -7894,13 +8239,13 @@
         {
           "id": "1v8p7nuz",
           "name": "Drawer front, oven bay",
-          "width": 590,
+          "width": 594,
           "height": 115,
           "depth": 18,
           "position": {
-            "x": 1125,
+            "x": 1263,
             "y": 109,
-            "z": 583.5
+            "z": 584.5
           },
           "rotation": {
             "x": 0,
@@ -7924,9 +8269,9 @@
           "height": 12,
           "depth": 500,
           "position": {
-            "x": 1150.7,
+            "x": 1290.7,
             "y": 103,
-            "z": 83.5
+            "z": 84.5
           },
           "rotation": {
             "x": 0,
@@ -7951,9 +8296,9 @@
           "height": 85,
           "depth": 500,
           "position": {
-            "x": 1150.7,
+            "x": 1290.7,
             "y": 115,
-            "z": 83.5
+            "z": 84.5
           },
           "rotation": {
             "x": 0,
@@ -7983,9 +8328,9 @@
           "height": 85,
           "depth": 500,
           "position": {
-            "x": 1674.3,
+            "x": 1814.3,
             "y": 115,
-            "z": 83.5
+            "z": 84.5
           },
           "rotation": {
             "x": 0,
@@ -8009,9 +8354,9 @@
           "height": 85,
           "depth": 15,
           "position": {
-            "x": 1165.7,
+            "x": 1305.7,
             "y": 115,
-            "z": 568.5
+            "z": 569.5
           },
           "rotation": {
             "x": 0,
@@ -8035,9 +8380,9 @@
           "height": 85,
           "depth": 15,
           "position": {
-            "x": 1165.7,
+            "x": 1305.7,
             "y": 115,
-            "z": 83.5
+            "z": 84.5
           },
           "rotation": {
             "x": 0,
@@ -8062,9 +8407,9 @@
           "boardA": "1v8p7nuz",
           "boardB": "wd3ftwwp",
           "position": {
-            "z": 583.5,
-            "x": 1420,
-            "y": 165
+            "x": 1560,
+            "y": 157.5,
+            "z": 584.5
           },
           "fasteners": [
             {
@@ -8086,9 +8431,9 @@
           "boardA": "fq9bo19p",
           "boardB": "vdoa0wvk",
           "position": {
+            "x": 1298.2,
             "y": 115,
-            "x": 1158.2,
-            "z": 333.5
+            "z": 334.5
           },
           "fasteners": [
             {
@@ -8109,9 +8454,9 @@
           "boardA": "fq9bo19p",
           "boardB": "upxe8yu8",
           "position": {
+            "x": 1821.8,
             "y": 115,
-            "x": 1681.8,
-            "z": 333.5
+            "z": 334.5
           },
           "fasteners": [
             {
@@ -8132,9 +8477,9 @@
           "boardA": "fq9bo19p",
           "boardB": "wd3ftwwp",
           "position": {
+            "x": 1560,
             "y": 115,
-            "x": 1420,
-            "z": 576
+            "z": 577
           },
           "fasteners": [
             {
@@ -8155,9 +8500,9 @@
           "boardA": "fq9bo19p",
           "boardB": "9z46fc5y",
           "position": {
+            "x": 1560,
             "y": 115,
-            "x": 1420,
-            "z": 91
+            "z": 92
           },
           "fasteners": [
             {
@@ -8178,9 +8523,9 @@
           "boardA": "vdoa0wvk",
           "boardB": "wd3ftwwp",
           "position": {
-            "x": 1165.7,
-            "y": 165,
-            "z": 576
+            "x": 1305.7,
+            "y": 157.5,
+            "z": 577
           },
           "fasteners": [
             {
@@ -8201,9 +8546,9 @@
           "boardA": "vdoa0wvk",
           "boardB": "9z46fc5y",
           "position": {
-            "x": 1165.7,
-            "y": 165,
-            "z": 91
+            "x": 1305.7,
+            "y": 157.5,
+            "z": 92
           },
           "fasteners": [
             {
@@ -8224,9 +8569,9 @@
           "boardA": "upxe8yu8",
           "boardB": "wd3ftwwp",
           "position": {
-            "x": 1674.3000000000002,
-            "y": 165,
-            "z": 576
+            "x": 1814.3,
+            "y": 157.5,
+            "z": 577
           },
           "fasteners": [
             {
@@ -8247,9 +8592,9 @@
           "boardA": "upxe8yu8",
           "boardB": "9z46fc5y",
           "position": {
-            "x": 1674.3000000000002,
-            "y": 165,
-            "z": 91
+            "x": 1814.3,
+            "y": 157.5,
+            "z": 92
           },
           "fasteners": [
             {
@@ -8270,9 +8615,9 @@
           "boardA": "vdoa0wvk",
           "boardB": "ddn8ly9h",
           "position": {
-            "x": 1158.2,
-            "y": 165,
-            "z": 333.5
+            "x": 1284.35,
+            "y": 157.5,
+            "z": 333.25
           },
           "fasteners": [
             {
@@ -8302,9 +8647,9 @@
           "boardA": "upxe8yu8",
           "boardB": "x5encq3a",
           "position": {
-            "x": 1681.8,
-            "y": 165,
-            "z": 333.5
+            "x": 1835.65,
+            "y": 157.5,
+            "z": 333.25
           },
           "fasteners": [
             {
@@ -8355,16 +8700,30 @@
           },
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
-          "edgeBanding": {
-            "e4": true
-          },
+          "edgeBanding": {},
           "role": "carcass",
           "partNo": 1,
           "finish": {
             "kind": "oiled",
             "note": "white-pigmented hard oil, solvent-free (E1); product open"
           },
-          "deflectionLimit": "shelf"
+          "deflectionLimit": "shelf",
+          "machining": [
+            {
+              "id": "k70-fase-e4-oben",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "max",
+              "size": 1.5
+            },
+            {
+              "id": "k70-fase-e4-unten",
+              "kind": "chamfer",
+              "edge": "e4",
+              "face": "min",
+              "size": 1.5
+            }
+          ]
         }
       ],
       "joints": [],
@@ -8542,7 +8901,7 @@
           "depth": 100,
           "position": {
             "x": 0,
-            "y": 653,
+            "y": 651,
             "z": 1116.5
           },
           "rotation": {
@@ -8575,7 +8934,7 @@
           "depth": 100,
           "position": {
             "x": 0,
-            "y": 653,
+            "y": 651,
             "z": 1923.5
           },
           "rotation": {
@@ -8604,7 +8963,7 @@
           "id": "cc0k42j6",
           "name": "Partition B, bottom (sink bay, carries the Movento)",
           "width": 579.5,
-          "height": 473,
+          "height": 471,
           "depth": 18,
           "position": {
             "x": 0,
@@ -8630,7 +8989,7 @@
           "id": "ci4gkstj",
           "name": "Partition C, bottom (sink bay, carries the Movento)",
           "width": 579.5,
-          "height": 473,
+          "height": 471,
           "depth": 18,
           "position": {
             "x": 0,
@@ -8809,7 +9168,7 @@
           "boardB": "cc0k42j6",
           "position": {
             "x": 18,
-            "y": 368,
+            "y": 359.5,
             "z": 1172.5
           },
           "fasteners": [
@@ -8832,7 +9191,7 @@
           "boardB": "cc0k42j6",
           "position": {
             "x": 532,
-            "y": 368,
+            "y": 359.5,
             "z": 1172.5
           },
           "fasteners": [
@@ -8854,7 +9213,7 @@
           "boardA": "d5hofsfm",
           "boardB": "cc0k42j6",
           "position": {
-            "x": 290,
+            "x": 289.75,
             "y": 124,
             "z": 1181.5
           },
@@ -8868,7 +9227,7 @@
           "boardB": "ci4gkstj",
           "position": {
             "x": 18,
-            "y": 368,
+            "y": 359.5,
             "z": 1967.5
           },
           "fasteners": [
@@ -8891,7 +9250,7 @@
           "boardB": "ci4gkstj",
           "position": {
             "x": 532,
-            "y": 368,
+            "y": 359.5,
             "z": 1967.5
           },
           "fasteners": [
@@ -8913,7 +9272,7 @@
           "boardA": "d5hofsfm",
           "boardB": "ci4gkstj",
           "position": {
-            "x": 290,
+            "x": 289.75,
             "y": 124,
             "z": 1958.5
           },
@@ -9187,7 +9546,7 @@
           "boardB": "yxfogw5a",
           "position": {
             "x": 18,
-            "y": 366.5,
+            "y": 365.5,
             "z": 1113.25
           },
           "fasteners": [
@@ -9211,7 +9570,7 @@
           "boardB": "hb1g54yi",
           "position": {
             "x": 18,
-            "y": 366.5,
+            "y": 365.5,
             "z": 2026.75
           },
           "fasteners": [
@@ -9247,7 +9606,7 @@
           "depth": 895,
           "position": {
             "x": -6,
-            "y": 677,
+            "y": 675,
             "z": 1123
           },
           "rotation": {
@@ -9279,7 +9638,7 @@
           "depth": 895,
           "position": {
             "x": -6,
-            "y": 707,
+            "y": 705,
             "z": 1123
           },
           "rotation": {
@@ -9302,7 +9661,7 @@
           "depth": 895,
           "position": {
             "x": 604,
-            "y": 707,
+            "y": 705,
             "z": 1123
           },
           "rotation": {
@@ -9325,7 +9684,7 @@
           "depth": 20,
           "position": {
             "x": 14,
-            "y": 707,
+            "y": 705,
             "z": 1123
           },
           "rotation": {
@@ -9348,7 +9707,7 @@
           "depth": 20,
           "position": {
             "x": 14,
-            "y": 707,
+            "y": 705,
             "z": 1998
           },
           "rotation": {
@@ -9371,7 +9730,7 @@
           "boardB": "ly05d0sq",
           "position": {
             "x": 290,
-            "y": 677,
+            "y": 675,
             "z": 1169.75
           },
           "fasteners": [],
@@ -9384,7 +9743,7 @@
           "boardB": "1wcpyqoh",
           "position": {
             "x": 290,
-            "y": 677,
+            "y": 675,
             "z": 1970.75
           },
           "fasteners": [],
@@ -9403,13 +9762,13 @@
         {
           "id": "9zueq3vh",
           "name": "Dishwasher 60 (appliance)",
-          "width": 550,
+          "width": 600,
           "height": 845,
-          "depth": 598,
+          "depth": 600,
           "position": {
-            "x": 50,
+            "x": 20,
             "y": 0,
-            "z": 2096
+            "z": 2091
           },
           "rotation": {
             "x": 0,
@@ -9422,7 +9781,7 @@
           "weightKg": 49.6,
           "partNo": 1,
           "installation": {
-            "source": "Siemens SN23EC03ME: data sheet: values only quoted, the sheet itself is not at hand; the installation manual of the E-Nr is missing; with lid 845 (E35)",
+            "source": "Siemens SN23EC03ME: data sheet values quoted (845 × 600 × 600, with lid 845, E35), the sheet itself is not at hand and the installation manual of the E-Nr is missing; niche 600 deep from the rear panel to the front posts (E82); the appliance stands at most about 20–25 mm forward, so that its hoses run in its rear recess under cross rail C into the sink bay (Q-D07)",
             "niche": {
               "width": {
                 "min": 600
@@ -9511,8 +9870,7 @@
               "z": 0,
               "width": 185,
               "depth": 69,
-              "purpose": "Ö2 plug of the right double socket; behind it open to the service duct for the gas hose (F17, F22, E12)",
-              "roomElementId": "raum-doppelsteckdose"
+              "purpose": "Ö2 gas hose from notch L2 through the end frame to the bottle right of the kitchen (E12, E68, E108); size by the gas fitter"
             }
           ],
           "partNo": 1,
@@ -9670,7 +10028,7 @@
         {
           "id": "nyeznjbl",
           "name": "Worktop, cooktop, left",
-          "width": 516,
+          "width": 636,
           "height": 35,
           "depth": 628,
           "position": {
@@ -9707,7 +10065,7 @@
           "height": 35,
           "depth": 52,
           "position": {
-            "x": 1140,
+            "x": 1260,
             "y": 900,
             "z": -4
           },
@@ -9729,7 +10087,7 @@
           "height": 35,
           "depth": 96,
           "position": {
-            "x": 1140,
+            "x": 1260,
             "y": 900,
             "z": 528
           },
@@ -9758,11 +10116,11 @@
         {
           "id": "ftchrhj7",
           "name": "Worktop, cooktop, right",
-          "width": 231,
+          "width": 111,
           "height": 35,
           "depth": 628,
           "position": {
-            "x": 1700,
+            "x": 1820,
             "y": 900,
             "z": -4
           },
@@ -9867,9 +10225,9 @@
         {
           "id": "yfktu0j6",
           "name": "L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot up to the cooktop",
-          "width": 1134,
+          "width": 1254,
           "height": 3,
-          "depth": 95,
+          "depth": 97,
           "position": {
             "x": -4,
             "y": 897,
@@ -9894,7 +10252,7 @@
           "height": 3,
           "depth": 52,
           "position": {
-            "x": 1130,
+            "x": 1250,
             "y": 897,
             "z": -4
           },
@@ -9913,11 +10271,11 @@
         {
           "id": "8foslc34",
           "name": "L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot after the cooktop",
-          "width": 174,
+          "width": 54,
           "height": 3,
-          "depth": 95,
+          "depth": 97,
           "position": {
-            "x": 1710,
+            "x": 1830,
             "y": 897,
             "z": -4
           },
@@ -9965,13 +10323,13 @@
         {
           "id": "nu00tdxo",
           "name": "L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, front, foot",
-          "width": 95,
+          "width": 97,
           "height": 3,
-          "depth": 1029,
+          "depth": 1027,
           "position": {
             "x": -4,
             "y": 897,
-            "z": 91
+            "z": 93
           },
           "rotation": {
             "x": 0,
@@ -10018,7 +10376,7 @@
         {
           "id": "h0m5umw8",
           "name": "L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) sink wall, rear, foot",
-          "width": 95,
+          "width": 97,
           "height": 3,
           "depth": 699,
           "position": {
@@ -10204,7 +10562,7 @@
           "boardA": "nyeznjbl",
           "boardB": "148ms04l",
           "position": {
-            "x": 1140,
+            "x": 1260,
             "y": 917.5,
             "z": 22
           },
@@ -10217,7 +10575,7 @@
           "boardA": "nyeznjbl",
           "boardB": "vad94uq4",
           "position": {
-            "x": 1140,
+            "x": 1260,
             "y": 917.5,
             "z": 576
           },
@@ -10230,9 +10588,9 @@
           "boardA": "nyeznjbl",
           "boardB": "zvxs9dfu",
           "position": {
-            "y": 897,
-            "x": 885,
-            "z": 300
+            "x": 942,
+            "y": 898.5,
+            "z": 298
           },
           "fasteners": [],
           "note": "Cork underlay 3 mm as levelling (the height the adhesive bed had before), slate fixed reversibly with natural-stone silicone, releasable with a cutting wire"
@@ -10243,7 +10601,7 @@
           "boardA": "148ms04l",
           "boardB": "ftchrhj7",
           "position": {
-            "x": 1700,
+            "x": 1820,
             "y": 917.5,
             "z": 22
           },
@@ -10256,7 +10614,7 @@
           "boardA": "148ms04l",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 898.5,
             "z": 22
           },
@@ -10269,7 +10627,7 @@
           "boardA": "vad94uq4",
           "boardB": "ftchrhj7",
           "position": {
-            "x": 1700,
+            "x": 1820,
             "y": 917.5,
             "z": 576
           },
@@ -10282,7 +10640,7 @@
           "boardA": "vad94uq4",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 898.5,
             "z": 564
           },
@@ -10295,9 +10653,9 @@
           "boardA": "ftchrhj7",
           "boardB": "zvxs9dfu",
           "position": {
-            "y": 897,
-            "x": 1736,
-            "z": 300
+            "x": 1868,
+            "y": 898.5,
+            "z": 298
           },
           "fasteners": [],
           "note": "Cork underlay 3 mm as levelling (the height the adhesive bed had before), slate fixed reversibly with natural-stone silicone, releasable with a cutting wire"
@@ -10321,9 +10679,9 @@
           "boardA": "yfktu0j6",
           "boardB": "pjt1od01",
           "position": {
-            "x": 297,
+            "x": 298,
             "y": 897,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Foot glued onto the fibre cement, adhesive undecided (F1)"
@@ -10334,9 +10692,9 @@
           "boardA": "yfktu0j6",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 865,
+            "x": 925,
             "y": 897,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Foot glued onto the fibre cement, adhesive undecided (F1)"
@@ -10347,7 +10705,7 @@
           "boardA": "scfzotu7",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 897,
             "z": 22
           },
@@ -10360,9 +10718,9 @@
           "boardA": "8foslc34",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1727,
+            "x": 1857,
             "y": 897,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Foot glued onto the fibre cement, adhesive undecided (F1)"
@@ -10373,9 +10731,9 @@
           "boardA": "nu00tdxo",
           "boardB": "pjt1od01",
           "position": {
-            "x": 42.5,
+            "x": 44.5,
             "y": 897,
-            "z": 605.5
+            "z": 606.5
           },
           "fasteners": [],
           "note": "Foot glued onto the fibre cement, adhesive undecided (F1)"
@@ -10386,7 +10744,7 @@
           "boardA": "h0m5umw8",
           "boardB": "s23s0d9m",
           "position": {
-            "x": 42.5,
+            "x": 44.5,
             "y": 897,
             "z": 2370.5
           },
@@ -10399,7 +10757,7 @@
           "boardA": "vng1567v",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1760,
+            "x": 1900,
             "y": 897,
             "z": 297
           },
@@ -10425,9 +10783,9 @@
           "boardA": "sya68jxy",
           "boardB": "yfktu0j6",
           "position": {
-            "x": 562,
+            "x": 623,
             "y": 898.5,
-            "z": -6
+            "z": -4
           },
           "fasteners": [],
           "note": "one profile: leg and foot"
@@ -10438,7 +10796,7 @@
           "boardA": "sya68jxy",
           "boardB": "scfzotu7",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 898.5,
             "z": -4
           },
@@ -10451,9 +10809,9 @@
           "boardA": "sya68jxy",
           "boardB": "8foslc34",
           "position": {
-            "x": 1727,
+            "x": 1857,
             "y": 898.5,
-            "z": -6
+            "z": -4
           },
           "fasteners": [],
           "note": "one profile: leg and foot"
@@ -10464,9 +10822,9 @@
           "boardA": "ps8gnkts",
           "boardB": "nu00tdxo",
           "position": {
-            "x": -6,
+            "x": -4,
             "y": 898.5,
-            "z": 605.5
+            "z": 606.5
           },
           "fasteners": [],
           "note": "one profile: leg and foot"
@@ -10477,9 +10835,9 @@
           "boardA": "zy48nsfz",
           "boardB": "h0m5umw8",
           "position": {
-            "x": -6,
+            "x": -4,
             "y": 898.5,
-            "z": 2370
+            "z": 2370.5
           },
           "fasteners": [],
           "note": "one profile: leg and foot"
@@ -10490,7 +10848,7 @@
           "boardA": "7p58rtx8",
           "boardB": "vng1567v",
           "position": {
-            "x": 1791,
+            "x": 1931,
             "y": 898.5,
             "z": 308
           },
@@ -10542,7 +10900,7 @@
           "boardA": "sya68jxy",
           "boardB": "7p58rtx8",
           "position": {
-            "x": 1792.5,
+            "x": 1932.5,
             "y": 922,
             "z": -6
           },
@@ -10555,9 +10913,9 @@
           "boardA": "vjpisq98",
           "boardB": "yfktu0j6",
           "position": {
-            "x": 308,
+            "x": 310,
             "y": 900,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10568,9 +10926,9 @@
           "boardA": "vjpisq98",
           "boardB": "nu00tdxo",
           "position": {
-            "x": 43.5,
+            "x": 44.5,
             "y": 900,
-            "z": 327.5
+            "z": 328.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10581,7 +10939,7 @@
           "boardA": "eicc7vat",
           "boardB": "nu00tdxo",
           "position": {
-            "x": 43.5,
+            "x": 44.5,
             "y": 900,
             "z": 842
           },
@@ -10594,9 +10952,9 @@
           "boardA": "nyeznjbl",
           "boardB": "yfktu0j6",
           "position": {
-            "x": 876,
+            "x": 937,
             "y": 900,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10607,7 +10965,7 @@
           "boardA": "nyeznjbl",
           "boardB": "scfzotu7",
           "position": {
-            "x": 1135,
+            "x": 1255,
             "y": 900,
             "z": 22
           },
@@ -10620,7 +10978,7 @@
           "boardA": "148ms04l",
           "boardB": "scfzotu7",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 900,
             "z": 22
           },
@@ -10633,9 +10991,9 @@
           "boardA": "ftchrhj7",
           "boardB": "8foslc34",
           "position": {
-            "x": 1727,
+            "x": 1857,
             "y": 900,
-            "z": 42.5
+            "z": 44.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10646,9 +11004,9 @@
           "boardA": "ftchrhj7",
           "boardB": "vng1567v",
           "position": {
-            "x": 1767.5,
+            "x": 1907.5,
             "y": 900,
-            "z": 308
+            "z": 310
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10659,9 +11017,9 @@
           "boardA": "47o9nah1",
           "boardB": "h0m5umw8",
           "position": {
-            "x": 42.5,
+            "x": 44.5,
             "y": 900,
-            "z": 2370
+            "z": 2370.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -10685,8 +11043,8 @@
           "boardA": "eicc7vat",
           "boardB": "b7qpvtqt",
           "position": {
-            "x": 307,
-            "y": 898.5,
+            "x": 309,
+            "y": 897.5,
             "z": 1133
           },
           "fasteners": [],
@@ -10698,8 +11056,8 @@
           "boardA": "eicc7vat",
           "boardB": "sxfgz3wc",
           "position": {
-            "x": 3,
-            "y": 898.5,
+            "x": 5,
+            "y": 897.5,
             "z": 1138
           },
           "fasteners": [],
@@ -10711,8 +11069,8 @@
           "boardA": "47o9nah1",
           "boardB": "okfk76ul",
           "position": {
-            "x": 307,
-            "y": 898.5,
+            "x": 309,
+            "y": 897.5,
             "z": 2008
           },
           "fasteners": [],
@@ -10724,8 +11082,8 @@
           "boardA": "47o9nah1",
           "boardB": "sxfgz3wc",
           "position": {
-            "x": 3,
-            "y": 898.5,
+            "x": 5,
+            "y": 897.5,
             "z": 2003
           },
           "fasteners": [],
@@ -10737,9 +11095,9 @@
           "boardA": "yfktu0j6",
           "boardB": "nu00tdxo",
           "position": {
-            "x": 42.5,
+            "x": 44.5,
             "y": 898.5,
-            "z": 91
+            "z": 93
           },
           "fasteners": [],
           "note": "Mitre in the corner, foot (F12, E27, E32); trial-cut the mitre to the measured wall angle"
@@ -10810,11 +11168,11 @@
           "cutouts": [
             {
               "id": "pq6jg79c",
-              "x": 540,
+              "x": 660,
               "z": 55,
               "width": 560,
               "depth": 480,
-              "purpose": "Cooktop cut-out 560 × 480 (installation manual fig. 1); plus pockets ≈ 40 × 40 for the clamps at their places after fig. 3, so that they grip only the slate (K-G5, recommended)"
+              "purpose": "Cooktop cut-out 560 × 480 (installation manual fig. 1); with it four pockets about 40 × 40 at the clamps, so that they grip the slate only (K-G5, E87); the pockets are marked from the cooktop itself, laid upside down on the board, before cutting: the manual shows the clamps without dimensions"
             }
           ],
           "role": "worktop",
@@ -10847,11 +11205,11 @@
         {
           "id": "oqpyv2ok",
           "name": "Cork underlay 3 mm, sink side, front (E21, F3)",
-          "width": 499,
+          "width": 497,
           "height": 3,
           "depth": 520,
           "position": {
-            "x": 91,
+            "x": 93,
             "y": 897,
             "z": 590
           },
@@ -10869,13 +11227,13 @@
         {
           "id": "xre76ch9",
           "name": "Cork underlay 3 mm, corner to cooktop (E21, F3)",
-          "width": 1039,
+          "width": 1157,
           "height": 3,
-          "depth": 499,
+          "depth": 497,
           "position": {
-            "x": 91,
+            "x": 93,
             "y": 897,
-            "z": 91
+            "z": 93
           },
           "rotation": {
             "x": 0,
@@ -10894,7 +11252,7 @@
           "height": 3,
           "depth": 52,
           "position": {
-            "x": 1130,
+            "x": 1250,
             "y": 897,
             "z": 538
           },
@@ -10911,13 +11269,13 @@
         {
           "id": "t4uvm349",
           "name": "Cork underlay 3 mm, right of the cooktop (E21, F3)",
-          "width": 174,
+          "width": 54,
           "height": 3,
-          "depth": 499,
+          "depth": 497,
           "position": {
-            "x": 1710,
+            "x": 1830,
             "y": 897,
-            "z": 91
+            "z": 93
           },
           "rotation": {
             "x": 0,
@@ -10932,11 +11290,11 @@
         {
           "id": "owpu69bo",
           "name": "Cork underlay 3 mm, sink side, rear (E21, F3)",
-          "width": 499,
+          "width": 497,
           "height": 3,
           "depth": 689,
           "position": {
-            "x": 91,
+            "x": 93,
             "y": 897,
             "z": 2031
           },
@@ -10959,7 +11317,7 @@
           "boardA": "oqpyv2ok",
           "boardB": "pjt1od01",
           "position": {
-            "x": 340.5,
+            "x": 341.5,
             "y": 897,
             "z": 850
           },
@@ -10972,9 +11330,9 @@
           "boardA": "xre76ch9",
           "boardB": "pjt1od01",
           "position": {
-            "x": 345.5,
+            "x": 346.5,
             "y": 897,
-            "z": 340.5
+            "z": 341.5
           },
           "fasteners": [],
           "note": "Cork underlay loose, under the slate (E21)"
@@ -10985,9 +11343,9 @@
           "boardA": "xre76ch9",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 865,
+            "x": 925,
             "y": 897,
-            "z": 340.5
+            "z": 341.5
           },
           "fasteners": [],
           "note": "Cork underlay loose, under the slate (E21)"
@@ -10998,7 +11356,7 @@
           "boardA": "5h3gp1dj",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 897,
             "z": 564
           },
@@ -11011,9 +11369,9 @@
           "boardA": "t4uvm349",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1727,
+            "x": 1857,
             "y": 897,
-            "z": 340.5
+            "z": 341.5
           },
           "fasteners": [],
           "note": "Cork underlay loose, under the slate (E21)"
@@ -11024,7 +11382,7 @@
           "boardA": "owpu69bo",
           "boardB": "s23s0d9m",
           "position": {
-            "x": 340.5,
+            "x": 341.5,
             "y": 897,
             "z": 2375.5
           },
@@ -11037,9 +11395,9 @@
           "boardA": "vjpisq98",
           "boardB": "xre76ch9",
           "position": {
-            "x": 357.5,
+            "x": 358.5,
             "y": 900,
-            "z": 327.5
+            "z": 328.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -11050,7 +11408,7 @@
           "boardA": "eicc7vat",
           "boardB": "oqpyv2ok",
           "position": {
-            "x": 340.5,
+            "x": 341.5,
             "y": 900,
             "z": 850
           },
@@ -11063,9 +11421,9 @@
           "boardA": "nyeznjbl",
           "boardB": "xre76ch9",
           "position": {
-            "x": 876,
+            "x": 937,
             "y": 900,
-            "z": 340.5
+            "z": 341.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -11076,7 +11434,7 @@
           "boardA": "vad94uq4",
           "boardB": "5h3gp1dj",
           "position": {
-            "x": 1420,
+            "x": 1540,
             "y": 900,
             "z": 564
           },
@@ -11089,9 +11447,9 @@
           "boardA": "ftchrhj7",
           "boardB": "t4uvm349",
           "position": {
-            "x": 1727,
+            "x": 1857,
             "y": 900,
-            "z": 340.5
+            "z": 341.5
           },
           "fasteners": [],
           "note": "Slate fixed reversibly with natural-stone silicone (E21)"
@@ -11102,7 +11460,7 @@
           "boardA": "47o9nah1",
           "boardB": "owpu69bo",
           "position": {
-            "x": 340.5,
+            "x": 341.5,
             "y": 900,
             "z": 2375.5
           },
@@ -11116,7 +11474,7 @@
           "boardA": "eicc7vat",
           "boardB": "xre76ch9",
           "position": {
-            "x": 357.5,
+            "x": 358.5,
             "y": 900,
             "z": 577
           },
@@ -11233,7 +11591,7 @@
           "boardA": "miqbwgjt",
           "boardB": "qj0u3290",
           "position": {
-            "x": 1165,
+            "x": 1305,
             "y": 36,
             "z": 550
           },
@@ -11257,7 +11615,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "qj0u3290",
           "position": {
-            "x": 1165,
+            "x": 1305,
             "y": 82,
             "z": 550
           },
@@ -11327,7 +11685,7 @@
           "boardA": "qj0u3290",
           "boardB": "m3j6ieme",
           "position": {
-            "x": 1171,
+            "x": 1311,
             "y": 50,
             "z": 562
           },
@@ -12247,7 +12605,9 @@
         "face": "-y"
       },
       "target": 935,
-      "source": "E20 (935 mm because of the dishwasher); tolerance not decided",
+      "minus": 3,
+      "plus": 5,
+      "source": "E20 (935 mm because of the dishwasher); tolerance −3 / +5 mm, taken up by the shim stacks when the plinth frame is levelled (E86)",
       "compensatedBy": "jo97yh85"
     },
     {
@@ -12329,7 +12689,8 @@
       },
       "target": 5,
       "minus": 0,
-      "source": "S05 (joint ≥ 5 mm; sink 2 mm lower, height of the supports to the measured sink, Q-D08)",
+      "limit": "atLeast",
+      "source": "S05 (joint at least 5 mm; the sink 2 mm lower, E84); the seat is set to the measured sink: seat = 935 − slate − 5 − H",
       "mark": true
     }
   ],
@@ -12345,15 +12706,14 @@
         "1z2gtsia",
         "vya8dyrr",
         "w6giqn1l",
-        "336yin3p",
+        "wquodsx7",
+        "nape8ekb",
         "9p59tpzh",
         "90w4hqdl",
         "dwad3qmf",
         "hbj7ph7o",
         "n1ttvc29",
-        "m18yye99",
-        "k33-ausgleich-herdfach-hinten",
-        "k33-ausgleich-herdfach-vorn"
+        "m18yye99"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12367,13 +12727,9 @@
     },
     {
       "id": "schritt-03",
-      "title": "Substructure: Kitchen › Frame, bay 9",
+      "title": "Substructure: Kitchen › Frame, bay 4",
       "boardIds": [
-        "1uijbhui",
-        "k38-diagonale-endrahmen",
-        "vxtj5c13",
-        "iohy53rn",
-        "9p897mbb"
+        "iohy53rn"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12396,18 +12752,19 @@
     },
     {
       "id": "schritt-06",
-      "title": "Substructure: Kitchen › Frame, bay 1 (3)",
+      "title": "Substructure: Kitchen › Frame, bay 8",
       "boardIds": [
-        "5kk5806e"
+        "ezxl41wy",
+        "n1hs9r20",
+        "k64-sockelring-links-zweites"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-07",
-      "title": "Substructure: Kitchen › Frame, bay 7",
+      "title": "Substructure: Kitchen › Frame, bay 1 (3)",
       "boardIds": [
-        "ezxl41wy",
-        "n1hs9r20"
+        "b02-eckfach-stuetze-250"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12423,6 +12780,14 @@
     },
     {
       "id": "schritt-09",
+      "title": "Plinth (2)",
+      "boardIds": [
+        "qj0u3290"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-10",
       "title": "Substructure: Kitchen › Frame, bay 5",
       "boardIds": [
         "7ch0d587"
@@ -12430,8 +12795,8 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-10",
-      "title": "Substructure: Kitchen › Frame, bay 6",
+      "id": "schritt-11",
+      "title": "Substructure: Kitchen › Frame, bay 7",
       "boardIds": [
         "sy266mny",
         "nxe4ylu0"
@@ -12439,8 +12804,8 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-11",
-      "title": "Substructure: Kitchen › Frame, bay 7 (2)",
+      "id": "schritt-12",
+      "title": "Substructure: Kitchen › Frame, bay 8 (2)",
       "boardIds": [
         "jexbse7k",
         "j4msy0bs"
@@ -12448,7 +12813,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-12",
+      "id": "schritt-13",
       "title": "Substructure: Kitchen › Frame, bay 3",
       "boardIds": [
         "c06-kopfband-unten"
@@ -12456,19 +12821,10 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-13",
-      "title": "Substructure: Kitchen › Frame, bay 4",
-      "boardIds": [
-        "gh7m92or"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
       "id": "schritt-14",
       "title": "Substructure: Kitchen › Frame, bay 4 (2)",
       "boardIds": [
-        "wc025r3u",
-        "69g08ef8"
+        "gh7m92or"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12476,22 +12832,23 @@
       "id": "schritt-15",
       "title": "Substructure: Kitchen › Frame, bay 4 (3)",
       "boardIds": [
+        "wc025r3u",
+        "69g08ef8"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-16",
+      "title": "Substructure: Kitchen › Frame, bay 4 (4)",
+      "boardIds": [
         "yxfogw5a",
         "s5li9cxl"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-16",
-      "title": "Plinth (2)",
-      "boardIds": [
-        "wquodsx7"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
       "id": "schritt-17",
-      "title": "Substructure: Kitchen › Frame, bay 4 (4)",
+      "title": "Substructure: Kitchen › Frame, bay 4 (5)",
       "boardIds": [
         "zxogier8"
       ],
@@ -12499,15 +12856,24 @@
     },
     {
       "id": "schritt-18",
-      "title": "Substructure: Kitchen › Frame, bay 5 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 4 (6)",
       "boardIds": [
-        "5cp3yas9"
+        "k65-klotz-spuelenpfosten-b-vorn"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-19",
-      "title": "Substructure: Kitchen › Frame, bay 6 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 5 (2)",
+      "boardIds": [
+        "5cp3yas9",
+        "k64-stossklotz-sockelring-links"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-20",
+      "title": "Substructure: Kitchen › Frame, bay 7 (2)",
       "boardIds": [
         "fei1fnmn",
         "h5uxdnpi"
@@ -12515,7 +12881,18 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-20",
+      "id": "schritt-21",
+      "title": "Substructure: Kitchen › Frame, bay 9",
+      "boardIds": [
+        "1uijbhui",
+        "k38-diagonale-endrahmen",
+        "vxtj5c13",
+        "9p897mbb"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-22",
       "title": "Carcass: Kitchen › Sink bay",
       "boardIds": [
         "6uc53bod",
@@ -12524,7 +12901,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-21",
+      "id": "schritt-23",
       "title": "Plinth (3)",
       "boardIds": [
         "0jfzg4ei"
@@ -12532,7 +12909,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-22",
+      "id": "schritt-24",
       "title": "Substructure: Kitchen › Frame, bay 3 (2)",
       "boardIds": [
         "c04-sitz-a-pfosten-b"
@@ -12540,8 +12917,8 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-23",
-      "title": "Substructure: Kitchen › Frame, bay 7 (3)",
+      "id": "schritt-25",
+      "title": "Substructure: Kitchen › Frame, bay 8 (3)",
       "boardIds": [
         "6uufwgym",
         "y9fatvmt"
@@ -12549,26 +12926,11 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-24",
-      "title": "Substructure: Kitchen › Frame, bay 7 (4)",
-      "boardIds": [
-        "hb1g54yi"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-25",
-      "title": "Plinth (4)",
-      "boardIds": [
-        "nape8ekb"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
       "id": "schritt-26",
-      "title": "Substructure: Kitchen › Frame, bay 8",
+      "title": "Substructure: Kitchen › Frame, bay 8 (4)",
       "boardIds": [
-        "k38-diagonale-rueckfeld"
+        "k65-klotz-spuelenpfosten-c-vorn",
+        "hb1g54yi"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12584,7 +12946,7 @@
     },
     {
       "id": "schritt-28",
-      "title": "Substructure: Kitchen › Frame, bay 7 (5)",
+      "title": "Substructure: Kitchen › Frame, bay 8 (5)",
       "boardIds": [
         "10z5wr6x"
       ],
@@ -12600,6 +12962,14 @@
     },
     {
       "id": "schritt-30",
+      "title": "Carcass: Kitchen › Bay 1",
+      "boardIds": [
+        "v464dh7t"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-31",
       "title": "Carcass: Kitchen › Sink bay (2)",
       "boardIds": [
         "n02q4pgw",
@@ -12608,15 +12978,15 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-31",
-      "title": "Plinth (5)",
+      "id": "schritt-32",
+      "title": "Plinth (4)",
       "boardIds": [
         "zn6m1yje"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-32",
+      "id": "schritt-33",
       "title": "Carcass: Kitchen › Sink bay (3)",
       "boardIds": [
         "d5hofsfm",
@@ -12626,7 +12996,15 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-33",
+      "id": "schritt-34",
+      "title": "Substructure: Kitchen › Frame, bay 6",
+      "boardIds": [
+        "k66-diagonale-spuelenfach"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-35",
       "title": "Back panels (2)",
       "boardIds": [
         "89ox50td"
@@ -12634,16 +13012,18 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-34",
+      "id": "schritt-36",
       "title": "Worktop",
       "boardIds": [
+        "zy48nsfz",
+        "pn2i2fi9",
         "r07rasxd",
         "s23s0d9m"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-35",
+      "id": "schritt-37",
       "title": "Worktop (2)",
       "boardIds": [
         "h0m5umw8",
@@ -12652,7 +13032,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-36",
+      "id": "schritt-38",
       "title": "Appliances",
       "boardIds": [
         "fedzhf2y",
@@ -12664,17 +13044,15 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-37",
+      "id": "schritt-39",
       "title": "Worktop (3)",
       "boardIds": [
-        "47o9nah1",
-        "zy48nsfz",
-        "pn2i2fi9"
+        "47o9nah1"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-38",
+      "id": "schritt-40",
       "title": "Drawer boxes",
       "boardIds": [
         "n1lvtuqn",
@@ -12686,7 +13064,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-39",
+      "id": "schritt-41",
       "title": "End panels and fillers",
       "boardIds": [
         "kgddtbg8"
@@ -12694,7 +13072,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-40",
+      "id": "schritt-42",
       "title": "Appliances (2)",
       "boardIds": [
         "9zueq3vh"
@@ -12702,7 +13080,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-41",
+      "id": "schritt-43",
       "title": "Fronts",
       "boardIds": [
         "y5ad85nr"
@@ -12710,20 +13088,20 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-42",
+      "id": "schritt-44",
       "title": "Substructure: Kitchen › Frame, bay 2 (3)",
       "boardIds": [
         "cjffi6jz",
         "lq7tfayx",
         "ch173w8f",
-        "k33-schwelle-herdfach-rechts",
+        "q9v4zr26",
         "ddn8ly9h",
         "x5encq3a"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-43",
+      "id": "schritt-45",
       "title": "Substructure: Kitchen › Frame, bay 1 (4)",
       "boardIds": [
         "biasls8m",
@@ -12733,7 +13111,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-44",
+      "id": "schritt-46",
       "title": "Substructure: Kitchen › Frame, bay 2 (4)",
       "boardIds": [
         "s7k25gb7"
@@ -12741,7 +13119,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-45",
+      "id": "schritt-47",
       "title": "Substructure: Kitchen › Frame, bay 2 (5)",
       "boardIds": [
         "ekr5sba0"
@@ -12749,7 +13127,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-46",
+      "id": "schritt-48",
       "title": "Carcass: Kitchen › Oven bay",
       "boardIds": [
         "4s45yzkc"
@@ -12757,7 +13135,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-47",
+      "id": "schritt-49",
       "title": "Appliances (3)",
       "boardIds": [
         "9z386uki",
@@ -12766,7 +13144,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-48",
+      "id": "schritt-50",
       "title": "Drawer boxes (2)",
       "boardIds": [
         "fq9bo19p",
@@ -12778,27 +13156,10 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-49",
-      "title": "Plinth (6)",
-      "boardIds": [
-        "qj0u3290"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-50",
-      "title": "Substructure: Kitchen › Frame, bay 2 (6)",
-      "boardIds": [
-        "q9v4zr26"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
       "id": "schritt-51",
-      "title": "Substructure: Kitchen › Frame, bay 1 (5)",
+      "title": "Plinth (5)",
       "boardIds": [
-        "k33-endpfosten-hinten",
-        "avtft5ii"
+        "m3j6ieme"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12812,16 +13173,18 @@
     },
     {
       "id": "schritt-53",
-      "title": "Substructure: Kitchen › Frame, bay 1 (6)",
+      "title": "Substructure: Kitchen › Frame, bay 1 (5)",
       "boardIds": [
-        "b02-eckfach-stuetze-250",
-        "wex8apzo"
+        "5kk5806e",
+        "avtft5ii",
+        "wex8apzo",
+        "k63-wandbalken-herd-unten"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-54",
-      "title": "Plinth (7)",
+      "title": "Plinth (6)",
       "boardIds": [
         "nvpvle9n"
       ],
@@ -12829,30 +13192,23 @@
     },
     {
       "id": "schritt-55",
-      "title": "Substructure: Kitchen › Frame, bay 1 (7)",
+      "title": "Substructure: Kitchen › Frame, bay 1 (6)",
       "boardIds": [
-        "sm2v97pn"
+        "sm2v97pn",
+        "k63-auflage-herdwand-468-zweite"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-56",
-      "title": "Carcass: Kitchen › Corner bay (2)",
+      "title": "Substructure: Kitchen › Frame, bay 1 (7)",
       "boardIds": [
-        "e6s92i6c"
+        "k72-auflage-herdwand-250-zweite"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-57",
-      "title": "Carcass: Kitchen › Bay 1",
-      "boardIds": [
-        "v464dh7t"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-58",
       "title": "Substructure: Kitchen › Frame, bay 3 (3)",
       "boardIds": [
         "a3ooj3y9"
@@ -12860,7 +13216,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-59",
+      "id": "schritt-58",
       "title": "Substructure: Kitchen › Frame, bay 3 (4)",
       "boardIds": [
         "3z33z746"
@@ -12868,7 +13224,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-60",
+      "id": "schritt-59",
       "title": "Substructure: Kitchen › Frame, bay 1 (8)",
       "boardIds": [
         "b02-eckfach-sitzklotz-468"
@@ -12876,7 +13232,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-61",
+      "id": "schritt-60",
       "title": "Substructure: Kitchen › Frame, bay 1 (9)",
       "boardIds": [
         "c04-sitz-a-eckpfosten"
@@ -12884,11 +13240,19 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-62",
-      "title": "Substructure: Kitchen › Frame, bay 4 (5)",
+      "id": "schritt-61",
+      "title": "Substructure: Kitchen › Frame, bay 4 (7)",
       "boardIds": [
         "ub0re15m",
         "4lap2f6y"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-62",
+      "title": "Substructure: Kitchen › Frame, bay 2 (6)",
+      "boardIds": [
+        "vitoiitu"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12898,7 +13262,7 @@
       "boardIds": [
         "6tvfhec4",
         "0qob3wtc",
-        "w9gle8hs"
+        "k61-frontbalken-innen-unten"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
@@ -12906,30 +13270,20 @@
       "id": "schritt-64",
       "title": "Substructure: Kitchen › Frame, bay 2 (8)",
       "boardIds": [
-        "t30-endpfosten-vorn",
-        "vitoiitu"
+        "w9gle8hs"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-65",
-      "title": "Plinth (8)",
+      "title": "Substructure: Kitchen › Frame, bay 3 (5)",
       "boardIds": [
-        "m3j6ieme"
+        "c04-wandbalken-a-unten"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
       "id": "schritt-66",
-      "title": "Substructure: Kitchen › Frame, bay 3 (5)",
-      "boardIds": [
-        "c04-wandbalken-a-unten",
-        "c06-kopfband-oben"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-67",
       "title": "Back panels (3)",
       "boardIds": [
         "4nqxf7yz"
@@ -12937,17 +13291,18 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-68",
-      "title": "Carcass: Kitchen › Corner bay (3)",
+      "id": "schritt-67",
+      "title": "Carcass: Kitchen › Corner bay (2)",
       "boardIds": [
         "7q74r08g",
         "zp89t1fs",
-        "u6tpscn9"
+        "u6tpscn9",
+        "e6s92i6c"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-69",
+      "id": "schritt-68",
       "title": "End panels and fillers (2)",
       "boardIds": [
         "k7y9bauf"
@@ -12955,7 +13310,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-70",
+      "id": "schritt-69",
       "title": "Worktop (4)",
       "boardIds": [
         "sya68jxy",
@@ -12966,23 +13321,39 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
+      "id": "schritt-70",
+      "title": "Substructure: Kitchen › Frame, bay 3 (6)",
+      "boardIds": [
+        "k63-querbalken-b-zweite"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
       "id": "schritt-71",
-      "title": "Substructure: Kitchen › Frame, bay 4 (6)",
+      "title": "Substructure: Kitchen › Frame, bay 3 (7)",
+      "boardIds": [
+        "c06-kopfband-oben"
+      ],
+      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+    },
+    {
+      "id": "schritt-72",
+      "title": "Substructure: Kitchen › Frame, bay 4 (8)",
       "boardIds": [
         "lff1326v"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-72",
-      "title": "Substructure: Kitchen › Frame, bay 4 (7)",
+      "id": "schritt-73",
+      "title": "Substructure: Kitchen › Frame, bay 4 (9)",
       "boardIds": [
         "r9ddwutn"
       ],
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-73",
+      "id": "schritt-74",
       "title": "Worktop (5)",
       "boardIds": [
         "vjpisq98",
@@ -13005,7 +13376,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-74",
+      "id": "schritt-75",
       "title": "Appliances (4)",
       "boardIds": [
         "tb69q4b7"
@@ -13013,7 +13384,7 @@
       "note": "Order proposed (from the bottom up, by what carries what), not decided"
     },
     {
-      "id": "schritt-75",
+      "id": "schritt-76",
       "title": "Fronts (2)",
       "boardIds": [
         "1v8p7nuz"
