@@ -451,10 +451,12 @@ export function AssemblyModePanel() {
               {fasteners.length > 0 && <CheckMethod text={t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })} />}
             </section>
 
-            {/* Hardware of this step, from its parts (utils/assemblySteps hardwareLines); nothing where there is none */}
-            {hardware.length > 0 && (
-              <section>
-                <h4 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h4>
+            {/* Hardware of this step, from its parts (utils/assemblySteps hardwareLines) */}
+            <section>
+              <h4 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h4>
+              {hardware.length === 0 ? (
+                <p className="text-meta italic text-chrome-hint">{t('montage.noHardware')}</p>
+              ) : (
                 <ul className="space-y-0.5 text-meta text-chrome-secondary" data-testid="assembly-step-hardware">
                   {hardware.map((l) => (
                     <li key={l.hardwareId}>
@@ -465,8 +467,8 @@ export function AssemblyModePanel() {
                     </li>
                   ))}
                 </ul>
-              </section>
-            )}
+              )}
+            </section>
 
             {/* Wall fixings made with the parts of this step (decision 0091) */}
             {fixings.length > 0 && (
