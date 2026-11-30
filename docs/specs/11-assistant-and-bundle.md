@@ -23,13 +23,14 @@ A plan of the size of the example kitchen needs more than a person types: what e
 - **The model each provider starts with:** Opus 5.5 at Anthropic and through OpenRouter, "Gemini Neon" at Google, "Sol 6.2" at OpenAI. These are the names as the owner gave them; each provider's module takes the exact id from that provider's model list when it is built, and the person can pick another in the settings.
 - **The desktop app keeps the conversation** between starts.
 - **Of a page read from the web, only the result is stored:** the passage and its address, never the whole page.
+- **A file the person adds is stored whole in the bundle:** a data sheet, a photo.
 - **The web page warns when a bundle passes 100 MB.**
 - **The review runs only on request,** never on its own.
 - **The spending limit is set in money.**
 - **The web page never remembers a key,** and a key must not be takeable from the app or the page (part 1).
 - **The two changes of wording** named under [What this changes](#what-this-changes-in-the-intent-page-and-in-decisions): agreed.
 
-Everything else in this spec is a proposal. The points that still need a decision are listed at the end, each with the default this spec assumes.
+Everything else in this spec is a proposal for how to build that. No decision is open.
 
 ## Today (checked against the code in this repository)
 
@@ -225,8 +226,4 @@ The tests use a provider that stands in for the real ones and speaks the seam. N
 
 ## Open decisions
 
-Each with the default this spec assumes until the owner says otherwise.
-
-| Question | Default |
-|---|---|
-| Is a file the person adds (a data sheet, a photo) stored whole in the bundle? | Yes: only pages read from the web are reduced to their result |
+None. What the owner settled is listed at the top. A question that comes up while building is added here with the default the build assumes.
