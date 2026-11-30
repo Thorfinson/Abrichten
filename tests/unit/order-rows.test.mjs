@@ -58,7 +58,7 @@ test('the unit holds the unit only; a sheet\'s size belongs to its name', () => 
   assert.equal(unitSize({ kind: 'cut', lengthMm: 1200, widthMm: 600, thicknessMm: 6.5 }, 'en'), '1200 × 600 × 6.5 mm')
   assert.equal(unitSize({ kind: 'area', thicknessMm: 4 }, 'de'), '4 mm')
   assert.equal(unitSize({ kind: 'piece' }, 'de'), '')
-  assert.deepEqual(['piece', 'sheet', 'bar', 'area', 'cut'].map((kind) => unitWord({ kind }, de)), ['Stück', 'Platte', 'Stab', 'm²', 'Teil'])
+  assert.deepEqual(['piece', 'sheet', 'bar', 'area', 'cut'].map((kind) => unitWord({ kind }, de)), ['Stück', 'Platte', 'Stange', 'm²', 'Teil'])
   assert.deepEqual(['piece', 'sheet', 'bar', 'area', 'cut'].map((kind) => unitWord({ kind }, en)), ['piece', 'sheet', 'bar', 'm²', 'part'])
   assert.equal(unitWord({ kind: 'amount', unit: 'kg' }, de), 'kg')
   // a quantity in the reader's numbers on the screen; the print's cell keeps the number

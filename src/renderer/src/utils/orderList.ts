@@ -501,7 +501,7 @@ const NOTE_ORDER: OrderNote[] = ['noPrice', 'missing', 'mixedPrice', 'guidePrice
 
 export interface OrderText {
   group: Record<OrderGroup, string>
-  /** "Stück", "Platte 2800 × 2070 × 18 mm", "Stab 4000 × 45 × 45 mm" */
+  /** "Stück", "Platte 2800 × 2070 × 18 mm", "Stange 4000 × 45 × 45 mm" */
   unit: (u: OrderUnit) => string
   money: (v: number) => string
   /** what a line without a price reads */

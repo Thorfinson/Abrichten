@@ -46,8 +46,8 @@ test('a graded solid wood names its class and source on its line: cells, print a
   assert.equal(order.orderLineCells(bars, x).name, 'Fichte, Sortierklasse: C24 (visuell sortiert, Händler)')
   assert.equal(order.orderLineCells(ply, x).name, 'Multiplex Birke')
   const { csv, html } = docs(p, list)
-  assert.match(csv, /"Fichte, Sortierklasse: C24 \(visuell sortiert, Händler\)";1;"Stab 4000 × 45 × 45 mm"/)
-  assert.match(html, /<td>Fichte, Sortierklasse: C24 \(visuell sortiert, Händler\)<\/td><td class="r">1<\/td><td>Stab 4000 × 45 × 45 mm<\/td>/)
+  assert.match(csv, /"Fichte, Sortierklasse: C24 \(visuell sortiert, Händler\)";1;"Stange 4000 × 45 × 45 mm"/)
+  assert.match(html, /<td>Fichte, Sortierklasse: C24 \(visuell sortiert, Händler\)<\/td><td class="r">1<\/td><td>Stange 4000 × 45 × 45 mm<\/td>/)
   // ungraded stock says that its class is not known; without a grade the line is as before
   const unknown = order.orderList(project(boards, [], { materialGrades: { fichte: { strengthClass: 'unknown' } } }), settings, 'de')
   assert.equal(order.orderLineCells(line(unknown, 'bar:fichte:45:45'), x).name, 'Fichte, Sortierklasse: Festigkeitsklasse unbekannt')

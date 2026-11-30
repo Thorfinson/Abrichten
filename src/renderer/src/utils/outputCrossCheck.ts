@@ -68,7 +68,7 @@ export function crossCheckSettingsOf(project: Partial<Pick<Project, 'workshopSet
 }
 
 /** The sheet and the bars a report compared at, in the words of the workshop settings' line (utils/workshopSettings):
- *  "Platte 2500 × 1250 mm · Schnittfuge 3 mm · Stab 4000 mm · Schnittfuge 5 mm · je Ende 10 mm" */
+ *  "Platte 2500 × 1250 mm · Schnittfuge 3 mm · Stange 4000 mm · Schnittfuge 5 mm · je Ende 10 mm" */
 export function crossCheckSettingsText(settings: CrossCheckSettings, t: T, lang: string): string {
   const o = settings.order
   const workshop = { sheetWidthMm: o.sheetWidthMm, sheetHeightMm: o.sheetHeightMm, sheetKerfMm: o.kerfMm, allowRotation: o.allowRotation, sheetGrain: o.sheetGrain,

@@ -291,7 +291,7 @@ const WORDS_DE: Record<string, string> = {
   // the workshop's settings of the sheet layout and the bar plan (decision 0265)
   assemblyOrderState: 'Stand der Montagereihenfolge',
   workshopSettings: 'Werkstatt-Einstellungen', sheetWidthMm: 'Plattenbreite', sheetHeightMm: 'Plattenhöhe', sheetKerfMm: 'Schnittfuge der Platten',
-  allowRotation: '90° drehen erlaubt', sheetGrain: 'Faser der Platte', barStockMm: 'Stablänge', barKerfMm: 'Schnittfuge der Stäbe', barTrimMm: 'Kappzugabe je Stabende',
+  allowRotation: '90° drehen erlaubt', sheetGrain: 'Faser der Platte', barStockMm: 'Stangenlänge', barKerfMm: 'Schnittfuge der Stangen', barTrimMm: 'Kappzugabe je Stangenende',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
   // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)

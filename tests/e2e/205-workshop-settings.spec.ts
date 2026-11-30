@@ -35,7 +35,7 @@ test.describe('Workshop settings', () => {
     await ui(page, 'setShowOrderListPanel')
     const order = page.getByRole('dialog', { name: /Bestellliste|Order List/ })
     await expect(order.getByTestId('workshop-line')).toContainText(/Platte 2500 × 2070 mm · Schnittfuge 3 mm/)
-    await expect(order.getByTestId('workshop-line')).toContainText(/Stab 3000 mm/)
+    await expect(order.getByTestId('workshop-line')).toContainText(/Stange 3000 mm/)
     await expect(order.getByTestId('order-section-sheet')).toContainText(/2500 × 2070/)
     await expect(order.getByLabel(/Plattenbreite|Sheet Width/i)).toHaveCount(0)
     // "change" leaves the order list for the sheet layout
@@ -56,7 +56,7 @@ test.describe('Workshop settings', () => {
     await ui(page, 'setShowCuttingList')
     const cut = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
     const plan = cut.getByTestId('bar-plan')
-    if (await plan.count()) await expect(plan.getByTestId('workshop-line')).toContainText(/Stab 3000 mm/)
+    if (await plan.count()) await expect(plan.getByTestId('workshop-line')).toContainText(/Stange 3000 mm/)
   })
 
   test('a release holds them, and the assembly workspace reads them only', async ({ page }) => {

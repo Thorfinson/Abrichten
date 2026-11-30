@@ -16,7 +16,7 @@ test('the release mark in the bar, one name per section, real buttons', async ({
 
   // the sections say the documents' own names, the same as their dialogs
   const options = binder.getByTestId('binder-options')
-  for (const name of ['Zuschnittliste', 'Plattenbelegung', 'Stabplan', 'Werkstattzeichnungen', 'Bohrliste', 'Plansatz']) {
+  for (const name of ['Zuschnittliste', 'Plattenbelegung', 'Stangenplan', 'Werkstattzeichnungen', 'Bohrliste', 'Plansatz']) {
     await expect(options.getByRole('checkbox', { name })).toBeVisible()
   }
   await expect(options).not.toContainText('Teilzeichnungen')

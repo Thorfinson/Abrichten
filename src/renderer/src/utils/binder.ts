@@ -43,7 +43,7 @@ export const BINDER_SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings
 export type BinderSection = (typeof BINDER_SECTIONS)[number]
 /**
  * The title of each section: the title key of the document it is (decision 0269), so the panel hub, the document's
- * dialog and the binder say one name — "Zuschnittliste", "Plattenbelegung", "Stabplan", "Werkstattzeichnungen",
+ * dialog and the binder say one name — "Zuschnittliste", "Plattenbelegung", "Stangenplan", "Werkstattzeichnungen",
  * "Bohrliste", "Plansatz". The cover, the assembly instruction and the labels are sections of the binder only.
  */
 export const BINDER_SECTION_TITLE: Readonly<Record<BinderSection, string>> = Object.freeze({
