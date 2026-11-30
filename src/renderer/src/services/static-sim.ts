@@ -18,6 +18,7 @@ import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } f
 import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
 import { turnedGap } from '../utils/orientedBox'
 import { realContacts } from './static-turned'
+import { bracketOf, bracketResult, type Bracket } from './static-bracket'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -288,6 +289,8 @@ interface Member {
   inSection?: number
   /** A stone top rests on it, or on what rests on it down to a part that stands upright (services/static-layers stoneCarriers, decision 0308) */
   underStone?: true
+  /** A block fixed to the side of another part: carried in shear by its joint (services/static-bracket, decision 0313) */
+  bracket?: Bracket
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -567,6 +570,13 @@ export interface BoardStatic {
    * not checked), and the parts it lies on. Missing: it is not bedded.
    */
   bearing?: { pressure: number; strength?: number; on: string[] }
+  /**
+   * It is a block fixed to the side of another part (services/static-bracket, decision 0313): carried in shear by its joint
+   * to `to`, not bent as a cantilever, and rated by its shear and the bearing on it. What that joint has to hold: `kg` on
+   * `screws` screws, acting `leverMm` off the face; their strength is not checked (unsure 'konsole'). `momentTaken`: the
+   * moment of that is in the calculation of the part it is fixed to (else that part is unsure 'konsolmoment').
+   */
+  bracket?: { to: string; kg: number; screws: number; leverMm: number; momentTaken: boolean }
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -682,9 +692,13 @@ export interface GrainWay {
  *           joint pressing only (decision 0122)
  *  schiene  carries a drawer on its runner pair (kg what reaches it), whose load capacity is not given: not checked (decision 0121)
  *  spalt    its runner pair is bound across a gap (kg: the larger, mm) the runner gives no range for: whether it bridges it is not checked
+ *  konsole  it is a block fixed to the side of withId and carried in shear by that joint (decision 0313): kg on count screws,
+ *           acting leverMm off the face; the fasteners' strength is not checked
+ *  konsolmoment  withId is fixed to it as a block, and it lies or stands across the block's plane: the moment the block
+ *           brings is not in this part's calculation
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt'
-export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment'
+export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number; leverMm?: number }
 
 /**
  * Where every newton put into the structure ends up (self-check):
@@ -739,7 +753,7 @@ export interface SimulationOptions {
    * Joints between the boards (Assembly.joints of the visible assemblies): connections; a glued one explains
    * a gap up to the glue bed. A butt or mitre joint counts only with fasteners (fastenedJoint).
    */
-  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter'>>)[]; position?: Joint['position'] })[]
+  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter' | 'quantity'>>)[]; position?: Joint['position'] })[]
   /** Project hardware, to recognise custom shelf pins and the gaps hardware bridges */
   customHardware?: CustomHardwareItem[]
   /** The gaps catalogue hardware bridges in this project (Project.hardwareBridges) */
@@ -1168,7 +1182,6 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
   // Distance from the standing boards: a joint is one step, resting steadily on boards none
   // (0-1 BFS). A board that would tip on its contacts (a drawer bottom touching a rail with
   // its front edge) gets its place from its joints; the contacts still push.
-  const dist = members.map((m) => (standing[m.index] ? 0 : Infinity))
   const steps: { to: number; w: number }[][] = members.map(() => [])
   for (const m of members) {
     const resting = m.supports.filter((s) => s.by >= 0)
@@ -1179,13 +1192,19 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     if (!members[a].raw.carriesNothing) steps[a].push({ to: b, w: 1 })
     if (!members[b].raw.carriesNothing) steps[b].push({ to: a, w: 1 })
   }
-  const deque: number[] = members.filter((m) => standing[m.index]).map((m) => m.index)
-  for (let head = 0; head < deque.length; head++) {
-    const i = deque[head]
-    for (const { to, w } of steps[i]) {
-      if (dist[i] + w < dist[to]) { dist[to] = dist[i] + w; deque.push(to) }
+  /** The distances from the standing boards over `steps`, leaving out the boards `skip` */
+  const walk = (skip?: Set<number>): number[] => {
+    const d = members.map((m) => (standing[m.index] && !skip?.has(m.index) ? 0 : Infinity))
+    const deque: number[] = members.filter((m) => d[m.index] === 0).map((m) => m.index)
+    for (let head = 0; head < deque.length; head++) {
+      const i = deque[head]
+      for (const { to, w } of steps[i]) {
+        if (!skip?.has(to) && d[i] + w < d[to]) { d[to] = d[i] + w; deque.push(to) }
+      }
     }
+    return d
   }
+  const dist = walk()
 
   const jointSupport = (by: number, region: StaticBox): Support => {
     const ext = [region.x1 - region.x0, region.y1 - region.y0, region.z1 - region.z0].sort((p, q) => q - p)
@@ -1206,6 +1225,28 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     const on = found[x].filter((s) => s.by >= 0 && s.by !== y && standing[s.by])
     return on.length > 0 && standsOn(members[x], on) && steadyInPlane(members[x], on)
   }
+  // A part that counts as farther from what stands than the part resting on it still carries that part where it has a
+  // way of its own to what stands (decision 0312, S41): a block screwed to a post carries the rail that lies on it and is
+  // screwed to it, and a beam held by a bracket carries the board lying on it; neither hangs on what it carries. A way of
+  // its own goes through its joints, not through a part that rests on it and needs it to stand (`needing`), nor through
+  // the part in question. A part held only by what rests on it (a batten screwed under a top, a post with air under its
+  // foot) has no such way and hangs, as before
+  const restsOn = (x: number, y: number): Support[] => (found[y].some((s) => s.by === x) ? [] : found[x].filter((s) => s.by === y))
+  const needing: number[][] = members.map(() => [])
+  for (const x of members) {
+    const resting = found[x.index].filter((s) => s.by >= 0)
+    if (!resting.length || !standsOn(x, resting)) continue
+    for (const y of new Set(resting.map((s) => s.by))) {
+      const rest = resting.filter((s) => s.by !== y)
+      if (restsOn(x.index, y).length && !(rest.length > 0 && standsOn(x, rest))) needing[y].push(x.index)
+    }
+  }
+  const carriesAbove = (x: number, y: number): boolean => {
+    const at = restsOn(x, y)
+    if (!at.length || !(dist[y] > dist[x])) return false
+    if (!needing[y].includes(x) && at.some((s) => s.kind !== 'below')) return false
+    return Number.isFinite(walk(new Set([...needing[y], x]))[y])
+  }
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom
     const aOnB = members[a].supports.some((s) => s.by === b), bOnA = members[b].supports.some((s) => s.by === a)
@@ -1214,6 +1255,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     let carrier = -1, held = -1
     if (carriesBeside(a, b)) { carrier = a; held = b }
     else if (carriesBeside(b, a)) { carrier = b; held = a }
+    else if (carriesAbove(a, b)) { carrier = b; held = a }
+    else if (carriesAbove(b, a)) { carrier = a; held = b }
     else if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
     else if (bOnA && dist[a] <= dist[b]) { carrier = a; held = b }
     else if (standing[a] && standing[b] && steady[a] !== steady[b]) [carrier, held] = steady[a] ? [a, b] : [b, a]
@@ -1617,7 +1660,7 @@ function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
-    own,
+    own, m.bracket ?? null,
     // a section's parts (decision 0305): the whole it is computed as
     m.section ? [m.section.parts.map((i) => members[i].raw.id), m.section.shape, m.section.covers, m.section.own ?? null] : m.inSection ?? null
   ])
@@ -1626,7 +1669,7 @@ function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
 /** Everything a member's solution depends on, as a cache key: its shape (memberShape) and the loads it receives. A JSON
  *  array ends where its brackets close, so two keys are equal only where both parts are. */
 function memberKey(shape: string, m: Member): string {
-  return shape + JSON.stringify(m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null]))
+  return shape + JSON.stringify(m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null, l.moment ?? null]))
 }
 
 const solutionCache = new Map<string, Outcome>()
@@ -1732,6 +1775,8 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
   const why = m.vertical || fastened ? null : whyNotHeld(m, m.supports, loads, [along])
   if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
+  // a block fixed to the side of another part is carried in shear by its joint, not bent as a cantilever (decision 0313)
+  if (m.bracket && !m.section && !m.supports.some((s) => s.pushOnly)) return grainWays(m, [along, 'y'], (grain) => bracketOutcome(m, m.bracket!, own, base, grain, members))
   // A payload set on a standing board (Board.loadKg) rests on its top edge
   const payload: EnteringLoad[] = own.payloadN > 0
     ? [{ rect: footprint(box), y: box.y1, F: own.payloadN, from: m.raw.id }]
@@ -1759,6 +1804,35 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
     const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
     return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
+}
+
+/**
+ * A block fixed to the side of another part (services/static-bracket, decision 0313): rated by the shear through it and the
+ * bearing on it, its load handed to the part it is fixed to along the joint, with the moment of its lever where that part
+ * takes it in its own plane.
+ */
+function bracketOutcome(m: Member, b: Bracket, own: OwnLoads, base: BoardStatic, grain: WorldAxis | undefined, members: Member[]): Outcome {
+  const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
+  const x = bracketResult(b, { box: m.box, along }, m.longTerm!, grain, own.selfN + own.payloadN, m.received)
+  const to = members[b.carrier].raw.id
+  const uMax = Math.max(x.uShear, x.uBearing)
+  // where it is worst: under what bears on its top, else at the face it is sheared along
+  const onTop = x.uBearing >= x.uShear && x.bearingAt !== undefined
+  const a = onTop ? lo(m.box, along) + x.bearingAt! : b.face, y = onTop ? m.box.y1 : (b.y0 + b.y1) / 2
+  const mid = centreTop(m.box)
+  const field = restingField(m.box, base.field.axes)
+  field.u.fill(uMax)
+  // the moment of its load about the face goes with the first piece (static-fe EnteringLoad.moment)
+  const transfers: Transfer[] = x.pieces.map((p, k) => ({ toId: to, load: { rect: p.rect, y: p.y, F: p.F, ...(k === 0 && x.M !== 0 ? { moment: x.M } : {}) } }))
+  return {
+    result: {
+      ...base, status: rateMember(uMax, 0, base.gammaM, limitsOf(base)), field, uMax,
+      maxAt: along === 'x' ? { x: a, y, z: mid.z } : { x: mid.x, y, z: a }, maxLocal: { a: a - lo(m.box, along), b: y - m.box.y0 },
+      reactions: asReactions(transfers),
+      bracket: { to, kg: Math.round((x.V / GRAVITY) * 10) / 10, screws: b.screws, leverMm: Math.round(x.leverMm * 10) / 10, momentTaken: b.inPlane }
+    },
+    transfers
+  }
 }
 
 /** The part's own dimension (width, height, depth) that lies along world axis w */
@@ -2328,6 +2402,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
   // the stone limit goes down the build-up to the parts that carry it (decision 0308)
   for (const i of stoneCarriers(members)) members[i].underStone = true
+  // a block fixed to the side of another part is carried in shear by its joint (decision 0313)
+  const rated = (m: Member): boolean => !!m.material && missingValues(m.material).length === 0 && !m.body && !turnedOffGrid(m.raw)
+  const planeAxis = (m: Member): HAxis => (m.face.thicknessAxis === 'width' ? 'z' : 'x')
+  for (const m of members) {
+    if (!rated(m) || m.section || m.inSection !== undefined || m.cuts.length || m.carry.length || m.raw.carriesNothing) continue
+    const b = bracketOf({ box: m.box, lying: m.lying, along: planeAxis(m), supports: m.supports },
+      (by) => all.filter((j) => idPair(j.boardA, j.boardB) === idPair(m.raw.id, members[by].raw.id)).flatMap((j) => j.fasteners ?? []),
+      (by) => ({ box: members[by].box, lying: members[by].lying, along: planeAxis(members[by]), rated: rated(members[by]) }))
+    if (b) m.bracket = b
+  }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
@@ -2379,6 +2463,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
         if (carriers.length || !onWall) p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
         for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
+      }
+      // a block carried in shear by its joint: what its fasteners hold is not checked; where the part it is fixed to does not
+      // take its moment in its own plane, that part says so (decision 0313)
+      const br = outcome.result?.bracket
+      if (br) {
+        p.assumed.push([m.raw.id, { reason: 'konsole', withId: br.to, kg: br.kg, count: br.screws, leverMm: br.leverMm }])
+        if (!br.momentTaken) p.assumed.push([br.to, { reason: 'konsolmoment', withId: m.raw.id, kg: 0 }])
       }
       // held by wall fixings whose capacity is not given: what they carry is not checked
       const wl = outcome.result?.wallLoad

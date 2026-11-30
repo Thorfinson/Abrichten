@@ -50,7 +50,11 @@ export function contactText(c: StaticContact, t: Translate, titleOf: (id: string
  * statics window and the AI context. `kg` formats a mass for the reader (locale).
  */
 export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
-  const params = { part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100) }
+  const params = {
+    part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100),
+    // a block on its screws (decision 0313): what each holds, and how far off the face the load acts
+    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0)
+  }
   const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
     : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
   return t(`sim.${key}`, params)

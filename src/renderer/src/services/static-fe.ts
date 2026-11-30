@@ -61,7 +61,15 @@ export interface StaticBox { x0: number; y0: number; z0: number; x1: number; y1:
  * `contact`: the whole region the giver touches this board in there, where the force is one of the pieces a support of
  * the giver hands on (its solution puts them at the nodes that carry); missing: the piece is all of it.
  */
-export interface EnteringLoad { rect: Rect; y: number; F: number; from: string; contact?: Rect }
+export interface EnteringLoad {
+  rect: Rect; y: number; F: number; from: string; contact?: Rect
+  /**
+   * A moment the giver brings with this piece, N·mm, about the axis across the plane it reaches out in: a block fixed to
+   * the side of a part acts off that part's face (services/static-bracket, decision 0313). A standing board in that plane
+   * takes it as bending over its whole section (solveStanding); elsewhere it is not computed, and the part says so.
+   */
+  moment?: number
+}
 
 /** One contact a board rests on. */
 export interface ContactSupport {
@@ -1011,13 +1019,30 @@ const BEARING_SPREAD_MM = 30
  * over that node's few square millimetres. Point loads (shelf pins in their holes) and lines are no bearing on the edge;
  * pins are compared with their capacity (services/static-sim).
  */
-function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: number[]): Float64Array {
+function bearingOnTop(inp: StandingInput, xa: number[], xb: number[]): Float64Array {
+  const na = xa.length, top = (xb.length - 1) * na
+  const out = new Float64Array(na * xb.length)
+  for (const g of topBearings(inp)) for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], g.u)
+  return out
+}
+
+/** What one part presses a standing board's top edge with (topBearings): all it hands there (N), from a0 to a1 along the
+ *  board from its start, and the bearing stress as a utilisation */
+export interface TopBearing { from: string; F: number; a0: number; a1: number; u: number }
+
+/**
+ * The bearing of each part that presses on a standing board's top edge (bearingOnTop, decisions 0195 and 0306): per giver
+ * what it hands there in all, over the region it touches the edge in, against the board's strength in compression along
+ * its height. Also read for a block that is not solved as a grid (services/static-bracket, decision 0313).
+ */
+export function topBearings(inp: Pick<StandingInput, 'box' | 'along' | 'received' | 'material' | 'grain'>): TopBearing[] {
   const { box, along } = inp
   const across = along === 'x' ? 'z' : 'x'
   const lo = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x0 : r.z0)
   const hi = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x1 : r.z1)
-  const na = xa.length, top = (xb.length - 1) * na
-  const out = new Float64Array(na * xb.length)
+  const props = inPlane(inp.material, inp.grain, along, 'y', false)
+  const length = hi(box, along) - lo(box, along)
+  const out: TopBearing[] = []
   const byGiver = new Map<string, { F: number; area: number; a0: number; a1: number; seen: Set<string> }>()
   // the area of a region on the top edge: its length along the board times what of its width lies on the board
   const onEdge = (r: Rect): number => {
@@ -1043,13 +1068,22 @@ function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: numb
   // timber pressed across its grain (a post on a batten on edge) bears over the contact and up to BEARING_SPREAD_MM on each
   // side where the timber goes on: the effective length of EN 1995-1-1 6.1.5, k_c,90 taken as 1 (decision 0306)
   const spread = props.wood && props.fb.c < props.fa.c ? BEARING_SPREAD_MM : 0
-  for (const g of byGiver.values()) {
+  for (const [from, g] of byGiver) {
     if (!(g.F > 0)) continue
-    const len = g.a1 - g.a0, grown = len > 0 ? len + Math.min(spread, Math.max(0, g.a0)) + Math.min(spread, Math.max(0, xa[na - 1] - g.a1)) : len
-    const u = utilisationAt(props, 0, -g.F / (len > 0 ? (g.area * grown) / len : g.area), 0)
-    for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], u)
+    const len = g.a1 - g.a0, grown = len > 0 ? len + Math.min(spread, Math.max(0, g.a0)) + Math.min(spread, Math.max(0, length - g.a1)) : len
+    out.push({ from, F: g.F, a0: g.a0, a1: g.a1, u: utilisationAt(props, 0, -g.F / (len > 0 ? (g.area * grown) / len : g.area), 0) })
   }
   return out
+}
+
+/**
+ * The strengths a standing board is held against where it is sheared and pressed, not bent (services/static-bracket,
+ * decision 0313): in shear in its plane, and in compression along its height (along the grain of a block whose grain
+ * stands, across the grain of one whose grain lies). Of the material handed in: under a permanent load, its long-term values.
+ */
+export function standingStrengths(material: Material, grain: WorldAxis | undefined, along: 'x' | 'z'): { shear: number; down: number } {
+  const p = inPlane(material, grain, along, 'y', false)
+  return { shear: p.fv, down: p.fb.c }
 }
 
 /**
@@ -1195,17 +1229,22 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     uBuckling = inp.bucklingN / nCrit
   }
   const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
+  // the moments blocks fixed to its side bring (EnteringLoad.moment, decision 0313): bending about the axis across its plane,
+  // over its section across its length (a post: its width), taken in full everywhere and added to what the grid reads there:
+  // a board has no sideways support in this model that would share it, so this is the safe side
+  const moment = inp.received.reduce((sum, l) => sum + Math.abs(l.moment ?? 0), 0)
+  const uMoment = moment > 0 ? moment / ((t * Math.min(La, H) ** 2) / 6) / (H >= La ? props.fb.t : props.fa.t) : 0
   const nodes = na * nb
   // where a narrow load enters: its stresses towards the cells' centres, not at their corners (loadNodes, S14), and on the
   // top edge at least the bearing stress of what rests there (bearingOnTop)
   const entering = loadNodes(inp.received.map((l) => ({ from: l.from, a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F })),
     xa, xb, Math.max(MIN_ELEMENT_MM, Math.max(La, H) / ELEMENTS_ALONG_LONGEST))
-  const bearing = bearingOnTop(inp, props, xa, xb)
+  const bearing = bearingOnTop(inp, xa, xb)
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0, uStress = 0
   for (let n = 0; n < nodes; n++) {
     const k = entering[n], at = (corner: Float64Array, centre: Float64Array): number => k * corner[n] + (1 - k) * centre[n]
-    const s = Math.max(bearing[n], utilisationAt(props, at(res.sa, res.centre.sa), at(res.sb, res.centre.sb), at(res.tab, res.centre.tab)))
+    const s = Math.max(bearing[n], utilisationAt(props, at(res.sa, res.centre.sa), at(res.sb, res.centre.sb), at(res.tab, res.centre.tab))) + uMoment
     uStress = Math.max(uStress, s)
     u[n] = Math.max(s, uBuckling * modeShape(box.y0 + xb[Math.floor(n / na)]))
     if (u[n] > uMax) { uMax = u[n]; uNode = n }
