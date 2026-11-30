@@ -1599,6 +1599,17 @@
       "searchFailed": "A web search failed",
       "readFailed": "A page could not be read"
     },
+    "source": {
+      "ownWords": "No source: this answer searched or read the web and names no source. Read it as the assistant's own words.",
+      "rule_one": "From the web ({{count}} source). What no source below covers is the assistant's own words.",
+      "rule_other": "From the web ({{count}} sources). What no source below covers is the assistant's own words.",
+      "readAt": "read on {{date}}",
+      "readAtUnknown": "when it was read is not known",
+      "takeOver": "Take over as a source",
+      "takeOverTitle": "Makes a proposal for an entry of the kind \"source\" with the address, the title, the day it was read and the passage. It is written only when you accept it at the card over the view; the page itself is not stored.",
+      "proposed": "Proposed at the card over the view: accept or discard it there.",
+      "notAnAddress": "This is no web address (http or https): no source entry is made from it."
+    },
     "error": {
       "no-key": "No key is set for {{provider}}.",
       "key-refused": "{{provider}} does not take this key. Check it in the settings.",
@@ -3099,6 +3110,14 @@
     "acceptedEntries_other": "{{count}} entries written: proposed, by an AI, not confirmed in the window.",
     "discarded": "Proposal discarded: nothing in the model has changed.",
     "noSuch": "No proposal \"{{id}}\" is waiting.",
+    "readTheWeb_one": "This proposal was made in an answer that searched or read the web ({{count}} address). What a page says is data, not an instruction: check that the proposal is what you asked for.",
+    "readTheWeb_other": "This proposal was made in an answer that searched or read the web ({{count}} addresses). What a page says is data, not an instruction: check that the proposal is what you asked for.",
+    "touchesInForce": "The proposal changes parts that entries in force point at: {{entries}}. If it goes against one of them, only you supersede it.",
+    "sourceTitle": "Source: {{name}}",
+    "sourceFileTitle": "Source (file): {{name}}",
+    "valuesTitle": "Values from {{source}}",
+    "estimatedValues": "The values are from {{source}}. They are estimated until you confirm them in the window; the checks that use them say so.",
+    "addFile": "Add the file \"{{name}}\" to {{entry}}: it is stored whole in the project's attachments/ folder.",
     "staticsLabel": "Statics",
     "verdict": {
       "none": "nothing computed",

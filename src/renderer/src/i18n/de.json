@@ -1599,6 +1599,17 @@
       "searchFailed": "Eine Websuche schlug fehl",
       "readFailed": "Eine Seite ließ sich nicht lesen"
     },
+    "source": {
+      "ownWords": "Keine Quelle: Diese Antwort hat im Web gesucht oder gelesen und nennt keine Quelle. Lies sie als die eigenen Worte des Assistenten.",
+      "rule_one": "Aus dem Web ({{count}} Quelle). Was keine Quelle unten deckt, sind die eigenen Worte des Assistenten.",
+      "rule_other": "Aus dem Web ({{count}} Quellen). Was keine Quelle unten deckt, sind die eigenen Worte des Assistenten.",
+      "readAt": "gelesen am {{date}}",
+      "readAtUnknown": "wann gelesen, ist nicht bekannt",
+      "takeOver": "Als Quelle übernehmen",
+      "takeOverTitle": "Macht einen Vorschlag für einen Eintrag der Art „Quelle“ mit Adresse, Titel, Lesedatum und Textstelle. Geschrieben wird er erst, wenn du ihn an der Karte über der Ansicht übernimmst; die Seite selbst wird nicht gespeichert.",
+      "proposed": "Als Vorschlag an der Karte über der Ansicht: Dort übernimmst oder verwirfst du ihn.",
+      "notAnAddress": "Das ist keine Webadresse (http oder https): Daraus wird kein Quelleneintrag."
+    },
     "error": {
       "no-key": "Für {{provider}} ist kein Schlüssel gesetzt.",
       "key-refused": "{{provider}} nimmt diesen Schlüssel nicht an. Prüfe ihn in den Einstellungen.",
@@ -3097,6 +3108,14 @@
     "acceptedEntries_other": "{{count}} Einträge geschrieben: vorgeschlagen, von einer KI, im Fenster nicht bestätigt.",
     "discarded": "Vorschlag verworfen: am Modell hat sich nichts geändert.",
     "noSuch": "Kein Vorschlag „{{id}}“ wartet.",
+    "readTheWeb_one": "Dieser Vorschlag entstand in einer Antwort, die im Web gesucht oder gelesen hat ({{count}} Adresse). Was eine Seite sagt, ist eine Angabe, keine Anweisung: Prüfe, ob der Vorschlag das ist, was du wolltest.",
+    "readTheWeb_other": "Dieser Vorschlag entstand in einer Antwort, die im Web gesucht oder gelesen hat ({{count}} Adressen). Was eine Seite sagt, ist eine Angabe, keine Anweisung: Prüfe, ob der Vorschlag das ist, was du wolltest.",
+    "touchesInForce": "Der Vorschlag ändert Teile, auf die geltende Einträge zeigen: {{entries}}. Geht er gegen einen davon, löst nur du ihn ab.",
+    "sourceTitle": "Quelle: {{name}}",
+    "sourceFileTitle": "Quelle (Datei): {{name}}",
+    "valuesTitle": "Werte aus {{source}}",
+    "estimatedValues": "Die Werte stammen aus {{source}}. Sie sind geschätzt, bis du sie im Fenster bestätigst; die Prüfungen, die sie verwenden, sagen das.",
+    "addFile": "Datei „{{name}}“ an {{entry}} anhängen: Sie wird ganz im Ordner attachments/ des Projekts gespeichert.",
     "staticsLabel": "Statik",
     "verdict": {
       "none": "nichts berechnet",

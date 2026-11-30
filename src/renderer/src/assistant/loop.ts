@@ -12,7 +12,9 @@
  *    name an answer for each call, it says "not run" and why;
  *  - what the assistant is told before the conversation is taken once per run, so every request of a run has the
  *    same start (a provider reuses it, and an answer's thinking stays good for it);
- *  - a limit is looked at before every request: a run never starts a request over its limit.
+ *  - a limit is looked at before every request: a run never starts a request over its limit;
+ *  - what the conversation read from outside the project is kept beside it (./sources.ts): every source with the day
+ *    it was read, every address a provider read, the files the person handed over. It is data: nothing of it is run.
  *
  * Nothing here knows a provider, a key or the window: the unit tests run it in Node against the stand-in provider.
  */
@@ -23,6 +25,7 @@ import type { AssistantTransport } from '../../../shared/assistant/transport'
 import type { ProviderId } from '../../../shared/assistant/providers'
 import { inputProblems } from './validateInput'
 import { assistantRefusal, priceKnown } from './modelUse'
+import { beginRun, noteEvent, readAnswer } from './sources'
 
 /** The limits of a conversation (part 10): in money where the model's price is known, else in tokens */
 export interface Limits {
@@ -134,6 +137,8 @@ export async function runAssistant(input: RunInput): Promise<RunResult> {
   const refused = assistantRefusal(model)
   if (refused || !model) return result('model-refused', { reason: refused ?? 'ai.model.notListed' })
   if (!priceKnown(model) && limits.tokens === null) return result('needs-token-limit')
+  // what the conversation read so far, for the tools that take a result over (spec 11 part 5)
+  beginRun(input.history)
 
   /** Every call of an answer named "not run", so the conversation stays one a provider takes */
   const notRun = (calls: readonly ToolCall[], why: keyof typeof NOT_RUN): void => {
@@ -151,11 +156,12 @@ export async function runAssistant(input: RunInput): Promise<RunResult> {
 
     let answer: TurnResult
     try {
-      answer = await transport.send({
+      // every source of the answer carries the day it was read (./sources.ts)
+      answer = readAnswer(await transport.send({
         provider, model: model.id, system: input.system, messages: [...input.history, ...added],
         tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
         research: input.research && model.abilities.webResearch !== false
-      }, (event) => input.onEvent?.(event), signal)
+      }, (event) => input.onEvent?.(noteEvent(event)), signal))
     } catch (err) {
       return result('error', { error: err instanceof ProviderError ? err : new ProviderError('unexpected-answer', err instanceof Error ? err.message : String(err)) })
     }
