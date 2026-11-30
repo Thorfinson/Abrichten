@@ -84,9 +84,10 @@ test('the printed instruction says what the mark in the picture is, where there 
   const svgs = assemblyLinePictureSvgs(closed, plan, 'Linienbild')
   const url = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`
   const withPictures = assemblyInstructionHtml(closed, plan, { overview: url(svgs.overview), steps: svgs.steps.map(url), lines: 'Linienbild' }, de, 'de', reachProblems(closed))
-  assert.match(withPictures, /Im Bild mit „!“ markiert/)
+  // said once, with what the checks cover on the cover (decision 0322), not under the fasteners of every step
+  assert.equal(withPictures.match(/Im Bild eines Schritts zeigt ein Pfeil[^<]*„!“/g)?.length, 1)
   const without = assemblyInstructionHtml(closed, plan, { steps: [] }, de, 'de', reachProblems(closed))
-  assert.doesNotMatch(without, /Im Bild mit/)
+  assert.doesNotMatch(without, /Im Bild eines Schritts/)
   assert.match(without, /ist im Weg/, 'the words stay without a picture')
 })
 

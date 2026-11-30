@@ -18,9 +18,9 @@ import { sheetGroupNotes } from './nestingDocument'
 import { planBars, type BarGroup, type BarSettings } from './barCutting'
 import { barRawText } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
-import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
+import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
-import { fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, lineText, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
+import { checksCoverHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
@@ -252,6 +252,11 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       // the step's build state, check list, key dimensions and wall fixings: the block the step panel's print has too
       const checks = opts.checks ?? instructionChecks(project, plan)
       const picture = (src: string | undefined, alt: string): string => instructionPicture(src, alt, opts.images)
+      // a part in a line of a step: its number and its name in short, as the printed instruction names it
+      const lineNames: PrintNames = {
+        name: (id) => { const b = counting.find((p) => p.board.id === id)?.board; return b ? printPartName(labels.get(id), b.name) : id },
+        label: (id) => labels.get(id) ?? id
+      }
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
       const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
         lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
@@ -267,14 +272,15 @@ ${s.step.note ? `<p>${e(s.step.note)}</p>` : ''}
 ${picture(opts.images?.steps[i], s.step.title)}
 <div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board))) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
 <div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `, ${e(l.note)}` : ''}</li>`).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
-${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => `<li class="warn">${e(lineText(l, name))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>` : ''}
+${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, lineNames, t)).join('')}</ul>` : ''}
 ${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}</li>`).join('')}</ul>` : ''}
 </div></div>
-${stepChecksHtml(project, plan, i, checks, t, lang, name)}
+${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.label)}
 </div>`
       }).join('')
       const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board)))}</div>` : ''
-      return `${picture(opts.images?.overview, project.name)}${steps}${unplanned}`
+      // what the checks of the steps cover, once for all the pages
+      return `${picture(opts.images?.overview, project.name)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
     },
 
     planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision }),

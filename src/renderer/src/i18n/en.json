@@ -441,9 +441,12 @@
       "after": "After"
     },
     "method": "What is checked",
+    "methodTitle": "What the checks cover",
+    "pictureLegend": "In a step's picture an arrow shows the way a part comes in, and “!” marks where a fastener the tool cannot reach is put on.",
+    "moreParts_one": "+{{count}} more: {{labels}}",
+    "moreParts_other": "+{{count}} more: {{labels}}",
     "titleJoined": "{{what}} – {{how}}",
     "stepMap": "What stands after step {{n}}: its parts in colour, those before grey, the rest of the piece as an outline",
-    "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
     "joinAnd": " and ",
     "join": {
       "glue": "glue",
