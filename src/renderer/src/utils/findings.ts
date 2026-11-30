@@ -27,6 +27,7 @@ import { activeAssemblies } from './activeParts'
 import { formatValue } from './units'
 import { STATE_COLORS, type UiState } from './stateColors'
 import { escapeHtml } from './textSafety'
+import { groupFindings } from './findingGroups'
 
 /**
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
@@ -573,8 +574,12 @@ export function findingValueText(f: Pick<Finding, 'kind' | 'value'>, w: Pick<Fin
 export const findingsOf = (list: readonly Finding[], partId: string): Finding[] => list.filter((f) => f.partIds.includes(partId))
 
 /**
- * The list as a page to print: each finding with its severity in the print colour of its state (utils/stateColors), its
- * check, its parts, its step and its reason; what was not worked out or is not there; the limits. Every text escaped.
+ * The list as a page to print, grouped as the window's list is (utils/findingGroups, decision 0334) with every check
+ * and every part unfolded: a heading per check with how many findings of each severity it has, a heading per part that
+ * has several findings of the check, and each finding with its severity in the print colour of its state
+ * (utils/stateColors), its parts by number and name, its step and its whole sentence; what was not worked out or is
+ * not there; the limits. A check that has findings and is not worked out says so in its heading; one without a finding
+ * has no heading that could read as a result, and is named at the foot. Every text escaped.
  */
 export function findingsPrintHtml(projectName: string, list: FindingList, shown: readonly Finding[], w: FindingWords): string {
   const { t } = w
@@ -590,19 +595,25 @@ export function findingsPrintHtml(projectName: string, list: FindingList, shown:
   }
   // how sure, where the check says it is unsure: beside how bad, never in its place
   const unsure = (f: Finding): string => (f.certainty === 'unsure' ? ` <span data-certainty="unsure" style="font-weight:normal;color:#444">(${e(t('findings.certainty.unsure'))})</span>` : '')
-  const rows = shown.map((f) => `<tr data-severity="${f.severity}"><td style="color:${STATE_COLORS[SEVERITY_STATE[f.severity]].print};font-weight:bold">${e(t(`findings.severity.${f.severity}`))}${unsure(f)}</td>`
-    + `<td>${e(t(`findings.kind.${f.kind}`))}</td><td>${e(f.partIds.length ? f.partIds.map(w.part).join(', ') : t('findings.wholeModel'))}</td>`
-    + `<td>${f.step !== undefined ? e(t('findings.step', { n: f.step + 1 })) : ''}</td><td>${e(f.text)}${noteHtml(f)}</td></tr>`).join('')
+  const row = (f: Finding): string => `<tr data-severity="${f.severity}"><td style="color:${STATE_COLORS[SEVERITY_STATE[f.severity]].print};font-weight:bold">${e(t(`findings.severity.${f.severity}`))}${unsure(f)}</td>`
+    + `<td>${e(f.partIds.length ? f.partIds.map(w.part).join(', ') : t('findings.wholeModel'))}</td>`
+    + `<td>${f.step !== undefined ? e(t('findings.step', { n: f.step + 1 })) : ''}</td><td>${e(f.text)}${noteHtml(f)}</td></tr>`
+  const counted = (counts: Record<Severity, number>): string => SEVERITIES.filter((s) => counts[s] > 0).map((s) => `${counts[s]} ${t(`findings.severity.${s}`)}`).join(', ')
+  // by check, worst check first; a part with several findings of a check under a heading of its own (no id in the page)
+  const rows = groupFindings(shown, list.pending).filter((g) => g.findings.length > 0).map((g) =>
+    `<tr data-check="${g.kind}"><th colspan="4">${e(`${t(`findings.kind.${g.kind}`)} – ${counted(g.counts)}${g.pending ? ` – ${t('findings.group.pending')}` : ''}`)}</th></tr>`
+    + g.children.map((c) => (c.type === 'finding' ? row(c.finding)
+      : `<tr data-part-group><th colspan="4" class="part">${e(`${w.part(c.partId)} – ${t('findings.count', { count: c.findings.length })}`)}</th></tr>${c.findings.map(row).join('')}`)).join('')).join('')
   const notes = [
     ...(list.pending.length ? [t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') })] : []),
     ...(list.absent.length ? [t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') })] : []),
     t('findings.limits')
   ]
   return `<!doctype html><html><head><meta charset="utf-8"><title>${e(t('findings.printTitle', { project: projectName }))}</title>
-<style>body{font:11px sans-serif;color:#111;margin:16mm}h1{font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f3f4f6}p{color:#444}</style>
+<style>body{font:11px sans-serif;color:#111;margin:16mm}h1{font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f3f4f6}tr[data-check] th{background:#e5e7eb;font-size:12px;padding-top:7px}th.part{background:#fafafa;padding-left:14px}tr{break-inside:avoid}p{color:#444}</style>
 </head><body><h1>${e(t('findings.printTitle', { project: projectName }))}</h1>
 <p>${e(t('findings.shownOf', { shown: shown.length, total: list.findings.length }))}</p>
-<table><thead><tr><th>${e(t('findings.severityLabel'))}</th><th>${e(t('findings.kindLabel'))}</th><th></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>${e(t('findings.severityLabel'))}</th><th></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
 ${notes.map((n) => `<p>${e(n)}</p>`).join('')}
 </body></html>`
 }
