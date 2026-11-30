@@ -411,6 +411,10 @@
     "steps": "Steps",
     "noStepsHint": "No steps yet. Choose “Suggest an order” on the right.",
     "list": {
+      "partsHead": "Parts",
+      "parts_one": "{{count}} part",
+      "parts_other": "{{count}} parts",
+      "marksUnknown": "Not worked out: whether a step asks for attention",
       "run_one": "{{count}} step · {{from}}–{{to}}",
       "run_other": "{{count}} steps · {{from}}–{{to}}",
       "runMarks_one": "In {{count}} of these steps: {{what}}",

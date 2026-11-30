@@ -36,6 +36,8 @@ async function loadPlan(page: Page): Promise<void> {
       board('riegel', 'Musterriegel', [560, 40, 40], [40, 640, 0], { role: 'substructure' })
     ]
     for (let i = 0; i < 9; i++) boards.push(board(`k${i}`, `Musterklotz ${i + 1}`, [100, 50, 100], [i * 150, 0, 300]))
+    // two long ones, each a row of its own behind the others: 2.1 m, two people (steps 1 and 8)
+    for (const [i, z] of [[0, 600], [5, 800]]) Object.assign(boards[3 + i], { name: `Musterleiste ${i + 1}`, width: 2100, position: { x: 0, y: 0, z } })
     // the rail before its posts: after its step nothing carries it yet, a temporary support (a warning in the list)
     const parts = [['k0'], ['riegel'], ['p0', 'p1'], ['k1'], ['k2'], ['k3'], ['k4'], ['k5'], ['k6', 'k7'], ['k8']]
     window.__projectStore.getState().loadProject({
@@ -170,4 +172,95 @@ test('a run folds to its header, the run of the shown step stays open, and foldi
     window.__projectStore.getState().loadProject({ ...p, id: 'muster-2' })
   })
   await expect.poll(() => page.evaluate(() => window.__uiStore.getState().foldedStepRuns)).toEqual([])
+})
+
+test('the row\'s end reads as columns: the mark, two people and the number of parts line up, under a heading', async ({ page }) => {
+  await loadPlan(page)
+  const list = page.getByTestId('assembly-step-list')
+  const row = (n: number) => list.locator(`[data-testid="assembly-step-row"][data-step="${n}"]`)
+  await expect(page.getByTestId('assembly-marks-computing')).toHaveCount(0, { timeout: 30_000 })
+
+  // the header keeps the step count and names the last column
+  const head = list.getByTestId('assembly-step-list-head')
+  await expect(head).toContainText(/Schritte|Steps/)
+  await expect(head.getByTestId('assembly-step-count')).toHaveText(String(TITLES.length))
+  await expect(head.getByTestId('assembly-step-parts-head')).toHaveText(/^(Teile|Parts)$/)
+
+  // each kind of thing in its own slot: the same left and right edge in every row and every run header
+  const edges = (testId: string) => list.getByTestId(testId).evaluateAll((els) => els.map((el) => {
+    const r = el.getBoundingClientRect()
+    return `${Math.round(r.left * 2) / 2}–${Math.round(r.right * 2) / 2}`
+  }))
+  const marks = [...await edges('assembly-step-mark'), ...await edges('assembly-run-mark')]
+  expect(marks.length).toBeGreaterThanOrEqual(2)
+  expect(new Set(marks).size, `the marks stand in one column: ${marks.join(' ')}`).toBe(1)
+  const two = await edges('assembly-two-people')
+  expect(two.length).toBe(2)
+  expect(new Set(two).size, `"2×" stands in one column: ${two.join(' ')}`).toBe(1)
+  const parts = await edges('assembly-step-parts')
+  expect(parts.length).toBe(TITLES.length + 2)
+  expect(new Set(parts).size, `the numbers of parts stand in one column: ${parts.join(' ')}`).toBe(1)
+  // in this order, none over another: mark, two people, parts
+  const [markEnd, twoStart, twoEnd, partsStart, partsEnd] = [marks[0].split('–')[1], ...two[0].split('–'), ...parts[0].split('–')].map(Number)
+  expect(markEnd).toBeLessThanOrEqual(twoStart)
+  expect(twoEnd).toBeLessThanOrEqual(partsStart)
+  // the heading ends where its column ends, and the numbers are right-aligned in it
+  const headEnd = await head.getByTestId('assembly-step-parts-head').evaluate((el) => Math.round(el.getBoundingClientRect().right * 2) / 2)
+  expect(headEnd).toBe(partsEnd)
+  expect(await row(1).getByTestId('assembly-step-parts').evaluate((el) => getComputedStyle(el).textAlign)).toBe('right')
+
+  // the number is bare under its heading; the row's name says what it counts
+  await expect(row(9).getByTestId('assembly-step-parts')).toHaveText('2')
+  await expect(row(9)).toHaveAccessibleName(/^(Schritt|Step) 9: Korpus: Musterregal › Musterseite \(2\) – 2 (Teile|parts)$/)
+  await expect(row(1)).toHaveAccessibleName(/^(Schritt|Step) 1: Sockel – 1 (Teil|part) – (Zwei Personen|Two people)/)
+  await expect(row(2)).toHaveAccessibleName(/ – 1 (Teil|part) – .*(Hilfsstütze|temporary support)/)
+  await expect(row(1).getByTestId('assembly-step-parts')).toHaveAttribute('title', /^1 (Teil|part)$/)
+  // "!" stays, in its state's colour (a temporary support: the warning), with what it is; "2×" says two people
+  const mark = row(2).getByTestId('assembly-step-mark')
+  await expect(mark).toHaveText('!')
+  await expect(mark).toHaveAttribute('aria-label', /Hilfsstütze|temporary support/)
+  expect(await mark.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(252, 211, 77)')
+  await expect(row(1).getByTestId('assembly-two-people')).toHaveText('2×')
+  await expect(row(8).getByTestId('assembly-two-people')).toHaveAttribute('aria-label', /Zwei Personen|Two people/)
+  // a run's header counts the parts of its steps
+  const runHead = list.getByTestId('assembly-step-run-head').nth(0)
+  await expect(runHead.getByTestId('assembly-step-parts')).toHaveText('5')
+  await expect(runHead).toHaveAccessibleName(/^Unterbau: Musterschrank – 4 (Schritte|steps) · 2–5 – 5 (Teile|parts) – (In 1 dieser Schritte|In 1 of these steps): /)
+
+  // while the marks are worked out again (a part moved to another step), the list says so, and no slot is empty:
+  // an empty slot would read as "nothing found"
+  const during = await page.evaluate(async () => {
+    const store = window.__projectStore.getState()
+    const steps = store.project.assemblySteps.map((s: { id: string; boardIds: string[] }) =>
+      s.id === 'st-3' ? { ...s, boardIds: ['k1', 'k2'] } : s.id === 'st-4' ? { ...s, boardIds: [] } : s)
+    store.setAssemblySteps(steps)
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+    const el = document.querySelector('[data-testid="assembly-step-list"]')!
+    const count = (selector: string): number => el.querySelectorAll(selector).length
+    return {
+      said: count('[data-testid="assembly-marks-computing"]'),
+      open: count('[data-testid="assembly-step-mark-open"][data-open="computing"]'),
+      marks: count('[data-testid="assembly-step-mark"], [data-testid="assembly-run-mark"]'),
+      slots: count('[data-testid="assembly-step-row"], [data-testid="assembly-step-run-head"]')
+    }
+  })
+  expect(during.said).toBe(1)
+  expect(during.marks).toBe(0)
+  expect(during.open).toBe(during.slots)
+  expect(during.slots).toBe(TITLES.length + 2)
+  await expect(page.getByTestId('assembly-marks-computing')).toHaveCount(0, { timeout: 30_000 })
+  await expect(list.getByTestId('assembly-step-mark-open')).toHaveCount(0)
+  await expect(row(2).getByTestId('assembly-step-mark')).toHaveAttribute('data-marks', 'support')
+
+  // a run of the checks that gave no result: every slot says "not worked out" in the unknown colour, never nothing
+  await page.evaluate(() => {
+    const runs = (window as unknown as { __checkRuns: { getState: () => { steps: { asked: unknown } }; setState: (s: unknown) => void } }).__checkRuns
+    const steps = runs.getState().steps
+    runs.setState({ steps: { ...steps, done: null, failed: { input: steps.asked, error: 'no result' }, computing: false } })
+  })
+  await expect(list.getByTestId('assembly-marks-unknown')).toHaveText('?')
+  await expect(list.locator('[data-testid="assembly-step-mark-open"][data-open="unknown"]')).toHaveCount(TITLES.length + 2)
+  await expect(list.getByTestId('assembly-step-mark')).toHaveCount(0)
+  await expect(row(2).getByTestId('assembly-step-mark-open')).toHaveText('?')
+  expect(await row(2).getByTestId('assembly-step-mark-open').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(196, 181, 253)')
 })

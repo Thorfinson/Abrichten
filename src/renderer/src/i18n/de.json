@@ -411,6 +411,10 @@
     "steps": "Schritte",
     "noStepsHint": "Noch keine Schritte. Rechts „Reihenfolge vorschlagen“ wählen.",
     "list": {
+      "partsHead": "Teile",
+      "parts_one": "{{count}} Teil",
+      "parts_other": "{{count}} Teile",
+      "marksUnknown": "Nicht berechnet: ob ein Schritt einen Hinweis hat",
       "run_one": "{{count}} Schritt · {{from}}–{{to}}",
       "run_other": "{{count}} Schritte · {{from}}–{{to}}",
       "runMarks_one": "In {{count}} dieser Schritte: {{what}}",
