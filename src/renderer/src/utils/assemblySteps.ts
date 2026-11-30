@@ -13,6 +13,7 @@ import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
 import { sharedName } from './nameWords'
 import { partLabels, partTitle } from './partLabel'
+import { builtAsOne, partsAfterTheirLoad, restingOn, restingOnMissing } from './restingOn'
 import type { TipDirection } from './stability'
 
 /**
@@ -379,9 +380,24 @@ export interface StandingNeeds {
   needSupport: { id: string; now: StaticStatus; final: StaticStatus }[]
   pathBroken: string[]
   tips: { ids: string[]; dirs: TipDirection[] }[]
+  /**
+   * The parts put in last that rest on a part not installed yet (utils/restingOn, decision 0339), each with those
+   * parts, and — where the plan's other steps are known (utils/buildStates) — the step that installs the last of them:
+   * they are laid on something that is not there. The statics may find them carried all the same — a board that lies
+   * on its rails stands without the batten under its middle — but what stands so is not the piece as planned, so the
+   * step that puts them in does not read "stands on its own". Empty when `laid` is not given.
+   */
+  restsOnMissing: { id: string; on: string[]; until?: number }[]
 }
 
-export function standingNeeds(now: StaticSimulation, finished: StaticSimulation, installed: readonly string[]): StandingNeeds {
+/** Whether anything of what stands needs a temporary support or a prop, or was laid on a part that is not there yet */
+export const needsSupport = (n: StandingNeeds): boolean => n.needSupport.length > 0 || n.pathBroken.length > 0 || n.tips.length > 0 || n.restsOnMissing.length > 0
+
+export function standingNeeds(
+  now: StaticSimulation, finished: StaticSimulation, installed: readonly string[],
+  /** The parts put in last, of this model: asked whether they rest on a part that is not installed */
+  laid?: { project: Pick<Project, 'assemblies' | 'customHardware'>; placed: readonly string[] }
+): StandingNeeds {
   const needSupport = installed.flatMap((id) => {
     const n = now.results.get(id)?.status, f = finished.results.get(id)?.status
     return n === 'unsupported' && f !== undefined && f !== 'unsupported' ? [{ id, now: n, final: f }] : []
@@ -389,7 +405,7 @@ export function standingNeeds(now: StaticSimulation, finished: StaticSimulation,
   const pathBroken = installed.filter((id) => now.results.get(id)?.loadPath && !finished.results.get(id)?.loadPath && now.results.get(id)?.status !== 'unsupported')
   const tips = now.stability.pieces.filter((p) => p.alone === 'tips')
     .map((p) => ({ ids: p.ids, dirs: p.directions.filter((d) => d.alone === 'tips').map((d) => d.dir) }))
-  return { needSupport, pathBroken, tips }
+  return { needSupport, pathBroken, tips, restsOnMissing: laid ? restingOnMissing(laid.project, new Set(installed), laid.placed) : [] }
 }
 
 /** A material no catalogue has and no project can name (an id the app gives or takes holds no space and no bracket):
@@ -437,6 +453,23 @@ export function supportGraph(project: Project, supports: StaticSimulation = supp
     // other: neither needs the other first)
     if (free.has(id)) for (const c of joined.get(id) ?? []) if (!statics.get(c)?.has(id) && !free.has(c)) need.add(c)
     carriers.set(id, need)
+  }
+  // a part is never installed after a part that rests on it (decision 0339): what a part lies or stands on from above,
+  // or is fastened down onto, is there before it — also a contact the rule above left out, and also where the statics
+  // has the lower part hang on the upper one (a batten screwed under a board that lies on other supports too): the
+  // board is laid on the batten, so the batten does not wait for the board. A part below that nothing else holds is
+  // not rested on (utils/restingOn): it stays what the statics has it, hanging on the part above
+  for (const [upper, lowers] of restingOn(project)) {
+    for (const lower of lowers) {
+      if (!carriers.has(upper) || !carriers.has(lower)) continue
+      carriers.get(upper)!.add(lower)
+      carriers.get(lower)!.delete(upper)
+    }
+  }
+  // the parts built as one piece (two battens glued along their length) go in together: each waits for the others,
+  // as the parts of a loop of carriers do (carrierLoops)
+  for (const piece of builtAsOne(project)) {
+    for (const a of piece) for (const b of piece) if (a !== b && carriers.has(a) && carriers.has(b)) carriers.get(a)!.add(b)
   }
   return { carriers }
 }
@@ -761,6 +794,8 @@ export interface SuggestedVariant {
   order: SuggestedDraft[]
   /** Parts that cannot be put in at their step (utils/insertionWays: blocked on every way) */
   shutOut: number
+  /** Parts installed after a part that rests on them (utils/restingOn, decision 0339); none unless a kept step has one */
+  afterLoad: number
   /** Steps after which something needs a temporary support (standingNeeds); missing: not asked (SuggestOptions.tipping false) */
   withSupport?: number
   /** How many times the kind of work changes from one step to the next */
@@ -772,13 +807,14 @@ export interface SuggestedVariant {
 }
 
 /**
- * Whether the order `x` is the better one of two (decision 0337), by what a builder meets along it: fewer parts that
- * cannot be put in (a part shut out means taking the piece apart again); then fewer fasteners out of reach or left to
- * the order within a step; then fewer steps that need a temporary support (a support is a prop); then fewer changes of
- * the kind of work. Equal: no.
+ * Whether the order `x` is the better one of two (decisions 0337, 0339), by what a builder meets along it: fewer parts
+ * that cannot be put in (a part shut out means taking the piece apart again) and fewer parts installed after a part
+ * that rests on them (nobody builds it so) — the two worst, counted together; then fewer fasteners out of reach or left
+ * to the order within a step; then fewer steps that need a temporary support (a support is a prop); then fewer changes
+ * of the kind of work. Equal: no.
  */
-export function betterVariant(x: Pick<SuggestedVariant, 'shutOut' | 'withSupport' | 'kindChanges' | 'reach'>, y: typeof x): boolean {
-  return (x.shutOut - y.shutOut || x.reach - y.reach || (x.withSupport ?? 0) - (y.withSupport ?? 0) || x.kindChanges - y.kindChanges) < 0
+export function betterVariant(x: Pick<SuggestedVariant, 'shutOut' | 'withSupport' | 'kindChanges' | 'reach'> & Partial<Pick<SuggestedVariant, 'afterLoad'>>, y: typeof x): boolean {
+  return (x.shutOut + (x.afterLoad ?? 0) - y.shutOut - (y.afterLoad ?? 0) || x.reach - y.reach || (x.withSupport ?? 0) - (y.withSupport ?? 0) || x.kindChanges - y.kindChanges) < 0
 }
 
 /** The suggested order after the first `keep` steps (suggestSteps), as drafts: what each step installs, unnamed */
@@ -872,7 +908,7 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
     if (!s) {
       finished ??= finishedStatics(project)
       const needs = standingNeeds(builtStatics(project, now), finished, ids)
-      s = { tips: needs.tips.map((t) => t.ids), support: needs.needSupport.length > 0 || needs.pathBroken.length > 0 || needs.tips.length > 0 }
+      s = { tips: needs.tips.map((t) => t.ids), support: needsSupport(needs) }
       stands.set(key, s)
     }
     return s
@@ -1027,8 +1063,15 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
   // an order in the numbers a plan is measured by (measureOf), for the steps it suggests. What costs no run of the
   // statics: the parts that cannot be put in, the changes of kind, and the fasteners a tool cannot reach or whose
   // reach is left to the order within their step …
-  const marks = (ds: Draft[]): Pick<SuggestedVariant, 'shutOut' | 'kindChanges' | 'reach'> => {
+  const marks = (ds: Draft[]): Pick<SuggestedVariant, 'shutOut' | 'afterLoad' | 'kindChanges' | 'reach'> => {
     const at = new Map([...keptAt, ...ds.flatMap((d, i) => d.ids.map((id): [string, number] => [id, kept.length + i]))])
+    // a part installed after a part that rests on it: what carries what forbids it among the steps suggested, so only a
+    // kept step can leave one (decision 0339)
+    const late = new Set<string>()
+    for (const [upper, lowers] of restingOn(project)) {
+      const u = at.get(upper)
+      if (u !== undefined) for (const lower of lowers) if ((at.get(lower) ?? -1) > u && (at.get(lower) ?? -1) >= kept.length) late.add(lower)
+    }
     let reach = 0
     for (const b of inWay) {
       const a = at.get(b.boardA), c = at.get(b.boardB), k = at.get(b.blockerId)
@@ -1036,12 +1079,13 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       if (Math.max(a, c) >= kept.length && k <= Math.max(a, c)) reach += b.count
     }
     const kinds = ds.map((d) => stepWorkKind(d.ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))))
-    return { shutOut: insertion ? stuck(ds).length : 0, kindChanges: kinds.filter((k, i) => i > 0 && k !== kinds[i - 1]).length, reach }
+    return { shutOut: insertion ? stuck(ds).length : 0, afterLoad: late.size, kindChanges: kinds.filter((k, i) => i > 0 && k !== kinds[i - 1]).length, reach }
   }
   // … and what costs one run per step: the steps after which something needs a temporary support
   const supports = (ds: Draft[]): number => {
     const now = new Set(placed)
-    return ds.filter((d) => { for (const id of d.ids) now.add(id); return standing(now).support }).length
+    // … or whose parts are laid on a part that is not in yet (only a kept step can leave one, decision 0339)
+    return ds.filter((d) => { for (const id of d.ids) now.add(id); return standing(now).support || restingOnMissing(project, now, d.ids).length > 0 }).length
   }
   const sameSteps = (x: Draft[], y: Draft[]): boolean => x.length === y.length && x.every((d, i) => d.group === y[i].group && d.ids.join('|') === y[i].ids.join('|'))
   // how each step joins its parts: a joint is made in the step that installs the later of its two parts (planAssembly)
@@ -1097,7 +1141,7 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
   }
 
   // the two orders, each once, the one that keeps every part within its kind first
-  const found: { wishes: 'kind' | 'all'; drafts: Draft[]; wait: Map<string, Set<string>>; shutOut: number; kindChanges: number; reach: number }[] = []
+  const found: { wishes: 'kind' | 'all'; drafts: Draft[]; wait: Map<string, Set<string>>; shutOut: number; afterLoad: number; kindChanges: number; reach: number }[] = []
   for (const wishes of ['kind', 'all'] as const) {
     const v = variant(wishes === 'kind' ? withinKind : () => true)
     if (!found.some((x) => sameSteps(x.drafts, v.drafts))) found.push({ wishes, ...v, ...marks(v.drafts) })
@@ -1110,9 +1154,10 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
   }
   // the parts shut out and the fasteners out of reach come first and cost no run of the statics: only the orders that
   // are the best by them are asked what stands along them (one run per step)
-  const least = found.reduce((b, v) => (v.shutOut - b.shutOut || v.reach - b.reach) < 0 ? v : b)
+  const worst = (v: { shutOut: number; afterLoad: number }): number => v.shutOut + v.afterLoad
+  const least = found.reduce((b, v) => (worst(v) - worst(b) || v.reach - b.reach) < 0 ? v : b)
   for (const v of found) {
-    if (!every && (v.shutOut !== least.shutOut || v.reach !== least.reach)) continue
+    if (!every && (worst(v) !== worst(least) || v.reach !== least.reach)) continue
     if (!tipping) { ask(v.wishes, false, v.drafts); continue }
     // the order with the parts held back that would make what stands tip: where none would, the order as it was
     const steady = order(v.wait, true)
@@ -1120,7 +1165,7 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
     const held = ask(v.wishes, true, steady)
     // the order as it was ends a step with a piece that tips (that is why a part was held back), so it needs a support
     // there: it is asked only where it may still be the better one
-    if (every || held.shutOut > v.shutOut || held.reach > v.reach || held.withSupport! > 0) ask(v.wishes, false, v.drafts)
+    if (every || worst(held) > worst(v) || held.reach > v.reach || held.withSupport! > 0) ask(v.wishes, false, v.drafts)
   }
   const chosen = out.reduce((b, x) => (betterVariant(x, b) ? x : b))
   return out.map(({ drafts, ...v }) => ({ ...v, order: named(drafts), chosen: drafts === chosen.drafts }))
@@ -1189,6 +1234,9 @@ export interface PlanMeasure {
    * path: not known, never counted as reached)
    */
   partsShutOut: number
+  /** Parts installed after a part that rests on them (utils/restingOn partsAfterTheirLoad, decision 0339): nobody
+   *  builds it so, and until their step what rests on them has nothing to lie on there */
+  partsAfterTheirLoad: number
   fastenersOutOfReach: number
   fastenersLeftToStep: number
 }
@@ -1206,6 +1254,7 @@ export function measureOf(project: Project, checks: PlanChecks): PlanMeasure {
     cannotPutIn: blocked.size,
     wayUnknown: new Set(checks.insertion.filter((p) => p.state === 'unknown' && !blocked.has(p.step)).map((p) => p.step)).size,
     partsShutOut: checks.insertion.filter((p) => p.state === 'blocked').length,
+    partsAfterTheirLoad: partsAfterTheirLoad(project, project.assemblySteps).length,
     fastenersOutOfReach: checks.reach.reduce((n, r) => n + (r.sameStep ? 0 : r.count), 0),
     fastenersLeftToStep: checks.reach.reduce((n, r) => n + (r.sameStep ? r.count : 0), 0)
   }
