@@ -51,7 +51,9 @@ test('the key goes from its field to the worker: the page keeps no copy, and a r
   await expect(advice.locator('p').nth(1)).toContainText(/ein Schlüssel nur für diese App, mit einem Ausgabenlimit beim Anbieter|a key made for this app alone, with a spending limit set at the provider/)
   expect(await advice.locator('a').evaluateAll((all) => all.map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('rel'), a.getAttribute('referrerpolicy')]))).toEqual([
     [expect.stringMatching(/Anthropic/), 'https://platform.claude.com/settings/limits', 'noopener noreferrer', 'no-referrer'],
-    [expect.stringMatching(/OpenRouter/), 'https://openrouter.ai/settings/keys', 'noopener noreferrer', 'no-referrer']
+    [expect.stringMatching(/OpenRouter/), 'https://openrouter.ai/settings/keys', 'noopener noreferrer', 'no-referrer'],
+    [expect.stringMatching(/Google/), 'https://aistudio.google.com/spend', 'noopener noreferrer', 'no-referrer'],
+    [expect.stringMatching(/OpenAI/), 'https://platform.openai.com/settings/organization/limits', 'noopener noreferrer', 'no-referrer']
   ])
 
   // the search sees what it claims to: a text typed into a field of the page is found, in the field and behind it
@@ -183,7 +185,7 @@ test('before a key is entered nothing is asked of a provider, whatever is opened
   const section = settingsOf(page).getByTestId('assistant-settings')
   // (a browser holds the key in a worker that asks the providers' own hosts only: an endpoint of one's own is the
   // desktop app's, and the settings say so)
-  await expect(section.getByRole('group', { name: /Anbieter|Provider/ }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter'])
+  await expect(section.getByRole('group', { name: /Anbieter|Provider/ }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter', 'Google', 'OpenAI'])
   await expect(section.getByTestId('assistant-desktop-only')).toHaveText(/Einen eigenen OpenAI-kompatiblen Endpunkt gibt es nur in der Desktop-App\.|An own OpenAI-compatible endpoint is offered in the desktop app only\./)
   await expect(section.getByTestId('assistant-provider-anthropic')).toHaveAttribute('aria-pressed', 'true')
   await expect(section.getByTestId('assistant-model-start')).toContainText('Claude Opus 5.5')
@@ -191,6 +193,13 @@ test('before a key is entered nothing is asked of a provider, whatever is opened
   await expect(section.getByTestId('assistant-models-load')).toBeDisabled()
   await section.getByTestId('assistant-provider-openrouter').click()
   await expect(section.getByTestId('assistant-model-start')).toHaveText(/sobald ein Schlüssel gesetzt ist|once a key is set/)
+  // Google and OpenAI: chosen, looked at, and still no one is asked
+  for (const provider of ['google', 'openai']) {
+    await section.getByTestId(`assistant-provider-${provider}`).click()
+    await expect(section.getByTestId('assistant-key')).toHaveAttribute('data-provider', provider)
+    await expect(section.getByTestId('assistant-model-start')).toHaveText(/sobald ein Schlüssel gesetzt ist|once a key is set/)
+    await expect(section.getByTestId('assistant-models-load')).toBeDisabled()
+  }
   await section.getByTestId('assistant-provider-anthropic').click()
   await page.waitForTimeout(300)
   expect(asked).toEqual([])
