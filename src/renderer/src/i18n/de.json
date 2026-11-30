@@ -2977,6 +2977,9 @@
     "shownOf": "{{shown}} von {{total}} gezeigt",
     "empty": "In diesen Prüfungen nichts zu sehen – kein Nachweis, dass es hält.",
     "pending": "Noch nicht berechnet: {{kinds}}",
+    "group": {
+      "pending": "noch nicht berechnet"
+    },
     "stepsWhenLooked": "Die Prüfungen der Montageschritte werden berechnet, solange die Liste der Befunde, der Montage- oder der Fertigungsbereich offen ist.",
     "absent": "Nicht vorhanden: {{kinds}}",
     "limits": "Gesammelt aus den Prüfungen der App, in ihren Worten; jede Prüfung behält ihre Grenzen (die Statik ist eine Planungshilfe). Was keine Prüfung ansieht, steht nicht hier.",

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 import './helpers'
+import { openFinding } from './findings-helpers'
 import { SITE, heldAttachments, heldEntries, heldFile, openEntries, openFile, openFindings, openPage, originStorage, save, sha256, startSite, type Site } from './web-page-site'
 
 /**
@@ -57,14 +58,14 @@ test('an entry and an attachment added to a project of one\'s own are in the dow
   // the first entry: a finding accepted, which makes the entries, in the tab
   const list = await openFindings(page)
   const row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
-  await row.locator('button').first().click()
+  await openFinding(row)
   await row.getByTestId('finding-accept').click()
   await row.getByTestId('finding-reason-input').fill('Der Fachboden trägt nur leichte Dinge.')
   await row.getByTestId('finding-reason-input').press('Enter')
   await expect(row).toHaveAttribute('data-state', 'accepted')
   // another finding marked as seen: the window's own mark, which is no entry and never part of a bundle
   const seen = list.locator('[data-testid="finding"][data-finding-key="sameMaterial:size:carcass:bo,fb"]')
-  await seen.locator('button').first().click()
+  await openFinding(seen)
   await seen.getByTestId('finding-seen').click()
   await expect(seen).toHaveAttribute('data-state', 'seen')
   expect(await page.evaluate(() => localStorage.getItem('abrichten-findings-seen'))).toContain('sameMaterial:size:carcass:bo,fb')
@@ -253,7 +254,7 @@ test('the published example still refuses: read only in its sentence, no file to
   await panel.getByRole('button', { name: 'Close' }).first().click()
   const list = await openFindings(page)
   const row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
-  await row.locator('button').first().click()
+  await openFinding(row)
   await expect(row.getByTestId('finding-accept')).toBeDisabled()
   await expect(row.getByTestId('finding-accept')).toHaveAttribute('title', EXAMPLE_SENTENCE)
   // asked of the bridge all the same: refused, in the same sentence, and nothing changes

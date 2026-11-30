@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { bootWithSample, selectBoard } from './helpers'
+import { openFinding, unfoldCheck } from './findings-helpers'
 
 /**
  * Where the person stands with a finding without a project file (utils/findingStates, decision 0233), and the way from
@@ -32,13 +33,16 @@ test.describe('Finding states', () => {
     const panel = page.getByTestId('findings-panel')
     await expect(panel).toBeVisible()
     await expect(panel.getByTestId('findings-only-part')).toBeChecked()
+    // the list opens as its checks (decision 0334); the collision stands under its check
+    await unfoldCheck(panel, 'collision')
     const row = panel.locator('[data-testid="finding"][data-kind="collision"]')
     await expect(row).toHaveCount(1)
     await expect(row).toHaveAttribute('data-state', 'open')
 
     // seen: looked at, still to do — it stays in the list and in the light, and the project is what it was
     const before = await page.evaluate(() => JSON.stringify(window.__projectStore.getState().project))
-    await row.locator('button').first().click()
+    // what can be done with a finding shows on the row that is opened
+    await openFinding(row)
     await row.getByTestId('finding-seen').click()
     await expect(row).toHaveAttribute('data-state', 'seen')
     await expect(row.getByTestId('finding-state')).toContainText('gesehen')
@@ -62,7 +66,7 @@ test.describe('Finding states', () => {
     await move(10)
     await expect(row).toHaveAttribute('data-state', 'seen')
     // and it is taken back
-    await row.locator('button').first().click()
+    await openFinding(row)
     await row.getByTestId('finding-reopen').click()
     await expect(row).toHaveAttribute('data-state', 'open')
   })

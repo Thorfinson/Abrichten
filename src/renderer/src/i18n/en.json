@@ -2979,6 +2979,9 @@
     "shownOf": "{{shown}} of {{total}} shown",
     "empty": "Nothing to look at in these checks – no proof that it holds.",
     "pending": "Not worked out yet: {{kinds}}",
+    "group": {
+      "pending": "not worked out yet"
+    },
     "stepsWhenLooked": "The checks of the assembly steps are worked out while the list of findings, the assembly or the manufacturing workspace is open.",
     "absent": "Not there: {{kinds}}",
     "limits": "Gathered from the app's checks, in their words; each check keeps its limits (the statics is a planning aid). What no check looks at is not listed.",

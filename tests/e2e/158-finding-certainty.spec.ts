@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample, boardCentre, fitView, projectToCanvas, setView } from './helpers'
+import { unfoldAllChecks, unfoldCheck } from './findings-helpers'
 
 /*
  * A finding says how sure it is beside how bad it is, and a part shows its findings with their number while the pointer
@@ -32,6 +33,9 @@ test('the list says "unsure" beside the severity where the check says so, and fi
   await loadUnits(page)
   const panel = page.getByTestId('findings-panel')
   // the fastener out of reach: critical for the tool the check assumes, and unsure, because that is a guide value
+  // the list opens as its checks (decision 0334): the findings stand under them
+  await unfoldCheck(panel, 'reach')
+  await unfoldAllChecks(panel)
   const reach = panel.locator('[data-testid="finding"][data-kind="reach"]')
   await expect(reach).toHaveCount(1, { timeout: 15000 })
   await expect(reach).toHaveAttribute('data-severity', 'critical')
@@ -55,6 +59,7 @@ test('while the list is open, a part shows its findings and their number when th
   await setView(page, '3d')
   await fitView(page)
   const panel = page.getByTestId('findings-panel')
+  await unfoldCheck(panel, 'collision')
   await expect(panel.locator('[data-testid="finding"][data-kind="collision"]')).toHaveCount(1, { timeout: 15000 })
   // the shelf that reaches into the side: rest on its middle
   const at = await projectToCanvas(page, await boardCentre(page, 'shelf'))

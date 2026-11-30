@@ -1,5 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { designFile, startWithEntries } from './design-fixture'
+import { checkRow, openFinding, unfoldAllChecks, unfoldCheck } from './findings-helpers'
 
 /**
  * A finding of the checks is accepted by an entry of the design module (decision 0233). In the list of findings
@@ -23,6 +24,8 @@ async function openList(page: Page) {
   await panel.getByTestId('findings-severity-all').click()
   return { light, panel, row: panel.locator('[data-testid="finding"][data-kind="collision"]'), about: panel.locator('[data-testid="finding"][data-kind="design"]') }
 }
+/** The list opens as its checks (decision 0334): the collision, and what the design entries say, stand under theirs */
+const unfold = (panel: Locator, kind: 'collision' | 'design') => unfoldCheck(panel, kind)
 
 /** Closes the entries panel (its × in the head) */
 async function closeEntries(page: Page) {
@@ -32,7 +35,8 @@ async function closeEntries(page: Page) {
 }
 
 async function accept(page: Page, row: ReturnType<Page['locator']>) {
-  await row.locator('button').first().click()
+  // what can be done with a finding shows on the row that is opened
+  await openFinding(row)
   await row.getByTestId('finding-accept').click()
   await expect(row.getByTestId('finding-accept-ok')).toBeDisabled()
   await row.getByTestId('finding-reason-input').fill(REASON)
@@ -46,6 +50,7 @@ test('accepting the first finding makes the entries file and writes a decision t
   await expect(page.getByTestId('hud-design')).toHaveCount(0)
   await moveShelf(page, 10)
   const { light, panel, row, about } = await openList(page)
+  await unfold(panel, 'collision')
   await expect(row).toHaveCount(1)
   await expect(row).toHaveAttribute('data-state', 'open')
   await expect(row).toHaveAttribute('data-finding-key', KEY)
@@ -70,7 +75,7 @@ test('accepting the first finding makes the entries file and writes a decision t
   // the list names the entry and the reason; the finding leaves what needs attention and the light says one is accepted
   await expect(row.getByTestId('finding-reason')).toContainText(`E1 · Begründung: ${REASON}`)
   await expect(light).toHaveAttribute('data-accepted', '1')
-  await expect(about).toHaveCount(0)
+  await expect(checkRow(panel, 'design')).toHaveCount(0)
   await panel.getByTestId('findings-severity-attention').click()
   await expect(row).toHaveCount(0)
   await panel.getByTestId('findings-state-accepted').click()
@@ -84,9 +89,10 @@ test('accepting the first finding makes the entries file and writes a decision t
   await expect(row).toHaveAttribute('data-state', 'open')
   await expect(row.getByTestId('finding-changed')).toContainText('Mit E1 angenommen, seither geändert: wieder offen')
   await expect(light).not.toHaveAttribute('data-accepted', '1')
+  await unfold(panel, 'design')
   await expect(about).toContainText('der Befund ist nicht mehr der, auf den der Eintrag geschrieben wurde')
   // at the entry, the person checks it against the finding as it is now: accepted again
-  await row.locator('button').first().click()
+  await openFinding(row)
   await row.getByTestId('finding-entry').click()
   const entry = page.getByRole('dialog', { name: 'Entwurfseinträge' }).getByTestId('design-entry').and(page.locator('[data-id="E1"]'))
   await expect(entry).toHaveAttribute('data-to-check', 'true')
@@ -107,22 +113,25 @@ test('an acceptance a script entered accepts too, and stands in the list until a
   await startWithEntries(page, null)
   await moveShelf(page, 10)
   const { panel, row, about } = await openList(page)
+  await unfold(panel, 'collision')
   await accept(page, row)
   // the same entry as a script would have written it: the door says "script" (scripts/edit-design.mjs writes it so)
   const scripted = await designFile(page)
   scripted.entries[0].entered.via = 'script'
   await page.evaluate((c) => { (window as any).__designFake.content = c; window.dispatchEvent(new Event('focus')) }, JSON.stringify(scripted, null, 2))
+  await unfold(panel, 'design')
   await expect(about).toContainText('per Skript eingetragen, im Fenster nicht bestätigt')
   await expect(row).toHaveAttribute('data-state', 'accepted')
   // it asks for attention until the person confirms the entry
   await panel.getByTestId('findings-severity-attention').click()
   await expect(about).toHaveCount(1)
+  await openFinding(about)
   await about.getByTestId('finding-open').click()
   const entry = page.getByRole('dialog', { name: 'Entwurfseinträge' }).getByTestId('design-entry').and(page.locator('[data-id="E1"]'))
   await entry.getByTestId('design-confirm-in-window').click()
   await expect(entry.getByTestId('design-door')).toHaveAttribute('data-door', 'confirmed')
   await closeEntries(page)
-  await expect(about).toHaveCount(0)
+  await expect(checkRow(panel, 'design')).toHaveCount(0)
   await panel.getByTestId('findings-severity-all').click()
   await expect(row).toHaveAttribute('data-state', 'accepted')
 
@@ -131,9 +140,10 @@ test('an acceptance a script entered accepts too, and stands in the list until a
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
   if (!(await panel.isVisible())) await page.getByTestId('hud-findings').click()
   await panel.getByTestId('findings-severity-all').click()
+  await unfoldAllChecks(panel)
   const other = panel.locator('[data-testid="finding"][data-state="open"]:not([data-kind="design"])').first()
   await expect(other).toBeVisible()
-  await other.locator('button').first().click()
+  await openFinding(other)
   await expect(other.getByTestId('finding-accept')).toBeDisabled()
   await expect(other.getByTestId('finding-accept')).toHaveAttribute('title', /in der Montage werden Einträge nicht geändert/)
   const key = await other.getAttribute('data-finding-key')

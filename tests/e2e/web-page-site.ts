@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { promisify } from 'node:util'
+import { unfoldWorkedOut } from './findings-helpers'
 
 /**
  * The web page as a browser gets it, for the specs of the bundle (293, 294): the folder the real scripts make from
@@ -103,7 +104,7 @@ export async function save(page: Page): Promise<{ name: string; bytes: Buffer }>
   return { name: saved.suggestedFilename(), bytes: await readFile((await saved.path())!) }
 }
 
-/** The list of findings, every severity shown */
+/** The list of findings, every severity shown and every check unfolded (it opens as its checks, decision 0334) */
 export async function openFindings(page: Page) {
   const light = page.getByTestId('hud-findings')
   await expect(light).not.toHaveAttribute('data-state', 'pending', { timeout: 10_000 })
@@ -111,6 +112,7 @@ export async function openFindings(page: Page) {
   if (!(await list.isVisible())) await light.click()
   await expect(list).toBeVisible()
   await list.getByTestId('findings-severity-all').click()
+  await unfoldWorkedOut(list)
   return list
 }
 
