@@ -100,7 +100,7 @@ test('two people for a part from 25 kg or 2 m long; a part of unknown weight is 
 
 test('a worktop on its end posts before the middle post is in: carried, but not yet as finished, so not to be loaded yet (decision 0167)', async () => {
   clearStaticCache()
-  const { checkLines } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+  const { checkLines, lineText, lineWarns } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
   const boards = [
     board('postL', 60, 860, 600, [0, 0, 0], { grainDirection: 'height', materialId: 'fichte' }),
     board('postR', 60, 860, 600, [1140, 0, 0], { grainDirection: 'height', materialId: 'fichte' }),
@@ -116,8 +116,12 @@ test('a worktop on its end posts before the middle post is in: carried, but not 
   const items = stepChecks(p, plan, 0, states[0]).items
   assert.deepEqual(items.find((i) => i.kind === 'noLoad'), { kind: 'noLoad', ids: ['top'], until: 1 })
   const t = (key, params = {}) => `${key}${Object.keys(params).length ? ` ${JSON.stringify(params)}` : ''}`
-  const lines = checkLines(stepChecks(p, plan, 0, states[0]), t, (id) => id, 'en')
-  assert.ok(lines.some((l) => l.warn && /montage\.check\.noLoad .*"parts":"top".*montage\.check\.noLoadUntil \{"step":2\}/.test(l.text)), JSON.stringify(lines))
+  // the line names the part by its id (decision 0322); its sentence comes from it
+  const lines = checkLines(stepChecks(p, plan, 0, states[0]), t, 'en')
+  const noLoad = lines.find((l) => l.kind === 'noLoad')
+  assert.ok(noLoad && lineWarns(noLoad), JSON.stringify(lines))
+  assert.deepEqual(noLoad.body.filter((s) => typeof s !== 'string'), [{ parts: ['top'] }])
+  assert.match(lineText(noLoad, (id) => id), /^montage\.lead\.noLoad: montage\.check\.noLoad .*montage\.check\.noLoadUntil \{"step":2\}/)
   // a part nothing is put on (a post) is never named so
   assert.ok(!states[0].noLoadYet.some((n) => n.id.startsWith('post')))
 })

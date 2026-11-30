@@ -20,7 +20,7 @@ import { barRawText } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
-import { fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
+import { fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, lineText, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
@@ -267,8 +267,7 @@ ${s.step.note ? `<p>${e(s.step.note)}</p>` : ''}
 ${picture(opts.images?.steps[i], s.step.title)}
 <div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board))) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
 <div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `, ${e(l.note)}` : ''}</li>`).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
-${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${blocked.map((r) => `<li class="warn">${e(t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
-          fastener: t(`joints.f_${r.fastenerType}`), part: name(r.throughId), blocker: name(r.blockerId), step: r.blockerStep + 1, count: r.count }))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>` : ''}
+${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => `<li class="warn">${e(lineText(l, name))}</li>`).join('')}</ul><p class="muted">${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>` : ''}
 ${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}</li>`).join('')}</ul>` : ''}
 </div></div>
 ${stepChecksHtml(project, plan, i, checks, t, lang, name)}

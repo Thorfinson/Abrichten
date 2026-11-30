@@ -1,5 +1,5 @@
 import type { PartNote, PartNotes, PartNotesInput } from '../utils/partNotes'
-import type { StepLine } from '../utils/assemblyInstructions'
+import { stepLine, type StepLine } from '../utils/assemblyInstructions'
 import { NOT_OK_KINDS, type DesignReport, type EntryReport, type PartResult } from './designChecks'
 import { atStepText, checkText, reasonText, whyText, type DesignWords } from './designText'
 import { partTitleOf } from './designRefs'
@@ -51,19 +51,18 @@ export function partNotes(report: DesignReport, w: DesignWords): PartNotes {
 /**
  * What the module says at an assembly step (by its id): per entry in use that names the step, its statement and
  * status, what its criterion asks and the result on each part as built after the step, and why it is not OK yet.
- * Not met, unknown and not OK ask for attention.
+ * Not met is critical, unknown not known, and not OK yet asks for attention; each line is the module's own words (it
+ * names its parts itself).
  */
 export function stepNoteLines(report: DesignReport, stepId: string, w: DesignWords): StepLine[] {
   const t = w.t
   return (report.byStep.get(stepId) ?? []).filter((r) => !r.superseded).flatMap((r) => {
     const e = r.entry
     const head = `${e.id} ${e.statement} (${t(`design.kind.${e.kind}`)}, ${t(`design.status.${e.status}`)})`
-    const results = r.results.filter((p) => p.step === stepId).map((p) => ({
-      warn: p.result !== 'met',
-      text: `${e.check ? checkText(e.check, w) : ''}: ${resultAtStep(p, w)}`
-    }))
-    const reasons = r.reasons.map((x) => ({ warn: true, text: `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}` }))
-    return [{ warn: r.notOk.length > 0 || r.result === 'notMet' || r.result === 'unknown', text: head }, ...results, ...reasons]
+    const results = r.results.filter((p) => p.step === stepId).map((p) => stepLine('design', p.result === 'notMet' ? 'critical' : p.result === 'unknown' ? 'unknown' : undefined, undefined,
+      `${e.check ? checkText(e.check, w) : ''}: ${resultAtStep(p, w)}`))
+    const reasons = r.reasons.map((x) => stepLine('design', 'warning', t(`design.notOk.${x.kind}`), reasonText(x, w)))
+    return [stepLine('design', r.notOk.length > 0 || r.result === 'notMet' || r.result === 'unknown' ? 'warning' : undefined, undefined, head), ...results, ...reasons]
   })
 }
 

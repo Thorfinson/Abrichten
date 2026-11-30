@@ -20,7 +20,7 @@ const { planAssembly } = await import('../../src/renderer/src/utils/assemblyStep
 const { buildStates, stepChecks, proppedIds } = await import('../../src/renderer/src/utils/buildStates.ts')
 const { insertionPaths, wayIn } = await import('../../src/renderer/src/utils/insertionPaths.ts')
 const { insertionArrows, ARROWS_EACH } = await import('../../src/renderer/src/utils/insertionArrows.ts')
-const { checkLines, insertionWayLines, instructionChecks, stepChecksHtml } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+const { checkLines, insertionWayLines, instructionChecks, lineText, lineWarns, stepChecksHtml } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
 const { assemblyLinePictureSvgs } = await import('../../src/renderer/src/utils/assemblyLinePictures.ts')
 const { translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
 const deWords = (await import('../../src/renderer/src/i18n/de.json', { with: { type: 'json' } })).default
@@ -57,9 +57,9 @@ test('a step says which earlier steps it builds on, and which parts are only pla
   const second = stepChecks(p, plan, 1)
   assert.deepEqual(item(second, 'earlier'), { kind: 'earlier', steps: [0] })
   assert.equal(item(second, 'placed'), undefined, 'the bottom is joined in its own step')
-  const lines = checkLines(first, t, name, 'de').map((l) => [l.warn, l.text])
+  const lines = checkLines(first, t, 'de').map((l) => [lineWarns(l), lineText(l, name)])
   assert.ok(lines.some(([warn, text]) => warn && /Hier nur gestellt, noch nicht verbunden: links, rechts .* Schritt 2/.test(text)), JSON.stringify(lines))
-  assert.ok(checkLines(second, t, name, 'de').some((l) => !l.warn && /Vorher fertig und geprüft: Schritt 1/.test(l.text)))
+  assert.ok(checkLines(second, t, 'de').some((l) => !lineWarns(l) && /Vorher fertig und geprüft: Schritt 1/.test(lineText(l, name))))
   // a part without any joint is not "only placed": nothing says it should be joined
   const loose = project([['links', 'rechts'], ['boden']], BOARDS.slice(0, 3), [])
   assert.equal(item(stepChecks(loose, planAssembly(loose), 0), 'placed'), undefined)
@@ -87,14 +87,14 @@ test('the way a part comes in: from above where that is free, else another free 
   const p = project([['links', 'rechts'], ['boden'], ['deckel']])
   const ways = Object.fromEntries(insertionPaths(p).map((x) => [x.id, wayIn(x)]))
   assert.deepEqual(ways, { links: 'top', rechts: 'top', boden: 'top', deckel: 'top' })
-  assert.deepEqual(insertionWayLines(insertionPaths(p), 0, t, name).map((l) => l.text), ['Von oben einsetzen (Pfeil im Bild): links, rechts'])
+  assert.deepEqual(insertionWayLines(insertionPaths(p), 0, t).map((l) => [l.lead, l.body, lineText(l, name)]), [['Von oben', [{ parts: ['links', 'rechts'] }], 'Von oben: links, rechts']])
   // with the top in before it, the bottom cannot come from above any more: from the front
   const under = project([['links', 'rechts'], ['deckel'], ['boden']])
   assert.equal(wayIn(insertionPaths(under).find((x) => x.id === 'boden')), 'front')
-  assert.deepEqual(insertionWayLines(insertionPaths(under), 2, translateFrom(enWords), name).map((l) => l.text), ['Put in from the front (arrow in the picture): boden'])
+  assert.deepEqual(insertionWayLines(insertionPaths(under), 2, translateFrom(enWords)).map((l) => lineText(l, name)), ['From the front: boden'])
   // the printed page of the step says it under "Einsetzen"
   const plan = planAssembly(under)
-  assert.match(stepChecksHtml(under, plan, 2, instructionChecks(under, plan), t, 'de', name), /Einsetzen<\/h4>.*Von vorn einsetzen \(Pfeil im Bild\): boden/s)
+  assert.match(stepChecksHtml(under, plan, 2, instructionChecks(under, plan), t, 'de', name), /Einsetzen<\/h4>.*Von vorn: boden/s)
 })
 
 test('the arrow of a part starts outside and ends on its face on that side; many parts with one way share one arrow', () => {

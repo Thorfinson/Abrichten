@@ -5,7 +5,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
 import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard, type StepTitle } from '../../utils/assemblySteps'
-import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, lineText, lineWarns, phaseLines, reachLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths } from '../../utils/insertionPaths'
@@ -22,7 +22,7 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { formatNumber, formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
-import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
+import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from '../../utils/drillingReach'
 import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
@@ -233,19 +233,23 @@ export function AssemblyModePanel() {
   const hardware = current ? hardwareLines(current.boards.map((p) => p.board), project.customHardware) : []
   const blocked = current ? reach.filter((r) => r.step === current.index) : []
   const partName = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
-  const stateLines: StepLine[] = state ? buildStateLines(state, tr, partName) : []
-  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined), tr, partName, lang) : []
-  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
+  const stateLines: StepLine[] = state ? buildStateLines(state, tr) : []
+  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined), tr, lang) : []
+  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, lang) : []
   // the key dimensions checked at this step (utils/keyDims, decision 0102), in the words the print and the binder use
-  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang, partName) : []
+  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang) : []
   // key dimensions whose check step is gone (a step deleted, merged away, or a suggestion that could not keep it)
   const stepIds = new Set(plan.steps.map((s) => s.step.id))
   const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
   // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
-  const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
+  const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr) : []
   // the way each part comes in, the one the arrow in the step's picture shows (decision 0212)
-  const wayLines: StepLine[] = current ? insertionWayLines(insertion, current.index, tr, partName) : []
-  const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
+  const wayLines: StepLine[] = current ? insertionWayLines(insertion, current.index, tr) : []
+  const lineClass = (l: StepLine): string => (lineWarns(l) ? STATE_CLASSES.warning.soft : 'text-white/70')
+  // a line's sentence with its parts' names (utils/assemblyInstructions lineText)
+  const say = (l: StepLine): string => lineText(l, partName)
+  // the fasteners of this step the tool cannot reach (utils/assemblyInstructions reachLines)
+  const blockedLines = current ? reachLines(reach, current.index, tr) : []
   // what the step does, for its hold point and the workshop tips that belong to it (utils/assemblyLevels, utils/workshopTips)
   const traits = current ? stepTraits(stepChecks(project, plan, current.index, state ?? undefined), fasteners, state ?? undefined) : []
   const stepTips = tipsFor({ traits, roles: current?.boards.map((p) => p.board.role) ?? [] })
@@ -260,12 +264,6 @@ export function AssemblyModePanel() {
     : undefined
   const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
   const GRIP = 'shrink-0 text-chrome-hint hover:text-white w-4 text-center'
-  const reachText = (r: ReachProblem): string => {
-    const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
-    return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
-      fastener: t(`joints.f_${r.fastenerType}`), part: name(r.throughId), blocker: name(r.blockerId), step: r.blockerStep + 1, count: r.count
-    })
-  }
 
   return (
     <div
@@ -371,7 +369,7 @@ export function AssemblyModePanel() {
               <>
                 <h3 className={PHASE} data-testid="assembly-phase" data-phase="before">{t('montage.phase.before')}</h3>
                 {beforeLines.length > 0 && (
-                  <ul className="space-y-0.5 text-meta" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+                  <ul className="space-y-0.5 text-meta" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined} data-kind={l.kind}>{say(l)}</li>)}</ul>
                 )}
                 {/* A step that cannot be undone gets a hold point with more help (decisions 0183, 0215) */}
                 <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
@@ -391,8 +389,8 @@ export function AssemblyModePanel() {
                 <ul className="space-y-0.5 text-meta">
                   {insertLines.length === 0
                     ? <li className="text-white/70">{t('montage.insert.free')}</li>
-                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
-                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
+                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined}>{say(l)}</li>)}
+                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{say(l)}</li>)}
                 </ul>
                 <p className={`mt-1 ${LIMITS}`}>{t('montage.insert.limits')}</p>
               </section>
@@ -422,7 +420,7 @@ export function AssemblyModePanel() {
                 <div className="mt-1.5" data-testid="assembly-step-reach">
                   <h4 className={`text-meta font-semibold ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
                   <ul className="space-y-0.5 text-[11px]">
-                    {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
+                    {blockedLines.map((l, i) => <li key={i} className={l.state === 'warning' ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{say(l)}</li>)}
                   </ul>
                 </div>
               )}
@@ -454,18 +452,18 @@ export function AssemblyModePanel() {
             {fixings.length > 0 && (
               <section data-testid="assembly-step-wall">
                 <h4 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h4>
-                <ul className="space-y-0.5 text-meta">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                <ul className="space-y-0.5 text-meta">{fixings.map((f, i) => <li key={i}>{say(f)}</li>)}</ul>
               </section>
             )}
 
             {doLines.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined} data-kind={l.kind}>{say(l)}</li>)}</ul>
             )}
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="check">{t('montage.phase.check')}</h3>
             {/* What must be right at this step: the joints, plumb, level, square, the wall, where there is play */}
             {checkLinesShown.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined} data-kind={l.kind}>{say(l)}</li>)}</ul>
             )}
 
 
@@ -473,7 +471,7 @@ export function AssemblyModePanel() {
             {keyDims.length > 0 && (
               <section data-testid="assembly-step-keydims">
                 <h4 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h4>
-                <ul className="space-y-0.5 text-meta">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+                <ul className="space-y-0.5 text-meta">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined}>{say(l)}</li>)}</ul>
               </section>
             )}
 
@@ -488,10 +486,10 @@ export function AssemblyModePanel() {
             <section data-testid="assembly-step-state" data-computing={statesComputing || undefined}>
               {statesComputing
                 ? <p className={`text-meta text-white/55 ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
-                : <ul className="space-y-0.5 text-meta">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>}
+                : <ul className="space-y-0.5 text-meta">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined}>{say(l)}</li>)}</ul>}
             </section>
             {afterLines.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined} data-kind={l.kind}>{say(l)}</li>)}</ul>
             )}
             <p className={LIMITS}>{t('montage.state.limits')}</p>
 

@@ -18,7 +18,7 @@ registerHooks({
   }
 })
 const { planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
-const { assemblyInstructionHtml, instructionChecks, stepChecksHtml, keyDimensionStepLines } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+const { assemblyInstructionHtml, instructionChecks, lineText, stepChecksHtml, keyDimensionStepLines } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
 const { binderHtml } = await import('../../src/renderer/src/utils/binder.ts')
 const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
 const { planSetSpecs } = await import('../../src/renderer/src/utils/planSet.ts')
@@ -55,8 +55,12 @@ test('one computation of the checks: build states, check lists and key dimension
   assert.equal(c.states.length, 2)
   assert.equal(c.lists.length, 2)
   assert.equal(c.states[0].tips.length, 1, 'one side and the bottom tip on their own')
-  assert.deepEqual(keyDimensionStepLines(c.keyDims, 's2', de, 'de', nameOf(p)).map((l) => l.warn), [false], 'K1 is checked at step 2, and holds')
-  assert.deepEqual(keyDimensionStepLines(c.keyDims, 's1', de, 'de', nameOf(p)), [])
+  const k1 = keyDimensionStepLines(c.keyDims, 's2', de, 'de')
+  assert.deepEqual(k1.map((l) => [l.kind, l.state, l.lead]), [['keyDim', undefined, 'K1 Lichte Höhe']], 'K1 is checked at step 2, and holds: a line without a state')
+  // its two ends are parts of the line, by id; the sentence names them
+  assert.deepEqual(k1[0].body.filter((s) => typeof s !== 'string'), [{ parts: ['boden'] }, { parts: ['fach'] }])
+  assert.match(lineText(k1[0], nameOf(p)), /^K1 Lichte Höhe: 382 \+1 \/ −0 · Regal 2 Boden Oberseite – Regal 4 Fachboden Unterseite · /)
+  assert.deepEqual(keyDimensionStepLines(c.keyDims, 's1', de, 'de'), [])
 })
 
 test('the printed instruction and the binder put the same block on each step\'s page', () => {

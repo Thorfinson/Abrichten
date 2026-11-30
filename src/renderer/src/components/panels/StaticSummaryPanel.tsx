@@ -17,7 +17,7 @@ import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
 import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type ProblemPlace, type StaticAnswer, type StaticCounts } from '../../utils/staticLevels'
-import { wallFixingLines } from '../../utils/assemblyInstructions'
+import { lineText, wallFixingLines } from '../../utils/assemblyInstructions'
 import { formatPlain } from '../../utils/units'
 import { uiLang } from '../../utils/localName'
 
@@ -720,7 +720,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
   const advice = adviceFor(r, contacts)
   // its wall fixings as entered, in the assembly instruction's words (utils/assemblyInstructions wallFixingLines)
   const board = w.boards.get(r.boardId)?.board
-  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), title, uiLang(lang)) : []
+  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), uiLang(lang)).map((l) => lineText(l, title)) : []
   const adviceText = (a: Advice): string => {
     switch (a.code) {
       case 'thicker': return t('sim.level.advice.thicker', { min: a.min, now: Math.round(a.now) })
