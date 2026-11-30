@@ -210,6 +210,22 @@ export function lineSummary(l: StepLine, lead?: string): StepLine {
   return { ...(l.kind ? { kind: l.kind } : {}), ...(l.state ? { state: l.state } : {}), ...(head ? { lead: head } : {}), body: first ? [first] : [] }
 }
 
+/**
+ * Lines in short, for a list of many steps: each as its summary (lineSummary), and those that then say the same — the
+ * same kind, state and lead — as one line with their parts together. A step with four fasteners out of reach behind
+ * four parts says "Cannot be reached" once, with what it is about.
+ */
+export function lineSummaries(lines: readonly StepLine[], lead?: string): StepLine[] {
+  const out: StepLine[] = []
+  for (const l of lines.map((x) => lineSummary(x, lead))) {
+    const same = out.find((x) => x.kind === l.kind && x.state === l.state && x.lead === l.lead)
+    if (!same) { out.push(l); continue }
+    const parts = [...new Set([...lineParts(same), ...lineParts(l)])]
+    same.body = parts.length ? [{ parts }] : []
+  }
+  return out
+}
+
 /** Groups, in the order their key first comes up */
 function groupsOf<T>(list: readonly T[], key: (x: T) => string): T[][] {
   const by = new Map<string, T[]>()
