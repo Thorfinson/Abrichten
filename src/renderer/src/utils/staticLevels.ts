@@ -42,6 +42,17 @@ export function staticCounts(sim: StaticSimulation): StaticCounts {
   return out
 }
 
+/** The statics light's counts in the HUD (components/overlays/ContextHUD), and what the assistant's outline says of that
+ *  light: parts that fail (critical, no support, load path broken) and parts not known (not checked, unsure) apart */
+export function hudStaticCounts(sim: StaticSimulation): { problems: string[]; unknown: string[] } {
+  const problems: string[] = [], unknown: string[] = []
+  for (const r of sim.results.values()) {
+    if (r.status === 'critical' || r.status === 'unsupported' || r.loadPath) problems.push(r.boardId)
+    else if (r.status === 'notChecked' || r.unsure) unknown.push(r.boardId)
+  }
+  return { problems, unknown }
+}
+
 /** Load handed on and lost: more than this (N) makes the whole run's balance unsure (as the summary says) */
 export const BALANCE_SLACK_N = 0.5 * GRAVITY
 

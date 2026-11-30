@@ -218,6 +218,20 @@ export interface QueryAnswer {
   lines: string[]
 }
 
+const round = (v: number): number => Math.round(v * 1000) / 1000
+
+/**
+ * The parts that count in a project in its scope and meet a query (utils/spatialQuery queryParts), each as the
+ * interface names a part: its id, label and name, its assembly, its role, the box around it. With an empty query:
+ * every part that counts — a list, which is no answer to a spatial question (queryAnswer).
+ */
+export function queriedParts(project: Project, query: SpatialQuery = {}): QueriedPart[] {
+  const labels = partLabels(project.assemblies)
+  const corner = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
+  return queryParts(project, query).map((f): QueriedPart => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: f.board.name, assemblyId: f.assemblyId,
+    role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
+}
+
 /**
  * A spatial question about a project in its scope (utils/spatialQuery): the parts in a region, at a plane, at one plane
  * and not another. `query`: { region?: { min: {x?, y?, z?}, max: {…} }, inside?, at?: {x?, y?, z?}, notAt?: {…} }.
@@ -225,13 +239,9 @@ export interface QueryAnswer {
  */
 export function queryAnswer(project: Project, query: SpatialQuery, all = false): QueryAnswer | null {
   if (!isSpatialQuery(query)) return null
-  const labels = partLabels(project.assemblies)
-  const round = (v: number): number => Math.round(v * 1000) / 1000
-  const corner = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
   const scope: QueryAnswer['scope'] = { kind: all ? 'all' : 'counting', parts: activeAssemblies(project).reduce((n, a) => n + a.boards.length, 0) }
   const asked: SpatialQuery = { ...(query.region ? { region: query.region } : {}), ...(query.inside ? { inside: true } : {}), ...(query.at ? { at: query.at } : {}), ...(query.notAt ? { notAt: query.notAt } : {}) }
-  const parts = queryParts(project, query).map((f): QueriedPart => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: f.board.name, assemblyId: f.assemblyId,
-    role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
+  const parts = queriedParts(project, query)
   const mm = (v: number): string => String(round(v))
   const lines = parts.map((p) => `${partTitle(p.label, p.name)}: x ${mm(p.box.min.x)}–${mm(p.box.max.x)}, y ${mm(p.box.min.y)}–${mm(p.box.max.y)}, z ${mm(p.box.min.z)}–${mm(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`)
   return { scope, query: asked, parts, lines }
