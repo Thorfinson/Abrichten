@@ -26,7 +26,10 @@
     "createJoint": "Verbindung erstellen",
     "jointType": "Verbindungsart",
     "highlightAssembly": "Hervorheben – Kanten durch alles sichtbar",
-    "dragToReorder": "Ziehen zum Sortieren"
+    "dragToReorder": "Ziehen zum Sortieren",
+    "expand": "Aufklappen",
+    "collapse": "Einklappen",
+    "dragHint": "Ziehen: auf den Rand zum Sortieren, auf die Mitte zum Einhängen"
   },
   "tools": {
     "select": "Ausw\u00e4hlen",
@@ -65,7 +68,21 @@
     "cutouts": "Ausschnitte",
     "addCutout": "Ausschnitt hinzufügen (z. B. Kochfeld, Spüle)",
     "removeCutout": "Ausschnitt entfernen",
-    "edgeE4": "Rechtskante (Tiefe)"
+    "edgeE4": "Rechtskante (Tiefe)",
+    "group": "Baugruppe",
+    "moveToGroup": "In andere Baugruppe verschieben",
+    "partsSelected": "Teile gewählt",
+    "join": "Verbinden",
+    "duplicateAll": "Alle duplizieren",
+    "deleteAll": "Alle löschen",
+    "editName": "Name bearbeiten",
+    "geometry": "Geometrie",
+    "positionMm": "Position (mm)",
+    "rotationDeg": "Rotation (°)",
+    "customMaterials": "Eigene",
+    "duplicate": "Duplizieren",
+    "duplicateShort": "Kopie",
+    "delete": "Löschen"
   },
   "role": {
     "label": "Bauteilart",
@@ -1398,7 +1415,9 @@
       "noMaterial": "kein Werkstoff angegeben",
       "context": "Projekt-Kontext wird mitgesendet",
       "newChat": "Neuer Chat",
-      "error": "Fehler bei der Anfrage"
+      "error": "Fehler bei der Anfrage",
+      "noBoardsHint": "Keine Bauteile erkannt. Frage mich: \"Erstelle einen Schrank mit genauen Maßen als JSON\"",
+      "boards": "Bauteile"
     }
   },
   "settings": {
@@ -1642,6 +1661,10 @@
   "korpus": {
     "title": "Korpus-Generator",
     "assemblyName": "Baugruppen-Name",
+    "defaultName": "Korpus",
+    "outer": "Außenmaße",
+    "preview": "Vorschau",
+    "previewParts": "Teile",
     "outerWidth": "Au\u00dfenbreite (mm)",
     "outerHeight": "Au\u00dfenh\u00f6he (mm)",
     "outerDepth": "Au\u00dfentiefe (mm)",
@@ -1890,7 +1913,11 @@
     "boardMenu": "Bauteil-Menü",
     "commandPalette": "Befehlspalette",
     "labelSize": "Maßbeschriftung größer / kleiner",
-    "chatAborted": "Antwort abgebrochen: Das KI-Fenster wurde geschlossen, bevor sie fertig war."
+    "chatAborted": "Antwort abgebrochen: Das KI-Fenster wurde geschlossen, bevor sie fertig war.",
+    "crashTitle": "Anzeigefehler",
+    "crashText": "Ein Fenster ist abgestürzt. Das Projekt ist automatisch gespeichert; du kannst es weiter versuchen oder die Ansicht neu laden.",
+    "crashContinue": "Weiter",
+    "crashReload": "Neu laden"
   },
   "func": {
     "savedTo": "Gespeichert: {{path}}",

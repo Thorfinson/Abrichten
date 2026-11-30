@@ -6,6 +6,7 @@ import { parseNumber, formatPlain } from '../../utils/units'
 import { BOX_RULE_BOUNDS, MAX_QUANTITY } from '../../utils/validateProject'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../../types/furniture'
+import { localName } from '../../utils/localName'
 
 /**
  * The data of a project hardware item beyond name and price (spec 04): article number, nominal length, load
@@ -80,7 +81,7 @@ export function BoxRulesFields({ item }: { item: CustomHardwareItem }) {
           <span className="text-chrome-secondary">{t(`hardware.rule.${key}`)}</span>
           <span className="flex items-center gap-1">
             <CommitField value={mmText(rules[key], i18n.language)} onCommit={(text) => set(key, text)} inputMode="decimal"
-              label={`${t(`hardware.rule.${key}`)}: ${i18n.language === 'de' ? item.name : item.nameEn}`} disabled={locked} title={locked ? readOnly : undefined}
+              label={`${t(`hardware.rule.${key}`)}: ${localName(item, i18n.language)}`} disabled={locked} title={locked ? readOnly : undefined}
               className="w-16 text-right font-mono" />
             <span className="text-chrome-hint">mm</span>
           </span>
@@ -141,7 +142,7 @@ export function HardwareDetailsFields({ item }: { item: CustomHardwareItem }) {
   const { readOnly } = useDesignHint()
   const update = useProjectStore((s) => s.updateCustomHardware)
   const title = locked ? readOnly : undefined
-  const name = lang === 'de' ? item.name : item.nameEn
+  const name = localName(item, lang)
   const setNumber = (key: 'nominalLengthMm' | 'loadCapacityKg', text: string): void => {
     const v = typedNumber(text)
     if (v === null || v === item[key]) return

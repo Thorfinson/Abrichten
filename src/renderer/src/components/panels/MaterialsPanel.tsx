@@ -13,6 +13,7 @@ import { gradeApplies } from '../../utils/materialGrades'
 import { materialList, type MaterialEntry } from '../../utils/materialList'
 import { StockFormFields } from './StockFormFields'
 import { MaterialGradeFields } from '../modelling/MaterialGradeFields'
+import { localName } from '../../utils/localName'
 
 const CATEGORIES: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
 
@@ -338,7 +339,7 @@ function MaterialRow({ entry, lang, onEdit }: { entry: MaterialEntry; lang: 'de'
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const m = entry.material
-  const name = lang === 'de' ? m.name : m.nameEn
+  const name = localName(m, lang)
   const lines = entry.stated || entry.open || open
   const wood = gradeApplies(m)
   return (

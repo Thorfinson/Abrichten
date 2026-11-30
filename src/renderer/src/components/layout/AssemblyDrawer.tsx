@@ -369,19 +369,15 @@ export function AssemblyDrawer() {
               })
             }}
             className="shrink-0 w-4 h-4 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text"
-            title={!open
-              ? (lang === 'de' ? 'Aufklappen' : 'Expand')
-              : (lang === 'de' ? 'Einklappen' : 'Collapse')}
-            aria-label={!open
-              ? (lang === 'de' ? 'Aufklappen' : 'Expand')
-              : (lang === 'de' ? 'Einklappen' : 'Collapse')}
+            title={t(open ? 'sidebar.collapse' : 'sidebar.expand')}
+            aria-label={t(open ? 'sidebar.collapse' : 'sidebar.expand')}
             aria-expanded={open}
           >
             <Icon name={open ? 'chevronDown' : 'chevronRight'} className="w-3 h-3" strokeWidth={2.25} />
           </button>
           <span
             className="shrink-0 hidden group-hover:inline text-chrome-hint hover:text-chrome-secondary cursor-grab active:cursor-grabbing select-none mr-0.5"
-            title={lang === 'de' ? 'Ziehen: auf den Rand zum Sortieren, auf die Mitte zum Einhängen' : 'Drag: onto the edge to reorder, onto the middle to nest'}
+            title={t('sidebar.dragHint')}
           >⠿</span>
           {/* the tick (counts, a variant) leads; the eye and X-ray (only the view) close the row */}
           <CountsCheck assembly={assembly} />

@@ -26,7 +26,10 @@
     "createJoint": "Create Joint",
     "jointType": "Joint Type",
     "highlightAssembly": "Highlight – edges visible through everything",
-    "dragToReorder": "Drag to reorder"
+    "dragToReorder": "Drag to reorder",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "dragHint": "Drag: onto the edge to reorder, onto the middle to nest"
   },
   "tools": {
     "select": "Select",
@@ -65,7 +68,21 @@
     "cutouts": "Cutouts",
     "addCutout": "Add cutout (e.g. cooktop, sink)",
     "removeCutout": "Remove cutout",
-    "edgeE4": "Right Edge (Depth)"
+    "edgeE4": "Right Edge (Depth)",
+    "group": "Building group",
+    "moveToGroup": "Move to another building group",
+    "partsSelected": "parts selected",
+    "join": "Join",
+    "duplicateAll": "Duplicate all",
+    "deleteAll": "Delete all",
+    "editName": "Edit name",
+    "geometry": "Geometry",
+    "positionMm": "Position (mm)",
+    "rotationDeg": "Rotation (°)",
+    "customMaterials": "Custom",
+    "duplicate": "Duplicate",
+    "duplicateShort": "Dupe",
+    "delete": "Delete"
   },
   "role": {
     "label": "Part role",
@@ -1398,7 +1415,9 @@
       "noMaterial": "no material given",
       "context": "Project context is included",
       "newChat": "New Chat",
-      "error": "Request failed"
+      "error": "Request failed",
+      "noBoardsHint": "No board definitions detected. Try: \"Create a cabinet with exact dimensions as JSON\"",
+      "boards": "Boards"
     }
   },
   "settings": {
@@ -1642,6 +1661,10 @@
   "korpus": {
     "title": "Cabinet Generator",
     "assemblyName": "Assembly Name",
+    "defaultName": "Cabinet",
+    "outer": "Outer Dimensions",
+    "preview": "Preview",
+    "previewParts": "parts",
     "outerWidth": "Outer Width (mm)",
     "outerHeight": "Outer Height (mm)",
     "outerDepth": "Outer Depth (mm)",
@@ -1890,7 +1913,11 @@
     "boardMenu": "Board menu",
     "commandPalette": "Command palette",
     "labelSize": "Dimension label size",
-    "chatAborted": "Reply stopped: the AI panel was closed before it finished."
+    "chatAborted": "Reply stopped: the AI panel was closed before it finished.",
+    "crashTitle": "Render error",
+    "crashText": "A panel crashed. The project is auto-saved; you can try to continue or reload the view.",
+    "crashContinue": "Continue",
+    "crashReload": "Reload"
   },
   "func": {
     "savedTo": "Saved: {{path}}",

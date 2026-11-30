@@ -10,6 +10,7 @@ import { ToolDialog, usePartTitle } from './ToolDialog'
 import { sameMaterialFindings, type SameMaterialFinding } from '../../utils/sameMaterial'
 import { getMaterialById } from '../../data/materials'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { localName } from '../../utils/localName'
 
 /**
  * Same function, same material (decision 0152): the findings of the rule — parts of one role and about one size, or
@@ -27,7 +28,7 @@ export function SameMaterialDialog() {
   const { readOnly } = useDesignHint()
   const title = usePartTitle()
   const result = useMemo(() => sameMaterialFindings(project), [project])
-  const material = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
+  const material = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? localName(m, lang) : id }
   const assemblyOf = (id: string): string | undefined => project.assemblies.find((a) => a.boards.some((b) => b.id === id))?.id
   const select = (id: string): void => { const a = assemblyOf(id); if (a) useUIStore.getState().selectBoard(a, id) }
   const open = result.findings.filter((f) => f.state === 'open').length

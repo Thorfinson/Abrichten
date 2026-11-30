@@ -20,6 +20,7 @@ import { KEY_DIMS_SHOWN } from '../../utils/keyDimView'
 import { orderByCategory, presetSides, type PaletteCategory } from '../../utils/paletteOrder'
 import { formatNumber } from '../../utils/units'
 import { SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { shortcutKeys } from '../../utils/shortcuts'
 
 // ── Command definition ────────────────────────────────────────────────────────
 
@@ -299,7 +300,7 @@ export function CommandPalette() {
       label: t('palette.fitView'),
       description: t('palette.fitViewDesc'),
       keywords: ['fit', 'zoom', 'view', 'ansicht', 'einpassen', 'alle'],
-      shortcut: 'F',
+      shortcut: shortcutKeys('fit', t),
       action: () => { setShow(false); ui().triggerFitView() } },
 
     // File
@@ -307,13 +308,13 @@ export function CommandPalette() {
       label: t('actions.open'),
       description: t('palette.desc.open'),
       keywords: ['open', 'öffnen', 'load', 'laden', 'file', 'datei'],
-      shortcut: keyCombo('O', ['cmd']),
+      shortcut: shortcutKeys('open', t),
       action: handleOpen },
     { id: 'save', category: 'file',
       label: t('actions.save'),
       description: t('palette.desc.save'),
       keywords: ['save', 'speichern', 'export', 'file', 'datei'],
-      shortcut: keyCombo('S', ['cmd']),
+      shortcut: shortcutKeys('save', t),
       action: handleSave },
     // the outputs against each other, and what the unsaved changes do to them (decision 0172)
     { id: 'file-cross-check', category: 'analyse',
@@ -374,7 +375,7 @@ export function CommandPalette() {
       { id: 'sel-dup', category: 'board', design: true,
         label: t('palette.duplicate'),
         description: t('palette.duplicateDesc', { count: bIds.length }),
-        shortcut: 'D',
+        shortcut: shortcutKeys('duplicate', t),
         action: () => {
           setShow(false)
           if (bIds.length === 1) proj.duplicateBoard(aId, bIds[0])
@@ -383,7 +384,7 @@ export function CommandPalette() {
       { id: 'sel-del', category: 'board', design: true,
         label: t('palette.delete'),
         description: t('palette.deleteDesc', { count: bIds.length }),
-        shortcut: 'Del',
+        shortcut: shortcutKeys('delete', t),
         action: () => {
           setShow(false)
           if (bIds.length === 1) proj.removeBoard(aId, bIds[0])
@@ -400,7 +401,7 @@ export function CommandPalette() {
         id: 'sel-join', category: 'board', design: true,
         label: t('palette.join'),
         description: t('palette.joinDesc'),
-        shortcut: 'J',
+        shortcut: shortcutKeys('join', t),
         action: () => { setShow(false); ui().setShowJointDialog(true) },
       })
     }

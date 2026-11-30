@@ -8,6 +8,7 @@ import { getMaterialById } from '../../data/materials'
 import { MAX_ON_HAND, stockKey, type StockId } from '../../utils/stockForms'
 import type { OrderLine, OrderText } from '../../utils/orderList'
 import type { StockOnHand } from '../../types/furniture'
+import { localName } from '../../utils/localName'
 
 /**
  * What of the materials is on hand, as quantities (Project.stockOnHand, decision 0203): one field per kind of sheet,
@@ -33,7 +34,7 @@ export function StockOnHandFields({ lines, text }: { lines: OrderLine[]; text: O
     if (things.has(stockKey(e))) continue
     const m = getMaterialById(e.materialId, customMaterials)
     const size = e.kind === 'bar' ? `${e.widthMm} × ${e.thicknessMm} mm` : `${e.thicknessMm} mm`
-    things.set(stockKey(e), { id: e, name: `${m ? (lang === 'de' ? m.name : m.nameEn) : e.materialId}, ${size} (${t('order.hand.noLine')})` })
+    things.set(stockKey(e), { id: e, name: `${m ? localName(m, lang) : e.materialId}, ${size} (${t('order.hand.noLine')})` })
   }
   if (things.size === 0) return null
 

@@ -37,6 +37,8 @@ import { cleanName } from '../../utils/validateProject'
 import { CARD_FIELDS, askedFields, cardFieldFacts, fieldIsSet, fieldWaits, waitingFields, type CardFieldId, type CardSection } from '../../utils/cardFields'
 import { useFindings } from '../findings/useFindings'
 import { CardField, MoreFields, type ShowField } from './CardField'
+import { localName } from '../../utils/localName'
+import { withShortcut } from '../../utils/shortcuts'
 
 /** Dark <option>/<optgroup> styling so native dropdowns are readable on the
  *  glass card (Chromium renders option lists with the OS-default white bg,
@@ -332,13 +334,13 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
   const assemblyPicker = assemblies.length > 1 ? (
     <div className="px-3 py-1">
       <div className="section-label text-chrome-hint mb-1.5">
-        {lang === 'de' ? 'Baugruppe' : 'Building group'}
+        {t('board.group')}
       </div>
       <select
         value={assembly.id}
         onChange={(e) => handleChangeAssembly(e.target.value)}
         className={`${FIELD_SM_CLASS} w-full`}
-        title={lang === 'de' ? 'In andere Baugruppe verschieben' : 'Move to another building group'}
+        title={t('board.moveToGroup')}
       >
         {assemblies.map((a) => (
           <option key={a.id} value={a.id} className={OPTION_DARK}>{assemblyPath(assemblies, a.id)}</option>
@@ -368,7 +370,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         {/* Header */}
         <div className="flex items-center gap-2 px-3 py-2 border-b border-white/8">
           <span className="text-[11px] text-white/70 flex-1">
-            {count}&thinsp;{lang === 'de' ? 'Teile gewählt' : 'parts selected'}
+            {count}&thinsp;{t('board.partsSelected')}
           </span>
           <CloseButton onClose={deselectAll} label={t('ui.deselect')} size="sm" />
         </div>
@@ -394,20 +396,20 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             <button
               onClick={() => setShowJointDialog(true)}
               className="flex-1 text-meta font-medium py-1.5 rounded bg-info/20 text-info hover:bg-info/30 transition-colors"
-              title={lang === 'de' ? 'Verbinden (J)' : 'Join boards (J)'}
+              title={withShortcut(t('board.join'), 'join', t)}
             >
-              ↔ {lang === 'de' ? 'Verbinden' : 'Join'}
+              ↔ {t('board.join')}
             </button>
           )}
           <button
             onClick={handleDupAll}
             className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
-            title={lang === 'de' ? 'Alle duplizieren' : 'Duplicate all'}
+            title={withShortcut(t('board.duplicateAll'), 'duplicateAll', t)}
           >⧉</button>
           <button
             onClick={handleDelAll}
             className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
-            title={lang === 'de' ? 'Alle löschen' : 'Delete all'}
+            title={withShortcut(t('board.deleteAll'), 'deleteAll', t)}
           >✕</button>
         </div>
       </div>
@@ -519,8 +521,8 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           // the name as the file check keeps it (one line, no spaces at the ends): saving and reopening change nothing
           onCommit={(name) => updateBoard(assembly.id, board.id, { name: cleanName(name, board.name) })} /* part-name-ok: the old name stays when the field is emptied */
           className="flex-1 bg-transparent text-[11px] font-medium text-white outline-none min-w-0 truncate"
-          title={lang === 'de' ? 'Name bearbeiten' : 'Edit name'}
-          aria-label={lang === 'de' ? 'Name' : 'Name'}
+          title={t('board.editName')}
+          aria-label={t('board.name')}
         />
         </CardField>
         <CloseButton onClose={deselectAll} label={t('ui.deselect')} size="sm" />
@@ -531,12 +533,12 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         {/* Geometry */}
         <Section
           {...sectionProps('geometry')}
-          title={lang === 'de' ? 'Geometrie' : 'Geometry'}
+          title={t('board.geometry')}
           summary={`${fmt(board.width)} × ${fmt(board.height)} × ${fmt(board.depth)}`}
         >
           <CardField id="sizes" show={show}>
             <DimInput
-              label={lang === 'de' ? 'Breite' : 'Width'}
+              label={t('board.width')}
               value={board.width}
               field="width"
               formula={board.widthFormula}
@@ -546,7 +548,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
               onUpdate={handleUpdate}
             />
             <DimInput
-              label={lang === 'de' ? 'Höhe' : 'Height'}
+              label={t('board.height')}
               value={board.height}
               field="height"
               formula={board.heightFormula}
@@ -556,7 +558,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
               onUpdate={handleUpdate}
             />
             <DimInput
-              label={lang === 'de' ? 'Tiefe' : 'Depth'}
+              label={t('board.depth')}
               value={board.depth}
               field="depth"
               formula={board.depthFormula}
@@ -575,7 +577,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           summary={`${fmt(board.position.x)}, ${fmt(board.position.y)}, ${fmt(board.position.z)}`}
         >
           <CardField id="position" show={show}>
-            <div className="text-meta text-chrome-hint mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
+            <div className="text-meta text-chrome-hint mb-1">{t('board.positionMm')}</div>
             <div>
               <Vec3Input
                 name="position"
@@ -585,7 +587,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             </div>
           </CardField>
           <CardField id="rotation" show={show}>
-            <div className="text-meta text-chrome-hint mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
+            <div className="text-meta text-chrome-hint mb-1 mt-2">{t('board.rotationDeg')}</div>
             <div>
               <Vec3Input
                 name="rotation"
@@ -602,8 +604,8 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         {/* Material + grain + part role */}
         <Section
           {...sectionProps('material')}
-          title={lang === 'de' ? 'Material' : 'Material'}
-          summary={(mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId) + (board.role ? ` · ${t(roleKey(board.role))}` : '')}
+          title={t('board.material')}
+          summary={(mat ? localName(mat, lang) : board.materialId) + (board.role ? ` · ${t(roleKey(board.role))}` : '')}
         >
           <CardField id="material" show={show} className="flex items-center gap-2">
             <span
@@ -617,19 +619,19 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
                 if (m) handleUpdate({ materialId: m.id, color: m.color })
               }}
               className={`${FIELD_SM_CLASS} flex-1 min-w-0`}
-              aria-label={lang === 'de' ? 'Material' : 'Material'}
+              aria-label={t('board.material')}
             >
               {customMaterials.length > 0 && (
-                <optgroup label={lang === 'de' ? 'Eigene' : 'Custom'} className={OPTGROUP_DARK}>
+                <optgroup label={t('board.customMaterials')} className={OPTGROUP_DARK}>
                   {customMaterials.map((m) => (
-                    <option key={m.id} value={m.id} className={OPTION_DARK}>{lang === 'de' ? m.name : m.nameEn}</option>
+                    <option key={m.id} value={m.id} className={OPTION_DARK}>{localName(m, lang)}</option>
                   ))}
                 </optgroup>
               )}
               {categories.map((cat) => (
                 <optgroup key={cat} label={cat} className={OPTGROUP_DARK}>
                   {materials.filter((m) => m.category === cat).map((m) => (
-                    <option key={m.id} value={m.id} className={OPTION_DARK}>{lang === 'de' ? m.name : m.nameEn}</option>
+                    <option key={m.id} value={m.id} className={OPTION_DARK}>{localName(m, lang)}</option>
                   ))}
                 </optgroup>
               ))}
@@ -782,24 +784,24 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
       <div className="flex gap-1 px-2 py-2 border-t border-white/8 shrink-0">
         <button
           onClick={handleDuplicate}
-          title={lang === 'de' ? 'Duplizieren (D)' : 'Duplicate (D)'}
+          title={withShortcut(t('board.duplicate'), 'duplicate', t)}
           className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
         >
-          ⧉ {lang === 'de' ? 'Kopie' : 'Dupe'}
+          ⧉ {t('board.duplicateShort')}
         </button>
         <button
           onClick={handleRotate90}
-          title={lang === 'de' ? '90° drehen' : 'Rotate 90°'}
+          title={t('ui.rotate90')}
           className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
         >
           ↻ 90°
         </button>
         <button
           onClick={handleDelete}
-          title={lang === 'de' ? 'Löschen (Del)' : 'Delete (Del)'}
+          title={withShortcut(t('board.delete'), 'delete', t)}
           className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
         >
-          ✕ {lang === 'de' ? 'Löschen' : 'Delete'}
+          ✕ {t('board.delete')}
         </button>
       </div>
     </div>

@@ -12,6 +12,7 @@ import { askRemoval } from '../../services/confirmRemoval'
 import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
 import { HardwareDetailsFields } from './HardwareFields'
+import { localName } from '../../utils/localName'
 
 /** Why adding is off in the assembly workspace, else nothing (store/designLock.ts). */
 function useLockedTitle(): string | undefined {
@@ -42,7 +43,7 @@ function HardwareRow({
   columns: HardwareColumns
 }) {
   const { t } = useTranslation()
-  const name = lang === 'de' ? item.name : item.nameEn
+  const name = localName(item, lang)
   const lockedTitle = useLockedTitle()
 
   return (
@@ -163,7 +164,7 @@ function BridgesField({ range, name, lang, locked, onCommit }: {
 function CustomBridges({ item, lang }: { item: CustomHardwareItem; lang: string }) {
   const locked = useDesignLocked()
   const update = useProjectStore((s) => s.updateCustomHardware)
-  return <BridgesField range={item.bridgesMm} name={lang === 'de' ? item.name : item.nameEn} lang={lang} locked={locked}
+  return <BridgesField range={item.bridgesMm} name={localName(item, lang)} lang={lang} locked={locked}
     onCommit={(bridgesMm) => update(item.id, { bridgesMm })} />
 }
 
@@ -172,7 +173,7 @@ function CatalogBridges({ item, lang }: { item: HardwareItem; lang: string }) {
   const locked = useDesignLocked()
   const range = useProjectStore((s) => s.project.hardwareBridges?.[item.id])
   const set = useProjectStore((s) => s.setHardwareBridges)
-  return <BridgesField range={range ?? item.bridgesMm} name={lang === 'de' ? item.name : item.nameEn} lang={lang} locked={locked}
+  return <BridgesField range={range ?? item.bridgesMm} name={localName(item, lang)} lang={lang} locked={locked}
     onCommit={(r) => set(item.id, r)} />
 }
 
@@ -259,7 +260,7 @@ function CustomHardwareSection({
               <Fragment key={item.id}>
               <tr className="hover:bg-chrome-surface/40">
                 <td className={TD_CLASS}>
-                  {lang === 'de' ? item.name : item.nameEn}
+                  {localName(item, lang)}
                 </td>
                 <td className={`${TD_CLASS} text-chrome-muted`}>{item.manufacturer ?? '—'}</td>
                 {/* a category the app does not know is kept as it is and shown as "other" (data/hardware isKnownCategory) */}
@@ -282,11 +283,11 @@ function CustomHardwareSection({
                 </td>
                 <td className={`${TD_CLASS} text-center`}>
                   <IconButton variant="danger" label={t('hardware.remove')} disabled={locked}
-                    onClick={() => askRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn)}>×</IconButton>
+                    onClick={() => askRemoval('hardware', item.id, localName(item, lang))}>×</IconButton>
                 </td>
                 <td className={`${TD_CLASS} text-center`}>
                   <Button variant="ghost" size="sm" aria-expanded={open === item.id}
-                    aria-label={`${t('hardware.details')}: ${lang === 'de' ? item.name : item.nameEn}`} title={t('hardware.detailsTitle')}
+                    aria-label={`${t('hardware.details')}: ${localName(item, lang)}`} title={t('hardware.detailsTitle')}
                     onClick={() => setOpen(open === item.id ? null : item.id)}>{open === item.id ? '▾' : '▸'}</Button>
                 </td>
               </tr>

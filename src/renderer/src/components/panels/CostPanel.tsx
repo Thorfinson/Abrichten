@@ -20,6 +20,7 @@ import { hardwareCostRows } from '../../utils/usage'
 import { exportFile } from '../../services/exportFile'
 import { isSawn } from '../../utils/cuttingDims'
 import { partLabels, partTitle } from '../../utils/partLabel'
+import { localName } from '../../utils/localName'
 
 /** Format area (m²) locale-aware */
 function formatArea(value: number, lang: 'de' | 'en'): string {
@@ -107,7 +108,7 @@ export function CostPanel() {
       const prev = usageMap.get(key) ?? {
         materialId: board.materialId,
         role,
-        name: mat ? (lang === 'de' ? mat.name : mat.nameEn) : `${board.materialId} (${t('calc.unknownMaterial')})`,
+        name: mat ? localName(mat, lang) : `${board.materialId} (${t('calc.unknownMaterial')})`,
         areaSqm: 0,
         cost: 0
       }
@@ -130,8 +131,8 @@ export function CostPanel() {
   // Price editor: materials in use first, then the other project and built-in
   // materials (a project material overrides a built-in one with the same id)
   const allMaterials = [
-    ...customMaterials.map((m) => ({ id: m.id, name: lang === 'de' ? m.name : m.nameEn })),
-    ...materials.filter((m) => !customMaterials.some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: lang === 'de' ? m.name : m.nameEn }))
+    ...customMaterials.map((m) => ({ id: m.id, name: localName(m, lang) })),
+    ...materials.filter((m) => !customMaterials.some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: localName(m, lang) }))
   ]
   const priceEditorRows = [
     ...[...usedMaterials].map(([id, name]) => ({ id, name: allMaterials.find((m) => m.id === id)?.name ?? name })),

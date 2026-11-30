@@ -24,7 +24,6 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render(): ReactNode {
     if (!this.state.error) return this.props.children
-    const de = i18n.language === 'de'
     return (
       <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-chrome-deep p-8 text-chrome-text [color-scheme:dark]">
         <div
@@ -34,20 +33,18 @@ export class ErrorBoundary extends Component<Props, State> {
           className="w-full max-w-xl rounded-lg border border-chrome-border border-t-2 border-t-danger bg-chrome-bg p-6 shadow-2xl"
         >
           <h1 id="error-boundary-title" className="mb-2 text-sm font-semibold text-danger-text">
-            {de ? 'Anzeigefehler' : 'Render error'}
+            {i18n.t('ui.crashTitle')}
           </h1>
           <p className="mb-4 text-sm text-chrome-secondary">
-            {de
-              ? 'Ein Fenster ist abgestürzt. Das Projekt ist automatisch gespeichert; du kannst es weiter versuchen oder die Ansicht neu laden.'
-              : 'A panel crashed. The project is auto-saved; you can try to continue or reload the view.'}
+            {i18n.t('ui.crashText')}
           </p>
           <pre className="mb-4 max-h-40 overflow-auto whitespace-pre-wrap rounded border border-chrome-border bg-chrome-deep p-3 font-mono text-xs text-chrome-muted">{this.state.error.message}</pre>
           <div className="flex gap-2 justify-end">
             <Button autoFocus onClick={() => this.setState({ error: null })}>
-              {de ? 'Weiter' : 'Continue'}
+              {i18n.t('ui.crashContinue')}
             </Button>
             <Button variant="primary" onClick={() => window.location.reload()}>
-              {de ? 'Neu laden' : 'Reload'}
+              {i18n.t('ui.crashReload')}
             </Button>
           </div>
         </div>
