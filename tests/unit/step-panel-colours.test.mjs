@@ -52,6 +52,7 @@ test('the one place: a dot, a mark and a lead take the colour; the sentence of a
   assert.match(text, /export function StateDot\(/)
   // a line: its row and its sentence in the body colour, the lead through leadClass
   const view = text.slice(text.indexOf('export function StepLineView'), text.indexOf('export function StepLineList'))
+  assert.ok(view.length > 100)
   assert.match(view, /<li className="[^"]*text-chrome-secondary[^"]*"/)
   assert.doesNotMatch(view, /STATE_CLASSES/, 'the line view itself writes no state colour')
   const body = text.slice(text.indexOf('export function LineBody'), text.indexOf('export function StepLineView'))

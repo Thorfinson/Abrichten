@@ -165,7 +165,7 @@ export function HoldPoint({ checks, tips }: { checks: StepChecks; tips: readonly
   const hold = holdPoint(checks, t as unknown as Translate)
   if (!hold) return null
   return (
-    <section className={`rounded border p-2 space-y-1.5 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
+    <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
       <h3 className={`text-meta ${leadClass('warning')}`}>{hold.title}</h3>
       {hold.intro.map((x, i) => <p key={i} className="text-meta text-chrome-secondary"><LineBody line={x} /></p>)}
       <StepLineList lines={hold.items} box />
