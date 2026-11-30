@@ -1,6 +1,6 @@
 # 0051. A drawer pulls out along the depth of the part that carries its runner; two checks, in use and when put in
 
-- **Status:** Accepted, 2026-11-28
+- **Status:** Accepted, 2026-11-28. Superseded in part by [0302](0302-a-drawer-pulls-out-toward-its-front.md): a part that states a front, or whose assembly states one, pulls out toward it; only without a front along its own depth axis.
 - **Code:** `utils/drawerTravel.ts` (`drawerMotion`, `depthAxisOf`, `pulledOutCheck`, `insertionCheck`, `shiftedCollisions`), shown in `components/panels/DrawerTravelCheck.tsx`
 - **Guard:** `tests/unit/drawer-travel.test.mjs`, `tests/e2e/71-drawer-travel.spec.ts`
 
