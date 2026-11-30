@@ -75,7 +75,8 @@ test('what is always loaded imports none of what a tool runs', async () => {
   }
   // and nothing else in the window loads them with itself: what a tool runs is imported by the three files of it alone
   // (the folder holds the conversation's files too: its loop takes the list of tools, never a reader)
-  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts']
+  // (spec 11 part 5 adds a file of tools, loaded like the others when a tool of its is first called)
+  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts', 'assistant/research.ts']
   const importers = []
   const walk = async (dir) => {
     for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {
@@ -93,5 +94,6 @@ test('what is always loaded imports none of what a tool runs', async () => {
   const tools = await source('assistant/tools.ts')
   assert.match(tools, /const readings = \(\): Promise<typeof import\('\.\/readings'\)> => import\('\.\/readings'\)/)
   assert.match(tools, /const propose = \(\): Promise<typeof import\('\.\/propose'\)> => import\('\.\/propose'\)/)
+  assert.match(tools, /const research = \(\): Promise<typeof import\('\.\/research'\)> => import\('\.\/research'\)/)
   assert.ok(relative(ROOT, join(ROOT, 'assistant/tools.ts')).endsWith('assistant/tools.ts'))
 })
