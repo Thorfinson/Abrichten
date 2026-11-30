@@ -131,12 +131,14 @@ function stoneOnUnderlay(stones) {
   return run(boards, [joint('underlay', 'carrier', 'glued'), ...stones.map(([id]) => bedOn(id, 'underlay'))], 20)
 }
 
-// Today: a slate top on a bed on a thin board glued to the board that spans: the slate reads 0 % and no sag, the thin
-// board is critical by the carrier's sag, and the carrier bends alone, held against span/300 (S45).
-test('S43: a stone top, the thin board under it and the board that spans bend together, each with its share', { todo: 'open, S43 (spec 10): layers are followed one level only' }, () => {
+// Fixed (decision 0306): a slate top on a bed on a thin board glued to the board that spans read 0 % and no sag, the thin
+// board was critical by the carrier's sag, and the carrier bent alone (4.3 mm). Now every layer's stiffness goes into the
+// board that spans, which sags about 0.5 mm, and the slate and the thin board take their share of its curvature.
+test('S43: a stone top, the thin board under it and the board that spans bend together, each with its share', () => {
   const s = stoneOnUnderlay([['stone', 0, 1200]])
   const stone = s.results.get('stone'), carrier = s.results.get('carrier')
-  assert.ok(carrier.spanMm > 1000 && carrier.deflectionMm > 1, 'the carrier spans and sags')
+  assert.ok(carrier.spanMm > 1000 && carrier.deflectionMm > 0.1, 'the carrier spans and sags')
+  assert.ok(Math.abs(stone.deflectionMm - carrier.deflectionMm) < 0.01, 'the stone sags with the carrier')
   assert.ok(stone.deflectionMm > 0 && stone.uMax > 0, `the stone on it sags with it and takes its share: ${stone.deflectionMm} mm, ${stone.uMax}`)
 })
 
@@ -148,7 +150,7 @@ test('S43: the payload goes by area: a top in two pieces carries what the same t
 
 // ── S44: a thin layer in a bed, fully supported ─────────────────────────────────────────────────────────────────
 const CORK = { id: 'kork', name: 'Kork', nameEn: 'Cork', category: 'panel', density: 200, eModul: 20, bendingStrength: 1, defaultThickness: [3], color: '#b98' }
-function corkUnderStone(reachMm) {
+function corkUnderStone(reachMm, compressiveStrength) {
   const boards = [
     board('boardA', 500, 12, 500, [0, 0, 0], { materialId: 'mdf', ...SUB }), board('boardB', 500, 12, 500, [500, 0, 0], { materialId: 'mdf', ...SUB }),
     board('cork', 1000, 3, 500, [0, 12, 0], { materialId: 'kork', role: 'worktop' }),
@@ -157,18 +159,27 @@ function corkUnderStone(reachMm) {
     board('stoneB', 200 + reachMm, 30, 500, [1000 - reachMm, 15, 0], { materialId: 'schiefer', role: 'worktop' })
   ]
   const joints = [bedOn('cork', 'boardA'), bedOn('cork', 'boardB'), bedOn('stoneA', 'cork'), ...(reachMm ? [bedOn('stoneB', 'cork')] : [])]
-  return run(boards, joints, 20, { customMaterials: [CORK] }).results.get('cork')
+  return run(boards, joints, 20, { customMaterials: [{ ...CORK, ...(compressiveStrength ? { compressiveStrength } : {}) }] }).results.get('cork')
 }
 
-test('S44 control: 3 mm of cork between two boards on the floor and a stone top is rated ok while only that stone lies on it', () => {
-  assert.equal(corkUnderStone(0).status, 'ok')
+// The cork lies on the two boards over its whole face: it is pressed, not bent (decision 0306). Without a compressive
+// strength the pressure on it is not checked: not checked, never rated by its bending strength in its place.
+test('S44 control: 3 mm of cork under a stone top, without a compressive strength, is not checked: its pressure is said', () => {
+  for (const reach of [0, 26]) {
+    const cork = corkUnderStone(reach)
+    assert.equal(cork.status, 'notChecked')
+    assert.equal(cork.notChecked.reason, 'bearing')
+    assert.ok(cork.notChecked.pressure > 0 && cork.notChecked.pressure < 0.01, `${cork.notChecked.pressure} N/mm²`)
+  }
 })
 
-// Today: a second stone resting 26 mm on the cork's end turns the cork critical, about 135 % at that corner, with a span
-// and a sag of 0: the pressure of a few newtons is read as bending stress of a 3 mm plate against its "bending strength".
-test('S44: a thin layer in a bed with a board under its whole face is pressed, not bent: no bending rating', { todo: 'open, S44 (spec 10): rated as a bending plate' }, () => {
-  const cork = corkUnderStone(26)
-  assert.notEqual(cork.status, 'critical', `${Math.round(cork.uMax * 100)} % at a span of ${cork.spanMm} mm`)
+// Fixed (decision 0306): a second stone resting 26 mm on the cork's end turned the cork critical, about 135 % at that
+// corner, with a span and a sag of 0: the pressure of a few newtons read as bending stress of a 3 mm plate against its
+// "bending strength". With a compressive strength the pressure is checked against it.
+test('S44: a thin layer in a bed with a board under its whole face is pressed, not bent: no bending rating', () => {
+  const cork = corkUnderStone(26, 0.5)
+  assert.equal(cork.status, 'ok', `${Math.round(cork.uMax * 100)} % at a span of ${cork.spanMm} mm`)
+  assert.ok(cork.uMax < 0.05 && cork.bearing.pressure > 0, `${cork.bearing.pressure} N/mm² of ${cork.bearing.strength}`)
 })
 
 // ── S45, S46: where the stone limit goes ────────────────────────────────────────────────────────────────────────

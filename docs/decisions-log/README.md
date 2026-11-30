@@ -202,6 +202,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0298](0298-amber-is-only-the-warning-the-accent-and-the-assembly-have-hues-of-their-own.md) | Amber is only the warning: the accent is a desaturated wood tone, the assembly workspace pink; a switch that is on is the action blue; the measuring tools and the joint types take no state's colour | UI |
 | [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md) | A number is shown one way — the UI language's numbers, a space before its unit, money in the locale's currency format —, no component formats one by hand; a word and a shortcut each have one place | UI |
 | [0305](0305-parts-joined-along-their-length-are-one-section.md) | Parts joined along their length are one section: glued beside or on each other, or screwed beside each other at the same height with a fastener every 300 mm; screwed one on the other they are not | statics |
+| [0306](0306-a-layer-of-a-layer-bends-with-the-board-that-spans-and-a-part-bedded-over-its-whole-face-is-pressed.md) | A layer of a layer bends with the board that spans; a part lying on the parts below over its whole face is pressed, not bent: its pressure against its compressive strength, none given is not checked | statics |
+| [0307](0307-a-board-under-layers-is-held-along-its-supports.md) | A board under layers is held along its supports at grid lines no more than two elements apart, whatever the element budget leaves | statics |
 
 ## When to write one
 

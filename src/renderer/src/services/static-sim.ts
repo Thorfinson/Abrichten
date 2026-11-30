@@ -14,6 +14,7 @@ import {
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
 import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
+import { bearingResult, bearingStrength, beddedOn, flattenLayers } from './static-layers'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -470,6 +471,7 @@ export interface BoardStatic {
    */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
+    | { reason: 'bearing'; pressure: number }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -550,6 +552,12 @@ export interface BoardStatic {
    * 0305): its numbers are those of its own cells of that section, which shares the load by stiffness. Missing: alone.
    */
   section?: string[]
+  /**
+   * It lies on the parts below over its whole face (services/static-layers, decision 0306): pressed, not bent. The highest
+   * pressure on its face (N/mm²), the long-term compressive strength it is held against (missing: not given, the part is
+   * not checked), and the parts it lies on. Missing: it is not bedded.
+   */
+  bearing?: { pressure: number; strength?: number; on: string[] }
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -1656,7 +1664,8 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
       const unknown = k.grainUse === 'missing' || k.grainUse === 'thickness'
       return { rect: l.rect, t: k.face.thickness, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
     })
-    return grainWays(m, ['x', 'z'], (grain) => {
+    // a part that lies on the parts below over its whole face is pressed, not bent (decision 0306)
+    return bedded(m, own, members, grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
         limits: limitsOf(base),
         box,
@@ -1673,7 +1682,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
         ...(m.section?.shape.across !== undefined ? { partsAcross: m.section.shape.across } : {})
       })
       return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
-    })
+    }))
   }
 
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
@@ -1758,8 +1767,17 @@ function worseWay(r: BoardStatic[]): number {
 function layerResult(r: BoardStatic, k: Member, host: FeOutcome, index: number): BoardStatic {
   // a layer that is not checked stays so: its material lacks a value (a strength of 0 gave "critical" at an infinite
   // utilisation), or its own rating already depends on a grain direction it does not have
-  if (r.status === 'unsupported' || r.status === 'notChecked' || !k.material) return r
-  const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host, index))
+  // a bedded layer whose pressure is not checked (no compressive strength, decision 0306) still bends with its host: rated
+  // so where that bending shows, its pressure said beside it
+  const bed = r.notChecked?.reason === 'bearing'
+  if (r.status === 'unsupported' || (r.status === 'notChecked' && !bed) || !k.material) return r
+  const from: BoardStatic = bed ? { ...r, status: 'ok', notChecked: undefined } : r
+  const on = (grain: WorldAxis | undefined): BoardStatic => {
+    const x = layerOn(from, k, host, layerField(from.field, { material: k.longTerm!, grain, t: k.face.thickness }, host, index))
+    if (x === from) return r
+    // bedded and bending with its host: the worse of its pressure and its bending
+    return r.bearing && r.uMax > x.uMax ? { ...x, uMax: r.uMax, maxAt: r.maxAt, maxLocal: r.maxLocal, status: rateMember(r.uMax, host.ratio, r.gammaM, limitsOf(r)) } : x
+  }
   if (k.grainUse !== 'missing' && k.grainUse !== 'thickness') return on(k.grain)
   // no usable grain direction: its share of the moment one way and the other, as grainWays does for a board
   const ways = (['x', 'z'] as const).map((grain) => ({ grain, r: on(grain) }))
@@ -1819,6 +1837,19 @@ function sectionHandOn(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const transfers: Transfer[] = m.received.map(({ from: _from, ...load }) => ({ toId: to, load }))
   const N = transfers.reduce((s, t) => s + t.load.F, 0)
   return { result: { ...baseResult(m, 'ok', N, own, members), reactions: asReactions(transfers) }, transfers }
+}
+
+/**
+ * A lying part that lies on the parts below over its whole face (services/static-layers, decision 0306): rated by the
+ * pressure on its face, not by the bending its plate reads on rigid supports under all of it. A section is no such part.
+ */
+function bedded(m: Member, own: OwnLoads, members: Member[], solved: Outcome): Outcome {
+  const r = solved.result
+  if (!r || m.section || (r.status !== 'ok' && r.status !== 'warning' && r.status !== 'critical')) return solved
+  const ownCuts = m.cuts.map(footprint)
+  const on = beddedOn(m.box, m.supports, ownCuts, (by) => members[by].cuts.map(footprint))
+  if (!on) return solved
+  return { ...solved, result: bearingResult(r, m.received, own, ownCuts, bearingStrength(m.longTerm!), on.map((i) => members[i].raw.id)) }
 }
 
 /** Each part's result from its section's (`whole`, the result of the part it is computed with; decision 0305) */
@@ -2239,6 +2270,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
     .sort().map((by) => ({ id: m.raw.id, by })))
+  // a layer of a layer bends with the board under both (decision 0306)
+  flattenLayers(members)
   // parts joined along their length are computed as one section during the run (decision 0305)
   const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()

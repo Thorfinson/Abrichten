@@ -313,6 +313,12 @@ const SHORT_SPAN_THICKNESSES = 4
 /** Below this many thicknesses across, a lying board's bending across is left out entirely (see acrossShare) */
 const BEAM_ACROSS_FROM = 2
 
+/**
+ * A board under layers is held along a support at grid lines at most this many base elements apart (max(20 mm, longest
+ * side / 24) each; decision 0307), whatever the coarsening for the element budget leaves of the grid there
+ */
+const SUPPORT_HELD_ELEMENTS = 2
+
 /** Reference lengths with spans shorter than `min` left out (see SHORT_SPAN_THICKNESSES). */
 function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
   return refs.map((r) => (r && r.span > 0 && r.span < min ? { ref: 0, span: 0, cantilever: false } : r))
@@ -502,6 +508,18 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (s.pins) for (const p of s.pins) { fa.push(p.x - box.x0); fb.push(p.z - box.z0) }
     else feature(s.rect)
     if (s.kind === 'joint') { fa.push((s.rect.x0 + s.rect.x1) / 2 - box.x0); fb.push((s.rect.z0 + s.rect.z1) / 2 - box.z0) }
+  }
+  // a board under layers (a carrier under a stone top) is held along each support at least every SUPPORT_HELD_ELEMENTS base
+  // elements (decision 0307): the stiff layers make it a chain of stiff pieces joined at their ends, and held only where
+  // the coarsened grid happens to put a line, a support a few hundred millimetres long held at its two ends is bridged
+  if (inp.layers.length) {
+    const step = SUPPORT_HELD_ELEMENTS * Math.max(MIN_ELEMENT_MM, Math.max(La, Lb) / ELEMENTS_ALONG_LONGEST)
+    for (const s of inp.supports) {
+      if (s.pins) continue
+      const [p0, p1, lines] = s.rect.x1 - s.rect.x0 >= s.rect.z1 - s.rect.z0 ? [s.rect.x0 - box.x0, s.rect.x1 - box.x0, fa] : [s.rect.z0 - box.z0, s.rect.z1 - box.z0, fb]
+      const n = Math.ceil((p1 - p0) / step)
+      for (let k = 1; k < n; k++) lines.push(p0 + ((p1 - p0) * k) / n)
+    }
   }
   const { xa, xb } = buildLines(La, Lb, fa, fb, PLATE_MAX_ELEMENTS)
   const na = xa.length, nb = xb.length
