@@ -2891,7 +2891,8 @@
     "hubDesc": "Walls, sockets, keep-free zones: list, edit, read from JSON",
     "view": {
       "surfaceOpen": "{{name}} – open: {{open}} · drawn past the model",
-      "markerOpen": "{{name}} – open: {{open}} · drawn flat"
+      "markerOpen": "{{name}} – open: {{open}} · drawn flat",
+      "openMark": "open"
     },
     "corner": {
       "start": "Start with a corner",

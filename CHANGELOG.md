@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Design system (w10/design-system)
+From the UI review of 2026-11-29.
+- The room's open values on the model are short labels: the element's name, cut to a word that fits, and an "offen" / "open" mark in the unknown colour; the sentence ("Wand hinten – offen: Breite, Höhe · bis über das Modell gezeichnet") opens on hover and while the element's row is open in the room list. The labels give way to each other as the key dimensions' and the statics' do, or to a dot; before, the sentences of connections close together stood over each other on the example kitchen ([decision 0295](docs/decisions-log/0295-the-rooms-open-values-are-short-labels-on-the-model-that-give-way.md)).
+
 ### Assembly workspace (w10/assembly)
 From the UI review of 2026-11-29.
 - One word for leaving a workspace: both bands say "Verlassen" / "Exit", from one key (the assembly band said "Beenden"), and the step panel's × says "Montage verlassen" ([decision 0292](docs/decisions-log/0292-a-steps-parts-move-by-checked-rows-and-deleting-a-step-asks-twice.md)).

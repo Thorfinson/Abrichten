@@ -2889,7 +2889,8 @@
     "hubDesc": "Wände, Dosen, Freiräume: Liste, bearbeiten, aus JSON lesen",
     "view": {
       "surfaceOpen": "{{name}} – offen: {{open}} · bis über das Modell gezeichnet",
-      "markerOpen": "{{name}} – offen: {{open}} · flach gezeichnet"
+      "markerOpen": "{{name}} – offen: {{open}} · flach gezeichnet",
+      "openMark": "offen"
     },
     "corner": {
       "start": "Mit einer Ecke beginnen",
