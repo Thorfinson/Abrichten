@@ -451,6 +451,7 @@ A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decis
 | `defaultThickness` | array of numbers | mm | Thicknesses offered | filled | Values outside 0 < v ≤ 100,000 dropped; none left gives `[18]` |
 | `color` | string | – | Hex colour | filled | `"#C8A882"` |
 | `grain` | boolean | – | Has a grain (the 3D arrow, the properties card). The structural check does not read it: it uses a part's direction when the material is solid wood or gives values across that differ (`data/materials.ts` `grainDependent`). | filled | `false` unless exactly `true` |
+| `look` | string | – | The look the realistic view draws the material with, by its name in `utils/realisticLooks.ts` `LOOKS` (`"oak"`, `"marble"`, `"steel"` …; [decision 0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md)). Missing: the look of its category (a panel by whether it has a grain). A name this build does not know is kept as written and has no look: the material is drawn in neutral grey and named in the view. Read by the realistic look only, by no list, check or output. An older build keeps it as an unknown field. | no | Dropped (reported) unless a non-empty line of at most 40 characters; surrounding spaces removed |
 
 ## Custom hardware
 
@@ -760,6 +761,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `RoomValue.at`, `life` | The min corner; valid |
 | `Material.kmod`, `kdef` | By category |
 | `Material.eModulAcross`, `bendingStrengthAcross` | Solid wood: E/30 and f/60 across the grain; any other category: the same in every direction |
+| `Material.look` | The look of its category in the realistic view |
 | `CustomHardwareItem.bridgesMm`, `Project.hardwareBridges` | Bridges no gap (catalogue value for catalogue items) |
 | `CustomHardwareItem.articleNo`, `nominalLengthMm`, `loadCapacityKg` | Not given: the order list groups the item by its id, the calculator has no box length, no capacity is shown |
 | `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |

@@ -11,6 +11,7 @@ import { assemblyCounts } from '../utils/activeParts'
 import { isDragActive } from '../utils/transformLock'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../utils/stability'
 import { DEFAULT_KEY_DIMS_SHOWN, isKeyDimsShown, type KeyDimsShown } from '../utils/keyDimView'
+import { DEFAULT_LIGHT, isLightSetting, isViewLook, type LightSetting, type ViewLook } from '../utils/viewLook'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -166,6 +167,14 @@ export interface UIState {
   setShowShortcutsOverlay: (show: boolean) => void
   showGrid: boolean
   toggleGrid: () => void
+  /** The look of the 3D view (utils/viewLook, decision 0369): the working view, or the piece as it will look. A setting
+   *  of the window, not saved in the project. The realistic look holds no selection: choosing it lets go of the parts,
+   *  and whatever selects a part goes back to the working look */
+  viewLook: ViewLook
+  setViewLook: (look: ViewLook) => void
+  /** The light of the realistic look (utils/viewLook LIGHT_SETTINGS) */
+  realisticLight: LightSetting
+  setRealisticLight: (light: LightSetting) => void
   /** The shortcut HUD is folded to its overlay row — the user's choice, remembered; folded until a choice is made
    *  (decision 0284) */
   hudCollapsed: boolean
@@ -502,6 +511,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   showAssemblyDrawer: false,
   showShortcutsOverlay: false,
   showGrid: true,
+  viewLook: 'working',
+  realisticLight: DEFAULT_LIGHT,
   hudCollapsed: storedFlag(HUD_COLLAPSED_KEY, true),
   staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY, true),
   inputDevice: storedInputDevice(),
@@ -696,6 +707,13 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowAssemblyDrawer: (show) => set({ showAssemblyDrawer: show }),
   setShowShortcutsOverlay: (show) => set({ showShortcutsOverlay: show }),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
+  // the realistic look draws no glow, so it holds no selection: no key hits a part that does not show as selected
+  setViewLook: (look) => {
+    if (!isViewLook(look) || isDragActive()) return
+    // nor does it say where the pointer is on the floor: that is the working view's
+    set(look === 'realistic' ? { viewLook: look, selectedBoardIds: [], contextMenu: null, hoveredWorldPos: null } : { viewLook: look })
+  },
+  setRealisticLight: (light) => { if (isLightSetting(light)) set({ realisticLight: light }) },
   setHudCollapsed: (collapsed) => {
     try { localStorage.setItem(HUD_COLLAPSED_KEY, collapsed ? '1' : '0') } catch { /* session only */ }
     set({ hudCollapsed: collapsed })
@@ -734,6 +752,11 @@ export const useUIStore = create<UIState>((set, get) => ({
 
 // The workspace is the one source of the design lock the project store applies
 setDesignLockSource(() => useUIStore.getState().workspace)
+
+// Whatever selects a part goes back to the working look: selecting and editing happen there (decision 0369)
+useUIStore.subscribe((s) => {
+  if (s.viewLook === 'realistic' && s.selectedBoardIds.length > 0) useUIStore.setState({ viewLook: 'working' })
+})
 
 // Another project brings its own parts: what the eye hid and the X-ray picked out belongs to the one before
 useProjectStore.subscribe((state, prev) => {

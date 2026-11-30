@@ -1,48 +1,39 @@
 import { test, expect } from '@playwright/test'
 import { startWithEntries } from './design-fixture'
+import { standIn, standInLog, systemOf } from './assistant-fixture'
 
 /**
  * What the assistant is sent about the findings (decision 0236): the list the window shows, in the checks' own words,
  * with where the person stands with each finding. A finding an entry accepts stands apart with the entry and its
  * reason, never among the open ones; what the statics sections of the context say already is counted, not repeated.
- * The request to the model is stood in for and kept; nothing leaves the machine. Invented data: the shelf unit
- * "Musterregal" of the design fixture, its shelf pushed 8 mm into the left side.
+ * The provider is the stand-in (spec 11): it answers from a script and keeps what it was asked; nothing leaves the
+ * machine. Invented data: the shelf unit "Musterregal" of the design fixture, its shelf pushed 8 mm into the left side.
  */
 test('a message to the assistant carries the list of findings; an accepted finding is named as accepted with its entry', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('abrichten-settings', JSON.stringify({ apiKey: 'test-key', modelId: 'test/model' }))
+    localStorage.removeItem('abrichten-settings')
     localStorage.removeItem('abrichten-chat-history')
-    const w = window as any
-    w.__chatRequests = []
-    const realFetch = window.fetch.bind(window)
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-      if (!String(input).includes('/chat/completions')) return realFetch(input, init)
-      w.__chatRequests.push(JSON.parse(String(init?.body)))
-      const body = new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Verstanden"}}]}\n\ndata: [DONE]\n\n'))
-          controller.close()
-        }
-      })
-      return Promise.resolve(new Response(body, { status: 200 }))
-    }
   })
   await startWithEntries(page, null)
+  await standIn(page, [{ text: 'Verstanden' }, { text: 'Verstanden' }])
   await page.evaluate(() => window.__projectStore.getState().updateBoard('regal', 'fb', { position: { x: 10, y: 350, z: 0 } }))
   const light = page.getByTestId('hud-findings')
   await expect(light).not.toHaveAttribute('data-state', 'pending', { timeout: 10_000 })
+  /** Sends a message and gives what the assistant was told before the conversation: its rules, then the project */
   const send = async (text: string): Promise<string> => {
-    const before = await page.evaluate(() => (window as any).__chatRequests.length)
+    const before = (await standInLog(page)).length
     await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
     const chat = page.getByRole('dialog', { name: /KI-Assistent|AI Assistant/ })
     await chat.getByRole('textbox').fill(text)
     await chat.getByRole('textbox').press('Enter')
-    await expect.poll(() => page.evaluate(() => (window as any).__chatRequests.length)).toBe(before + 1)
-    await expect(chat.getByRole('textbox')).toBeEnabled()
-    const requests = await page.evaluate(() => (window as any).__chatRequests)
+    await expect(chat.getByTestId('chat-answer')).toHaveCount(before + 1)
+    await expect(chat.getByRole('button', { name: /^(Senden|Send)$/ })).toBeVisible()
+    const requests = await standInLog(page)
+    expect(requests).toHaveLength(before + 1)
     await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(false))
-    expect(requests[before].messages[0].role).toBe('system')
-    return requests[before].messages[0].content
+    // the findings follow the project: they are part of what changes, not of the assistant's rules
+    expect(requests[before].system.stable).not.toContain('## Befunde der Prüfungen')
+    return systemOf(requests[before])
   }
 
   // the collision is open: it stands among the open findings, in the window's words

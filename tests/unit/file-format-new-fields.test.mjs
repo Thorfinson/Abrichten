@@ -9,7 +9,8 @@
 // between its two parts (0200), the room's hash of a plan set (0201) and the stock on hand (0203); and, in a stock
 // form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
 // material that cannot be bought again (0204); and the notes on findings of the checks (0211); and the workshop's
-// settings of the sheet layout and the bar plan (0265). Those notes are no
+// settings of the sheet layout and the bar plan (0265); and the look a material of the project names for the realistic
+// view (0371). Those notes are no
 // longer written or applied (an accepted finding is an entry of the design module, 0233), but a file that has them
 // keeps them (0234): the field stays a field this app knows, is checked and kept on loading, and a copy for format 1
 // leaves it out and names it like the others. Loading says, in a line that changes nothing, that they no longer apply.
@@ -40,7 +41,9 @@ const NEW_IN_FORMAT_2 = [
   ['project', 'tolerances'], ['project', 'measured'],
   ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
   ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff'],
-  ['project', 'findingNotes'], ['project', 'workshopSettings']
+  ['project', 'findingNotes'], ['project', 'workshopSettings'],
+  // the look a material names for the realistic view (decision 0371)
+  ['material', 'look']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings']
@@ -53,6 +56,7 @@ const musterregal = () => validateProject({
   stockOnHand: [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }],
   tolerances: { cutMm: 0.5 }, measured: { boden: { width: 561.5 } },
   workshopSettings: { sheetWidthMm: 2500, barStockMm: 3000 },
+  customMaterials: [{ id: 'nuss', name: 'Nussbaum furniert', nameEn: 'Walnut veneer', category: 'panel', density: 650, eModul: 9000, bendingStrength: 30, defaultThickness: [19], color: '#6b4a32', grain: true, look: 'oakVeneer' }],
   findingNotes: [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }],
   // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
@@ -90,6 +94,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
   assert.deepEqual(p.workshopSettings, { sheetWidthMm: 2500, barStockMm: 3000 })
+  assert.equal(p.customMaterials[0].look, 'oakVeneer')
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
   // kept, and said: a file of this format that holds the notes reports them as kept and no longer applied (0234)
   const own = JSON.parse(projectForFormat(p, FORMAT_VERSION).content)
@@ -118,6 +123,8 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('intoA' in file.assemblies[0].joints[0].fasteners[0], false)
   assert.equal('limit' in file.keyDimensions[0], false)
   assert.equal('roomHash' in file.planSets, false)
+  assert.equal('look' in file.customMaterials[0], false)
+  assert.equal(file.customMaterials[0].color, '#6b4a32', 'the material stays, without its look')
   // a stock form stays with what format 1 knows of it: bought at the finished section there, and said
   assert.deepEqual(file.materialStock, { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel' }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] })
   // each named once, with where it belongs
@@ -131,6 +138,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
+    ['Nussbaum furniert', 'customMaterials[0].look'],
     ['Projekt', 'findingNotes'],
     ['Fuge am Boden', 'keyDimensions[0].limit'],
     ['Projekt', 'materialGrades'],
