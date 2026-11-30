@@ -49,7 +49,12 @@ test('a row is one line with its dot, its parts as chips and its sentence, cut a
   assert.match(row, /findingLine\(f, /, 'the line is the finding\'s sentence with its parts as references (utils/findingLine)')
   assert.match(row, /<SeverityDot severity=\{f\.severity\}/)
   assert.match(row, /<PartRef\b/)
-  assert.match(row, /lines === 1 \? 'truncate' : 'line-clamp-2/, 'one line, or two in the list')
+  assert.match(row, /lines === 1 \? 'truncate' : 'line-clamp-2/, 'one line, or two in the list and the card')
+  // the step and "unsure" stand in the line of the list of findings (decision 0216), elsewhere in the opened row
+  assert.match(row, /\.\.\.\(hints && f\.step !== undefined \?/)
+  assert.match(row, /\.\.\.\(hints && f\.certainty === 'unsure' \?/)
+  assert.match(await read(PLACES[0]), /<FindingTree\b[^>]*lines=\{2\} hints /, 'the list says them in the line')
+  for (const rel of PLACES.slice(1)) assert.doesNotMatch(await read(rel), /<FindingTree\b[^>]*\bhints\b/, `${rel} keeps its line for the sentence`)
   assert.match(row, /title=\{f\.text\}/, 'the whole sentence is the row\'s tooltip')
   // opened: the whole sentence in the check's words, and the actions under it
   const detail = row.slice(row.indexOf('{opened && ('))

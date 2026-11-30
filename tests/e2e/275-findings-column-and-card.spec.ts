@@ -7,8 +7,8 @@ import { bootLargeKitchen, openFinding } from './findings-helpers'
  * manufacturing workspace's column and the properties card. The column showed each of the workshop's findings as a
  * paragraph of five to eight lines, the first eight of them, then "and 188 more"; now they stand under the output
  * they concern, in the order of the column's outputs — each group with its counts, folded but for the worst while it
- * is short —, one line each, and nothing is left out. The card lists a part's worst three the same way, without naming
- * the part again. Invented data: the row of cabinets "Musterzeile" (large-fixture.ts) and the sample.
+ * is short —, one line each, and nothing is left out. The card lists a part's worst three the same way, two lines at
+ * most, without naming the part again. Invented data: the row of cabinets "Musterzeile" (large-fixture.ts) and the sample.
  */
 
 /** The height of each row's line, px */
@@ -139,7 +139,10 @@ test('the properties card lists a part\'s worst findings as the same rows, witho
   const rows = card.getByTestId('card-finding')
   await expect(card.locator('[data-testid="card-finding"][data-kind="collision"]')).toHaveCount(1, { timeout: 15_000 })
   expect(await rows.count()).toBeLessThanOrEqual(3)
-  expect(Math.max(...await lineHeights(rows))).toBeLessThanOrEqual(22)
+  // two lines of 16 px at most: the card is narrow, and a second line tells one finding from the next
+  expect(Math.max(...await lineHeights(rows))).toBeLessThanOrEqual(34)
+  // the line is kept for the sentence: the step and "unsure" stand in the opened row
+  await expect(card.getByTestId('finding-certainty')).toHaveCount(0)
 
   const own = await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards.find((b: { id: string }) => b.id === 'b-einlegeboden').name as string)
   const collision = card.locator('[data-testid="card-finding"][data-kind="collision"]')

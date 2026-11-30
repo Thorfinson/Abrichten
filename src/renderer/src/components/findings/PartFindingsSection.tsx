@@ -16,9 +16,9 @@ const SHOWN = 3
 /**
  * The selected part's own findings, in the properties card (decisions 0180, 0233, 0334): the way back from a part to
  * what the checks say about it. It reads the one list of findings (useFindings), so it says what the list says: how
- * many ask for attention by severity, the worst few — each one line, the same row as in the list of findings, with its
- * check named and without the part the card is about —, how many the person accepted, and "Show in the list" for all
- * of them. A click on a row opens it; a click on the opened row, or its "Open", goes to the view of the check. While a
+ * many ask for attention by severity, the worst few — each the same row as in the list of findings, two lines at most,
+ * with its check named and without the part the card is about —, how many the person accepted, and "Show in the list"
+ * for all of them. A click on a row opens it; a click on the opened row, or its "Open", goes to the view of the check. While a
  * check is not worked out yet the section says so, and never reads as "nothing found".
  */
 export function PartFindingsSection({ boardId }: { boardId: string }) {
@@ -41,7 +41,7 @@ export function PartFindingsSection({ boardId }: { boardId: string }) {
         <SeverityCountsView counts={counts} testId="card-findings-count" />
       </div>
       {nodes.length > 0 && (
-        <FindingTree label={t('findings.title')} nodes={nodes} lines={1} about={boardId} showCheck onShow={show} present={present}
+        <FindingTree label={t('findings.title')} nodes={nodes} lines={2} about={boardId} showCheck onShow={show} present={present}
           testId="card-finding-list" findingTestId="card-finding" />
       )}
       <div className="px-3">

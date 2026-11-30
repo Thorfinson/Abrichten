@@ -28,6 +28,9 @@ export interface FindingRowProps {
   under?: string
   /** How many lines the sentence takes before it is cut at its end */
   lines: 1 | 2
+  /** The line says the finding's step and that its check is unsure of it (the list of findings, decision 0216); a
+   *  narrower place keeps its line for the sentence and says both in the opened row */
+  hints?: boolean
   /** The line says the finding's check: where no group above it does (the properties card) */
   showCheck?: boolean
   testId: string
@@ -54,7 +57,7 @@ function RatedWhy({ boardId }: { boardId: string }) {
  * A finding as one line (decision 0334), the same in the list of findings, in the manufacturing workspace's column and
  * in the properties card: the dot of its severity, its parts as chips (components/ui/PartRef: the number, the full
  * name on hover, a click shows the part) and its sentence, cut at the end of the line — of the second line in the list
- * of findings. The sentence is the check's own, with the parts it names as chips (utils/findingLine); the whole of it
+ * of findings and in the card, which are narrow. The sentence is the check's own, with the parts it names as chips (utils/findingLine); the whole of it
  * is the row's tooltip.
  *
  * The row is the control. A click shows the finding's part in the model and opens the row: the whole sentence in the
@@ -63,7 +66,7 @@ function RatedWhy({ boardId }: { boardId: string }) {
  * opened shows "Open" while the pointer or the keyboard is on it. No state paints a sentence: the severity is the dot,
  * and its word in the opened row (decision 0323).
  */
-export function FindingRow({ finding: f, rowId, level, opened, under, lines, showCheck = false, testId, present, onPick }: FindingRowProps) {
+export function FindingRow({ finding: f, rowId, level, opened, under, lines, hints = false, showCheck = false, testId, present, onPick }: FindingRowProps) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const st = f.state ?? 'open'
@@ -79,12 +82,12 @@ export function FindingRow({ finding: f, rowId, level, opened, under, lines, sho
     return all.some((id) => !chips.has(id)) ? all : []
   }, [f.partIds, line, under])
   // what the line says before the sentence, in the hint grey: its check where no group names it, where the person
-  // stands with it, that it changed since an entry accepted it — and, where the line has two lines (the list), its step
-  // and that its check is unsure of it (decision 0216). A place with one line says those two in the opened row.
+  // stands with it, that it changed since an entry accepted it — and, in the list of findings (`hints`), its step and
+  // that its check is unsure of it (decision 0216). A narrower place says those two in the opened row.
   const words = [
     ...(showCheck ? [<span key="check">{t(`findings.kind.${f.kind}`)}</span>] : []),
-    ...(lines === 2 && f.step !== undefined ? [<span key="step">{t('findings.step', { n: f.step + 1 })}</span>] : []),
-    ...(lines === 2 && f.certainty === 'unsure' ? [<span key="unsure" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty">{t('findings.certainty.unsure')}</span>] : []),
+    ...(hints && f.step !== undefined ? [<span key="step">{t('findings.step', { n: f.step + 1 })}</span>] : []),
+    ...(hints && f.certainty === 'unsure' ? [<span key="unsure" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty">{t('findings.certainty.unsure')}</span>] : []),
     ...(st !== 'open' ? [<span key="state" data-testid="finding-state">{t(`findings.state.${st}`)}</span>] : []),
     ...(f.changed ? [<span key="changed" data-testid="finding-changed-mark">{t('findings.accept.changedMark', { entry: f.changed.entryId })}</span>] : [])
   ]
