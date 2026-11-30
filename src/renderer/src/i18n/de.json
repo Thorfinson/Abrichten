@@ -1819,6 +1819,12 @@
     "renumberConfirm": "Alle Teilenummern neu vergeben? Teile, die schon beschriftet sind, passen danach nicht mehr zu den Listen.",
     "renumbered": "Teilenummern neu vergeben. Rückgängig mit {{undo}}."
   },
+  "partRef": {
+    "show": "Teile zeigen",
+    "more_one": "{{count}} weiteres Teil",
+    "more_other": "{{count}} weitere Teile",
+    "less": "Weniger Teile zeigen"
+  },
   "fileChanged": {
     "title": "Datei außerhalb der App geändert",
     "question": "Die Datei ist nicht mehr der Stand, den die App zuletzt gelesen oder gespeichert hat – laden?",
