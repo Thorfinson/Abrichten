@@ -123,12 +123,11 @@ export function offeredMaterials(project: Pick<Project, 'customMaterials'>, isDe
 }
 
 /**
- * Serialize the current project state into a compact system prompt
- * that gives the VLM context about the user's furniture design.
- * `payloadKg` is the payload per shelf of the load simulation behind the structural notes; `outsideLoad` the load
- * someone leaning on a piece puts on it in the stability check (utils/stability; missing: DEFAULT_OUTSIDE_LOAD), as the window has it.
+ * What the assistant is told about itself and its rules, before anything about the project: the same for every
+ * request while the language and the materials stay, so a provider can reuse it at a lower price (spec 11, part 10;
+ * assistant/context.ts hands it over as the start that stays).
  */
-export function serializeProjectContext(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG, outsideLoad?: OutsideLoad): string {
+export function assistantRules(project: Pick<Project, 'customMaterials'>, language: 'de' | 'en'): string {
   const isDe = language === 'de'
 
   const intro = isDe
@@ -175,16 +174,27 @@ All dimensions in mm. Rotation in degrees (0-360).
 ${offeredMaterials(project, false)}
 Respond in English.`
 
+  return intro
+}
+
+/**
+ * The project as it is now, as text after the assistant's rules: the parts, the statics in words, the stability.
+ * `payloadKg` is the payload per shelf of the load simulation behind the structural notes; `outsideLoad` the load
+ * someone leaning on a piece puts on it in the stability check (utils/stability; missing: DEFAULT_OUTSIDE_LOAD), as the window has it.
+ */
+export function projectStateContext(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG, outsideLoad?: OutsideLoad): string {
+  const isDe = language === 'de'
+
   // Serialize assemblies and boards
   const totalBoards = project.assemblies.reduce((n, a) => n + a.boards.length, 0)
   if (totalBoards === 0) {
     const empty = isDe
       ? '\nDas Projekt ist leer (keine Boards vorhanden).'
       : '\nThe project is empty (no boards yet).'
-    return intro + empty
+    return empty
   }
 
-  let context = intro + '\n\n'
+  let context = '\n\n'
   context += isDe
     ? `Aktuelles Projekt: "${project.name}"\n`
     : `Current project: "${project.name}"\n`
@@ -273,4 +283,12 @@ Respond in English.`
   }
 
   return context
+}
+
+/**
+ * Serialize the current project state into a compact system prompt
+ * that gives the VLM context about the user's furniture design: the assistant's rules, then the project as it is.
+ */
+export function serializeProjectContext(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG, outsideLoad?: OutsideLoad): string {
+  return assistantRules(project, language) + projectStateContext(project, language, payloadKg, outsideLoad)
 }

@@ -5,13 +5,15 @@
     <!--
       Content Security Policy (production; electron.vite.config.ts relaxes it for the dev server).
       style-src 'unsafe-inline': React/drei style attributes, inline <style>/SVG in the print iframe.
-      worker-src 'self': the checks that cost a run, in a worker bundled with the page (decision 0260).
-      img-src data: image uploads in the AI chat.  connect-src: the AI endpoint is configurable
-      (any https host, or a local OpenAI-compatible server).
+      worker-src 'self': the checks that cost a run (decision 0260) and, outside the desktop app, the assistant's
+      host (decision 0345), in workers bundled with the page.
+      img-src data: image uploads in the AI chat.  connect-src: the page's own folder and nothing else. The window
+      asks no AI provider: in the desktop app the main process does (src/main/assistant.ts), and the web page's
+      policy names the providers' hosts (scripts/build-pages.mjs).
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'"
     />
     <title>Abrichten</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

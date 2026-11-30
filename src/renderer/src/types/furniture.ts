@@ -503,6 +503,13 @@ export interface Material {
   defaultThickness: number[]   // mm
   color: string
   grain: boolean
+  /**
+   * The look the realistic view draws the material with, by its name in utils/realisticLooks LOOKS ("oak", "marble";
+   * decision 0371). Missing: a built-in material's own look, a material of the project the look of its category. A name
+   * this build does not know is kept and has no look: the material is drawn in neutral grey and named. Read by the
+   * realistic look only, never by a list, a check or an output. An older build keeps the field unread.
+   */
+  look?: string
 }
 
 /** The state of the order of the assembly steps (Project.assemblyOrderState, utils/assemblyOrderState) */

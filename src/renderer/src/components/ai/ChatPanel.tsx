@@ -1,63 +1,110 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { getApiKey, getModelId } from '../layout/SettingsDialog'
-import { streamChat, type ChatMessage } from '../../services/openrouter'
-import { saidByStaticsSections, serializeProjectContext } from '../../services/chat'
+import { saidByStaticsSections } from '../../services/chat'
 import { designAiContext } from '../../design/designAi'
 import { useFindingsContext } from '../findings/useFindingsContext'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 import { Button, CloseButton, FIELD_CLASS } from '../ui/Dialog'
-import { restoreChat, type DisplayMessage } from './chatHistory'
+import { restoreChat, restoreUsage, storedChat, type DisplayMessage } from './chatHistory'
+import { ExternalLink } from './ExternalLink'
+import type { ContentPart, ConversationMessage, ImageType, ModelInfo, TurnEvent, Usage } from '../../../../shared/assistant/seam'
+import { NO_USAGE, ProviderError, addUsage } from '../../../../shared/assistant/seam'
+import { providerInfo } from '../../../../shared/assistant/providers'
+import { assistantTransport } from '../../assistant/transport'
+import { assistantContext } from '../../assistant/context'
+import { limitReached, runAssistant, type Limits, type RunResult } from '../../assistant/loop'
+import { assistantRefusal, canDo, priceKnown } from '../../assistant/modelUse'
+import { chosenModel, loadModels } from '../../assistant/models'
+import { useAppSettings } from '../../assistant/assistantSettings'
+import { useAssistantReady } from '../../assistant/keyStates'
+import { DEFAULT_TOKEN_LIMIT, tokenLimitKey } from '../../assistant/settingsShape'
+import { formatPlain, formatUsd, parseNumber } from '../../utils/units'
 
 const CHAT_STORAGE_KEY = 'abrichten-chat-history'
+const IMAGE_TYPES: readonly ImageType[] = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+
+/** A message being written carries this mark until its answer is whole */
+type Shown = DisplayMessage & { live?: boolean }
+/** What the person attached to the next message */
+type Attachment = { kind: 'image'; mediaType: ImageType; dataBase64: string; preview: string } | { kind: 'pdf'; name: string; dataBase64: string }
 
 /** Load chat from localStorage: proposals read again (parser fixes apply, with the project's own materials), whether
- *  each was applied kept (components/ai/chatHistory restoreChat, E32) */
-function loadChatHistory(): { messages: DisplayMessage[]; history: ChatMessage[] } {
+ *  each was applied kept (components/ai/chatHistory restoreChat, E32), and what the conversation used so far */
+function loadChatHistory(): { messages: Shown[]; history: ConversationMessage[]; usage: Usage } {
   try {
     const raw = localStorage.getItem(CHAT_STORAGE_KEY)
-    if (raw) return restoreChat(JSON.parse(raw), useProjectStore.getState().project.customMaterials ?? [])
+    if (raw) {
+      const data = JSON.parse(raw)
+      return { ...restoreChat(data, useProjectStore.getState().project.customMaterials ?? []), usage: restoreUsage(data) }
+    }
   } catch { /* ignore */ }
-  return { messages: [], history: [] }
+  return { messages: [], history: [], usage: NO_USAGE }
 }
 
-/** Save chat to localStorage */
-function saveChatHistory(messages: DisplayMessage[], history: ChatMessage[]) {
+/** Save chat to localStorage: without pictures and files (too large), with what the conversation used */
+function saveChatHistory(messages: Shown[], history: ConversationMessage[], usage: Usage) {
   try {
-    // Don't save images in localStorage (too large), strip them
-    const cleanMessages = messages.map((m) => ({ ...m, image: undefined }))
-    const cleanHistory = history.map((h) => ({ ...h, image: undefined }))
-    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
-      messages: cleanMessages,
-      history: cleanHistory
-    }))
+    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(storedChat(messages.map(({ live: _live, ...m }) => m), history, usage)))
   } catch { /* storage full, ignore */ }
 }
 
+/** The place of the last entry that fits; -1: none */
+function lastIndex<T>(list: readonly T[], fits: (item: T) => boolean): number {
+  for (let i = list.length - 1; i >= 0; i--) if (fits(list[i])) return i
+  return -1
+}
+
+/** The last message that is still being written, changed; none: left as it is */
+const patchLive = (list: Shown[], change: (m: Shown) => Shown): Shown[] => {
+  const at = lastIndex(list, (m) => !!m.live)
+  if (at < 0) return list
+  const out = [...list]
+  out[at] = change(out[at])
+  return out
+}
+
+/**
+ * The assistant's conversation (spec 11, parts 1 and 10). The window holds the conversation and runs its loop
+ * (assistant/loop.ts); a provider is asked through the transport, which never hands the window a key. What the
+ * assistant writes and what a provider returns is shown as text: nothing of it becomes markup. Every answer shows
+ * what it used, the conversation its total, and a limit stops a run and says so.
+ */
 export function ChatPanel() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
   const project = useProjectStore((s) => s.project)
   // design-lock-ok: App.tsx shows the AI chat only in the design workspace; the store refuses its parts anyway
   const addAssemblyWithBoards = useProjectStore((s) => s.addAssemblyWithBoards)
   const setShowChatPanel = useUIStore((s) => s.setShowChatPanel)
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen)
+  const settings = useAppSettings((s) => s.assistant)
+  const setTokenLimit = useAppSettings((s) => s.setTokenLimit)
+  const ready = useAssistantReady()
+  const provider = providerInfo(settings.provider)
 
   // Load saved chat on mount
-  const [messages, setMessages] = useState<DisplayMessage[]>(() => loadChatHistory().messages)
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>(() => loadChatHistory().history)
+  const [messages, setMessages] = useState<Shown[]>(() => loadChatHistory().messages)
+  const [chatHistory, setChatHistory] = useState<ConversationMessage[]>(() => loadChatHistory().history)
+  const [spent, setSpent] = useState<Usage>(() => loadChatHistory().usage)
   const [input, setInput] = useState('')
-  const [imageBase64, setImageBase64] = useState<string | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [streaming, setStreaming] = useState(false)
+  /** The chosen model has no known price and no limit in tokens yet: asked before the first request (part 10) */
+  const [askTokens, setAskTokens] = useState<ModelInfo | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  /** Counts the conversations of this panel: what a run of an earlier one still reports is dropped */
+  const talkRef = useRef(0)
+  /** A message is on its way (from the first key press on: the provider's list may still be read) */
+  const sendingRef = useRef(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const tokensRef = useRef<HTMLInputElement>(null)
+  /** A message waits for the limit in tokens the app asked for */
+  const waited = useRef(false)
 
-  const apiKey = getApiKey()
-  const modelId = getModelId()
   // the list of findings as the window shows it, as text, when a message is sent (decision 0236); what the statics
   // sections of the context say already is not repeated
   const findingsContext = useFindingsContext(saidByStaticsSections)
@@ -66,27 +113,28 @@ export function ChatPanel() {
 
   // Closing the panel mid-reply unmounts it: stop the request and save what
   // arrived so far plus a note, so the reply is never lost silently.
-  const latestRef = useRef({ messages, chatHistory })
-  latestRef.current = { messages, chatHistory }
+  const latestRef = useRef({ messages, chatHistory, spent })
+  latestRef.current = { messages, chatHistory, spent }
   useEffect(() => () => {
     if (!abortRef.current) return
     abortRef.current.abort()
     abortRef.current = null
-    const { messages: shown, chatHistory: history } = latestRef.current
+    const { messages: shown, chatHistory: history, spent: used } = latestRef.current
     const last = shown[shown.length - 1]
-    const partial = last?.role === 'assistant' ? last.content : ''
+    const partial = last?.role === 'assistant' && last.live ? last.content : ''
     saveChatHistory(
       [...shown, { role: 'system', content: t('ui.chatAborted') }],
-      partial ? [...history, { role: 'assistant', content: partial }] : history
+      partial ? [...history, { role: 'assistant', text: partial, toolCalls: [], sources: [] }] : history,
+      used
     )
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Save chat history whenever messages change
   useEffect(() => {
     if (messages.length > 0) {
-      saveChatHistory(messages, chatHistory)
+      saveChatHistory(messages, chatHistory, spent)
     }
-  }, [messages, chatHistory])
+  }, [messages, chatHistory, spent])
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -98,127 +146,203 @@ export function ChatPanel() {
     textareaRef.current?.focus()
   }, [])
 
+  const note = useCallback((content: string, alert = false) => {
+    setMessages((prev) => [...prev, { role: 'system', content, ...(alert ? { alert } : {}) }])
+  }, [])
+
+  const removeAttachment = useCallback(() => {
+    setAttachment(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }, [])
+
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     const reader = new FileReader()
     reader.onload = () => {
       const dataUrl = reader.result as string
-      setImagePreview(dataUrl)
-      setImageBase64(dataUrl.split(',')[1])
+      const [head, data = ''] = dataUrl.split(',')
+      const type = /^data:([^;,]+)/.exec(head)?.[1] ?? file.type
+      if (type === 'application/pdf') setAttachment({ kind: 'pdf', name: file.name, dataBase64: data })
+      else if ((IMAGE_TYPES as readonly string[]).includes(type)) setAttachment({ kind: 'image', mediaType: type as ImageType, dataBase64: data, preview: dataUrl })
+      else { removeAttachment(); note(t('ai.chat.fileType'), true) }
     }
     reader.readAsDataURL(file)
-  }, [])
+  }, [note, removeAttachment, t])
 
-  const removeImage = useCallback(() => {
-    setImageBase64(null)
-    setImagePreview(null)
-    if (fileRef.current) fileRef.current.value = ''
-  }, [])
+  /** A failure of a request, in the window's words, with what the provider said */
+  const failureText = useCallback((error: ProviderError): string =>
+    `${t(`ai.error.${error.kind}`, { provider: provider.name })}${error.message && error.kind !== 'no-key' ? ` (${error.message})` : ''}`, [provider.name, t])
 
-  const handleSend = useCallback(async () => {
+  /** Why a run ended otherwise than with an answer, as a note; none for an answer and for a stop by the person */
+  const endNote = useCallback((result: RunResult, limits: Limits, total: Usage): { text: string; alert: boolean } | null => {
+    switch (result.end) {
+      case 'spend-limit': return { alert: true, text: t('ai.limit.spendReached', { limit: formatUsd(limits.spendUsd ?? 0, lang), spent: formatUsd(total.costUsd ?? 0, lang) }) }
+      case 'token-limit': return { alert: true, text: t('ai.limit.tokensReached', { limit: formatPlain(limits.tokens ?? 0, lang, { digits: 0 }), spent: formatPlain(total.inputTokens + total.outputTokens, lang, { digits: 0 }) }) }
+      case 'refusal': return { alert: true, text: `${t('ai.refusal')}${result.refusal?.explanation ? ` ${result.refusal.explanation}` : ''}` }
+      case 'max-tokens': return { alert: true, text: t('ai.cutOff') }
+      case 'too-many-turns': return { alert: true, text: t('ai.tooManyTurns') }
+      case 'model-refused': return { alert: true, text: t(result.reason ?? 'ai.model.notListed') }
+      case 'error': return { alert: true, text: `${t('ai.chat.error')}: ${failureText(result.error ?? new ProviderError('unexpected-answer', ''))}` }
+      case 'aborted': return { alert: false, text: t('ai.chat.stopped') }
+      default: return null
+    }
+  }, [failureText, lang, t])
+
+  const send = useCallback(async () => {
     const text = input.trim()
-    if (!text && !imageBase64) return
-    if (!apiKey || !modelId) return
+    if (!text && !attachment) return
+    if (!ready) return
     if (streaming) return
 
-    const userContent = text || (imageBase64 ? t('ai.chat.imageUploaded') : '')
+    // the chosen model, as the provider's list names it: what it can do decides before anything is sent
+    let model: ModelInfo | null
+    try {
+      model = chosenModel(settings, await loadModels(settings.provider))
+    } catch (err) {
+      note(`${t('ai.chat.error')}: ${failureText(err instanceof ProviderError ? err : new ProviderError('unexpected-answer', String(err)))}`, true)
+      return
+    }
+    const refusal = assistantRefusal(model)
+    if (refusal || !model) { note(t(refusal ?? 'ai.model.notListed'), true); return }
+    if (attachment?.kind === 'image' && canDo(model, 'images') === 'no') { note(t('ai.model.noImages'), true); return }
+    if (attachment?.kind === 'pdf' && canDo(model, 'pdf') === 'no') { note(t('ai.model.noPdf'), true); return }
+    // a limit in money needs a price: without one the app asks for a limit in tokens before the first request
+    const limits: Limits = { spendUsd: settings.spendLimitUsd, tokens: priceKnown(model) ? null : settings.tokenLimits[tokenLimitKey(settings.provider, model.id)] ?? null }
+    if (!priceKnown(model) && limits.tokens === null) { setAskTokens(model); return }
+    const before = limitReached(spent, limits)
+    if (before) {
+      const said = endNote({ end: before, added: [], usage: NO_USAGE }, limits, spent)
+      if (said) note(said.text, said.alert)
+      return
+    }
+
+    const userContent = text || (attachment?.kind === 'pdf' ? t('ai.chat.fileUploaded') : attachment ? t('ai.chat.imageUploaded') : '')
 
     // Add user message to display
-    const userMsg: DisplayMessage = {
+    setMessages((prev) => [...prev, {
       role: 'user',
       content: userContent,
-      image: imagePreview || undefined
-    }
-    setMessages((prev) => [...prev, userMsg])
+      ...(attachment?.kind === 'image' ? { image: attachment.preview } : {}),
+      ...(attachment?.kind === 'pdf' ? { file: attachment.name } : {})
+    }])
 
     // Build chat history entry
-    const historyEntry: ChatMessage = {
-      role: 'user',
-      content: userContent,
-      image: imageBase64 || undefined
-    }
-    const newHistory = [...chatHistory, historyEntry]
+    const parts: ContentPart[] = [
+      ...(attachment?.kind === 'image' ? [{ type: 'image' as const, mediaType: attachment.mediaType, dataBase64: attachment.dataBase64 }] : []),
+      ...(attachment?.kind === 'pdf' ? [{ type: 'pdf' as const, dataBase64: attachment.dataBase64, name: attachment.name }] : []),
+      { type: 'text', text: userContent }
+    ]
+    const newHistory: ConversationMessage[] = [...chatHistory, { role: 'user', parts }]
     setChatHistory(newHistory)
 
     // Clear input
     setInput('')
-    removeImage()
+    removeAttachment()
 
     // Start streaming
     setStreaming(true)
     const controller = new AbortController()
     abortRef.current = controller
+    const talk = talkRef.current
+    /** The conversation this run belongs to is still the one shown ("New Chat" starts another) */
+    const shown = (): boolean => talkRef.current === talk
 
-    // Add empty assistant message
-    setMessages((prev) => [...prev, { role: 'assistant', content: '' }])
+    /** The answer being written: started with its first piece, so a run that fails at once leaves no empty one */
+    const live = (change: (m: Shown) => Shown): void => setMessages((prev) => {
+      if (!shown()) return prev
+      const list: Shown[] = prev.some((m) => m.live) ? prev : [...prev, { role: 'assistant', content: '', live: true }]
+      return patchLive(list, change)
+    })
+    const onEvent = (event: TurnEvent): void => {
+      if (event.type === 'text') live((m) => ({ ...m, content: m.content + event.delta }))
+      else if (event.type === 'restart') live((m) => ({ ...m, content: '', tools: undefined, sources: undefined, research: undefined }))
+      else if (event.type === 'tool-call') live((m) => ({ ...m, tools: [...(m.tools ?? []), { name: event.call.name, state: 'running' }] }))
+      else if (event.type === 'source') live((m) => ({ ...m, sources: [...(m.sources ?? []), event.source] }))
+      else if (event.type === 'research') live((m) => ({ ...m, research: [...(m.research ?? []), { action: event.action, ...(event.query ? { query: event.query } : {}), ...(event.url ? { url: event.url } : {}), ...(event.failed ? { failed: event.failed } : {}) }] }))
+      else if (event.type === 'model') live((m) => ({ ...m, model: event.model }))
+    }
 
     try {
-      // the project with its statics, then the one list of findings of every check with where the person stands with
-      // each (components/findings/useFindingsContext), then the design module's decisions in force and its entries
-      // around the selection, only when the project has them (design/designAi.ts)
-      const systemPrompt = serializeProjectContext(project, project.language, useUIStore.getState().staticLoadKg, useUIStore.getState().staticOutsideLoad) +
-        `\n${findingsRef.current()}\n` +
-        designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
-
-      const fullText = await streamChat(
-        apiKey,
-        modelId,
-        newHistory,
-        systemPrompt,
-        (chunk) => {
-          setMessages((prev) => {
-            const updated = [...prev]
-            const last = updated[updated.length - 1]
-            if (last && last.role === 'assistant') {
-              updated[updated.length - 1] = { ...last, content: last.content + chunk }
-            }
-            return updated
-          })
-        },
-        controller.signal
-      )
-
-      // Parse board actions from complete response; the project's own materials are words it knows too (E32)
-      const actions = extractBoardActions(fullText, project.customMaterials ?? [])
-
-      // Update final assistant message with actions
-      setMessages((prev) => {
-        const updated = [...prev]
-        const last = updated[updated.length - 1]
-        if (last && last.role === 'assistant') {
-          updated[updated.length - 1] = { ...last, content: fullText, actions }
-        }
-        return updated
+      // the tools the assistant has (spec 11, part 2), loaded with the first message: the window's start pays nothing for them
+      const tools = (await import('../../assistant/tools')).assistantTools()
+      // what the assistant is told before the conversation, taken once per run (assistant/context.ts): the project with
+      // its statics, the one list of findings of every check with where the person stands with each
+      // (components/findings/useFindingsContext), then the design module's decisions in force and its entries around
+      // the selection, only when the project has them (design/designAi.ts)
+      const system = assistantContext({
+        project, language: project.language, payloadKg: useUIStore.getState().staticLoadKg, outsideLoad: useUIStore.getState().staticOutsideLoad,
+        findings: findingsRef.current(),
+        entries: designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
       })
+      let total = spent
+      const result = await runAssistant({
+        transport: assistantTransport(), provider: settings.provider, model, system, history: newHistory, tools, research: false, limits, spent,
+        signal: controller.signal,
+        onEvent,
+        onUsage: (usage) => { total = addUsage(total, usage); if (shown()) setSpent((prev) => addUsage(prev, usage)) },
+        onAdded: (message) => { if (shown()) setChatHistory((prev) => [...prev, message]) },
+        // an answer is whole: its text as the provider gave it, what it used, where its statements are from
+        onAnswer: (answer) => setMessages((prev) => {
+          if (!shown()) return prev
+          const list: Shown[] = prev.some((m) => m.live) || !(answer.message.text || answer.message.toolCalls.length) ? prev : [...prev, { role: 'assistant', content: '', live: true }]
+          return patchLive(list, (m) => ({
+            ...m, live: false, content: answer.message.text, usage: answer.usage,
+            ...(answer.message.sources.length ? { sources: answer.message.sources } : {}),
+            ...(answer.model !== model.id ? { model: answer.model } : {})
+          }))
+        }),
+        onTool: (call, ran) => setMessages((prev) => {
+          const at = lastIndex(prev, (m) => m.role === 'assistant' && !!m.tools?.some((x) => x.name === call.name && x.state === 'running'))
+          if (at < 0 || !shown()) return prev
+          const out = [...prev]
+          const first = out[at].tools!.findIndex((x) => x.name === call.name && x.state === 'running')
+          out[at] = { ...out[at], tools: out[at].tools!.map((x, i) => (i === first ? { ...x, state: ran.ok ? 'ok' : 'failed' } : x)) }
+          return out
+        })
+      })
+      if (!shown()) return
+      // what was still being written when the run ended is left as it came (a stopped or failed answer); what a
+      // provider declined is no answer, so what came of it is not left standing as one
+      setMessages((prev) => prev.filter((m) => !(m.live && result.end === 'refusal'))
+        .map((m) => (m.live ? { ...m, live: false } : m))
+        .filter((m) => m.role !== 'assistant' || m.content !== '' || !!m.tools?.length || !!m.usage))
 
-      // 20c: If no board actions parsed, add a hint message
-      if (!actions && fullText.length > 50) {
-        const hint = t('ai.chat.noBoardsHint')
-        setMessages((prev) => [...prev, { role: 'system', content: hint }])
-      }
-
-      // Add to chat history
-      setChatHistory((prev) => [...prev, { role: 'assistant', content: fullText }])
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
+      const lastAnswer = result.added[lastIndex(result.added, (m) => m.role === 'assistant')]
+      const fullText = result.end === 'end' && lastAnswer?.role === 'assistant' ? lastAnswer.text : ''
+      if (fullText) {
+        // Parse board actions from complete response; the project's own materials are words it knows too (E32)
+        const actions = extractBoardActions(fullText, project.customMaterials ?? [])
         setMessages((prev) => {
+          const at = lastIndex(prev, (m) => m.role === 'assistant')
+          if (at < 0) return prev
           const updated = [...prev]
-          const last = updated[updated.length - 1]
-          if (last && last.role === 'assistant') {
-            updated[updated.length - 1] = {
-              ...last,
-              content: last.content || `${t('ai.chat.error')}: ${err.message}`
-            }
-          }
+          updated[at] = { ...updated[at], actions }
           return updated
         })
+        // 20c: If no board actions parsed, add a hint message (while the assistant has no tools to work with)
+        if (!actions && fullText.length > 50 && tools.length === 0) note(t('ai.chat.noBoardsHint'))
       }
+      const said = endNote(result, limits, total)
+      if (said) note(said.text, said.alert)
+    } catch (err) {
+      if (shown()) note(`${t('ai.chat.error')}: ${err instanceof Error ? err.message : String(err)}`, true)
     } finally {
       setStreaming(false)
-      abortRef.current = null
+      if (abortRef.current === controller) abortRef.current = null
     }
-  }, [input, imageBase64, imagePreview, apiKey, modelId, streaming, chatHistory, project, t, removeImage])
+  }, [input, attachment, ready, streaming, settings, spent, chatHistory, project, t, note, removeAttachment, endNote, failureText])
+
+  /** One message at a time: a second key press while the first is on its way does nothing */
+  const handleSend = useCallback(async () => {
+    if (sendingRef.current) return
+    sendingRef.current = true
+    try {
+      await send()
+    } finally {
+      sendingRef.current = false
+    }
+  }, [send])
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort()
@@ -244,15 +368,20 @@ export function ChatPanel() {
   }, [addAssemblyWithBoards, t])
 
   const handleNewChat = useCallback(() => {
+    talkRef.current++
+    waited.current = false
     setMessages([])
     setChatHistory([])
+    setSpent(NO_USAGE)
     setInput('')
-    removeImage()
+    setAskTokens(null)
+    removeAttachment()
     localStorage.removeItem(CHAT_STORAGE_KEY)
     if (streaming) {
       abortRef.current?.abort()
+      abortRef.current = null
     }
-  }, [removeImage, streaming])
+  }, [removeAttachment, streaming])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -263,6 +392,22 @@ export function ChatPanel() {
     },
     [handleSend]
   )
+
+  /** The limit in tokens the person sets for a model without a known price; then the message goes out */
+  const handleTokenLimit = useCallback((e: FormEvent) => {
+    e.preventDefault()
+    const n = parseNumber(tokensRef.current?.value ?? '')
+    if (!askTokens || n === null || n < 1) return
+    setTokenLimit(settings.provider, askTokens.id, Math.round(n))
+    setAskTokens(null)
+  }, [askTokens, setTokenLimit, settings.provider])
+  // the limit is set: the message that waited goes out
+  useEffect(() => {
+    if (askTokens) { waited.current = true; return }
+    if (waited.current) { waited.current = false; void handleSend() }
+  }, [askTokens]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const totalTokens = spent.inputTokens + spent.outputTokens
 
   return (
     // docked: it fills its pane of the right column, beside the findings, never over them (decision 0287)
@@ -283,15 +428,23 @@ export function ChatPanel() {
         </div>
       </div>
 
-      {/* Context indicator */}
+      {/* Context indicator, and what the conversation used so far (part 10) */}
       <div className="px-3 py-1 text-meta text-chrome-hint border-b border-chrome-border bg-chrome-deep/60">
-        {t('ai.chat.context')}
+        <div>{t('ai.chat.context')}</div>
+        {totalTokens > 0 && (
+          <div data-testid="chat-total" data-cost={spent.costUsd ?? ''} data-tokens={totalTokens}>
+            {t('ai.usage.total', { tokens: formatPlain(totalTokens, lang, { digits: 0 }) })}
+            {spent.costUsd !== null
+              ? ` · ${settings.spendLimitUsd !== null ? t('ai.usage.ofLimit', { cost: formatUsd(spent.costUsd, lang), limit: formatUsd(settings.spendLimitUsd, lang) }) : formatUsd(spent.costUsd, lang)}`
+              : ` · ${t('ai.usage.noPrice')}`}
+          </div>
+        )}
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-3">
-        {!apiKey || !modelId ? (
-          <div className="flex flex-col items-center gap-3 mt-6 px-2 text-center">
+        {!ready ? (
+          <div className="flex flex-col items-center gap-3 mt-6 px-2 text-center" data-testid="chat-no-key">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ai-dim/60 text-ai">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" /><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
@@ -299,7 +452,7 @@ export function ChatPanel() {
             </span>
             <p className="text-sm font-medium text-chrome-text">{t('ai.noApiKey')}</p>
             <p className="text-xs text-chrome-muted">
-              {t('ai.configureKey')}
+              {t('ai.configureKey', { provider: provider.name })}
             </p>
             <Button
               variant="primary"
@@ -325,19 +478,35 @@ export function ChatPanel() {
       </div>
 
       {/* Input area */}
-      {apiKey && modelId && (
+      {ready && (
         <div className="border-t border-chrome-border p-2 shrink-0">
-          {/* Image preview */}
-          {imagePreview && (
+          {/* a model without a known price: a limit in tokens is asked for before the first request (part 10) */}
+          {askTokens && (
+            <form onSubmit={handleTokenLimit} className="mb-2 rounded border border-chrome-border bg-chrome-deep p-2 text-xs" data-testid="chat-token-limit">
+              <p className="mb-1.5 leading-relaxed text-chrome-secondary">{t('ai.limit.tokensAsk', { model: askTokens.name })}</p>
+              <span className="flex gap-2">
+                <input ref={tokensRef} type="text" inputMode="numeric" defaultValue={formatPlain(DEFAULT_TOKEN_LIMIT, lang, { digits: 0, grouping: false })} aria-label={t('ai.limit.tokensLabel')} className={`${FIELD_CLASS} w-28`} />
+                <Button type="submit" size="sm" variant="primary">{t('ai.limit.setAndSend')}</Button>
+                <Button size="sm" onClick={() => { waited.current = false; setAskTokens(null) }}>{t('actions.cancel')}</Button>
+              </span>
+            </form>
+          )}
+
+          {/* Attachment preview */}
+          {attachment && (
             <div className="mb-2 relative inline-block">
-              <img
-                src={imagePreview}
-                alt="Upload"
-                className="h-16 rounded border border-chrome-border object-cover"
-              />
+              {attachment.kind === 'image' ? (
+                <img
+                  src={attachment.preview}
+                  alt="Upload"
+                  className="h-16 rounded border border-chrome-border object-cover"
+                />
+              ) : (
+                <span className="block rounded border border-chrome-border bg-chrome-deep px-2 py-1 text-xs text-chrome-secondary" data-testid="chat-attached-file">{attachment.name}</span>
+              )}
               <button
                 type="button"
-                onClick={removeImage}
+                onClick={removeAttachment}
                 aria-label={t('actions.delete')}
                 className="absolute -top-1 -right-1 w-4 h-4 bg-chrome-surface text-chrome-text border border-chrome-divider hover:bg-danger rounded-full text-meta leading-none flex items-center justify-center"
               >
@@ -347,11 +516,11 @@ export function ChatPanel() {
           )}
 
           <div className="flex gap-1">
-            {/* Image upload */}
+            {/* Image or PDF upload */}
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
               onChange={handleFileChange}
               className="hidden"
             />
@@ -393,7 +562,7 @@ export function ChatPanel() {
             ) : (
               <button
                 onClick={handleSend}
-                disabled={!input.trim() && !imageBase64}
+                disabled={!input.trim() && !attachment}
                 className="shrink-0 w-8 h-8 flex items-center justify-center rounded bg-action enabled:hover:bg-action-hover text-action-text disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-action-hover"
                 title={t('ai.chat.send')}
                 aria-label={t('ai.chat.send')}
@@ -410,13 +579,32 @@ export function ChatPanel() {
   )
 }
 
-/** Single chat message bubble */
+/** What an answer used (part 10): tokens in and out, and its price where it is known */
+function UsageLine({ usage }: { usage: Usage }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const n = (v: number): string => formatPlain(v, lang, { digits: 0 })
+  return (
+    <div
+      className="mt-1.5 text-meta text-chrome-hint"
+      data-testid="chat-usage" data-in={usage.inputTokens} data-out={usage.outputTokens} data-cost={usage.costUsd ?? ''}
+      title={usage.costFrom === 'provider' ? t('ai.usage.fromProvider') : usage.costFrom === 'price-list' ? t('ai.usage.fromPriceList') : t('ai.usage.noPriceTitle')}
+    >
+      {t('ai.usage.answer', { in: n(usage.inputTokens), out: n(usage.outputTokens) })}
+      {usage.cachedInputTokens > 0 ? ` · ${t('ai.usage.cached', { tokens: n(usage.cachedInputTokens) })}` : ''}
+      {usage.webSearches > 0 ? ` · ${t('ai.usage.searches', { count: usage.webSearches })}` : ''}
+      {` · ${usage.costUsd !== null ? formatUsd(usage.costUsd, lang) : t('ai.usage.noPrice')}`}
+    </div>
+  )
+}
+
+/** Single chat message bubble. Everything in it is text: what a provider returns never becomes markup */
 function MessageBubble({
   message,
   msgIdx,
   onApply
 }: {
-  message: DisplayMessage
+  message: Shown
   msgIdx: number
   onApply: (action: BoardAction, msgIdx: number) => void
 }) {
@@ -425,7 +613,11 @@ function MessageBubble({
   if (message.role === 'system') {
     return (
       <div className="text-center">
-        <span className="text-meta text-chrome-muted bg-chrome-deep border border-chrome-border px-2 py-0.5 rounded-full">
+        <span
+          role={message.alert ? 'alert' : undefined}
+          data-testid={message.alert ? 'chat-alert' : 'chat-note'}
+          className={`inline-block text-meta bg-chrome-deep border px-2 py-0.5 ${message.alert ? 'rounded-lg text-danger border-danger/50' : 'rounded-full text-chrome-muted border-chrome-border'}`}
+        >
           {message.content}
         </span>
       </div>
@@ -437,6 +629,7 @@ function MessageBubble({
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
+        data-testid={isUser ? 'chat-question' : 'chat-answer'}
         className={`max-w-[90%] rounded-lg px-3 py-2 text-sm ${
           isUser
             ? 'bg-chrome-surface text-chrome-text'
@@ -451,9 +644,44 @@ function MessageBubble({
             className="max-h-32 rounded mb-1 object-contain"
           />
         )}
+        {message.file && <div className="mb-1 text-xs text-chrome-muted" data-testid="chat-file">{message.file}</div>}
+
+        {/* what the provider searched and read on the web: every address shown */}
+        {message.research?.map((r, i) => (
+          <div key={i} className="mb-1 text-xs text-chrome-muted" data-testid="chat-research">
+            {r.failed ? `${t(r.action === 'search' ? 'ai.research.searchFailed' : 'ai.research.readFailed')} (${r.failed})`
+              : r.action === 'search' ? t('ai.research.searched', { query: r.query ?? '' })
+                : <>{t('ai.research.read')} <ExternalLink href={r.url ?? ''} /></>}
+          </div>
+        ))}
 
         {/* Text content — selectable and copyable */}
-        <div className="whitespace-pre-wrap break-words cursor-text">{message.content}</div>
+        <div className="whitespace-pre-wrap break-words cursor-text" data-testid="chat-text">{message.content}</div>
+
+        {/* another model than the chosen one answered (a provider's own fallback) */}
+        {message.model && <div className="mt-1.5 text-meta text-chrome-muted" data-testid="chat-model">{t('ai.answeredBy', { model: message.model })}</div>}
+
+        {/* the tools the answer called, and how each ended */}
+        {message.tools?.length ? (
+          <ul className="mt-1.5 space-y-0.5 text-xs text-chrome-muted" data-testid="chat-tools">
+            {message.tools.map((tool, i) => (
+              <li key={i} data-state={tool.state}>{t(`ai.tool.${tool.state}`, { name: tool.name })}</li>
+            ))}
+          </ul>
+        ) : null}
+
+        {/* where a statement from the web is from: the address, the title and the passage */}
+        {message.sources?.length ? (
+          <ul className="mt-2 space-y-1.5 border-t border-chrome-border pt-1.5 text-xs" data-testid="chat-sources" aria-label={t('ai.sources')}>
+            {message.sources.map((s, i) => (
+              <li key={i}>
+                <div className="font-medium text-chrome-secondary">{s.title}</div>
+                <ExternalLink href={s.url} />
+                {s.passage && <div className="mt-0.5 border-l-2 border-chrome-divider pl-2 text-chrome-muted whitespace-pre-wrap break-words">{s.passage}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {/* Apply boards button — always available for re-import */}
         {/* Boards the parser had to drop (unusable values) — say why instead of hiding them */}
@@ -481,6 +709,8 @@ function MessageBubble({
             }
           </Button>
         )}
+
+        {message.usage && <UsageLine usage={message.usage} />}
       </div>
     </div>
   )

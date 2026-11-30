@@ -1,6 +1,6 @@
 # 0279. The web page says itself in one line, says that its example is a project being planned, and offers no assistant
 
-- **Status:** Accepted, 2026-11-29. Supersedes in part [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md): the words and the length of the band, when the status bar shows its line, and that the assistant has no button on the web page.
+- **Status:** Accepted, 2026-11-29. Supersedes in part [0240](0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md): the words and the length of the band, when the status bar shows its line, and that the assistant has no button on the web page. Superseded in part by [0347](0347-the-assistant-is-on-the-web-page-with-a-persons-own-key-and-the-page-says-what-leaves-it.md): no assistant on the web page.
 - **Code:** `components/web/WebPageNotice.tsx` (`WebPageNotice`, `WebPageStatus`), `components/layout/Toolbar.tsx`, `components/layout/PanelHub.tsx`, `components/onboarding/WelcomeDialog.tsx`; i18n `webPage.notice`, `webPage.exampleNote`
 - **Guard:** `tests/e2e/219-first-visit.spec.ts`, `tests/e2e/180-web-page.spec.ts`, `tests/unit/web-page.test.mjs`
 
