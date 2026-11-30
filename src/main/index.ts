@@ -299,7 +299,7 @@ app.whenReady().then(() => {
     return answerAssistant(assistant, call, (e) => { if (!page.isDestroyed()) page.send('assistant:event', e) })
   })
 
-  // IPC: Export (CSV, DXF)
+  // IPC: Export (CSV, DXF as text; an attachment saved again or a picture of the realistic look as bytes)
   ipcMain.handle('file:export', async (event, content: string | Uint8Array, defaultName: string) => {
     const session = filesFor(event)
     // CSV, DXF, …: the file type filter follows the suggested name's extension

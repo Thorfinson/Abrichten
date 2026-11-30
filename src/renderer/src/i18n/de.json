@@ -9,6 +9,68 @@
     "top": "Draufsicht",
     "3d": "3D-Ansicht"
   },
+  "look": {
+    "label": "Darstellung der 3D-Ansicht",
+    "working": "Arbeitsansicht",
+    "realistic": "Realistisch",
+    "workingHint": "Die Ansicht zum Planen: Farben, Auswahl, Beschriftung, Raster",
+    "realisticHint": "Das Möbel, wie es aussehen wird: Werkstoffe, Licht und Schatten, der Raum. Nur eine Ansicht: geprüft wird darin nichts.",
+    "loading": "Realistische Ansicht wird geladen …",
+    "controls": "Realistische Ansicht: Licht und Bild",
+    "light": {
+      "label": "Licht",
+      "dayLeft": "Tageslicht von links",
+      "dayRight": "Tageslicht von rechts",
+      "dayFront": "Tageslicht von vorn",
+      "evening": "Abendlicht"
+    },
+    "picture": {
+      "save": "Bild speichern",
+      "saving": "Speichert …",
+      "size": "Bildgröße",
+      "sizeOption": "{{width}} × {{height}} px",
+      "viewOnly": "Nur Ansicht, nichts geprüft",
+      "fileWord": "Ansicht",
+      "saved": "Bild gespeichert: {{file}}",
+      "failed": "Das Bild konnte nicht erstellt werden: {{reason}}"
+    },
+    "quality": {
+      "lowered": "Einfacher gezeichnet, damit die Ansicht auf diesem Rechner flüssig bleibt: {{what}}. Ein gespeichertes Bild wird vollständig gezeichnet.",
+      "softShadows": "gröbere Schatten",
+      "noContact": "keine Abdunklung, wo Teile aufeinandertreffen",
+      "lowResolution": "geringere Auflösung",
+      "noShadows": "keine Schatten"
+    },
+    "noLook": "Ohne Aussehen, grau gezeichnet: {{names}}",
+    "noMaterial": "Werkstoff „{{id}}“ (nicht im Projekt)",
+    "roomNotDrawn_one": "{{count}} Raumelement mit offenem Wert ist nicht gezeichnet",
+    "roomNotDrawn_other": "{{count}} Raumelemente mit offenen Werten sind nicht gezeichnet",
+    "failed": "Die realistische Ansicht konnte nicht geladen werden: {{reason}}",
+    "name": {
+      "beech": "Buche",
+      "oak": "Eiche",
+      "spruce": "Fichte",
+      "birch": "Birke",
+      "pine": "Kiefer",
+      "plywood": "Sperrholz (Multiplex)",
+      "veneer": "Furnier, feinjährig",
+      "oakVeneer": "Eichenfurnier",
+      "mdf": "MDF",
+      "chipboard": "Spanplatte",
+      "hardboard": "Hartfaser",
+      "osb": "OSB",
+      "lacquered": "Lackiert, glatt",
+      "laminate": "Schichtstoff",
+      "glass": "Glas",
+      "aluminium": "Aluminium, gebürstet",
+      "steel": "Stahl, gebürstet",
+      "stone": "Stein, feinkörnig",
+      "slate": "Schiefer",
+      "granite": "Granit",
+      "marble": "Marmor",
+      "ceramic": "Keramik"
+    }
+  },
   "sidebar": {
     "addBoard": "Brett hinzuf\u00fcgen",
     "addAssembly": "Baugruppe erstellen",
@@ -566,7 +628,7 @@
     "supplyTitle": "Wie es gekauft wird und, bei Massivholz, seine Sortierklasse",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "form": {"name": "Name (DE)", "nameEn": "Name (EN)", "namePlaceholder": "z. B. Spanplatte Spezial", "category": "Kategorie", "color": "Farbe", "colorHex": "Farbe (Hex)", "grain": "Maserung", "density": "Dichte (kg/m³)", "eModul": "E-Modul (N/mm²)", "strength": "Biegefestigkeit (N/mm²)", "cancel": "Abbrechen", "save": "Speichern", "add": "Hinzufügen", "nameMissing": "Name erforderlich", "thicknessMissing": "Mind. eine Dicke"}
+    "form": {"name": "Name (DE)", "nameEn": "Name (EN)", "namePlaceholder": "z. B. Spanplatte Spezial", "category": "Kategorie", "color": "Farbe", "colorHex": "Farbe (Hex)", "grain": "Maserung", "density": "Dichte (kg/m³)", "eModul": "E-Modul (N/mm²)", "strength": "Biegefestigkeit (N/mm²)", "cancel": "Abbrechen", "save": "Speichern", "add": "Hinzufügen", "nameMissing": "Name erforderlich", "thicknessMissing": "Mind. eine Dicke", "look": "Aussehen in der realistischen Ansicht", "lookByCategory": "nach Kategorie: {{name}}", "lookUnknown": "{{name}} (hier nicht bekannt: grau gezeichnet)"}
   },
   "statusBar": {
     "collisionCount": "{{count}} Kollision(en)",
