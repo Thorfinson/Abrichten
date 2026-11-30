@@ -2185,6 +2185,7 @@
     "notCheckedWhy": {
       "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
       "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}",
+      "turned": "nicht geprüft: es ist um einen anderen Winkel als 90° gedreht, und die Prüfung rechnet Teile entlang der Raumachsen: seine eigene Festigkeit ist nicht gerechnet. Seine Last geht an die Teile weiter, die es berührt, nach ihren Berührflächen geteilt",
       "bearing": "nicht geprüft: es liegt vollflächig auf den Teilen darunter und wird gedrückt, nicht gebogen; sein Werkstoff gibt keine Druckfestigkeit an, gegen die die Pressung von {{p}} N/mm² zu halten wäre",
       "grain": "nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
       "grainThickness": "nicht geprüft: die Faserrichtung ist entlang der Dicke eingetragen, wo sie nichts bedeutet, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
@@ -2304,7 +2305,7 @@
     "unsureMissing": "unsicher: {{kg}} kg von {{part}} fehlen hier (Kreis)",
     "unsureChoice": "unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird – andersherum {{u}} %, Last {{kg}} kg anders",
     "unsure": {
-      "schief": "Näherung: um einen anderen Winkel als 90° gedreht, gerechnet als sein umschließender Quader",
+      "schief": "unsicher: liegt auf {{part}} oder hängt daran, das schräg gedreht ist; diese Berührung ist dort genommen, wo der umschließende Quader von {{part}} liegt, der größer ist als das Teil",
       "bett": "unsicher: liegt auf einem elastischen Bett auf {{part}} und ist wie auf starren Auflagern gerechnet; wie das Bett die Last verteilt, ist nicht bekannt",
       "kippen": "unsicher: allein auf seinen Auflagern würde es kippen oder abheben; gerechnet, als hielte der Korpus es am Fuß fest. Kippen und Verankerung werden nicht geprüft",
       "eingespannt": "unsicher: hängt als Kragarm an seiner Verbindung zu {{part}}; das Moment in den Verbindungsmitteln und im tragenden Teil wird nicht geprüft",
@@ -2359,7 +2360,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",

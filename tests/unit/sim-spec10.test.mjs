@@ -232,13 +232,16 @@ test('S47: two battens glued along their length share the load that rests on one
 })
 
 // ── S48: a part turned at an angle ──────────────────────────────────────────────────────────────────────────────
-// Today: a knee brace at 45° between a post and a rail is computed as its bounding box (240 × 240 mm), marked unsure
-// "turned at an angle", and hangs on the post as a cantilever; the drilling list gives it no drillings ("turned").
+// Today: a knee brace at 45° between a post and a rail is not checked (decision 0309: not rated from its bounding box,
+// its load goes to the parts its real box touches); before, it was computed as its bounding box (240 × 240 mm), unsure
+// "turned at an angle", hung on the post as a cantilever. The drilling list gives it no drillings ("turned"). Wanted:
+// a tie or a strut between its two joints, rated.
 test('S48: a bar at 45° between two joints is a tie or a strut, not the plate of its bounding box', { todo: 'open, S48 (spec 10): a turned part is its bounding box' }, () => {
   const L = 300, t = 40, half = (L + t) * Math.SQRT1_2 / 2
   const brace = board('brace', L, t, 40, [60 + half - L / 2, 740 - half - t / 2, 10], { grainDirection: 'width', ...SUB, rotation: { x: 0, y: 0, z: 45 } })
   const s = run([board('post', 60, 800, 60, [0, 0, 0], { grainDirection: 'height', ...SUB }), board('rail', 600, 60, 60, [60, 740, 0], { grainDirection: 'width', ...SUB }), brace],
     [joint('rail', 'post'), joint('brace', 'post'), joint('brace', 'rail')])
+  assert.notEqual(s.results.get('brace').status, 'notChecked')
   assert.deepEqual((s.results.get('brace').unsure ?? []).map((u) => u.reason), [])
 })
 

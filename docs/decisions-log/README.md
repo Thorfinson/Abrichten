@@ -205,6 +205,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0306](0306-a-layer-of-a-layer-bends-with-the-board-that-spans-and-a-part-bedded-over-its-whole-face-is-pressed.md) | A layer of a layer bends with the board that spans; a part lying on the parts below over its whole face is pressed, not bent: its pressure against its compressive strength, none given is not checked | statics |
 | [0307](0307-a-board-under-layers-is-held-along-its-supports.md) | A board under layers is held along its supports at grid lines no more than two elements apart, whatever the element budget leaves | statics |
 | [0308](0308-the-stone-limit-goes-down-the-build-up-to-the-parts-that-stand.md) | The stone limit goes down the build-up through what spans to the parts that stand (posts, side panels); a ceramic appliance passes it on to nothing | statics |
+| [0309](0309-a-part-turned-at-an-angle-touches-by-its-real-box-and-is-not-rated-from-its-bounding-box.md) | A part turned at an angle touches by its real box and is "not checked", never rated from its bounding box; what rests on it says so | statics |
 
 ## When to write one
 

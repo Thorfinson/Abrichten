@@ -15,6 +15,8 @@ import {
 } from './static-fe'
 import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
 import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
+import { turnedGap } from '../utils/orientedBox'
+import { realContacts } from './static-turned'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -474,6 +476,7 @@ export interface BoardStatic {
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
     | { reason: 'bearing'; pressure: number }
+    | { reason: 'turned' }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -657,7 +660,8 @@ export interface GrainWay {
 /**
  * Why a board's numbers cannot be trusted (BoardStatic.unsure); words in services/contactText unsureText.
  *  kreis, wahl, folge  see BoardStatic.unsure
- *  schief  turned by other than 90°: computed as its world-aligned bounding box
+ *  schief  rests on or is held by withId, which is turned by other than 90° (decision 0309): that contact is where withId's
+ *           bounding box is, which is larger than withId
  *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
  *  bett     rests on withId on an elastic or removable bed (JointType bed): computed as on rigid supports
  *  kippen   on its contacts alone it would tip or lift: computed as held at its base by the carcass, which is not modelled
@@ -956,6 +960,10 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
     const ends = (['x', 'z'] as const).filter((a) => (a === 'x' ? 'width' : 'depth') !== m.face.thicknessAxis)
     for (const s of members) {
       if (s === m) continue
+      // a part turned at an angle touches another only where its real box does (decision 0309); beyond the touch limit only
+      // a glue line or a bed explains the gap, up to theirs
+      const real = turnedGap(m.raw, s.raw), bridged = joints.get(idPair(m.raw.id, s.raw.id))
+      if (real > GAP_SHOWN_MM + GAP_EPS_MM && !(real <= CONTACT_MM + GAP_EPS_MM && (bridged?.glued || bridged?.bed))) continue
       const sb = s.box
       const ox = overlap(b.x0, b.x1, sb.x0, sb.x1)
       const oz = overlap(b.z0, b.z1, sb.z0, sb.z1)
@@ -1104,7 +1112,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     members[b].air = members[b].air.filter((x) => x.by !== a)
     // a joint holds across air only where something explains it (glue bed, hardware); a
     // screw or any other joint across air is reported and does not connect
-    const gap = separation(members[a].box, members[b].box)
+    // between a part turned at an angle and another, the gap between their real boxes (decision 0309)
+    const gap = Math.max(separation(members[a].box, members[b].box), turnedGap(members[a].raw, members[b].raw))
     const why = isAir(gap) ? explain(members[a], members[b], gap, 'joint', separationAxis(members[a].box, members[b].box)) : null
     const region = contactRegion(members[a].box, members[b].box, Math.max(gap, GAP_SHOWN_MM) + 0.01)
     if (isAir(gap) && !why) {
@@ -1636,6 +1645,11 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
     return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked, reactions: asReactions(transfers) }, transfers }
   }
   if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
+  // a part turned at an angle is not rated from its bounding box (decision 0309): its load goes on to the parts it touches
+  if (turnedOffGrid(m.raw)) {
+    const transfers = rigidTransfers(m, totalN, members)
+    return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked: { reason: 'turned' }, reactions: asReactions(transfers) }, transfers }
+  }
   const base = baseResult(m, 'ok', totalN, own, members)
   // a section is computed over the box around its parts (decision 0305)
   const box = m.section?.shape.box ?? m.box
@@ -2270,6 +2284,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   applyJoints(members, pairs, explain)
   reportLooseJoints(members, pairs)
   reportBareContacts(members, pairs)
+  // a part turned at an angle touches where its real box does, not its bounding box (decision 0309)
+  realContacts(members)
   canonicalLists(members)
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
@@ -2471,8 +2487,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   for (const { id, by } of pressOnly) doubt(id, { reason: 'zug', withId: by, kg: 0 })
   // the board a cantilever is clamped to: the moment of that clamping is not in its own calculation
   for (const { carrier, by } of clampedOn.sort((p, q) => byKey(p, q, (x) => `${x.carrier}|${x.by}`))) doubt(carrier, { reason: 'einspannung', withId: by, kg: 0 })
-  // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
-  for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
+  // resting on or held by a part turned by other than 90°: that contact is the turned part's bounding box (decision 0309)
+  for (const m of members) {
+    for (const by of [...new Set(m.supports.filter((s) => s.by >= 0 && turnedOffGrid(members[s.by].raw)).map((s) => members[s.by].raw.id))].sort()) doubt(m.raw.id, { reason: 'schief', withId: by, kg: 0 })
+  }
   for (const [id, list] of unsure) {
     const r = results.get(id)
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
