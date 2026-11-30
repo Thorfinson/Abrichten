@@ -136,8 +136,8 @@ test('S58 control: without the mark, the battens of the cladded frame hold in bo
   for (const id of BATTENS) {
     const r = s.results.get(id)
     const other = otherOrder(r)
-    // the front batten 85 % (the other order 29 %: a warning one way, ok the other, so it is not known, decision 0311),
-    // the side batten 5 % (3 %), the sill 74 % (25 %)
+    // the front batten is ok in both orders (before decision 0314 a peak at the edge of a shim read 85 % one way, a
+    // warning), the side batten 4 % (3 %), the sill 74 % (25 %)
     assert.ok(r.uMax < 1 && r.status !== 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
     assert.ok(other === undefined || other < 1, `${id}: the other order ${Math.round((other ?? 0) * 100)} %`)
   }
@@ -149,7 +149,8 @@ test('S58 control: without the mark, the battens of the cladded frame hold in bo
 test('S58: with the strip marked "carries nothing", no part is critical in one processing order of the loop and far below it in the other', () => {
   // Before decision 0311 the worse order was the rating: the side batten critical at 250 % with 3,984 N (the other order
   // 3 %), the sill 136 % (3 %), the front batten 193 % (30 %), and the cross batten 194 % (0 %), as without the mark. Now
-  // each of them is not known, with both ratings (tests/unit/sim-loops.test.mjs). The two states are still there:
+  // each of them is not known, with both ratings (tests/unit/sim-loops.test.mjs); but for the front batten, whose 193 %
+  // was a peak at the edge of a shim: rated by its sections (decision 0314) it is ok in both. The two states are still there:
   // In one order the rule for pulls (decision 0122) makes the cross batten's joint to the panel press only, and the loop
   // settles where the cross batten pulls the sill up beside the panel by some 6,400 N while the panel presses it down by
   // some 7,600 N, five times what the frame weighs; in the other order it makes the panel's joint to the post press only,
@@ -159,7 +160,8 @@ test('S58: with the strip marked "carries nothing", no part is critical in one p
   const s = run(...Object.values(claddedFrame({ mark: true })))
   assert.deepEqual(flips(s), [])
   assert.equal(s.critical, 0)
-  for (const id of [...BATTENS, 'cross']) assert.equal(s.results.get(id).notChecked?.reason, 'loop', `${id}: ${s.results.get(id).status}`)
+  for (const id of ['ringSide', 'sill', 'cross']) assert.equal(s.results.get(id).notChecked?.reason, 'loop', `${id}: ${s.results.get(id).status}`)
+  assert.equal(s.results.get('ringFront').status, 'ok')
 })
 
 test('S58: with the strip marked, the same parts stored in another order give the same ratings, numbers and loads', () => {
