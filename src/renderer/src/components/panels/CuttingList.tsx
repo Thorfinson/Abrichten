@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { CountMark, DetailLine, Dot, FoldButton, ListFlag, OneLine, ROW_DETAIL_TD, ROW_NUM, ROW_TD, ROW_TH } from './ListParts'
 import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { useLinkedPart, usePartIdsOf } from '../manufacturing/partRowLink'
@@ -435,27 +435,28 @@ export function CuttingList() {
         <section className="shrink-0 border-t border-chrome-border px-4 py-1 text-xs" data-testid="cut-items" data-count={itemRows.length} data-open={itemsOpen || undefined}>
           <FoldButton open={itemsOpen} onToggle={() => setItemsOpen(!itemsOpen)} testId="cut-items-toggle">{t('cutting.itemsCount', { count: itemRows.length })}</FoldButton>
           {itemsOpen && (
-            <div className="max-h-48 overflow-y-auto pb-1 pt-1" data-testid="cut-items-list">
-              <p className="mb-1.5 text-meta text-chrome-muted">{t('cutting.itemsHint')}</p>
+            // its rows are the list's rows: one line each (decision 0331), in a box of its own that scrolls
+            <div className="max-h-56 overflow-y-auto pb-1 pt-1" data-testid="cut-items-list">
+              <p className="mb-1 text-meta text-chrome-muted">{t('cutting.itemsHint')}</p>
               <table className="border-collapse text-xs">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr>
-                    <th className={TH_CLASS}>{t('partLabel.nr')}</th>
-                    <th className={TH_CLASS}>{t('cutting.assembly')}</th>
-                    <th className={TH_CLASS}>{t('board.name')}</th>
-                    <th className={TH_CLASS}>{t('cutting.itemSize', { unit })}</th>
-                    <th className={TH_CLASS}>{t('role.label')}</th>
+                    <th className={ROW_TH}>{t('partLabel.nr')}</th>
+                    <th className={ROW_TH}>{t('cutting.assembly')}</th>
+                    <th className={ROW_TH}>{t('board.name')}</th>
+                    <th className={ROW_TH}>{t('cutting.itemSize', { unit })}</th>
+                    <th className={ROW_TH}>{t('role.label')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {itemRows.map((r, i) => (
-                    <tr key={i} data-part-id={partIds(r)} data-testid="cut-item">
-                      <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
-                      <td className={`${TD_CLASS} text-chrome-secondary`} title={r.assemblyName}>{lastPathSegment(r.assemblyName)}</td>
+                    <tr key={i} data-part-id={partIds(r)} data-testid="cut-item" className="hover:bg-chrome-surface/40">
+                      <td className={`${ROW_TD} font-mono text-chrome-text`}>{r.label}</td>
+                      <td className={`${ROW_TD} text-chrome-secondary`} title={r.assemblyName}>{lastPathSegment(r.assemblyName)}</td>
                       {/* part-name-ok: the label has the first column */}
-                      <td className={TD_CLASS}>{r.name}</td>
-                      <td className={`${TD_CLASS} font-mono`}>{itemSize(r)}</td>
-                      <td className={`${TD_CLASS} text-chrome-secondary`}>{roleLabel(r.role)}</td>
+                      <td className={ROW_TD}>{r.name}</td>
+                      <td className={`${ROW_TD} font-mono`}>{itemSize(r)}</td>
+                      <td className={`${ROW_TD} text-chrome-secondary`}>{roleLabel(r.role)}</td>
                     </tr>
                   ))}
                 </tbody>
