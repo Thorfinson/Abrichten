@@ -286,7 +286,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
               <div className="text-[11px] text-chrome-muted">{t('func.noFasteners')}</div>
             ) : (
               <div className="flex flex-col gap-1.5">
-                <div className="grid grid-cols-[1fr_3rem_0.6rem_3rem_3rem_1.25rem] gap-1 text-[10px] text-chrome-muted px-0.5">
+                <div className="grid grid-cols-[1fr_3rem_0.6rem_3rem_3rem_1.25rem] gap-1 text-meta text-chrome-muted px-0.5">
                   <span>{t('func.fastenerType')}</span>
                   <span>⌀ mm</span>
                   <span />
@@ -315,7 +315,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                       className={`min-w-0 ${INPUT} px-1`}
                       aria-label={`${t('joints.diameter')} ${i + 1}`}
                     />
-                    <span className="text-[10px] text-chrome-muted text-center">×</span>
+                    <span className="text-meta text-chrome-muted text-center">×</span>
                     <input
                       type="number" min={1} step={1} value={Number.isFinite(f.length) ? f.length : ''}
                       onChange={(e) => updateFastener(f.id, { length: e.target.valueAsNumber })}

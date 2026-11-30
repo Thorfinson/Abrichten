@@ -404,7 +404,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
                     <tr key={v.hardwareId} className="hover:bg-chrome-surface/40" data-testid={v.missing ? 'cost-hw-missing' : v.noPrice ? 'cost-hw-no-price' : undefined}>
                       <td className={TD_CLASS}>
                         {v.name}
-                        {v.missing && <span className="ml-1.5 rounded bg-danger-dim/60 px-1 py-px text-[10px] font-medium text-danger-text" title={t('cost.hardwareMissingTitle')}>{t('cost.hardwareMissing')}</span>}
+                        {v.missing && <span className="ml-1.5 rounded bg-danger-dim/60 px-1 py-px text-meta font-medium text-danger-text" title={t('cost.hardwareMissingTitle')}>{t('cost.hardwareMissing')}</span>}
                         {v.missing && (() => {
                           const parts = carriers(v.hardwareId)
                           return (

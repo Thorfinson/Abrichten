@@ -287,7 +287,7 @@ export function ChatPanel() {
       </div>
 
       {/* Context indicator */}
-      <div className="px-3 py-1 text-[10px] text-chrome-hint border-b border-chrome-border bg-chrome-deep/60">
+      <div className="px-3 py-1 text-meta text-chrome-hint border-b border-chrome-border bg-chrome-deep/60">
         {t('ai.chat.context')}
       </div>
 
@@ -342,7 +342,7 @@ export function ChatPanel() {
                 type="button"
                 onClick={removeImage}
                 aria-label={t('actions.delete')}
-                className="absolute -top-1 -right-1 w-4 h-4 bg-chrome-surface text-chrome-text border border-chrome-divider hover:bg-danger rounded-full text-[10px] leading-none flex items-center justify-center"
+                className="absolute -top-1 -right-1 w-4 h-4 bg-chrome-surface text-chrome-text border border-chrome-divider hover:bg-danger rounded-full text-meta leading-none flex items-center justify-center"
               >
                 &times;
               </button>
@@ -428,7 +428,7 @@ function MessageBubble({
   if (message.role === 'system') {
     return (
       <div className="text-center">
-        <span className="text-[10px] text-chrome-muted bg-chrome-deep border border-chrome-border px-2 py-0.5 rounded-full">
+        <span className="text-meta text-chrome-muted bg-chrome-deep border border-chrome-border px-2 py-0.5 rounded-full">
           {message.content}
         </span>
       </div>

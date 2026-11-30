@@ -24,7 +24,7 @@ type SeverityChoice = 'attention' | 'all' | Severity
 /** Which findings by where the person stands with them: any, one state, or the notes an earlier version left in the file */
 type StateChoice = 'any' | FindingState | 'earlier'
 
-const NOTE_BTN = 'rounded px-1.5 py-0.5 text-[10px] text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text'
+const NOTE_BTN = 'rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text'
 
 /**
  * The one list of findings (decision 0180), docked beside the model: every check's findings with their severity, their
@@ -136,14 +136,14 @@ export function FindingsPanel() {
   const attention = all.filter(needsAttention).length
   const chip = (c: SeverityChoice, label: string, n: number, sev?: Severity) => (
     <button key={c} type="button" onClick={() => { setSeverity(c); if (state === 'earlier') setState('any') }} aria-pressed={severity === c && state !== 'earlier'} data-testid={`findings-severity-${c}`}
-      className={`${segmentClass(severity === c && state !== 'earlier')} px-1.5! py-0.5! text-[10px]! ${sev ? STATE_CLASSES[SEVERITY_STATE[sev]].soft : ''}`}>
+      className={`${segmentClass(severity === c && state !== 'earlier')} px-1.5! py-0.5! text-meta! ${sev ? STATE_CLASSES[SEVERITY_STATE[sev]].soft : ''}`}>
       {label} <span className="font-mono tabular-nums">{n}</span>
     </button>
   )
   // a state shows every finding in it, whatever its severity
   const stateChip = (c: StateChoice, n: number) => (
     <button key={c} type="button" onClick={() => { const next = state === c ? 'any' : c; setState(next); if (next !== 'any') setSeverity('all') }}
-      aria-pressed={state === c} data-testid={`findings-state-${c}`} className={`${segmentClass(state === c)} px-1.5! py-0.5! text-[10px]!`}>
+      aria-pressed={state === c} data-testid={`findings-state-${c}`} className={`${segmentClass(state === c)} px-1.5! py-0.5! text-meta!`}>
       {c === 'earlier' ? t('findings.earlier.chip') : t(`findings.state.${c}`)} <span className="font-mono tabular-nums">{n}</span>
     </button>
   )
@@ -168,7 +168,7 @@ export function FindingsPanel() {
     >
       <div className="flex items-center gap-1.5 h-9 px-3 border-b border-chrome-border shrink-0">
         <h2 className="text-xs font-semibold flex-1">{t('findings.title')}</h2>
-        <span className="text-[10px] text-chrome-muted tabular-nums" data-testid="findings-shown">{t('findings.shownOf', { shown: total, total: all.length })}</span>
+        <span className="text-meta text-chrome-muted tabular-nums" data-testid="findings-shown">{t('findings.shownOf', { shown: total, total: all.length })}</span>
         <button type="button" onClick={() => step(-1)} disabled={!shown.length} aria-label={t('findings.prev')} title={t('findings.prev')}
           className="w-6 h-6 rounded text-chrome-secondary hover:bg-chrome-hover disabled:opacity-30">‹</button>
         <button type="button" onClick={() => step(1)} disabled={!shown.length} aria-label={t('findings.next')} title={t('findings.next')}
@@ -184,12 +184,12 @@ export function FindingsPanel() {
           {SEVERITIES.filter((s) => counts[s] > 0).map((s) => chip(s, t(`findings.severity.${s}`), counts[s], s))}
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('findings.stateLabel')} data-testid="findings-states">
-          <span className="text-[10px] text-chrome-muted mr-0.5">{t('findings.stateLabel')}</span>
+          <span className="text-meta text-chrome-muted mr-0.5">{t('findings.stateLabel')}</span>
           {FINDING_STATES.map((s) => stateChip(s, states[s]))}
           {earlier.length > 0 && stateChip('earlier', earlier.length)}
           {(unsureCount > 0 || onlyUnsure) && (
             <button type="button" onClick={() => setOnlyUnsure(!onlyUnsure)} aria-pressed={onlyUnsure} title={t('findings.certainty.unsureTitle')} data-testid="findings-unsure"
-              className={`${segmentClass(onlyUnsure)} px-1.5! py-0.5! text-[10px]! ml-auto`}>
+              className={`${segmentClass(onlyUnsure)} px-1.5! py-0.5! text-meta! ml-auto`}>
               {t('findings.certainty.unsure')} <span className="font-mono tabular-nums">{unsureCount}</span>
             </button>
           )}
@@ -200,7 +200,7 @@ export function FindingsPanel() {
             <option value="all">{t('findings.kindAll')}</option>
             {kindsPresent.map((k) => <option key={k} value={k}>{`${t(`findings.kind.${k}`)} (${all.filter((f) => f.kind === k).length})`}</option>)}
           </select>
-          <label className="flex items-center gap-1 text-[10px] text-chrome-muted shrink-0">
+          <label className="flex items-center gap-1 text-meta text-chrome-muted shrink-0">
             <input type="checkbox" className={CHECK_CLASS} checked={onlyPart} onChange={(e) => setOnlyPart(e.target.checked)}
               disabled={!presetPart && selected.length === 0} data-testid="findings-only-part" />
             {t('findings.onlyPart')}
@@ -214,7 +214,7 @@ export function FindingsPanel() {
         {list && state !== 'earlier' && shown.length === 0 && <li className="px-3 py-2 text-xs text-chrome-muted" data-testid="findings-empty">{t('findings.empty')}</li>}
         {state === 'earlier' && (
           <>
-            <li className="px-3 py-1.5 text-[10px] text-chrome-muted flex items-start gap-2">
+            <li className="px-3 py-1.5 text-meta text-chrome-muted flex items-start gap-2">
               <span className="flex-1">{t('findings.earlier.intro')}</span>
               <button type="button" className={NOTE_BTN} data-testid="findings-earlier-clear"
                 onClick={() => { for (const o of earlier) useProjectStore.getState().setFindingNote(o.note.key, null) }}>{t('findings.note.removeAll')}</button>
@@ -228,7 +228,7 @@ export function FindingsPanel() {
                 <li key={n.key} className="flex items-start gap-2 px-3 py-1.5 text-[11px]" data-testid="finding-earlier" data-state={n.state}
                   data-finding={o.finding ? (o.same ? 'same' : 'changed') : o.unknown ? 'unknown' : 'gone'}>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[9px] uppercase tracking-wider text-chrome-muted">
+                    <span className="block section-label text-chrome-hint">
                       {t(`findings.kind.${n.kind}`)} · {t(`findings.state.${n.state}`)}
                     </span>
                     <span className="block text-chrome-secondary break-words">{o.finding?.text ?? n.text ?? n.key}</span>
@@ -262,7 +262,7 @@ export function FindingsPanel() {
                   title={f.partIds.length ? t('findings.toPart') : undefined} aria-current={on || undefined}>
                   <span aria-hidden="true" className={`mt-1 w-2 h-2 shrink-0 rounded-full ${st === 'accepted' ? 'border border-chrome-muted' : c.dot}`} />
                   <span className="min-w-0">
-                    <span className={`block text-[9px] uppercase tracking-wider ${c.soft}`}>
+                    <span className={`block section-label ${c.soft}`}>
                       {t(`findings.severity.${f.severity}`)} · {t(`findings.kind.${f.kind}`)}{f.step !== undefined ? ` · ${t('findings.step', { n: f.step + 1 })}` : ''}
                       {f.certainty === 'unsure' ? <span className="text-chrome-muted" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty"> · {t('findings.certainty.unsure')}</span> : null}
                       {st !== 'open' ? <span className="text-chrome-muted" data-testid="finding-state"> · {t(`findings.state.${st}`)}</span> : null}
@@ -272,18 +272,18 @@ export function FindingsPanel() {
                 </button>
                 <button type="button" onClick={() => openFindingDetail(f)} data-testid="finding-open"
                   title={t(`findings.detail.${f.detail.view}`)}
-                  className="shrink-0 rounded px-1.5 py-0.5 text-[10px] text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text">
+                  className="shrink-0 rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text">
                   {t('findings.toDetail')}
                 </button>
               </div>
               {/* the entry that accepts it with its reason, and what can be said now */}
               {f.acceptance && (
-                <p className="pl-4 mt-0.5 text-[10px] text-chrome-muted break-words" data-testid="finding-reason" data-entry={f.acceptance.entryId}>
+                <p className="pl-4 mt-0.5 text-meta text-chrome-muted break-words" data-testid="finding-reason" data-entry={f.acceptance.entryId}>
                   <span className="font-mono">{f.acceptance.entryId}</span> · {t('findings.note.reason')}: {f.acceptance.reason}
                 </p>
               )}
               {f.changed && (
-                <p className={`pl-4 mt-0.5 text-[10px] break-words ${STATE_CLASSES.warning.soft}`} data-testid="finding-changed" data-entry={f.changed.entryId}>
+                <p className={`pl-4 mt-0.5 text-meta break-words ${STATE_CLASSES.warning.soft}`} data-testid="finding-changed" data-entry={f.changed.entryId}>
                   {t('findings.accept.changed', { entry: f.changed.entryId })} · {t('findings.note.reason')}: {f.changed.reason}
                 </p>
               )}
@@ -293,7 +293,7 @@ export function FindingsPanel() {
                     type="text" autoFocus value={accepting.reason} placeholder={t('findings.note.reasonPlaceholder')} aria-label={t('findings.note.reason')}
                     onChange={(e) => setAccepting({ key: f.key, reason: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); accept(f) } }}
-                    className={`${FIELD_CLASS} flex-1 min-w-0 py-0.5! text-[10px]!`} data-testid="finding-reason-input" />
+                    className={`${FIELD_CLASS} flex-1 min-w-0 py-0.5! text-meta!`} data-testid="finding-reason-input" />
                   <button type="button" className={NOTE_BTN} disabled={!accepting.reason.trim()} onClick={() => accept(f)} data-testid="finding-accept-ok">{t('findings.note.ok')}</button>
                   <button type="button" className={NOTE_BTN} onClick={() => setAccepting(null)}>{t('findings.note.cancel')}</button>
                 </div>
@@ -313,7 +313,7 @@ export function FindingsPanel() {
         })}
       </ol>
 
-      <div className="px-3 py-2 border-t border-chrome-border space-y-1 shrink-0 text-[10px] text-chrome-hint">
+      <div className="px-3 py-2 border-t border-chrome-border space-y-1 shrink-0 text-meta text-chrome-hint">
         {list && list.pending.length > 0 && (
           <p className={STATE_CLASSES.unknown.soft} data-testid="findings-pending">{t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') })}</p>
         )}

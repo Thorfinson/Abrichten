@@ -80,7 +80,7 @@ function HingeDiagram({
 
   return (
     <div>
-      <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">{t('hinge.diagramTitle')}</h3>
+      <h3 className="section-label text-chrome-hint mb-1">{t('hinge.diagramTitle')}</h3>
       <svg width={SVG_W} height={SVG_H} className="border border-chrome-border rounded bg-chrome-deep block mx-auto" data-hinge-side={side}>
         {/* Door rectangle */}
         <rect x={doorX} y={doorY} width={doorW} height={doorH}
@@ -336,7 +336,7 @@ export function HingeCalcPanel() {
 
           {/* Boring results */}
           <div className="border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-info uppercase mb-1">{t('hinge.boring')}</h3>
+            <h3 className="text-info section-label mb-1">{t('hinge.boring')}</h3>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-chrome-deep rounded p-2 border border-chrome-border">
@@ -376,7 +376,7 @@ export function HingeCalcPanel() {
 
           {/* Hinge positions */}
           <div>
-            <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">
+            <h3 className="section-label text-chrome-hint mb-1">
               {flap ? t('hinge.positionsFromLeft') : t('hinge.positionsFromTop')}
             </h3>
             <div className="space-y-1">

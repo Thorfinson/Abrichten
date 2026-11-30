@@ -101,11 +101,11 @@ function Section({ id, title, open, onToggle, summary, action, children }: Secti
           aria-controls={`card-section-${id}`}
           className="group flex-1 min-w-0 flex items-center gap-1 text-left rounded outline-none focus-visible:ring-1 focus-visible:ring-action"
         >
-          <svg aria-hidden viewBox="0 0 8 8" className={`w-2 h-2 shrink-0 text-white/35 group-hover:text-white/60 transition-transform ${open ? 'rotate-90' : ''}`}>
+          <svg aria-hidden viewBox="0 0 8 8" className={`w-2 h-2 shrink-0 text-chrome-hint group-hover:text-white/60 transition-transform ${open ? 'rotate-90' : ''}`}>
             <path d="M2.5 1 L5.5 4 L2.5 7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="text-[9px] font-bold text-white/30 group-hover:text-white/60 uppercase tracking-widest shrink-0">{title}</span>
-          {!open && summary && <span className="ml-auto pl-1 text-[9px] text-white/45 truncate">{summary}</span>}
+          <span className="text-chrome-hint group-hover:text-white/60 section-label shrink-0">{title}</span>
+          {!open && summary && <span className="ml-auto pl-1 text-meta text-chrome-hint truncate">{summary}</span>}
         </button>
         {action}
       </div>
@@ -137,7 +137,7 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
     <div>
       <CardField id="edgeBanding" show={show}>
       <div className="relative h-24" data-testid="edge-picker">
-        <div className="absolute inset-5 rounded-sm border border-white/10 bg-white/5 flex items-center justify-center text-[9px] text-white/40 font-mono">
+        <div className="absolute inset-5 rounded-sm border border-white/10 bg-white/5 flex items-center justify-center text-meta text-chrome-hint font-mono">
           {drawing.width} × {drawing.height}
         </div>
         {EDGE_KEYS.map((k) => {
@@ -152,8 +152,8 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
               data-side={sideOf[k]}
               title={t('func.edgeTitle', { edge: k.toUpperCase(), len: len(k) })}
               onClick={() => onChange({ ...eb, [k]: !on })}
-              className={`absolute ${SIDE_PLACE[sideOf[k]]} flex items-center justify-center rounded-sm text-[9px] font-mono leading-none transition-colors outline-none focus-visible:ring-1 focus-visible:ring-action ${
-                on ? 'bg-accent text-chrome-deep font-bold' : 'bg-white/8 text-white/45 hover:bg-white/15 hover:text-white/80'
+              className={`absolute ${SIDE_PLACE[sideOf[k]]} flex items-center justify-center rounded-sm text-meta font-mono leading-none transition-colors outline-none focus-visible:ring-1 focus-visible:ring-action ${
+                on ? 'bg-accent text-chrome-deep font-bold' : 'bg-white/8 text-chrome-hint hover:bg-white/15 hover:text-white/80'
               }`}
             >
               {label}
@@ -161,13 +161,13 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
           )
         })}
       </div>
-      <div className="text-[9px] text-white/40 mt-0.5">
+      <div className="text-meta text-chrome-hint mt-0.5">
         {t('func.edgesTotal', { len: edgeBandingLengthMm(board) })}
       </div>
       </CardField>
       {/* the band's thickness: each banded edge is sawn this much smaller (utils/cuttingDims cutFace) */}
       <CardField id="edgeThickness" show={show}>
-      <label className="mt-1 flex items-center gap-1.5 text-[9px] text-white/40" title={t('board.edgeThicknessTitle')}>
+      <label className="mt-1 flex items-center gap-1.5 text-meta text-chrome-hint" title={t('board.edgeThicknessTitle')}>
         {t('board.edgeThickness')}
         <input
           key={eb.thickness ?? ''}
@@ -184,7 +184,7 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
             else if (v !== null && v > 0 && v <= 10 && v !== eb.thickness) onChange({ ...eb, thickness: v })
             else e.target.value = String(eb.thickness ?? '')
           }}
-          className="w-12 text-right text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none"
+          className="w-12 text-right text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none"
         />
         mm
       </label>
@@ -217,7 +217,7 @@ function GrainPicker({ board, hasGrain, onChange }: { board: Board; hasGrain: bo
               aria-pressed={on}
               title={o.title}
               onClick={() => onChange(o.value)}
-              className={`flex-1 min-w-0 truncate text-[10px] py-1 rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-action ${
+              className={`flex-1 min-w-0 truncate text-meta py-1 rounded transition-colors outline-none focus-visible:ring-1 focus-visible:ring-action ${
                 on ? 'bg-action text-action-text' : 'bg-white/8 text-white/60 hover:bg-white/15 hover:text-white'
               }`}
             >
@@ -227,7 +227,7 @@ function GrainPicker({ board, hasGrain, onChange }: { board: Board; hasGrain: bo
         })}
       </div>
       {!hasGrain && (
-        <div className="text-[9px] text-white/40 mt-0.5">{t('func.grainNoMaterialGrain')}</div>
+        <div className="text-meta text-chrome-hint mt-0.5">{t('func.grainNoMaterialGrain')}</div>
       )}
     </div>
   )
@@ -246,7 +246,7 @@ function RolePicker({ value, mixed = false, onChange }: { value: BoardRole | und
           const v = e.target.value
           if (v !== MIXED_ROLE) onChange(v === '' ? undefined : (v as BoardRole))
         }}
-        className="w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
         aria-label={t('role.label')}
       >
         {mixed && <option value={MIXED_ROLE} disabled className={OPTION_DARK}>{t('role.mixed')}</option>}
@@ -255,7 +255,7 @@ function RolePicker({ value, mixed = false, onChange }: { value: BoardRole | und
           <option key={r} value={r} className={OPTION_DARK}>{t(roleKey(r))}</option>
         ))}
       </select>
-      {value && !mixed && <div className="text-[9px] text-white/40 mt-0.5">{t(`role.hint_${value}`)}</div>}
+      {value && !mixed && <div className="text-meta text-chrome-hint mt-0.5">{t(`role.hint_${value}`)}</div>}
     </div>
   )
 }
@@ -331,13 +331,13 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
   /** Building-group dropdown shared by single- and multi-board views. */
   const assemblyPicker = assemblies.length > 1 ? (
     <div className="px-3 py-1">
-      <div className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1.5">
+      <div className="section-label text-chrome-hint mb-1.5">
         {lang === 'de' ? 'Baugruppe' : 'Building group'}
       </div>
       <select
         value={assembly.id}
         onChange={(e) => handleChangeAssembly(e.target.value)}
-        className="w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
         title={lang === 'de' ? 'In andere Baugruppe verschieben' : 'Move to another building group'}
       >
         {assemblies.map((a) => (
@@ -379,7 +379,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         {/* Part role for all selected boards */}
         {count > 0 && (
           <div className="px-3 py-1">
-            <div className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1.5">{t('role.label')}</div>
+            <div className="section-label text-chrome-hint mb-1.5">{t('role.label')}</div>
             <RolePicker
               value={roles.size === 1 ? selectedBoards[0].role : undefined}
               mixed={roles.size > 1}
@@ -393,7 +393,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           {count === 2 && (
             <button
               onClick={() => setShowJointDialog(true)}
-              className="flex-1 text-[10px] font-medium py-1.5 rounded bg-info/20 text-info hover:bg-info/30 transition-colors"
+              className="flex-1 text-meta font-medium py-1.5 rounded bg-info/20 text-info hover:bg-info/30 transition-colors"
               title={lang === 'de' ? 'Verbinden (J)' : 'Join boards (J)'}
             >
               ↔ {lang === 'de' ? 'Verbinden' : 'Join'}
@@ -401,12 +401,12 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           )}
           <button
             onClick={handleDupAll}
-            className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
+            className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
             title={lang === 'de' ? 'Alle duplizieren' : 'Duplicate all'}
           >⧉</button>
           <button
             onClick={handleDelAll}
-            className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
+            className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
             title={lang === 'de' ? 'Alle löschen' : 'Delete all'}
           >✕</button>
         </div>
@@ -508,7 +508,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           className="w-3 h-3 rounded-sm shrink-0 border border-white/20"
           style={{ background: board.color }}
         />
-        <span className="shrink-0 font-mono text-[10px] text-white/60" data-testid="card-part-label" title={t('partLabel.nrTitle')}>
+        <span className="shrink-0 font-mono text-meta text-white/60" data-testid="card-part-label" title={t('partLabel.nrTitle')}>
           {labels.get(board.id) ?? partLabel(assembly, board)}
         </span>
         <CardField id="name" show={show} className="flex-1 min-w-0 flex">
@@ -576,7 +576,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           summary={`${fmt(board.position.x)}, ${fmt(board.position.y)}, ${fmt(board.position.z)}`}
         >
           <CardField id="position" show={show}>
-            <div className="text-[9px] text-white/40 mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
+            <div className="text-meta text-chrome-hint mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
             <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
               <Vec3Input
                 name="position"
@@ -586,7 +586,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             </div>
           </CardField>
           <CardField id="rotation" show={show}>
-            <div className="text-[9px] text-white/40 mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
+            <div className="text-meta text-chrome-hint mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
             <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
               <Vec3Input
                 name="rotation"
@@ -617,7 +617,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
                 const m = getMaterialById(e.target.value, customMaterials)
                 if (m) handleUpdate({ materialId: m.id, color: m.color })
               }}
-              className="flex-1 min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+              className="flex-1 min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
               aria-label={lang === 'de' ? 'Material' : 'Material'}
             >
               {customMaterials.length > 0 && (
@@ -637,7 +637,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             </select>
           </CardField>
           <CardField id="grain" show={show}>
-            <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.grainDirection')}</div>
+            <div className="text-meta text-chrome-hint mt-2 mb-1">{t('board.grainDirection')}</div>
             <GrainPicker
               board={board}
               hasGrain={mat?.grain ?? false}
@@ -646,11 +646,11 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           </CardField>
           {/* the sheet thickness: the smallest dimension unless the part names another (utils/boardFace) */}
           <CardField id="thicknessAxis" show={show}>
-          <div className="text-[9px] text-white/40 mt-2 mb-1">{t('board.thicknessAxis')}</div>
+          <div className="text-meta text-chrome-hint mt-2 mb-1">{t('board.thicknessAxis')}</div>
           <select
             value={board.thicknessAxis ?? ''}
             onChange={(e) => handleUpdate({ thicknessAxis: (e.target.value || undefined) as Board['thicknessAxis'] })}
-            className="w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+            className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
             aria-label={t('board.thicknessAxis')}
             title={t('board.thicknessAxisTitle')}
           >
@@ -661,7 +661,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           </select>
           </CardField>
           <CardField id="role" show={show}>
-            <div className="text-[9px] text-white/40 mt-2 mb-1">{t('role.label')}</div>
+            <div className="text-meta text-chrome-hint mt-2 mb-1">{t('role.label')}</div>
             <RolePicker value={board.role} onChange={(role) => setBoardsRole(assembly.id, [board.id], role)} />
           </CardField>
           {/* where it comes from: stock, bought, the supplier's cut, after a site survey, bought ready (decision 0135) */}
@@ -743,7 +743,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
               const partner = allBoards.find((b) => b.id === partnerId)
               const detail = [...j.fasteners.map(fastenerLabel), j.note].filter(Boolean).join(', ')
               return (
-                <div key={j.id} className="flex items-start gap-1 mb-1 text-[10px]">
+                <div key={j.id} className="flex items-start gap-1 mb-1 text-meta">
                   <button
                     type="button"
                     onClick={() => openJointEditor(ownerId, j.id)}
@@ -751,11 +751,11 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
                     title={t('func.jointEdit')}
                   >
                     <span className="block truncate">{t(`joints.${j.type}`)} · {partner ? <PartName label={labels.get(partner.id)} name={partner.name} /> : '?'}</span>
-                    {detail && <span className="block truncate text-white/40" title={detail}>{detail}</span>}
+                    {detail && <span className="block truncate text-chrome-hint" title={detail}>{detail}</span>}
                   </button>
                   <button
                     onClick={() => removeJoint(ownerId, j.id)}
-                    className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0 pt-0.5"
+                    className="text-chrome-hint hover:text-danger text-[11px] leading-none shrink-0 pt-0.5"
                     title={t('joints.delete')}
                     aria-label={t('joints.delete')}
                   >✕</button>
@@ -784,21 +784,21 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         <button
           onClick={handleDuplicate}
           title={lang === 'de' ? 'Duplizieren (D)' : 'Duplicate (D)'}
-          className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
+          className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
         >
           ⧉ {lang === 'de' ? 'Kopie' : 'Dupe'}
         </button>
         <button
           onClick={handleRotate90}
           title={lang === 'de' ? '90° drehen' : 'Rotate 90°'}
-          className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
+          className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-white/70 hover:bg-white/15 transition-colors"
         >
           ↻ 90°
         </button>
         <button
           onClick={handleDelete}
           title={lang === 'de' ? 'Löschen (Del)' : 'Delete (Del)'}
-          className="flex-1 text-[10px] font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
+          className="flex-1 text-meta font-medium py-1.5 rounded bg-white/8 text-danger hover:bg-danger-dim/40 transition-colors"
         >
           ✕ {lang === 'de' ? 'Löschen' : 'Delete'}
         </button>

@@ -28,24 +28,24 @@ export function PartFindingsSection({ boardId }: { boardId: string }) {
   return (
     <div className="px-3 py-1" data-testid="card-findings" data-count={loud.length} data-pending={pending || undefined}>
       <div className="flex items-center gap-1.5 mb-1">
-        <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest flex-1">{t('findings.title')}</span>
+        <span className="section-label text-chrome-hint flex-1">{t('findings.title')}</span>
         {SEVERITIES.filter((s) => counts[s] > 0).map((s) => (
-          <span key={s} className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[s]].bg} ${STATE_CLASSES[SEVERITY_STATE[s]].soft}`}
+          <span key={s} className={`font-mono text-label px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[s]].bg} ${STATE_CLASSES[SEVERITY_STATE[s]].soft}`}
             title={t(`findings.severity.${s}`)} data-testid="card-findings-count" data-severity={s}>{counts[s]}</span>
         ))}
       </div>
       {loud.slice(0, SHOWN).map((f) => (
         <button key={f.key} type="button" onClick={() => openFindingDetail(f)} title={t(`findings.detail.${f.detail.view}`)} data-testid="card-finding" data-severity={f.severity}
-          className={`block w-full text-left text-[10px] mb-0.5 rounded px-1 -mx-1 hover:bg-white/10 ${STATE_CLASSES[SEVERITY_STATE[f.severity]].soft}`}>
-          <span className="text-white/45">{t(`findings.kind.${f.kind}`)}{f.state === 'seen' ? ` · ${t('findings.state.seen')}` : ''}: </span>{f.text}
+          className={`block w-full text-left text-meta mb-0.5 rounded px-1 -mx-1 hover:bg-white/10 ${STATE_CLASSES[SEVERITY_STATE[f.severity]].soft}`}>
+          <span className="text-chrome-hint">{t(`findings.kind.${f.kind}`)}{f.state === 'seen' ? ` · ${t('findings.state.seen')}` : ''}: </span>{f.text}
         </button>
       ))}
-      {list && loud.length === 0 && !pending && <div className="text-[10px] text-white/40" data-testid="card-findings-none">{t('findings.card.none')}</div>}
-      {pending && <div className={`text-[10px] ${STATE_CLASSES.unknown.soft}`} data-testid="card-findings-pending">{list ? t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') }) : t('findings.hudPending')}</div>}
-      {accepted > 0 && <div className="text-[10px] text-white/40" data-testid="card-findings-accepted">{t('findings.card.accepted', { count: accepted })}</div>}
+      {list && loud.length === 0 && !pending && <div className="text-meta text-chrome-hint" data-testid="card-findings-none">{t('findings.card.none')}</div>}
+      {pending && <div className={`text-meta ${STATE_CLASSES.unknown.soft}`} data-testid="card-findings-pending">{list ? t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') }) : t('findings.hudPending')}</div>}
+      {accepted > 0 && <div className="text-meta text-chrome-hint" data-testid="card-findings-accepted">{t('findings.card.accepted', { count: accepted })}</div>}
       {mine.length > 0 && (
         <button type="button" onClick={() => openList(true, boardId)} data-testid="card-findings-open"
-          className="mt-0.5 text-[10px] text-white/55 hover:text-white underline decoration-white/25">
+          className="mt-0.5 text-meta text-white/55 hover:text-white underline decoration-white/25">
           {loud.length > SHOWN ? t('findings.card.more', { count: loud.length - SHOWN }) : t('findings.card.open')}
         </button>
       )}

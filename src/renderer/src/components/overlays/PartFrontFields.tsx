@@ -5,7 +5,7 @@ import { boardWithFront, partFront } from '../../utils/partFront'
 import { CardField, type ShowField } from './CardField'
 
 const OPTION_DARK = 'bg-gray-900 text-white'
-const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+const SELECT = 'w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 
 /**
  * Where the selected part's front faces, and its assembly's (decision 0131): the names of its edges and faces, the
@@ -25,7 +25,7 @@ export function PartFrontFields({ assembly, board, assemblies, show }: { assembl
   return (
     <div data-testid="part-front">
       <CardField id="front" show={show}>
-      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.part')}</div>
+      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('front.part')}</div>
       <select
         value={board.front ?? ''}
         onChange={(e) => updateBoard(assembly.id, board.id, { front: (e.target.value || undefined) as PartFront | undefined })}
@@ -38,7 +38,7 @@ export function PartFrontFields({ assembly, board, assemblies, show }: { assembl
       </select>
       </CardField>
       <CardField id="assemblyFront" show={show}>
-      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('front.assembly', { name: assembly.name })}</div>
+      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('front.assembly', { name: assembly.name })}</div>
       <select
         value={assembly.front ?? ''}
         onChange={(e) => setAssemblyFront(assembly.id, (e.target.value || undefined) as PartFront | undefined)}
@@ -49,7 +49,7 @@ export function PartFrontFields({ assembly, board, assemblies, show }: { assembl
         {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}
       </select>
       </CardField>
-      <div className="text-[9px] text-white/40 mt-0.5">{t('front.hint')}</div>
+      <div className="text-meta text-chrome-hint mt-0.5">{t('front.hint')}</div>
     </div>
   )
 }

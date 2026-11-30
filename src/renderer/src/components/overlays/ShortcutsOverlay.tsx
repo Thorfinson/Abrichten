@@ -8,7 +8,7 @@ import { Dialog, Button, SECTION_LABEL_CLASS } from '../ui/Dialog'
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (
     <div className="contents" data-testid="shortcut-row">
-      <kbd className="justify-self-start rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 font-mono text-[10px] text-chrome-secondary whitespace-nowrap">
+      <kbd className="justify-self-start rounded border border-chrome-border bg-chrome-surface px-1.5 py-0.5 font-mono text-label text-chrome-secondary whitespace-nowrap">
         {keys}
       </kbd>
       <span className="self-center text-xs text-chrome-secondary" data-testid="shortcut-label">{label}</span>

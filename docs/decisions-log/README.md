@@ -198,6 +198,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0293](0293-the-statics-overview-says-its-answer-first-and-fits-its-table.md) | The statics overview says its answer and counts first; payload, limits, load balance and stability are one closed disclosure, a piece that tips one line that opens it; the table fits its dialog with the rating after the part, a part's notes a row under it; the palette's colours, one weight format, the shared dialog, crumbs only once reachable (supersedes 0082 in part) | statics |
 | [0295](0295-the-rooms-open-values-are-short-labels-on-the-model-that-give-way.md) | The room's open values are short labels on the model — the name, cut, and an "offen" mark in the unknown colour —, the sentence on hover and for the room list's open row; the labels give way to each other or to a dot (supersedes 0255 in part) | room |
 | [0296](0296-text-can-be-copied-and-every-modal-is-the-one-dialog.md) | Text can be selected and copied except on the strips that take clicks and drags; every modal is the one dialog (the calculators, the joint dialogs and the panel hub too) in one of four widths, with one close button, closed by a click beside it only when the press began there; one menu at a point | UI |
+| [0297](0297-one-type-scale-one-label-and-text-that-reads.md) | One type scale — label 10 px (capitals, keys, badges), meta 11 px, body 12, title 14 — and one uppercase label; nothing that is read is under 11 px; the hint grey at 4.6:1, the glass card's faint white gone | UI |
 
 ## When to write one
 

@@ -10,7 +10,7 @@ import { roleKey } from '../../utils/boardRole'
 import { CardField, type ShowField } from './CardField'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
-const SELECT = 'w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+const SELECT = 'w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
 
 /**
  * The selected part's surface finish (decision 0136): its own, or its role's for every part of that role; whether its
@@ -44,7 +44,7 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
       {/* its own finish, and its role's: each shows when set, else waits under "+ N more" (utils/cardFields); what the
           finish asks for (open cut edges, glue on a face that takes none) is said whatever is shown */}
       <CardField id="finish" show={show}>
-      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.label')}</div>
+      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('finish.label')}</div>
       <select
         value={own?.kind ?? ''}
         onChange={(e) => setOwn(e.target.value ? { ...(own ?? {}), kind: e.target.value as SurfaceFinishKind } : undefined)}
@@ -55,13 +55,13 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
         {SURFACE_FINISHES.map((k) => <option key={k} value={k} className={OPTION_DARK}>{t(`finish.kind.${k}`)}</option>)}
       </select>
       {own && (
-        <label className="mt-1 flex items-center gap-1 text-[10px] text-white/60">
+        <label className="mt-1 flex items-center gap-1 text-meta text-white/60">
           <input type="checkbox" checked={!!own.sealedEdges} onChange={(e) => setOwn({ ...own, sealedEdges: e.target.checked || undefined })} aria-label={t('finish.edgesSealed')} />
           {t('finish.edgesSealed')}
         </label>
       )}
       {own && FACE_SIDES.map((side) => (
-        <label key={side} className="mt-1 flex items-center gap-1 text-[10px] text-white/60">
+        <label key={side} className="mt-1 flex items-center gap-1 text-meta text-white/60">
           <span className="w-12 shrink-0">{t(`cutout.edge.${faceRoomName(board, side)}`)}</span>
           <select value={own.faces?.[side] ?? ''} onChange={(e) => setFace(side, e.target.value)} className={SELECT} data-testid={`finish-face-${side}`}
             aria-label={t('finish.ofFace', { face: t(`cutout.edge.${faceRoomName(board, side)}`) })}>
@@ -73,7 +73,7 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
       </CardField>
       {board.role && (
         <CardField id="roleFinish" show={show}>
-          <div className="text-[9px] text-white/40 mt-2 mb-1">{t('finish.ofRole', { role: t(roleKey(board.role)) })}</div>
+          <div className="text-meta text-chrome-hint mt-2 mb-1">{t('finish.ofRole', { role: t(roleKey(board.role)) })}</div>
           <select
             value={roleFinish?.kind ?? ''}
             onChange={(e) => setRoleFinish(board.role!, e.target.value ? { ...(roleFinish ?? {}), kind: e.target.value as SurfaceFinishKind } : undefined)}
@@ -85,12 +85,12 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
           </select>
         </CardField>
       )}
-      {shown && <div className="text-[9px] text-white/40 mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt, board)}</div>}
+      {shown && <div className="text-meta text-chrome-hint mt-0.5" data-testid="part-finish-shown">{finishText(shown, tt, board)}</div>}
       {open.map((o) => (
-        <div key={o.boardId} className={`mt-1 text-[10px] ${isOpenEdgeWarning(o) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="open-cut-edges">{openCutEdgesText(o, tt)}</div>
+        <div key={o.boardId} className={`mt-1 text-meta ${isOpenEdgeWarning(o) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="open-cut-edges">{openCutEdgesText(o, tt)}</div>
       ))}
       {problems.map((p, i) => (
-        <div key={i} className={`mt-1 text-[10px] ${STATE_CLASSES.critical.soft}`} role="alert" data-testid="glue-problem">{glueProblemText(p, tt, name)}</div>
+        <div key={i} className={`mt-1 text-meta ${STATE_CLASSES.critical.soft}`} role="alert" data-testid="glue-problem">{glueProblemText(p, tt, name)}</div>
       ))}
     </div>
   )

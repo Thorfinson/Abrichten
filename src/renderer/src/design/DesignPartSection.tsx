@@ -28,9 +28,9 @@ export function DesignPartSection({ board }: { board: Board }) {
   return (
     <div className="px-3 py-1" data-testid="design-part-section">
       <div className="flex items-center gap-1 mb-1">
-        <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest flex-1">{t('design.part.title')}</span>
+        <span className="section-label text-chrome-hint flex-1">{t('design.part.title')}</span>
         {summary && (
-          <span className="flex gap-1 text-[9px] font-mono" data-testid="design-part-summary">
+          <span className="flex gap-1 text-meta font-mono" data-testid="design-part-summary">
             {NOT_OK_KINDS.filter((k) => summary.counts[k] > 0).map((k) => (
               <span key={k} className={notOkTone(k)} title={t(`design.notOk.${k}`)} data-kind={k}>{NOT_OK_SIGN[k]}{summary.counts[k]}</span>
             ))}
@@ -39,11 +39,11 @@ export function DesignPartSection({ board }: { board: Board }) {
         )}
       </div>
       {status !== 'loaded' && (
-        <button type="button" onClick={() => setShowPanel(true)} className={`text-[10px] text-left hover:underline ${STATE_CLASSES.warning.soft}`} data-testid="design-part-problem">
+        <button type="button" onClick={() => setShowPanel(true)} className={`text-meta text-left hover:underline ${STATE_CLASSES.warning.soft}`} data-testid="design-part-problem">
           {status === 'invalid' ? t('design.panel.problems', { name }) : t('design.panel.unavailable', { name, reason: why })}
         </button>
       )}
-      {report && live.length === 0 && <div className="text-[10px] text-white/40">{t('design.panel.none')}</div>}
+      {report && live.length === 0 && <div className="text-meta text-chrome-hint">{t('design.panel.none')}</div>}
       {live.map((r) => {
         const e = r.entry
         const values = r.links.filter((l) => l.link.kind === 'part' && l.link.id === board.id).map((l) => linkValueText(l.link, words)).filter(Boolean)
@@ -59,19 +59,19 @@ export function DesignPartSection({ board }: { board: Board }) {
             data-status={e.status}
             data-not-ok={r.notOk.join(' ')}
           >
-            <span className="flex items-start gap-1 text-[10px]">
-              <span className="font-mono text-white/40 shrink-0">{e.id}</span>
+            <span className="flex items-start gap-1 text-meta">
+              <span className="font-mono text-chrome-hint shrink-0">{e.id}</span>
               <span className="flex-1 min-w-0 text-white/80 break-words" title={t(`design.kind.${e.kind}`)}>{e.statement}</span>
               <StatusChip status={e.status} t={words.t} />
             </span>
-            {values.map((v) => <span key={v} className="block text-[9px] text-white/50 pl-1" data-testid="design-part-value">{v}</span>)}
+            {values.map((v) => <span key={v} className="block text-meta text-white/50 pl-1" data-testid="design-part-value">{v}</span>)}
             {e.check && mine.map((p) => (
-              <span key={p.partId} className={`block text-[9px] pl-1 ${resultTone(p.result)}`} data-testid="design-part-result" data-result={p.result}>
+              <span key={p.partId} className={`block text-meta pl-1 ${resultTone(p.result)}`} data-testid="design-part-result" data-result={p.result}>
                 {RESULT_SIGN[p.result]} {checkText(e.check!, words)} · {resultText(p, words)}
               </span>
             ))}
             {r.reasons.length > 0 && (
-              <span className="flex gap-1 items-start text-[9px] pl-1">
+              <span className="flex gap-1 items-start text-meta pl-1">
                 <NotOkMarks kinds={r.notOk} t={words.t} />
                 <span className={`break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>
               </span>
@@ -80,9 +80,9 @@ export function DesignPartSection({ board }: { board: Board }) {
         )
       })}
       {summary && summary.superseded.length > 0 && (
-        <div className="text-[9px] text-white/35" data-testid="design-part-superseded">{t('design.part.superseded', { count: summary.superseded.length })}</div>
+        <div className="text-meta text-chrome-hint" data-testid="design-part-superseded">{t('design.part.superseded', { count: summary.superseded.length })}</div>
       )}
-      <button type="button" onClick={() => setShowPanel(true)} className="mt-0.5 text-[9px] text-white/40 hover:text-white/80" data-testid="design-part-all">
+      <button type="button" onClick={() => setShowPanel(true)} className="mt-0.5 text-meta text-chrome-hint hover:text-white/80" data-testid="design-part-all">
         {t('design.part.all')} →
       </button>
     </div>

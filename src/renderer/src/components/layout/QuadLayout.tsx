@@ -24,7 +24,7 @@ export function QuadLayout() {
         <div key={view} className="relative overflow-hidden bg-canvas">
           <UnifiedCanvas forceView={view} />
           {/* View label — the left column clears the tool strip */}
-          <div className={`absolute top-2 z-10 px-1.5 py-0.5 rounded bg-chrome-deep/70 text-[10px] font-medium uppercase tracking-wider text-chrome-muted pointer-events-none select-none ${
+          <div className={`absolute top-2 z-10 px-1.5 py-0.5 rounded bg-chrome-deep/70 section-label text-chrome-hint pointer-events-none select-none ${
             idx % 2 === 0 ? 'left-16' : 'left-2'
           }`}>
             {t(VIEW_LABEL_KEY[view])}

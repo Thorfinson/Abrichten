@@ -229,7 +229,7 @@ export function SettingsDialog() {
               <p className="mb-2 text-xs leading-relaxed text-chrome-muted">{t('settings.shortcutsHint')}</p>
               <Button size="sm" onClick={openShortcuts} data-testid="settings-shortcuts">
                 {t('settings.shortcutsOpen')}
-                <kbd className="rounded border border-chrome-border bg-chrome-deep px-1 font-mono text-[10px] text-chrome-muted">?</kbd>
+                <kbd className="rounded border border-chrome-border bg-chrome-deep px-1 font-mono text-label text-chrome-muted">?</kbd>
               </Button>
             </div>
           </div>

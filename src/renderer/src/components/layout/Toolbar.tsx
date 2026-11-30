@@ -202,7 +202,7 @@ export function Toolbar() {
         <span className="hidden xl:inline flex-1 text-left text-[11px]">
           {t('layout.toolbar.search')}
         </span>
-        <kbd className="text-[9px] bg-chrome-bg border border-chrome-divider px-1.5 py-0.5 rounded text-chrome-muted">
+        <kbd className="text-label bg-chrome-bg border border-chrome-divider px-1.5 py-0.5 rounded text-chrome-muted">
           {IS_MAC ? '⌘K' : 'Ctrl K'}
         </kbd>
       </button>

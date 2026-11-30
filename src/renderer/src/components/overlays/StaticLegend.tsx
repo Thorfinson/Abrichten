@@ -265,7 +265,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
 
         {/* Utilisation scale */}
         <div className="h-2.5 rounded-sm border border-black/40" style={{ background: UTILISATION_GRADIENT_CSS }} />
-        <div className="relative h-4 text-[10px] text-chrome-muted tabular-nums">
+        <div className="relative h-4 text-meta text-chrome-muted tabular-nums">
           {scaleMode === 'board' ? (
             <>
               <span className="absolute top-0.5 left-0 whitespace-nowrap">0</span>
@@ -430,13 +430,13 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
                   <span className="text-chrome-muted">mm</span>
                 </span>
               </label>
-              <p className="text-[10px] text-chrome-muted">{t('sim.outsideLoad.hint', { v: fmtNum(DEFAULT_OUTSIDE_LOAD.verticalKg), h: fmtNum(DEFAULT_OUTSIDE_LOAD.horizontalKg), at: DEFAULT_OUTSIDE_LOAD.heightMm })}</p>
+              <p className="text-meta text-chrome-muted">{t('sim.outsideLoad.hint', { v: fmtNum(DEFAULT_OUTSIDE_LOAD.verticalKg), h: fmtNum(DEFAULT_OUTSIDE_LOAD.horizontalKg), at: DEFAULT_OUTSIDE_LOAD.heightMm })}</p>
               {!outsideDefault && (
                 <button
                   type="button"
                   data-testid="static-outside-load-reset"
                   onClick={() => { outsidePending.current = {}; if (outsideTimer.current) clearTimeout(outsideTimer.current); setStaticOutsideLoad(DEFAULT_OUTSIDE_LOAD) }}
-                  className="h-5 px-1.5 rounded border border-chrome-border text-[10px] text-chrome-muted hover:bg-chrome-hover"
+                  className="h-5 px-1.5 rounded border border-chrome-border text-meta text-chrome-muted hover:bg-chrome-hover"
                 >
                   {t('sim.outsideLoad.reset')}
                 </button>

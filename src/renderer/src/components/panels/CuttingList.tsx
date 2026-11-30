@@ -47,7 +47,7 @@ function SortTh({
       aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
     >
       {label}
-      <span className={`ml-1 text-[10px] ${active ? 'text-chrome-text' : 'text-chrome-hint'}`}>
+      <span className={`ml-1 text-meta ${active ? 'text-chrome-text' : 'text-chrome-hint'}`}>
         {active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
       </span>
     </th>

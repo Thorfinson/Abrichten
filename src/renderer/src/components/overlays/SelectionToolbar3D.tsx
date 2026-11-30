@@ -129,7 +129,7 @@ export function SelectionToolbar3D() {
               <Icon name="rotate" className="w-3.5 h-3.5" />
             </button>
             {/* Transform mode badge */}
-            <span className="font-mono text-[9px] px-1 mx-0.5 rounded bg-chrome-surface text-chrome-muted leading-4">
+            <span className="font-mono text-label px-1 mx-0.5 rounded bg-chrome-surface text-chrome-muted leading-4">
               {transformMode === 'translate' ? 'G' : transformMode === 'rotate' ? 'R' : 'T'}
             </span>
             <button

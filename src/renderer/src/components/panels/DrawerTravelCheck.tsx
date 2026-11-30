@@ -60,7 +60,7 @@ export function DrawerTravelCheck() {
 
   return (
     <section className="border border-chrome-border rounded p-3 space-y-2 text-[11px]" data-testid="drawer-travel">
-      <h3 className="text-xs font-bold text-chrome-muted uppercase">{t('drawer.travel.title')}</h3>
+      <h3 className="section-label text-chrome-hint">{t('drawer.travel.title')}</h3>
       {motion.boardIds.length === 0 ? <p className="text-chrome-muted">{t('drawer.travel.selectDrawer')}</p> : (
         <>
           <p className="text-chrome-muted" data-testid="drawer-travel-parts">

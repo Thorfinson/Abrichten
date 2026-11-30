@@ -65,7 +65,7 @@ function DesignDialog() {
     if (open) next.add(id); else next.delete(id)
     return next
   })
-  const heading = 'text-[11px] font-semibold uppercase tracking-wide text-chrome-muted mt-3 mb-1'
+  const heading = 'section-label text-chrome-hint mt-3 mb-1'
   // the form open: 'new' for a new entry, else the id of the entry whose fields are edited
   const [editing, setEditing] = useState<string | null>(null)
   const entries = s.design?.entries ?? []

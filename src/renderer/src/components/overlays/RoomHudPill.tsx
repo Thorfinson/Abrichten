@@ -58,7 +58,7 @@ export function RoomHudPill() {
         title={t('room.listTitle')}
         aria-label={t('room.list')}
         data-testid="hud-room-list"
-        className="h-5 px-1 rounded-r text-[10px] text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface"
+        className="h-5 px-1 rounded-r text-meta text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface"
       >≡</button>
     </span>
   )

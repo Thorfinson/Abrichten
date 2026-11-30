@@ -132,7 +132,7 @@ export function AssemblyStepList() {
       className="w-64 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0 select-none"
     >
       <div className="flex items-center h-8 px-3 border-b border-chrome-border shrink-0">
-        <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{t('montage.steps')}</h3>
+        <h3 className="section-label text-chrome-hint">{t('montage.steps')}</h3>
         {computing && total > 0 && <span className={`ml-2 text-[11px] text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-marks-computing" title={t('montage.marksComputing')}>…</span>}
         <span className="ml-auto font-mono text-[11px] text-chrome-muted tabular-nums">{total}</span>
       </div>

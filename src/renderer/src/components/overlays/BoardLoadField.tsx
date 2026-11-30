@@ -80,7 +80,7 @@ function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId
           e.currentTarget.blur()
         }
       }}
-      className="w-16 text-right text-[10px] bg-chrome-deep border border-chrome-border text-chrome-text placeholder:text-chrome-hint rounded px-1.5 py-1 outline-none focus:border-action"
+      className="w-16 text-right text-meta bg-chrome-deep border border-chrome-border text-chrome-text placeholder:text-chrome-hint rounded px-1.5 py-1 outline-none focus:border-action"
     />
   )
 }
@@ -110,7 +110,7 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
   return (
     <div>
       <div className="flex items-center gap-2" title={hint}>
-        <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
+        <label htmlFor={id} className="section-label text-chrome-hint shrink-0">
           {t('sim.boardLoad')}
         </label>
         <KgField
@@ -121,14 +121,14 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
           testId="board-load-field"
           onCommit={(kg) => update({ loadKg: kg })}
         />
-        <span className="text-[10px] text-chrome-muted">kg</span>
+        <span className="text-meta text-chrome-muted">kg</span>
       </div>
       {board.loads && board.loads.length > 0 && (
         <div className="mt-2" data-testid="board-placed-loads">
-          <div className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest mb-1">{t('sim.placedLoads')}</div>
+          <div className="section-label text-chrome-hint mb-1">{t('sim.placedLoads')}</div>
           {board.loads.map((l) => (
             <div key={l.id} className="flex items-center gap-2 py-0.5" data-testid="board-placed-load">
-              <span className="text-[10px] text-chrome-secondary tabular-nums flex-1">
+              <span className="text-meta text-chrome-secondary tabular-nums flex-1">
                 {t('sim.placedLoadAt', { x: Math.round(l.x + l.w / 2), z: Math.round(l.z + l.d / 2) })}
               </span>
               <KgField
@@ -137,7 +137,7 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
                 testId="board-placed-load-kg"
                 onCommit={(kg) => { if (kg !== undefined) setLoad(l.id, { ...l, kg }) }}
               />
-              <span className="text-[10px] text-chrome-muted">kg</span>
+              <span className="text-meta text-chrome-muted">kg</span>
               <button
                 onClick={() => setLoad(l.id, null)}
                 aria-label={t('sim.deleteLoad')}
@@ -172,7 +172,7 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
   return (
     <>
     <div className="flex items-center gap-2" title={t('sim.boardWeightHint', { kg: fromMaterial })}>
-      <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
+      <label htmlFor={id} className="section-label text-chrome-hint shrink-0">
         {t('sim.boardWeight')}
       </label>
       <KgField
@@ -184,7 +184,7 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
         testId="board-weight-field"
         onCommit={(kg) => useProjectStore.getState().updateBoard(assemblyId, board.id, { weightKg: kg })}
       />
-      <span className="text-[10px] text-chrome-muted">kg</span>
+      <span className="text-meta text-chrome-muted">kg</span>
     </div>
     <BoardDeflectionField assemblyId={assemblyId} board={board} />
     </>
@@ -206,7 +206,7 @@ export function BoardDeflectionField({ assemblyId, board }: BoardLoadFieldProps)
   const set = (next: Board['deflectionLimit']): void => useProjectStore.getState().updateBoard(assemblyId, board.id, { deflectionLimit: next })
   return (
     <div className="flex items-center gap-2 mt-2" title={t('sim.deflectionLimitHint')}>
-      <label htmlFor={id} className="text-[9px] font-bold text-chrome-muted uppercase tracking-widest shrink-0">
+      <label htmlFor={id} className="section-label text-chrome-hint shrink-0">
         {t('sim.deflectionLimit')}
       </label>
       <select
@@ -217,7 +217,7 @@ export function BoardDeflectionField({ assemblyId, board }: BoardLoadFieldProps)
           const c = e.target.value
           set(c === '' ? undefined : c === 'own' ? (typeof v === 'number' ? v : DEFLECTION_CASES_LIMITS.shelf.warning) : (c as DeflectionCase))
         }}
-        className="min-w-0 flex-1 text-[10px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-1 outline-none focus:border-action"
+        className="min-w-0 flex-1 text-meta bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-1 outline-none focus:border-action"
       >
         <option value="">{t('sim.deflectionCase.default')}</option>
         {DEFLECTION_CASES.map((c) => <option key={c} value={c}>{t(`sim.deflectionCase.${c}`)}</option>)}
@@ -225,7 +225,7 @@ export function BoardDeflectionField({ assemblyId, board }: BoardLoadFieldProps)
       </select>
       {typeof v === 'number' && (
         <>
-          <span className="text-[10px] text-chrome-muted">L /</span>
+          <span className="text-meta text-chrome-muted">L /</span>
           <KgField
             value={v}
             ariaLabel={t('sim.deflectionCase.own')}
