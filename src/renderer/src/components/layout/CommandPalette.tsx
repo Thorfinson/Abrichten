@@ -10,7 +10,7 @@ import { useUIStore, topModal } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { boardPresets, type BoardPreset } from '../../data/board-presets'
 import { addPresetBoard as addPreset } from '../../services/presetBoard'
-import { getApiKey } from './SettingsDialog'
+import { assistantReady } from '../../assistant/keyStates'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 import { isDragActive } from '../../utils/transformLock'
 import { isCmdKey, keyName, keyCombo } from '../../utils/shortcutKeys'
@@ -349,7 +349,7 @@ export function CommandPalette() {
       keywords: ['format', 'version', 'older', 'älter', 'export', 'kompatibel', 'compatible', 'datei', 'file'],
       action: () => { setShow(false); void exportForFormat(version) }
     })),
-    ...(getApiKey() ? [{
+    ...(assistantReady() ? [{
       id: 'ai', category: 'file' as Category, design: true,
       label: t('ai.title'),
       description: t('palette.desc.ai'),

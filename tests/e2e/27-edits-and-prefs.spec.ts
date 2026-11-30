@@ -47,22 +47,12 @@ test.describe('Edits and preferences', () => {
 
   test('closing the AI panel mid-reply keeps the partial reply and says it was stopped', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('abrichten-settings', JSON.stringify({ apiKey: 'test-key', modelId: 'test/model' }))
+      localStorage.removeItem('abrichten-settings')
       localStorage.removeItem('abrichten-chat-history')
-      const realFetch = window.fetch.bind(window)
-      // A reply that sends one chunk and then never finishes
-      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-        if (!String(input).includes('/chat/completions')) return realFetch(input, init)
-        const body = new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Teilantwort"}}]}\n\n'))
-            init?.signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')))
-          }
-        })
-        return Promise.resolve(new Response(body, { status: 200 }))
-      }
     })
     await bootWithSample(page)
+    // A reply that sends its first words and then never finishes: the stand-in provider of the tests (spec 11)
+    await page.evaluate(() => (window as any).__assistantStandIn([{ text: 'Teilantwort', hang: true }]))
     await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
     const panel = page.getByRole('dialog', { name: /KI-Assistent|AI Assistant/ })
     await panel.getByRole('textbox').fill('Baue einen Schrank')

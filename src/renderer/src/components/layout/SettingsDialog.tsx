@@ -2,71 +2,15 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
-import { fetchVisionModels, type OpenRouterModel } from '../../services/openrouter'
-import { loadEnvConfig } from '../../config/env'
-import { Dialog, Button, FIELD_CLASS, segmentClass } from '../ui/Dialog'
+import { Dialog, Button, segmentClass } from '../ui/Dialog'
 import { INPUT_DEVICES, ALT_KEY, type InputDevice } from '../../utils/canvasInput'
-import { IS_WEB_PAGE } from '../../services/webPage'
+import { getCsvDelimiter, useAppSettings } from '../../assistant/assistantSettings'
+import { AssistantSettings } from '../ai/AssistantSettings'
 
-const STORAGE_KEY = 'abrichten-settings'
-
-interface Settings {
-  apiKey: string
-  modelId: string
-  csvDelimiter: ';' | ',' | '\t'
-}
-
-const CSV_DELIMITERS: Settings['csvDelimiter'][] = [';', ',', '\t']
-
-function loadSettings(): Settings {
-  let saved: Partial<Record<keyof Settings, unknown>> = {}
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) saved = JSON.parse(raw) ?? {}
-  } catch { /* ignore */ }
-  // Older versions stored more (colour scheme, default values, tips) that nothing read:
-  // keep only the settings that still exist, each checked
-  const d = defaultSettings()
-  const merged: Settings = {
-    apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : d.apiKey,
-    modelId: typeof saved.modelId === 'string' ? saved.modelId : d.modelId,
-    csvDelimiter: CSV_DELIMITERS.includes(saved.csvDelimiter as Settings['csvDelimiter'])
-      ? (saved.csvDelimiter as Settings['csvDelimiter'])
-      : d.csvDelimiter
-  }
-
-  // .env values fill in when nothing is configured via the dialog
-  const env = loadEnvConfig()
-  return {
-    ...merged,
-    apiKey: merged.apiKey || env.openRouterApiKey,
-    modelId: merged.modelId || env.openRouterModelId
-  }
-}
-
-function defaultSettings(): Settings {
-  return {
-    apiKey: '',
-    modelId: '',
-    csvDelimiter: ';'
-  }
-}
-
-function saveSettings(s: Settings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
-}
-
-export function getApiKey(): string {
-  return loadSettings().apiKey
-}
-
-export function getModelId(): string {
-  return loadSettings().modelId
-}
-
-export function getCsvDelimiter(): Settings['csvDelimiter'] {
-  return loadSettings().csvDelimiter
-}
+/* What is kept and how settings of before are read: assistant/assistantSettings.ts and settingsShape.ts. Older
+   versions stored more (colour scheme, default values, tips) that nothing read, and the assistant's key in plain
+   text: only the settings that still exist are kept, each checked, and the key is moved to where keys are held. */
+export { getCsvDelimiter }
 
 type SectionId = 'general' | 'export' | 'ai'
 
@@ -89,37 +33,14 @@ export function SettingsDialog() {
   const inputDevice = useUIStore((s) => s.inputDevice)
   const setInputDevice = useUIStore((s) => s.setInputDevice)
 
-  const [settings, setSettings] = useState<Settings>(defaultSettings)
-  const [models, setModels] = useState<OpenRouterModel[]>([])
-  const [loading, setLoading] = useState(false)
-  const [testStatus, setTestStatus] = useState<'idle' | 'ok' | 'error'>('idle')
-  const [error, setError] = useState('')
+  const csvDelimiter = useAppSettings((s) => s.csvDelimiter)
+  const setCsvDelimiter = useAppSettings((s) => s.setCsvDelimiter)
   const [activeSection, setActiveSection] = useState<SectionId>('general')
 
+  // what is kept is read again when the dialog opens
   useEffect(() => {
-    if (settingsOpen) {
-      setSettings(loadSettings())
-      setTestStatus('idle')
-      setError('')
-    }
+    if (settingsOpen) useAppSettings.getState().reload()
   }, [settingsOpen])
-
-  const handleFetchModels = async () => {
-    if (!settings.apiKey.trim()) return
-    setLoading(true)
-    setError('')
-    setTestStatus('idle')
-    try {
-      const m = await fetchVisionModels(settings.apiKey.trim())
-      setModels(m)
-      setTestStatus('ok')
-    } catch (e: any) {
-      setError(e.message || t('settings.fetchError'))
-      setTestStatus('error')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleLanguageChange = (l: 'de' | 'en') => {
     i18n.changeLanguage(l)
@@ -128,11 +49,6 @@ export function SettingsDialog() {
 
   // Every setting applies at once, as the language and the input device always did: there is nothing to cancel,
   // so the dialog closes with one "Close" (decision 0280)
-  const update = (partial: Partial<Settings>) => setSettings((s) => {
-    const next = { ...s, ...partial }
-    saveSettings(next)
-    return next
-  })
   const close = (): void => setSettingsOpen(false)
   const openShortcuts = (): void => {
     close()
@@ -144,8 +60,8 @@ export function SettingsDialog() {
   const sections: { id: SectionId; label: string }[] = [
     { id: 'general', label: t('settings.general') },
     { id: 'export', label: t('settings.export') },
-    // the web page has no assistant and keeps no key (decision 0240)
-    ...(IS_WEB_PAGE ? [] : [{ id: 'ai' as const, label: t('settings.ai') }])
+    // the assistant, on the web page too: its key is held for the open tab only (decision 0347)
+    { id: 'ai', label: t('settings.ai') }
   ]
 
   const fieldLabel = 'mb-1.5 block text-xs font-medium text-chrome-secondary'
@@ -247,9 +163,9 @@ export function SettingsDialog() {
                 <button
                   key={opt.v}
                   type="button"
-                  aria-pressed={settings.csvDelimiter === opt.v}
-                  onClick={() => update({ csvDelimiter: opt.v })}
-                  className={segmentClass(settings.csvDelimiter === opt.v)}
+                  aria-pressed={csvDelimiter === opt.v}
+                  onClick={() => setCsvDelimiter(opt.v)}
+                  className={segmentClass(csvDelimiter === opt.v)}
                 >
                   {opt.label}
                 </button>
@@ -259,60 +175,8 @@ export function SettingsDialog() {
           </div>
         )}
 
-        {activeSection === 'ai' && (
-          <div className="space-y-4">
-            <label className="block">
-              <span className={fieldLabel}>{t('settings.apiKey')}</span>
-              <input
-                type="password"
-                value={settings.apiKey}
-                onChange={(e) => update({ apiKey: e.target.value })}
-                placeholder="sk-or-..."
-                className={`${FIELD_CLASS} w-full py-1.5 text-sm`}
-              />
-            </label>
-            <p className="-mt-2 text-xs text-chrome-muted">
-              {t('ai.noApiKey')}{' '}
-              <a
-                href="https://openrouter.ai/keys"
-                target="_blank"
-                rel="noreferrer"
-                className="text-info underline hover:text-info-text"
-              >
-                openrouter.ai/keys
-              </a>
-            </p>
-
-            <div className="flex items-center gap-3">
-              <Button onClick={handleFetchModels} disabled={!settings.apiKey.trim() || loading}>
-                {loading ? t('settings.loadingModels') : t('settings.testConnection')}
-              </Button>
-              {testStatus === 'ok' && (
-                <span className="text-sm text-chrome-secondary">✓ {t('settings.connected')}</span>
-              )}
-              {testStatus === 'error' && (
-                <span className="text-sm text-danger">✗ {t('settings.error')}</span>
-              )}
-            </div>
-            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-
-            {models.length > 0 && (
-              <label className="block">
-                <span className={fieldLabel}>{t('settings.model')}</span>
-                <select
-                  value={settings.modelId}
-                  onChange={(e) => update({ modelId: e.target.value })}
-                  className={`${FIELD_CLASS} w-full py-1.5 text-sm`}
-                >
-                  <option value="">-- {t('ai.selectModel')} --</option>
-                  {models.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-        )}
+        {/* the assistant: the provider, its key (never in the window's hands), the model and the limits */}
+        {activeSection === 'ai' && <AssistantSettings />}
       </div>
     </Dialog>
   )

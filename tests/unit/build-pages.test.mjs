@@ -1,7 +1,9 @@
 // The folder the web page is published from (decisions 0240, 0241): scripts/build-pages.mjs copies the built window
 // part, marks its index.html as the web page and puts the example published on purpose beside it. No second build.
 // Known answers, on a built page as `npm run build` leaves it and the example of tests/example-shelf.mjs:
-//  - index.html is marked with the examples beside it, and its policy connects to the page's own origin only; a
+//  - index.html is marked with the examples beside it, and its policy connects to the page's own origin and to the
+//    hosts of the AI providers that are built, and to nothing else (spec 11, acceptance criterion 3; decisions 0346,
+//    0347). The script holds the list of hosts, and publishes only while the app's providers name exactly these. A
 //    policy the script does not know is refused, so a change to the app's policy is looked at before it is published;
 //  - the folder holds the built page and the example's four files, and nothing else; without an example folder the
 //    page is marked, offers none, and nothing is put beside it;
@@ -17,7 +19,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const { buildPages, webPageHtml } = await import('../../scripts/build-pages.mjs')
+const { buildPages, webPageHtml, PROVIDER_HOSTS } = await import('../../scripts/build-pages.mjs')
+const { PROVIDERS, webPageHosts } = await import('../../src/shared/assistant/providers.ts')
 const { publishExample } = await import('../../scripts/publish-example.mjs')
 const { EXAMPLE, exampleFiles } = await import('../../scripts/lib/example.mjs')
 const { writeStamp } = await import('../../scripts/build-stamp.mjs')
@@ -53,23 +56,53 @@ async function built(dir) {
 const markOf = (html) => readWebPageMark({ querySelector: () => { const m = new RegExp(`<meta name="${WEB_PAGE_META}" content="([^"]*)"`).exec(html); return m ? { getAttribute: () => m[1] } : null } })
 const policyOf = (html) => /http-equiv="Content-Security-Policy"\s+content="([^"]*)"/.exec(html)[1]
 
-test('the page\'s index.html: marked, and its policy connects to its own origin only', async () => {
+test('the page\'s index.html: marked, and its policy connects to its own origin and the providers\' hosts, and to nothing else', async () => {
   const source = await readFile(join(ROOT, 'src', 'renderer', 'index.html'), 'utf8')
-  // the app's own page: no mark, and a policy that allows the assistant's endpoint
+  // the app's own page: no mark, and a policy that connects to its own folder only (in the desktop app the main
+  // process asks the provider, the window asks no one)
   assert.equal(markOf(source), null)
-  assert.match(policyOf(source), /connect-src 'self' https: /)
+  assert.match(policyOf(source), /; connect-src 'self'; /)
   const page = webPageHtml(source, ['example-kitchen'])
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
-  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'")
-  assert.doesNotMatch(page, /https:|localhost|127\.0\.0\.1|AI endpoint/, 'nothing of the assistant\'s endpoint is left, in the policy or the comment')
-  assert.match(page, /It keeps nothing and sends nothing/)
+  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai; object-src 'none'; base-uri 'none'")
+  // the providers' hosts and no other: no scheme alone, no wildcard, no local address, and scripts from its own folder only
+  const connect = /connect-src ([^;]*);/.exec(policyOf(page))[1].split(' ')
+  assert.deepEqual(connect, ["'self'", ...PROVIDER_HOSTS])
+  for (const host of PROVIDER_HOSTS) assert.match(host, /^https:\/\/[a-z0-9.-]+$/, host)
+  assert.doesNotMatch(policyOf(page), /https:(?!\/\/)|\*|localhost|127\.0\.0\.1|unsafe-eval/)
+  assert.match(policyOf(page), /script-src 'self';/)
+  assert.match(page, /It keeps nothing\./)
+  assert.match(page, /Before a key is entered it asks none of them\./)
   // everything else is the build's: without the mark, the comment and the policy's one directive, the same page
   const rest = (html) => html.replace(/<meta name="abrichten-web-page"[^>]*>/, '').replace(/<!--[\s\S]*?-->/, '').replace(/connect-src [^;]*;/, '').replace(/\s+/g, ' ')
   assert.equal(rest(page), rest(source))
   assert.deepEqual(markOf(webPageHtml(source)), { examples: [] })
   // a policy this script does not know is looked at before it is published; a page marked already is not the build's
-  assert.throws(() => webPageHtml(source.replace('https: http://localhost:*', 'https: wss: http://localhost:*')), (err) => err.code === 'policy')
+  assert.throws(() => webPageHtml(source.replace("connect-src 'self';", "connect-src 'self' https:;")), (err) => err.code === 'policy')
   assert.throws(() => webPageHtml(page), (err) => err.code === 'marked')
+})
+
+test('the script holds the list of the providers\' hosts, and refuses any other', async () => {
+  const source = await readFile(join(ROOT, 'src', 'renderer', 'index.html'), 'utf8')
+  // the list is the script's, and the app's providers offered on the web page name exactly these hosts
+  assert.deepEqual([...PROVIDER_HOSTS], ['https://api.anthropic.com', 'https://openrouter.ai'])
+  assert.deepEqual(webPageHosts(), [...PROVIDER_HOSTS].sort())
+  // a provider with another host: nothing is published until its host is added to the script's list on purpose
+  assert.throws(() => webPageHtml(source, [], [...PROVIDER_HOSTS, 'https://api.example.org']), (err) => err.code === 'hosts' && err.details.join() === 'https://api.example.org')
+  // a host of the list that no provider uses any more: the policy names the providers' hosts and no other
+  assert.throws(() => webPageHtml(source, [], ['https://api.anthropic.com']), (err) => err.code === 'hosts' && err.details.join() === 'https://openrouter.ai')
+  // a provider that is not offered on the web page (a custom endpoint: the person's own address) has no host in the policy
+  assert.deepEqual(PROVIDERS.filter((p) => p.listed && !p.web).map((p) => [p.id, [...p.hosts]]), [['custom', []]])
+  // the folder is not written either: the refusal is said as every other
+  const dir = await mkdtemp(join(tmpdir(), 'abrichten-pages-hosts-'))
+  try {
+    const renderer = await built(dir)
+    const ok = await buildPages({ root: dir, renderer, out: join(dir, 'out', 'pages'), projects: join(dir, 'keine'), stamp: false })
+    assert.equal(ok.ok, true, JSON.stringify(ok.error))
+    assert.match(policyOf(await readFile(join(dir, 'out', 'pages', 'index.html'), 'utf8')), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai;/)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 
 test('the folder to publish: the built page, marked, and the example\'s four files; nothing else', async (t) => {
@@ -90,10 +123,10 @@ test('the folder to publish: the built page, marked, and the example\'s four fil
   assert.deepEqual(r.examples, ['example-kitchen'])
   const page = await readFile(join(out, 'index.html'), 'utf8')
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
-  assert.match(policyOf(page), /connect-src 'self';/)
+  assert.match(policyOf(page), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai;/)
   assert.match(page, /src="\.\/assets\/index-abc\.js"/, 'relative paths: the folder may lie under any path of a host')
   for (const f of Object.values(NAMES)) assert.ok((await readFile(join(out, 'examples', EXAMPLE, f))).equals(await readFile(join(target, f))), f)
-  assert.ok((await readFile(join(renderer, 'index.html'), 'utf8')).includes('https:'), 'the build itself is not changed')
+  assert.match(policyOf(await readFile(join(renderer, 'index.html'), 'utf8')), /; connect-src 'self'; /, 'the build itself is not changed')
   // again: its own folder is replaced, with the same content
   const first = await folderBytes(join(out, 'examples', EXAMPLE))
   await writeFile(join(out, 'liegengeblieben.txt'), 'von einem alten Lauf')
