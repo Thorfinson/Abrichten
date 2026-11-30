@@ -136,7 +136,9 @@ const ALLOWED = {
   'utils/planSetLog.ts': 'a hash of the room the sheets showed, so the next set says "room changed"; not in the model fingerprint',
   // the door a script and the assistant change the design through (spec 11): the room's own actions among them
   'store/projectActions.ts': 'the ids a request names for new room elements (setRoom, setRoomElement), checked against those the room has; counts nothing',
-  'assistant/readings.ts': 'the assistant\'s reading tools say the room\'s elements with how each value is known, and what the room check finds; counts nothing of the room'
+  'assistant/readings.ts': 'the assistant\'s reading tools say the room\'s elements with how each value is known, and what the room check finds; counts nothing of the room',
+  // a measurement the person gives (spec 11 part 7, decision 0366)
+  'assistant/build.ts': 'proposes a value of a room element as the person measured it, through the store\'s own action; counts nothing of the room'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/

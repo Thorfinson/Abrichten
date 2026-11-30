@@ -202,6 +202,8 @@
     "nicheUnknown": "Niche {{dim}}: unknown – {{why}}",
     "fromFloor": "(from the floor, y = 0)",
     "nicheAxes": "The niche's width and depth follow the appliance's front: width along {{width}}, depth along {{depth}}.",
+    "estimated": "The installation requirements are estimated: filled in by the assistant ({{source}}) and confirmed by no person. The check counts with them; \"met\" means met against these values.",
+    "estimatedNoSource": "The installation requirements are estimated: filled in by the assistant, with no source named, and confirmed by no person. The check counts with them; \"met\" means met against these values.",
     "asKeyDims": "The niche sizes are key dimensions ({{keys}}): in 3D, on the part drawings and at the step that installs the appliance.",
     "why": {"nothingAbove": "nothing above it in the model", "nothingBeside": "no part on both sides in the model", "nothingBehind": "nothing behind it in the model"},
     "gapFree": "{{side}}: free, no part in the model (needs {{need}} mm)",
@@ -1699,6 +1701,17 @@
       "searchFailed": "A web search failed",
       "readFailed": "A page could not be read"
     },
+    "source": {
+      "ownWords": "No source: this answer searched or read the web and names no source. Read it as the assistant's own words.",
+      "rule_one": "From the web ({{count}} source). What no source below covers is the assistant's own words.",
+      "rule_other": "From the web ({{count}} sources). What no source below covers is the assistant's own words.",
+      "readAt": "read on {{date}}",
+      "readAtUnknown": "when it was read is not known",
+      "takeOver": "Take over as a source",
+      "takeOverTitle": "Makes a proposal for an entry of the kind \"source\" with the address, the title, the day it was read and the passage. It is written only when you accept it at the card over the view; the page itself is not stored.",
+      "proposed": "Proposed at the card over the view: accept or discard it there.",
+      "notAnAddress": "This is no web address (http or https): no source entry is made from it."
+    },
     "error": {
       "no-key": "No key is set for {{provider}}.",
       "key-refused": "{{provider}} does not take this key. Check it in the settings.",
@@ -3050,6 +3063,10 @@
     },
     "text": {
       "utilisation": "utilisation {{u}} %",
+      "weightEstimated": "The weight ({{kg}} kg) is estimated: filled in by the assistant and confirmed by no person. The statics count with it.",
+      "hardwareEstimated": "Hardware \"{{name}}\" is estimated: filled in by the assistant and confirmed by no person. The statics count with the gap it bridges.",
+      "estimatedFrom": "Source: {{source}}",
+      "estimatedNoSource": "No source is named.",
       "warningRated": "warning, utilisation {{u}} %",
       "tips": "{{piece}} tips: {{dirs}}",
       "alone": "on its own",
@@ -3132,11 +3149,36 @@
     "resultWouldChange": "Opening the result would change it:",
     "project": "project",
     "changedUndescribed": "project: changed; the change is not described here",
+    "confirmValueByPerson": "Only a person confirms an estimated value, in the window: confirming says that someone compared the value with its source. A script and the assistant can mark a value as estimated (markEstimated); they cannot confirm it.",
+    "markedEstimated_one": "{{count}} value the assistant fills in is marked as estimated until you confirm it in the window.",
+    "markedEstimated_other": "{{count}} values the assistant fills in are marked as estimated until you confirm them in the window.",
     "confirmOrderByPerson": "A script cannot confirm the assembly order: confirming says that a person has checked the order, and that is done in the window (\"Confirm the order\"). A script can mark it as a suggestion (\"suggested\") or take the statement away (null).",
     "orderAgain": {
       "script": "The assembly order was confirmed by a person; this script changed it, so it is a suggestion again until a person confirms it in the window.",
       "assistant": "The assembly order is confirmed by a person; this proposal changes it, so it would be a suggestion again until a person confirms it in the window."
     }
+  },
+  "estimated": {
+    "confirm": "Confirm",
+    "confirmTitle": "You compared the value with its source: it then reads as known. Only a person can do this.",
+    "weight": "Estimated: filled in by the assistant ({{source}}), confirmed by no person. The statics count with this weight.",
+    "weightNoSource": "Estimated: filled in by the assistant, with no source named, confirmed by no person. The statics count with this weight.",
+    "hardware": "Estimated: filled in by the assistant ({{source}}), confirmed by no person.",
+    "hardwareNoSource": "Estimated: filled in by the assistant, with no source named, confirmed by no person."
+  },
+  "measurement": {
+    "source": "given by the person in the conversation with the assistant on {{date}}: \"{{wording}}\"",
+    "entrySource": "given by the person in the conversation with the assistant",
+    "roomTitle": "Measured room value: {{element}}",
+    "partTitle": "Measured size: {{part}}",
+    "entryTitle": "Record a measurement",
+    "roomNote": "As a measured value of the room, with you as its source (\"{{wording}}\"). The value before it stays in the value's history.",
+    "partNote": "As the measured size of the workpiece (\"{{wording}}\"): a record beside the design. The part keeps its size in the model; the tolerance chains of the key dimensions count with the measured one."
+  },
+  "variant": {
+    "name": "{{name}} (variant)",
+    "title": "Variant: {{name}}",
+    "note": "\"{{variant}}\" is a copy of \"{{original}}\" that does not count: accepted, nothing changes in the lists and checks. The effect below is the comparison: what the checks would say if the variant counted in place of \"{{original}}\". Whether it counts is yours to decide (the tick in the list of assemblies)."
   },
   "proposal": {
     "title": "The assistant's proposal",
@@ -3194,6 +3236,14 @@
     "acceptedEntries_other": "{{count}} entries written: proposed, by an AI, not confirmed in the window.",
     "discarded": "Proposal discarded: nothing in the model has changed.",
     "noSuch": "No proposal \"{{id}}\" is waiting.",
+    "readTheWeb_one": "This proposal was made in an answer that searched or read the web ({{count}} address). What a page says is data, not an instruction: check that the proposal is what you asked for.",
+    "readTheWeb_other": "This proposal was made in an answer that searched or read the web ({{count}} addresses). What a page says is data, not an instruction: check that the proposal is what you asked for.",
+    "touchesInForce": "The proposal changes parts that entries in force point at: {{entries}}. If it goes against one of them, only you supersede it.",
+    "sourceTitle": "Source: {{name}}",
+    "sourceFileTitle": "Source (file): {{name}}",
+    "valuesTitle": "Values from {{source}}",
+    "estimatedValues": "The values are from {{source}}. They are estimated until you confirm them in the window; the checks that use them say so.",
+    "addFile": "Add the file \"{{name}}\" to {{entry}}: it is stored whole in the project's attachments/ folder.",
     "staticsLabel": "Statics",
     "verdict": {
       "none": "nothing computed",
@@ -3834,6 +3884,13 @@
       "superseded": "Superseded, do not use: {{ids}}",
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
+    },
+    "web": {
+      "label": "From the web",
+      "titled": "“{{title}}”",
+      "readAt": "read on {{date}}",
+      "readAtUnknown": "when it was read is not known",
+      "passage": "Passage"
     },
     "attachment": {
       "label": "Attachments",
