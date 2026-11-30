@@ -1,5 +1,5 @@
 import { decidedRecord, designReport, inModelRecord, type EntryReport } from './designChecks'
-import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type DesignWords } from './designText'
+import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, webSourceLine, type DesignWords } from './designText'
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 import { modelIndex, partTitleOf } from './designRefs'
 import { findingKeyParts, findingKindOfKey } from '../utils/findings'
@@ -98,6 +98,11 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   item(t('design.panel.points'), r.links.map((l) => (l.link.kind === 'finding' ? findingText(l.link.id, w) : md(linkTitle(l.link, w))) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
   // the files it rests on: the name each was added under, its kind, and where it lies in the project's folder
   item(t('design.attachment.label'), (e.attachments ?? []).map((a) => `${md(a.name ?? typeWord(a.type))} (${typeWord(a.type)}, attachments/${attachmentFileName(a.hash, a.type)})`).join('; '))
+  // the result from the web it rests on: where it was read and when, and the passage, on one line each
+  if (e.web) {
+    item(t('design.web.label'), md(webSourceLine(e.web, t)))
+    if (e.web.passage?.trim()) item(t('design.web.passage'), md(e.web.passage))
+  }
   item(t('design.panel.variants'), (e.variants ?? []).map((v) =>
     `${md(v.text)} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(v.reason) })}` : ''})`).join('; '))
   const relations = e.relations ?? []

@@ -234,12 +234,14 @@ test('an answer that does not fit its budget names what it left out and how to a
   }
 })
 
-test('the list of tools: readers and two that propose; none decides, confirms, accepts, releases or saves', async () => {
+test('the list of tools: readers and those that propose; none decides, confirms, accepts, releases or saves', async () => {
   const tools = assistantTools()
   assert.deepEqual(tools.map((t) => [t.name, t.kind]), [
     ['project_outline', 'read'], ['find_parts', 'read'], ['part_details', 'read'], ['statics', 'read'], ['findings', 'read'], ['key_dimensions', 'read'],
     ['room', 'read'], ['appliance_installation', 'read'], ['entries', 'read'], ['proposal_impact', 'read'], ['actions_reference', 'read'],
-    ['propose_changes', 'propose'], ['propose_entries', 'propose']
+    ['propose_changes', 'propose'], ['propose_entries', 'propose'],
+    // research (spec 11 part 5) and build (part 7): what was read and what the person measured become proposals too
+    ['propose_source', 'propose'], ['propose_values', 'propose'], ['propose_measurement', 'propose'], ['propose_variant', 'propose'], ['compare_options', 'read']
   ])
   for (const t of tools) {
     assert.match(t.name, /^[a-z]+(_[a-z]+)*$/)

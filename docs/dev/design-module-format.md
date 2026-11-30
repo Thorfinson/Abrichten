@@ -49,6 +49,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `toCheck` | text | | Marked to be looked at again, with the reason (`markToCheck`) |
 | `groups` | (`geometry` · `carpentry` · `statics` · `installation` · `manufacturer` · `design` · `use` · `ordering`)[] | | The competence groups whose view it asks for |
 | `attachments` | `{ hash, type, name? }[]` | | The files it rests on ([attachments](#attachments)): a data sheet, a photo. Each once per entry |
+| `web` | `{ url, title?, readAt?, passage? }` | | The result from the web it rests on ([a result from the web](#a-result-from-the-web)): its address, title, the day it was read and the passage. Never the page |
 | `history` | `{ status, at?, by?, agent?, via?, reason? }[]` | set by the app | Every status it had, oldest first |
 
 ## Link
@@ -88,6 +89,24 @@ node scripts/bundle.mjs attach PROJECT_FILE "Datenblatt Backofen.pdf"      → {
 ```json
 { "expectedSha256": "…", "agent": "person", "actions": [{ "action": "attach", "args": ["E3", { "hash": "…", "type": "application/pdf", "name": "Datenblatt Backofen.pdf" }] }] }
 ```
+
+## A result from the web
+
+An entry may rest on a result read from the web. What is kept of it is in the entry itself: the passage and where and when it was read. The page is not stored, and a web result is no attachment ([decision 0363](../decisions-log/0363-a-result-from-the-web-is-kept-in-the-entry-itself-and-a-file-handed-over-is-stored-whole.md)).
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `url` | text | required | The address: `http` or `https`, without a space. Anything else (a script's address, a file's, a text) is a problem of the file |
+| `title` | text | | The page's title |
+| `readAt` | `YYYY-MM-DD` or a full ISO time | | When it was read |
+| `passage` | text | | The passage the entry rests on, as it was read |
+
+- **Written by the assistant only for what its conversation read:** its tool `propose_source` takes the passage and the day from the sources the provider returned for that address, cuts a passage at 2000 characters and says so, and refuses an address the conversation did not read. `propose_entries` refuses the field. A person takes a shown source over with "Als Quelle übernehmen" / "Take over as a source"; either way it is a proposal first.
+- **From a script:** `addEntry` takes the field, `updateEntry` replaces it, and `"web": null` takes it away; an unknown field in it is refused, one a file already holds is kept and named.
+- **Part of how the entry stands:** address, title, day and passage are in the fingerprint the door marks hold (`entryStanding`). An entry without the field has the fingerprint it had before the field was there.
+- **Shown** in the entries panel (the address as a link out of the app, the passage as text), in the view an AI gets and in the decisions log.
+- **Without provenance** the address and the title stay and the day and the passage go ([below](#without-provenance)).
+- **An older build** keeps `web` as a field it does not know, writes it back and names it.
 
 ## An entry that accepts a finding
 
@@ -137,7 +156,7 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 | Action | Arguments | Does |
 |---|---|---|
 | `addEntry` | entry without `seen`, `checked`, `history`, `toCheck` | adds it (`proposed` unless it says `decided` or `inModel`), its links checked against the model and fingerprinted; returns its id: the one it names, if that is free ([the ids](#an-entrys-id)), else the next of the app's series |
-| `updateEntry` | id, `{ kind?, statement?, reason?, wording?, date?, known?, variants?, provenance?, check?, groups? }` | changes those fields; `null` removes one |
+| `updateEntry` | id, `{ kind?, statement?, reason?, wording?, date?, known?, variants?, provenance?, check?, groups?, web? }` | changes those fields; `null` removes one |
 | `setStatus` | id, `proposed` · `decided` · `inModel`, reason? | sets the status, with a history record |
 | `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
 | `link` / `unlink` | id, link / id, kind, object id | points at an object that is there, or at a finding the checks give now / stops pointing (also at one that is gone) |
@@ -212,8 +231,8 @@ What counts as provenance is one rule: `design/designModel.ts` `withoutProvenanc
 
 | | Fields |
 |---|---|
-| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, `entered` and `confirmedInWindow`, and in a bundle's `released`. And the files the entry rests on, `attachments`: a maker's data sheet is a source, and not the project's to publish. What is published names no file, so the published example carries no attachments and none is missing there |
-| **Kept** | `id`, `kind`, `status`, `statement`, `reason`, `known`, `variants`, `links` with `seen`, `relations`, `check`, `groups`, `toCheck`; every record of `history` with its `status` and `reason`; unknown fields; bundles with id, title and entries |
+| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, `entered` and `confirmedInWindow`, and in a bundle's `released`. And the files the entry rests on, `attachments`: a maker's data sheet is a source, and not the project's to publish. What is published names no file, so the published example carries no attachments and none is missing there. Of a result from the web (`web`): the day it was read, `readAt`, and the passage, `passage` — when is provenance, and a maker's words are not the project's to publish |
+| **Kept** | `id`, `kind`, `status`, `statement`, `reason`, `known`, `variants`, `links` with `seen`, `relations`, `check`, `groups`, `toCheck`; of `web` the address and the title (a source entry keeps its address, [decision 0363](../decisions-log/0363-a-result-from-the-web-is-kept-in-the-entry-itself-and-a-file-handed-over-is-stored-whole.md)); every record of `history` with its `status` and `reason`; unknown fields; bundles with id, title and entries |
 | **Kept on purpose** | `agent` (person, AI, tool), wherever it stands: it names nobody, and without it a decision an AI took would read as a person's. And `via` (window, script): without it an entry a script entered would no longer say so |
 | **A mark stays a mark** | `checked` and `released` stay as objects without who and when (empty, `{}`, when nothing else is in them): an entry checked against the model does not read as never checked. `entered` and `confirmedInWindow` stay too, without who and when, with `seen` taken again from what is left of the entry: it reads through the same door as before. A `provenance` left with nothing in it is removed |
 
@@ -246,4 +265,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-attachments.test.mjs` (the files an entry rests on: the field, the actions, the door, without provenance, the words), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-attachments.test.mjs` (the files an entry rests on: the field, the actions, the door, without provenance, the words), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window). A result from the web: `tests/unit/design-web-source.test.mjs` (the field, the actions, without provenance, the view and the log), `tests/unit/assistant-research.test.mjs` and `tests/e2e/301-research.spec.ts` (written from what a conversation read, shown in the panel).

@@ -16,6 +16,9 @@ import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine } from './keyDims'
 import { installationChecks, unjoinedFixings, type InstallationCheck } from './installation'
+import { installationEstimatedText } from './installationText'
+import { estimatedValues } from './estimatedValues'
+import { hardwareById } from '../data/hardware'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
 import { chainText, isChainProblem, toleranceChains } from './toleranceChains'
 import { openFindings, sameMaterialFindings, sameMaterialText } from './sameMaterial'
@@ -486,8 +489,28 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   pieceProblemTexts(pieces(activeAssemblies(project).flatMap((a) => a.boards)), t, w.part).forEach((x) =>
     add({ key: `piece:${joined(x.partIds)}`, kind: 'statics', severity: 'warning', partIds: x.partIds, text: x.text, detail: { view: 'card' } }))
 
+  // values of the model that are estimated (decision 0364): the assistant filled them in and no person has confirmed
+  // them. The check that reads one says so — here the statics, for a weight and for the gap a hardware item bridges;
+  // the installation check says it of its requirements, below
+  for (const v of estimatedValues(project)) {
+    if (!v.counts || v.kind === 'installation') continue
+    const from = v.source ? t('findings.text.estimatedFrom', { source: v.source }) : t('findings.text.estimatedNoSource')
+    if (v.kind === 'weight') {
+      add({ key: `statics:weightEstimated:${v.id}`, kind: 'statics', severity: 'warning', certainty: 'unsure', partIds: [v.id],
+        text: `${w.part(v.id)}: ${t('findings.text.weightEstimated', { kg: boardOf.get(v.id)?.weightKg ?? '?' })} ${from}`, detail: { view: 'card' } })
+    } else if (v.bridges) {
+      const item = hardwareById(v.id, project.customHardware)
+      const carriers = activeAssemblies(project).flatMap((a) => a.boards).filter((b) => b.hardware?.some((h) => h.hardwareId === v.id)).map((b) => b.id)
+      add({ key: `statics:hardwareEstimated:${v.id}`, kind: 'statics', severity: 'warning', certainty: 'unsure', partIds: carriers,
+        text: `${t('findings.text.hardwareEstimated', { name: (lang === 'de' ? item?.name : item?.nameEn) ?? v.id })} ${from}`, detail: carriers.length ? { view: 'statics', boardId: carriers[0] } : { view: 'stability' } })
+    }
+  }
+
   // an appliance's installation requirements against the furniture around it (decision 0137)
   for (const c of installationChecks(project)) {
+    // requirements that are estimated: every result below is a result against values nobody has confirmed (decision 0364)
+    const estimated = installationEstimatedText(c, t)
+    if (estimated) add({ key: `installation:estimated:${c.boardId}`, kind: 'installation', severity: 'warning', certainty: 'unsure', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${estimated}`, detail: { view: 'card' } })
     const { out: notMet, unknown } = installationLines(c, w)
     if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
     if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })

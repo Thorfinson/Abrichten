@@ -4,7 +4,7 @@ import { formatValue } from '../utils/units'
 import { roleKey } from '../utils/boardRole'
 import { getMaterialById } from '../data/materials'
 import { partFieldValue, partTitleOf, resolveLink, type ModelIndex } from './designRefs'
-import { enteredThrough, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type EntryDoor, type PartField } from './designModel'
+import { enteredThrough, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type DesignWebSource, type EntryDoor, type PartField } from './designModel'
 import type { DesignReason, PartResult, UnknownWhy } from './designChecks'
 
 /*
@@ -73,6 +73,17 @@ export function linkValueText(link: DesignLink, w: DesignWords): string | null {
   const board = w.index.boards.get(link.id)?.board
   if (!board) return null
   return `${fieldWord(link.field, w.t)} ${valueText(link.field, partFieldValue(board, link.field), w)}`
+}
+
+/** The day of a date or a full ISO time: its first ten characters */
+export const dayOf = (at: string): string => at.slice(0, 10)
+
+/**
+ * A result from the web an entry rests on, in one line (decision 0363): its title, its address and the day it was
+ * read — "„Einbau“ · https://… · gelesen am 2026-11-30". A result without a day says that it is not known.
+ */
+export function webSourceLine(web: DesignWebSource, t: Translate): string {
+  return [web.title?.trim() ? t('design.web.titled', { title: web.title.trim() }) : '', web.url, web.readAt ? t('design.web.readAt', { date: dayOf(web.readAt) }) : t('design.web.readAtUnknown')].filter(Boolean).join(' · ')
 }
 
 const mm = (v: number, w: DesignWords): string => formatValue(v, w.unit, w.lang)

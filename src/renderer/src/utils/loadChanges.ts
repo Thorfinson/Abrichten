@@ -300,6 +300,8 @@ const WORDS_DE: Record<string, string> = {
   room: 'Raum', elements: 'Raumelement', value: 'Wert', status: 'Stand', source: 'Quelle', kind: 'Art', facing: 'Seite zum Raum',
   tolerance: 'Toleranz', keepFree: 'Freiraum', margin: 'Rand', purpose: 'Zweck', roomElementId: 'Raumelement des Ausschnitts',
   articleNo: 'Artikelnummer', nominalLengthMm: 'Nennlänge', loadCapacityKg: 'Tragkraft', accessories: 'Zubehör', unitPrice: 'Stückpreis',
+  // where a value comes from and how it is known (decision 0364); status: 'Stand', source: 'Quelle' and basis: 'Grundlage' above
+  weightBasis: 'Grundlage des Gewichts',
   drawerBox: 'Kastenregeln', sideDeductionMm: 'Abzug je Seite', lengthDeductionMm: 'Abzug an der Länge', heightDeductionMm: 'Abzug an der Höhe',
   bottomRaiseMm: 'Boden hochgesetzt', sideThicknessMm: 'Seitendicke', pushGapMm: 'Spalt für Push-to-open',
   // kind: 'Art' above, for a room element and a machining step alike
@@ -364,6 +366,7 @@ const WORDS_EN: Record<string, string> = {
   room: 'room', elements: 'room element', value: 'value', status: 'status', source: 'source', kind: 'kind', facing: 'side facing the room',
   tolerance: 'tolerance', keepFree: 'keep-free zone', margin: 'margin', purpose: 'purpose', roomElementId: 'room element of the cutout',
   articleNo: 'article number', nominalLengthMm: 'nominal length', loadCapacityKg: 'load capacity', accessories: 'accessory', unitPrice: 'unit price',
+  weightBasis: 'basis of the weight',
   drawerBox: 'box rules', sideDeductionMm: 'deduction per side', lengthDeductionMm: 'length deduction', heightDeductionMm: 'height deduction',
   bottomRaiseMm: 'bottom raised by', sideThicknessMm: 'side thickness', pushGapMm: 'push-to-open gap',
   // kind: 'kind' above, for a room element and a machining step alike
