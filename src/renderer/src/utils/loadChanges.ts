@@ -1,5 +1,8 @@
 import { FIELD_KINDS, KNOWN_FIELDS, MAP_KINDS, type FileObjectKind } from './validateProject'
 import { FORMAT_VERSION, formatState } from '../../../shared/projectFile'
+import { endCutShape } from './endCuts'
+import wordsDe from '../i18n/de.json' with { type: 'json' }
+import wordsEn from '../i18n/en.json' with { type: 'json' }
 
 /**
  * What loading changed in a project file, found by comparing the file as read with the validated project
@@ -276,6 +279,8 @@ const WORDS_DE: Record<string, string> = {
   positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', intoA: 'davon in Teil A',
   // where a bracket or plate sits at its joint (decision 0376)
   seat: 'Sitz des Winkels oder der Platte',
+  // an end of a part sawn at an angle (decision 0378)
+  endCuts: 'Schrägschnitt', end: 'Ende', across: 'Schnitt über', cuts: 'Schnitt', angle: 'Winkel', long: 'Seite der langen Spitze', ridge: 'First',
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
   compensatedBy: 'Ausgleich durch', checkStepId: 'Prüfschritt', mark: 'anzeichnen',
@@ -344,6 +349,8 @@ const WORDS_EN: Record<string, string> = {
   // workshop documents: fastener places stated per joint
   positions: 'place along the joint', positionsFrom: 'places measured from', intoA: 'pieces into part A',
   seat: 'where the angle or plate sits',
+  // an end of a part sawn at an angle (decision 0378)
+  endCuts: 'end cut', end: 'end', across: 'cut across', cuts: 'cut', angle: 'angle', long: 'side of the long point', ridge: 'ridge',
 
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'key dimension', a: 'face A', b: 'face B', boardId: 'part', target: 'target', minus: 'lower limit', plus: 'upper limit',
@@ -414,10 +421,26 @@ function fieldWords(path: string, lang: string): string {
   }).join(', ')
 }
 
+/** An end cut (decision 0378) in the file's own words: "max · width · 50° max + 40° min · 20" */
+const isEndCut = (x: Record<string, unknown>): boolean => (x.end === 'min' || x.end === 'max' || typeof x.across === 'string') && Array.isArray(x.cuts)
+function endCutWords(x: Record<string, unknown>): string {
+  const cuts = (x.cuts as unknown[]).map((c) => (isRecord(c) ? `${String(c.angle)}° ${String(c.long)}` : String(c))).join(' + ')
+  return [x.end, x.across, cuts, ...(x.ridge === undefined || x.ridge === null ? [] : [x.ridge])].map(String).join(' · ')
+}
+
+/** Why an end cut that loading removed does not read, in the words the store's door says it with (the app's texts,
+ *  endCut.problem); '' for one that reads by itself (a second statement for its end, or one a person took away) */
+function endCutWhy(x: unknown, lang: string): string {
+  if (!isRecord(x) || !isEndCut(x)) return ''
+  const why = endCutShape(x)
+  return why ? ` – ${(lang === 'de' ? wordsDe : wordsEn).endCut.problem[why]}` : ''
+}
+
 /** A value in words: a load by its weight, a joint by its kind, a text in quotes, else short JSON. */
 function valueWords(x: unknown): string {
   if (typeof x === 'string') return `„${x}“`
   if (isRecord(x)) {
+    if (isEndCut(x)) return endCutWords(x)
     if (typeof x.kg === 'number') return `${x.kg} kg`
     if (typeof x.name === 'string') return `„${x.name}“`
     if (typeof x.type === 'string') return String(x.type)
@@ -435,7 +458,7 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   const de = lang === 'de'
   const field = c.field ? fieldWords(c.field, lang) : (de ? 'Eintrag' : 'entry')
   if (c.kind === 'duplicate') return de ? `${c.where}: zwei Einträge in „${field}“ haben dieselbe Kennung ${valueWords(c.before)}` : `${c.where}: two entries in "${field}" share the id ${valueWords(c.before)}`
-  if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)})`
+  if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)}${endCutWhy(c.before, lang)})`
   if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
   if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
   if (c.kind === 'retired') {

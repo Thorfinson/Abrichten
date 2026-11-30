@@ -33,6 +33,7 @@ import { cleanMeasured, cleanTolerances } from '../utils/toleranceChains'
 import { storedWorkshopSettings } from '../utils/workshopSettings'
 import { withPrintedSet } from '../utils/planSetLog'
 import { cleanStepView } from '../utils/stepView'
+import { endCutsProblem, type EndCutProblem } from '../utils/endCuts'
 import { newId, nowIso } from './idSource'
 
 /** The same content (a room as the check gives it, in the check's key order) */
@@ -156,6 +157,30 @@ function unloadableBoard(before: Assembly[], after: Assembly[]): Board | undefin
     for (const b of a.boards) if (!old.has(b) && boardProblem(b, b.id) !== null) return b
   }
   return undefined
+}
+
+/**
+ * Why a change cannot be taken for the cuts of a part's ends (utils/endCuts endCutsProblem, decision 0378), or null:
+ * asked of every part that is new or whose statement changed — a statement that does not read, or one that does not
+ * fit the part as it then is. A part that only changes size keeps its statement, and every output says when it no
+ * longer fits: resizing is never refused for it.
+ */
+function refusedEndCut(before: Assembly[], after: Assembly[]): EndCutProblem | null {
+  const old = new Set<Assembly | Board>(before)
+  for (const a of before) for (const b of a.boards) old.add(b)
+  // a statement the project held already (a part resized, copied or split with it) is not set again
+  let held: Set<unknown> | undefined
+  for (const a of after) {
+    if (old.has(a)) continue
+    for (const b of a.boards) {
+      if (old.has(b) || b.endCuts == null) continue
+      held ??= new Set(before.flatMap((x) => x.boards.map((p) => p.endCuts)))
+      if (held.has(b.endCuts)) continue
+      const bad = endCutsProblem(b)
+      if (bad) return bad.problem
+    }
+  }
+  return null
 }
 
 const allBoardIds = (p: Project): Set<string> => new Set(p.assemblies.flatMap((a) => a.boards.map((b) => b.id)))
@@ -445,6 +470,13 @@ const makeProjectStore = () => create<ProjectState>()(
         if (!load && unloadableBoard(s.project.assemblies, assemblies)) {
           refused = true
           tellDesignLocked('outOfRange')
+          return s
+        }
+        // an end cut that does not read or does not fit its part is refused where it is set, with its rule
+        const endCut = load ? null : refusedEndCut(s.project.assemblies, assemblies)
+        if (endCut) {
+          refused = true
+          tellDesignLocked(`endCuts.${endCut}`)
           return s
         }
         const numbered = numberParts(assemblies)

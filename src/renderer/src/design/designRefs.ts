@@ -179,7 +179,8 @@ function partAspect(index: ModelIndex, b: Board, aspect: PartAspect): unknown {
     case 'role': return b.role ?? null
     // the joint's stored position is read nowhere (where the parts touch counts), so it is left out
     case 'joints': return (index.jointsOf.get(b.id) ?? []).map((j) => [j.id, jointShape(j)]).sort((x, y) => String(x[0]).localeCompare(String(y[0])))
-    case 'machining': return [b.machining ?? [], b.cutouts ?? [], b.edgeBanding ?? null]
+    // the ends sawn at an angle too (decision 0378); only when stated, so an entry made before them keeps its state
+    case 'machining': return [b.machining ?? [], b.cutouts ?? [], b.edgeBanding ?? null, ...(b.endCuts?.length ? [b.endCuts] : [])]
   }
 }
 

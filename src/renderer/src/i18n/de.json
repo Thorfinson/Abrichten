@@ -4263,6 +4263,63 @@
       "remove": "Bearbeitung entfernen"
     }
   },
+  "endCut": {
+    "title": "Schrägschnitte",
+    "endAt": "Ende {{edge}}",
+    "shape": {
+      "none": "gerade",
+      "one": "ein Schnitt",
+      "two": "zwei Schnitte (Spitze)"
+    },
+    "across": {
+      "width": "über die Breite",
+      "thickness": "über die Dicke"
+    },
+    "field": {
+      "shape": "Form des Endes",
+      "across": "Der Schnitt läuft",
+      "angle": "Winkel",
+      "long": "lange Spitze",
+      "ridge": "First",
+      "angleToward": "Winkel zu {{side}} hin",
+      "ridgeFrom": "First von {{side}}"
+    },
+    "longAt": "lange Spitze: {{side}}",
+    "hint": "Der Winkel zählt vom geraden Ende. Die Länge des Teils bleibt das Spitzmaß; ein Schnitt nimmt nur weg.",
+    "room": {
+      "plumb": "lotrecht {{angle}}°",
+      "level": "waagerecht {{angle}}°",
+      "plumbNone": "lotrecht",
+      "levelNone": "waagerecht",
+      "hint": "Aus der Drehung des Teils, wie es jetzt steht: Der Schnitt wird so gefüllt, dass seine Fläche im Raum lotrecht oder waagerecht ist. Danach gehört der Winkel dem Werkstück und folgt dem Raum nicht mehr.",
+      "problem": {
+        "compound": "geht nicht als ein Schnitt: Das Teil neigt sich über Breite und Dicke zugleich (Schifterschnitt, nicht modelliert)",
+        "square": "das gerade Ende ist es schon",
+        "along": "die Fläche liefe längs durch das Teil",
+        "steep": "der Schnitt läge mehr als 89° vom geraden Ende"
+      }
+    },
+    "line": {
+      "one": "Schrägschnitt {{angle}}° an {{end}} · {{across}} · lange Spitze: {{long}} · kurze Seite {{back}} zurück · Länge {{length}} = Spitzmaß",
+      "two": "Spitze an {{end}}: zwei Schrägschnitte {{across}} · First {{ridge}} von {{from}} · {{angleA}}° zu {{sideA}} hin ({{backA}} zurück) · {{angleB}}° zu {{sideB}} hin ({{backB}} zurück) · Länge {{length}} = Spitzmaß",
+      "notBuilt": "Schrägschnitt an {{end}}: {{why}} – nicht ausgeführt, das Ende ist gerade"
+    },
+    "longPoint": "Spitzmaß",
+    "refused": "Nicht übernommen: {{why}}",
+    "problem": {
+      "end": "das Ende eines Schrägschnitts ist „min“ oder „max“",
+      "twice": "ein Ende hat höchstens eine Angabe",
+      "across": "der Schnitt läuft über „width“ (die Breite) oder „thickness“ (die Dicke)",
+      "count": "ein Ende hat einen Schnitt oder zwei",
+      "angle": "der Winkel muss über 0° und höchstens 89° sein",
+      "long": "die Seite der langen Spitze ist „min“ oder „max“",
+      "sameSide": "zwei Schnitte eines Endes brauchen ihre lange Spitze zu verschiedenen Seiten",
+      "ridgeMissing": "zwei Schnitte brauchen einen First: seinen Abstand von der Seite „min“, über 0",
+      "ridgeAlone": "ein First gehört zu zwei Schnitten",
+      "ridgeOutside": "der First liegt nicht im Querschnitt",
+      "nothingLeft": "die Schnitte der beiden Enden treffen sich: an einer Kante bliebe vom Teil nichts"
+    }
+  },
   "modelling": {
     "piece": {
       "label": "Ein Stück mit",
@@ -4497,7 +4554,8 @@
         "turned": "Schräg gedreht: nicht teilbar",
         "ready": "Gekauftes Teil oder Gerät: wird nicht geteilt",
         "thickness": "Quer zur Dicke wird nicht geteilt – eine Richtung der Fläche wählen",
-        "outside": "Der Schnitt (mit der Fuge) liegt nicht im Teil"
+        "outside": "Der Schnitt (mit der Fuge) liegt nicht im Teil",
+        "endCuts": "Das Teil hat Schrägschnitte: Es wird nur quer zu seiner Länge geteilt, und nur so, dass beide Stücke ihre Länge, Breite und Dicke behalten. Sonst zuerst die Schrägschnitte entfernen."
       }
     },
     "notch": {

@@ -10,7 +10,7 @@
 // form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
 // material that cannot be bought again (0204); and the notes on findings of the checks (0211); and the workshop's
 // settings of the sheet layout and the bar plan (0265); and the look a material of the project names for the realistic
-// view (0371). Those notes are no
+// view (0371); and the ends of a part sawn at an angle (0378). Those notes are no
 // longer written or applied (an accepted finding is an entry of the design module, 0233), but a file that has them
 // keeps them (0234): the field stays a field this app knows, is checked and kept on loading, and a copy for format 1
 // leaves it out and names it like the others. Loading says, in a line that changes nothing, that they no longer apply.
@@ -49,10 +49,12 @@ const NEW_IN_FORMAT_2 = [
   // a value the assistant filled in is estimated until a person confirms it (decision 0364)
   ['board', 'weightBasis'], ['installation', 'status'], ['customHardware', 'basis'],
   // the side of its joint a bracket or plate sits on (decision 0376)
-  ['fastener', 'seat']
+  ['fastener', 'seat'],
+  // the ends of a part sawn at an angle (decision 0378)
+  ['board', 'endCuts']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
-const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis']
+const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 const musterregal = () => validateProject({
@@ -68,7 +70,9 @@ const musterregal = () => validateProject({
   // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
-    board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 } }),
+    board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 },
+      // its top sawn at an angle (decision 0378)
+      endCuts: [{ end: 'max', across: 'width', cuts: [{ angle: 10, long: 'max' }] }] }),
     board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } } }),
     board('boden', 'Fachboden', 562, 19, 400, [19, 400, 0], { deflectionLimit: 'shelf' }),
     board('blende', 'Sockelblende', 562, 100, 19, [19, 0, 381], { carriesNothing: true }),
@@ -89,6 +93,7 @@ test('the project keeps every field that came with format 2', () => {
   const p = musterregal()
   const [fuss, seite, boden] = p.assemblies[0].boards
   assert.deepEqual(fuss.compensation, { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 })
+  assert.deepEqual(fuss.endCuts, [{ end: 'max', across: 'width', cuts: [{ angle: 10, long: 'max' }] }])
   assert.equal(seite.materialReason, 'Sichtseite am Ende')
   assert.equal(boden.deflectionLimit, 'shelf')
   assert.deepEqual(p.materialGrades, { fichte: { strengthClass: 'C24', source: 'visuell sortiert, Händler' } })
@@ -129,6 +134,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('consumables' in file, false)
   const [fuss, seite, boden] = file.assemblies[0].boards
   assert.equal('compensation' in fuss, false)
+  assert.equal('endCuts' in fuss, false)
   assert.equal('materialReason' in seite, false)
   assert.equal('deflectionLimit' in boden, false)
   assert.equal('view' in file.assemblySteps[0], false)
@@ -151,6 +157,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   // each named once, with where it belongs
   assert.deepEqual(out.leftOut.map((f) => [f.where, f.path]).sort((a, b) => a[1].localeCompare(b[1])), [
     ['Stellfuß', 'assemblies[0].boards[0].compensation'],
+    ['Stellfuß', 'assemblies[0].boards[0].endCuts'],
     ['Seite links', 'assemblies[0].boards[1].finish.faces'],
     ['Seite links', 'assemblies[0].boards[1].materialReason'],
     ['Fachboden', 'assemblies[0].boards[2].deflectionLimit'],

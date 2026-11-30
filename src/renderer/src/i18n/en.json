@@ -4265,6 +4265,63 @@
       "remove": "Remove machining step"
     }
   },
+  "endCut": {
+    "title": "End cuts",
+    "endAt": "End {{edge}}",
+    "shape": {
+      "none": "square",
+      "one": "one cut",
+      "two": "two cuts (a point)"
+    },
+    "across": {
+      "width": "across the width",
+      "thickness": "across the thickness"
+    },
+    "field": {
+      "shape": "Shape of the end",
+      "across": "The cut runs",
+      "angle": "Angle",
+      "long": "long point",
+      "ridge": "Ridge",
+      "angleToward": "Angle toward {{side}}",
+      "ridgeFrom": "Ridge from {{side}}"
+    },
+    "longAt": "long point: {{side}}",
+    "hint": "The angle counts from the square end. The part keeps its length over the long points; a cut only takes away.",
+    "room": {
+      "plumb": "plumb {{angle}}°",
+      "level": "level {{angle}}°",
+      "plumbNone": "plumb",
+      "levelNone": "level",
+      "hint": "From the part's rotation as it stands now: the cut is filled so that its face is plumb or level in the room. After that the angle belongs to the workpiece and no longer follows the room.",
+      "problem": {
+        "compound": "not possible as one cut: the part leans across its width and its thickness at once (a compound cut, not modelled)",
+        "square": "the square end is so already",
+        "along": "the face would run along the part",
+        "steep": "the cut would lie more than 89° from the square end"
+      }
+    },
+    "line": {
+      "one": "End cut {{angle}}° at {{end}} · {{across}} · long point: {{long}} · short side {{back}} back · length {{length}} is over the long point",
+      "two": "Point at {{end}}: two end cuts {{across}} · ridge {{ridge}} from {{from}} · {{angleA}}° toward {{sideA}} ({{backA}} back) · {{angleB}}° toward {{sideB}} ({{backB}} back) · length {{length}} is over the long point",
+      "notBuilt": "End cut at {{end}}: {{why}} – not cut, the end is square"
+    },
+    "longPoint": "long point",
+    "refused": "Not taken: {{why}}",
+    "problem": {
+      "end": "the end of an end cut is \"min\" or \"max\"",
+      "twice": "an end has one statement at most",
+      "across": "the cut runs across \"width\" or \"thickness\"",
+      "count": "an end has one cut or two",
+      "angle": "the angle must be above 0° and at most 89°",
+      "long": "the side of the long point is \"min\" or \"max\"",
+      "sameSide": "two cuts of an end need their long point toward different sides",
+      "ridgeMissing": "two cuts need a ridge: its distance from the \"min\" side, above 0",
+      "ridgeAlone": "a ridge belongs to two cuts",
+      "ridgeOutside": "the ridge does not lie within the section",
+      "nothingLeft": "the cuts of the two ends meet: along one edge nothing of the part would be left"
+    }
+  },
   "modelling": {
     "piece": {
       "label": "One piece with",
@@ -4499,7 +4556,8 @@
         "turned": "Turned at an angle: cannot be split",
         "ready": "A bought part or appliance: not split",
         "thickness": "Not split across its thickness – choose a direction of its face",
-        "outside": "The cut (with the gap) does not lie in the part"
+        "outside": "The cut (with the gap) does not lie in the part",
+        "endCuts": "The part has end cuts: it is split across its length only, and only so that both pieces keep their length, width and thickness. Otherwise take the end cuts off first."
       }
     },
     "notch": {

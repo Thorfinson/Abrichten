@@ -2,7 +2,7 @@ import type {
   Project, Assembly, Board, BoardCutout, Joint, JointType, Fastener, FastenerType, HeadType, FastenerMaterial,
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
-  MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
+  MachiningStep, MachiningKind, EndCut, EndCutFace, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
   Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, ValueBasis, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
@@ -33,6 +33,7 @@ import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { fastenerRule } from '../data/fasteners'
 import { isSeatSide } from './fastenerSeat'
+import { cleanEndCuts } from './endCuts'
 import { evaluateFormulas } from './boardFormulas'
 import { cleanMaterialValues } from '../data/materials'
 import { cleanLookName } from './realisticLooks'
@@ -81,8 +82,11 @@ export const KNOWN_FIELDS = {
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'endCuts', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
     'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
+  // an end of a part sawn at an angle, and each of its cuts (decision 0378, utils/endCuts cleanEndCuts)
+  endCut: fieldsOf<EndCut>()(['end', 'across', 'cuts', 'ridge']),
+  endCutFace: fieldsOf<EndCutFace>()(['angle', 'long']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
   // how the order list estimates the consumables (decision 0155, utils/consumables cleanConsumables)
@@ -153,9 +157,10 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
     release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings' },
   assembly: { boards: 'board', joints: 'joint' },
-  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
+  board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', endCuts: 'endCut', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation', weightBasis: 'valueBasis' },
   compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {}, workshopSettings: {}, valueBasis: {},
+  endCut: { cuts: 'endCutFace' }, endCutFace: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
@@ -331,6 +336,9 @@ export function validateBoard(b: unknown, path: string): Board {
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
     machining: Array.isArray(b.machining) ? b.machining.flatMap(validateMachining) : undefined,
+    // its ends sawn at an angle (decision 0378): a statement that does not read is dropped whole (reported), the end
+    // is then square; whether a statement fits the part's sizes is asked where it is read (utils/endCuts endCutStates)
+    endCuts: Array.isArray(b.endCuts) ? cleanEndCuts(b.endCuts) : undefined,
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,

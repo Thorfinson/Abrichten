@@ -8,6 +8,7 @@ import { computeJointPosition, faceCutout } from './geometry'
 import { storedFromFace, type RoomAxis } from './cutoutPlace'
 import { jointContact } from './drillings'
 import { edgeFrame } from './machining'
+import { partFrame } from './endCuts'
 import { FORMULA_FIELDS } from './boardFormulas'
 import { isSawn } from './cuttingDims'
 
@@ -32,7 +33,10 @@ export interface SplitOptions {
   joinWith?: JointType
 }
 
-export type SplitProblem = 'turned' | 'ready' | 'thickness' | 'outside'
+/** 'endCuts': the part's ends are sawn at an angle (Board.endCuts, decision 0378) and the split would not leave each
+ *  statement with the end it is about — a cut along its length, or a piece so short that another of its sizes becomes
+ *  its length */
+export type SplitProblem = 'turned' | 'ready' | 'thickness' | 'outside' | 'endCuts'
 
 /** What happens to one thing the part carries: on the first piece, the second, both (split or copied), or left out */
 export interface SplitItem { n: number; to: 'first' | 'second' | 'both' | 'dropped'; warn?: 'circleCrosses' | 'inGap' | 'grooveCrosses' }
@@ -157,10 +161,20 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
     else { const start = Math.max(p, s1); const cut = round(p + size - start); loadsSecond.push(loadAxis === 'x' ? { ...l, x: round(start - s1), w: cut } : { ...l, z: round(start - s1), d: cut }) }
   }
   const nonEmpty = <T,>(list: T[]): T[] | undefined => (list.length ? list : undefined)
+  // ends sawn at an angle (decision 0378): a statement is about an end of the part's length, in the part's own frame.
+  // Split across its length, the first piece keeps the 'min' end and the second the 'max' end, each with its statement;
+  // any other split, or one that changes which size of a piece is its length, width or thickness, is refused
+  const endCuts = b.endCuts ?? []
+  if (endCuts.length) {
+    const was = partFrame(b), one = partFrame(firstBase), two = partFrame(secondBase)
+    const same = (f: typeof was): boolean => f.lengthAxis === was.lengthAxis && f.widthAxis === was.widthAxis && f.thicknessAxis === was.thicknessAxis
+    if (dim !== was.lengthAxis || !same(one) || !same(two)) return { problem: 'endCuts' }
+  }
   const first: Board = { ...firstBase, edgeBanding: firstBand, cutouts: nonEmpty(cutsFirst), machining: nonEmpty(stepsFirst), hardware: nonEmpty(hwFirst),
-    loads: nonEmpty(loadsFirst.filter((l) => l.w > 0 && l.d > 0)) }
+    loads: nonEmpty(loadsFirst.filter((l) => l.w > 0 && l.d > 0)), ...(endCuts.length ? { endCuts: nonEmpty(endCuts.filter((c) => c.end === 'min')) } : {}) }
   const second: Omit<Board, 'id' | 'partNo'> = { ...secondBase, edgeBanding: secondBand, cutouts: nonEmpty(cutsSecond), machining: nonEmpty(stepsSecond),
-    hardware: nonEmpty(hwSecond), loads: nonEmpty(loadsSecond.filter((l) => l.w > 0 && l.d > 0)), wallFixings: undefined, compensation: undefined }
+    hardware: nonEmpty(hwSecond), loads: nonEmpty(loadsSecond.filter((l) => l.w > 0 && l.d > 0)), wallFixings: undefined, compensation: undefined,
+    ...(endCuts.length ? { endCuts: nonEmpty(endCuts.filter((c) => c.end === 'max')) } : {}) }
 
   // joints: by which piece touches the partner now
   const all = new Map(project.assemblies.flatMap((a) => a.boards).map((x) => [x.id, x]))
