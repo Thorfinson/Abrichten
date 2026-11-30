@@ -1,13 +1,14 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { bootWithSample } from './helpers'
+import { bootWithSample, selectBoard } from './helpers'
 import { bootLargeKitchen, openFinding } from './findings-helpers'
 
 /**
- * A finding is the same one-line row in the list of findings and in the manufacturing workspace's column (decisions
- * 0334, 0335). The column showed each of the workshop's findings as a paragraph of five to eight lines, the first
- * eight of them, then "and 188 more"; now they stand under the output they concern, in the order of the column's
- * outputs — each group with its counts, folded but for the worst while it is short —, one line each, and nothing is
- * left out. Invented data: the row of cabinets "Musterzeile" (large-fixture.ts) and the sample.
+ * A finding is the same one-line row in the three places that show findings (decisions 0334, 0335): the list, the
+ * manufacturing workspace's column and the properties card. The column showed each of the workshop's findings as a
+ * paragraph of five to eight lines, the first eight of them, then "and 188 more"; now they stand under the output
+ * they concern, in the order of the column's outputs — each group with its counts, folded but for the worst while it
+ * is short —, one line each, and nothing is left out. The card lists a part's worst three the same way, without naming
+ * the part again. Invented data: the row of cabinets "Musterzeile" (large-fixture.ts) and the sample.
  */
 
 /** The height of each row's line, px */
@@ -125,5 +126,41 @@ test('the worst group is unfolded while it is short: a collision is listed as th
   await expect(row).not.toHaveAttribute('data-opened', 'true')
   await row.hover()
   await row.getByTestId('finding-open').click()
+  expect(await page.evaluate(() => window.__uiStore.getState().showCollisionOverlay)).toBe(true)
+})
+
+test('the properties card lists a part\'s worst findings as the same rows, without naming the part again', async ({ page }) => {
+  const { assemblyId } = await bootWithSample(page)
+  await page.evaluate((a) => window.__projectStore.getState().updateBoard(a, 'b-einlegeboden', { position: { x: 10, y: 340, z: 10 } }), assemblyId)
+  await expect(page.getByTestId('hud-findings')).toHaveAttribute('data-warn', 'true', { timeout: 15_000 })
+  await selectBoard(page, assemblyId, 'b-einlegeboden')
+  const card = page.getByTestId('card-findings')
+  await expect(card).toBeVisible()
+  const rows = card.getByTestId('card-finding')
+  await expect(card.locator('[data-testid="card-finding"][data-kind="collision"]')).toHaveCount(1, { timeout: 15_000 })
+  expect(await rows.count()).toBeLessThanOrEqual(3)
+  expect(Math.max(...await lineHeights(rows))).toBeLessThanOrEqual(22)
+
+  const own = await page.evaluate(() => window.__projectStore.getState().project.assemblies[0].boards.find((b: { id: string }) => b.id === 'b-einlegeboden').name as string)
+  const collision = card.locator('[data-testid="card-finding"][data-kind="collision"]')
+  const line = await collision.getByTestId('finding-line').innerText()
+  // the check is named; the parts are chips, no name is written out
+  expect(line).toContain('Kollisionen')
+  expect(line).not.toContain(own)
+  expect(line).toContain('8 mm')
+  await expect(collision.getByTestId('finding-line').locator('[data-testid="part-ref"][data-part="b-links"]')).toHaveCount(1)
+  // a sentence that starts with the card's part ("<part>: …") does not name it again, not even as a chip
+  const statics = card.locator('[data-testid="card-finding"][data-kind="statics"]').first()
+  await expect(statics).toBeVisible()
+  await expect(statics.getByTestId('finding-line').locator('[data-testid="part-ref"][data-part="b-einlegeboden"]')).toHaveCount(0)
+  expect(await statics.getByTestId('finding-line').innerText()).not.toContain(own)
+
+  // a click opens the row and leaves the card on its part
+  await openFinding(collision)
+  expect(await page.evaluate(() => window.__uiStore.getState().selectedBoardIds)).toEqual(['b-einlegeboden'])
+  await expect(collision.getByTestId('finding-text')).toContainText(own)
+  await expect(collision.getByTestId('finding-actions')).toBeVisible()
+  // a click on the opened row goes to the view of its check
+  await collision.locator('[data-row-main]').click({ position: { x: 3, y: 8 } })
   expect(await page.evaluate(() => window.__uiStore.getState().showCollisionOverlay)).toBe(true)
 })
