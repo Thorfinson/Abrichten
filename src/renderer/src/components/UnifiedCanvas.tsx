@@ -6,6 +6,7 @@ import { useViewHidden } from '../hooks/useViewHidden'
 import { useUIStore, CanvasViewContext } from '../store/useUIStore'
 import { activeJoints, assemblyCounts } from '../utils/activeParts'
 import { Board3D } from './views3d/Board3D'
+import { StepOutline3D } from './views3d/StepOutline3D'
 import { CameraController } from './CameraController'
 import { OrthoGrid } from './OrthoGrid'
 import { StaticOverlay3D } from './overlays/StaticOverlay3D'
@@ -127,6 +128,9 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
               ))
             )
         })()}
+
+        {/* In the step view: what the shown step does not show yet, as a faint outline (decision 0327) */}
+        <StepOutline3D />
 
         {/* The room as reference geometry (spec 07): shown and checked, never a part */}
         <RoomLayer3D />

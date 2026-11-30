@@ -82,12 +82,17 @@ export function StepName({ title, className = '' }: { title: string; className?:
   )
 }
 
-/** Amber band under the toolbar: the assembly workspace is on, which step is shown, how to step through, how to leave */
+/**
+ * Band under the toolbar, in the workspace's own hue: the assembly workspace is on, which step is shown, what the step
+ * view draws beside it (its switches, each a view preference), how to step through, how to leave
+ */
 export function AssemblyBand() {
   const { t } = useTranslation()
   const on = useUIStore((s) => s.workspace === 'assembly')
   const stepIndex = useUIStore((s) => s.assemblyStep)
   const setWorkspace = useUIStore((s) => s.setWorkspace)
+  const outline = useUIStore((s) => s.showFinishedOutline)
+  const setOutline = useUIStore((s) => s.setShowFinishedOutline)
   const plan = usePlan()
   if (!on) return null
   const total = plan.steps.length
@@ -102,8 +107,25 @@ export function AssemblyBand() {
       {total > 0
         ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={plan.steps[index].step.title} /></span>
         : <span className="truncate">{t('montage.noSteps')}</span>}
+      {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
+      {total > 0 && (
+        <div className="ml-auto shrink-0 flex items-center gap-3" data-testid="assembly-view-switches">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={t('montage.finishedOutlineTitle')}>
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 accent-ws-assembly-text"
+              checked={outline}
+              onChange={(e) => setOutline(e.target.checked)}
+              // a click with the pointer gives the keys back to the workspace: ← → go on stepping (a field keeps them)
+              onClick={(e) => { if (e.detail > 0) e.currentTarget.blur() }}
+              data-testid="assembly-finished-outline"
+            />
+            {t('montage.finishedOutline')}
+          </label>
+        </div>
+      )}
       {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
-      {total > 0 && <span className="ml-auto shrink-0 opacity-80 hidden md:inline" data-testid="assembly-keys-hint">{t('montage.keysHint')}</span>}
+      {total > 0 && <span className="shrink-0 opacity-80 hidden md:inline" data-testid="assembly-keys-hint">{t('montage.keysHint')}</span>}
       <button
         type="button"
         onClick={() => setWorkspace('design')}
