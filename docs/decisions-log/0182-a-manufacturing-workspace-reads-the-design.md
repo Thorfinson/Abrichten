@@ -1,6 +1,6 @@
 # 0182. A manufacturing workspace gathers the outputs and reads the design
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0328](0328-an-output-docks-in-the-manufacturing-workspace-beside-a-linked-model.md): an output opened in the manufacturing workspace docks beside the model, it is no longer opened "as the Panels menu does".
 - **Code:** `store/useUIStore.ts` (`WORKSPACES`, `designLockedIn`, `setWorkspace`), `components/manufacturing/ManufacturingWorkspace.tsx` (`ManufacturingBand`, `ManufacturingColumn`), `components/layout/WorkspaceSwitcher.tsx`
 - **Guard:** `tests/unit/montage-read-only.test.mjs` (every design action refused in the manufacturing workspace), `tests/unit/ui-workspace.test.mjs`, `tests/e2e/136-manufacturing.spec.ts`, `tests/e2e/35-workspaces.spec.ts`
 
