@@ -40,6 +40,8 @@ const full = () => ({
     compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true, look: 'veneer' }],
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13],
     articleNo: 'R-450', nominalLengthMm: 450, loadCapacityKg: 30, accessories: [{ name: 'Kupplung', articleNo: 'K-1', quantity: 2, unitPrice: 1.5 }],
+    // where the item's data come from and how they are known (decision 0364)
+    basis: { status: 'estimated', source: 'Datenblatt Schiene' },
     drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],
   // a step with its own picture view (decision 0184)
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
@@ -67,7 +69,7 @@ const full = () => ({
         // the machining of spec 08: a stopped groove and a chamfer
         machining: [{ id: 'g1', kind: 'groove', edge: 'e1', face: 'min', offset: 10, width: 8, depth: 6, length: 200, start: 50, startFrom: 'max' },
           { id: 'k1', kind: 'chamfer', edge: 'e2', face: 'max', size: 2 }],
-        hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5, deflectionLimit: 'shelf',
+        hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5, weightBasis: { status: 'estimated', source: 'Datenblatt' }, deflectionLimit: 'shelf',
         // a wall fixing (decision 0091)
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
@@ -76,7 +78,7 @@ const full = () => ({
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field
-        installation: { source: 'Anleitung S. 4', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
+        installation: { source: 'Anleitung S. 4', status: 'estimated', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
           gaps: [{ side: '+y', mm: 5, note: 'Lüftung' }], connections: [{ name: 'Steckdose', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }],
           fixings: [{ side: '-x', note: 'zwei Schrauben' }] } }
     ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
