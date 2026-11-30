@@ -1,20 +1,22 @@
 import type { Board, Project, Vec3 } from '../types/furniture'
 import { detectCollisions3D, board3DAABB, overlapDepth, type Collision3D } from './collision'
 import { assemblyCounts, countingJoints } from './activeParts'
-import { boardCorners3D } from './projection'
 import { stepIndexOf } from './assemblySteps'
 import { runnerOn, hardwareName } from '../data/hardware'
 import type { CustomHardwareItem } from '../types/furniture'
+import { withFronts } from './partFront'
+import { pullOutAxis, type TravelAxis } from './pullOut'
 
 /**
  * The pulled-out check (spec 04): a drawer moved along its travel, and what it hits. The collision rule itself is
  * the one of utils/collision (detectCollisions3D: overlap beyond touching, minus cutouts and grooves); this file
  * only moves the drawer's parts and asks it, so at 0 travel the answer is today's collisions (shiftedCollisions).
  *
- * Direction of travel (decision 0051): taken from the drawer, not stored. The part that carries the runner (else
- * the first part with the role drawer box, else the first part) pulls out along its own depth axis towards its
- * far end, turned with the part: on an unturned box that is +z, the room's front, where the generator puts the
- * box's front (utils/drawerBox). A part turned so that this axis is not level and along x or z gives no direction,
+ * Direction of travel (decisions 0051, 0302): taken from the drawer, not stored, by the one rule the statics reads
+ * too (utils/pullOut pullOutAxis). The part that carries the runner (else the first part with the role drawer box, else
+ * the first part) pulls out toward the front it or its assembly states; without one along its own depth axis towards
+ * its far end, turned with the part: on an unturned box that is +z, the room's front, where the generator puts the
+ * box's front (utils/drawerBox). A part turned so that its way out is not level and along x or z gives no direction,
  * and the check says it is not done.
  *
  * Two checks, because they meet different obstacles: in use the drawer, with everything in the model, moves from
@@ -22,8 +24,7 @@ import type { CustomHardwareItem } from '../types/furniture'
  * step is there, and only its parts installed by then move (insertionCheck).
  */
 
-/** The room axes a drawer may run along */
-export type TravelAxis = '+x' | '-x' | '+z' | '-z'
+export type { TravelAxis }
 
 export interface DrawerMotion {
   /** The parts that move, in the order given (only parts that count, utils/activeParts assemblyCounts) */
@@ -39,23 +40,12 @@ export interface DrawerMotion {
 const AXES: Record<TravelAxis, Vec3> = { '+x': { x: 1, y: 0, z: 0 }, '-x': { x: -1, y: 0, z: 0 }, '+z': { x: 0, y: 0, z: 1 }, '-z': { x: 0, y: 0, z: -1 } }
 export const axisVector = (axis: TravelAxis): Vec3 => AXES[axis]
 
-/** The part's own depth axis (local +z) in the room, as a room axis when it is level and along x or z */
-export function depthAxisOf(board: Board): TravelAxis | null {
-  const c = boardCorners3D(board)
-  const v = { x: c[4].x - c[0].x, y: c[4].y - c[0].y, z: c[4].z - c[0].z }
-  const len = Math.hypot(v.x, v.y, v.z)
-  if (!(len > 0)) return null
-  const [x, y, z] = [v.x / len, v.y / len, v.z / len]
-  const ALONG = 1 - 1e-6
-  if (Math.abs(y) > 1e-6) return null
-  if (x > ALONG) return '+x'
-  if (x < -ALONG) return '-x'
-  if (z > ALONG) return '+z'
-  if (z < -ALONG) return '-z'
-  return null
-}
+/** The part's own depth axis (local +z) in the room, as a room axis when it is level and along x or z: where a part that
+ *  states no front pulls out (utils/pullOut) */
+export const depthAxisOf = (board: Board): TravelAxis | null => pullOutAxis({ rotation: board.rotation })
 
-const countingBoards = (project: Pick<Project, 'assemblies'>): Board[] => project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
+/** The parts that count, each with its assembly's front where it states none (utils/partFront withFronts) */
+const countingBoards = (project: Pick<Project, 'assemblies'>): Board[] => withFronts(project.assemblies).filter(assemblyCounts).flatMap((a) => a.boards)
 
 /** Extent of these boards along a room axis (their rotated boxes) */
 function extentAlong(boards: Board[], axis: TravelAxis): number {
@@ -71,7 +61,7 @@ export function drawerMotion(project: Pick<Project, 'assemblies' | 'customHardwa
   const boards = boardIds.flatMap((id) => (all.has(id) ? [all.get(id)!] : []))
   const found = runnerOn(boards, project.customHardware)
   const lead = (found && boards.find((b) => b.id === found.boardId)) ?? boards.find((b) => b.role === 'drawer') ?? boards[0]
-  const axis = lead ? depthAxisOf(lead) : null
+  const axis = lead ? pullOutAxis(lead) : null
   const item = found?.item as (CustomHardwareItem | undefined)
   return {
     boardIds: boards.map((b) => b.id),

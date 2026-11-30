@@ -203,6 +203,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md) | A number is shown one way — the UI language's numbers, a space before its unit, money in the locale's currency format —, no component formats one by hand; a word and a shortcut each have one place | UI |
 | [0300](0300-a-niches-front-is-the-frontmost-of-every-part-that-frames-it.md) | A niche's front is the frontmost front face of every part that frames it at the sides — on each side all parts within 10 mm of the nearest, not the first one found —; of several parts in one plane the one that overlaps the appliance most is named, on a fixing side one it is joined to, so the order of the parts decides nothing (adds to 0222) | statics |
 | [0301](0301-the-load-path-goes-on-through-a-part-its-joints-lift.md) | The load path follows what a part hands on pressing and pulling: a part its joints lift hands the pull to what holds it down, and the path goes on through it, rated or not checked; a part whose strength is not known stays not known and breaks no path above it (adds to 0026 and 0164) | statics |
+| [0302](0302-a-drawer-pulls-out-toward-its-front.md) | A drawer pulls out toward the front its part or its assembly states, whichever of its sizes runs that way; only without a front along the part's depth axis; one rule for the runner pair and the pulled-out check (supersedes 0051 in part) | drawer runners |
 
 ## When to write one
 
