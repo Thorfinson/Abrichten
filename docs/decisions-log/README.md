@@ -201,6 +201,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0297](0297-one-type-scale-one-label-and-text-that-reads.md) | One type scale — label 10 px (capitals, keys, badges), meta 11 px, body 12, title 14 — and one uppercase label; nothing that is read is under 11 px; the hint grey at 4.6:1, the glass card's faint white gone | UI |
 | [0298](0298-amber-is-only-the-warning-the-accent-and-the-assembly-have-hues-of-their-own.md) | Amber is only the warning: the accent is a desaturated wood tone, the assembly workspace pink; a switch that is on is the action blue; the measuring tools and the joint types take no state's colour | UI |
 | [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md) | A number is shown one way — the UI language's numbers, a space before its unit, money in the locale's currency format —, no component formats one by hand; a word and a shortcut each have one place | UI |
+| [0326](0326-the-step-list-says-a-runs-shared-words-once-and-never-cuts-a-name.md) | The step list says what a run of steps shares once, in the run's header, and cuts no name; its marks, two people and the number of parts stand in columns; it is a tree with one tab stop and keeps the shown step in view (supersedes 0291 in part) | assembly |
+| [0327](0327-the-step-view-outlines-what-is-not-installed-yet.md) | The step view outlines what is not installed yet — the finished piece as faint edges —, a view only: never picked, never printed, framing unchanged, an empty step as before; a switch in the band, remembered | assembly |
 
 ## When to write one
 
