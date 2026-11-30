@@ -28,10 +28,11 @@ const ENTRY_LINES = [
   '- A criterion the app then checks by rule (check): { kind: "dimension", field: "width" | "height" | "depth" | "thickness", min?, max? } · { kind: "jointType", type } · { kind: "machining", machining, face?, edge? } · { kind: "role", role } · { kind: "stands" }.',
   '- updateEntry(entry, obj): statement, reason, wording, date, known, variants, provenance, check, groups; null removes a field.',
   '- link(entry, obj) · unlink(entry, kind, id) · relate(entry, kind, entry) · unrelate(entry, kind, entry).',
+  '- attach(entry, obj) · detach(entry, hash): names a file the entry rests on, { hash, type, name? }, or takes it off. The file must be among the project\'s attachments already: only the person adds a file.',
   '- markToCheck(entry, str): marks any entry to be looked at again, with the reason.',
   '- addBundle(obj): { title, entries: [ids] }.',
   'An entry points by id and copies no values: what it shows of the model is read from the model. A link to a finding uses the finding\'s key (the findings tool gives it in braces).',
-  'Only a person: a status (decided, in the model), superseding a decision, "checked against the model" (confirm), confirming an entry in the window, releasing a bundle. The assistant changes, points and relates an entry only while it is proposed. A call that tries is refused.'
+  'Only a person: a status (decided, in the model), superseding a decision, "checked against the model" (confirm), confirming an entry in the window, releasing a bundle. The assistant changes, points and relates an entry, and names a file on it, only while it is proposed. A call that tries is refused.'
 ]
 
 /** The names and argument kinds of the actions a proposal may hold */
