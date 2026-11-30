@@ -261,6 +261,15 @@ export interface UIState {
    *  that row. Null: none. Not saved, and gone with the step. */
   hoveredFasteners: HoveredFasteners | null
   setHoveredFasteners: (group: HoveredFasteners | null) => void
+  /** When a step is shown after an earlier one, its parts move into place along the way they come in by
+   *  (components/views3d/StepMotion3D.tsx, decision 0351): a view only. Remembered once the person chooses; until
+   *  then on, or off where the system asks for less motion (prefers-reduced-motion) */
+  showStepMotion: boolean
+  setShowStepMotion: (show: boolean) => void
+  /** Counts the requests to play the shown step's motion again (the timeline's replay button): the step view plays
+   *  the step once per request, whatever showStepMotion says */
+  stepReplay: number
+  replayStep: () => void
   /** The share of the main area the docked output takes beside the model in the manufacturing workspace (0–1; the rule
    *  that bounds it is components/manufacturing/outputLayout, decision 0328) — a view preference, remembered like
    *  hudCollapsed, never in the project */
@@ -407,6 +416,7 @@ const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
 const FINISHED_OUTLINE_KEY = 'abrichten-finished-outline'
 const STEP_NUMBERS_KEY = 'abrichten-step-numbers'
 const STEP_WAYS_KEY = 'abrichten-step-ways'
+const STEP_MOTION_KEY = 'abrichten-step-motion'
 const OUTPUT_SHARE_KEY = 'abrichten-output-share'
 const OUTPUT_MODEL_KEY = 'abrichten-output-model'
 /** The docked output's share of the main area until the person drags the divider: two thirds, the model a third */
@@ -440,6 +450,12 @@ function storedKeyDimsShown(): KeyDimsShown {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_DIMS_SHOWN_KEY) : null
     return isKeyDimsShown(v) ? v : DEFAULT_KEY_DIMS_SHOWN
   } catch { return DEFAULT_KEY_DIMS_SHOWN }
+}
+
+/** The system asks for less motion (the reduced-motion setting of the system or the browser), read when the window
+ *  starts */
+function prefersReducedMotion(): boolean {
+  try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
 }
 
 /** A remembered on/off ('1' / '0'); `fallback` until the person chose */
@@ -607,6 +623,13 @@ export const useUIStore = create<UIState>((set, get) => ({
     try { localStorage.setItem(STEP_NUMBERS_KEY, show ? '1' : '0') } catch { /* session only */ }
     set({ showStepNumbers: show })
   },
+  showStepMotion: storedChoice(STEP_MOTION_KEY) ?? !prefersReducedMotion(),
+  setShowStepMotion: (show) => {
+    try { localStorage.setItem(STEP_MOTION_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showStepMotion: show })
+  },
+  stepReplay: 0,
+  replayStep: () => set((s) => ({ stepReplay: s.stepReplay + 1 })),
   hoveredFasteners: null,
   setHoveredFasteners: (group) => set((s) => (s.hoveredFasteners === group || (!s.hoveredFasteners && !group) ? {} : { hoveredFasteners: group })),
   showStepWays: storedFlag(STEP_WAYS_KEY, true),
