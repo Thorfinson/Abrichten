@@ -2213,7 +2213,8 @@
       "grainWay": "grain along {{mm}} mm: {{status}}",
       "loop": "not known: it carries and is carried in a loop of parts, and its rating depends on where the loop is broken ({{ways}}). Neither is taken as its rating; the numbers shown are those of the worse way",
       "loopWay": "{{status}} at {{u}} %",
-      "loopWayUnsupported": "{{status}}"
+      "loopWayUnsupported": "{{status}}",
+      "onItsLoad": "not known: it has a support of its own at one place only, and for the rest it is held by the part that lies on it. Whether it carries that part or hangs on it depends on how stiff the two are, which the check does not compute. It is computed as hanging, with its own weight only. Give it a support at its other end (a part under it, or a joint that holds there), and it carries what lies on it"
     },
     "materialValue": { "density": "density", "eModul": "E-modulus", "bendingStrength": "bending strength" },
     "notChecked": "not checked",

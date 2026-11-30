@@ -215,6 +215,10 @@ interface Support extends ContactSupport {
   because?: GapReason
   /** A runner pair carries the board here (bindRunners, decision 0121): the runner's hardware id */
   runner?: string
+  /** A joint to a part that lies on this one: here it hangs on what lies on it (applyJoints, decision 0315) */
+  lyingOn?: true
+  /** A joint to a part that rests on this one and does not stand without it: no support of this part's own (decision 0315) */
+  needsIt?: true
 }
 
 /** What explains a gap between two boards, so a support or joint counts across it. */
@@ -291,6 +295,11 @@ interface Member {
   underStone?: true
   /** A block fixed to the side of another part: carried in shear by its joint (services/static-bracket, decision 0313) */
   bracket?: Bracket
+  /**
+   * It has a support of its own at one place only and for the rest hangs on the parts lying on it (heldByItsLoad, decision
+   * 0315): those parts, and its own supports (members' indices)
+   */
+  onItsLoad?: { on: number[]; own: number[] }
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -478,12 +487,16 @@ export interface BoardStatic {
    * part's own dimension the grain runs along, its length, and the rating then). Its numbers are those of the worse way.
    * 'loop': it carries and is carried in a loop of parts, and the two orders the loop is broken in give it two ratings
    * (`ways`, the worse first; decision 0311): neither is its rating. Its numbers are those of the worse.
+   * 'onItsLoad': it has a support of its own at one place only (`own`: the parts that hold it there) and hangs for the
+   * rest on the parts lying on it (`on`); whether it carries them or hangs on them is not computed (decision 0315). Its
+   * numbers are those of hanging on them.
    */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
     | { reason: 'bearing'; pressure: number }
     | { reason: 'turned' }
     | { reason: 'loop'; ways: LoopWay[] }
+    | { reason: 'onItsLoad'; on: string[]; own: string[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -1267,7 +1280,10 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     // It acts on the held board's own face, not in the middle of the air (the solver looks
     // for supports at the board)
     const at = why ? onFace(region, members[held].box, members[carrier].box) : region
-    members[held].supports.push({ ...jointSupport(carrier, at), ...(why ? { gap, because: why } : {}) })
+    // where the carrier is a part that lay on the held one, the held one hangs on what lies on it; a carrier that rests on
+    // the held one and does not stand without it is no support of the held one's own (decision 0315)
+    const lyingOn = found[carrier].some((s) => s.by === held && s.kind === 'below'), needsIt = needing[held].includes(carrier)
+    members[held].supports.push({ ...jointSupport(carrier, at), ...(why ? { gap, because: why } : {}), ...(lyingOn ? { lyingOn: true as const } : {}), ...(needsIt ? { needsIt: true as const } : {}) })
   }
 }
 
@@ -1286,6 +1302,40 @@ function standsOn(m: Member, on: Support[]): boolean {
 function steadyInPlane(m: Member, on: Support[]): boolean {
   const axes: HAxis[] = m.lying ? ['x', 'z'] : [m.face.thicknessAxis === 'width' ? 'z' : 'x']
   return holdsAt(m, on, [{ rect: footprint(m.box), F: 1 }], axes)
+}
+
+/**
+ * The supports `on` hold part m along its length: its centre lies within their extent along its longer level side (a
+ * lying part as wide as it is long: along either side). A cleat screwed to a panel along one edge is held along its
+ * length; a batten with a post under one end is not.
+ */
+function heldAlong(m: Member, on: Support[]): boolean {
+  const load = [{ rect: footprint(m.box), F: 1 }]
+  if (!m.lying) return holdsAt(m, on, load, [m.face.thicknessAxis === 'width' ? 'z' : 'x'])
+  const dx = m.box.x1 - m.box.x0, dz = m.box.z1 - m.box.z0
+  if (Math.abs(dx - dz) <= MIN_OVERLAP_MM) return holdsAt(m, on, load, ['x']) || holdsAt(m, on, load, ['z'])
+  return holdsAt(m, on, load, [dx > dz ? 'x' : 'z'])
+}
+
+/**
+ * The parts that hang on what lies on them although they have a support of their own (Member.onItsLoad, decision 0315): a
+ * part that is no upright part, held by its joint to a part lying on it (Support.lyingOn) and by supports of its own that
+ * do not hold it along its length. Whether such a part carries the part on it or hangs on it follows from how stiff both
+ * are, which is not computed: it is not known. A part with no support of its own hangs (a batten screwed under a top), and
+ * one its own supports hold along its length is held by them. A support of its own is neither a part that lies on it nor
+ * one that rests on it and does not stand without it (Support.needsIt), nor a part of its own section (decision 0305).
+ * `judged`: each part's supports as who carries whom was decided, before the sections were bound.
+ */
+function heldByItsLoad(members: Member[], judged: Support[][]): void {
+  for (const m of members) {
+    if (m.vertical) continue
+    const mates = new Set((m.section ?? (m.inSection !== undefined ? members[m.inSection].section : undefined))?.parts ?? [])
+    const all = judged[m.index].filter((s) => !mates.has(s.by))
+    const on = all.filter((s) => s.lyingOn), own = all.filter((s) => !s.lyingOn && !s.needsIt)
+    if (!on.length || !own.length || heldAlong(m, own)) continue
+    const ids = (list: Support[]): number[] => [...new Set(list.map((s) => s.by))].sort((p, q) => p - q)
+    m.onItsLoad = { on: ids(on), own: ids(own) }
+  }
 }
 
 /**
@@ -2114,6 +2164,9 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   if (!pairs.size) return sim
 
   const status = (id: string): StaticStatus | undefined => sim.results.get(id)?.status
+  // not rated, and no connection is tried: all but a part that hangs on what lies on it for want of a second support of
+  // its own (decision 0315), which a connection at an open contact may give it
+  const notRated = (id: string): boolean => RANK[status(id)!] === undefined && sim.results.get(id)?.notChecked?.reason !== 'onItsLoad'
   const moving = new Map(boards.map((b) => [b.id, movesBy(b, options.customHardware)]))
   const isBox = (m: MovesBy | null | undefined): boolean => m === 'slides' || m === 'drawer'
   // a fixed pair (neither moves, or a drawer box and its own front) or what it means already
@@ -2159,7 +2212,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
   for (const [k, p] of [...pairs].sort((u, v) => byKey(u, v, (x) => x[0]))) {
     if (pre.get(k)) continue
     for (const id of needing(p)) {
-      if (RANK[status(id)!] === undefined) continue
+      if (notRated(id)) continue
       extraFor.set(id, [...(extraFor.get(id) ?? []), { boardA: p.ids[0], boardB: p.ids[1], type: 'screw', fasteners: [{ type: 'wood_screw' }] }])
     }
   }
@@ -2176,7 +2229,7 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
     let c = pre.get(key)
     if (!c) {
       const need = needing(p)
-      const hung = need.find((id) => RANK[status(id)!] === undefined)
+      const hung = need.find(notRated)
       // not checked for its material, or for a grain direction the rating depends on (BoardStatic.notChecked)
       if (hung) c = { a: hung, class: 'unknown', why: { code: sim.results.get(hung)?.notChecked?.reason === 'grain' ? 'grainUnknown' : 'notChecked', board: hung }, remedies: [] }
       else if (!need.length) c = { a: first, class: 'harmless', why: { code: 'carried' }, remedies: [] }
@@ -2398,7 +2451,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // a layer of a layer bends with the board under both (decision 0306)
   flattenLayers(members)
   // parts joined along their length are computed as one section during the run (decision 0305)
+  const judged = members.map((m) => m.supports)
   const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
+  // a part with a support of its own at one place only that hangs for the rest on what lies on it is not known (decision 0315)
+  heldByItsLoad(members, judged)
   // the stone limit goes down the build-up to the parts that carry it (decision 0308)
   for (const i of stoneCarriers(members)) members[i].underStone = true
   // a block fixed to the side of another part is carried in shear by its joint (decision 0313)
@@ -2657,6 +2713,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     const r = results.get(m.raw.id)
     if (!r || r.status === 'unsupported' || !footInAir(m, members)) continue
     results.set(m.raw.id, { ...r, status: 'unsupported', unsupported: 'footInAir' })
+  }
+
+  // a part that has a support of its own at one place only and hangs for the rest on the part lying on it: whether it
+  // carries that part or hangs on it is not known, so neither is its rating, which read "ok" with its own weight
+  // (decision 0315). Its numbers are those of hanging; a part without adequate support keeps that
+  for (const m of members) {
+    const r = results.get(m.raw.id)
+    if (!r || !m.onItsLoad || RANK[r.status] === undefined || r.status === 'unsupported') continue
+    const ids = (list: number[]): string[] => list.filter((i) => i >= 0).map((i) => members[i].raw.id).sort()
+    results.set(m.raw.id, { ...r, status: 'notChecked', notChecked: { reason: 'onItsLoad', on: ids(m.onItsLoad.on), own: ids(m.onItsLoad.own) } })
   }
 
   // the load path apart from the board's own use: where its load ends in a part that does not reach the floor
