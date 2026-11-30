@@ -716,7 +716,6 @@
     "glass": "Glas",
     "metal": "Metall",
     "thicknesses": "Standard-Dicken (mm, getrennt mit „;“ oder „, “)",
-    "title": "Materialien",
     "new": "Neues Material",
     "category": {"solid_wood": "Massivholz", "panel": "Platte", "stone": "Stein", "glass": "Glas", "metal": "Metall"},
     "own": "eigen",
