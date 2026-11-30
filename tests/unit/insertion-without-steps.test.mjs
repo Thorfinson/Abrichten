@@ -54,7 +54,10 @@ test('no steps planned: the suggested order is asked, and it puts the shelf in b
   assert.deepEqual(r.steps.map((s) => s.boardIds), suggestSteps(p, () => '').map((s) => s.boardIds))
   const at = (id) => r.steps.findIndex((s) => s.boardIds.includes(id))
   assert.ok(at('fach') > Math.max(at('links'), at('rechts')), 'the shelf is carried by the sides: after them')
-  assert.ok(at('fach') < at('deckel'), 'and before the lid, which would close its last way (decision 0214)')
+  // the way that would close last is kept open: the shelf comes in from the back, before the back panel (decision 0214).
+  // The bottom stands on the floor and needs neither the back panel nor the front before it (decision 0336), so the
+  // back panel can wait
+  assert.ok(at('fach') < at('rueck'), 'and before the back panel, which would close its last way')
   assert.deepEqual(r.problems, [], 'so nothing is said')
   // put in last it is blocked, closed on every side it could come from: what a plan would be told
   assert.deepEqual(shelfLast(p).map((x) => [x.id, x.state]), [['fach', 'blocked']])
