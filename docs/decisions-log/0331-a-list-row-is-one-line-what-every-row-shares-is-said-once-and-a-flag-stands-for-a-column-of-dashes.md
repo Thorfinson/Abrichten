@@ -25,8 +25,8 @@ Decision 0266 had made a row's state one chip and said the entries that *every* 
 
 ## Consequences
 
-- On the example the cutting list shows 25 rows as a dialog and 27 docked at 1440 × 900 (12 and 13 before), 18 and 16 at 1280 × 720 (9 and 8), in 9.5 screen heights instead of 16.3; docked at 1440 × 900 it does not scroll sideways (263 px before). The order list shows 21 lines at 1440 × 900 (11 before) in 3.5 screen heights instead of 6.6.
+- On the example the cutting list shows 25 rows as a dialog and 27 docked at 1440 × 900 (12 and 13 before), 18 and 16 to 17 at 1280 × 720 (9 and 8 to 9), in 9.5 screen heights instead of 16.3; docked at 1440 × 900 it does not scroll sideways (263 px before). The order list shows 20 lines as a dialog and 21 to 22 docked at 1440 × 900 (docked 10 to 11 before; as a dialog, counted with its headings as the review counted, 28 rows where there were 14), in 3.6 screen heights instead of 6.6.
 - A row's cells are not all there is to it any more: what was a column of text is behind a flag or in the unfolded row. A screen reader gets the text as the flag's name.
-- `components/ui/StateChip.tsx` is no longer used by the two lists; it stays for other views.
+- `components/ui/StateChip.tsx` and `utils/stateChipItems.ts` `sharedKeys` are no longer used by a view. They stay, with their test, for the lists decision 0266 names as next (key dimensions, the statics overview); the lists' rows still read `chipLines` and `chipState`.
 - The words `cutting.sharedOpen`, `cutting.sharedOnly` and `cutting.sharedOnlyTitle` are no longer read.
 - Not built: the same row for the cost list, the key dimensions and the statics overview; a column chooser.
