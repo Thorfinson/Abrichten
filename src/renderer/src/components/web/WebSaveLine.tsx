@@ -15,7 +15,7 @@ import { bytesText } from '../../utils/bytesText'
  */
 
 const never = (): (() => void) => () => {}
-const NONE: WebHeld = { own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false }
+const NONE: WebHeld = { own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false }
 
 /** What the tab holds of the project beside its model (services/webFiles.ts); nothing in the desktop app */
 export function useWebHeld(): WebHeld {
