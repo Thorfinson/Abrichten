@@ -279,7 +279,7 @@ const WORDS_DE: Record<string, string> = {
   positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', intoA: 'davon in Teil A',
   // where a bracket or plate sits at its joint (decision 0376)
   seat: 'Sitz des Winkels oder der Platte',
-  // an end of a part sawn at an angle (decision 0378)
+  // an end of a part sawn at an angle (decision 0379)
   endCuts: 'Schrägschnitt', end: 'Ende', across: 'Schnitt über', cuts: 'Schnitt', angle: 'Winkel', long: 'Seite der langen Spitze', ridge: 'First',
   // workshop documents: key dimensions (utils/keyDims)
   keyDimensions: 'Schlüsselmaß', a: 'Fläche A', b: 'Fläche B', boardId: 'Teil', target: 'Sollmaß', minus: 'Grenze unten', plus: 'Grenze oben',
@@ -349,7 +349,7 @@ const WORDS_EN: Record<string, string> = {
   // workshop documents: fastener places stated per joint
   positions: 'place along the joint', positionsFrom: 'places measured from', intoA: 'pieces into part A',
   seat: 'where the angle or plate sits',
-  // an end of a part sawn at an angle (decision 0378)
+  // an end of a part sawn at an angle (decision 0379)
   endCuts: 'end cut', end: 'end', across: 'cut across', cuts: 'cut', angle: 'angle', long: 'side of the long point', ridge: 'ridge',
 
   // workshop documents: key dimensions (utils/keyDims)
@@ -421,7 +421,7 @@ function fieldWords(path: string, lang: string): string {
   }).join(', ')
 }
 
-/** An end cut (decision 0378) in the file's own words: "max · width · 50° max + 40° min · 20" */
+/** An end cut (decision 0379) in the file's own words: "max · width · 50° max + 40° min · 20" */
 const isEndCut = (x: Record<string, unknown>): boolean => (x.end === 'min' || x.end === 'max' || typeof x.across === 'string') && Array.isArray(x.cuts)
 function endCutWords(x: Record<string, unknown>): string {
   const cuts = (x.cuts as unknown[]).map((c) => (isRecord(c) ? `${String(c.angle)}° ${String(c.long)}` : String(c))).join(' + ')

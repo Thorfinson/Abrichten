@@ -1,4 +1,4 @@
-# 0380. An end cut that does not read or does not fit is refused where it is set; one that does not read is dropped whole on loading, and one the part outgrew is kept and said
+# 0381. An end cut that does not read or does not fit is refused where it is set; one that does not read is dropped whole on loading, and one the part outgrew is kept and said
 
 - **Status:** Accepted, 2026-11-30
 - **Code:** `utils/endCuts.ts` (`endCutShape`, `cleanEndCuts`, `endCutStates`, `endCutsProblem`, `END_CUT_PROBLEMS`), `utils/validateProject.ts` (`validateBoard`, `KNOWN_FIELDS.endCut`, `KNOWN_FIELDS.endCutFace`), `utils/loadChanges.ts` (`endCutWhy`), `store/useProjectStore.ts` (`refusedEndCut`), `store/designLock.ts` (`LockedKind`, `lockedNoticeText`)
@@ -6,7 +6,7 @@
 
 ## Context
 
-An end cut ([decision 0378](0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)) can be wrong in two ways. Its statement may not read — an angle of 90°, three cuts at one end, two cuts toward the same side. Or it reads and does not fit the part as it is: the ridge lies outside the section, or the cuts of the two ends meet and leave nothing. The second depends on the part's sizes, which change after the cut was set: by a handle, by a parameter of a formula, by a script.
+An end cut ([decision 0379](0379-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)) can be wrong in two ways. Its statement may not read — an angle of 90°, three cuts at one end, two cuts toward the same side. Or it reads and does not fit the part as it is: the ridge lies outside the section, or the cuts of the two ends meet and leave nothing. The second depends on the part's sizes, which change after the cut was set: by a handle, by a parameter of a formula, by a script.
 
 ## Decision
 

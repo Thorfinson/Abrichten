@@ -4,7 +4,7 @@ import { endCutStates, partFrame, type EndCutAcross, type EndCutState, type EndS
 import type { EdgeKey } from './faceDrawing'
 
 /*
- * A part's end cuts in the workshop's words (decision 0378): which end, the angle from square, across the width or the
+ * A part's end cuts in the workshop's words (decision 0379): which end, the angle from square, across the width or the
  * thickness, where the long point is, how far the short side lies back, and for two cuts where their ridge sits. One
  * place for the cut list, the shop drawing, the DXF, the findings and the card (utils/machining describeMachining
  * hands the lines on).

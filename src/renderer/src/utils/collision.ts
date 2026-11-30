@@ -213,7 +213,7 @@ interface BoardEntry {
   board: Board
   aabb: AABB3D
   obb: OBB
-  /** a part whose ends are sawn at an angle (decision 0378): its real body, which is less than its box */
+  /** a part whose ends are sawn at an angle (decision 0379): its real body, which is less than its box */
   body?: PartBody
 }
 

@@ -33,7 +33,7 @@ export interface SplitOptions {
   joinWith?: JointType
 }
 
-/** 'endCuts': the part's ends are sawn at an angle (Board.endCuts, decision 0378) and the split would not leave each
+/** 'endCuts': the part's ends are sawn at an angle (Board.endCuts, decision 0379) and the split would not leave each
  *  statement with the end it is about — a cut along its length, or a piece so short that another of its sizes becomes
  *  its length */
 export type SplitProblem = 'turned' | 'ready' | 'thickness' | 'outside' | 'endCuts'
@@ -161,7 +161,7 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
     else { const start = Math.max(p, s1); const cut = round(p + size - start); loadsSecond.push(loadAxis === 'x' ? { ...l, x: round(start - s1), w: cut } : { ...l, z: round(start - s1), d: cut }) }
   }
   const nonEmpty = <T,>(list: T[]): T[] | undefined => (list.length ? list : undefined)
-  // ends sawn at an angle (decision 0378): a statement is about an end of the part's length, in the part's own frame.
+  // ends sawn at an angle (decision 0379): a statement is about an end of the part's length, in the part's own frame.
   // Split across its length, the first piece keeps the 'min' end and the second the 'max' end, each with its statement;
   // any other split, or one that changes which size of a piece is its length, width or thickness, is refused
   const endCuts = b.endCuts ?? []

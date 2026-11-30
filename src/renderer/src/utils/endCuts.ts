@@ -4,7 +4,7 @@ import { cuttingDims } from './cuttingDims'
 import { dimDirection } from './projection'
 
 /*
- * A part's ends sawn at an angle (Board.endCuts, decision 0378), from one place: the part's own frame, the plane of
+ * A part's ends sawn at an angle (Board.endCuts, decision 0379), from one place: the part's own frame, the plane of
  * each cut, what a statement must be to read at all (asked on loading and at the store's door) and what does not fit
  * the part as it is now (asked wherever a cut is read, so a part resized later says so and is never drawn wrong).
  *

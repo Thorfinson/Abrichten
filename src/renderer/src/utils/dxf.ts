@@ -167,7 +167,7 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       const w = Math.min(cut.u, c.x + c.width - u0) - x, d = Math.min(cut.v, c.z + c.depth - v0) - z
       return w > 0 && d > 0 ? [{ ...c, x, z, width: w, depth: d }] : []
     })
-    // ends sawn at an angle across the width (decision 0378) cut the outline too: the saw line, from long to short point
+    // ends sawn at an angle across the width (decision 0379) cut the outline too: the saw line, from long to short point
     const endCuts = faceCuts(board)
     const sawn = notchedOutline(cut.u, cut.v, sawnNotches).map(([pu, pv]): [number, number] => [pu + u0, pv + v0])
     const onFace: [number, number][] = sawn.length >= 3 ? sawn : [[u0, v0], [u0 + cut.u, v0], [u0 + cut.u, v0 + cut.v], [u0, v0 + cut.v]]

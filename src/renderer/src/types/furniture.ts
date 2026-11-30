@@ -137,7 +137,7 @@ export interface MachiningStep {
 }
 
 /**
- * An end of a part sawn at an angle (decision 0378), stated in the workpiece's own terms, so moving or turning the part
+ * An end of a part sawn at an angle (decision 0379), stated in the workpiece's own terms, so moving or turning the part
  * changes nothing of it. The part's box stays the stock piece: its length is the length over the long points, and a cut
  * only takes material away. Read it through utils/endCuts (the planes, what does not fit) and utils/partBody (the body).
  *
@@ -282,7 +282,7 @@ export interface Board {
   cutouts?: BoardCutout[]
   /** Grooves, rebates, chamfers and rounds that do not go through (MachiningStep, utils/machining) */
   machining?: MachiningStep[]
-  /** Its ends sawn at an angle (EndCut, decision 0378): at most one statement per end. Missing: both ends square, as
+  /** Its ends sawn at an angle (EndCut, decision 0379): at most one statement per end. Missing: both ends square, as
    *  before. An older build keeps the field unread and reads the part as its box. */
   endCuts?: EndCut[]
   hardware?: AttachedHardware[]

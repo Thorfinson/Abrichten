@@ -1,4 +1,4 @@
-# 0378. A part states the ends it is sawn at an angle on, in its own terms; its box stays the stock piece, and one function gives its real body
+# 0379. A part states the ends it is sawn at an angle on, in its own terms; its box stays the stock piece, and one function gives its real body
 
 - **Status:** Accepted, 2026-11-30
 - **Code:** `Board.endCuts` (`types/furniture.ts` `EndCut`, `EndCutFace`), `utils/endCuts.ts` (`partFrame`, `statementPlanes`, `endCutStates`, `builtCutPlanes`, `faceCuts`), `utils/partBody.ts` (`localBody`, `partBody`, `bodiesOverlap`)
@@ -20,7 +20,7 @@ A part is a box with a rotation. A batten that stands at an angle — a diagonal
   - **Two cuts that meet in a ridge** (a point that sits in a corner): both run across the same size, one with `long: "max"` and one with `long: "min"`, and `ridge` is `p` for both, in mm from the `"min"` side, above 0 and below `S`. The cut with `long: "max"` lies between the `"min"` side and the ridge, the other between the ridge and the `"max"` side.
   - Kept at end `"max"`: `l ≤ L − setback(a)`; at end `"min"`: `l ≥ setback(a)`.
 - **The box stays the stock piece.** A cut only takes material away and never reaches past the box, so the part's length is the length over the long points ("Spitzmaß"), and its sizes, its place and its rotation mean what they meant.
-- **One function gives the real body** (`utils/partBody.ts`): the box less what the cuts take, a convex solid as corner points and faces — `localBody` in the part's own frame, `partBody` in the room. Every reader that shows or measures a cut end asks it ([decision 0379](0379-what-follows-the-body-of-a-part-with-cut-ends-and-what-still-reads-its-box.md)). A part without the field is its box, corner for corner.
+- **One function gives the real body** (`utils/partBody.ts`): the box less what the cuts take, a convex solid as corner points and faces — `localBody` in the part's own frame, `partBody` in the room. Every reader that shows or measures a cut end asks it ([decision 0380](0380-what-follows-the-body-of-a-part-with-cut-ends-and-what-still-reads-its-box.md)). A part without the field is its box, corner for corner.
 - **A worked example.** A batten 1000 long (`width`, along x), 60 high (`height`) and 40 deep (`depth`): its length is its `width`, its width its `height`, its thickness its `depth`.
   - `{ "end": "max", "across": "width", "cuts": [{ "angle": 45, "long": "max" }] }`: at x = 1000 the edge at y = 60 keeps the full length; the edge at y = 0 ends at x = 1000 − 60 · tan 45° = 940.
   - `{ "end": "max", "across": "width", "cuts": [{ "angle": 30, "long": "max" }, { "angle": 40, "long": "min" }], "ridge": 20 }`: the ridge runs through the thickness at x = 1000, y = 20; the edge at y = 0 ends at 1000 − 20 · tan 30° = 988.45, the edge at y = 60 at 1000 − 40 · tan 40° = 966.44.

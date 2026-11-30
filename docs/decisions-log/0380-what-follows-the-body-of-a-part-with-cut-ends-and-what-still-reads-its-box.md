@@ -1,4 +1,4 @@
-# 0379. What follows the body of a part with cut ends: the views, the collision check, the cut list and the drawings; the statics, the joints and the drillings still read its box, and that is said
+# 0380. What follows the body of a part with cut ends: the views, the collision check, the cut list and the drawings; the statics, the joints and the drillings still read its box, and that is said
 
 - **Status:** Accepted, 2026-11-30
 - **Code:** `utils/boardGeometry.ts` (`buildBoardGeometry`), `utils/collision.ts` (`partsOverlap`, `boardHitsBox`), `utils/machining.ts` (`describeMachining`, `machiningRefs`), `utils/endCutText.ts`, `utils/cutListDocument.ts` (`CutRow.lengthNote`), `utils/barCutting.ts` (`BarPart.lengthNote`), `utils/binderDrawings.ts`, `utils/dxf.ts`, `utils/planSet.ts` (`drawnParts`), `utils/assemblyLinePictures.ts`, `utils/release.ts`, `utils/planSetLog.ts`, `design/designRefs.ts`, `utils/splitPart.ts`
@@ -6,7 +6,7 @@
 
 ## Context
 
-A part may state the ends it is sawn at an angle on, and one function gives its real body ([decision 0378](0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). Dozens of places read a part as its box. Which of them ask the body now, and what the others mean for a person, must be a decision and not what happened to be changed.
+A part may state the ends it is sawn at an angle on, and one function gives its real body ([decision 0379](0379-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). Dozens of places read a part as its box. Which of them ask the body now, and what the others mean for a person, must be a decision and not what happened to be changed.
 
 ## Decision
 
@@ -29,7 +29,7 @@ Each reads the part as before the cut was stated — no better and no worse.
 | **The statics** (`services/static-*`) | A part is computed as its box, with the weight of its box; a part turned at an angle is "not checked", as before. A cut end's bearing face and what its joint carries are not rated. |
 | **Joints: contact, kind, capacity** (`utils/drillings.ts` `jointContact`, `utils/jointsFromContacts.ts`, the contact reports) | Whether two parts touch, and where, is read from their boxes; of a part turned at an angle the answer is "turned", as before. A joint at a cut end reads exactly as it did. |
 | **Drillings, bracket seats and their check, the path and reach of a fastener** (`utils/drillings.ts`, `utils/fastenerSeat.ts`, `utils/fastenerBodyCheck.ts`, `utils/fastenerPath.ts`, `utils/toolPath.ts`) | Holes and brackets at a cut end are placed on the box's faces, or not at all at a part turned at an angle; a screw through an angled end is still said in the joint's note. |
-| **Miter marks from a miter joint** (`utils/machining.ts` `miterMarks`) | Derived from the boxes; not reconciled with a stated end cut ([decision 0378](0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). |
+| **Miter marks from a miter joint** (`utils/machining.ts` `miterMarks`) | Derived from the boxes; not reconciled with a stated end cut ([decision 0379](0379-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). |
 | **Snapping, the handles, the dimension overlay, the marquee, framing** (`utils/snap.ts`, the overlays) | A dragged part snaps to box faces; a cut face is no snap target, and the sizes shown are the stock piece's. A cut end is placed by its numbers. |
 | **Key dimensions** (`utils/keyDims.ts`) | Measured between box faces: at a cut end, to the long point. |
 | **Whether a part can be put in, a drawer's travel, what rests on what** (`utils/insertionWays.ts`, `utils/drawerTravel.ts`, `utils/restingOn.ts`, `utils/buildStates.ts`) | The part that moves is taken as its box (a part turned at an angle that stands in its way is asked with its body), so a part that would pass thanks to its own cut may read as blocked — never the other way round. A drawer's travel asks the collision check and so the body. What rests on what is read from the boxes. |

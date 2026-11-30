@@ -77,7 +77,7 @@ export function drawnParts(boards: Board[], spec: PlanSheetSpec): DrawnPart[] {
   const flat = (p: { x: number; y: number; z: number }): P2 => [f.hs * p[f.h] + 0, f.vs * p[f.v] + 0]   // + 0: no -0
   const out: DrawnPart[] = []
   for (const board of boards) {
-    // a part whose ends are sawn at an angle is drawn as its real body (utils/partBody, decision 0378); every other
+    // a part whose ends are sawn at an angle is drawn as its real body (utils/partBody, decision 0379); every other
     // part as the corners of its box, as before
     const body = hasEndCuts(board) ? partBody(board) : null
     const corners = body ? body.points.map(([x, y, z]) => ({ x, y, z })) : boardCorners3D(board)

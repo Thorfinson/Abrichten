@@ -10,7 +10,7 @@
 // form of a material (held in a map by material id), the allowances of rough stock (0202, 0205) and the mark of a
 // material that cannot be bought again (0204); and the notes on findings of the checks (0211); and the workshop's
 // settings of the sheet layout and the bar plan (0265); and the look a material of the project names for the realistic
-// view (0371); and the ends of a part sawn at an angle (0378). Those notes are no
+// view (0371); and the ends of a part sawn at an angle (0379). Those notes are no
 // longer written or applied (an accepted finding is an entry of the design module, 0233), but a file that has them
 // keeps them (0234): the field stays a field this app knows, is checked and kept on loading, and a copy for format 1
 // leaves it out and names it like the others. Loading says, in a line that changes nothing, that they no longer apply.
@@ -50,7 +50,7 @@ const NEW_IN_FORMAT_2 = [
   ['board', 'weightBasis'], ['installation', 'status'], ['customHardware', 'basis'],
   // the side of its joint a bracket or plate sits on (decision 0376)
   ['fastener', 'seat'],
-  // the ends of a part sawn at an angle (decision 0378)
+  // the ends of a part sawn at an angle (decision 0379)
   ['board', 'endCuts']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
@@ -71,7 +71,7 @@ const musterregal = () => validateProject({
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
     board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 },
-      // its top sawn at an angle (decision 0378)
+      // its top sawn at an angle (decision 0379)
       endCuts: [{ end: 'max', across: 'width', cuts: [{ angle: 10, long: 'max' }] }] }),
     board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } } }),
     board('boden', 'Fachboden', 562, 19, 400, [19, 400, 0], { deflectionLimit: 'shelf' }),

@@ -1,4 +1,4 @@
-// A part's ends sawn at an angle (Board.endCuts, decision 0378): the statement in the workpiece's own terms
+// A part's ends sawn at an angle (Board.endCuts, decision 0379): the statement in the workpiece's own terms
 // (utils/endCuts.ts), the one body every reader of a cut asks (utils/partBody.ts), and the doors the statement comes
 // through. Known answers, on an invented frame "Mustergestell" of two posts, two rails and a strut between them:
 //  - the convention in numbers: which end, across which size, the sense of the angle, where each plane passes;

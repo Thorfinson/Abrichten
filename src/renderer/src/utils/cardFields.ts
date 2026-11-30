@@ -90,7 +90,7 @@ export const CARD_FIELDS = [
     asks: 'a banded edge: without a thickness it is cut to the model\'s size, and the cut list says so' },
   { id: 'cutouts', section: 'cutouts', shows: 'always' },
   { id: 'machining', section: 'machining', shows: 'always' },
-  // the ends sawn at an angle (decision 0378): a section of its own, closed until opened, like the machining
+  // the ends sawn at an angle (decision 0379): a section of its own, closed until opened, like the machining
   { id: 'endCuts', section: 'endCuts', shows: 'always' },
   { id: 'joints', section: 'joints', shows: 'byCondition', condition: 'the part has joints' },
   { id: 'buildingGroup', section: 'foot', shows: 'byCondition', condition: 'the project has more than one building group' }

@@ -39,7 +39,7 @@ const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: str
   // where the part's front faces names its edges in every output (decision 0131); only when set, so an older release holds
   edges: (b) => (b.front ? [b.edgeBanding ?? null, b.front] : b.edgeBanding ?? null),
   cutouts: (b) => b.cutouts ?? [],
-  // the ends sawn at an angle are machining of the part (decision 0378); only when stated, so an older release holds
+  // the ends sawn at an angle are machining of the part (decision 0379); only when stated, so an older release holds
   machining: (b) => (b.endCuts?.length ? [b.machining ?? [], b.endCuts] : b.machining ?? []),
   hardware: (b) => b.hardware ?? [],
   // design data the binder prints with the assembly steps (decision 0085)

@@ -4,7 +4,7 @@ import { chooseRealistic, openIn3d } from './realistic-helpers'
 import { FRAME, STRUT_CUTS, drawn, loadFrame, strut } from './end-cuts-fixture'
 
 /**
- * A part's ends sawn at an angle are part of the model (decision 0378): the 3D view draws the real body in both
+ * A part's ends sawn at an angle are part of the model (decision 0379): the 3D view draws the real body in both
  * looks, with its outline and its selection, the 2D views with it; and the collision check takes that body, so an end
  * that is cut to fit is no collision while a real overlap still is. Invented frame "Mustergestell"
  * (end-cuts-fixture.ts): two posts, two rails, and a strut whose head sits in a corner and whose foot stands on a rail.

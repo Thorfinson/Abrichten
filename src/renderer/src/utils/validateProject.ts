@@ -84,7 +84,7 @@ export const KNOWN_FIELDS = {
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'endCuts', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
     'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
-  // an end of a part sawn at an angle, and each of its cuts (decision 0378, utils/endCuts cleanEndCuts)
+  // an end of a part sawn at an angle, and each of its cuts (decision 0379, utils/endCuts cleanEndCuts)
   endCut: fieldsOf<EndCut>()(['end', 'across', 'cuts', 'ridge']),
   endCutFace: fieldsOf<EndCutFace>()(['angle', 'long']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
@@ -336,7 +336,7 @@ export function validateBoard(b: unknown, path: string): Board {
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
     machining: Array.isArray(b.machining) ? b.machining.flatMap(validateMachining) : undefined,
-    // its ends sawn at an angle (decision 0378): a statement that does not read is dropped whole (reported), the end
+    // its ends sawn at an angle (decision 0379): a statement that does not read is dropped whole (reported), the end
     // is then square; whether a statement fits the part's sizes is asked where it is read (utils/endCuts endCutStates)
     endCuts: Array.isArray(b.endCuts) ? cleanEndCuts(b.endCuts) : undefined,
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,

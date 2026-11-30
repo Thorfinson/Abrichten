@@ -97,7 +97,7 @@ export interface CutRow {
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
   /** The length is the length over the long points ("Spitzmaß"): an end of the part is sawn at an angle (decision
-   *  0378). The machining column lists the cuts; the bar plan names the piece so. Missing: between two square ends */
+   *  0379). The machining column lists the cuts; the bar plan names the piece so. Missing: between two square ends */
   lengthNote?: string
   qty?: number
 }

@@ -3,7 +3,7 @@ import { dimDirection } from './projection'
 import { builtCutPlanes, type CutPlane, type EndSide } from './endCuts'
 
 /*
- * A part's real body (decision 0378): its box less what the cuts of its ends take away. A convex solid, given by its
+ * A part's real body (decision 0379): its box less what the cuts of its ends take away. A convex solid, given by its
  * corner points and its faces — in the part's own frame for what draws it, in the room for what measures it. Every
  * reader that shows or measures a cut end asks here: the 3D view (utils/boardGeometry), the collision check
  * (utils/collision), the plan set's views (utils/planSet), the line pictures of the assembly instruction.
