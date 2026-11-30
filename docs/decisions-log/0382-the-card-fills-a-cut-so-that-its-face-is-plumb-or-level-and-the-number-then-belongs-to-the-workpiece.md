@@ -1,4 +1,4 @@
-# 0381. The card fills a cut so that its face is plumb or level in the room, from the part's rotation; the number then belongs to the workpiece
+# 0382. The card fills a cut so that its face is plumb or level in the room, from the part's rotation; the number then belongs to the workpiece
 
 - **Status:** Accepted, 2026-11-30
 - **Code:** `components/overlays/EndCutEditor.tsx`, `utils/endCuts.ts` (`roomCut`), `components/overlays/FloatingPropertiesCard.tsx` (the section "End cuts"), `utils/cardFields.ts`
@@ -6,7 +6,7 @@
 
 ## Context
 
-An end cut is stated as the saw is set: an angle from the square end, across the width or the thickness, with the side of its long point ([decision 0378](0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). A person who fits a strut thinks otherwise: this end stands flat on the floor, that one lies against a post — level and plumb. The angle follows from how the part is turned.
+An end cut is stated as the saw is set: an angle from the square end, across the width or the thickness, with the side of its long point ([decision 0379](0379-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). A person who fits a strut thinks otherwise: this end stands flat on the floor, that one lies against a post — level and plumb. The angle follows from how the part is turned.
 
 ## Decision
 
@@ -19,7 +19,7 @@ An end cut is stated as the saw is set: an angle from the square end, across the
   - the face would run along the part;
   - the cut would lie more than 89° from the square end.
 - **A part square to the room shows no such buttons:** its cuts are entered by their numbers.
-- **A cut that is refused is said under its end** with its rule ([decision 0380](0380-an-end-cut-that-does-not-read-or-fit-is-refused-where-it-is-set-and-one-the-part-outgrew-is-kept-and-said.md)), and one the part outgrew with "not cut".
+- **A cut that is refused is said under its end** with its rule ([decision 0381](0381-an-end-cut-that-does-not-read-or-fit-is-refused-where-it-is-set-and-one-the-part-outgrew-is-kept-and-said.md)), and one the part outgrew with "not cut".
 
 ## Consequences
 

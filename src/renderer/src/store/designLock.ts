@@ -64,7 +64,7 @@ export function lockedIn(workspace: Workspace, field?: keyof Project): boolean {
 /** What was refused: a change, an undo or a redo of the design in the assembly workspace, a change that
  *  would put a part beyond the bounds a file may hold (`outOfRange`, store/useProjectStore `set`), or an end cut
  *  that does not read or does not fit its part (`endCuts.…` with the rule that refuses it, utils/endCuts, decision
- *  0378). This is the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
+ *  0379). This is the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
 export type LockedKind = 'change' | 'undo' | 'redo' | 'outOfRange' | `endCuts.${EndCutProblem}`
 
 let lockedNow: () => Workspace = () => 'design'

@@ -160,7 +160,7 @@ function unloadableBoard(before: Assembly[], after: Assembly[]): Board | undefin
 }
 
 /**
- * Why a change cannot be taken for the cuts of a part's ends (utils/endCuts endCutsProblem, decision 0378), or null:
+ * Why a change cannot be taken for the cuts of a part's ends (utils/endCuts endCutsProblem, decision 0379), or null:
  * asked of every part that is new or whose statement changed — a statement that does not read, or one that does not
  * fit the part as it then is. A part that only changes size keeps its statement, and every output says when it no
  * longer fits: resizing is never refused for it.

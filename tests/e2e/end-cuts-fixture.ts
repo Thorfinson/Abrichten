@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 /**
- * For the specs on a part's end cuts (313, 314, decision 0378): the invented frame "Mustergestell" — two posts, a top
+ * For the specs on a part's end cuts (313, 314, decision 0379): the invented frame "Mustergestell" — two posts, a top
  * and a bottom rail of battens 60 × 40, and a strut between them, turned 55° about z. Its head sits in the corner of
  * the right post (its inner face at x = 700) and the top rail (its underside at y = 740); its foot stands on the bottom
  * rail (its top at y = 60). Cut as it must be, the head has a plumb and a level cut that meet in a ridge and the foot a

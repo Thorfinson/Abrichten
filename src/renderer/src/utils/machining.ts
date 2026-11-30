@@ -360,7 +360,7 @@ export function endCutNames(board: Board, t: T): EndCutNames {
   return { edge: edgeNames(board, t), face: (face) => t('machining.onFace', { face: t(`cutout.edge.${faceRoomName(board, face)}`) }) }
 }
 
-/** A line of describeMachining; `endCut`: it says the cuts of one end of the part (Board.endCuts, decision 0378) */
+/** A line of describeMachining; `endCut`: it says the cuts of one end of the part (Board.endCuts, decision 0379) */
 export interface MachiningLine { n: number; text: string; warn: boolean; endCut?: true }
 
 /** All machining of a part in words, numbered: its steps (own, then from joints), then its miters, then the

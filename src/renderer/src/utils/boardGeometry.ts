@@ -17,7 +17,7 @@ const AXIS_DIR: Record<BoardAxis, THREE.Vector3> = {
  * outline is drawn on the board's face (utils/boardFace, u × v, as the cutouts are
  * given), extruded through the thickness and turned into place — the same for lying
  * and standing boards. A part whose ends are sawn at an angle (Board.endCuts, decision
- * 0378) is its real body (utils/partBody): what the cuts take away is not drawn, so the
+ * 0379) is its real body (utils/partBody): what the cuts take away is not drawn, so the
  * outline, the selection and every picture made from this geometry follow the cut.
  */
 export function buildBoardGeometry(board: Board): THREE.BufferGeometry {

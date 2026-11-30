@@ -159,7 +159,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
       : [pt(pos(m.shortPoint), 0), pt(pos(m.shortPoint), C)]
     return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ea580c" stroke-width="0.9"/>`
   }).join('')
-  // Ends sawn at an angle (decision 0378): a cut across the width cuts the outline of the face; a cut across the
+  // Ends sawn at an angle (decision 0379): a cut across the width cuts the outline of the face; a cut across the
   // thickness leaves the outline (the long point) and is drawn where it meets a face with its short point, dashed on
   // the face not shown. A part without them keeps its rectangle, byte for byte
   const endCuts = faceCuts(board)

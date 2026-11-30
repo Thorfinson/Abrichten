@@ -71,7 +71,7 @@ const full = () => ({
         // the machining of spec 08: a stopped groove and a chamfer
         machining: [{ id: 'g1', kind: 'groove', edge: 'e1', face: 'min', offset: 10, width: 8, depth: 6, length: 200, start: 50, startFrom: 'max' },
           { id: 'k1', kind: 'chamfer', edge: 'e2', face: 'max', size: 2 }],
-        // its top sawn to a point (decision 0378): two cuts across the width that meet in a ridge
+        // its top sawn to a point (decision 0379): two cuts across the width that meet in a ridge
         endCuts: [{ end: 'max', across: 'width', cuts: [{ angle: 30, long: 'max' }, { angle: 20, long: 'min' }], ridge: 120 }],
         hardware: [{ hardwareId: 'h1', quantity: 2, edge: 'e3' }], loadKg: 10, weightKg: 5, weightBasis: { status: 'estimated', source: 'Datenblatt' }, deflectionLimit: 'shelf',
         // a wall fixing (decision 0091)

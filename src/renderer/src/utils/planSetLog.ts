@@ -31,7 +31,7 @@ export function partPrint(board: Board, label: string): PlanSetPart {
     p: `${n(board.position.x)},${n(board.position.y)},${n(board.position.z)}`,
     r: `${n(board.rotation.x)},${n(board.rotation.y)},${n(board.rotation.z)}`,
     m: board.materialId,
-    // the ends sawn at an angle are drawn too (decision 0378); only when stated, so a part without them keeps its print
+    // the ends sawn at an angle are drawn too (decision 0379); only when stated, so a part without them keeps its print
     o: shortHash(JSON.stringify([clampCutouts(board), machining ?? [], edgeBanding ?? {}, hardware ?? [], grainDirection ?? '', thicknessAxis ?? '', role ?? '', ...(endCuts?.length ? [endCuts] : [])]))
   }
 }

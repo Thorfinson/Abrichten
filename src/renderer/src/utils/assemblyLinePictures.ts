@@ -114,7 +114,7 @@ const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [
  *  another part or by the part itself — show through, as a drawing shows hidden edges */
 function edgesOf(board: Board, axes: Axes): [[number, number], [number, number]][] {
   if (hasEndCuts(board)) {
-    // the edges of its real body (utils/partBody, decision 0378)
+    // the edges of its real body (utils/partBody, decision 0379)
     const body = partBody(board)
     const q = body.points.map((p): [number, number] => [dot(p, axes.x), dot(p, axes.y)])
     return bodyEdges(body).map(([a, b]) => [q[a], q[b]])
@@ -133,7 +133,7 @@ function markSvg(m: PictureMark, axes: Axes, px: (p: [number, number]) => string
 /** The faces of a part turned to the viewer, in camera coordinates (x right, y up, depth toward the viewer) */
 function facesOf(board: Board, axes: Axes): Face[] {
   if (hasEndCuts(board)) {
-    // a part whose ends are sawn at an angle: the faces of its real body (utils/partBody, decision 0378)
+    // a part whose ends are sawn at an angle: the faces of its real body (utils/partBody, decision 0379)
     const body = partBody(board)
     return body.faces.flatMap((f) => {
       if (dot(f.normal, axes.z) <= 1e-6) return []

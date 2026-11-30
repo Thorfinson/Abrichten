@@ -3,7 +3,7 @@ import { bootWithSample, selectBoard } from './helpers'
 import { cutsOf, drawn, loadFrame, strut } from './end-cuts-fixture'
 
 /**
- * The card's section "Schrägschnitte" (decision 0378): per end square, one cut or two that meet in a ridge, with the
+ * The card's section "Schrägschnitte" (decision 0379): per end square, one cut or two that meet in a ridge, with the
  * angle, the side of the long point and the ridge; on a part turned at an angle each cut can be filled so that its face
  * is plumb or level in the room, shown as the angle that gives. A cut that does not read or fit is not taken and its
  * rule is said. The cut list then names the cuts and the long-point length, and the bar plan names the piece so.

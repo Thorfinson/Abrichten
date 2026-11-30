@@ -1,4 +1,4 @@
-// What the workshop reads of a part's end cuts (Board.endCuts, decision 0378), and that a project without them reads
+// What the workshop reads of a part's end cuts (Board.endCuts, decision 0379), and that a project without them reads
 // as it did. Known answers, on an invented frame "Mustergestell" (two posts, two rails, a strut) and a batten:
 //  - the words, from the one place that words machining (utils/machining describeMachining): which end, the angle from
 //    square, across the width or the thickness, where the long point is, how far the short side lies back, where the

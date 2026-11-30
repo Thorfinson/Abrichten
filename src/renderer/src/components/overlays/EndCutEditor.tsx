@@ -22,7 +22,7 @@ const other = (side: EndSide): EndSide => (side === 'min' ? 'max' : 'min')
 const round1 = (v: number): number => Math.round(v * 10) / 10
 
 /**
- * The ends of one part sawn at an angle (Board.endCuts, decision 0378), edited as the workshop sets the saw: per end
+ * The ends of one part sawn at an angle (Board.endCuts, decision 0379), edited as the workshop sets the saw: per end
  * square, one cut or two that meet in a ridge; across the width or the thickness; the angle from the square end and
  * the side of the long point; for two cuts where the ridge sits. On a part turned at an angle each cut can be filled
  * so that its face is plumb or level in the room (utils/endCuts roomCut): the buttons show the angle that gives, or

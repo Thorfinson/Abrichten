@@ -152,7 +152,7 @@ const boxLine = (p: Pick<QueriedPart, 'box' | 'turned'>): string =>
 
 function partLine(project: Project, b: Board, found: QueriedPart, w: Words): string {
   const rot = b.rotation && (b.rotation.x || b.rotation.y || b.rotation.z) ? ` · turned (${b.rotation.x}, ${b.rotation.y}, ${b.rotation.z})°` : ''
-  // its ends sawn at an angle (decision 0378): the box is then the stock piece, its length the length over the long points
+  // its ends sawn at an angle (decision 0379): the box is then the stock piece, its length the length over the long points
   const cuts = b.endCuts?.length ? ` · end cuts at ${b.endCuts.map((c) => `"${c.end}"`).join(' and ')} (the box is the stock piece; part_details gives them)` : ''
   return `- ${partTitle(found.label, b.name)} [id ${b.id}] · assembly ${found.assemblyId}${b.role ? ` · role ${b.role}` : ''} · ${b.width} × ${b.height} × ${b.depth} mm · ${materialName(project, b.materialId, w.lang)} [${b.materialId}] · at (${b.position.x}, ${b.position.y}, ${b.position.z})${rot} · ${boxLine(found)}${cuts}`
 }

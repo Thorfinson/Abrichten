@@ -736,7 +736,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           </CardField>
         </Section>
 
-        {/* End cuts: the ends sawn at an angle, in the workpiece's own terms (decision 0378) */}
+        {/* End cuts: the ends sawn at an angle, in the workpiece's own terms (decision 0379) */}
         <Section
           {...sectionProps('endCuts')}
           title={t('endCut.title')}
