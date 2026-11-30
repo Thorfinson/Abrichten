@@ -19,7 +19,7 @@ registerHooks({
 const { simulateStatics, jointAir, clearStaticCache } = await import('../../src/renderer/src/services/static-sim.ts')
 const { bridgingHardware, cleanBridgesMm } = await import('../../src/renderer/src/data/hardware.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
 
 const board = (id, w, h, d, pos, extra = {}) => ({
   id, name: id, width: w, height: h, depth: d,
@@ -160,11 +160,11 @@ test('the AI is told about air: why a part has no support, and a joint that conn
     // numbered parts: the AI names them by their label, as every list does
     assemblies: [{ id: 'a', name: 'Rahmen', shortName: 'Rahmen', visible: true, joints, boards: boards.map((b, i) => ({ ...b, partNo: i + 1 })) }]
   })
-  const ctx = serializeProjectContext(project(frame(4)), 'de')
+  const ctx = staticsInWords(project(frame(4)), 'de')
   assert.match(ctx, /"Rahmen \d+ beam": kein ausreichendes Auflager[^\n]*Luft 4\.0 mm zu "Rahmen \d+ postL", kein Auflager/)
   const side = board('side', 18, 720, 500, [0, 0, 0])
   const drawer = board('drawerSide', 12, 150, 450, [30.7, 100, 0])
-  const ctx2 = serializeProjectContext(project([side, drawer], [joint('side', 'drawerSide')]), 'de')
+  const ctx2 = staticsInWords(project([side, drawer], [joint('side', 'drawerSide')]), 'de')
   assert.match(ctx2, /Verbindung vom Typ screw über 12\.7 mm Luft zu "Rahmen \d+ (side|drawerSide)" – verbindet nicht/)
 })
 

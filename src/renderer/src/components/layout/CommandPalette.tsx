@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat, exportSetAsideAutoSave, openExample } from '../../services/projectFile'
 import { canSaveBundle, useSaveBundle } from '../bundle/SaveBundleDialog'
+import { useDesignStore } from '../../design/useDesignStore'
 import { webPage } from '../../services/webPage'
 import { WRITABLE_FORMATS } from '../../utils/fileFormat'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
@@ -323,6 +324,13 @@ export function CommandPalette() {
       description: t('bundle.save.commandDesc'),
       keywords: ['bundle', 'bündel', 'zip', 'save', 'speichern', 'anhänge', 'attachments', 'weitergeben', 'share'],
       action: () => { setShow(false); useSaveBundle.getState().show() } }] : []),
+    // the entries beside the project: opens their panel, also before there are any — the first entry is written there
+    // and makes the entries file (decision 0362)
+    { id: 'design-entries', category: 'analyse',
+      label: t('design.panel.title'),
+      description: t('design.panel.command'),
+      keywords: ['entwurf', 'einträge', 'entries', 'entscheidung', 'decision', 'anforderung', 'requirement', 'frage', 'question', 'messung', 'measurement', 'quelle', 'source'],
+      action: () => { setShow(false); useDesignStore.getState().setShowPanel(true) } },
     // the outputs against each other, and what the unsaved changes do to them (decision 0172)
     { id: 'file-cross-check', category: 'analyse',
       label: t('fileChecks.crossCommand'),

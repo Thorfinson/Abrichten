@@ -13,6 +13,7 @@ import { edgeAtSide, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
 import { HardwareDetailsFields } from './HardwareFields'
 import { localName } from '../../utils/localName'
+import { EstimatedMark } from '../ui/EstimatedMark'
 
 /** Why adding is off in the assembly workspace, else nothing (store/designLock.ts). */
 function useLockedTitle(): string | undefined {
@@ -261,6 +262,8 @@ function CustomHardwareSection({
               <tr className="hover:bg-chrome-surface/40">
                 <td className={TD_CLASS}>
                   {localName(item, lang)}
+                  {/* an item the assistant filled in, confirmed by no person yet: estimated (decision 0364) */}
+                  <EstimatedMark kind="hardware" id={item.id} basis={item.basis} testId="hardware-estimated" />
                 </td>
                 <td className={`${TD_CLASS} text-chrome-muted`}>{item.manufacturer ?? '—'}</td>
                 {/* a category the app does not know is kept as it is and shown as "other" (data/hardware isKnownCategory) */}

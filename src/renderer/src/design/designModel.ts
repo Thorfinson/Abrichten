@@ -125,6 +125,22 @@ export interface DesignAttachment {
   name?: string
 }
 
+/**
+ * A result read from the web that the entry rests on (spec 11 part 5, decision 0363): its address, its title, the day
+ * it was read and the passage. The page itself is never stored: only this. Written by the assistant's tool for a
+ * source it was shown in the conversation (assistant/sources.ts), or by a script; the window shows it and changes
+ * nothing of it.
+ */
+export interface DesignWebSource {
+  /** the address, http or https */
+  url: string
+  title?: string
+  /** when it was read: YYYY-MM-DD, or a full ISO time */
+  readAt?: string
+  /** the passage the entry rests on, as it was read */
+  passage?: string
+}
+
 export interface DesignStamp {
   at?: string
   by?: string
@@ -175,6 +191,8 @@ export interface DesignEntry {
   groups?: CompetenceGroup[]
   /** The files it rests on (the actions attach and detach): named here, kept in the project's folder */
   attachments?: DesignAttachment[]
+  /** The result from the web it rests on: address, title, day read and passage, never the page (decision 0363) */
+  web?: DesignWebSource
   /** Every status it had, oldest first */
   history?: DesignHistoryRecord[]
 }
@@ -300,7 +318,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
 }
 
 const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
-  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments'] as const
+  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments', 'web'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
   if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
@@ -373,6 +391,7 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
       })
     }
   }
+  if (e.web !== undefined) checkWeb(c, e.web, `${where}.web`)
   if (e.history !== undefined) {
     if (!Array.isArray(e.history)) c.problem('list', where, 'history')
     else e.history.forEach((h, j) => {
@@ -400,6 +419,28 @@ function checkLink(c: Checker, l: unknown, w: string): void {
     else c.word(l, 'field', PART_FIELDS, w)
   }
   if (l.seen !== undefined && !(isObj(l.seen) && Object.values(l.seen).every(isText))) c.problem('value', w, 'seen', l.seen)
+}
+
+/** An address a result from the web may have: http or https, nothing else (a script's or a data address is no source) */
+export function isWebAddress(v: unknown): v is string {
+  if (!isText(v) || /\s/.test(v)) return false
+  try {
+    const u = new URL(v)
+    return u.protocol === 'https:' || u.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+/** A result read from the web: an address, and where given a title, the day it was read and the passage */
+function checkWeb(c: Checker, v: unknown, w: string): void {
+  if (!isObj(v)) { c.problem('value', w, undefined, v); return }
+  c.fields(v, ['url', 'title', 'readAt', 'passage'], w)
+  if (v.url === undefined) c.problem('missing', w, 'url')
+  else if (!isWebAddress(v.url)) c.problem('value', w, 'url', v.url)
+  c.text(v, 'title', w)
+  c.date(v, 'readAt', w)
+  c.text(v, 'passage', w)
 }
 
 /** A file an entry rests on: the hash of its bytes and its media type, as attachments/ names it (src/shared/bundle.ts) */
@@ -480,8 +521,8 @@ export function readDesignText(content: string): DesignReading {
 /**
  * What an entry says and how it stands, as a fingerprint (designRefs fingerprint: it tells a change and holds no
  * value): kind, statement, reason, wording, date, status, how known, variants, criterion, groups, where it comes
- * from and who wrote it, what it points at, the files it rests on (by hash and type), its relations, and every record
- * of its history. Not in it: the check
+ * from and who wrote it, what it points at, the files it rests on (by hash and type), the result from the web it rests
+ * on, its relations, and every record of its history. Not in it: the check
  * against the model (`checked`, the links' fingerprints but a finding's, a mark "to check"), the doors (`via`,
  * `entered`, `confirmedInWindow`) and fields this build does not know.
  */
@@ -497,7 +538,9 @@ export function entryStanding(e: DesignEntry): string {
     relations: (e.relations ?? []).map((r) => [r.kind, r.to]),
     history: (e.history ?? []).map(({ via: _v, ...record }) => record),
     // only where the entry names a file: an entry without one reads as it did before the field was there
-    attachments: e.attachments?.length ? e.attachments.map((a) => [a.hash, a.type]) : undefined
+    attachments: e.attachments?.length ? e.attachments.map((a) => [a.hash, a.type]) : undefined,
+    // likewise: only where the entry rests on a result from the web
+    web: e.web ? [e.web.url, e.web.title ?? null, e.web.readAt ?? null, e.web.passage ?? null] : undefined
   })
 }
 
@@ -568,7 +611,9 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
  * `sourceKind`, `version`) and the wording (`wording`) — in the entry, in its provenance, in every record of its
  * history, in its `checked`, `entered` and `confirmedInWindow` marks and in a bundle's `released` mark. Left out
  * too are the files the entry rests on (`attachments`, decision 0355): a maker's data sheet is a source, and not the
- * project's to publish. What is published names no file, so none is missing there.
+ * project's to publish. What is published names no file, so none is missing there. Of a result from the web
+ * (`web`, decision 0363) the address and the title stay — a source entry keeps its address, spec 11 part 9 — and the
+ * day it was read and the passage go: when is provenance, and a maker's words are not the project's to publish.
  *
  * Kept: id, kind, status, statement, reason, how it is known, variants, links with their fingerprints, relations, criterion,
  * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
@@ -589,6 +634,9 @@ export function withoutProvenance(design: DesignFile): DesignFile {
         const { source: _source, sourceKind: _sourceKind, version: _version, ...who } = v as DesignProvenance
         const bare = bareStamp(who)
         if (Object.keys(bare).length) next[k] = bare
+      } else if (k === 'web') {
+        const { readAt: _readAt, passage: _passage, ...where } = v as DesignWebSource
+        next[k] = where
       } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
       else if (k === 'checked' || k === 'entered' || k === 'confirmedInWindow') next[k] = bareStamp(v as DesignStamp)
       else next[k] = v
@@ -663,7 +711,7 @@ export const DESIGN_ACTIONS = Object.freeze({
 export type DesignActionName = keyof typeof DESIGN_ACTIONS
 
 /** What updateEntry may change; status, links, relations, attachments, checks and history have actions of their own */
-const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
+const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups', 'web'] as const
 
 const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}), ...(ctx.via ? { via: ctx.via } : {}) })
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -833,7 +881,7 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     return { design: { ...rest, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), ...(free.length ? { freeEntryNos: free } : {}), entries: [...d.entries, entry] }, returned: id }
   },
 
-  /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups; null removes a field */
+  /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups, the result from the web; null removes a field */
   updateEntry(d, [id, patch], _ctx) {
     const e = entryOf(d, id)
     if (!isObj(patch)) throw new DesignRefusal('invalid', { where: e.id, field: '', value: show(patch) })

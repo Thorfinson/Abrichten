@@ -5,7 +5,8 @@
  *   <name>.abrichten.json            the project file
  *   <name>.abrichten.entwurf.json    its entries (optional; src/shared/designFile.ts)
  *   attachments/<sha256>.<ext>       the files a person added for the entries to rest on (optional)
- *   documents/                       printed documents, generated (optional; never read back)
+ *   documents/                       printed documents, generated (optional; never read back), and the
+ *                                    conversations with the assistant a person saved (kept; never read back)
  *
  * and the same folder as one zip file is the bundle, <name>.abrichten.zip. The desktop app works on the folder; the
  * web page opens and downloads the zip. This file holds the layout's rules, each once: the names, what is an
@@ -179,6 +180,28 @@ export function soundAttachmentNames(files: readonly AttachmentFile[]): Set<stri
 /** Whether a report has anything to say: an attachment missing or damaged, a file no entry names, a file that is none */
 export const reportSaysSomething = (r: AttachmentReport): boolean =>
   r.unnamed.length > 0 || r.foreign.length > 0 || r.named.some((a) => a.state !== 'present')
+
+// ── Documents that are kept ────────────────────────────────────────────────────
+
+/**
+ * A conversation with the assistant that a person saved into the project (spec 11 part 8, decision 0362): one text
+ * file in documents/, named by the time it was saved. Unlike the generated documents it cannot be made again from
+ * the model, so it is kept: packing a folder takes it as it lies there, and the web page holds it in the tab and hands
+ * it over with "Save". Like every file of documents/ it is never read back by the app: what a conversation found
+ * counts only once it is an entry.
+ */
+const CONVERSATION_FILE = /^assistant-conversation-\d{4}-\d{2}-\d{2}-\d{6}(?:-[1-9]\d?)?\.txt$/
+export const isConversationFile = (name: string): boolean => CONVERSATION_FILE.test(name)
+
+/** The name of a saved conversation in documents/: the day and time it was saved (local); `n` tells a second one of the same second apart */
+export function conversationFileName(at: Date, n = 1): string {
+  const two = (v: number): string => String(v).padStart(2, '0')
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
+  return `assistant-conversation-${day}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}${n > 1 ? `-${n}` : ''}.txt`
+}
+
+/** Of the files of documents/, those that are kept as they are: the saved conversations. The rest is generated */
+export const keptDocuments = <F extends { name: string }>(documents: readonly F[]): F[] => documents.filter((d) => isConversationFile(d.name))
 
 // ── What a bundle holds ────────────────────────────────────────────────────────
 
@@ -368,7 +391,8 @@ export interface BundleOpened {
   folder?: string
   /** the members of the zip that are no part of a project: named, not read */
   leftOut: string[]
-  /** the files under documents/ that the web page did not keep (the desktop app unpacks them) */
+  /** the generated files under documents/ that the web page did not keep (the desktop app unpacks them); the saved
+   *  conversations it keeps (keptDocuments) */
   documentsNotKept?: number
 }
 
@@ -405,6 +429,9 @@ export interface BundleAPI {
   attachmentRemove?: (projectTarget: string, file: string) => Promise<void>
   /** "Save as bundle" (the desktop app): the held project's folder as one zip file, through a save dialog; null: cancelled */
   bundleSave?: (projectTarget: string, documents: BundleDocument[] | null) => Promise<BundleSaved | null>
+  /** Stores a conversation with the assistant as documents/<name> (a name conversationFileName gives): a new file,
+   *  never over one that is there; the name it was written under comes back */
+  documentSave?: (projectTarget: string, name: string, text: string) => Promise<{ file: string }>
 }
 
 /** A project file as observed, with what opening it as a bundle has to say */

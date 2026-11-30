@@ -3,7 +3,7 @@ import type { Translate } from '../services/contactText'
 import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, partTitleOf } from './designRefs'
 import { designReport, type EntryReport } from './designChecks'
-import { checkText, linkTitle, linkValueText, reasonText, resultText, type DesignWords } from './designText'
+import { checkText, linkTitle, linkValueText, reasonText, resultText, webSourceLine, type DesignWords } from './designText'
 import type { DesignFile, RelationKind } from './designModel'
 
 /*
@@ -61,6 +61,8 @@ export interface DesignViewEntry {
   criterion?: string
   results: string[]
   notOk: string[]
+  /** the result from the web it rests on: its line (title, address, day read), then the passage where it has one */
+  web?: string[]
 }
 
 export interface DesignView {
@@ -182,7 +184,8 @@ function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntr
     relations: (e.relations ?? []).map((rel) => `${t(`design.relation.${rel.kind as RelationKind}`)} ${rel.to}`),
     ...(e.check ? { criterion: checkText(e.check, w) } : {}),
     results: r.results.map((p) => resultText(p, w)),
-    notOk: r.reasons.map((x) => `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}`)
+    notOk: r.reasons.map((x) => `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}`),
+    ...(e.web ? { web: [webSourceLine(e.web, t), ...(e.web.passage?.trim() ? [oneLine(e.web.passage)] : [])] } : {})
   }
 }
 
@@ -201,10 +204,28 @@ export function designViewText(view: DesignView, t: Translate, fileName: string)
     if (e.points.length) lines.push(`  ${t('design.ai.points')}: ${e.points.join('; ')}`)
     if (e.relations.length) lines.push(`  ${t('design.ai.relations')}: ${e.relations.join('; ')}`)
     if (e.criterion) lines.push(`  ${t('design.check.label')}: ${e.criterion}${e.results.length ? ` → ${e.results.join('; ')}` : ''}`)
+    if (e.web) lines.push(`  ${t('design.web.label')}: ${e.web[0]}`, ...(e.web[1] ? [`  ${t('design.web.passage')}: ${e.web[1]}`] : []))
     for (const n of e.notOk) lines.push(`  ${n}`)
   }
   if (view.superseded.length) lines.push(t('design.ai.superseded', { ids: view.superseded.join('; ') }))
   lines.push(t('design.ai.leftOut', { superseded: view.leftOut.superseded, others: view.leftOut.others }))
   lines.push(t('design.panel.limits'))
   return lines.join('\n')
+}
+
+/**
+ * The view as text with the entries shown held to a budget: the entries in the view's order while they fit — the
+ * largest number of them whose text keeps to `budget` characters — and one line that counts and names those left
+ * out, never cut silently. The decisions in force have their own budget (IN_FORCE_BUDGET) and are not counted here.
+ * One rule for the assistant's standing context (designAi.ts) and its entries tool (assistant/entries.ts).
+ */
+export function designViewTextWithin(view: DesignView, t: Translate, fileName: string, budget: number, narrow: string): { text: string; shown: number } {
+  const base = designViewText({ ...view, entries: [] }, t, fileName).length
+  let n = view.entries.length
+  while (n > 0 && designViewText({ ...view, entries: view.entries.slice(0, n) }, t, fileName).length - base > budget) n--
+  const lines = [designViewText({ ...view, entries: view.entries.slice(0, n) }, t, fileName)]
+  if (n < view.entries.length) {
+    lines.push(`… ${view.entries.length - n} of ${view.entries.length} entries left out: this answer holds ${budget} characters of them (${view.entries.slice(n).map((e) => e.id).join(', ')}). ${narrow}`)
+  }
+  return { text: lines.join('\n'), shown: n }
 }

@@ -33,7 +33,7 @@ The app answers four questions about that model:
 
 - **A person at the window** designs, looks and decides. The app is their visual check.
 - **Scripts and AI assistants come through the same door.** What they change runs the app's own commands, rules and guarded save. What they read carries the same marks as the window: draft, unsure, not checked. They prepare and check; the person decides and releases.
-- **The checks are rules and work without AI.** The built-in assistant helps to start a design from a sketch or a description; it also reads what the checks found and proposes changes and entries, which the person accepts or discards. It is never the source of a result.
+- **The checks are rules and work without AI.** The built-in assistant helps to start a design from a sketch or a description; it also researches what a plan needs, reads and explains what the checks found, and proposes changes and entries, which the person accepts or discards. It is never the source of a result.
 
 ## Rules that hold everywhere
 
