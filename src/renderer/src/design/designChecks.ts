@@ -33,6 +33,7 @@ export type DesignReason =
   | { kind: 'uncertain'; code: 'known'; known: Extract<HowKnown, 'assumed' | 'open'> }
   | { kind: 'uncertain'; code: 'decidedBy'; agent: Exclude<Agent, 'person'> }
   | { kind: 'uncertain'; code: 'viaScript' }
+  | { kind: 'uncertain'; code: 'viaAssistant' }
   | { kind: 'uncertain'; code: 'openQuestion' }
   | { kind: 'uncertain'; code: 'restsOnProposal'; entry: string }
   | { kind: 'uncertain'; code: 'restsOnQuestion'; entry: string }
@@ -375,6 +376,8 @@ function buildReport(design: DesignFile, project: Project, findings: FindingsNow
     if ((e.status === 'decided' || e.status === 'inModel') && (agent === 'ai' || agent === 'tool')) reasons.push({ kind: 'uncertain', code: 'decidedBy', agent })
     // it reads as a person's decision, but a script entered it and no person has confirmed it in the window (decision 0194)
     else if ((e.status === 'decided' || e.status === 'inModel') && base.door === 'script') reasons.push({ kind: 'uncertain', code: 'viaScript' })
+    // the same for one the assistant entered: a person set its status in the window, which is no confirmation (decision 0342)
+    else if ((e.status === 'decided' || e.status === 'inModel') && base.door === 'assistant') reasons.push({ kind: 'uncertain', code: 'viaAssistant' })
     if (e.kind === 'question') reasons.push({ kind: 'uncertain', code: 'openQuestion' })
 
     const notOk = NOT_OK_KINDS.filter((k) => reasons.some((r) => r.kind === k))

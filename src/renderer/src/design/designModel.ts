@@ -462,16 +462,34 @@ export function entryStanding(e: DesignEntry): string {
  *  - confirmed: a person confirmed it in the window, and it still is what was confirmed;
  *  - window: written in the window, and every change since came through the window;
  *  - script: a script wrote it or changed it, and no person has confirmed it in the window since;
+ *  - assistant: the assistant in the window wrote it or changed it (a proposal the person took over, decision 0342),
+ *    and no person has confirmed it in the window since;
  *  - unknown: the file does not say — written before the door was recorded, or changed since by something that did
  *    not record it (an older build, a hand). Unknown is never "window".
  */
-export type EntryDoor = 'confirmed' | 'window' | 'script' | 'unknown'
+export type EntryDoor = 'confirmed' | 'window' | 'script' | 'assistant' | 'unknown'
 export function entryDoor(e: DesignEntry): EntryDoor {
   const standing = entryStanding(e)
   if (e.confirmedInWindow?.seen === standing) return 'confirmed'
-  if (e.entered?.seen === standing && (e.entered.via === 'window' || e.entered.via === 'script')) return e.entered.via
+  if (e.entered?.seen === standing) return enteredThrough(e) ?? 'unknown'
   return 'unknown'
 }
+
+/**
+ * The door the entry's last write came through, as its stamp says, whether or not the entry still is what the stamp
+ * names: the window, a script, or the assistant. The assistant writes in the window and is no person: its door is read
+ * from the two things the stamp already says, through the window and by an AI (decision 0342) — the file has no word
+ * of its own for it. Null where the stamp does not say.
+ */
+export function enteredThrough(e: Pick<DesignEntry, 'entered'>): 'window' | 'script' | 'assistant' | null {
+  const via = e.entered?.via
+  if (via === 'script') return 'script'
+  if (via === 'window') return e.entered?.agent === 'ai' ? 'assistant' : 'window'
+  return null
+}
+
+/** Not a person's at the window, and no person has confirmed it there: entered by a script or by the assistant */
+export const unconfirmedDoor = (door: EntryDoor): door is 'script' | 'assistant' => door === 'script' || door === 'assistant'
 
 // ── An entry that accepts a finding ────────────────────────────────────────────
 
@@ -907,16 +925,50 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
  */
 export function applyDesignAction(design: DesignFile, name: string, args: unknown[], ctx: DesignContext): { design: DesignFile; returned?: unknown } {
   if (!Object.hasOwn(ACTIONS, name)) throw new DesignRefusal('unknownAction', { name })
+  if (isAssistant(ctx)) proposesOnly(design, name as DesignActionName, args)
   const out = ACTIONS[name as DesignActionName](design, args, ctx)
   return { ...out, design: throughDoor(design, out.design, ctx) }
+}
+
+/** The assistant in the window: it writes through the window's path and is no person (decision 0342) */
+const isAssistant = (ctx: DesignContext): boolean => ctx.via === 'window' && ctx.agent === 'ai'
+
+/** What the assistant may change of an entry that is there: one that is proposed. What a person decided is theirs */
+const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink', 'relate', 'unrelate']
+
+/**
+ * The assistant proposes, a person decides (docs/intent.md, spec 11 part 3): what comes through the window from an AI
+ * is refused where it would decide, confirm or check.
+ *  - a new entry is proposed, never decided or in the model;
+ *  - no status is set and nothing is superseded: both are decisions;
+ *  - an entry is changed, pointed or related only while it is proposed — a decision in force is the person's, and a
+ *    pointer at a finding on one would accept that finding (acceptedFindings);
+ *  - "checked against the model" is never the assistant's to say (spec 11 part 6).
+ * Confirming in the window and releasing a bundle are refused where they are, for everyone but a person. A mark "to
+ * check" and a bundle decide nothing, and stay open to it. A script that says "ai" is not held to this: it reads
+ * "decided by an AI" where it decides (designChecks), as before.
+ */
+function proposesOnly(d: DesignFile, name: DesignActionName, args: unknown[]): void {
+  if (name === 'addEntry') {
+    const status = isObj(args[0]) ? args[0].status : undefined
+    if (status !== undefined && status !== 'proposed') throw new DesignRefusal('assistantProposes', { status: show(status) })
+    return
+  }
+  if (name === 'setStatus' || name === 'supersede') throw new DesignRefusal('assistantDecides', { id: String(args[0]) })
+  if (name === 'confirm') throw new DesignRefusal('assistantChecks', { id: String(args[0]) })
+  if (ON_PROPOSED.includes(name)) {
+    const e = entryOf(d, args[0])
+    if (e.status !== 'proposed') throw new DesignRefusal('assistantOnlyProposed', { id: e.id })
+  }
 }
 
 /**
  * Every entry an action changed in what it says or how it stands (entryStanding) records the door it came through
  * (decision 0194). One rule for every action, by what changed and not by the action's name:
  *  - through a script: the entry is entered by a script, and a confirmation in the window no longer holds;
- *  - through the window: a new entry, and one that was the window's or confirmed, is the window's; one a script
- *    entered stays the script's until a person confirms it (an edit is no confirmation); one whose door is not known
+ *  - through the window: a new entry, and one that was the window's or confirmed, is the window's — the assistant's
+ *    when an AI wrote it, and a confirmation then no longer holds; one a script or the assistant
+ *    entered stays theirs until a person confirms it (an edit is no confirmation); one whose door is not known
  *    stays so;
  *  - with no door named (ctx.via missing), nothing is recorded: what changed reads as "not known".
  * A change that leaves what the entry says alone (checked against the model, a mark "to check") moves nothing.
@@ -938,7 +990,7 @@ function throughDoor(before: DesignFile, after: DesignFile, ctx: DesignContext):
     } else if (door === null || door === 'window' || door === 'confirmed') {
       const { confirmedInWindow: _c, ...rest } = e
       next = { ...rest, entered: { ...stamp(ctx), seen: standing } }
-    } else if (door === 'script') {
+    } else if (door === 'script' || door === 'assistant') {
       next = { ...e, entered: { ...e.entered, seen: standing } }
     } else return e
     moved = true

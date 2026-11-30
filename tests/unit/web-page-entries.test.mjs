@@ -127,7 +127,12 @@ test('guard: one rule for "this is the web page", read by the entries through on
   assert.match(sync, /export const writesNoEntries = \(\): string \| null => \(IS_WEB_PAGE \? t\('webPage\.entriesNotWritten'\) : null\)/)
   // every write of the window goes through writeInWindow, which asks notWritable first; notWritable asks the rule first
   assert.match(sync, /export function notWritable\(create = false\): string \| null \{\s*(\/\/[^\n]*\s*)?const never = writesNoEntries\(\)\s*if \(never\) return never/)
-  assert.match(sync, /const why = notWritable\(create\)\s*if \(why\) \{ say\(t\('design\.refused\.notWritable', \{ why \}\)\); return false \}/)
+  // (since spec 11 the write tries first what it would write — tryInWindow, which a proposal of entries asks too — and
+  // that is where notWritable is asked: one place for a write and for a dry run; the write says what it is told)
+  assert.match(sync, /export function tryInWindow\([^\n]*\n\s*const why = notWritable\(create\)\s*if \(why\) return \{ refused: t\('design\.refused\.notWritable', \{ why \}\) \}/)
+  assert.match(sync, /const tried = tryInWindow\(plan, create, agent\)\s*if \('refused' in tried\) return \{ written: false, why: tried\.refused \}/)
+  assert.match(sync, /if \(!r\.written && r\.why\) say\(r\.why\)/)
+  assert.equal(sync.match(/\.designWrite\(/g).length, 1, 'one place writes the entries file')
   // the entries panel shows the reason and offers a new entry, an entry's form and its actions only where it may write
   const panel = await source('design/DesignPanel.tsx')
   assert.match(panel, /const why = notWritable\(\)/)
