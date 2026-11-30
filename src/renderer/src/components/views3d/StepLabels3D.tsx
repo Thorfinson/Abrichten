@@ -134,14 +134,20 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
     const inset = free.current.insets
     const room = { width: Math.max(0, size.width - inset.left - inset.right), height: Math.max(0, size.height - inset.top - inset.bottom) }
 
+    // the layer's elements are rendered a moment after the labels are set (drei's Html has a root of its own): a label
+    // whose element is not there yet, or does not say its text yet, is placed in a later frame — and this frame does
+    // not count as done
+    let waiting = false
     const items = labels.map((l) => {
       const el = labelEls.current.get(l.id)
+      const rendered = !!el && el.textContent === l.text
       let known = sizes.current.get(l.id)
-      if (el && (!known || known.text !== l.text || known.size.width === 0)) {
+      if (el && rendered && (!known || known.text !== l.text || known.size.width === 0)) {
         known = { text: l.text, size: { width: el.offsetWidth, height: el.offsetHeight } }
         sizes.current.set(l.id, known)
       }
-      const box = known?.size ?? { width: 0, height: 0 }
+      const box = rendered && known?.text === l.text ? known.size : { width: 0, height: 0 }
+      if (box.width === 0) waiting = true
       const point = onView(l.at, camera, size)
       const lift = LIFT[l.kind]
       return { id: l.id, size: box, point, anchor: point && box.width > 0 ? { x: point.x + lift.x - inset.left, y: point.y + lift.y - inset.top } : null }
@@ -176,13 +182,17 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
     }
     const card = hintEl.current
     if (card) {
-      card.style.visibility = hintAt ? 'visible' : 'hidden'
-      if (hintAt) {
-        const box = { width: card.offsetWidth, height: card.offsetHeight }
+      // the hint's words are rendered a moment after the pointer came: placed once it says them and has its size
+      const box = card.dataset.label === (hovered ?? undefined) ? { width: card.offsetWidth, height: card.offsetHeight } : { width: 0, height: 0 }
+      const show = !!hintAt && box.width > 0
+      if (hintAt && !show) waiting = true
+      card.style.visibility = show ? 'visible' : 'hidden'
+      if (hintAt && show) {
         const [x, y] = clampCentre(hintAt.x, hintAt.y - 4 - box.height / 2, box, size, EDGE_PX)
         card.style.transform = `translate(${Math.round(x - box.width / 2)}px, ${Math.round(y - box.height / 2)}px)`
       }
     }
+    if (waiting) s.labels = null
   })
 
   const keep = useCallback(<E extends Element>(into: React.RefObject<Map<string, E>>, id: string) => (el: E | null) => {

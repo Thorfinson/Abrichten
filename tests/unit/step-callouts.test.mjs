@@ -111,6 +111,11 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
   assert.ok(frame.length > 200, 'the frame callback is found')
   assert.doesNotMatch(frame, /(?<![.\w])set[A-Z]\w*\(/, 'no state is set in the frame callback')
   assert.match(frame, /if \(same\) return/)
+  // the layer's elements come a moment after the labels are set (the layer has a root of its own): a frame that could
+  // not place every label — one is not rendered yet, or does not say its text yet — does not count as done
+  assert.match(frame, /const rendered = !!el && el\.textContent === l\.text/)
+  assert.match(frame, /if \(box\.width === 0\) waiting = true/)
+  assert.match(frame, /if \(waiting\) s\.labels = null/)
   // not to be picked through: a label hands no pointer event to the view underneath
   assert.match(layer, /onPointerDown=\{stop\}/)
 })
