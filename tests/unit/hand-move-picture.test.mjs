@@ -53,6 +53,9 @@ test('the picture of a hand move: its part in colour, what stands grey, the rest
   assert.equal(handMoveSvg(p, plan, 1, ['weg']), undefined)
   // the same project gives the same picture
   assert.equal(handMoveSvg(p, plan, 1, ['klotz']), svg)
+  // it is shown as an image, so it has to be XML: every attribute has a value (the dashed hidden edges had one without,
+  // and a picture with them did not load)
+  assert.match(svg, /<g data-hidden-edges="" /)
 })
 
 test('it is framed on the hand move: a small part is not a dot in a picture of the whole piece', () => {
@@ -82,4 +85,21 @@ test('it costs a moment, not a run: far under a long task on a model of the size
   }
   // the window's limit for one task is 400 ms (tests/e2e/200-no-long-tasks.spec.ts); the picture takes a small part of it
   assert.ok(best < 200, `the picture of a hand move took ${Math.round(best)} ms`)
+})
+
+test('every line picture is XML that loads as an image: no attribute without a value', async () => {
+  const { assemblyLinePictureSvgs } = await app('renderer/src/utils/assemblyLinePictures.ts')
+  const p = project()
+  const plan = planAssembly(p)
+  const svgs = assemblyLinePictureSvgs(p, plan, 'Linienbild')
+  const all = [svgs.overview, ...svgs.steps, stepMapSvg(p, plan, 1, ''), handMoveSvg(p, plan, 1, ['klotz'])]
+  // the step with one part has its hidden edges dashed: the group that carried the attribute without a value
+  assert.ok(svgs.steps[1].includes('stroke-dasharray="5 4"'))
+  for (const svg of all) {
+    assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'))
+    for (const tag of svg.match(/<[a-z][^>]*>/g)) {
+      // with every name="value" taken out, only the element's name is left
+      assert.match(tag.replace(/\s[\w:-]+="[^"]*"/g, ''), /^<[a-z]+\s*\/?>$/, `an attribute without a value in ${tag.slice(0, 90)}`)
+    }
+  }
 })

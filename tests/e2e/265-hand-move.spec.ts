@@ -53,6 +53,8 @@ test('a part\'s hand move: its number, name, cut size and way in, its picture at
   expect(svg).toMatch(/data-state="current"/)
   expect(svg).toMatch(/data-state="earlier"/)
   expect(svg).toMatch(/<g data-arrow="(front|top|left|right|back)">/)
+  // it loads as an image and takes its room
+  await expect.poll(() => map.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
   await expect.poll(async () => (await map.boundingBox())!.height).toBeGreaterThan(120)
   // the breadcrumbs: the step with its number, the part by its number, on one line
   await expect(page.getByTestId('assembly-levels')).toHaveText(/^(Übersicht›Schritt 1›Regal 3|Overview›Step 1›Regal 3)$/)
