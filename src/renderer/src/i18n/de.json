@@ -1854,7 +1854,7 @@
     "openExampleNamed": "Das Beispiel, das mit dieser Seite veröffentlicht ist ({{name}}), mit den Entscheidungen dahinter",
     "exampleNotPublished": "das Beispiel „{{name}}“ ist auf dieser Seite nicht veröffentlicht",
     "exampleMissing": "das Beispiel „{{name}}“ ließ sich von dieser Seite nicht lesen",
-    "entriesNotWritten": "die Webseite zeigt Einträge und kann keine schreiben, weil sie nichts aufbewahrt; das kann die Desktop-App"
+    "entriesNotWritten": "das veröffentlichte Beispiel wird gezeigt und nicht geändert; in einem eigenen Projekt schreibst du hier Einträge, und sie bleiben in diesem Tab, bis du speicherst"
   },
   "crossCheck": {
     "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },
@@ -3372,6 +3372,8 @@
       "findingMissing": "Den Befund {{id}} melden die Prüfungen nicht; ein neuer Bezug zeigt nur auf einen Befund, der jetzt gemeldet wird.",
       "findingByPlace": "Der Befund {{id}} unterscheidet sich von einem anderen nur durch seinen Platz in der Liste; darauf zeigt kein Eintrag, weil die Kennung später den anderen meinen kann.",
       "seenGiven": "Den Stand im Modell ({{id}}) stellt die App selbst fest; er wird nicht mitgegeben.",
+      "attachmentsNotRead": "Ein Anhang ({{file}}) wird nur gegen den Ordner attachments/ des Projekts geschrieben; er wurde hier nicht gelesen.",
+      "attachmentMissing": "Die Datei {{file}} liegt nicht im Ordner attachments/ des Projekts (oder ihr Inhalt ist nicht der, den ihr Name sagt); ein Eintrag nennt nur einen Anhang, der da ist.",
       "noBundle": "Es gibt kein Bündel {{id}}.",
       "releaseByPerson": "Ein Bündel gibt nur eine Person frei ({{id}}).",
       "confirmInWindowOnly": "Bestätigt wird nur im Fenster, von einer Person; ein Skript kann das nicht ({{id}}).",
@@ -3402,6 +3404,30 @@
       "supersededBy": "{{id}} (abgelöst durch {{by}})",
       "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
     },
+    "attachment": {
+      "label": "Anhänge",
+      "add": "Datei anhängen …",
+      "addTitle": "Eine Datei, auf die sich der Eintrag stützt: ein Datenblatt (PDF), ein Foto (JPEG, PNG, WebP, GIF, HEIC) oder eine Textdatei. Sie liegt ganz im Ordner attachments/ des Projekts und in seinem Projektbündel (der Zip-Datei).",
+      "open": "Öffnen",
+      "save": "Speichern …",
+      "detach": "Vom Eintrag lösen: {{name}}",
+      "state": {
+        "missing": "fehlt: die Datei liegt nicht in attachments/",
+        "damaged": "nicht die Datei, die der Eintrag nennt: ihr Inhalt ist ein anderer"
+      },
+      "typeRefused": "{{name}}: Diese Art Datei nimmt ein Eintrag nicht. Möglich sind {{endings}}.",
+      "failed": "Mit dem Anhang ging es nicht: {{reason}}",
+      "remove": "Datei löschen",
+      "removeTitle": "Diese Datei nennt kein Eintrag. In der Desktop-App kommt sie in den Papierkorb, auf der Webseite verschwindet sie aus dem Tab.",
+      "removed": "Datei gelöscht: {{name}}",
+      "unnamed": "Dateien in attachments/, die kein Eintrag nennt. Sie bleiben erhalten, im Ordner und im Projektbündel, bis du sie hier löschst:",
+      "said": {
+        "missing": "Anhänge fehlen (ein Eintrag nennt sie, die Datei ist nicht da): {{names}}.",
+        "damaged": "Anhänge mit anderem Inhalt, als der Eintrag nennt: {{names}}.",
+        "unnamed": "Anhänge, die kein Eintrag nennt, bleiben erhalten: {{names}}.",
+        "foreign": "In attachments/, aber nicht als Anhang benannt (bleibt liegen, kommt in kein Projektbündel): {{names}}."
+      }
+    },
     "log": {
       "title": "Entscheidungsprotokoll: {{project}}",
       "intro": "Erzeugt aus den Entwurfseinträgen ({{name}}), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt.",
@@ -3424,6 +3450,49 @@
       "exportTitle": "Die Einträge als Seite zum Lesen: jeder Eintrag in der Reihenfolge, in der er geschrieben wurde; abgelöste bleiben stehen und sind als solche markiert",
       "noProvenance": "ohne Herkunft",
       "noProvenanceTitle": "Namen, Zeitpunkte, Quellen und Wortlaut weglassen – für ein Protokoll, das veröffentlicht werden darf"
+    }
+  },
+  "bundle": {
+    "refused": {
+      "notZip": "kein Bündel: die Datei ist keine lesbare Zip-Datei",
+      "noProject": "kein Bündel: die Zip-Datei enthält keine Projektdatei",
+      "severalProjects": "kein Bündel: die Zip-Datei enthält mehrere Projektdateien ({{detail}}); ein Bündel ist ein Projekt",
+      "tooLarge": "zu groß für ein Bündel ({{detail}}): ein Bündel wird im Arbeitsspeicher gepackt und gelesen",
+      "unsafeName": "ein Name, den der Aufbau eines Projekts nicht kennt: {{detail}}",
+      "twice": "dieselbe Datei zweimal: {{detail}}",
+      "folderNotEmpty": "über Vorhandenes wird nichts geschrieben: {{detail}}",
+      "overProject": "ein Bündel wird nie über eine Datei des Projekts selbst geschrieben ({{detail}})",
+      "noFolder": "kein Ordner: {{detail}}"
+    },
+    "opened": {
+      "unpacked": "Bündel entpackt nach {{folder}}; die App arbeitet jetzt in diesem Ordner.",
+      "leftOut": "In der Zip-Datei und kein Teil eines Projekts, nicht gelesen: {{names}}.",
+      "documentsNotKept": "{{count}} erzeugte Unterlagen (documents/) wurden nicht gelesen: die Seite bewahrt keine auf; exportiere sie neu aus dem Projekt."
+    },
+    "web": {
+      "saves": "Mit seinen Einträgen und Anhängen, als ein Bündel (.abrichten.zip).",
+      "savesTitle": "„Speichern“ lädt den Ordner des Projekts als eine Zip-Datei herunter: die Projektdatei, ihre Einträge und die Dateien, die an ihnen hängen. Die Desktop-App entpackt sie in einen Ordner; diese Seite öffnet sie mit „Öffnen“ wieder.",
+      "large": "Über 100 MB ({{size}}): diese Seite hält ein Bündel im Arbeitsspeicher, das kann langsam werden. Die Desktop-App arbeitet im Ordner.",
+      "saved": "Als Bündel heruntergeladen: {{name}} ({{size}})"
+    },
+    "save": {
+      "command": "Als Bündel speichern …",
+      "commandDesc": "Der Ordner des Projekts als eine Zip-Datei: Projektdatei, Einträge, Anhänge",
+      "title": "Als Bündel speichern",
+      "intro": "Ein Bündel ist der Ordner des Projekts als eine Zip-Datei: die Projektdatei, wie sie auf der Festplatte liegt, ihre Einträge und die Dateien, die an ihnen hängen. Die Webseite öffnet es, und die Desktop-App entpackt es in einen Ordner.",
+      "holds": "{{bundle}} enthält dann {{project}}, {{entries}} (wenn es Einträge gibt) und die Dateien aus attachments/.",
+      "documents": "Auch die Werkstattunterlagen, jetzt erzeugt (documents/)",
+      "documentsTitle": "Zuschnittliste, Bohrliste, Plattenaufteilung, Zeichnungen, Bestellliste, Anleitung, Plansatz, Mappe, die Befundliste und das Entscheidungsprotokoll, wie der Export sie schreibt. Das dauert einen Moment. Aus einem Bündel werden sie später nicht zurückgelesen.",
+      "never": "Nie in einem Bündel: ein Schlüssel, die Einstellungen, die eigenen Marken des Fensters.",
+      "needsFile": "Speichere oder öffne das Projekt zuerst als Datei: ein Bündel ist der Ordner einer Projektdatei.",
+      "unsaved": "Speichere das Projekt zuerst: ein Bündel enthält die Projektdatei, wie sie auf der Festplatte liegt.",
+      "go": "Als Bündel speichern …",
+      "working": "Packe …",
+      "workingDocuments": "Erzeuge die Unterlagen …",
+      "saved": "Bündel gespeichert: {{path}} ({{size}})",
+      "missing": "Nicht darin, weil die Datei fehlt: {{names}}.",
+      "leftOut": "Nicht darin, weil es kein Teil eines Projekts ist: {{names}}.",
+      "failed": "Bündel nicht gespeichert: {{reason}}"
     }
   },
   "cutout": {
