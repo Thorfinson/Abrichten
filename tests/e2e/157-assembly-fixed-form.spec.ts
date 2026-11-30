@@ -45,7 +45,9 @@ test('the step panel has the fixed form: before, do, check, after, each with its
   expect(await panel.getByTestId('assembly-phase').evaluateAll((els) => els.map((e) => e.getAttribute('data-phase')))).toEqual(['before', 'do', 'check', 'after'])
   await expect(panel.getByTestId('assembly-step-before')).toContainText(/Vorher fertig und geprüft: Schritt 1|Done and checked before: step 1/)
   // where there is play: the shelf laid in loose
-  await expect(panel.getByTestId('assembly-step-checks').locator('[data-kind="play"]')).toContainText(/Spiel: Regal \d+ Fachboden|Play: Regal \d+ Fachboden/)
+  const play = panel.getByTestId('assembly-step-checks').locator('[data-kind="play"]')
+  await expect(play).toContainText(/Spiel: Regal \d+ –|Play: Regal \d+ –/)
+  await expect(play.getByRole('button', { name: /^Regal \d+ Fachboden$/ })).toBeVisible()
   await expect(panel.getByTestId('assembly-step-state')).toContainText(/steht für sich|stands on its own/)
   // the parts and how they come in are under "do": after its heading, before the heading of "check"
   const order = await panel.evaluate((el) => {
@@ -63,7 +65,8 @@ test('a step that sets a slab of stone has a hold point, in the window and in th
   await page.evaluate(() => { window.__uiStore.getState().setAssemblyLevel(2); window.__uiStore.getState().setAssemblyStep(2) })
   const hold = panel.getByTestId('assembly-hold-point')
   await expect(hold).toHaveAttribute('data-reasons', 'brittle')
-  await expect(hold).toContainText(/Platte aus Stein oder Glas \(Regal \d+ Deckplatte\)|slab of stone or glass \(Regal \d+ Deckplatte\)/)
+  await expect(hold).toContainText(/Platte aus Stein oder Glas \(Regal \d+\)|slab of stone or glass \(Regal \d+\)/)
+  await expect(hold.getByRole('button', { name: /^Regal \d+ Deckplatte$/ })).toBeVisible()
   await expect(hold).toContainText(/Auflager ist eben|bearing is level/)
   await expect(hold).not.toContainText(/Leim|glue/)
   // it stands under "before", above what is done
@@ -71,7 +74,8 @@ test('a step that sets a slab of stone has a hold point, in the window and in th
   expect([...order].sort((a, b) => a - b)).toEqual(order)
   await expect(panel.getByTestId('assembly-step-do')).toContainText(/Platte aus Stein oder Glas wird gesetzt|A slab of stone or glass is set/)
   // the overview marks the step as one that cannot be undone
-  await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(1))
+  // (among all steps; the overview starts on the steps that need attention, decision 0324)
+  await page.evaluate(() => { window.__uiStore.getState().setAssemblyLevel(1); window.__uiStore.getState().setAssemblyOverview('all') })
   await expect(panel.getByTestId('assembly-overview-step').nth(2).locator('[data-mark="glue"]')).toHaveCount(1)
   await expect(panel.getByTestId('assembly-overview-step').nth(0).locator('[data-mark="glue"]')).toHaveCount(0)
 

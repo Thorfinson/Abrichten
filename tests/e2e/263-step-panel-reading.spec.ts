@@ -21,7 +21,9 @@ async function loadShelf(page: Page): Promise<void> {
     ]
     window.__projectStore.getState().loadProject({
       id: 'regal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
-      assemblies: [{ id: 'a', name: 'Musterregal', shortName: 'Regal', visible: true, boards, joints: [] }],
+      assemblies: [{ id: 'a', name: 'Musterregal', shortName: 'Regal', visible: true, boards, joints: [
+        { id: 'j', type: 'screw', boardA: 'deckel', boardB: 'links', position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'f', type: 'wood_screw', diameter: 4.5, length: 60, quantity: 2, headType: 'countersunk', material: 'steel' }] }
+      ] }],
       assemblySteps: [
         { id: 's1', title: 'Unterkonstruktion: Musterregal › Gestell, Feld 4 (5) – verschrauben', note: 'Erst ausrichten,\ndann verschrauben', boardIds: ['links', 'rechts', 'boden'] },
         { id: 's2', title: 'Deckel', boardIds: ['deckel'] },
@@ -66,7 +68,7 @@ test('the step\'s number stands once in the panel; the breadcrumbs say where you
   const numbers = async (): Promise<number> => panel.evaluate((el) => ((el as HTMLElement).innerText.match(/\b2\s*\/\s*3\b|(Schritt|Step) 2\b/g) ?? []).length)
   expect(await numbers()).toBe(1)
   await expect(panel.getByRole('button', { name: /^(Nächster Schritt|Next step)/ })).toHaveText('›')
-  await expect(panel.getByRole('button', { name: /^(Vorheriger Schritt|Previous step)/ })).toHaveText('‹')
+  await expect(panel.getByRole('button', { name: /^(Voriger Schritt|Previous step)/ })).toHaveText('‹')
   // level 3: the heading is gone, so the crumb carries the number; the hand move by the part's number, on one line
   await panel.getByTestId('assembly-open-part').first().click()
   await expect(crumbs).toHaveAttribute('data-level', '3')
@@ -75,12 +77,8 @@ test('the step\'s number stands once in the panel; the breadcrumbs say where you
   const box = await crumbs.boundingBox()
   expect(box!.height).toBeLessThan(22)
   // also for a line of fasteners with a long name: it gives way with "…", the levels before it stay whole
-  await page.evaluate(() => {
-    const s = window.__projectStore.getState()
-    s.addJoint('a', { type: 'screw', boardA: 'deckel', boardB: 'links', position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'f', type: 'wood_screw', diameter: 4.5, length: 60, quantity: 2, headType: 'countersunk', material: 'steel' }] })
-    window.__uiStore.getState().setAssemblyLevel(3, { kind: 'fastener', index: 0 })
-  })
-  await expect(page.getByTestId('assembly-level-3')).toBeVisible()
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(3, { kind: 'fastener', index: 0 }))
+  await expect(page.getByTestId('assembly-level-3')).toHaveText(/(Holzschraube|Wood screw)/)
   expect((await crumbs.boundingBox())!.height).toBeLessThan(22)
   expect(await page.getByTestId('assembly-level-2').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 })
