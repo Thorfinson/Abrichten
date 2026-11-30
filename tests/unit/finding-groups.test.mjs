@@ -103,3 +103,31 @@ test('the order of the findings is kept within a group, and the grouping does no
     for (const f of g.findings) assert.ok(LIST.includes(f), 'the same finding object, not a copy')
   }
 })
+
+test('every kind of finding the app can make belongs to exactly one check\'s group, and that group has a name', async () => {
+  const { translator } = await import('../../scripts/lib/app.mjs')
+  // one finding of every kind, in an order that is not the checks'
+  const one = [...FINDING_KINDS].reverse().map((kind, i) => finding(`f${i}`, kind, i % 2 ? 'warning' : 'unknown', ['musterseite']))
+  const groups = groupFindings(one)
+  assert.deepEqual(groups.map((g) => g.kind).sort(), [...FINDING_KINDS].sort(), 'a group per kind, none twice')
+  for (const f of one) {
+    const holding = groups.filter((g) => g.findings.includes(f))
+    assert.deepEqual(holding.map((g) => g.kind), [f.kind], `${f.kind}: in its check's group and in no other`)
+    // under its group it is a row of its own, or one of a part's findings: never left out
+    assert.equal(holding[0].children.flatMap((c) => (c.type === 'part' ? c.findings : [c.finding])).filter((x) => x === f).length, 1, f.kind)
+  }
+  // a finding of the statics that names no part (a value that is estimated, a load that does not reach the floor) and
+  // one that names several stand under the statics like any other
+  const statics = groupFindings([finding('a', 'statics', 'warning', []), finding('b', 'statics', 'warning', ['musterseite', 'musterboden'])])
+  assert.deepEqual(statics.map((g) => [g.kind, keys(g.findings)]), [['statics', ['a', 'b']]])
+  // the row of a group is named by its check, in both languages: no kind without its word
+  for (const lang of ['de', 'en']) {
+    const t = await translator(lang)
+    for (const kind of FINDING_KINDS) {
+      const name = t(`findings.kind.${kind}`)
+      assert.ok(name && name !== `findings.kind.${kind}`, `${lang}: the check ${kind} has no name`)
+    }
+  }
+  // every kind is either about a part (grouped by part) or stands for itself: the table names kinds that exist
+  for (const kind of PART_CHECKS) assert.ok(FINDING_KINDS.includes(kind), `${kind} is a kind of finding`)
+})
