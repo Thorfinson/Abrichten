@@ -611,7 +611,7 @@ export function AssemblyDrawer() {
       {show && (
         <aside
           aria-label={t('layout.drawer.title')}
-          className="w-72 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0"
+          className="w-72 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0 select-none"
         >
           <div className="flex items-center gap-2 h-8 px-3 border-b border-chrome-border shrink-0">
             <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{groupBy === 'assembly' ? t('layout.drawer.title') : t('workspace.parts')}</h3>

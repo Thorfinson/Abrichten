@@ -68,7 +68,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={labelId}
         tabIndex={-1}
-        className={`flex max-h-[85vh] max-w-full flex-col overflow-hidden rounded-lg border border-chrome-border bg-chrome-bg text-chrome-text shadow-2xl outline-none [color-scheme:dark] ${className}`}
+        className={`flex max-h-[85vh] max-w-full flex-col overflow-hidden rounded-lg border border-chrome-border bg-chrome-bg text-chrome-text shadow-2xl outline-none select-text [color-scheme:dark] ${className}`}
       >
         <div className="flex shrink-0 items-center gap-3 border-b border-chrome-border px-4 py-3">
           <h2 id={labelId} className="flex-1 truncate text-sm font-semibold">{title}</h2>

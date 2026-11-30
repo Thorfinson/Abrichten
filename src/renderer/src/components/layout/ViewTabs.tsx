@@ -22,7 +22,7 @@ export function ViewTabs() {
   const quadLabel = isQuad ? t('layout.views.single') : t('layout.views.quad')
 
   return (
-    <div className="flex h-8 bg-chrome-deep border-b border-chrome-border shrink-0 items-stretch">
+    <div className="flex h-8 bg-chrome-deep border-b border-chrome-border shrink-0 items-stretch select-none">
       {!isQuad && (
         <div role="tablist" aria-label={t('layout.views.label')} className="flex items-stretch">
           {views.map((v) => {

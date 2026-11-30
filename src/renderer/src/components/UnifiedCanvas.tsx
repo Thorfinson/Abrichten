@@ -77,7 +77,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
     // <Html> labels their own stacking context, so no scene label can paint
     // over the cards, drawers and modals outside the canvas.
     <CanvasViewContext.Provider value={forceView ?? null}>
-    <div className="w-full h-full relative isolate" ref={canvasContainerRef}>
+    <div className="w-full h-full relative isolate select-none" ref={canvasContainerRef}>
       {/* flat: no tone mapping — boards show their material colours as defined */}
       <Canvas
         flat
