@@ -53,7 +53,7 @@ export function ManufacturingBand() {
       </label>
       <button type="button" onClick={() => setWorkspace('design')}
         className="h-6 px-2.5 rounded border border-ws-manufacturing-text/60 font-semibold hover:bg-ws-manufacturing-text/10">
-        {t('manufacturing.leave')}
+        {t('workspace.leave')}
       </button>
     </div>
   )

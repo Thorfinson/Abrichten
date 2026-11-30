@@ -446,6 +446,8 @@ test.describe('Static heat map', () => {
     await setPayload(page, 250)
     await expect(label(page, shelf)).toHaveText(/^Bodenträger überlastet · [\d,]+ kg \(max\. 20\)$/)
     await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+    // the notes under each part, opened (decision 0293)
+    await page.getByTestId('static-notes-all').check()
     await expect(page.getByTestId('static-pin-load')).toContainText('einer hält 20 kg')
   })
 

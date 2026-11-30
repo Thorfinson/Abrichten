@@ -5,9 +5,10 @@ import type { AssemblyPlan } from '../../utils/assemblySteps'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { STEP_VIEW_PRESETS, stepViewPreset, type StepViewPreset } from '../../utils/stepView'
 import type { Project } from '../../types/furniture'
+import { BTN, LABEL } from './AssemblyLevels'
 
-const SELECT = 'flex-1 min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
-const OPTION = 'bg-gray-800 text-white'
+const SELECT = 'flex-1 min-w-0 text-[11px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-0.5 outline-none focus:border-action'
+const OPTION = 'bg-chrome-deep text-chrome-text'
 
 /**
  * A step's own picture view (decision 0184): where the printed instruction and the workshop binder look at the step from,
@@ -29,8 +30,8 @@ export function StepViewPicker({ project, plan, index }: { project: Project; pla
   }
   return (
     <section data-testid="assembly-step-view">
-      <h3 className="text-[9px] font-bold text-white/35 uppercase tracking-widest mb-1">{t('montage.view.title')}</h3>
-      <div className="flex items-center gap-1.5 text-[10px] text-white/60">
+      <h3 className={`${LABEL} mb-1`}>{t('montage.view.title')}</h3>
+      <div className="flex items-center gap-1.5 text-[11px] text-chrome-muted">
         <label className="shrink-0" htmlFor={`step-view-${step.id}`}>{t('montage.view.from')}</label>
         <select id={`step-view-${step.id}`} className={SELECT} value={preset} onChange={(e) => setView(e.target.value)} data-testid="assembly-step-view-from">
           <option value="fixed" className={OPTION}>{t('montage.view.fixed')}</option>
@@ -39,7 +40,7 @@ export function StepViewPicker({ project, plan, index }: { project: Project; pla
         </select>
       </div>
       {step.view && (
-        <div className="mt-1 flex items-center gap-1.5 text-[10px] text-white/60">
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-chrome-muted">
           <label className="shrink-0" htmlFor={`step-frame-${step.id}`}>{t('montage.view.frame')}</label>
           <select id={`step-frame-${step.id}`} className={SELECT} value={step.view.frame ?? 'model'} onChange={(e) => setView(preset, e.target.value as 'model' | 'step')} data-testid="assembly-step-view-frame">
             <option value="model" className={OPTION}>{t('montage.view.frameModel')}</option>
@@ -47,14 +48,14 @@ export function StepViewPicker({ project, plan, index }: { project: Project; pla
           </select>
         </div>
       )}
-      <p className="mt-1 text-[9px] text-white/35">{t('montage.view.hint')}</p>
-      <button type="button" className="mt-1 text-[10px] px-2 py-0.5 rounded bg-white/8 text-white/75 hover:bg-white/15"
+      <p className="mt-1 text-[11px] text-chrome-muted">{t('montage.view.hint')}</p>
+      <button type="button" className={`${BTN} mt-1`}
         onClick={() => setPicture({ key, src: renderStepPicture(project, plan, index) ?? null })} data-testid="assembly-step-view-draw">
         {t('montage.grip.pictureShow')}
       </button>
       {picture?.key === key && (picture.src
         ? <img src={picture.src} alt={t('montage.view.title')} className="mt-1 w-full rounded border border-white/10 bg-white" data-testid="assembly-step-view-picture" />
-        : <p className="mt-1 text-[10px] text-white/45">{t('montage.grip.pictureNone')}</p>)}
+        : <p className="mt-1 text-[11px] text-chrome-muted">{t('montage.grip.pictureNone')}</p>)}
     </section>
   )
 }
