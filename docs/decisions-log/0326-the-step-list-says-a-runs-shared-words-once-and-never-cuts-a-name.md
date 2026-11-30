@@ -6,7 +6,7 @@
 
 ## Context
 
-The example's plan has 76 steps. 45 of their names begin with the same words, "Substructure: Kitchen › ", and 56 end in a counter, "(2)" to "(9)". Decision 0291 kept a name's end and cut its head with "…", so the list read "Substructure: Kitch… bay 4 (5)": 46 of the 76 rows were cut, in the middle, and read alike. Nothing was grouped. At a row's end a "!" badge, a "2×" badge and a bare number stood wherever the one before ended, so nothing lined up down the list, and while the marks were worked out a row showed none, which reads as "nothing found". The rows were 76 buttons and 76 tab stops, and a step shown from the timeline or by a key could lie outside the list's view (UI review of 2026-11-30, finding 6).
+The example's plan has 76 steps. 45 of their names begin with the same words, the kind of work and the assembly, and 56 end in a counter, "(2)" to "(9)". Decision 0291 kept a name's end and cut its head with "…", so the list read "Substructure: Sampl… bay 4 (5)": 46 of the 76 rows were cut, in the middle, and read alike. Nothing was grouped. At a row's end a "!" badge, a "2×" badge and a bare number stood wherever the one before ended, so nothing lined up down the list, and while the marks were worked out a row showed none, which reads as "nothing found". The rows were 76 buttons and 76 tab stops, and a step shown from the timeline or by a key could lie outside the list's view (UI review of 2026-11-30, finding 6).
 
 A step's title is free text. The suggested order writes "Kind: Assembly › name (counter)", but a person may rename a step to anything, so a rule about names can only read plain text.
 
@@ -27,7 +27,7 @@ A step's title is free text. The suggested order writes "Kind: Assembly › name
 
 - On the example no row is cut (46 of 76 before). Its 76 steps are 7 runs of 45 steps and 31 steps on their own; 8 names take two lines, none more.
 - A plan whose titles share nothing looks as before, with whole names.
-- The runs follow the titles, so they follow the order: the example has six runs "Substructure: Kitchen" because the suggested order comes back to that kind six times. One group per phase needs another order, not another list (review finding 7).
+- The runs follow the titles, so they follow the order: the example has six runs of one kind of work because the suggested order comes back to that kind six times. One group per phase needs another order, not another list (review finding 7).
 - The headers add rows: on the example 83 against 76. About as many steps are in view as before, because a row is a little lower: 21 to 22 at 1440 × 900 (22 before), 15 to 17 at 1280 × 720 (16 before). With every run folded the example is 38 rows, under two screens of the list.
 - A step change keeps the window's thread about as long as before the list had runs: on the example medians of 28 to 29 ms against 26 to 37 ms, measured twice each. Rendering only the two rows a step change touches was tried and measured (24 to 28 ms); it was not kept, the gain being within what the two runs differ by.
 - `StepName`, `useStepMarks` and `worstMark` keep their signatures for the step panel.

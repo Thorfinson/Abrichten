@@ -6,7 +6,7 @@
 
 ## Context
 
-The step view hides the parts that are not installed yet. So step 1 of the example showed fifteen levelling pads in an empty view, and nothing said where in the piece they lie. The step panel's small picture has shown the rest of the piece as an outline since [decision 0290](0290-the-step-panels-picture-shows-what-stands-after-the-step.md); the view at full size did not (UI review of 2026-11-30, "Canvas in assembly").
+The step view hides the parts that are not installed yet. So step 1 of the example showed a few small parts in an empty view, and nothing said where in the piece they lie. The step panel's small picture has shown the rest of the piece as an outline since [decision 0290](0290-the-step-panels-picture-shows-what-stands-after-the-step.md); the view at full size did not (UI review of 2026-11-30, "Canvas in assembly").
 
 ## Decision
 
@@ -19,7 +19,7 @@ The step view hides the parts that are not installed yet. So step 1 of the examp
 
 ## Consequences
 
-- Step 1 of the example shows its pads inside the outline of the kitchen. Each step on, the outline shrinks to what is still to come; at the last step it is the parts in no step, or nothing.
+- Step 1 of the example shows its parts inside the outline of the whole piece. Each step on, the outline shrinks to what is still to come; at the last step it is the parts in no step, or nothing.
 - For the example's 164 parts the edges are made once in about 15 ms, after the workspace has opened; a step change sets two numbers. Measured on the example, a step change keeps the window's thread as long with the outline as without it (about 25 to 29 ms either way). `tests/e2e/200-no-long-tasks.spec.ts` steps through a piece of that size with the outline on and finds no long task.
 - In a 2D view of a large piece the outline is a dense drawing of every edge; it stays one grey.
 - Not built: an outline of the next step only, or another look for the parts in no step.
