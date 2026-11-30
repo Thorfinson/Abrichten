@@ -352,19 +352,20 @@ export function substructureBays(boards: Board[]): string[][] {
 // ── The suggested order: bottom-up, from the support graph ──────────────────────
 
 /**
- * What carries what in the finished piece (the support graph), from the statics that computes it (services/static-sim
- * simulateStatics, empty, as utils/buildStates finishedState computes it) and the joints: per part the parts it needs
- * installed to rest on or hang from. Those are the parts it hands a force to, pushing or pulling; where it is fastened
- * to some of them (a joint that counts), those fastened ones, since a contact beside them only shares the load. A part
- * the statics finds no support for (a front on hinges, a drawer box on runners: decision 0052) hangs on the parts it
- * is joined to. The floor and a wall are no part: what stands on the floor or hangs on a wall needs nothing before it.
+ * What carries what in the finished piece (the support graph): per part the parts it needs installed to rest on or
+ * hang from. That is geometry and joints, not strength (decision 0336): the supports the statics finds for a part —
+ * what it lies or stands on, an end that a joint holds, a joint to a part nearer the floor — whatever each of them
+ * carries, and whether the part can be rated or not (supportStatics). Where it is fastened to some of them (a joint
+ * that counts), those fastened ones, since a contact beside them only shares the load. A part without any support (a
+ * front on hinges the statics reads no joint from) hangs on the parts it is joined to. The floor and a wall are no
+ * part: what stands on the floor or hangs on a wall needs nothing before it.
  */
 export interface SupportGraph {
   /** Per part that counts: the parts it needs installed to rest on or hang from (never itself) */
   carriers: Map<string, Set<string>>
 }
 
-/** The finished piece as the support graph reads it: every part that counts, empty, no contact reports */
+/** The finished piece as the build states compare with it: every part that counts, empty, no contact reports */
 export function finishedStatics(project: Project): StaticSimulation {
   const { boards, options } = staticInputs(project)
   return simulateStatics(boards, { ...options, payloadKg: 0, contacts: false })
@@ -382,8 +383,26 @@ export function builtStatics(project: Project, ids: ReadonlySet<string>): Static
   return simulateStatics(boards.filter((b) => ids.has(b.id)), { ...options, joints, payloadKg: 0, contacts: false })
 }
 
-/** The support graph of the finished piece; `finished`: its statics, when already computed (finishedStatics) */
-export function supportGraph(project: Project, finished: StaticSimulation = finishedStatics(project)): SupportGraph {
+/** A material no catalogue has and no project can name (an id the app gives or takes holds no space and no bracket):
+ *  a part of it is not rated (supportStatics) */
+const NOT_RATED = '(not rated)'
+
+/**
+ * The supports of every part of the finished piece as geometry and joints give them: the statics (the one place that
+ * finds them, services/static-sim) run with no part rated. A part that is not rated does not bend: it hands what it
+ * carries to every one of its supports, so its reactions name exactly the parts it stands on or hangs from, and none
+ * drops out because a stiffer neighbour takes the load. Every part gets the same stand-in weight, so a part of
+ * unknown weight has its supports too. Only who hands load to whom is read from this run, never a number: it rates
+ * nothing and says nothing about how much a part carries (that is finishedStatics). It costs no finite-element
+ * solution.
+ */
+export function supportStatics(project: Project): StaticSimulation {
+  const { boards, options } = staticInputs(project)
+  return simulateStatics(boards.map((b) => ({ ...b, materialId: NOT_RATED, weightKg: 1 })), { ...options, payloadKg: 0, contacts: false })
+}
+
+/** The support graph of the finished piece; `supports`: its supports, when already read (supportStatics) */
+export function supportGraph(project: Project, supports: StaticSimulation = supportStatics(project)): SupportGraph {
   const statics = new Map<string, Set<string>>()
   const joined = new Map<string, Set<string>>()
   const link = (m: Map<string, Set<string>>, a: string, b: string): void => { if (a !== b) m.set(a, (m.get(a) ?? new Set()).add(b)) }
@@ -391,12 +410,12 @@ export function supportGraph(project: Project, finished: StaticSimulation = fini
   const ids = activeAssemblies(project).flatMap((a) => a.boards.map((b) => b.id))
   const free = new Set<string>()
   for (const id of ids) {
-    const r = finished.results.get(id)
+    const r = supports.results.get(id)
     const on = new Set<string>()
-    for (const x of r?.reactions ?? []) if (x.to !== null && x.to !== id && Math.abs(x.F) > 1e-9) on.add(x.to)
-    for (const x of r?.pulls ?? []) if (x.to !== null && x.to !== id) on.add(x.to)
+    for (const x of r?.reactions ?? []) if (x.to !== null && x.to !== id) on.add(x.to)
     statics.set(id, on)
-    if (!on.size && !(r?.reactions ?? []).some((x) => x.to === null && Math.abs(x.F) > 1e-9)) free.add(id)
+    // nothing holds it: no support at all (a part on the floor or on a wall has one, and hands nothing to a part)
+    if (!on.size && (!r || r.unsupported === 'nothing')) free.add(id)
   }
   const carriers = new Map<string, Set<string>>()
   for (const id of ids) {
@@ -405,8 +424,8 @@ export function supportGraph(project: Project, finished: StaticSimulation = fini
     // its sides that also rests on the back panel's edge goes in with the sides, not after the back panel)
     const fastened = [...on].filter((c) => joined.get(id)?.has(c))
     const need = new Set(fastened.length ? fastened : on)
-    // nothing carries it in the statics: it hangs on what it is joined to, unless that one hangs on it (two parts held only
-    // by each other, a drawer box and its front: neither needs the other first)
+    // nothing carries it: it hangs on what it is joined to, unless that one hangs on it (two parts held only by each
+    // other: neither needs the other first)
     if (free.has(id)) for (const c of joined.get(id) ?? []) if (!statics.get(c)?.has(id) && !free.has(c)) need.add(c)
     carriers.set(id, need)
   }
@@ -417,8 +436,6 @@ export function supportGraph(project: Project, finished: StaticSimulation = fini
 export interface SuggestOptions {
   /** The first `keep` steps stay as they are; the parts in them count as installed ("suggest from here") */
   keep?: number
-  /** The finished piece's statics, when already computed (finishedStatics) */
-  finished?: StaticSimulation
   /** The fasteners of the finished piece with the parts in their tool's path, when already computed (utils/toolPath
    *  reachBlocks); an empty list: the order is suggested without looking at the reach */
   blocks?: ToolBlock[]
@@ -452,6 +469,43 @@ function beforeGraph(carriers: Map<string, Set<string>>, base: Map<string, numbe
     return false
   }
   return { edge, reaches }
+}
+
+/**
+ * The parts that carry each other in a loop (`carriers`, among `ids`): per such part, the parts of its loop, itself
+ * included. No order can put one of them in before another without a temporary support, so they go in together. A
+ * part in no loop has no entry.
+ */
+export function carrierLoops(carriers: Map<string, Set<string>>, ids: ReadonlySet<string>): Map<string, string[]> {
+  // strongly connected parts, by Tarjan's algorithm without recursion (a chain of carriers can be long)
+  const index = new Map<string, number>(), low = new Map<string, number>(), onStack = new Set<string>()
+  const stack: string[] = [], out = new Map<string, string[]>()
+  const next = (id: string): string[] => [...(carriers.get(id) ?? [])].filter((c) => ids.has(c))
+  let n = 0
+  for (const root of ids) {
+    if (index.has(root)) continue
+    const work: { id: string; on: string[]; i: number }[] = [{ id: root, on: next(root), i: 0 }]
+    index.set(root, n); low.set(root, n++); stack.push(root); onStack.add(root)
+    while (work.length) {
+      const top = work[work.length - 1]
+      if (top.i < top.on.length) {
+        const c = top.on[top.i++]
+        if (!index.has(c)) {
+          index.set(c, n); low.set(c, n++); stack.push(c); onStack.add(c)
+          work.push({ id: c, on: next(c), i: 0 })
+        } else if (onStack.has(c)) low.set(top.id, Math.min(low.get(top.id)!, index.get(c)!))
+        continue
+      }
+      work.pop()
+      const parent = work[work.length - 1]
+      if (parent) low.set(parent.id, Math.min(low.get(parent.id)!, low.get(top.id)!))
+      if (low.get(top.id) !== index.get(top.id)) continue
+      const loop: string[] = []
+      for (let id = stack.pop()!; ; id = stack.pop()!) { onStack.delete(id); loop.push(id); if (id === top.id) break }
+      if (loop.length > 1) for (const id of loop) out.set(id, loop)
+    }
+  }
+  return out
 }
 
 /**
@@ -543,15 +597,21 @@ export function joiningOf(joints: readonly Joint[]): Joining[] {
  * A first order of steps, the way a piece goes up: bottom-up along the support graph (supportGraph) — a step
  * installs only parts whose every carrier is installed before or with it, so what stands on the floor goes first
  * (the plinth or levelling base, then the frame bay by bay), then what rests on or hangs from what is already there.
- * Among the parts that can go in, the part roles decide (a tie-breaker only): plinth, substructure, back panels, the
+ * The parts are grouped by their roles, the kinds of work in this order: plinth, substructure, back panels, the
  * carcass of each assembly (in tree order) — without a substructure the carcasses before the back panels, which are
  * fixed to them —, then end panels and covers, worktop, appliances, drawer boxes, fronts, and parts without a role,
  * one step per assembly. A visible part facing forward (thin along the depth) counts as a front, any other as an end
  * panel or cover. The substructure is one step while it is small and in one assembly; else one step per assembly, and
  * a large one bay by bay (substructureBays). A group whose parts cannot all go in yet is split: what can go in now,
- * the rest when its carriers are there. Where carriers wait on each other in a loop the first group takes what it
- * needs, so nothing is installed before what carries it. Empty steps are left out. `keep`: the steps before are kept,
- * their parts count as installed.
+ * the rest when its carriers are there.
+ *
+ * A kind of work is kept together (decision 0336): while a group of the kind in hand can go in, it does; only when
+ * that kind is done, or waits for a part of another kind, the order goes to the earliest kind that has a part that
+ * can go in. So it comes back to an earlier kind only for a part that could not go in before — a plinth cover that
+ * hangs on the frame, a batten that lies on a carcass — and never in the middle of another kind. Parts that carry
+ * each other in a loop (carrierLoops) go in together, in the step of the first of their groups that is at its turn,
+ * whatever their roles, so nothing is installed before what carries it. Empty steps are left out. `keep`: the steps
+ * before are kept, their parts count as installed.
  *
  * The reach of the tool is read too (decision 0210): a part that lies in the tool's path of a fastener (utils/toolPath
  * reachBlocks, the geometry of the reach check) goes in a step after the joint is made, where an order can do that
@@ -606,7 +666,7 @@ export function stepsOfOrder(order: readonly SuggestedDraft[], title: StepTitle,
 }
 
 /** The suggested order after the first `keep` steps (suggestSteps), as drafts: what each step installs, unnamed */
-export function suggestOrder(project: Project, { keep = 0, finished, blocks, insertion = true, tipping = true }: SuggestOptions = {}): SuggestedDraft[] {
+export function suggestOrder(project: Project, { keep = 0, blocks, insertion = true, tipping = true }: SuggestOptions = {}): SuggestedDraft[] {
   const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
   const placed = new Set(kept.flatMap((s) => s.boardIds))
   const assemblies = treeOrder(activeAssemblies(project))
@@ -640,9 +700,11 @@ export function suggestOrder(project: Project, { keep = 0, finished, blocks, ins
     ...grouped('other')
   ]
 
-  const { carriers } = supportGraph(project, finished)
+  const { carriers } = supportGraph(project)
   const counted = new Set(carriers.keys())
   const listed = groups.flatMap((g) => g.ids)
+  // parts that carry each other in a loop go in together, of whatever group they are: a group takes them with it
+  const loopOf = carrierLoops(carriers, new Set(listed))
   interface Draft { group: Group; ids: string[] }
   // does what stands tip on its own once `ids` are in with what is in place: a piece that tips and holds one of them
   // (one run of the statics per set of installed parts, kept while this order is worked out)
@@ -660,10 +722,12 @@ export function suggestOrder(project: Project, { keep = 0, finished, blocks, ins
     const inPlace = new Set(placed)
     const left = new Set(listed)
     const waited = (id: string): boolean => [...(wait.get(id) ?? [])].every((w) => inPlace.has(w))
-    // the largest part of `ids` that can go in now: every carrier installed, or in it (parts that carry each other go
-    // together), and what it waits for installed in a step before
+    // the largest part of `ids` that can go in now, with the parts that carry them in a loop: every carrier installed,
+    // or in it (parts that carry each other go together), and what it waits for installed in a step before
     const canGo = (ids: Iterable<string>): string[] => {
-      let now = [...ids].filter((id) => left.has(id) && waited(id))
+      const asked = new Set<string>()
+      for (const id of ids) for (const m of loopOf.get(id) ?? [id]) if (left.has(m)) asked.add(m)
+      let now = [...asked].filter(waited)
       for (let changed = true; changed; ) {
         const set = new Set(now)
         const next = now.filter((id) => [...(carriers.get(id) ?? [])].every((c) => inPlace.has(c) || set.has(c) || !counted.has(c)))
@@ -680,11 +744,20 @@ export function suggestOrder(project: Project, { keep = 0, finished, blocks, ins
       for (const id of ordered) { inPlace.add(id); left.delete(id) }
       out.push({ group: g, ids: ordered })
     }
+    // the kind of work in hand: that of the step before
+    let inHand: WorkKind | undefined
     while (left.size) {
       const ready = groups.filter((g) => canGo(g.ids).length > 0)
       if (ready.length) {
-        const pick = (steady && ready.length > 1 && ready.find((g) => !tipsWith(inPlace, canGo(g.ids)))) || ready[0]
+        // a kind of work is kept together (decision 0336): while a group of the kind in hand can go in, it does, and an
+        // earlier kind whose parts have become free waits until this one is done or blocked. Then the first group in the
+        // order of the roles: the earliest kind that still has a part that can go in, so what was left behind because
+        // its carrier came late is finished before the work goes on
+        const same = ready.filter((g) => workKind(g.kind) === inHand)
+        const from = same.length ? same : ready
+        const pick = (steady && from.length > 1 && from.find((g) => !tipsWith(inPlace, canGo(g.ids)))) || from[0]
         emit(pick, canGo(pick.ids))
+        inHand = workKind(pick.kind)
         continue
       }
       // carriers that wait on each other across groups: the first group takes every part it needs with it — of the
@@ -696,6 +769,7 @@ export function suggestOrder(project: Project, { keep = 0, finished, blocks, ins
       const queue = [...need]
       while (queue.length) for (const c of carriers.get(queue.pop()!) ?? []) if (left.has(c) && !need.has(c)) { need.add(c); queue.push(c) }
       emit(g, [...need])
+      inHand = workKind(g.kind)
     }
     return out
   }
