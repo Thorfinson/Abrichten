@@ -120,7 +120,7 @@ export function musterregal({ grade }: { grade?: string } = {}) {
     ...(grade ? { materialGrades: { fichte: { strengthClass: grade } } } : {}),
     assemblies: [
       { id: 'regal', name: 'Musterregal', visible: true, boards: [], joints: [] },
-      { id: 'rahmen', name: 'Rahmen', parentId: 'regal', visible: true, boards: frame, joints: frameJoints },
+      { id: 'rahmen', name: 'Musterrahmen', parentId: 'regal', visible: true, boards: frame, joints: frameJoints },
       ...bays.slice(0, 1), drawer, ...bays.slice(1)
     ]
   }
