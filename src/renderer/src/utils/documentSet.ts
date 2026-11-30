@@ -10,6 +10,7 @@ import type { PlanSetRevision } from '../types/furniture'
 import { releaseSnapshot, releaseState } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListView, type T } from './cutListDocument'
+import { barPlan, barPlanCsv, barPlanFileName } from './barPlanDocument'
 import type { PartNotesInput } from './partNotes'
 import { drillingDiagramFiles, drillingListCsv, drillingListFileName, drillingListPrintFileName, drillingListPrintHtml } from './drillingDocument'
 import { nestingFiles } from './nestingDocument'
@@ -31,7 +32,7 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
 
 /**
  * A project's whole set of workshop documents, without the window (scripts/export-documents.mjs): the cut list, the bar
- * plan, the sheet layout (a sheet each), the drilling list and a drilling diagram per part, the shop drawings (all and
+ * plan (CSV and print), the sheet layout (a sheet each), the drilling list and a drilling diagram per part, the shop drawings (all and
  * a sheet per part), the DXF, the order list, the assembly instruction, the plan set, the workshop binder and the list
  * of findings of every check — each
  * from the same builder the window's panel calls, so the window and the script give the same bytes for the same
@@ -268,6 +269,19 @@ export function nestingPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en
 /** "Regal_nesting_Entwurf.html", as a script names the print of the whole sheet layout */
 export const nestingPrintFileName = (project: Pick<Project, 'name'>, ctx: { t: T; release: ReleaseMark }): string => markFileName(`${project.name}_nesting.html`, ctx.release, ctx.t)
 
+// ── The bar plan as a print ──────────────────────────────────────────────────
+
+/**
+ * The bar plan on paper: the binder's bar plan section printed alone (its "only this") — the bar plan panel's print and
+ * the set's bar plan document, from one builder (decision 0383). At the project's workshop settings (decision 0265)
+ * unless a script names other bars.
+ */
+export function barPlanPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; bars?: BarSettings }): string {
+  const w = workshopOf(project)
+  const options = binderOptions(project, { sections: ['bars'], date: ctx.date, sheet: w.sheet, bars: ctx.bars ?? w.bars, rows: ctx.rows, planSections: [], revision: '' }, ctx.t, ctx.lang)
+  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release })
+}
+
 // ── The whole set ────────────────────────────────────────────────────────────
 
 export interface DocumentFile {
@@ -328,7 +342,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const named = { t, release }
 
   if (want('cutList')) {
-    const list = cutList(project, settings.cutList, settings.bars, t, lang, ctx.notes)
+    const list = cutList(project, settings.cutList, t, lang, ctx.notes)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
     add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, c) })
     add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, c) })
@@ -340,8 +354,9 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images
   })
   if (want('barPlan')) {
-    // the bar plan as the binder prints it alone (the binder panel's "only this")
-    add({ file: markFileName(`${project.name}_bar_plan.html`, release, t), document: 'barPlan', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(['bars']), t, lang), base) })
+    // the bar plan as its panel exports and prints it (decision 0383): the CSV, and the binder's section printed alone
+    add({ file: barPlanFileName(project, 'csv', named), document: 'barPlan', format: 'csv', content: barPlanCsv(project, barPlan(project, settings.bars, t), { ...base, csvDelimiter: settings.csvDelimiter }) })
+    add({ file: barPlanFileName(project, 'html', named), document: 'barPlan', format: 'html', content: barPlanPrintHtml(project, { ...base, date, rows: settings.rows, bars: settings.bars }) })
   }
 
   if (want('nesting')) {

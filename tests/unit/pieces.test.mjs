@@ -33,7 +33,6 @@ const sim = await import('../../src/renderer/src/services/static-sim.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
 const { cutList, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
-const { DEFAULT_BAR_SETTINGS } = await import('../../src/renderer/src/utils/barCutting.ts')
 const { collectFindings } = await import('../../src/renderer/src/utils/findings.ts')
 const { translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
 const de = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')))
@@ -95,7 +94,7 @@ test('the statics takes the legs of one piece as rigidly joined: the bottom is c
 
 test('the cut list says on both legs\' rows that they are one piece, with the section and the other leg', () => {
   const p = validateProject(regal(true))
-  const rows = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de').rawRows
+  const rows = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de').rawRows
   const row = (name) => rows.find((r) => r.name === name)
   assert.match(row('wl-liegt').machLabel, /^ein Stück mit Regal \d+ wl-steht: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen$/)
   assert.match(row('wl-steht').machLabel, /^ein Stück mit Regal \d+ wl-liegt: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen$/)

@@ -87,7 +87,7 @@ test('the panel sets a plumb and a level cut at the head and a level cut at the 
   await expect(head.getByTestId('end-cut-row').first().getByTestId('end-cut-plumb')).toHaveText('lotrecht 40°')
   await page.evaluate(() => window.__projectStore.getState().updateBoard('a', 'strebe', { rotation: { x: 0, y: 0, z: 55 } }))
 
-  // the cut list: both ends in the machining column, the length marked as the long point, the bar plan names the piece
+  // the cut list: both ends in the machining column, the length marked as the long point
   await page.evaluate(() => { window.__uiStore.getState().deselectAll(); window.__uiStore.getState().setShowCuttingList(true) })
   const list = page.getByRole('dialog', { name: /Zuschnitt|Cutting/ })
   const row = list.locator('tbody tr').filter({ has: page.locator('td:nth-child(3)', { hasText: /^Strebe$/ }) })
@@ -97,8 +97,11 @@ test('the panel sets a plumb and a level cut at the head and a level cut at the 
   await expect(row.locator('td[data-length-note]')).toHaveText('851,1')
   await expect(row.locator('td[data-length-note]')).toHaveAttribute('title', 'Spitzmaß')
   await expect(list.locator('td[data-length-note]')).toHaveCount(1)
-  await expect(list.getByTestId('bar-plan')).toContainText('Gestell 5 Strebe (Spitzmaß)')
-  await expect(list.getByTestId('bar-plan')).not.toContainText('Pfosten links (')
+  // the bar plan, an output of its own (decision 0383), names the piece by its long point
+  await page.evaluate(() => { window.__uiStore.getState().setShowCuttingList(false); window.__uiStore.getState().setShowBarPlanPanel(true) })
+  const plan = page.getByRole('dialog', { name: /Stangenplan|Bar plan/ }).getByTestId('bar-plan')
+  await expect(plan).toContainText('Gestell 5 Strebe (Spitzmaß)')
+  await expect(plan).not.toContainText('Pfosten links (')
 })
 
 test('a part that is not turned has no plumb or level to fill; one that leans both ways says that one cut cannot do it', async ({ page }) => {

@@ -28,7 +28,7 @@ const { releaseMarkHtml, withReleaseMark } = await import('../../src/renderer/sr
 
 const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
 const read = (rel) => readFile(join(ROOT, rel), 'utf8')
-const WITH_STATE = ['CuttingList.tsx', 'NestingPanel.tsx', 'BoringPanel.tsx', 'ShopDrawingsPanel.tsx', 'OrderListPanel.tsx', 'BinderPanel.tsx', 'PlanSetPanel.tsx']
+const WITH_STATE = ['CuttingList.tsx', 'BarPlanPanel.tsx', 'NestingPanel.tsx', 'BoringPanel.tsx', 'ShopDrawingsPanel.tsx', 'OrderListPanel.tsx', 'BinderPanel.tsx', 'PlanSetPanel.tsx']
 
 test('the release card: neutral for a draft, the warning state when a release no longer holds, released while it does', () => {
   assert.equal(releaseCardState('draft'), null, 'never released: no state colour, the words say it')

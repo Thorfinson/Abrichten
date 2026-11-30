@@ -17,7 +17,7 @@ const rowCells = (page: Page, name: string) =>
   page.getByRole('dialog').locator('tbody tr').filter({ hasText: name }).first().locator('td').allInnerTexts()
 
 const OWN_DIALOGS = [
-  'setShowCuttingList', 'setShowCostPanel', 'setShowNestingPanel', 'setShowKorpusPanel', 'setShowBoringPanel',
+  'setShowCuttingList', 'setShowBarPlanPanel', 'setShowCostPanel', 'setShowNestingPanel', 'setShowKorpusPanel', 'setShowBoringPanel',
   'setShowShopDrawingsPanel', 'setShowParametersPanel', 'setShowMaterialsPanel', 'setShowHardwarePanel',
   'setShowTolerancePanel', 'setShowMeasurementPanel', 'setSettingsOpen'
 ]
@@ -60,7 +60,7 @@ test.describe('Dialogs', () => {
     expect(sides[sides.length - 1]).toBe('2')
   })
 
-  test('cutting list: battens get a cut plan on stock bars; lengths follow the display unit', async ({ page }) => {
+  test('bar plan: battens get a cut plan on stock bars; lengths follow the display unit', async ({ page }) => {
     await bootWithSample(page)
     // three 40 × 60 spruce battens next to the sample cabinet
     await page.evaluate(() => {
@@ -70,8 +70,10 @@ test.describe('Dialogs', () => {
         st.addBoard(a, { name, width: len, height: 40, depth: 60, position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#f5deb3' })
       }
     })
-    await open(page, 'setShowCuttingList')
-    const plan = page.getByTestId('bar-plan')
+    // the bar plan is an output of its own (decision 0383): its panel, no longer the foot of the cut list
+    await open(page, 'setShowBarPlanPanel')
+    const dialog = page.getByRole('dialog', { name: /Stangenplan|Bar plan/ })
+    const plan = dialog.getByTestId('bar-plan')
     await expect(plan).toBeVisible()
     // 2660 + 1070 on one 4 m bar (3980 usable), 1780 on the next
     await expect(plan.getByTestId('bar-row')).toHaveCount(2)
@@ -81,12 +83,14 @@ test.describe('Dialogs', () => {
     // in cm: the headers and the numbers follow the unit from the status bar
     await page.evaluate(() => window.__projectStore.getState().setDisplayUnit('cm'))
     await expect(plan.getByTestId('bar-row').first()).toContainText('266 + 107')
-    await expect(page.getByRole('columnheader', { name: /(Länge|Length) \(cm\)/ })).toBeVisible()
-    // a shorter stock length needs more bars: the bar length is a workshop setting of the project, shown in one line
-    // here and edited in the sheet layout (decision 0265)
-    await expect(plan.getByTestId('workshop-line')).toContainText(/Stange 4000 mm|Bar 4000 mm/)
-    await page.evaluate(() => window.__projectStore.getState().setWorkshopSettings({ barStockMm: 2000 }))
-    await expect(plan.getByTestId('workshop-line')).toContainText(/Stange 2000 mm|Bar 2000 mm/)
+    await expect(plan.getByRole('columnheader', { name: /(Stücke|Pieces) \(cm\)/ })).toBeVisible()
+    // a shorter stock length needs more bars: the bar length is a workshop setting of the project, edited here, where
+    // the plan is read (decisions 0265, 0383)
+    const stock = dialog.getByTestId('workshop-barStockMm')
+    await expect(stock).toHaveValue('4000')
+    await stock.fill('2000')
+    await stock.press('Enter')
+    expect(await page.evaluate(() => window.__projectStore.getState().project.workshopSettings)).toEqual({ barStockMm: 2000 })
     await expect(plan.getByTestId('bar-row')).toHaveCount(2)
     await expect(plan).toContainText(/Latte A \(266 cm\)/)
   })

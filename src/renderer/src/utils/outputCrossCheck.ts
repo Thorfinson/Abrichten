@@ -1,6 +1,7 @@
 import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { cutList, DEFAULT_CUT_LIST_VIEW, type CutRow, type T } from './cutListDocument'
+import { barPlan } from './barPlanDocument'
 import { nestingLayout } from './nestingDocument'
 import { orderList, orderSettingsOf, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
 import { dxfDocument } from './dxfDocument'
@@ -87,12 +88,13 @@ export const CROSS_CHECKS: readonly { id: CrossCheckId; a: OutputName; b: Output
 /** The builders of the outputs, as the panels and scripts/export-documents.mjs call them; a test may stand one in to make it drift */
 export interface OutputBuilders {
   cutList: typeof cutList
+  barPlan: typeof barPlan
   nestingLayout: typeof nestingLayout
   orderList: typeof orderList
   dxfDocument: typeof dxfDocument
   collectDrillings: typeof collectDrillings
 }
-const BUILDERS: OutputBuilders = { cutList, nestingLayout, orderList, dxfDocument, collectDrillings }
+const BUILDERS: OutputBuilders = { cutList, barPlan, nestingLayout, orderList, dxfDocument, collectDrillings }
 
 export interface CrossCheckReport {
   checks: CrossCheck[]
@@ -202,7 +204,9 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const titleOf = (b: Pick<Board, 'id' | 'name'>): string => partTitle(labels.get(b.id), b.name)
   const byId = new Map(boards.map((b) => [b.id, b]))
   const o = settings.order
-  const list = make.cutList(project, DEFAULT_CUT_LIST_VIEW, o.bars, t, lang)
+  const list = make.cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang)
+  // the bar plan from its own builder (utils/barPlanDocument, decision 0383), at the bars the order list plans with
+  const barGroups = make.barPlan(project, o.bars, t).groups
   const checks: CrossCheck[] = []
   // a check takes its two outputs from the one list of checks (CROSS_CHECKS)
   const add = (id: CrossCheckId, compared: number, differences: CrossDifference[]): void => {
@@ -266,7 +270,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   // ── the bar plan and the order list: the bars per material and section ──
   const bars: CrossDifference[] = []
   const barKeys = new Set<string>()
-  for (const g of list.barGroups) {
+  for (const g of barGroups) {
     const key = `${g.fromStock ? 'stock:' : ''}bar:${g.materialId}:${g.width}:${g.thickness}`
     barKeys.add(key)
     const line = lineOf.get(key)
@@ -276,10 +280,10 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
   for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm` })
-  add('bars', list.barGroups.length, bars)
+  add('bars', barGroups.length, bars)
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──
-  const onBars = list.barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => p.labels ?? [])
+  const onBars = barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => p.labels ?? [])
   const leftToBars = (nest?.leftOut ?? []).filter((p) => p.reason === 'barStock').map((p) => labels.get(p.boardId) ?? p.boardId)
   add('barParts', leftToBars.length, multiset(leftToBars, onBars))
 

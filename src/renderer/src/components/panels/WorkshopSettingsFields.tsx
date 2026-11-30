@@ -9,10 +9,11 @@ import { barSummary, resolvedWorkshop, sheetSummary, workshopNumberOk, type Work
 import type { WorkshopSettings } from '../../types/furniture'
 
 /*
- * The workshop's settings (decision 0265, utils/workshopSettings): one set, kept in the project. They are edited in one
- * place, the sheet layout (WorkshopSettingsFields); every other output that lays out sheets or bars shows them in one
- * line that opens that place (WorkshopSettingsLine). They change in the design and the manufacturing workspace, and
- * are read only in the assembly workspace (decision 0320).
+ * The workshop's settings (decision 0265, utils/workshopSettings): one set, kept in the project. Each half is edited
+ * where its plan is read (decision 0383): the sheet — size, kerf, rotation, grain — in the sheet layout, the bars —
+ * length, kerf, trim — in the bar plan (WorkshopSettingsFields). Every other output that lays out sheets or bars shows
+ * them in one line, each half with the way to its place (WorkshopSettingsLine). They change in the design and the
+ * manufacturing workspace, and are read only in the assembly workspace (decision 0320).
  */
 
 const SHEET_PRESETS = [
@@ -34,8 +35,12 @@ function useWorkshopSettings(): { settings: WorkshopSettings | undefined; set: (
   return { settings, set, locked }
 }
 
-/** The editor in the sheet layout: the sheet (size, kerf, rotation, grain) and the bars (length, kerf, trim) */
-export function WorkshopSettingsFields({ rotationDisablesGrain }: { rotationDisablesGrain: boolean }) {
+/**
+ * The editor of one half of the settings, in the output that is laid out by it: the sheet (size, kerf, rotation, grain)
+ * in the sheet layout, the bars (length, kerf, trim at each end) in the bar plan. `rotationDisablesGrain`: of the sheet,
+ * the grain's choice means nothing while every part may turn.
+ */
+export function WorkshopSettingsFields({ show, rotationDisablesGrain = false }: { show: 'sheet' | 'bars'; rotationDisablesGrain?: boolean }) {
   const { t } = useTranslation()
   const { settings, set, locked } = useWorkshopSettings()
   const { readOnly } = useDesignHint()
@@ -56,7 +61,7 @@ export function WorkshopSettingsFields({ rotationDisablesGrain }: { rotationDisa
 
   return (
     <section className="flex shrink-0 flex-wrap items-end gap-x-4 gap-y-2 border-b border-chrome-border px-4 py-3" aria-label={t('workshop.title')} data-testid="workshop-settings">
-      <fieldset className="flex flex-wrap items-end gap-x-4 gap-y-2" disabled={locked}>
+      {show === 'sheet' && <fieldset className="flex flex-wrap items-end gap-x-4 gap-y-2" disabled={locked}>
         <legend className="sr-only">{t('workshop.sheet')}</legend>
         <div>
           <span className={LABEL_CLASS}>{t('dlg.sheetPreset')}</span>
@@ -86,37 +91,46 @@ export function WorkshopSettingsFields({ rotationDisablesGrain }: { rotationDisa
             <option value="height">{t('nesting.sheetGrainHeight')}</option>
           </select>
         </div>
-      </fieldset>
-      <fieldset className="flex flex-wrap items-end gap-x-4 gap-y-2 border-l border-chrome-border pl-4" disabled={locked}>
+      </fieldset>}
+      {show === 'bars' && <fieldset className="flex flex-wrap items-end gap-x-4 gap-y-2" disabled={locked}>
         <legend className="sr-only">{t('workshop.bars')}</legend>
         {numberField('barStockMm', t('workshop.barStock'))}
-        {numberField('barKerfMm', `${t('workshop.bars')}: ${t('workshop.kerf')}`, 'w-16')}
+        {numberField('barKerfMm', t('workshop.kerf'), 'w-16')}
         {numberField('barTrimMm', t('workshop.barTrim'), 'w-16')}
-      </fieldset>
-      <p className="basis-full text-[11px] text-chrome-muted" data-testid="workshop-saved">{locked ? readOnly : t('workshop.saved')}</p>
+      </fieldset>}
+      <p className="basis-full text-meta text-chrome-muted" data-testid="workshop-saved">{locked ? readOnly : t(show === 'sheet' ? 'workshop.savedSheet' : 'workshop.savedBars')}</p>
     </section>
   )
 }
 
 /**
  * The settings in one line, read only, where an output lays out sheets or bars by them: "Platte 2800 × 2070 mm ·
- * Schnittfuge 3 mm · Stange 4000 mm · … — ändern". "ändern" closes this panel and opens the sheet layout, where they are
- * edited. `show`: the sheet, the bars or both.
+ * Schnittfuge 3 mm — ändern · Stange 4000 mm · … — ändern". Each half has its own "ändern", which closes this panel and
+ * opens the place that half is edited in: the sheet layout for the sheet, the bar plan for the bars (decision 0383).
+ * `show`: the sheet, the bars or both.
  */
 export function WorkshopSettingsLine({ show = 'all', onLeave, className = '' }: { show?: 'all' | 'sheet' | 'bars'; onLeave: () => void; className?: string }) {
   const { t, i18n } = useTranslation()
   const settings = useProjectStore((s) => s.project.workshopSettings)
-  const openNesting = useUIStore((s) => s.setShowNestingPanel)
-  const text = [show !== 'bars' ? sheetSummary(settings, t, i18n.language) : '', show !== 'sheet' ? barSummary(settings, t, i18n.language) : ''].filter(Boolean).join(' · ')
+  const ui = useUIStore.getState
+  const halves = [
+    ...(show !== 'bars' ? [{ id: 'sheet', what: t('workshop.sheet'), text: sheetSummary(settings, t, i18n.language), title: t('workshop.changeSheetTitle'), testId: 'workshop-change', open: () => ui().setShowNestingPanel(true) }] : []),
+    ...(show !== 'sheet' ? [{ id: 'bars', what: t('workshop.bars'), text: barSummary(settings, t, i18n.language), title: t('workshop.changeBarsTitle'), testId: 'workshop-change-bars', open: () => ui().setShowBarPlanPanel(true) }] : [])
+  ]
   return (
     <p className={`flex flex-wrap items-baseline gap-x-2 text-xs text-chrome-secondary ${className}`} data-testid="workshop-line">
       <span className="text-chrome-muted">{t('workshop.summaryLabel')}:</span>
-      <span className="font-mono tabular-nums text-chrome-text">{text}</span>
-      <button type="button" title={t('workshop.changeTitle')} data-testid="workshop-change"
-        onClick={() => { onLeave(); openNesting(true) }}
-        className="rounded px-1.5 py-0.5 text-xs font-medium text-info underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action">
-        — {t('workshop.change')}
-      </button>
+      {halves.map((h) => (
+        <span key={h.id} className="flex flex-wrap items-baseline" data-testid={`workshop-line-${h.id}`}>
+          <span className="font-mono tabular-nums text-chrome-text">{h.text}</span>
+          {/* the two "change" are told apart by what they change, for a screen reader and for speech */}
+          <button type="button" title={h.title} aria-label={`${t('workshop.change')}: ${h.what}`} data-testid={h.testId}
+            onClick={() => { onLeave(); h.open() }}
+            className="rounded px-1.5 py-0.5 text-xs font-medium text-info underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action">
+            — {t('workshop.change')}
+          </button>
+        </span>
+      ))}
     </p>
   )
 }

@@ -17,7 +17,7 @@ const { crossCheckOutputs, crossCheckSettingsOf, crossCheckSettingsText, crossCh
   await app('renderer/src/utils/outputCrossCheck.ts')
 const { orderList, orderSettingsOf } = await app('renderer/src/utils/orderList.ts')
 const { nestingLayout } = await app('renderer/src/utils/nestingDocument.ts')
-const { cutList } = await app('renderer/src/utils/cutListDocument.ts')
+const { barPlan } = await app('renderer/src/utils/barPlanDocument.ts')
 const { workshopOf, WORKSHOP_DEFAULTS } = await app('renderer/src/utils/workshopSettings.ts')
 const t = await translator('de')
 const en = await translator('en')
@@ -40,7 +40,8 @@ test('without settings given, the outputs are made with the project\'s workshop 
   const report = crossCheckOutputs(p, t, 'de', undefined, {
     nestingLayout: (project, settings) => { seen.nesting = settings; return nestingLayout(project, settings) },
     orderList: (project, settings, lang) => { seen.order = settings; return orderList(project, settings, lang) },
-    cutList: (project, view, bars, tt, lang) => { seen.bars = bars; return cutList(project, view, bars, tt, lang) }
+    // the bar plan has its own builder (decision 0383): it is the one that takes the bars
+    barPlan: (project, bars, tt) => { seen.bars = bars; return barPlan(project, bars, tt) }
   })
   const { sheet, bars } = workshopOf(p)
   assert.deepEqual(seen.nesting, { widthMm: 1250, heightMm: 850, kerfMm: 4, allowRotation: sheet.allowRotation, grain: sheet.grain }, 'the sheet layout')

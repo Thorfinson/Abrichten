@@ -9,7 +9,7 @@ import { bootWithSample } from './helpers'
  * error or empty the root.
  */
 const PANEL_SETTERS = [
-  'setShowCuttingList', 'setShowNestingPanel', 'setShowCostPanel', 'setShowHardwarePanel', 'setShowOrderListPanel',
+  'setShowCuttingList', 'setShowBarPlanPanel', 'setShowNestingPanel', 'setShowCostPanel', 'setShowHardwarePanel', 'setShowOrderListPanel',
   'setShowBoringPanel', 'setShowParametersPanel', 'setShowTolerancePanel', 'setShowShopDrawingsPanel',
   'setShowBinderPanel', 'setShowPlanSetPanel', 'setShowKeyDimensionsPanel',
   'setShowKorpusPanel', 'setShowDrawerCalcPanel', 'setShowHingeCalcPanel', 'setShowPanelHub',

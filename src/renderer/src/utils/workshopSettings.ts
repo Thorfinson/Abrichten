@@ -6,8 +6,9 @@ import { formatNumber } from './units'
 /**
  * The workshop's settings (decision 0265): the sheet the sheet layout lays the parts out on (size, kerf, rotation,
  * grain) and the stock bars of the bar plan (length, kerf, trim at each end). One set, kept in the project
- * (Project.workshopSettings), edited in the sheet layout and read by every output that lays out sheets or bars: the
- * sheet layout, the cut list's bar plan, the order list, the workshop binder and a script's documents
+ * (Project.workshopSettings), edited where each half is read — the sheet in the sheet layout, the bars in the bar plan
+ * (decision 0383) — and read by every output that lays out sheets or bars: the sheet layout, the bar plan, the order
+ * list, the workshop binder and a script's documents
  * (utils/documentSet). A project without them takes the start values, so an older file lays out as before. A material's
  * own sheet size or bar length (Project.materialStock, decision 0134) still comes first.
  */

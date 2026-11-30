@@ -87,7 +87,7 @@ export function isBarStock(p: Pick<BarPart, 'width' | 'thickness'> & Partial<Pic
   return partSupply({ materialId: p.materialId ?? material?.id ?? '', role: p.role, origin: p.origin, width: p.width, thickness: p.thickness }, material, stock).kind === 'bar'
 }
 
-/** A board that is cut from bar stock (the bar plan of the cut list), not from a sheet. */
+/** A board that is cut from bar stock (the bar plan), not from a sheet. */
 export function isBarPart(board: Board, customMaterials?: Material[], stock?: Project['materialStock']): boolean {
   return isSawn(board) && boardSupply(board, cuttingDims(board), customMaterials, stock).kind === 'bar'
 }

@@ -114,8 +114,9 @@ export function NestingPanel() {
       </>}
     >
       <OutputReleaseMark mark={release} />
-      {/* The workshop settings, kept in the project (decision 0265): edited here, shown as a line where they are read */}
-      <WorkshopSettingsFields rotationDisablesGrain={allowRotation && !anyRequired} />
+      {/* The sheet of the workshop settings, kept in the project (decision 0265): edited here, shown as a line where it
+          is read; the bars are edited in the bar plan (decision 0383) */}
+      <WorkshopSettingsFields show="sheet" rotationDisablesGrain={allowRotation && !anyRequired} />
 
       <div className="flex min-h-0 flex-1">
         {/* Left nav: groups + sheets */}

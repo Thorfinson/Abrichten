@@ -41,6 +41,8 @@ export interface UIState {
   settingsOpen: boolean
   transformMode: TransformMode
   showCuttingList: boolean
+  /** The bar plan, a workshop output of its own (components/panels/BarPlanPanel.tsx, decision 0383) */
+  showBarPlanPanel: boolean
   showChatPanel: boolean
   snapEnabled: boolean
   snapSize: number
@@ -123,6 +125,7 @@ export interface UIState {
   setSettingsOpen: (open: boolean) => void
   setTransformMode: (mode: TransformMode) => void
   setShowCuttingList: (show: boolean) => void
+  setShowBarPlanPanel: (show: boolean) => void
   setShowChatPanel: (show: boolean) => void
   toggleSnap: () => void
   setSnapSize: (size: number) => void
@@ -313,7 +316,7 @@ const MODAL_FLAGS = [
   'showShortcutsOverlay', 'showCommandPalette', 'showJointDialog', 'settingsOpen',
   // the release gate opens over the output it was asked from
   'showReleasePanel',
-  'showCuttingList', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
+  'showCuttingList', 'showBarPlanPanel', 'showParametersPanel', 'showHardwarePanel', 'showNestingPanel',
   'showCostPanel', 'showBoringPanel', 'showTolerancePanel', 'showShopDrawingsPanel',
   'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel',
   'showOrderListPanel',
@@ -328,7 +331,7 @@ export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' |
  * the model in the manufacturing workspace, one at a time (components/manufacturing/OutputFrame, decision 0328). Their
  * show-flags stay the one source of what is open. In the order Esc closes them as dialogs (MODAL_FLAGS).
  */
-export const OUTPUT_FLAGS = ['showCuttingList', 'showNestingPanel', 'showBoringPanel', 'showShopDrawingsPanel',
+export const OUTPUT_FLAGS = ['showCuttingList', 'showBarPlanPanel', 'showNestingPanel', 'showBoringPanel', 'showShopDrawingsPanel',
   'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel', 'showOrderListPanel'] as const satisfies readonly (typeof MODAL_FLAGS)[number][]
 export type OutputFlag = (typeof OUTPUT_FLAGS)[number]
 const isOutputFlag = (flag: string): flag is OutputFlag => (OUTPUT_FLAGS as readonly string[]).includes(flag)
@@ -495,6 +498,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   settingsOpen: false,
   transformMode: 'translate',
   showCuttingList: false,
+  showBarPlanPanel: false,
   showChatPanel: false,
   // Snap default OFF: snap-quantized translate-drag with TC felt like the
   // gizmo was "breaking" between snap-grid steps. User can re-enable via `S`.
@@ -702,6 +706,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setTransformMode: (mode) => set({ transformMode: mode }),
   setShowCuttingList: (show) => set((s) => outputShown(s, 'showCuttingList', show)),
+  setShowBarPlanPanel: (show) => set((s) => outputShown(s, 'showBarPlanPanel', show)),
   setShowChatPanel: (show) => set({ showChatPanel: show }),
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   setSnapSize: (size) => set({ snapSize: Math.max(1, size) }),

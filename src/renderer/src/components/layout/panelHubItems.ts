@@ -62,6 +62,8 @@ export const HUB_GROUPS: HubGroup[] = [
       // the release gate of the workshop outputs (decision 0080), first and with its state: never a false OK
       { id: 'release', icon: 'release', labelKey: 'release.title', descKey: 'release.hubDesc', action: panel('setShowReleasePanel'), titleIn: 'components/release/ReleasePanel.tsx', releaseState: true },
       { id: 'cutting', icon: 'cutList', labelKey: 'cutting.title', descKey: 'hub.desc.cutting', action: panel('setShowCuttingList'), titleIn: 'components/panels/CuttingList.tsx' },
+      // an output of its own, right after the cut list (decision 0383)
+      { id: 'barPlan', icon: 'bars', labelKey: 'cutting.barPlan', descKey: 'hub.desc.barPlan', action: panel('setShowBarPlanPanel'), titleIn: 'components/panels/BarPlanPanel.tsx' },
       { id: 'nesting', icon: 'nesting', labelKey: 'nesting.title', descKey: 'hub.desc.nesting', action: panel('setShowNestingPanel'), titleIn: 'components/panels/NestingPanel.tsx' },
       { id: 'boring', icon: 'boring', labelKey: 'boring.title', descKey: 'hub.desc.boring', action: panel('setShowBoringPanel'), titleIn: 'components/panels/BoringPanel.tsx' },
       { id: 'hardware', icon: 'hardware', labelKey: 'hardware.title', descKey: 'hub.desc.hardware', action: panel('setShowHardwarePanel'), titleIn: 'components/panels/HardwarePanel.tsx' }

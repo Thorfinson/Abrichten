@@ -896,7 +896,7 @@ export interface WorkshopTolerances {
 
 /**
  * The workshop's settings for the sheet layout and the bar plan (decision 0265): one set, kept in the project and read by
- * every output that lays out sheets or bars — the sheet layout, the cut list's bar plan, the order list, the workshop
+ * every output that lays out sheets or bars — the sheet layout, the bar plan, the order list, the workshop
  * binder and a script's documents (utils/workshopSettings). Every value is optional; a missing one is the start value
  * (WORKSHOP_DEFAULTS: a sheet of 2800 × 2070 mm, kerf 3 mm, no rotation, the grain along the width; bars of 4000 mm,
  * kerf 5 mm, 10 mm trimmed at each end). A material's own sheet size or bar length (Project.materialStock) still comes

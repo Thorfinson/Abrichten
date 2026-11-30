@@ -1,4 +1,5 @@
-// Guards the docked outputs of the manufacturing workspace (decision 0328): the eight workshop outputs take one frame,
+// Guards the docked outputs of the manufacturing workspace (decision 0328): the nine workshop outputs — the bar plan is
+// one of its own since decision 0383 — take one frame,
 // a dialog in the design and assembly workspaces and a pane docked beside the model in the manufacturing workspace; one
 // at a time there, no modal (Esc and the shortcuts stay the model's), closed with its workspace; and the rule that
 // shares the main area between the output and the model (components/manufacturing/outputLayout).
@@ -33,11 +34,11 @@ const open = () => OUTPUT_FLAGS.filter((flag) => ui()[flag])
 const reset = (workspace = 'design') => { ui().setWorkspace('design'); useUIStore.setState(Object.fromEntries(OUTPUT_FLAGS.map((f) => [f, false]))); ui().setWorkspace(workspace) }
 
 const PANELS = {
-  showCuttingList: 'CuttingList.tsx', showNestingPanel: 'NestingPanel.tsx', showBoringPanel: 'BoringPanel.tsx', showShopDrawingsPanel: 'ShopDrawingsPanel.tsx',
+  showCuttingList: 'CuttingList.tsx', showBarPlanPanel: 'BarPlanPanel.tsx', showNestingPanel: 'NestingPanel.tsx', showBoringPanel: 'BoringPanel.tsx', showShopDrawingsPanel: 'ShopDrawingsPanel.tsx',
   showOrderListPanel: 'OrderListPanel.tsx', showBinderPanel: 'BinderPanel.tsx', showPlanSetPanel: 'PlanSetPanel.tsx', showKeyDimensionsPanel: 'KeyDimensionsPanel.tsx'
 }
 
-test('the eight outputs are the ones with a panel, each with its show-flag', () => {
+test('the nine outputs are the ones with a panel, each with its show-flag', () => {
   assert.deepEqual([...OUTPUT_FLAGS].sort(), Object.keys(PANELS).sort())
 })
 
@@ -76,7 +77,7 @@ test('in the manufacturing workspace one output is docked: opening another repla
   // every setter is one way in: the column, the command palette, the Panels menu, a finding, a "change" link
   const setters = { showNestingPanel: 'setShowNestingPanel', showBoringPanel: 'setShowBoringPanel', showShopDrawingsPanel: 'setShowShopDrawingsPanel',
     showOrderListPanel: 'setShowOrderListPanel', showBinderPanel: 'setShowBinderPanel', showPlanSetPanel: 'setShowPlanSetPanel',
-    showKeyDimensionsPanel: 'setShowKeyDimensionsPanel', showCuttingList: 'setShowCuttingList' }
+    showKeyDimensionsPanel: 'setShowKeyDimensionsPanel', showBarPlanPanel: 'setShowBarPlanPanel', showCuttingList: 'setShowCuttingList' }
   for (const [flag, setter] of Object.entries(setters)) {
     ui()[setter](true)
     assert.deepEqual(open(), [flag], `${setter} shows its output alone`)

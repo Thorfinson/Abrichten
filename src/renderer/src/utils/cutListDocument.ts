@@ -6,7 +6,6 @@ import { edgeBandingLengthMm } from './boardFace'
 import { cuttingDims, grainText, isSawn, type GrainRelation } from './cuttingDims'
 import { csvCell, escapeHtml } from './textSafety'
 import { formatNumber } from './units'
-import { planBars, rawSection, type BarGroup, type BarSettings } from './barCutting'
 import { groupByRole, roleKey, type RoleGroup } from './boardRole'
 import { cutoutPurposeText } from './roomText'
 import { finishOf, finishText } from './surfaceFinish'
@@ -27,8 +26,9 @@ import { partNoteChipItems, type ChipItem } from './stateChipItems'
  * The cut list as a document (CSV and print), for the cut list panel (components/panels/CuttingList.tsx) and for a
  * script (scripts/export-documents.mjs): the same rows, the same cells, the same words, so the window and the script
  * write the same bytes for the same view and settings. Every sawn part that counts with its cut size (utils/cuttingDims),
- * grain, edge banding, cutouts, machining and role; the parts not sawn as items; the fasteners as bought; the bar plan;
- * and what the list leaves out. Nothing here reads React or the window.
+ * grain, edge banding, cutouts, machining and role; the parts not sawn as items; the fasteners as bought; and what the
+ * list leaves out. The bar plan is an output of its own (utils/barPlanDocument, decision 0383). Nothing here reads React
+ * or the window.
  */
 
 export type T = (key: string, options?: Record<string, unknown>) => string
@@ -67,7 +67,7 @@ export interface CutRow {
   materialId: string
   material: string
   role?: BoardRole
-  /** Where the part comes from (Board.origin): the bar plan leaves supplier cuts and survey parts out */
+  /** Where the part comes from (Board.origin) */
   origin?: PartOrigin
   /** Longer face side, shorter face side, thickness (utils/cuttingDims) */
   length: number
@@ -97,7 +97,8 @@ export interface CutRow {
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
   /** The length is the length over the long points ("Spitzmaß"): an end of the part is sawn at an angle (decision
-   *  0379). The machining column lists the cuts; the bar plan names the piece so. Missing: between two square ends */
+   *  0379). The machining column lists the cuts; the bar plan names the piece so too (utils/barPlanDocument). Missing:
+   *  between two square ends */
   lengthNote?: string
   qty?: number
 }
@@ -188,9 +189,6 @@ export interface CutList {
   shown: CutRow[]
   uniqueMaterials: { id: string; label: string }[]
   fastenerRows: FastenerLine[]
-  /** Battens, rails, square timber (solid wood bar stock) packed onto stock bars */
-  barGroups: BarGroup[]
-  bars: BarSettings
   totalEdgeBandingMm: number
   /** banded parts whose band has no thickness: sawn to the model size (said, not assumed) */
   bandMissing: number
@@ -205,13 +203,13 @@ export interface CutList {
 }
 
 /**
- * The cut list of the parts that count, for a view (sort, filters, grouping) and the bar plan's settings. `notes`: what
+ * The cut list of the parts that count, for a view (sort, filters, grouping). `notes`: what
  * the optional design module says per part (utils/partNotes, the type the shop drawings read too; the window's
  * design/DesignMarks usePartNotes, the command's entries file beside the project): without it the list is as before.
  * With it a column appears once a part has lines (table, print, CSV), identical parts with other lines are not grouped
  * together, and `problem` is said with the scope notes.
  */
-export function cutList(project: Project, view: CutListView, bars: BarSettings, t: T, lang: 'de' | 'en', notes?: PartNotesInput): CutList {
+export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 'en', notes?: PartNotesInput): CutList {
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
   const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
   // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
@@ -346,9 +344,6 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   // per type, size, head and material (utils/usage.ts fastenerSummary)
   const fastenerRows = fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({ ...f, size: `${f.diameter} × ${f.length}` }))
 
-  // on the material's own bar length where the project states one (Project.materialStock, decision 0134)
-  const barGroups = planBars(filtered, bars, project.customMaterials, project.materialStock)
-
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
   const doubled = doubledWords(activeAssemblies(project))
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
@@ -368,7 +363,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
 
   return {
     rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, designOpen, filterRole, groupRole, groupIdentical: view.groupIdentical,
-    filtered, sorted, roleGroups, shown, uniqueMaterials, fastenerRows, barGroups, bars,
+    filtered, sorted, roleGroups, shown, uniqueMaterials, fastenerRows,
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,
     columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0)
@@ -448,7 +443,6 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
     csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
     for (const r of list.itemRows) csvRows.push([r.label, r.assemblyName, r.name, itemSizeOf(r, f), roleLabel(r.role)].map(csvCell).join(sep))
   }
-  csvRows.push(...barPlanCsvRows(list.barGroups, list.bars, f, t, sep))
   return markCsv(csvRows.join('\n'), ctx.release)
 }
 
@@ -497,7 +491,6 @@ ${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
 ${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
 ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSizeOf(r, f), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
 ${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((x) => `<tr>${[t(`joints.f_${x.type}`), x.size, headTextOf(x.headType, t), materialTextOf(x.material, t)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${x.qty}</td></tr>`).join('')}</tbody></table>` : ''}
-${barPlanHtml(list.barGroups, list.bars, f, t)}
 </body></html>`
   return withReleaseMark(html, ctx.release)
 }
@@ -505,58 +498,3 @@ ${barPlanHtml(list.barGroups, list.bars, f, t)}
 /** The file name of the cut list ("Regal_zuschnittliste_Entwurf.csv" while not released), as the window suggests it */
 export const cutListFileName = (project: Pick<Project, 'name'>, ext: 'csv' | 'html', ctx: Pick<CutListContext, 't' | 'release'>): string =>
   markFileName(`${project.name}${ctx.t('cutting.csvSuffix')}.${ext}`, ctx.release, ctx.t)
-
-// ── The bar plan (in the cut list, its print and its CSV) ──────────────────────
-
-const metres = (mm: number, lang: string): string =>
-  (mm / 1000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 2 })
-
-export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${f.fmt(g.width)} × ${f.fmt(g.thickness)} ${f.unit}`
-
-/** What a bar group is bought and cut at when its material has a planing allowance (decision 0202): "roh 50 × 50 mm
- *  (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt"; '' without one. Lengths in mm: an allowance is a workshop value */
-export function barRawText(g: Pick<BarGroup, 'width' | 'thickness' | 'allowanceMm' | 'lengthAllowanceMm'> & Partial<Pick<BarGroup, 'oneOff'>>, t: T): string {
-  const raw = rawSection(g)
-  return [
-    g.allowanceMm ? t('cutting.barRaw', { width: raw.width, thickness: raw.thickness, mm: g.allowanceMm }) : '',
-    g.lengthAllowanceMm ? t('cutting.barRawLength', { mm: g.lengthAllowanceMm }) : '',
-    // a material that cannot be bought again (StockForm.oneOff, decision 0204): said where it is cut
-    g.oneOff ? t('cutting.barOneOff') : ''
-  ].filter(Boolean).join(', ')
-}
-
-export const barGroupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t: T): string => {
-  const raw = barRawText(g, t)
-  return t('cutting.barSummary', { count: g.count, total: metres(g.totalMm, f.lang), bars: t('cutting.barBars', { count: g.bars.length }), stock: metres(g.stockMm ?? s.stockMm, f.lang) }) + (raw ? ` · ${raw}` : '')
-}
-
-export const barLengths = (b: BarGroup['bars'][number], f: LengthFormat): string => b.pieces.map((p) => f.fmt(p.length)).join(' + ')
-/** The pieces of a bar: label and name, "Unterbau 12 Leiste hinten · Unterbau 13 …" */
-const pieceName = (p: { name: string; labels?: string[]; lengthNote?: string }): string =>
-  `${p.labels?.length ? `${p.labels.join(', ')} ${p.name}` : p.name}${p.lengthNote ? ` (${p.lengthNote})` : ''}`
-export const barNames = (b: BarGroup['bars'][number]): string => b.pieces.map(pieceName).join(' · ')
-export const barTooLongText = (g: BarGroup, f: LengthFormat, t: T): string =>
-  t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${pieceName(p)} (${f.fmt(p.length)} ${f.unit})`).join(', ') })
-
-/** The cut plan for the printed cut list (empty without bar stock). */
-export function barPlanHtml(groups: BarGroup[], s: BarSettings, f: LengthFormat, t: T): string {
-  if (groups.length === 0) return ''
-  const settingsLine = `${t('cutting.barStock')} ${s.stockMm} mm · ${t('cutting.barKerf')} ${s.kerfMm} mm · ${t('cutting.barTrim')} ${s.trimMm} mm`
-  return `<h2>${escapeHtml(t('cutting.barPlan'))}</h2><p>${escapeHtml(settingsLine)}</p>` + groups.map((g) => `
-<h3>${escapeHtml(barGroupTitle(g, f))} — ${escapeHtml(barGroupSummary(g, s, f, t))}</h3>
-<table><thead><tr><th>${escapeHtml(t('cutting.barNr'))}</th><th>${escapeHtml(t('cutting.barPieces', { unit: f.unit }))}</th><th>${escapeHtml(t('cutting.barRest', { unit: f.unit }))}</th></tr></thead>
-<tbody>${g.bars.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${escapeHtml(barLengths(b, f))}<br><small>${escapeHtml(barNames(b))}</small></td><td class="n">${escapeHtml(f.fmt(b.restMm))}</td></tr>`).join('')}</tbody></table>
-${g.tooLong.length ? `<p>${escapeHtml(barTooLongText(g, f, t))}</p>` : ''}`).join('')
-}
-
-/** The cut plan as CSV rows (none without bar stock). */
-export function barPlanCsvRows(groups: BarGroup[], s: BarSettings, f: LengthFormat, t: T, sep: string): string[] {
-  if (groups.length === 0) return []
-  const row = (cells: unknown[]): string => cells.map(csvCell).join(sep)
-  return ['', row([t('cutting.barPlan')]), ...groups.flatMap((g) => [
-    row([barGroupTitle(g, f), barGroupSummary(g, s, f, t)]),
-    row([t('cutting.barNr'), t('cutting.barPieces', { unit: f.unit }), t('cutting.barRest', { unit: f.unit }), t('cutting.barParts')]),
-    ...g.bars.map((b, i) => row([i + 1, barLengths(b, f), f.fmt(b.restMm), barNames(b)])),
-    ...(g.tooLong.length ? [row([barTooLongText(g, f, t)])] : [])
-  ])]
-}

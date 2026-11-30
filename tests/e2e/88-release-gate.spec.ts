@@ -36,7 +36,7 @@ async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
 test('until released, every workshop output and print says "Entwurf – nicht freigegeben"', async ({ page }) => {
   await bootWithSample(page)
   const printed = await catchPrints(page)
-  for (const setter of ['setShowCuttingList', 'setShowNestingPanel', 'setShowBoringPanel', 'setShowShopDrawingsPanel', 'setShowOrderListPanel']) {
+  for (const setter of ['setShowCuttingList', 'setShowBarPlanPanel', 'setShowNestingPanel', 'setShowBoringPanel', 'setShowShopDrawingsPanel', 'setShowOrderListPanel']) {
     await show(page, setter)
     await expect(markOf(page), setter).toHaveAttribute('data-state', 'draft')
     await expect(markOf(page), setter).toContainText(DRAFT)

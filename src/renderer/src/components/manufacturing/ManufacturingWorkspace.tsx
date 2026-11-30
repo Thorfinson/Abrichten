@@ -98,6 +98,8 @@ export function ManufacturingColumn() {
   }
   const outputs: Output[] = [
     { id: 'cutList', icon: 'table', flag: 'showCuttingList', open: () => ui().setShowCuttingList(true), kinds: outputKinds('cutList') },
+    // an output of its own, right after the cut list (decision 0383)
+    { id: 'barPlan', icon: 'bars', flag: 'showBarPlanPanel', open: () => ui().setShowBarPlanPanel(true), kinds: outputKinds('barPlan') },
     { id: 'nesting', icon: 'nesting', flag: 'showNestingPanel', open: () => ui().setShowNestingPanel(true) },
     { id: 'drilling', icon: 'boring', flag: 'showBoringPanel', open: () => ui().setShowBoringPanel(true), kinds: outputKinds('drilling') },
     { id: 'drawings', icon: 'drawings', flag: 'showShopDrawingsPanel', open: () => ui().setShowShopDrawingsPanel(true), kinds: outputKinds('drawings') },
