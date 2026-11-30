@@ -27,7 +27,7 @@ The UI review of 2026-11-30 measured it on the published example (164 parts, 76 
 
 ## Consequences
 
-- On the example's largest step, at 1440 × 900, the panel has 662 words over 2.78 screen heights as it starts in English and 625 over 2.96 in German (it had 3,404 over nine), and no part's full name is written more than once outside a tooltip. Its first step has 335 words over 1.57 screen heights (1,702 over 4.8). A step's buttons are mostly its chips now: 92 on the largest step, 59 of them chips (80 before, none a chip).
+- On the example's largest step, at 1440 × 900, the panel has 640 words over 2.73 screen heights as it starts in English and 606 over 2.90 in German (it had 3,404 over nine), and no part's full name is written more than once outside a tooltip. Its first step has 335 words over 1.57 screen heights (1,702 over 4.8). A step's buttons are mostly its chips now: 91 on the largest step, 58 of them chips (80 before, none a chip).
 - The sentences of the list of findings about a step are the lines' sentences: "Can no longer be put in: X – …" for "X can no longer be put in – …". A finding's key is unchanged.
 - The line functions take no name function any more; a reader that wants a sentence calls `lineText`.
 - Not built: the findings list and the workshop lists with chips (the chip is ready for them); a parts table per step in print beyond the one it has; a part's number as a callout on the model.
