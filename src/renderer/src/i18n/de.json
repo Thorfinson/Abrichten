@@ -441,9 +441,12 @@
       "after": "Danach"
     },
     "method": "Was geprüft wird",
+    "methodTitle": "Was die Prüfungen abdecken",
+    "pictureLegend": "Im Bild eines Schritts zeigt ein Pfeil den Weg, auf dem ein Teil hineinkommt, und „!“ die Stelle, an der ein Verbindungsmittel angesetzt wird, das das Werkzeug nicht erreicht.",
+    "moreParts_one": "+{{count}} weiteres: {{labels}}",
+    "moreParts_other": "+{{count}} weitere: {{labels}}",
     "titleJoined": "{{what}} – {{how}}",
     "stepMap": "Was nach Schritt {{n}} steht: seine Teile farbig, die davor grau, der Rest des Stücks als Umriss",
-    "reachMarked": "Im Bild mit „!“ markiert, wo das Verbindungsmittel angesetzt wird.",
     "joinAnd": " und ",
     "join": {
       "glue": "verleimen",

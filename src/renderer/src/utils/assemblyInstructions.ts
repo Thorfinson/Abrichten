@@ -3,6 +3,7 @@ import { getMaterialById } from '../data/materials'
 import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
 import { joinLabels, partLabels, partTitle } from './partLabel'
+import { shortPartName } from './partRef'
 import { escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
 import { formatNumber } from './units'
@@ -17,8 +18,11 @@ import { INSERT_WAYS, insertionPaths, wayIn, type InsertWay, type PartInsertion 
  * model, all parts (with their labels, "Regal 2", utils/partLabel) and all fixings,
  * then one page per step with its picture, its parts and the fixings it needs. Every
  * text is escaped; pictures are accepted only as PNG/JPEG data URLs, so the
- * document needs nothing from outside (utils/printHtml). What asks for attention is printed in the warning colour of
- * the one palette (utils/stateColors, decision 0181); a step's own note is a grey box, not a state.
+ * document needs nothing from outside (utils/printHtml). A step's page is built from the same lines as the step panel
+ * (StepLine, decision 0322): a part in a line is named by its number and a short name, at most six, then the numbers
+ * of the rest (the cover lists every part with its number and whole name); a line that asks for attention prints its
+ * lead in its state's colour of the one palette (utils/stateColors, decisions 0181, 0323), the sentence in black; what
+ * the checks cover stands once, on the cover. A step's own note is a grey box, not a state.
  */
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -137,6 +141,65 @@ export function sortedParts(ids: readonly string[], nameOf: (id: string) => stri
 export function lineText(l: StepLine, nameOf: (id: string) => string, list: (ids: string[], line: StepLine) => string = (ids) => ids.map(nameOf).join(', ')): string {
   const body = l.body.map((s) => (typeof s === 'string' ? s : list(sortedParts(s.parts, nameOf), l))).join('')
   return l.lead ? (body ? `${l.lead}: ${body}` : l.lead) : body
+}
+
+/** A print names at most this many parts of a line by number and short name; the rest by their numbers */
+export const PRINT_PARTS_MAX = 6
+/** The longest short name in print, characters */
+export const PRINT_NAME_MAX = 40
+
+/** How a print names a part in a line (`name`: its number and short name, printPartName) and by number alone (`label`) */
+export interface PrintNames { name: (id: string) => string; label: (id: string) => string }
+
+/** "Regal 3 Musterboden": a part's number and its name in short (utils/partRef shortPartName), as a print's lines name it */
+export const printPartName = (label: string | undefined, name: string): string => partTitle(label, shortPartName(name, PRINT_NAME_MAX))
+
+/**
+ * A list of parts as a print writes it: up to PRINT_PARTS_MAX by number and short name, then "+N more" with the numbers
+ * of the rest alone ("Regal 7–9, 12", utils/partLabel joinLabels); a list that is folded in the window (StepLine.fold)
+ * as its count with the numbers. One more than the limit is written out: "+1 more" saves nothing. Names with a comma in
+ * them are set apart by semicolons.
+ */
+export function printPartsList(ids: readonly string[], line: Pick<StepLine, 'fold'>, names: PrintNames, t: Translate): string {
+  const numbers = (list: readonly string[]): string => joinLabels(list.map(names.label))
+  if (line.fold) return `${line.fold} (${numbers(ids)})`
+  const all = ids.length <= PRINT_PARTS_MAX + 1
+  const said = (all ? ids : ids.slice(0, PRINT_PARTS_MAX)).map(names.name)
+  const sep = said.some((n) => n.includes(',')) ? '; ' : ', '
+  return said.join(sep) + (all ? '' : `${sep}${t('montage.moreParts', { count: ids.length - PRINT_PARTS_MAX, labels: numbers(ids.slice(PRINT_PARTS_MAX)) })}`)
+}
+
+/** A line's sentence as a print writes it: the same sentence as lineText, its lists of parts by printPartsList */
+export const linePrintText = (l: StepLine, names: PrintNames, t: Translate): string => lineText(l, names.name, (ids, line) => printPartsList(ids, line, names, t))
+
+/**
+ * A line as HTML for a print (decision 0323): a line with a state prints its lead in the state's print colour, bold —
+ * or, without a lead, a dot in that colour — and its sentence in black; a line without a state is plain text. `box`:
+ * a box to tick before it. Every text escaped.
+ */
+export function linePrintHtml(l: StepLine, names: PrintNames, t: Translate, box = false): string {
+  const e = escapeHtml
+  const tick = box ? '☐ ' : ''
+  if (!l.state) return `<li>${tick}${e(linePrintText(l, names, t))}</li>`
+  const colour = STATE_COLORS[l.state].print
+  const body = e(linePrintText({ ...l, lead: undefined }, names, t))
+  const head = l.lead ? `<b style="color:${colour}">${e(l.lead)}${body ? ':' : ''}</b>` : `<b style="color:${colour}">●</b>`
+  return `<li data-state="${l.state}">${tick}${head}${body ? ` ${body}` : ''}</li>`
+}
+
+/**
+ * What the checks of the steps cover and what they do not, once for a whole document: how a part is put in, the reach
+ * of the tool, the build state — the sentences the step panel keeps behind "What is checked" in each section — and,
+ * with pictures, what an arrow and a "!" in a step's picture say. Stands on the instruction's cover and at the head of
+ * the binder's assembly pages, not under every section of every step (decision 0322).
+ */
+export function checksCoverHtml(t: Translate, pictures = false): string {
+  const e = escapeHtml
+  const items = [
+    t('montage.insert.limits'), t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }), t('montage.state.limits'),
+    ...(pictures ? [t('montage.pictureLegend')] : [])
+  ]
+  return `<h3 data-checks-cover>${e(t('montage.methodTitle'))}</h3><ul class="fx">${items.map((x) => `<li>${e(x)}</li>`).join('')}</ul>`
 }
 
 /** A line in short, for a list of many steps: its lead (`lead` where it has none) and the parts it is about first,
@@ -480,13 +543,15 @@ export function reachLines(reach: readonly ReachProblem[], step: number, t: Tran
 }
 
 /**
- * A step's page in its fixed form — before, do, check, after (stepForm) — as HTML (classes h3, ul.fx, .warn): the one
- * block the printed instruction and the workshop binder put on a step's page, under its parts and fasteners. A block
- * with a label of its own (how the parts come in, the hold point, the key dimensions) carries it as a small heading
- * that brings its own style, so it reads the same in both documents. Every text escaped.
+ * A step's page in its fixed form — before, do, check, after (stepForm) — as HTML (h3, ul.fx): the one block the
+ * printed instruction and the workshop binder put on a step's page, under its parts and fasteners. A block with a
+ * label of its own (how the parts come in, the hold point, the key dimensions) carries it as a small heading that
+ * brings its own style, so it reads the same in both documents; so does a line's lead in its state's colour
+ * (linePrintHtml). `nameOf`: a part as the lines name it (printPartName); `labelOf`: its number alone, for the rest
+ * of a long list. Every text escaped.
  */
 export function stepChecksHtml(
-  project: Project, plan: AssemblyPlan, i: number, checks: InstructionChecks, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string
+  project: Project, plan: AssemblyPlan, i: number, checks: InstructionChecks, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string, labelOf: (id: string) => string = nameOf
 ): string {
   const e = (v: string | number): string => escapeHtml(String(v))
   const step = plan.steps[i]
@@ -500,14 +565,14 @@ export function stepChecksHtml(
     fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang)
   }, t, lang)
   const design = checks.design?.[i] ?? []
-  const say = (l: StepLine): string => e(lineText(l, nameOf))
+  const names: PrintNames = { name: nameOf, label: labelOf }
   const SUB = 'font-size:9px;font-weight:bold;margin:6px 0 2px'
   const blockHtml = (b: StepBlock): string =>
-    (b.label ? `<h4 style="${SUB}"${b.id === 'hold' || b.lines.some(lineWarns) ? ' class="warn"' : ''} data-block="${b.id}">${e(b.label)}</h4>` : '')
-    + (b.intro ?? []).map((x) => `<p>${say(x)}</p>`).join('')
-    + `<ul class="fx"${b.id === 'keyDims' ? ' data-step-checks' : b.id === 'hold' ? ' data-hold-point' : ''}>${b.lines.map((l) => `<li${lineWarns(l) ? ' class="warn"' : ''}>${b.box ? '☐ ' : ''}${say(l)}</li>`).join('')}</ul>`
+    (b.label ? `<h4 style="${SUB}${b.id === 'hold' ? `;color:${STATE_COLORS.warning.print}` : ''}" data-block="${b.id}">${e(b.label)}</h4>` : '')
+    + (b.intro ?? []).map((x) => `<p>${e(linePrintText(x, names, t))}</p>`).join('')
+    + `<ul class="fx"${b.id === 'keyDims' ? ' data-step-checks' : b.id === 'hold' ? ' data-hold-point' : ''}>${b.lines.map((l) => linePrintHtml(l, names, t, b.box)).join('')}</ul>`
   return STEP_PHASES.map((phase) => (form[phase].length ? `<h3 data-phase="${phase}">${e(t(`montage.phase.${phase}`))}</h3>${form[phase].map(blockHtml).join('')}` : '')).join('')
-    + (design.length ? `<h3>${e(t('design.step.title'))}</h3><ul class="fx">${design.map((l) => `<li${lineWarns(l) ? ' class="warn"' : ''}>${say(l)}</li>`).join('')}</ul>` : '')
+    + (design.length ? `<h3>${e(t('design.step.title'))}</h3><ul class="fx">${design.map((l) => linePrintHtml(l, names, t)).join('')}</ul>` : '')
 }
 
 /** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
@@ -553,17 +618,19 @@ export function assemblyInstructionHtml(
       `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(a.name)}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
 
   const total = plan.steps.length
-  const partWord = (id: string): string => {
-    const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id)
-    return b ? partTitle(labels.get(id), b.name) : id
+  // a part in a line of a step: its number and its name in short (the cover and the step's own table have the whole name)
+  const names: PrintNames = {
+    name: (id) => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? printPartName(labels.get(id), b.name) : id },
+    label: (id) => labels.get(id) ?? id
   }
   const reachList = (i: number): string => {
     const list = reach.filter((r) => r.step === i)
     if (!list.length) return ''
-    return `<h3 class="warn">${e(t('montage.reachTitle'))}</h3><ul class="fx">${reachLines(reach, i, t).map((l) => `<li class="warn">${e(lineText(l, partWord))}</li>`).join('')}</ul><p class="muted">${images.steps[i] && list.some((r) => r.at) ? `${e(t('montage.reachMarked'))} ` : ''}${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
+    // what the reach check covers stands once, on the cover (checksCoverHtml)
+    return `<h3 style="color:${STATE_COLORS.critical.print}">${e(t('montage.reachTitle'))}</h3><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, names, t)).join('')}</ul>`
   }
   // the build state, the check list, the key dimensions and the wall fixings of a step: the block the binder prints too
-  const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, partWord)
+  const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, names.name, names.label)
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
 <h2>${e(t('montage.instruction'))}</h2>
@@ -575,6 +642,7 @@ ${fastenerList(fastenerLines([...plan.steps.flatMap((s) => s.joints), ...plan.un
 <h3>${e(t('montage.hardwareAll'))}</h3>
 ${hardwareList(hardwareLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)], project.customHardware), t('montage.noHardwareAll'))}
 ${plan.unplanned.length ? `<p class="warn">${e(t('montage.unplannedCount', { count: plan.unplanned.length }))}</p>` : ''}
+${plan.steps.length ? checksCoverHtml(t, images.steps.some(Boolean)) : ''}
 </section>`
 
   const steps = plan.steps.map((s, i) => `<section class="step">
