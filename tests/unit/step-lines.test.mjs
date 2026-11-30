@@ -14,7 +14,7 @@ const { stepChecks, buildStates } = await app('renderer/src/utils/buildStates.ts
 const { insertionPaths } = await app('renderer/src/utils/insertionPaths.ts')
 const {
   buildStateLines, checkLines, compensationLines, goesInBefore, goesInBeforeLine, holdPoint, insertionLines, insertionOrderLines, insertionProblemLines,
-  insertionWayLines, lineParts, lineText, lineWarns, needSupportLine, notCheckedLine, partsMark, phaseLines, reachLines, segments, sortedParts, stepForm,
+  insertionWayLines, lineParts, lineSummaries, lineText, lineWarns, needSupportLine, notCheckedLine, partsMark, phaseLines, reachLines, segments, sortedParts, stepForm,
   stepLine, wallFixingLines, STEP_PHASES
 } = await app('renderer/src/utils/assemblyInstructions.ts')
 const { collectFindings } = await app('renderer/src/utils/findings.ts')
@@ -114,6 +114,11 @@ test('lines that say the same about several parts are one line', () => {
   const lines = reachLines(reach, 1, de)
   assert.deepEqual(lines.map((l) => [l.state, partsOf(l)]), [['critical', [['a', 'b'], ['x']]], ['warning', [['c'], ['y']]]])
   assert.match(lineText(lines[0], (id) => id), /durch a, b: x \(Schritt 1\) ist im Weg \(5 Stück\)/)
+  // in short, for the overview of many steps: the lead and the parts it is about; lines of one kind and state together
+  const behind = reachLines([...reach.slice(0, 2), { ...reach[0], jointId: 'j9', throughId: 'e', blockerId: 'z' }], 1, de)
+  assert.equal(behind.length, 2, 'two parts in the way: two lines in the step')
+  assert.deepEqual(lineSummaries(behind, 'Nicht erreichbar'), [{ kind: 'reach', state: 'critical', lead: 'Nicht erreichbar', body: [{ parts: ['a', 'b', 'e'] }] }])
+  assert.deepEqual(lineSummaries(lines, 'Nicht erreichbar').map((l) => [l.state, partsOf(l)]), [['critical', [['a', 'b']]], ['warning', [['c']]]], 'another state stays its own line')
 })
 
 test('putting in: what is wrong by the parts in the way, the order within the step in groups, one line per way', () => {

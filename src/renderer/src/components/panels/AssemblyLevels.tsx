@@ -7,7 +7,7 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
-import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, keyDimensionStepLines, lineSummary, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, keyDimensionStepLines, lineSummaries, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { fastenersOfPart, jointsOfLine, overviewCounts, overviewSteps, partsOfLine, stepFacts, OVERVIEW_FILTERS, type OverviewFilter, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor, type WorkshopTip } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
@@ -90,8 +90,8 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   /** What the chosen filter is about at a step, in one line each: the lead of the step's own line and its parts */
   const about = (i: number): StepLine[] => {
     switch (filter) {
-      case 'attention': return checks ? [...insertionProblemLines(checks.insertion, i, tr), ...reachLines(checks.reach.filter((r) => !r.sameStep), i, tr)].map((l) => lineSummary(l, t('montage.reachTitle'))) : []
-      case 'support': return checks?.states[i] ? buildStateLines(checks.states[i], tr).filter((l) => l.kind === 'needSupport' || l.kind === 'pathBroken' || l.kind === 'tips').map((l) => lineSummary(l)) : []
+      case 'attention': return checks ? lineSummaries([...insertionProblemLines(checks.insertion, i, tr), ...reachLines(checks.reach.filter((r) => !r.sameStep), i, tr)], t('montage.reachTitle')) : []
+      case 'support': return checks?.states[i] ? lineSummaries(buildStateLines(checks.states[i], tr).filter((l) => l.kind === 'needSupport' || l.kind === 'pathBroken' || l.kind === 'tips')) : []
       case 'twoPeople': return checkLines(lists[i], tr, lang).filter((l) => l.kind === 'crew')
       case 'holdPoint': return [stepLine('hold', undefined, undefined, (holdPoint(lists[i], tr)?.reasons ?? []).map((r) => t(`montage.level.reason.${r}`)).join(' · '))]
       case 'all': return []
