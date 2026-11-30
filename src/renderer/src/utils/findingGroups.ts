@@ -9,6 +9,9 @@ import { FINDING_KINDS, SEVERITIES, findingCounts, type Finding, type FindingKin
  *
  * A check that is still being worked out is a group too, also with no finding yet: it says so in its row and is never
  * a 0 (decision 0260).
+ *
+ * utils/findings reads this file for its print, and this file reads utils/findings: nothing here uses a value of that
+ * file while it loads, so either may be loaded first.
  */
 
 /** How many findings of each severity */
@@ -31,9 +34,6 @@ export interface CheckGroup {
   pending: boolean
   children: FindingNode[]
 }
-
-const RANK = new Map<Severity, number>(SEVERITIES.map((s, i) => [s, i]))
-const KIND_AT = new Map<FindingKind, number>(FINDING_KINDS.map((k, i) => [k, i]))
 
 /** The worst severity among counts; null when there is none */
 export function worstSeverity(counts: SeverityCounts): Severity | null {
@@ -96,8 +96,9 @@ export function groupFindings(findings: readonly Finding[], pending: readonly Fi
     const counts = findingCounts(mine)
     return { kind, findings: mine, counts, worst: worstSeverity(counts), pending: waiting.has(kind), children: partNodes(mine) }
   })
-  const rank = (g: CheckGroup): number => (g.worst === null ? SEVERITIES.length : RANK.get(g.worst)!)
-  return groups.sort((a, b) => rank(a) - rank(b) || KIND_AT.get(a.kind)! - KIND_AT.get(b.kind)!)
+  const rank = (g: CheckGroup): number => (g.worst === null ? SEVERITIES.length : SEVERITIES.indexOf(g.worst))
+  // `kinds` is in the order of the checks, and the sort keeps it among checks that are equally bad
+  return groups.sort((a, b) => rank(a) - rank(b))
 }
 
 /** Every finding of the groups in the order the unfolded list shows them: check by check, a part's findings together */
