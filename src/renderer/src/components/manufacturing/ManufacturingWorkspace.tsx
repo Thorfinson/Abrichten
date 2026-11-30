@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { dockedOutput, useUIStore, type OutputFlag, type UIState } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
-import { ATTENTION, SEVERITY_STATE, type Finding, type FindingKind, type CrossCheckFinding } from '../../utils/findings'
+import { ATTENTION, SEVERITY_STATE, type Finding, type FindingKind } from '../../utils/findings'
+import { crossCheckCounts, crossCheckSettingsOf, crossCheckSettingsText } from '../../utils/outputCrossCheck'
 import { releaseCardState } from './releaseCard'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { exportFile } from '../../services/exportFile'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { useFindings } from '../findings/useFindings'
-import { readCrossChecks } from '../findings/crossCheckSource'
+import { useCrossCheckRun } from './crossCheckRun'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { openFindingDetail, showFindingPart } from '../findings/findingJump'
 import { Icon, type IconName } from '../layout/Icon'
@@ -66,20 +67,6 @@ export function ManufacturingBand() {
   )
 }
 
-/** The cross-checks of the outputs, worked out a moment after the workspace opens or the model changes */
-function useCrossChecks(active: boolean): { list: CrossCheckFinding[] | null; pending: boolean } {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language === 'en' ? 'en' : 'de'
-  const project = useProjectStore((s) => s.project)
-  const [result, setResult] = useState<{ project: unknown; list: CrossCheckFinding[] } | null>(null)
-  useEffect(() => {
-    if (!active) return
-    const timer = setTimeout(() => setResult({ project, list: readCrossChecks(project, (k, v) => t(k, v ?? {}), lang) }), 300)
-    return () => clearTimeout(timer)
-  }, [active, project, t, lang])
-  return { list: result?.list ?? null, pending: !result || result.project !== project }
-}
-
 /** An output of the column: `flag` is its panel's show-flag (the DXF has none: it is exported at once) */
 interface Output { id: string; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: FindingKind[] }
 
@@ -92,7 +79,9 @@ export function ManufacturingColumn() {
   const project = useProjectStore((s) => s.project)
   const mark = useReleaseMark(shown)
   const findings = useFindings()
-  const cross = useCrossChecks(shown)
+  // the cross-checks of the outputs: one run per version of the project, shared with the dialog that lists every check;
+  // until it is there for the project as it is now it is "being checked", never a count (decision 0330)
+  const cross = useCrossCheckRun(shown)
   // the output docked in the main area: marked in the column, which is its index (decision 0328)
   const docked = useUIStore(dockedOutput)
   const [exported, setExported] = useState<string | null>(null)
@@ -123,7 +112,7 @@ export function ManufacturingColumn() {
   // released state while it does (decision 0329)
   const relState = releaseCardState(mark.state)
   const rel = relState ? STATE_CLASSES[relState] : null
-  const crossCounts = cross.list ? { ok: cross.list.filter((c) => c.state === 'ok').length, differs: cross.list.filter((c) => c.state === 'differs').length, unknown: cross.list.filter((c) => c.state === 'unknown').length } : null
+  const crossCounts = crossCheckCounts(cross.report, cross.pending)
   const row = (f: Finding) => {
     const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
     return (
@@ -185,12 +174,17 @@ export function ManufacturingColumn() {
         {exported && <p className="px-1 mt-1 text-meta text-chrome-muted" data-testid="manufacturing-exported">{t('manufacturing.exported', { file: exported })}</p>}
       </section>
 
-      {/* The cross-checks of the outputs (utils/outputCrossCheck): how many agree, differ, are not known; all of them in the file checks */}
+      {/* The cross-checks of the outputs (utils/outputCrossCheck): how many agree, differ, are not known, and the workshop
+          settings the outputs were made with; all of them in the file checks */}
       <section className="px-3 mt-3" data-testid="manufacturing-cross">
         <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.crossChecks')}</h3>
-        {cross.pending || !crossCounts ? <p className="text-chrome-hint">{t('manufacturing.crossPending')}</p>
+        {!crossCounts ? <p className="text-chrome-hint" data-testid="manufacturing-cross-pending">{t('crossCheck.result.pending')}</p>
           : <p className={crossCounts.differs ? STATE_CLASSES.critical.soft : crossCounts.unknown ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'} data-testid="manufacturing-cross-summary"
             data-differs={crossCounts.differs} data-unknown={crossCounts.unknown}>{t('manufacturing.crossSummary', crossCounts)}</p>}
+        {/* what is printed is what is checked: the project's own sheet and bars (decision 0330) */}
+        <p className="mt-0.5 text-meta text-chrome-hint" data-testid="manufacturing-cross-settings">
+          {t('manufacturing.crossAt', { settings: crossCheckSettingsText(cross.report?.settings ?? crossCheckSettingsOf(project), (k, v) => t(k, v ?? {}), lang) })}
+        </p>
         <button type="button" onClick={() => useFileChecks.getState().show('cross')} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta" data-testid="manufacturing-cross-open">
           {t('fileChecks.crossTab')}
         </button>

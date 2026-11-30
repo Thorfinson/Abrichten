@@ -2,13 +2,14 @@ import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { cutList, DEFAULT_CUT_LIST_VIEW, type CutRow, type T } from './cutListDocument'
 import { nestingLayout } from './nestingDocument'
-import { orderList, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
+import { orderList, orderSettingsOf, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
 import { dxfDocument } from './dxfDocument'
 import { collectDrillings, DEFAULT_ROWS, type RowSettings } from './drillings'
 import { partLabels, partTitle } from './partLabel'
 import { releaseMarkOf } from './releaseText'
 import { isSawn } from './cuttingDims'
 import { clampCutouts } from './geometry'
+import { barSummary, sheetSummary } from './workshopSettings'
 
 /*
  * The workshop outputs checked against each other (decision 0172): the cut list, the sheet layout, the bar plan, the order
@@ -16,6 +17,10 @@ import { clampCutouts } from './geometry'
  * output is made as the window and scripts/export-documents.mjs make it, read back, and compared: the same parts, the same
  * sizes, the same counts. A difference names the part (by its label) and both values. One function for the window (the
  * file checks dialog) and for a script (scripts/check-project.mjs).
+ *
+ * The outputs are made as they are printed (decision 0330): with the project's workshop settings — its sheet, kerf,
+ * rotation and grain, its bars (utils/workshopSettings) — not with the panels' start values. The report keeps the
+ * settings it compared at, and the window names them.
  */
 
 export type OutputName = 'cutList' | 'nesting' | 'barPlan' | 'orderList' | 'dxf' | 'drillings'
@@ -42,13 +47,42 @@ export interface CrossCheck {
 }
 
 export interface CrossCheckSettings {
-  /** The sheet size, kerf and bars the sheet layout, bar plan and order list are made with (the panels' start values) */
+  /** The sheet size, kerf and bars the sheet layout, bar plan and order list are made with */
   order: OrderSettings
   /** The 32 mm rows of the drilling list */
   rows: RowSettings
 }
 
+/** The panels' start values: what a comparison of two versions of a project is made at when it names no settings
+ *  (utils/impactReport). The cross-checks of one project take its own settings (crossCheckSettingsOf). */
 export const DEFAULT_CROSS_CHECK_SETTINGS: CrossCheckSettings = { order: DEFAULT_ORDER_SETTINGS, rows: DEFAULT_ROWS }
+
+/**
+ * What the outputs of this project are printed with (decision 0330): its workshop settings, as the sheet layout, the
+ * bar plan, the order list and the binder read them (utils/workshopSettings workshopOf, through the order list's
+ * orderSettingsOf). The 32 mm rows are no part of the project (a setting of the drilling panel for the session,
+ * decision 0265): the drilling list and the DXF are compared at the rows' start values, both at the same.
+ */
+export function crossCheckSettingsOf(project: Partial<Pick<Project, 'workshopSettings'>>): CrossCheckSettings {
+  return { order: orderSettingsOf(project), rows: DEFAULT_ROWS }
+}
+
+/** The sheet and the bars a report compared at, in the words of the workshop settings' line (utils/workshopSettings):
+ *  "Platte 2500 × 1250 mm · Schnittfuge 3 mm · Stab 4000 mm · Schnittfuge 5 mm · je Ende 10 mm" */
+export function crossCheckSettingsText(settings: CrossCheckSettings, t: T, lang: string): string {
+  const o = settings.order
+  const workshop = { sheetWidthMm: o.sheetWidthMm, sheetHeightMm: o.sheetHeightMm, sheetKerfMm: o.kerfMm, allowRotation: o.allowRotation, sheetGrain: o.sheetGrain,
+    barStockMm: o.bars.stockMm, barKerfMm: o.bars.kerfMm, barTrimMm: o.bars.trimMm }
+  return `${sheetSummary(workshop, t, lang)} · ${barSummary(workshop, t, lang)}`
+}
+
+/** Every check with the two outputs it compares, in the report's order: what a table lists before a result is there */
+export const CROSS_CHECKS: readonly { id: CrossCheckId; a: OutputName; b: OutputName }[] = [
+  { id: 'parts', a: 'cutList', b: 'nesting' }, { id: 'sheets', a: 'nesting', b: 'orderList' }, { id: 'bars', a: 'barPlan', b: 'orderList' },
+  { id: 'barParts', a: 'nesting', b: 'barPlan' }, { id: 'cutOrders', a: 'nesting', b: 'orderList' }, { id: 'items', a: 'cutList', b: 'orderList' },
+  { id: 'dxfParts', a: 'cutList', b: 'dxf' }, { id: 'dxfOutline', a: 'cutList', b: 'dxf' }, { id: 'drillings', a: 'drillings', b: 'dxf' },
+  { id: 'fasteners', a: 'cutList', b: 'orderList' }
+]
 
 /** The builders of the outputs, as the panels and scripts/export-documents.mjs call them; a test may stand one in to make it drift */
 export interface OutputBuilders {
@@ -157,10 +191,11 @@ export function dxfParts(dxf: string): DxfPart[] {
 }
 
 /**
- * The outputs against each other, made from `project` with `settings` (the panels' start values unless given): the
- * same parts, the same sizes, the same counts, in every pair that shares something.
+ * The outputs against each other, made from `project` with `settings` (the project's own workshop settings unless
+ * others are given: what is printed is what is checked, decision 0330): the same parts, the same sizes, the same
+ * counts, in every pair that shares something.
  */
-export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', settings: CrossCheckSettings = DEFAULT_CROSS_CHECK_SETTINGS, builders: Partial<OutputBuilders> = {}): CrossCheckReport {
+export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', settings: CrossCheckSettings = crossCheckSettingsOf(project), builders: Partial<OutputBuilders> = {}): CrossCheckReport {
   const make = { ...BUILDERS, ...builders }
   const labels = partLabels(project.assemblies)
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
@@ -169,6 +204,11 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const o = settings.order
   const list = make.cutList(project, DEFAULT_CUT_LIST_VIEW, o.bars, t, lang)
   const checks: CrossCheck[] = []
+  // a check takes its two outputs from the one list of checks (CROSS_CHECKS)
+  const add = (id: CrossCheckId, compared: number, differences: CrossDifference[]): void => {
+    const { a, b } = CROSS_CHECKS.find((c) => c.id === id)!
+    checks.push({ id, a, b, compared, differences })
+  }
 
   // the cut list's sawn parts, matched to the boards by their labels (in list order: a label two parts share is taken in turn)
   const rowsByLabel = new Map<string, CutRow[]>()
@@ -204,7 +244,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     }
   }
   for (const id of nested.keys()) if (!byId.has(id)) parts.push({ what: 'extra', part: id })
-  checks.push({ id: 'parts', a: 'cutList', b: 'nesting', compared: list.rawRows.length, differences: parts })
+  add('parts', list.rawRows.length, parts)
 
   // ── the sheet layout and the order list: the sheets per material and thickness, and the parts that fit on none ──
   const ordered = make.orderList(project, o, lang)
@@ -221,7 +261,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   }
   const sheetGroups = new Set((nest?.groups ?? []).map((g) => `${g.fromStock ? 'stock:' : ''}sheet:${g.materialId}:${g.thickness}`))
   for (const l of ordered.lines) if (l.unit.kind === 'sheet' && !sheetGroups.has(l.key)) sheets.push({ what: 'extra', part: `${l.name} ${l.unit.thicknessMm} mm` })
-  checks.push({ id: 'sheets', a: 'nesting', b: 'orderList', compared: nest?.groups.length ?? 0, differences: sheets })
+  add('sheets', nest?.groups.length ?? 0, sheets)
 
   // ── the bar plan and the order list: the bars per material and section ──
   const bars: CrossDifference[] = []
@@ -236,12 +276,12 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
   for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm` })
-  checks.push({ id: 'bars', a: 'barPlan', b: 'orderList', compared: list.barGroups.length, differences: bars })
+  add('bars', list.barGroups.length, bars)
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──
   const onBars = list.barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => p.labels ?? [])
   const leftToBars = (nest?.leftOut ?? []).filter((p) => p.reason === 'barStock').map((p) => labels.get(p.boardId) ?? p.boardId)
-  checks.push({ id: 'barParts', a: 'nesting', b: 'barPlan', compared: leftToBars.length, differences: multiset(leftToBars, onBars) })
+  add('barParts', leftToBars.length, multiset(leftToBars, onBars))
 
   // ── the sheet layout and the order list: what neither sheets nor bars take is in a cut order, by the piece, after a survey ──
   const cutOrder = new Set(['supplierCut', 'piece', 'survey'])
@@ -257,11 +297,11 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
       cutOrders.push({ what: 'size', part: titleOf(b), expected: sizeText(row.length, row.width, row.thickness), found: sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm) })
     }
   }
-  checks.push({ id: 'cutOrders', a: 'nesting', b: 'orderList', compared: notNested.length, differences: cutOrders })
+  add('cutOrders', notNested.length, cutOrders)
 
   // ── the cut list and the order list: what is not sawn is bought as an item ──
   const items = multiset(list.itemRows.map((r) => partTitle(r.label, r.name)), ordered.lines.filter((l) => l.group === 'item').flatMap((l) => l.parts ?? []))
-  checks.push({ id: 'items', a: 'cutList', b: 'orderList', compared: list.itemRows.length, differences: items })
+  add('items', list.itemRows.length, items)
 
   // ── the cut list and the DXF: the same sawn parts, at the same size, each outline as large as the part ──
   const release = releaseMarkOf(project, t, lang)
@@ -299,9 +339,9 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const holes = plan.byBoard.get(b.id)?.length ?? 0
     if (holes) drillDiff.push({ what: 'missing', part: titleOf(b), expected: String(holes), found: t('crossCheck.notSawn') })
   }
-  checks.push({ id: 'dxfParts', a: 'cutList', b: 'dxf', compared: list.rawRows.length, differences: dxfDiff })
-  checks.push({ id: 'dxfOutline', a: 'cutList', b: 'dxf', compared: list.rawRows.length, differences: outlineDiff })
-  checks.push({ id: 'drillings', a: 'drillings', b: 'dxf', compared: [...plan.byBoard.values()].filter((d) => d.length).length, differences: drillDiff })
+  add('dxfParts', list.rawRows.length, dxfDiff)
+  add('dxfOutline', list.rawRows.length, outlineDiff)
+  add('drillings', [...plan.byBoard.values()].filter((d) => d.length).length, drillDiff)
 
   // ── the cut list and the order list: the fasteners as bought ──
   const fasteners: CrossDifference[] = []
@@ -316,12 +356,13 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     fastenerLines.delete(key)
   }
   for (const l of fastenerLines.values()) fasteners.push({ what: 'extra', part: l.key })
-  checks.push({ id: 'fasteners', a: 'cutList', b: 'orderList', compared: list.fastenerRows.length, differences: fasteners })
+  add('fasteners', list.fastenerRows.length, fasteners)
 
   return { checks, differences: checks.reduce((s, c) => s + c.differences.length, 0), settings }
 }
 
-const outputName = (o: OutputName, t: T): string => t(`crossCheck.output.${o}`)
+/** An output's name as the checks say it ("Zuschnittliste", "cut list") */
+export const outputName = (o: OutputName, t: T): string => t(`crossCheck.output.${o}`)
 const headOf = (c: CrossCheck, t: T) => ({ a: outputName(c.a, t), b: outputName(c.b, t), what: t(`crossCheck.check.${c.id}`), count: c.compared })
 
 /** A check that found no difference, in words: the two outputs, what was compared and how many */
@@ -339,4 +380,39 @@ export function crossCheckLines(report: CrossCheckReport, t: T): string[] {
     for (const d of c.differences) out.push(`  ${crossDifferenceText(c, d, t)}`)
   }
   return out
+}
+
+/** What a check's row says: the same, a difference, still being worked out, or not known (the check was not made) */
+export type CrossCheckState = 'same' | 'differs' | 'pending' | 'unknown'
+
+export interface CrossCheckRow {
+  id: CrossCheckId
+  a: OutputName
+  b: OutputName
+  /** How many were compared; null while there is no result for this check */
+  compared: number | null
+  state: CrossCheckState
+  /** The check as the report holds it, for its differences in words (crossDifferenceText); null without a result */
+  check: CrossCheck | null
+}
+
+/**
+ * The checks as the rows of a table (decision 0330), for a report or for none. Never a false "the same": while the
+ * run is `pending` every row is being checked, whatever an earlier run said; without a report (the check failed), or
+ * for a check a report does not hold, the row is not known.
+ */
+export function crossCheckRows(report: CrossCheckReport | null, pending: boolean): CrossCheckRow[] {
+  return CROSS_CHECKS.map((c) => {
+    const check = pending ? null : report?.checks.find((x) => x.id === c.id) ?? null
+    const state: CrossCheckState = pending ? 'pending' : !check ? 'unknown' : check.differences.length ? 'differs' : 'same'
+    return { ...c, compared: check ? check.compared : null, state, check }
+  })
+}
+
+/** How many checks agree, how many differences there are and how many checks are not known; null while the run is
+ *  pending: a count that is still being worked out is no 0 */
+export function crossCheckCounts(report: CrossCheckReport | null, pending: boolean): { ok: number; differs: number; unknown: number } | null {
+  if (pending) return null
+  const rows = crossCheckRows(report, false)
+  return { ok: rows.filter((r) => r.state === 'same').length, differs: report?.differences ?? 0, unknown: rows.filter((r) => r.state === 'unknown').length }
 }

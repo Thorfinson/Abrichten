@@ -129,3 +129,92 @@ test('an output\'s findings are a count with the dot of the worst one — no amb
   // the shop drawings and the key dimensions carry it; no other output has a count
   await expect(column.getByTestId('manufacturing-out-count')).toHaveCount(2)
 })
+
+/*
+ * The cross-checks check what is printed (decision 0330): the outputs are made with the project's workshop settings,
+ * which the column and the dialog name; the checks are a table; a run still being worked out reads "being checked",
+ * never "the same".
+ */
+test('the cross-checks are made with the project\'s workshop settings, named in the column and the dialog, and shown as a table', async ({ page }) => {
+  await bootWithSample(page)
+  await loadMusterregal(page)
+  // the project's own sheet and bars
+  await page.evaluate(() => window.__projectStore.getState().setWorkshopSettings({ sheetWidthMm: 2500, sheetHeightMm: 1250, barStockMm: 3000 }))
+  await page.getByTestId('workspace-manufacturing').click()
+  const cross = page.getByTestId('manufacturing-cross')
+  const summary = cross.getByTestId('manufacturing-cross-summary')
+  await expect(summary).toHaveAttribute('data-differs', '0')
+  await expect(summary).toHaveAttribute('data-unknown', '0')
+  await expect(summary).toContainText('10 stimmen überein')
+  await expect(cross.getByTestId('manufacturing-cross-settings')).toHaveText('mit Platte 2500 × 1250 mm · Schnittfuge 3 mm · Stab 3000 mm · Schnittfuge 5 mm · je Ende 10 mm')
+
+  await cross.getByTestId('manufacturing-cross-open').click()
+  const dialog = page.getByTestId('file-checks')
+  const settings = dialog.getByTestId('file-checks-settings')
+  await expect(settings).toContainText('Platte 2500 × 1250 mm · Schnittfuge 3 mm · Stab 3000 mm · Schnittfuge 5 mm · je Ende 10 mm')
+  await expect(dialog).not.toContainText('2800')
+  await expect(dialog.getByTestId('file-checks-summary')).toHaveText('Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.')
+  await expect(dialog.getByTestId('file-checks-summary')).toHaveAttribute('data-state', 'same')
+
+  // a row per check: the two outputs, what is compared, how many were checked, the result with its state's dot
+  const table = dialog.getByTestId('file-checks-table')
+  await expect(table.locator('thead th')).toHaveText(['Ausgabe', 'gegen', 'Was verglichen wird', 'Geprüft', 'Ergebnis'])
+  const rows = table.getByTestId('file-check')
+  await expect(rows).toHaveCount(10)
+  await expect(rows.first()).toHaveAttribute('data-check', 'parts')
+  await expect(rows.first().locator('td')).toHaveText(['Zuschnittliste', 'Plattenzuschnitt', 'jedes gesägte Teil einmal, im Zuschnittmaß', '4', 'gleich'])
+  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-state')))).toEqual(Array(10).fill('same'))
+  await expect(table.getByTestId('file-check-difference')).toHaveCount(0)
+  // "the same" is nothing found, no proof: the ok grey, never a green
+  expect(await rows.first().locator('[data-col="result"] span').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(161, 161, 170)')
+
+  // "Copy" still gives the text: the settings and the report's lines, as a script prints them
+  await page.evaluate(() => { navigator.clipboard.writeText = async (text: string) => { (window as unknown as { copied: string }).copied = text } })
+  await dialog.getByTestId('file-checks-copy').click()
+  const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied)
+  expect(copied).toContain('Platte 2500 × 1250 mm')
+  expect(copied).toContain('Alle Ausgaben stimmen überein')
+  expect(copied).toContain('Zuschnittliste und Plattenzuschnitt, jedes gesägte Teil einmal, im Zuschnittmaß: gleich (4 geprüft)')
+  expect(copied.split('\n')).toHaveLength(13)
+})
+
+test('a run being worked out reads "being checked" in the column and in every row, never "the same"', async ({ page }) => {
+  await bootWithSample(page)
+  await loadMusterregal(page)
+  await page.getByTestId('workspace-manufacturing').click()
+  await page.getByTestId('manufacturing-cross-open').click()
+  const dialog = page.getByTestId('file-checks')
+  const rows = dialog.getByTestId('file-check')
+  await expect(rows.first()).toHaveAttribute('data-state', 'same')
+  await expect(dialog.getByTestId('file-checks-settings')).toContainText('Platte 2800 × 2070 mm')
+
+  // the sheet is tuned (decision 0320): from that moment on nothing says "gleich" for the project as it is now
+  const during = await page.evaluate(async () => {
+    window.__projectStore.getState().setWorkshopSettings({ sheetWidthMm: 2000 })
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const all = (sel: string) => [...document.querySelectorAll(sel)]
+    return {
+      rows: all('[data-testid="file-check"]').map((e) => e.getAttribute('data-state')),
+      results: all('[data-testid="file-check"] [data-col="result"]').map((e) => e.textContent?.trim()),
+      checked: all('[data-testid="file-check"] [data-col="checked"]').map((e) => e.textContent?.trim()),
+      summary: document.querySelector('[data-testid="file-checks-summary"]')?.getAttribute('data-state'),
+      settings: document.querySelector('[data-testid="file-checks-settings"]')?.textContent ?? '',
+      column: document.querySelector('[data-testid="manufacturing-cross"]')?.textContent ?? ''
+    }
+  })
+  expect(during.rows).toEqual(Array(10).fill('pending'))
+  expect(during.results).toEqual(Array(10).fill('wird geprüft …'))
+  expect(during.checked).toEqual(Array(10).fill('–'))
+  expect(during.summary).toBe('pending')
+  expect(during.settings).toContain('Platte 2000 × 2070 mm')
+  expect(during.column).toContain('wird geprüft …')
+  expect(during.column).not.toContain('stimmen überein')
+
+  // then the result for the project as it is now, at its new sheet, in the dialog and the column
+  await expect(rows.first()).toHaveAttribute('data-state', 'same')
+  await expect(rows.first().locator('[data-col="result"]')).toHaveText('gleich')
+  await expect(dialog.getByTestId('file-checks-settings')).toContainText('Platte 2000 × 2070 mm')
+  await page.getByTestId('file-checks').getByRole('button', { name: 'Schließen', exact: true }).last().click()
+  await expect(page.getByTestId('manufacturing-cross-summary')).toHaveAttribute('data-differs', '0')
+  await expect(page.getByTestId('manufacturing-cross-settings')).toContainText('Platte 2000 × 2070 mm')
+})
