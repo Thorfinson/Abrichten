@@ -1,8 +1,8 @@
-// Guards the measure of a plan (utils/assemblySteps measureOf, utils/planMeasure measurePlan) and holds the suggested
-// order of an invented frame in its numbers: how many steps, how many times the kind of work changes along them, and
-// how many steps need a temporary support, have a fastener the tool cannot reach, or have a part that cannot be put
-// in — counted from the checks the app already has, as the step list marks them. The model is "Musterregal"
-// (tests/unit/step-order-fixture.mjs), once with graded and once with ungraded timber.
+// Guards the measure of a plan (utils/assemblySteps measureOf, utils/planMeasure measurePlan): how many steps, how many
+// times the kind of work changes along them, and how many steps need a temporary support, have a fastener the tool
+// cannot reach, or have a part that cannot be put in — counted from the checks the app already has, as the step list
+// marks them. The model is "Musterregal" (tests/unit/step-order-fixture.mjs). What the suggested order of that model
+// measures is held in tests/unit/step-order.test.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -16,7 +16,7 @@ registerHooks({
   }
 })
 globalThis.performance ??= { now: () => Date.now() }
-const { suggestSteps, measureOf, stepWorkKind, workKind, WORK_KINDS } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const { measureOf, stepWorkKind, workKind, WORK_KINDS } = await import('../../src/renderer/src/utils/assemblySteps.ts')
 const { measurePlan } = await import('../../src/renderer/src/utils/planMeasure.ts')
 const { buildStates } = await import('../../src/renderer/src/utils/buildStates.ts')
 const { reachProblems } = await import('../../src/renderer/src/utils/drillingReach.ts')
@@ -24,8 +24,6 @@ const { insertionPaths } = await import('../../src/renderer/src/utils/insertionP
 const { stepMarksOf } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
 const { musterregal, KINDS } = await import('./step-order-fixture.mjs')
 
-const title = (kind, path, bay) => [kind, path, bay].filter((x) => x !== undefined).join(' ')
-const suggested = (p) => { let n = 0; return suggestSteps(p, title, () => `s${++n}`) }
 const boardsOf = (p) => new Map(p.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b])))
 /** The kind of work of each step of a plan, by its parts */
 const kindsOf = (p, steps) => steps.map((s) => stepWorkKind(s.boardIds.map((id) => boardsOf(p).get(id))))
@@ -76,36 +74,4 @@ test('the measure counts the steps as the step list marks them, from the checks 
   assert.equal(m.kindChanges, 2)
   // without steps there is nothing to count
   assert.deepEqual(measurePlan(p), { steps: 0, kindChanges: 0, withSupport: 0, outOfReach: 0, cannotPutIn: 0, wayUnknown: 0 })
-})
-
-// ── The suggested order of the invented frame, in numbers ───────────────────────
-// Seven kinds of work are in the model (plinth, substructure, back panels, carcass, worktop, drawer boxes, fronts): an
-// order that never comes back to a kind changes it six times.
-
-test('the suggested order of the frame with ungraded timber: it jumps, and counts the steps of a split group', () => {
-  const p = musterregal({ grade: 'unknown' })
-  const steps = suggested(p)
-  assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), { steps: 15, kindChanges: 12, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0 })
-  // the plinth four times, the substructure three times: a cover between two bays of the frame, a pad and a batten
-  // after the first carcass
-  assert.deepEqual(kindsOf(p, steps), ['plinth', 'substructure', 'plinth', 'substructure', 'substructure', 'plinth', 'back', 'carcass',
-    'plinth', 'substructure', 'carcass', 'carcass', 'worktop', 'drawer', 'fronts'])
-  // a group that comes in parts counts its steps instead of saying which
-  assert.deepEqual(steps.filter((s) => s.title.startsWith('plinth')).map((s) => [s.title, s.boardIds.length]), [['plinth', 11], ['plinth (2)', 1], ['plinth (3)', 1], ['plinth (4)', 1]])
-})
-
-test('the suggested order of the same frame with graded timber is another one: it moves with what the statics can rate', () => {
-  const graded = musterregal({ grade: 'C24' }), ungraded = musterregal({ grade: 'unknown' })
-  // nothing differs but the strength class
-  assert.deepEqual({ ...graded, materialGrades: undefined }, { ...ungraded, materialGrades: undefined })
-  const steps = suggested(graded)
-  assert.deepEqual(measurePlan({ ...graded, assemblySteps: steps }), { steps: 16, kindChanges: 12, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0 })
-  assert.deepEqual(kindsOf(graded, steps), ['plinth', 'substructure', 'substructure', 'substructure', 'plinth', 'back', 'carcass',
-    'plinth', 'substructure', 'plinth', 'substructure', 'carcass', 'carcass', 'worktop', 'drawer', 'fronts'])
-  // the first sill goes in with its posts while the timber is not rated, and after the first carcass once it is
-  const at = (list, id) => list.findIndex((s) => s.boardIds.includes(id))
-  const other = suggested(ungraded)
-  assert.equal(at(other, 'schwelle0'), at(other, 'pfosten0h'))
-  assert.ok(at(steps, 'schwelle0') > at(steps, 'boden0'))
-  assert.notDeepEqual(steps.map((s) => s.boardIds), other.map((s) => s.boardIds))
 })
