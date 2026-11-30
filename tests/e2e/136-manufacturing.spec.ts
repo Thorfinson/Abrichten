@@ -69,8 +69,8 @@ test.describe('Manufacturing workspace', () => {
     }, assemblyId)
     await expect(column.locator('[data-testid="manufacturing-finding"][data-kind="collision"]')).toHaveCount(1)
 
-    // the band leaves to the design
-    await page.getByTestId('manufacturing-band').getByRole('button').click()
+    // the band leaves to the design (its other button is the way to the release gate, decision 0329)
+    await page.getByTestId('manufacturing-band').getByRole('button', { name: 'Verlassen', exact: true }).click()
     await expect(page.getByTestId('workspace-design')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('manufacturing-column')).toHaveCount(0)
   })

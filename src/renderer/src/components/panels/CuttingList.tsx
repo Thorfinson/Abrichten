@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { usePartIdsOf } from '../manufacturing/partRowLink'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
@@ -15,7 +15,7 @@ import { joinLabels } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { exportFile } from '../../services/exportFile'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { useEntryTitle, usePartNotes } from '../../design/DesignMarks'
 import { cutList, cutListCsv, cutListFileName, cutListPrintHtml, edgeBandingMetres, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
 import { grainTextKey } from '../../utils/cuttingDims'
@@ -204,7 +204,7 @@ export function CuttingList() {
         <Button variant="primary" onClick={handlePrint} disabled={empty}>{t('cutting.printPdf')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} />
+      <OutputReleaseMark mark={release} />
       {/* the entries file is there but cannot be used: not known, never ok */}
       {notes?.problem && <p className={`shrink-0 px-4 pt-2 text-xs ${STATE_CLASSES.unknown.soft}`} data-testid="cut-design-problem">{notes.problem}</p>}
       {/* Filters */}

@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { printHtml } from '../../utils/printHtml'
 import { Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
-import { OutputFrame } from '../manufacturing/OutputFrame'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { chooseLinkedPart, useLinkedPart } from '../manufacturing/partRowLink'
 import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
@@ -12,7 +12,7 @@ import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drill
 import { drawnParts, shopDrawingsHtml } from '../../utils/binderDrawings'
 import { partTitle } from '../../utils/partLabel'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { usePartNotes } from '../../design/DesignMarks'
 import { CutoutDrawingEditor } from '../modelling/CutoutDrawingEditor'
 
@@ -69,7 +69,7 @@ export function ShopDrawingsPanel() {
         <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{t('cutting.printPdf')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
+      <OutputReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
       {/* what the preview shows: every part or one, one part per page, the cutouts of the one part on its drawing */}
       {totalBoards > 0 && (
         <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3 text-xs" data-testid="shop-drawings-toolbar">
