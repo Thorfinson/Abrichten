@@ -282,7 +282,8 @@ type LookPart = GrainPart & Pick<Board, 'color' | 'edgeBanding' | 'role'>
  * Every place of a part as the realistic look draws it. `finish`: the part's finish as the outputs read it (its own,
  * else its role's: utils/surfaceFinish finishOf).
  *  - An appliance is its box in steel with a dark glass front (a steel one when its material is a metal): no brand, no
- *    detail the model does not hold.
+ *    detail the model does not hold. One made of stone or ceramic (a sink, a basin) is no box with a front: it is
+ *    drawn in its material, like any part (decision 0374).
  *  - The faces: the material's look under the face's finish, the pattern along the part's grain.
  *  - An outer edge with a band: the band, which looks as the face does, its pattern along the edge.
  *  - An outer edge without one and the rim of a cut-out: the core of a board that has one — painted over only where
@@ -292,7 +293,7 @@ type LookPart = GrainPart & Pick<Board, 'color' | 'edgeBanding' | 'role'>
 export function partLooks(b: LookPart, material: (MaterialLook & Pick<Material, 'grain' | 'category'>) | undefined, finish?: SurfaceFinish): Record<PartPlace, PlaceLook> {
   const f = boardFace(b)
   const along = patternAxis(b, material)
-  if (b.role === 'appliance') {
+  if (b.role === 'appliance' && material?.category !== 'stone') {
     const body: PlaceLook = { surface: APPLIANCE_BODY, along }
     return { min: body, max: body, e1: body, e2: body, e3: body, e4: body, rim: body, front: { surface: material?.category === 'metal' ? APPLIANCE_STEEL : APPLIANCE_GLASS, along } }
   }
