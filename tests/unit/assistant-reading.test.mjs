@@ -88,7 +88,7 @@ test('the statics tool returns the script\'s verdicts for the same project, part
   assert.deepEqual(r.data.statics, outside.statics)
   assert.deepEqual(r.data.scope, outside.scope)
   assert.equal(r.data.payloadKg, outside.payloadKg)
-  // by its verdict: the brace turned at an angle is rated, and its numbers are unsure — unknown, never ok
+  // by its verdict: the brace turned at an angle is not known — unknown, never ok, whatever its own rating says
   const brace = r.data.statics.parts.find((p) => p.id === 'strebe')
   assert.equal(brace.verdict, 'unknown')
   assert.match(r.text, /- \[unknown\] Regal 4 Strebe \[id strebe\]/)
