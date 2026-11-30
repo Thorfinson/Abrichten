@@ -19,31 +19,34 @@ test('the steps of the invented frame say which: no counter, no two alike, in bo
   // read as a file is read, so every part has its number and with it its label
   const p = validateProject(musterregal({ grade: 'unknown' }))
   assert.deepEqual(titles(p, de), [
-    // the plinth comes in three steps: the pads (what their names share), the covers (the first word they share), one pad (its label and name)
+    // the plinth comes in four steps: the pads (what their names share), a cover, one pad, the other cover (each its
+    // label and name); the first sill waits for the pad it lies on (decision 0339) and says which it is
     'Sockel: Stellfuß',
     'Unterkonstruktion: Musterregal › Musterrahmen, Feld 1 – verschrauben und verdübeln',
     'Unterkonstruktion: Musterregal › Musterrahmen, Feld 2 – verschrauben und verdübeln',
     'Unterkonstruktion: Musterregal › Musterrahmen, Feld 3 – verschrauben und verdübeln',
-    'Sockel: Sockelblende – verschrauben',
+    'Sockel: Musterrahmen 37 Sockelblende rechts – verschrauben',
     'Rückwände – verschrauben',
     'Korpus: Musterregal › Fach 1 – verschrauben',
     'Korpus: Musterregal › Fach 2 – verschrauben',
     'Korpus: Musterregal › Fach 3 – verschrauben',
     'Sockel: Musterrahmen 3 Stellfuß',
+    'Unterkonstruktion: Musterregal › Musterrahmen, Feld 1 › Musterrahmen 6 Schwelle 1 – verschrauben',
     'Unterkonstruktion: Musterregal › Fach 1 – verschrauben',
+    'Sockel: Musterrahmen 36 Sockelblende links – verschrauben',
     'Arbeitsplatte',
     'Schubkästen – verschrauben',
     'Fronten – verschrauben'
   ])
   const english = titles(p, en)
-  assert.deepEqual([english[0], english[4], english[9], english[1]], ['Plinth: Stellfuß', 'Plinth: Sockelblende – screw', 'Plinth: Musterrahmen 3 Stellfuß', 'Substructure: Musterregal › Musterrahmen, bay 1 – screw and dowel'])
+  assert.deepEqual([english[0], english[4], english[9], english[1]], ['Plinth: Stellfuß', 'Plinth: Musterrahmen 37 Sockelblende rechts – screw', 'Plinth: Musterrahmen 3 Stellfuß', 'Substructure: Musterregal › Musterrahmen, bay 1 – screw and dowel'])
   for (const list of [titles(p, de), english]) {
     assert.equal(new Set(list).size, list.length, 'no two steps are named alike')
     assert.ok(list.every((x) => !/\(\d+\)$/.test(x)), 'and none is counted')
   }
   // what tells a step apart is data, not words: the drafts carry it, the window only puts it into its sentence
   const order = suggestOrder(p)
-  assert.deepEqual(order.map((d) => d.which), ['Stellfuß', undefined, undefined, undefined, 'Sockelblende', undefined, undefined, undefined, undefined, 'Musterrahmen 3 Stellfuß', undefined, undefined, undefined, undefined])
+  assert.deepEqual(order.map((d) => d.which), ['Stellfuß', undefined, undefined, undefined, 'Musterrahmen 37 Sockelblende rechts', undefined, undefined, undefined, undefined, 'Musterrahmen 3 Stellfuß', 'Musterrahmen 6 Schwelle 1', undefined, 'Musterrahmen 36 Sockelblende links', undefined, undefined, undefined])
 })
 
 test('the kind and the path lead a title, what tells the step apart follows, how it is joined comes last', () => {

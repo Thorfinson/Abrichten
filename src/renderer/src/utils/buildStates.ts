@@ -3,7 +3,7 @@ import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
-import { builtStatics, finishedStatics, standingNeeds, stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { builtStatics, finishedStatics, needsSupport, standingNeeds, stepIndexOf, type AssemblyPlan } from './assemblySteps'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -47,7 +47,17 @@ export interface BuildState {
    * step `until` + 1 (the first later step after which they are; missing: not before the end). Decision 0167
    */
   noLoadYet: { id: string; until?: number }[]
-  /** Something needs a temporary support or a prop at this step */
+  /**
+   * The parts put in at this step that rest on a part not installed yet — they lie or stand on it from above, or are
+   * fastened down onto it (utils/restingOn, decision 0339) —, each with those parts and the step that installs the last
+   * of them (`until`; missing: not computed, or one of them is in no step). The statics may find such a part carried
+   * without them (a board on its rails, before the batten under its middle); what stands so is not the piece as
+   * planned, so the step does not read "stands on its own", and says what is missing. Said at the step that lays the
+   * part, not again at every step until the missing part comes
+   */
+  restsOnMissing: { id: string; on: string[]; until?: number }[]
+  /** Something needs a temporary support or a prop at this step, or a part of it was laid on a part that is not there
+   *  yet (restsOnMissing): what stands does not stand on its own as planned */
   temporarySupport: boolean
 }
 
@@ -70,11 +80,13 @@ export function buildState(project: Project, index: number, finished: StaticSimu
   const now = builtStatics(project, ids)
   const installed = [...ids].sort()
   // what needs a temporary support: one reading, which the suggested order measures its variants by (decision 0337)
-  const { needSupport, pathBroken, tips } = standingNeeds(now, finished, installed)
+  const placed = (project.assemblySteps?.[index]?.boardIds ?? []).filter((id) => ids.has(id))
+  const needs = standingNeeds(now, finished, installed, { project, placed })
+  const { needSupport, pathBroken, tips, restsOnMissing } = needs
   const held = now.stability.pieces.filter((p) => p.alone === 'held').map((p) => p.ids)
   const notChecked = installed.filter((id) => now.results.get(id)?.status === 'notChecked')
   const noLoadYet = installed.filter((id) => takesLoad(project, id) && !carriedAsFinished(now, finished, id)).map((id) => ({ id }))
-  return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, noLoadYet, temporarySupport: needSupport.length > 0 || pathBroken.length > 0 || tips.length > 0 }
+  return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, noLoadYet, restsOnMissing, temporarySupport: needsSupport(needs) }
 }
 
 /** A part things are put on: lying with a role that holds things (services/static-sim takesPayload), or with a payload or placed loads of its own */
@@ -98,6 +110,7 @@ function carriedAsFinished(now: StaticSimulation, finished: StaticSimulation, id
 export function buildStates(project: Project): BuildState[] {
   const finished = finishedState(project)
   const states = (project.assemblySteps ?? []).map((_, i) => buildState(project, i, finished))
+  const at = stepIndexOf(project.assemblySteps)
   for (const s of states) {
     for (const n of s.needSupport) {
       const later = states.find((x) => x.step > s.step && !x.needSupport.some((y) => y.id === n.id))
@@ -106,6 +119,11 @@ export function buildStates(project: Project): BuildState[] {
     for (const n of s.noLoadYet) {
       const later = states.find((x) => x.step > s.step && !x.noLoadYet.some((y) => y.id === n.id))
       if (later) n.until = later.step
+    }
+    // what a part was laid on too early comes with the step that installs the last of it
+    for (const r of s.restsOnMissing) {
+      const last = Math.max(...r.on.map((id) => at.get(id) ?? Infinity))
+      if (Number.isFinite(last)) r.until = last
     }
   }
   return states
@@ -222,7 +240,8 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   if (play.length) items.push({ kind: 'play', ids: play })
   const adjust = boards.flatMap((b) => (b.compensation ? [{ id: b.id, compensation: b.compensation }] : []))
   if (adjust.length) items.push({ kind: 'adjust', parts: adjust })
-  if (state?.temporarySupport) {
+  // (a part laid on a part that is not there yet is no case for a prop: the state's own line says what is missing)
+  if (state?.temporarySupport && proppedIds(state).length) {
     const ids = proppedIds(state)
     const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
     items.push({ kind: 'support', ids, ...(until !== undefined ? { until } : {}), tips: state.tips.length > 0 })

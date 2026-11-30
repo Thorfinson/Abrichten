@@ -74,7 +74,7 @@ test('the suggested order from the job, named in the window, is the order sugges
     const chosen = copied(runCheckJob(copied({ kind: 'suggest', project: stepsProject(p), keep })))
     const kept = p.assemblySteps.slice(0, keep)
     assert.deepEqual([...kept, ...stepsOfOrder(chosen.order, title, () => `s${++m}`)], direct, `keep ${keep}`)
-    assert.deepEqual(Object.keys(chosen).sort(), ['chosen', 'held', 'kindChanges', 'order', 'reach', 'shutOut', 'wishes', 'withSupport'], `keep ${keep}`)
+    assert.deepEqual(Object.keys(chosen).sort(), ['afterLoad', 'chosen', 'held', 'kindChanges', 'order', 'reach', 'shutOut', 'wishes', 'withSupport'], `keep ${keep}`)
     assert.equal(chosen.chosen, true)
   }
 })

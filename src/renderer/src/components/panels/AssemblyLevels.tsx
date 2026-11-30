@@ -5,6 +5,7 @@ import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { assemblyOrderLine, assemblyOrderStateOf } from '../../utils/assemblyOrderState'
+import { partsAfterTheirLoad } from '../../utils/restingOn'
 import { keyCombo } from '../../utils/shortcutKeys'
 import type { StepResults } from '../../utils/findings'
 import { COMPUTING_DOT } from '../overlays/hudLight'
@@ -96,6 +97,18 @@ export function OrderStateLine({ project }: { project: Pick<Project, 'assemblySt
 }
 
 /**
+ * The parts of the plan that are installed after a part resting on them (utils/restingOn, decision 0339), said once
+ * where the whole plan is looked at, and only when there are any: nobody builds it so, and until their step what rests
+ * on them has nothing to lie on there. A line with its state's marker, its lead and the parts as chips (decision 0323).
+ */
+export function AfterLoadLine({ project }: { project: Pick<Project, 'assemblies' | 'assemblySteps'> }) {
+  const { t } = useTranslation()
+  const late = useMemo(() => partsAfterTheirLoad(project, project.assemblySteps), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!late.length) return null
+  return <ul data-testid="assembly-after-load" data-count={late.length}><StepLineView line={stepLine('restsOnMissing', 'critical', t('montage.lead.afterLoad'), partsMark(late))} /></ul>
+}
+
+/**
  * Level 1, the overview (decision 0324): what the step list beside it does not answer. The plan's summary is a row of
  * chips that filter — the steps with a part or fastener that does not work, with a temporary support, for two people,
  * that cannot be undone, and all — and below them only the steps the chosen chip matches, each with what it is about in
@@ -125,7 +138,7 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   const about = (i: number): StepLine[] => {
     switch (filter) {
       case 'attention': return checks ? lineSummaries([...insertionProblemLines(checks.insertion, i, tr), ...reachLines(checks.reach.filter((r) => !r.sameStep), i, tr)], t('montage.reachTitle')) : []
-      case 'support': return checks?.states[i] ? lineSummaries(buildStateLines(checks.states[i], tr).filter((l) => l.kind === 'needSupport' || l.kind === 'pathBroken' || l.kind === 'tips')) : []
+      case 'support': return checks?.states[i] ? lineSummaries(buildStateLines(checks.states[i], tr).filter((l) => l.kind === 'needSupport' || l.kind === 'pathBroken' || l.kind === 'tips' || l.kind === 'restsOnMissing')) : []
       case 'twoPeople': return checkLines(lists[i], tr, lang).filter((l) => l.kind === 'crew')
       case 'holdPoint': return [stepLine('hold', undefined, undefined, (holdPoint(lists[i], tr)?.reasons ?? []).map((r) => t(`montage.level.reason.${r}`)).join(' · '))]
       case 'all': return []
@@ -134,6 +147,7 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   return (
     <div className="space-y-2" data-testid="assembly-overview" data-filter={filter}>
       <OrderStateLine project={project} />
+      <AfterLoadLine project={project} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('montage.level.filterLabel')} data-testid="assembly-overview-summary">
         {OVERVIEW_FILTERS.map((f) => {
           const n = counts[f]

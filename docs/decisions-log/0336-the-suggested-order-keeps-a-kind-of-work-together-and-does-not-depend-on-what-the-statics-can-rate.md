@@ -1,6 +1,6 @@
 # 0336. The suggested order keeps a kind of work together and does not depend on what the statics can rate
 
-- **Status:** Accepted, 2026-11-30. Supersedes in part [0140](0140-the-suggested-order-follows-what-carries-what.md) (where the support graph comes from, and "the roles break ties") and [0214](0214-the-suggested-order-reads-the-insertion-check-and-tipping.md) (the choice between two groups by tipping).
+- **Status:** Accepted, 2026-11-30. Supersedes in part [0140](0140-the-suggested-order-follows-what-carries-what.md) (where the support graph comes from, and "the roles break ties") and [0214](0214-the-suggested-order-reads-the-insertion-check-and-tipping.md) (the choice between two groups by tipping). Superseded in part by [0339](0339-a-part-is-never-installed-after-a-part-that-rests-on-it.md): what rests on what by geometry and joints comes before who hands load to whom in the statics, and parts glued into one piece go in together.
 - **Code:** `utils/assemblySteps.ts` (`supportStatics`, `supportGraph`, `carrierLoops`, `suggestSteps`: the order inside `orderVariants`), `utils/assemblyTree.ts` (`treeOrder`, moved there)
 - **Guard:** `tests/unit/step-order.test.mjs`, `tests/e2e/276-suggested-order.spec.ts`; the earlier orders in `tests/unit/assembly-order.test.mjs`, `assembly-order-reach.test.mjs`, `assembly-order-insertion.test.mjs`
 
