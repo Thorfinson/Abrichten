@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T08:01:00.000Z",
+  "updatedAt": "2026-11-29T08:05:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -2607,11 +2607,11 @@
           "id": "k65-klotz-spuelenpfosten-c-vorn",
           "name": "Tie block, sink post C front to post C front (E84)",
           "width": 56,
-          "height": 200,
+          "height": 713,
           "depth": 36,
           "position": {
             "x": 508,
-            "y": 150,
+            "y": 136,
             "z": 2030
           },
           "rotation": {
@@ -7585,7 +7585,7 @@
           "boardB": "6uufwgym",
           "position": {
             "x": 564,
-            "y": 250,
+            "y": 492.5,
             "z": 2048
           },
           "fasteners": [
@@ -7594,13 +7594,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 80,
-              "quantity": 2,
+              "quantity": 7,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Tie block onto the main front post: 2 × 5×80 from the block side, pre-drilled (E84)"
+          "note": "Tie block onto the main front post, as long as the post, standing on sill C: 7 × 5×80 from the block side, one every 100 mm (192.5 to 792.5 above the floor), pre-drilled, set between the screws of the shear wall. The block covers the inner face of the post from the sill to the beams: the hold-down strap at the foot and the narrow angle at the top of this post go on its face towards the dishwasher bay (E84, E139)"
         },
         {
           "id": "k65-spuelenpfosten-b-klotz",
@@ -7633,7 +7633,7 @@
           "boardB": "k65-klotz-spuelenpfosten-c-vorn",
           "position": {
             "x": 532,
-            "y": 250,
+            "y": 365.5,
             "z": 2026.75
           },
           "fasteners": [
@@ -7642,13 +7642,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 90,
-              "quantity": 2,
+              "quantity": 4,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Sink post through the shear wall (6.5) into the tie block: 2 × 5×90, pre-drilled; the wall first, then the block, then the sink post (E84)"
+          "note": "Sink post through the shear wall (6.5) into the tie block: 4 × 5×90, one every 100 mm (242.5 to 542.5 above the floor, the sink post ends at 595), pre-drilled, set between the screws of the block; the wall first, then the block, then the sink post (E84, E139)"
         },
         {
           "id": "k66-diagonale-fuss",
@@ -8257,6 +8257,15 @@
           "carriesNothing": true,
           "cutouts": [
             {
+              "id": "k92-oeffnung-herdanschlussdose",
+              "x": 366,
+              "z": 165,
+              "width": 94,
+              "depth": 100,
+              "purpose": "Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)",
+              "roomElementId": "raum-herdanschlussdose"
+            },
+            {
               "id": "k72-oeffnung-doppelsteckdose",
               "x": 460,
               "z": 165,
@@ -8407,75 +8416,95 @@
               }
             ]
           }
+        },
+        {
+          "id": "k90-ofenprofil-links",
+          "name": "Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg",
+          "width": 20,
+          "height": 2,
+          "depth": 492,
+          "position": {
+            "x": 1278,
+            "y": 215,
+            "z": 90
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "aluminium",
+          "color": "#BFC3C7",
+          "role": "carcass",
+          "partNo": 8
+        },
+        {
+          "id": "k90-ofenprofil-links-schenkel",
+          "name": "Aluminium angle 20 × 10 × 2 under the oven bay floor, left, leg on the side wall",
+          "width": 2,
+          "height": 8,
+          "depth": 492,
+          "position": {
+            "x": 1278,
+            "y": 207,
+            "z": 90
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "aluminium",
+          "color": "#BFC3C7",
+          "role": "carcass",
+          "pieceOf": "k90-ofenprofil-links",
+          "partNo": 9
+        },
+        {
+          "id": "k90-ofenprofil-rechts",
+          "name": "Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg",
+          "width": 20,
+          "height": 2,
+          "depth": 492,
+          "position": {
+            "x": 1822,
+            "y": 215,
+            "z": 90
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "aluminium",
+          "color": "#BFC3C7",
+          "role": "carcass",
+          "partNo": 10
+        },
+        {
+          "id": "k90-ofenprofil-rechts-schenkel",
+          "name": "Aluminium angle 20 × 10 × 2 under the oven bay floor, right, leg on the side wall",
+          "width": 2,
+          "height": 8,
+          "depth": 492,
+          "position": {
+            "x": 1840,
+            "y": 207,
+            "z": 90
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "aluminium",
+          "color": "#BFC3C7",
+          "role": "carcass",
+          "pieceOf": "k90-ofenprofil-rechts",
+          "partNo": 11
         }
       ],
       "joints": [
-        {
-          "id": "wl2m0vft",
-          "type": "butt",
-          "boardA": "4s45yzkc",
-          "boardB": "ddn8ly9h",
-          "position": {
-            "x": 1278,
-            "y": 217,
-            "z": 336
-          },
-          "fasteners": [
-            {
-              "id": "0y72uxyg",
-              "type": "angle_bracket",
-              "diameter": 20,
-              "length": 492,
-              "quantity": 1,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "wdra1i2d",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 16,
-              "quantity": 7,
-              "headType": "pan",
-              "material": "steel",
-              "fastenFrom": "each"
-            }
-          ],
-          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 492 long, the depth of the floor (Q-D21 j): profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile; the profiles are set at fitting with the gauge of E90. The floor rests on its full depth (90–582); behind it the ventilation gap stays open"
-        },
-        {
-          "id": "q9pcioz2",
-          "type": "butt",
-          "boardA": "4s45yzkc",
-          "boardB": "x5encq3a",
-          "position": {
-            "x": 1842,
-            "y": 217,
-            "z": 336
-          },
-          "fasteners": [
-            {
-              "id": "l0mxiiqo",
-              "type": "angle_bracket",
-              "diameter": 20,
-              "length": 492,
-              "quantity": 1,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "znmzcosd",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 16,
-              "quantity": 7,
-              "headType": "pan",
-              "material": "steel",
-              "fastenFrom": "each"
-            }
-          ],
-          "note": "rests on an aluminium angle profile 20×10×2 (unequal legs, the 10 mm leg downwards against the side wall), 492 long, the depth of the floor (Q-D21 j): profile with 5 × 4×16 onto the side wall, floor secured from below with 2 × 4×16 through the profile; the profiles are set at fitting with the gauge of E90. The floor rests on its full depth (90–582); behind it the ventilation gap stays open"
-        },
         {
           "id": "yalgqh9u",
           "type": "butt",
@@ -8617,9 +8646,131 @@
           "fasteners": [],
           "note": "p. 5, fig. 3: with the seal and clamps from the accessory pack; do not glue on with silicone; the clamps grip under the worktop, no screws into the slate",
           "id": "k49-kochfeld-schiefer"
+        },
+        {
+          "id": "k90-profil-links-schenkel",
+          "type": "glued",
+          "boardA": "k90-ofenprofil-links",
+          "boardB": "k90-ofenprofil-links-schenkel",
+          "position": {
+            "x": 1279,
+            "y": 215,
+            "z": 336
+          },
+          "fasteners": [],
+          "note": "one profile: the carrying leg and the leg on the side wall"
+        },
+        {
+          "id": "k90-profil-links-wand",
+          "type": "screw",
+          "boardA": "k90-ofenprofil-links-schenkel",
+          "boardB": "ddn8ly9h",
+          "position": {
+            "x": 1278,
+            "y": 211,
+            "z": 336
+          },
+          "fasteners": [
+            {
+              "id": "k90f-links-w",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 5,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Aluminium angle profile 20×10×2, 492 long, the depth of the floor: the 10 mm leg downwards against the side wall, 5 × 4×16 pan head through the profile into the 18 mm wall; set at fitting with the gauge for the height of the floor (E90, E96, E138)"
+        },
+        {
+          "id": "k90-boden-profil-links",
+          "type": "screw",
+          "boardA": "k90-ofenprofil-links",
+          "boardB": "4s45yzkc",
+          "position": {
+            "x": 1288,
+            "y": 217,
+            "z": 336
+          },
+          "fasteners": [
+            {
+              "id": "k90f-links-b",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "The floor rests on the 20 mm leg of the profile over its full depth (90–582) and is secured from below with 2 × 4×16 pan head through the profile; behind it the ventilation gap stays open (E96, E138)"
+        },
+        {
+          "id": "k90-profil-rechts-schenkel",
+          "type": "glued",
+          "boardA": "k90-ofenprofil-rechts",
+          "boardB": "k90-ofenprofil-rechts-schenkel",
+          "position": {
+            "x": 1841,
+            "y": 215,
+            "z": 336
+          },
+          "fasteners": [],
+          "note": "one profile: the carrying leg and the leg on the side wall"
+        },
+        {
+          "id": "k90-profil-rechts-wand",
+          "type": "screw",
+          "boardA": "k90-ofenprofil-rechts-schenkel",
+          "boardB": "x5encq3a",
+          "position": {
+            "x": 1842,
+            "y": 211,
+            "z": 336
+          },
+          "fasteners": [
+            {
+              "id": "k90f-rechts-w",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 5,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Aluminium angle profile 20×10×2, 492 long, the depth of the floor: the 10 mm leg downwards against the side wall, 5 × 4×16 pan head through the profile into the 18 mm wall; set at fitting with the gauge for the height of the floor (E90, E96, E138)"
+        },
+        {
+          "id": "k90-boden-profil-rechts",
+          "type": "screw",
+          "boardA": "k90-ofenprofil-rechts",
+          "boardB": "4s45yzkc",
+          "position": {
+            "x": 1832,
+            "y": 217,
+            "z": 336
+          },
+          "fasteners": [
+            {
+              "id": "k90f-rechts-b",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "The floor rests on the 20 mm leg of the profile over its full depth (90–582) and is secured from below with 2 × 4×16 pan head through the profile; behind it the ventilation gap stays open (E96, E138)"
         }
       ],
-      "lastPartNo": 7,
+      "lastPartNo": 11,
       "front": "+z"
     },
     {
@@ -9110,6 +9261,15 @@
               "z": 849,
               "width": 40,
               "depth": 58
+            },
+            {
+              "id": "k93-schlauchloch-spueler",
+              "x": 58,
+              "z": 738.5,
+              "width": 70,
+              "depth": 70,
+              "shape": "circle",
+              "purpose": "Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge"
             }
           ],
           "role": "carcass",
@@ -9370,17 +9530,7 @@
           "materialId": "siebdruck-birke-schwarz",
           "color": "#2A2B2E",
           "role": "carcass",
-          "cutouts": [
-            {
-              "id": "l7spuelr",
-              "x": 50,
-              "z": 16,
-              "width": 60,
-              "depth": 60,
-              "shape": "circle",
-              "purpose": "L7 hoses and cable of the dishwasher to the appliance valve, trap and socket (F22); provisional"
-            }
-          ],
+          "cutouts": [],
           "partNo": 9,
           "finish": {
             "kind": "filmFaced",
@@ -13306,9 +13456,11 @@
     },
     {
       "id": "schritt-32",
-      "title": "Carcass: Kitchen › Oven bay › Oven 2 Oven bay side wall, right – screw and fix with brackets",
+      "title": "Carcass: Kitchen › Oven bay – screw and fix with brackets",
       "boardIds": [
-        "x5encq3a"
+        "x5encq3a",
+        "k90-ofenprofil-rechts",
+        "k90-ofenprofil-rechts-schenkel"
       ]
     },
     {
@@ -13434,10 +13586,12 @@
     },
     {
       "id": "schritt-49",
-      "title": "Carcass: Kitchen › Oven bay › Oven bay – screw and fix with brackets",
+      "title": "Carcass: Kitchen › Oven bay – screw and glue",
       "boardIds": [
         "ddn8ly9h",
-        "4s45yzkc"
+        "4s45yzkc",
+        "k90-ofenprofil-links",
+        "k90-ofenprofil-links-schenkel"
       ]
     },
     {

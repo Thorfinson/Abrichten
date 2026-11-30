@@ -1,6 +1,6 @@
 # Decisions log: Kitchen 5 – draft – not released
 
-Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 208, superseded: 66. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 212, superseded: 66. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
 
 ## E1 · Decision · in the model
 
@@ -1013,7 +1013,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Superseded: person, by a script
 - Entered: AI, by a script
 - How known: open
-- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 13 Sink side wall beam, top, B; cut-out "L7 hoses and cable of the dishwasher to the appliance valve, trap and socket (F22); provisional" in Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 13 Sink side wall beam, top, B
 - Relations to entries: concerns E35
 - View of: installation, manufacturer data
 
@@ -2687,4 +2687,64 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 32 Sink side cross beam B, top; Frame 12 Sink side wall beam, top, A; Frame 17 Sink side front beam, top, A, inner; Screw Frame 12 Sink side wall beam, top, A – Frame 32 Sink side cross beam B, top; Screw Frame 17 Sink side front beam, top, A, inner – Frame 32 Sink side cross beam B, top; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Glued Frame 87 Sink side cross beam B, top, second batten beside it (E80) – Frame 32 Sink side cross beam B, top
 - Relations to entries: concerns E124; concerns E80; concerns S07
 - View of: statics, carpentry, material, assembly
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E138 · Decision · in the model
+
+**The two aluminium angle profiles under the upper floor of the oven bay are parts of the model: on each side an angle 20 × 10 × 2, 492 mm long, the depth of the floor. Its 20 mm leg lies under the floor and carries it; its 10 mm leg points down and lies against the side wall. Each profile is screwed to its side wall with five screws 4 × 16 with pan head, and the floor is secured from below with two screws 4 × 16 through the profile: seven screws per side, as before. The floor rests on the profiles over its full depth; at the side walls it only lies against them.**
+
+- Reason: Worked out in the plan: the profiles had been entered as an angle bracket 20 wide and 492 long on the two joints between the floor and the side walls. The length of an angle bracket is the length of its leg, so the drawing showed two legs of 492 mm, one of them down through the floor of the room, and the check of the bodies of angles reported a leg 375 mm too long twice and one shared place. A profile that runs along an edge is no bracket. As parts they are drawn where they sit and stand in the cutting list and in the order list, and the three reports are gone. The model reads the floor as carried by the two profiles and each profile as held by its side wall. The profiles are set at fitting with the gauge for the height of the floor (E90).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Oven 8 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg; Oven 9 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, leg on the side wall; Oven 10 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg; Oven 11 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, leg on the side wall; Oven 3 Oven bay floor, top; Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Screw Oven 9 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, leg on the side wall – Oven 1 Oven bay side wall, left; Screw Oven 8 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg – Oven 3 Oven bay floor, top; Screw Oven 11 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, leg on the side wall – Oven 2 Oven bay side wall, right; Screw Oven 10 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg – Oven 3 Oven bay floor, top
+- Relations to entries: concerns E96; concerns E90; concerns E129; concerns E124
+- View of: carpentry, material, assembly
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E139 · Decision · in the model
+
+**The tie block between the front sink post C and the front post C is as long as the post: a batten 56 × 36, 713 mm long, standing on sill C and ending under cross beam C and front beam B, on the dishwasher side of shear wall C. Seven screws 5 × 80 go from the block into the front post, one every 100 mm; four screws 5 × 90 go from the sink post through the shear wall into the block, one every 100 mm over the 459 mm the sink post stands behind it; all are pre-drilled and set between each other and between the screws of the shear wall. The block covers the inner face of the post from the sill to the beams, so the hold-down strap at the foot and the narrow angle at the top of this post go on its face towards the dishwasher bay. The tie block at post B stays 200 mm long.**
+
+- Reason: Worked out in the plan: beside the post nothing stands between the sill and the beams, so the block can run the whole height. The number of screws follows the rule of the short block (E84: two in 200 mm). The block now stands under the beams like a second post: the model reads it as carrying a share of their load, 5 % of its strength, and reads sill C less loaded than before. Between the post face towards the dishwasher bay and the appliance are 5 mm in the model: a strap of 2 mm with its screw heads fits there; the data sheet of the appliance decides (E116). At post B the two rails B of the corner bay cross the same strip 354 and 572 mm above the floor: the longest free piece there is 218 mm, from the sill up.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 91 Tie block, sink post C front to post C front (E84); Frame 36 Sink side post C, front; Frame 57 Sink side sink post C, front; Frame 39 Sink side sill C, bottom; Frame 37 Sink side cross beam C, top; Frame 18 Sink side front beam, top, B; Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Frame 90 Tie block, sink post B front to post B front (E84); Screw Frame 91 Tie block, sink post C front to post C front (E84) – Frame 36 Sink side post C, front; Screw Frame 57 Sink side sink post C, front – Frame 91 Tie block, sink post C front to post C front (E84)
+- Relations to entries: concerns E84; concerns E122; concerns E54; concerns E116; concerns E95
+- View of: carpentry, material, assembly
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E140 · Decision · in the model
+
+**The rear panel behind the oven is cut free at the cooker connection box: a field 94 × 100 mm beside the opening of the double socket, 1596 to 1690 mm from the corner of the frame and 255 to 355 mm above the floor, which makes one opening 264 × 100 mm with it. It is the box, 80 × 80 mm, with its tolerance of 10 mm along the wall and in height; it is cut to the measured box. The box stays as it is, closed and not used (E119).**
+
+- Reason: Worked out in the plan: the box stands 5 to 6 mm proud of the tiles. With the wall gap of 10 mm, 1 mm is left between it and the 3 mm panel; with a smaller gap the panel would stand against the box and that side of the frame could not go to the wall. In front of the box no part of the frame stands: the bay is free there up to the back of the oven, 34 mm from the wall face of the frame, and the wall rail of the oven bay lies 45 mm below the field. The tolerance zones of the box and of the socket overlap by 6 mm, so the two fields share one edge. Around the opening the panel keeps 366 mm on the left, 56 mm on the right, 165 mm below and 530 mm above. All sizes of the box are measured; assumed is only where the tiles lie, which is the wall gap (E53).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); cut-out "Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)" in Oven 4 Rear panel, rear right; cut-out "Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets" in Oven 4 Rear panel, rear right; room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame)
+- Relations to entries: concerns E119; concerns E56; concerns E53; concerns E108
+- View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E141 · Decision · in the model
+
+**The hoses and the cable of the dishwasher take the floor route of E95: from the recess at the back of the appliance along the floor of the room, under cross rail C, where 64 mm are free between the floor and the rail and 478 mm between the two pieces of the plinth frame; up through a hole in the floor of the sink bay near the wall, 70 mm in diameter, its centre 93 mm from the wall face of the frame and 1890 mm from the corner; then behind the waste pull-out along the rear panel, in front of the diagonal batten, to the appliance valve at the right angle valve, to the trap and to the socket, which are reached through the access window. The lower partition C has no opening any more; where earlier entries name the opening L7 for these lines (E13, F27, E112), it is this hole. Its cut edge is sealed like the cut edges of the partitions (E13). Open until the data sheet of the appliance is at hand (E116): the final size of the hole; whether the housing of the inlet valve passes the 64 mm under the cross rail, the hole and the 56 mm in front of the diagonal batten; and whether the hoses and the cable are long enough.**
+
+- Reason: Worked out in the plan: the model had no hole in the floor; it had L7 in the lower partition C, which leads into the pocket between that partition and shear wall C, and neither the shear wall nor the floor is open there. The hole lies beside the bottom wall rail, which is under the floor from the wall to 56 mm (2 mm clear), and 24 mm in front of the lower partition C; under it nothing stands down to the floor of the room, and the foot of the diagonal batten with the screws beside it lies 355 mm nearer the corner. Above the floor the strip behind the waste pull-out is free from 58 to 92 mm from the wall; the bottom of the box lies 17 mm above the floor and moves over the rest of the hole, so the lines turn towards the wall right above the floor. Under the cross rail only the levelling pads at the two posts stand, outside the free width. Path lengths from the model, estimates along straight runs without the bends, for lines that leave the appliance at its back, 50 mm from its side nearest the sink bay or 50 mm from its far side: inlet hose to the right angle valve 1.4 to 1.9 m; drain hose to the drain with a high loop under the sink 1.7 to 2.2 m; cable to the socket 1.0 to 1.5 m.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Dishwasher 1 Dishwasher 60 (appliance); Frame 38 Sink side cross rail C, bottom; Frame 9 Sink side wall rail, bottom; Frame 88 Plinth frame, left, second piece (E81); Sink bay 13 Box back piece (waste pull-out, provisional); Frame 92 Diagonal, back field of the sink bay (E82); Sink bay 4 Rear panel, left B (sink); cut-out "Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge" in Sink bay 1 Sink bay floor, bottom; room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down)
+- Relations to entries: concerns E95; concerns E116; concerns E13; concerns F27; concerns E112; concerns E135; concerns E121; concerns E115
+- View of: installation
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
