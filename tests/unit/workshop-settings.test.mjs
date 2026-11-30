@@ -119,9 +119,9 @@ test('the order list, the binder and a script read the one set', () => {
   const set = documentSet(p, doc, { t: de, lang: 'de' }, ['binder', 'orderList'])
   const binder = set.files.find((f) => f.document === 'binder').content
   assert.match(binder, /Platte 1250 × 2500 mm, Schnittfuge 4 mm/, 'the binder lays out the same sheet')
-  assert.match(binder, /Stablänge 2000 mm/)
+  assert.match(binder, /Stangenlänge 2000 mm/)
   const order = set.files.find((f) => f.document === 'orderList' && f.format === 'csv').content
-  assert.match(order, /Platten 1250 × 2500 mm, Schnittfuge 4 mm; Stäbe 2000 mm/)
+  assert.match(order, /Platten 1250 × 2500 mm, Schnittfuge 4 mm; Stangen 2000 mm/)
 })
 
 test('a release holds the settings once they differ from the start values', () => {

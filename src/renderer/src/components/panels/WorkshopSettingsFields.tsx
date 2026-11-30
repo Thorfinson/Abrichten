@@ -100,7 +100,7 @@ export function WorkshopSettingsFields({ rotationDisablesGrain }: { rotationDisa
 
 /**
  * The settings in one line, read only, where an output lays out sheets or bars by them: "Platte 2800 × 2070 mm ·
- * Schnittfuge 3 mm · Stab 4000 mm · … — ändern". "ändern" closes this panel and opens the sheet layout, where they are
+ * Schnittfuge 3 mm · Stange 4000 mm · … — ändern". "ändern" closes this panel and opens the sheet layout, where they are
  * edited. `show`: the sheet, the bars or both.
  */
 export function WorkshopSettingsLine({ show = 'all', onLeave, className = '' }: { show?: 'all' | 'sheet' | 'bars'; onLeave: () => void; className?: string }) {

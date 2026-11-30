@@ -202,7 +202,7 @@ test.describe('Every workshop document without the window', () => {
     const before = await saveProject(page, dir, 'vorher.abrichten.json')
     const [bars] = await exportSet(dir, before, ['barPlan'], 'bars')
     await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
-    await binder.getByRole('button', { name: 'Stabplan: nur dieser' }).click()
+    await binder.getByRole('button', { name: 'Stangenplan: nur dieser' }).click()
     expect(await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click()) === bars.text, 'bar plan: the same bytes').toBe(true)
     await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(false))
 

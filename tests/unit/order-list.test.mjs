@@ -86,7 +86,7 @@ test('fasteners and parts bought ready are listed; print and CSV read "no price"
   assert.deepEqual(list.lines.filter((l) => l.group === 'fastener').map((l) => [l.qty, l.fastener.type]), [[6, 'wood_screw']])
   assert.deepEqual(list.lines.filter((l) => l.group === 'item').map((l) => [l.name, l.qty]), [['Backofen', 1]])
   const x = {
-    group: { hardware: 'Beschläge', sheet: 'Platten', bar: 'Stäbe', fastener: 'Verbindungsmittel', item: 'Kaufteile' },
+    group: { hardware: 'Beschläge', sheet: 'Platten', bar: 'Stangen', fastener: 'Verbindungsmittel', item: 'Kaufteile' },
     unit: (u) => u.kind, money: (v) => `${v.toFixed(2)} €`, noPrice: 'Kein Preis', missing: 'fehlt', guide: 'Richtwert',
     forItems: (n) => `zu ${n}`, alsoNames: (n) => `auch ${n}`, notCounted: (n) => `${n} nicht gezählt`, rounded: (e) => `von ${e}`,
     fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state'].map((k) => [k, `N:${k}`])),

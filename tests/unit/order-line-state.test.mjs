@@ -121,7 +121,7 @@ test('a one-off form marks its order line, its sheets and its bars; loading keep
   assert.match(nestingSheetSvg(g, 0, new Map(), t, releaseMarkOf(p, t, 'de')), /Einzelstück: Es gibt keine zweite Platte/)
   const bars = planBars([{ name: 'Leiste', materialId: 'fichte', length: 1500, width: 45, thickness: 45 }], DEFAULT_BAR_SETTINGS, undefined, stock)
   assert.equal(bars[0].oneOff, true)
-  assert.match(barRawText(bars[0], t), /Einzelstück: es gibt keinen zweiten Stab/)
+  assert.match(barRawText(bars[0], t), /Einzelstück: es gibt keine zweite Stange/)
   assert.deepEqual(cleanStockForm({ kind: 'sheet', oneOff: true }), [{ kind: 'sheet', oneOff: true }])
   assert.deepEqual(cleanStockForm({ kind: 'sheet', oneOff: 'ja' }), [{ kind: 'sheet' }])
   assert.deepEqual(cleanStockForm({ kind: 'bar', oneOff: false }), [{ kind: 'bar' }])

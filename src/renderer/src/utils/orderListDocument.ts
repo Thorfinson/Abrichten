@@ -95,7 +95,7 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
   }
 }
 
-/** "Plattengröße 2800 × 2070 mm, Schnittfuge 3 mm, Stablänge 4000 mm": what the list was made for */
+/** "Platten 2800 × 2070 mm, Schnittfuge 3 mm; Stangen 4000 mm": what the list was made for */
 export const orderSettingsLine = (t: T, f: OrderFields): string => t('order.settingsLine', { w: f.sheetW, h: f.sheetH, kerf: f.kerf, bar: f.bar })
 
 /** "Modellstand 0a1b2c3d4e5f60 – …": the model the list was made from, and that it holds for that state only */

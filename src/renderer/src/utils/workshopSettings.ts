@@ -100,7 +100,7 @@ export function sheetSummary(s: WorkshopSettings | undefined, t: T, lang: string
     ...(r.allowRotation ? [t('workshop.summary.rotation')] : []), ...(r.sheetGrain === 'height' ? [t('workshop.summary.grainHeight')] : [])].join(' · ')
 }
 
-/** "Stab 4000 mm · Schnittfuge 5 mm · je Ende 10 mm" */
+/** "Stange 4000 mm · Schnittfuge 5 mm · je Ende 10 mm" */
 export function barSummary(s: WorkshopSettings | undefined, t: T, lang: string): string {
   const r = resolvedWorkshop(s)
   const n = (mm: number): string => formatNumber(mm, 'mm', lang)

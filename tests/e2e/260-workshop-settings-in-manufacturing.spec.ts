@@ -50,7 +50,7 @@ test('in the manufacturing workspace the sheet layout changes the workshop setti
   await expect(nesting.getByTestId('release-mark')).toHaveCount(0)
   await expect(band).toHaveAttribute('data-state', 'void')
   await expect(band).toContainText('Entwurf – nicht freigegeben')
-  await expect(column.getByTestId('manufacturing-release-card')).toContainText('Seit der Freigabe geändert: Werkstatt-Einstellungen (Platte, Stab)')
+  await expect(column.getByTestId('manufacturing-release-card')).toContainText('Seit der Freigabe geändert: Werkstatt-Einstellungen (Platte, Stange)')
   await closeOutput(nesting)
 
   // the order list's one line shows the new sheet, and its "ändern" opens the sheet layout, where the fields work

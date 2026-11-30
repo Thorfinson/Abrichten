@@ -64,7 +64,7 @@ test('battens bought rough are ordered at their raw section; a stone top from st
   await expect(order.getByTestId('order-line-stock')).toContainText('Granit')
   await expect(order.getByTestId('order-line-stock')).toContainText('Teil 1200 × 600 × 30 mm')
   await expect(order).toContainText('der Werkstoff wird nicht bestellt')
-  await expect(order).toContainText('Stabware mit Hobelzugabe')
+  await expect(order).toContainText('Stangenware mit Hobelzugabe')
   await page.keyboard.press('Escape')
 
   // the bar plan of the cut list says what the bars are bought and cut at

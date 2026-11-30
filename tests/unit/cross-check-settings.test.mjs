@@ -80,7 +80,7 @@ test('an order list that falls back to its start values is found on a project wi
 
 test('the settings compared at are named in the words of the workshop settings\' line', () => {
   const text = crossCheckSettingsText(crossCheckSettingsOf(musterregal(SMALL)), t, 'de')
-  assert.equal(text, 'Platte 1250 × 850 mm · Schnittfuge 4 mm · Stab 2500 mm · Schnittfuge 3 mm · je Ende 20 mm')
+  assert.equal(text, 'Platte 1250 × 850 mm · Schnittfuge 4 mm · Stange 2500 mm · Schnittfuge 3 mm · je Ende 20 mm')
   assert.match(crossCheckSettingsText(crossCheckSettingsOf(musterregal()), en, 'en'), /^Sheet 2800 × 2070 mm · kerf 3 mm · Bar 4000 mm/)
 })
 
