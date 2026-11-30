@@ -229,6 +229,16 @@ export interface UIState {
   assemblyLevel: AssemblyLevel
   assemblyFocus: AssemblyFocus | null
   setAssemblyLevel: (level: AssemblyLevel, focus?: AssemblyFocus | null) => void
+  /** The share of the main area the docked output takes beside the model in the manufacturing workspace (0–1; the rule
+   *  that bounds it is components/manufacturing/outputLayout, decision 0328) — a view preference, remembered like
+   *  hudCollapsed, never in the project */
+  outputShare: number
+  /** `remember` false while the divider is dragged: the share shows at once and is kept when the drag ends */
+  setOutputShare: (share: number, remember?: boolean) => void
+  /** The model beside the docked output is shown or hidden — the person's choice, remembered; null until they chose:
+   *  shown in a window of 1280 px or more, hidden in a narrower one (outputLayout modelShownIn) */
+  outputModelShown: boolean | null
+  setOutputModelShown: (shown: boolean) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -257,6 +267,42 @@ const MODAL_FLAGS = [
 ] as const satisfies readonly (keyof UIState)[]
 
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
+
+/**
+ * The workshop outputs that have a panel of their own: a dialog in the design and assembly workspaces, docked beside
+ * the model in the manufacturing workspace, one at a time (components/manufacturing/OutputFrame, decision 0328). Their
+ * show-flags stay the one source of what is open. In the order Esc closes them as dialogs (MODAL_FLAGS).
+ */
+export const OUTPUT_FLAGS = ['showCuttingList', 'showNestingPanel', 'showBoringPanel', 'showShopDrawingsPanel',
+  'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel', 'showOrderListPanel'] as const satisfies readonly (typeof MODAL_FLAGS)[number][]
+export type OutputFlag = (typeof OUTPUT_FLAGS)[number]
+const isOutputFlag = (flag: string): flag is OutputFlag => (OUTPUT_FLAGS as readonly string[]).includes(flag)
+const NO_OUTPUT = Object.freeze(Object.fromEntries(OUTPUT_FLAGS.map((flag) => [flag, false]))) as Readonly<Record<OutputFlag, false>>
+
+/** The output the manufacturing workspace shows docked beside the model; null in the other workspaces, where an open
+ *  output is a dialog, and while none is open */
+export function dockedOutput(s: Pick<UIState, 'workspace' | OutputFlag>): OutputFlag | null {
+  return s.workspace === 'manufacturing' ? OUTPUT_FLAGS.find((flag) => s[flag]) ?? null : null
+}
+
+/** An output shown or closed: in the manufacturing workspace opening one replaces the one shown, wherever it is opened
+ *  from (the column, the command palette, the Panels menu, a finding, a "change" link) */
+function outputShown(s: Pick<UIState, 'workspace'>, flag: OutputFlag, show: boolean): Partial<UIState> {
+  return show && s.workspace === 'manufacturing' ? { ...NO_OUTPUT, [flag]: true } : { [flag]: show }
+}
+
+/**
+ * The outputs across a change of workspace (decision 0328). Leaving the manufacturing workspace closes the docked
+ * output: it belongs to that workspace's layout as the step panel belongs to the assembly workspace's, and a dialog
+ * laid over the model nobody asked for would be in the way of the design the person went to. Entering it keeps one
+ * open output, the one Esc would have closed first, and shows it docked.
+ */
+function outputsAcross(s: UIState, next: Workspace): Partial<UIState> {
+  if (s.workspace === 'manufacturing') return NO_OUTPUT
+  if (next !== 'manufacturing') return {}
+  const kept = OUTPUT_FLAGS.find((flag) => s[flag])
+  return kept ? { ...NO_OUTPUT, [kept]: true } : {}
+}
 
 /** The design is read-only outside the design workspace: the assembly workspace changes only the assembly plan, the
  *  manufacturing workspace reads it like the assembly workspace does (store/designLock.ts, decisions 0005, 0182).
@@ -313,7 +359,9 @@ export const shownStep = (s: Pick<UIState, 'workspace' | 'assemblyStep'>): numbe
 export function topModal(s: UIState): ModalId | null {
   if (s.contextMenu) return 'contextMenu'
   if (s.changedFile) return 'changedFile'
-  const flag = MODAL_FLAGS.find((f) => s[f])
+  // an output docked in the manufacturing workspace is no modal (decision 0328): Esc and the shortcuts stay the model's
+  const docked = s.workspace === 'manufacturing'
+  const flag = MODAL_FLAGS.find((f) => s[f] && !(docked && isOutputFlag(f)))
   if (flag) return flag
   return s.hasSeenWelcome ? null : 'welcome'
 }
@@ -322,6 +370,26 @@ const HUD_COLLAPSED_KEY = 'abrichten-hud-collapsed'
 const LEGEND_COLLAPSED_KEY = 'abrichten-static-legend-collapsed'
 const INPUT_DEVICE_KEY = 'abrichten-input-device'
 const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
+const OUTPUT_SHARE_KEY = 'abrichten-output-share'
+const OUTPUT_MODEL_KEY = 'abrichten-output-model'
+/** The docked output's share of the main area until the person drags the divider: two thirds, the model a third */
+export const DEFAULT_OUTPUT_SHARE = 2 / 3
+const shareOk = (v: number): boolean => Number.isFinite(v) && v > 0 && v < 1
+
+function storedOutputShare(): number {
+  try {
+    const v = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(OUTPUT_SHARE_KEY) ?? NaN) : NaN
+    return shareOk(v) ? v : DEFAULT_OUTPUT_SHARE
+  } catch { return DEFAULT_OUTPUT_SHARE }
+}
+
+/** A remembered choice ('1' / '0'); null until the person chose */
+function storedChoice(key: string): boolean | null {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
+    return v === '1' ? true : v === '0' ? false : null
+  } catch { return null }
+}
 
 function storedInputDevice(): InputDevice {
   try {
@@ -418,6 +486,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY, true),
   inputDevice: storedInputDevice(),
   keyDimsShown: storedKeyDimsShown(),
+  outputShare: storedOutputShare(),
+  outputModelShown: storedChoice(OUTPUT_MODEL_KEY),
   assemblyStep: 0,
   setAssemblyMode: (on) => get().setWorkspace(on ? 'assembly' : 'design'),
   workspace: 'design',
@@ -436,11 +506,13 @@ export const useUIStore = create<UIState>((set, get) => ({
       set((s) => {
         const hidden = new Set(s.hiddenParts)
         const kept = s.selectedBoardIds.filter((id) => !hidden.has(id))
-        return kept.length === s.selectedBoardIds.length ? { workspace, ...closed } : { workspace, selectedBoardIds: kept, ...closed }
+        // the docked output goes with the manufacturing workspace, and one open output comes into it (outputsAcross)
+        const outputs = outputsAcross(s, workspace)
+        return kept.length === s.selectedBoardIds.length ? { workspace, ...closed, ...outputs } : { workspace, selectedBoardIds: kept, ...closed, ...outputs }
       })
       return
     }
-    set({ workspace, selectedBoardIds: [], contextMenu: null, ...(Object.fromEntries(DESIGN_TOOLS.map((flag) => [flag, false])) as Partial<UIState>) })
+    set((s) => ({ workspace, selectedBoardIds: [], contextMenu: null, ...(Object.fromEntries(DESIGN_TOOLS.map((flag) => [flag, false])) as Partial<UIState>), ...outputsAcross(s, workspace) }))
   },
   drawerGroupBy: 'assembly',
   setDrawerGroupBy: (groupBy) => set({ drawerGroupBy: groupBy }),
@@ -529,7 +601,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleCollisionOverlay: () => set((s) => ({ showCollisionOverlay: !s.showCollisionOverlay })),
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setTransformMode: (mode) => set({ transformMode: mode }),
-  setShowCuttingList: (show) => set({ showCuttingList: show }),
+  setShowCuttingList: (show) => set((s) => outputShown(s, 'showCuttingList', show)),
   setShowChatPanel: (show) => set({ showChatPanel: show }),
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   setSnapSize: (size) => set({ snapSize: Math.max(1, size) }),
@@ -547,15 +619,15 @@ export const useUIStore = create<UIState>((set, get) => ({
   triggerFitView: () => set((s) => ({ fitViewTrigger: s.fitViewTrigger + 1 })),
   setShowParametersPanel: (show) => set({ showParametersPanel: show }),
   setShowHardwarePanel: (show) => set({ showHardwarePanel: show }),
-  setShowNestingPanel: (show) => set({ showNestingPanel: show }),
+  setShowNestingPanel: (show) => set((s) => outputShown(s, 'showNestingPanel', show)),
   setShowCostPanel: (show) => set({ showCostPanel: show }),
-  setShowOrderListPanel: (show) => set({ showOrderListPanel: show }),
-  setShowBoringPanel: (show) => set({ showBoringPanel: show }),
+  setShowOrderListPanel: (show) => set((s) => outputShown(s, 'showOrderListPanel', show)),
+  setShowBoringPanel: (show) => set((s) => outputShown(s, 'showBoringPanel', show)),
   setShowTolerancePanel: (show) => set({ showTolerancePanel: show }),
-  setShowShopDrawingsPanel: (show) => set({ showShopDrawingsPanel: show }),
-  setShowBinderPanel: (show) => set({ showBinderPanel: show }),
-  setShowPlanSetPanel: (show) => set({ showPlanSetPanel: show }),
-  setShowKeyDimensionsPanel: (show) => set({ showKeyDimensionsPanel: show }),
+  setShowShopDrawingsPanel: (show) => set((s) => outputShown(s, 'showShopDrawingsPanel', show)),
+  setShowBinderPanel: (show) => set((s) => outputShown(s, 'showBinderPanel', show)),
+  setShowPlanSetPanel: (show) => set((s) => outputShown(s, 'showPlanSetPanel', show)),
+  setShowKeyDimensionsPanel: (show) => set((s) => outputShown(s, 'showKeyDimensionsPanel', show)),
   setShowKorpusPanel: (show) => set({ showKorpusPanel: show }),
   setShowDrawerCalcPanel: (show) => set({ showDrawerCalcPanel: show }),
   setShowHingeCalcPanel: (show) => set({ showHingeCalcPanel: show }),
@@ -600,6 +672,15 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (!isKeyDimsShown(shown)) return
     try { localStorage.setItem(KEY_DIMS_SHOWN_KEY, shown) } catch { /* session only */ }
     set({ keyDimsShown: shown })
+  },
+  setOutputShare: (share, remember = true) => {
+    if (!shareOk(share)) return
+    if (remember) { try { localStorage.setItem(OUTPUT_SHARE_KEY, String(Math.round(share * 1000) / 1000)) } catch { /* session only */ } }
+    set({ outputShare: share })
+  },
+  setOutputModelShown: (shown) => {
+    try { localStorage.setItem(OUTPUT_MODEL_KEY, shown ? '1' : '0') } catch { /* session only */ }
+    set({ outputModelShown: shown })
   },
   closeTopModal: () => {
     const top = topModal(get())

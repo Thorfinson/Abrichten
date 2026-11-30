@@ -2734,6 +2734,8 @@
     "colorByRole": "Nach Bauteilart färben",
     "colorByRoleHint": "Das 3D-Modell in den Farben der Bauteilarten, wie die Teileliste sie nach Bauteilart zeigt; Teile ohne Bauteilart rot. Nur eine Ansicht: am Projekt ändert sich nichts.",
     "outputs": "Werkstattunterlagen",
+    "modelBeside": "Modell neben der Unterlage",
+    "divider": "Breite von Unterlage und Modell",
     "release": "Freigabe zum Zuschnitt",
     "releaseHere": "Freigeben ist eine Änderung am Entwurf: es geschieht im Entwurf ({{key}})",
     "openRelease": "Zur Freigabe …",

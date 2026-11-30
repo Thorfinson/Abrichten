@@ -40,6 +40,7 @@ import { FloatingPropertiesCard } from './components/overlays/FloatingProperties
 import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
 import { ManufacturingBand, ManufacturingColumn } from './components/manufacturing/ManufacturingWorkspace'
+import { OutputDock } from './components/manufacturing/OutputDock'
 import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
@@ -96,7 +97,11 @@ export default function App() {
         <AssemblyStepList />
         <ManufacturingColumn />
 
-        <main ref={layout.mainRef} className="flex-1 flex flex-col min-w-0">
+        {/* The main area. In the manufacturing workspace an open output docks here, beside the model, with a divider one
+            can drag; the model can be put away, and is framed again when its canvas changes (decision 0328) */}
+        <div ref={layout.areaRef} className="relative flex-1 flex min-w-0">
+        <OutputDock modelShown={layout.modelShown} />
+        <main className={`flex-1 flex-col min-w-0 ${layout.modelShown ? 'flex' : 'hidden'}`} data-testid="model-area">
           {/* View tabs */}
           <ViewTabs />
 
@@ -119,6 +124,7 @@ export default function App() {
             {layout.column === 'overlay' && <RightColumn overlay cardDocked={layout.cardDocked} />}
           </div>
         </main>
+        </div>
 
         {/* Right column of the assembly workspace: the shown step */}
         <AssemblyModePanel />

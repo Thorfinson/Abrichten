@@ -7,7 +7,8 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
 import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
-import { Dialog, Button } from '../ui/Dialog'
+import { Button } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -83,7 +84,7 @@ export function NestingPanel() {
   const handlePrint = () => printHtml(nestingPrintHtml(project, { t, lang, release, date: new Date(), rows: currentRowSettings() }))
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('nesting.title')}
       titleId="nesting-panel-title"
       onClose={() => setShowNestingPanel(false)}
@@ -98,7 +99,6 @@ export function NestingPanel() {
         </span>
         <Button onClick={handleExportSvg} disabled={!svgContent} title={t('nesting.exportSheetTitle')}>{t('nesting.exportSheet')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={!result || result.totalSheets === 0}>{t('nesting.printAll')}</Button>
-        <Button onClick={() => setShowNestingPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} />
@@ -186,6 +186,6 @@ export function NestingPanel() {
           )}
         </div>
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

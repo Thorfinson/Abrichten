@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { orderLineCells, orderList, orderNotes, orderSections, orderSettingsOf, orderTotalIncomplete, orderTotalText, type OrderLine } from '../../utils/orderList'
 import { WorkshopSettingsLine } from './WorkshopSettingsFields'
 import { printHtml } from '../../utils/printHtml'
@@ -90,7 +91,7 @@ export function OrderListPanel() {
 
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('order.title')}
       titleId="order-list-title"
       onClose={() => setShow(false)}
@@ -104,7 +105,6 @@ export function OrderListPanel() {
         </div>
         <Button onClick={handleCsv} disabled={!list || list.lines.length === 0}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={!list || list.lines.length === 0}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
@@ -183,6 +183,6 @@ export function OrderListPanel() {
           </div>
         )}
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

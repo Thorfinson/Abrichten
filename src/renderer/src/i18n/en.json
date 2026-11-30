@@ -2736,6 +2736,8 @@
     "colorByRole": "Colour by role",
     "colorByRoleHint": "The 3D model in the colours of the part roles, as the parts drawer shows them by role; parts without a role in red. A view only: nothing in the project changes.",
     "outputs": "Workshop outputs",
+    "modelBeside": "Model beside the output",
+    "divider": "Width of the output and the model",
     "release": "Release for cutting",
     "releaseHere": "Releasing is a change of the design: it is done in the design workspace ({{key}})",
     "openRelease": "Release gate …",

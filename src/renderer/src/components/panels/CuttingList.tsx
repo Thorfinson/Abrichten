@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
 import { workshopOf } from '../../utils/workshopSettings'
@@ -168,7 +169,7 @@ export function CuttingList() {
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('cutting.title')}
       titleId="cutting-list-title"
       onClose={() => setShowCuttingList(false)}
@@ -198,7 +199,6 @@ export function CuttingList() {
         <Button onClick={handleExportDxf} disabled={empty}>{t('cutting.exportDxf')}</Button>
         <Button onClick={handleExportCSV} disabled={empty}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={empty}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowCuttingList(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} />
@@ -415,6 +415,6 @@ export function CuttingList() {
         )}
         <BarCutPlan groups={barGroups} settings={barSettings} format={lengths} onLeave={() => setShowCuttingList(false)} />
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

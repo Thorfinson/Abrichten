@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { printHtml } from '../../utils/printHtml'
 import { BINDER_SECTIONS, BINDER_SECTION_TITLE, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
@@ -70,7 +71,7 @@ export function BinderPanel() {
   }
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('binder.title')}
       titleId="binder-title"
       onClose={() => setShow(false)}
@@ -79,7 +80,6 @@ export function BinderPanel() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('binder.picturesNote')}</span>
         <Button variant="primary" onClick={print} disabled={sections.length === 0}>{t('binder.print')}</Button>
-        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
       {/* draft or released for cutting (decision 0080), with the way to the release gate, as every output dialog has it */}
@@ -111,6 +111,6 @@ export function BinderPanel() {
       <iframe title={t('binder.preview')} sandbox="" srcDoc={html} tabIndex={-1}
         className="min-h-0 min-w-0 flex-1 rounded border border-chrome-border bg-white" />
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }
