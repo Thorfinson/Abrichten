@@ -180,11 +180,16 @@ export function buildStateLines(s: BuildState, t: Translate): StepLine[] {
 
 // ── The check list and the crew (utils/buildStates StepChecks) ────────────────────
 
+/** Compensating parts by what they take up (utils/compensation compensationText): those with the same kind, axis,
+ *  range and note together */
+export function compensationGroups(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string): { ids: string[]; text: string }[] {
+  return groupsOf(parts.map((p) => ({ id: p.id, text: compensationText(p.compensation, t, lang) })), (p) => p.text).map((g) => ({ ids: g.map((p) => p.id), text: g[0].text }))
+}
+
 /** The compensating parts of a step, those that take up the same in one line: "Set the compensation here: A, B (shim,
  *  height −7 / +7 mm)", where there was one sentence per part */
 export function compensationLines(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string): StepLine[] {
-  return groupsOf(parts.map((p) => ({ id: p.id, text: compensationText(p.compensation, t, lang) })), (p) => p.text)
-    .map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.map((p) => p.id))} (${g[0].text})`))
+  return compensationGroups(parts, t, lang).map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.ids)} (${g.text})`))
 }
 
 /** A step's check list and crew (utils/buildStates stepChecks) as lines, the same in the window and the print. */

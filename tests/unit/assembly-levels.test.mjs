@@ -13,7 +13,7 @@ registerHooks({
     }
   }
 })
-const { stepMarksOf, stepTraits, cannotBeUndone, jointsOfLine, partsOfLine, fastenersOfPart } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
+const { stepMarksOf, stepTraits, cannotBeUndone, jointsOfLine, partsOfLine, fastenersOfPart, fastenerGroups, FASTENER_LINES_SHOWN } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
 const { planAssembly, fastenerLines } = await import('../../src/renderer/src/utils/assemblySteps.ts')
 const { stepChecks, buildStates } = await import('../../src/renderer/src/utils/buildStates.ts')
 const { insertionPaths } = await import('../../src/renderer/src/utils/insertionPaths.ts')
@@ -60,4 +60,19 @@ test('a line of fasteners stands for its joints and the parts they join', () => 
   const glued = lines.find((l) => l.kind === 'joint')
   assert.deepEqual(jointsOfLine(step.joints, glued).map((j) => j.id), ['g1'])
   assert.deepEqual(fastenersOfPart(step.joints, { id: 'boden' }), ['wood_screw'])
+})
+
+test('many fastener lines are grouped by what they are; a few stand one by one', () => {
+  const line = (label, qty, note) => ({ kind: 'joint', jointType: label, qty, ...(note ? { note } : {}) })
+  const labelOf = (l) => l.jointType
+  // up to six lines: each its own row, also two of one kind
+  const few = [line('bed', 2, 'vorn'), line('bed', 3, 'hinten'), line('glued', 1)]
+  assert.equal(FASTENER_LINES_SHOWN, 6)
+  assert.deepEqual(fastenerGroups(few, labelOf).map((g) => [g.label, g.qty, g.lines.map((x) => x.index)]), [['bed', 2, [0]], ['bed', 3, [1]], ['glued', 1, [2]]])
+  // more: the lines of one kind are one group with their pieces summed; each line keeps its place in the step's list
+  const many = [line('bed', 7, 'a'), line('bed', 5, 'b'), line('butt', 6), line('bed', 13, 'c'), line('glued', 1, 'd'), line('butt', 1, 'e'), line('miter', 1, 'f')]
+  assert.deepEqual(fastenerGroups(many, labelOf).map((g) => [g.label, g.qty, g.lines.map((x) => x.index)]), [
+    ['bed', 25, [0, 1, 3]], ['butt', 7, [2, 5]], ['glued', 1, [4]], ['miter', 1, [6]]
+  ])
+  assert.equal(fastenerGroups(many, labelOf).reduce((n, g) => n + g.qty, 0), many.reduce((n, l) => n + l.qty, 0), 'no piece is lost')
 })

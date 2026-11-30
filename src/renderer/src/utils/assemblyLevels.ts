@@ -56,6 +56,29 @@ export function jointsOfLine(joints: readonly Joint[], line: FastenerLine, withN
   })
 }
 
+/** A step lists its fastener lines one by one up to this many; more are grouped by what they are */
+export const FASTENER_LINES_SHOWN = 6
+
+/** Fastener lines of one kind and size (their label), with their pieces summed; each line keeps its place in the
+ *  step's list (the hand move of a line is asked for by it) */
+export interface FastenerGroup { label: string; qty: number; lines: { line: FastenerLine; index: number }[] }
+
+/**
+ * The fastener lines of a step as the step panel lists them: one by one while they are few, else those of the same
+ * kind and size as one group with its count — "28 × Elastic bed", its lines (they differ by the joints' notes) a click
+ * away. A kind with one line stays that line. The order is the lines' own.
+ */
+export function fastenerGroups(lines: readonly FastenerLine[], labelOf: (l: FastenerLine) => string, max = FASTENER_LINES_SHOWN): FastenerGroup[] {
+  const each = lines.map((line, index) => ({ line, index, label: labelOf(line) }))
+  if (lines.length <= max) return each.map((x) => ({ label: x.label, qty: x.line.qty, lines: [{ line: x.line, index: x.index }] }))
+  const out: FastenerGroup[] = []
+  for (const x of each) {
+    const group = out.find((g) => g.label === x.label)
+    if (group) { group.qty += x.line.qty; group.lines.push({ line: x.line, index: x.index }) } else out.push({ label: x.label, qty: x.line.qty, lines: [{ line: x.line, index: x.index }] })
+  }
+  return out
+}
+
 /** The parts a fastener line joins, each once, in the order of the step's parts */
 export function partsOfLine(step: Pick<PlannedStep, 'boards'>, joints: readonly Joint[], line: FastenerLine): string[] {
   const ids = new Set(jointsOfLine(joints, line).flatMap((j) => [j.boardA, j.boardB]))
