@@ -155,6 +155,8 @@ test('a checkbox in the band turns the outline off and is remembered; framing is
   const box = page.getByTestId('assembly-band').getByTestId('assembly-finished-outline')
   // on until the person chooses
   await expect(box).toBeChecked()
+  // on the band's light hue the box is the light scheme's: an empty box when off, not the dark scheme's dark square
+  expect(await box.evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light')
   await expect(page.getByTestId('assembly-band').getByLabel(/^(Fertiges Stück andeuten|Outline of the finished piece)$/)).toBeChecked()
   await expect.poll(async () => (await outline(page))?.count).toBe(4 * BOX)
   expect(await page.evaluate(() => localStorage.getItem('abrichten-finished-outline'))).toBe(null)
