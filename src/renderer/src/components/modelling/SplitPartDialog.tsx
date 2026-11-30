@@ -13,6 +13,7 @@ import { roomAxisOfDim } from '../../utils/machiningFace'
 import { boardBox } from '../../utils/snap'
 import type { JointType } from '../../types/furniture'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { formatPlain } from '../../utils/units'
 
 const JOIN_TYPES: JointType[] = ['glued', 'butt', 'dowel', 'biscuit', 'screw']
 
@@ -56,7 +57,7 @@ export function SplitPartDialog() {
     const id = splitBoard(assemblyId, board.id, options)
     if (id) { useUIStore.getState().setExportStatus(t('modelling.split.done', { part: title(board.id) })); close() }
   }
-  const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
+  const mm = (v: number): string => formatPlain(v, lang)
   const item = (kind: 'cutout' | 'machining', x: SplitItem): string =>
     `${t(`modelling.split.${kind}`, { n: x.n })}: ${t(`modelling.split.to.${x.to}`)}${x.warn ? ` – ${t(`modelling.split.warn.${x.warn}`)}` : ''}`
   const size = (b: { width: number; height: number; depth: number }): string => { const f = boardFace(b); return `${mm(f.u)} × ${mm(f.v)} mm` }

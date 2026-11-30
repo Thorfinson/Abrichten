@@ -22,6 +22,7 @@ import { assemblyCounts } from '../../utils/activeParts'
 import { STATE_COLORS } from '../../utils/stateColors'
 import { labelRank, markKind, quietState, sagGoverns, staticLabel } from '../../utils/staticMarks'
 import { clampCentre, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
+import { formatPlain } from '../../utils/units'
 
 /** The heat map sits this far outside the board; polygonOffset does the rest against z-fighting. */
 const INFLATE_MM = 0.3
@@ -76,7 +77,7 @@ const CLICK_SLOP_PX = 4
 const noRaycast = (): void => {}
 
 const heatAlpha = (v: number): number => MIN_ALPHA + (1 - MIN_ALPHA) * Math.min(1, Math.max(0, v) / SOLID_FROM)
-const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits })
+const fmt = (v: number, lang: string, digits = 1): string => formatPlain(v, lang, { digits })
 const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
 

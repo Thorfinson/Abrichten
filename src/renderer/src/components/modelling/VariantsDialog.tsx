@@ -10,6 +10,7 @@ import { compareVariants, countingIds, summarizeVariant, withCounting, type Vari
 import { validateProject } from '../../utils/validateProject'
 import { partTitle } from '../../utils/partLabel'
 import type { Project } from '../../types/furniture'
+import { formatMoney, formatQuantity } from '../../utils/units'
 
 /**
  * Design variants side by side (decision 0157): variant A is the project with the assemblies ticked here, variant B the
@@ -57,12 +58,12 @@ export function VariantsDialog() {
       ))}
     </ul>
   )
-  const money = (v: number): string => `${t('cost.currency')}${v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const money = (v: number): string => formatMoney(v, lang)
   const rows = (s: VariantSummary): string[] => [
     String(s.parts.length),
-    s.materials.map((m) => `${m.name} ${m.thickness} mm: ${m.areaSqm.toLocaleString(lang)} m²`).join('; '),
+    s.materials.map((m) => `${m.name} ${m.thickness} mm: ${formatQuantity(m.areaSqm, 'm²', lang, { digits: 2 })}`).join('; '),
     `${money(s.cost.total)}${s.cost.noPrice || s.cost.missingHardware ? ` (${t('modelling.variants.tooLow')})` : ''}`,
-    `${s.weightKg.toLocaleString(lang)} kg${s.unknownWeight ? ` (${t('modelling.variants.unknownWeight', { count: s.unknownWeight })})` : ''}`,
+    `${formatQuantity(s.weightKg, 'kg', lang)}${s.unknownWeight ? ` (${t('modelling.variants.unknownWeight', { count: s.unknownWeight })})` : ''}`,
     t('modelling.variants.statics', s.statics),
     String(s.collisions),
     t('modelling.variants.keyDims', s.keyDims),

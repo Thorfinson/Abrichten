@@ -7,6 +7,7 @@ import type { T } from './cutListDocument'
 import { consumableText } from './consumables'
 import { gradeText } from './materialGrades'
 import { STATE_COLORS } from './stateColors'
+import { formatMoney } from './units'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -32,8 +33,7 @@ export const orderFieldsOf = (list: Pick<OrderList, 'settings'>): OrderFields =>
 
 /** The words of the order list in the UI language */
 export function orderText(t: T, lang: 'de' | 'en'): OrderText {
-  const cur = t('cost.currency')
-  const money = (v: number): string => `${cur}${v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const money = (v: number): string => formatMoney(v, lang)
   const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
   const fastener = (f: FastenerRow): string => [
     t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter)} × ${mm(f.length)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''

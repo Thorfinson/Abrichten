@@ -8,7 +8,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useMeasure } from '../../hooks/useMeasure'
 import { useAngle } from '../../hooks/useAngle'
 import { useArea } from '../../hooks/useArea'
-import { formatValue } from '../../utils/units'
+import { formatAreaMm2, formatQuantity, formatValue } from '../../utils/units'
 import { distance, angleBetween, polygonArea } from '../../utils/geometry'
 import type { ViewMode } from '../../types/measurement'
 import type { Measurement, MeasurementPoint } from '../../types/measurement'
@@ -123,7 +123,7 @@ const StoredMeasurements = memo(function StoredMeasurements({ activeView }: { ac
               <mesh renderOrder={ON_TOP} position={b}><sphereGeometry args={[3, 8, 8]} /><meshBasicMaterial color={ANGLE} transparent depthTest={false} /></mesh>
               <Html position={b} center style={{ pointerEvents: 'auto' }} zIndexRange={HTML_Z_RANGE}>
                 <span style={measureLabelStyle(ANGLE)}>
-                  {m.angle.toFixed(1)}°
+                  {formatQuantity(m.angle, '°', lang)}
                   <MeasureDeleteBtn idx={idx} color={ANGLE} />
                 </span>
               </Html>
@@ -137,9 +137,7 @@ const StoredMeasurements = memo(function StoredMeasurements({ activeView }: { ac
             pts.reduce((s, p) => s + p[1], 0) / pts.length,
             pts.reduce((s, p) => s + p[2], 0) / pts.length
           ]
-          const areaText = m.area < 100 ? `${m.area.toFixed(1)} mm²`
-            : m.area < 1000000 ? `${(m.area / 100).toFixed(1)} cm²`
-            : `${(m.area / 1000000).toFixed(3)} m²`
+          const areaText = formatAreaMm2(m.area, lang)
           return (
             <group key={`area-${idx}`}>
               <Line transparent depthTest={false} renderOrder={ON_TOP} points={[...pts, pts[0]]} color={AREA} lineWidth={1.5} dashed dashSize={6} gapSize={3} />

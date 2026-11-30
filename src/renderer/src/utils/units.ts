@@ -46,6 +46,48 @@ export function formatCurrency(value: number, lang?: string): string {
   return value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/*
+ * The one way a number is shown (decision 0299): in the UI language's own numbers — a decimal comma in German, a
+ * point in English —, a space before its unit, money in the locale's currency format. A component never formats a
+ * number by hand (toFixed, its own toLocaleString): tests/unit/number-format.test.mjs.
+ */
+
+/** The locale of the UI language: German or English numbers */
+export const localeOf = (lang?: string): string => (lang === 'de' ? 'de-DE' : 'en-US')
+
+export interface NumberShape {
+  /** At most this many decimals (default 1) */
+  digits?: number
+  /** At least this many decimals (default none) */
+  minDigits?: number
+  /** Thousands separators (default true) */
+  grouping?: boolean
+}
+
+/** A number without a unit, in the UI language's numbers: 1.234,5 in German, 1,234.5 in English; never "-0" */
+export function formatPlain(value: number, lang?: string, { digits = 1, minDigits = 0, grouping = true }: NumberShape = {}): string {
+  const shown = Number(value.toFixed(Math.max(digits, minDigits))) || 0
+  return shown.toLocaleString(localeOf(lang), { maximumFractionDigits: digits, minimumFractionDigits: Math.min(minDigits, digits), useGrouping: grouping })
+}
+
+/** A number with its unit, a space between them ("2,5 kg", "12 mm²", "45 %"); a degree sign stands right after the number */
+export function formatQuantity(value: number, unit: string, lang?: string, shape?: NumberShape): string {
+  const n = formatPlain(value, lang, shape)
+  return unit === '°' ? `${n}°` : `${n} ${unit}`
+}
+
+/** Money in the locale's currency format: "12,50 €" in German, "€12.50" in English (the app's prices are in euros) */
+export function formatMoney(value: number, lang?: string): string {
+  return (Number(value.toFixed(2)) || 0).toLocaleString(localeOf(lang), { style: 'currency', currency: 'EUR' })
+}
+
+/** An area in mm² as the measuring tool says it: mm² below 1 cm², cm² below 1 m², else m² */
+export function formatAreaMm2(areaMm2: number, lang?: string): string {
+  if (areaMm2 < 100) return formatQuantity(areaMm2, 'mm²', lang)
+  if (areaMm2 < 1_000_000) return formatQuantity(areaMm2 / 100, 'cm²', lang)
+  return formatQuantity(areaMm2 / 1_000_000, 'm²', lang, { digits: 3, minDigits: 3 })
+}
+
 /**
  * The one rule for reading a number a person typed. Every input field uses it (guard: tests/unit/input-numbers).
  * The number stays what was meant, nothing is rounded or cut off:

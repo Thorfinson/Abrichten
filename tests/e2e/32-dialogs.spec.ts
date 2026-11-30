@@ -96,7 +96,7 @@ test.describe('Dialogs', () => {
     await open(page, 'setShowCostPanel')
     const dialog = page.getByRole('dialog', { name: /Kalkulation|Cost/ })
     const total = dialog.getByTestId('cost-total')
-    await expect(total).not.toHaveText(/^€0[,.]00$/)
+    await expect(total).not.toHaveText(/^(?:€0[,.]00|0[,.]00\s€)$/)
     await expect(dialog.locator('tbody tr').filter({ hasText: 'Multiplex Birke' })).toContainText(/Richtwert|guide/)
     const before = await total.innerText()
 

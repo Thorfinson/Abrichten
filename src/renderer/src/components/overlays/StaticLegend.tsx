@@ -9,7 +9,7 @@ import { MAX_LOAD_KG, MAX_MM } from '../../utils/validateProject'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../../utils/stability'
 import { Icon } from '../layout/Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, formatPlain } from '../../utils/units'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
@@ -92,10 +92,10 @@ export function StaticLegend() {
 /** The payload typed in the legend applies after this pause (ms): every change reruns the whole simulation. */
 const PAYLOAD_DELAY_MS = 300
 
-/** A share as percent for the legend: one decimal below 10 %, whole numbers above. */
-const formatPct = (share: number): string => {
+/** A share as percent for the legend, in the UI language's numbers: one decimal below 10 %, whole numbers above. */
+const formatPct = (share: number, lang: string): string => {
   const p = share * 100
-  return p < 10 ? p.toLocaleString(undefined, { maximumFractionDigits: 1 }) : String(Math.round(p))
+  return formatPlain(p, lang, { digits: p < 10 ? 1 : 0 })
 }
 
 /** The answer of the statics as the legend's head says it, in its colour: what fails critical, a doubt unknown, near a
@@ -150,7 +150,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
   useEffect(() => () => { if (outsideTimer.current) clearTimeout(outsideTimer.current) }, [])
   const [outsideOpen, setOutsideOpen] = useState(false)
   const hasWall = [...sim.results.values()].some((r) => r.wallLoad)
-  const fmtNum = (v: number): string => v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
+  const fmtNum = (v: number): string => formatPlain(v, i18n.language)
   const outsideDefault = outsideLoad.verticalKg === DEFAULT_OUTSIDE_LOAD.verticalKg && outsideLoad.horizontalKg === DEFAULT_OUTSIDE_LOAD.horizontalKg &&
     outsideLoad.heightMm === DEFAULT_OUTSIDE_LOAD.heightMm
   const answer = staticAnswer(sim)
@@ -215,7 +215,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
       {/* the self-check of the whole run (services/static-sim StaticBalance) */}
       {sim.balance.droppedN + sim.balance.stuckN > 0.5 * 9.81 && (
         <div data-testid="static-legend-balance" className={UNSURE_LINE}>
-          {t('sim.balanceShort', { lost: ((sim.balance.droppedN + sim.balance.stuckN) / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 1 }), total: (sim.balance.inN / 9.81).toLocaleString(i18n.language, { maximumFractionDigits: 0 }) })}
+          {t('sim.balanceShort', { lost: formatPlain((sim.balance.droppedN + sim.balance.stuckN) / 9.81, i18n.language), total: formatPlain(sim.balance.inN / 9.81, i18n.language, { digits: 0 }) })}
         </div>
       )}
       {sim.balance.unknownWeight > 0 && (
@@ -279,7 +279,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
                 className="absolute top-0.5 whitespace-nowrap"
                 style={{ left: `${at * 100}%`, transform: at === 1 ? 'translateX(-100%)' : at === 0 ? 'none' : 'translateX(-50%)' }}
               >
-                {`${formatPct(at * modelMax)} %`}
+                {`${formatPct(at * modelMax, i18n.language)} %`}
               </span>
             ))
           ) : UTILISATION_STOPS.map((s) => (

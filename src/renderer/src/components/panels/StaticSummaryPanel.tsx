@@ -18,6 +18,7 @@ import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
 import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type ProblemPlace, type StaticAnswer, type StaticCounts } from '../../utils/staticLevels'
 import { wallFixingLines } from '../../utils/assemblyInstructions'
+import { formatPlain } from '../../utils/units'
 
 /**
  * A rating in the palette's colours (utils/stateColors, decision 0181): no support does not hold, so it is critical;
@@ -172,7 +173,7 @@ function useStaticWords(sim: StaticSimulation) {
   const boards = useMemo(() => new Map(assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assembly: a }] as const))), [assemblies])
   const tr: Translate = (key, params) => t(key, params ?? {})
   const title = (id: string): string => titles.get(id) ?? id
-  const mmText = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1 })
+  const mmText = (v: number): string => formatPlain(v, lang)
   const contactsOf = useMemo(() => {
     const map = new Map<string, StaticContact[]>()
     for (const c of sim.contacts) map.set(c.a, [...(map.get(c.a) ?? []), c])
@@ -329,7 +330,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
   }
 
   const close = (): void => setShowStaticSummary(false)
-  const num = (v: number, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  const num = (v: number, digits = 1): string => formatPlain(v, lang, { digits, minDigits: digits })
   const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
   // Where it is used most, on the board's face from its min corner: x / z on a lying
   // board (left, back), along / height on a standing one
@@ -376,7 +377,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
       className={`border-t border-chrome-border/60 px-4 py-2 ${stateText(stabState)}`}>
       <div className="font-semibold">{t('sim.stability.title')}</div>
       {stabilityLines(sim.stability, tr, (ids) => pieceName(ids, w.title), w.title,
-        (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
+        (v, d = 0) => formatPlain(v, lang, { digits: d, minDigits: d })).map((line, i) => <div key={i}>{line}</div>)}
     </div>
   ]
   const chipText = (c: Chip): string => c === 'notChecked' ? t('sim.countNotChecked', { count: counts.notChecked })

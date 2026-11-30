@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
-import { numberFieldValue } from '../../utils/units'
+import { numberFieldValue, formatQuantity } from '../../utils/units'
 import { getMaterialById } from '../../data/materials'
 import { MAX_ON_HAND, stockKey, type StockId } from '../../utils/stockForms'
 import type { OrderLine, OrderText } from '../../utils/orderList'
@@ -39,7 +39,7 @@ export function StockOnHandFields({ lines, text }: { lines: OrderLine[]; text: O
 
   const qtyOf = (key: string): number | undefined => stated?.find((e) => stockKey(e) === key)?.qty
   const unit = (id: StockId): string => t(`order.hand.unit.${id.kind}`)
-  const summary = [...things].flatMap(([key, x]) => { const q = qtyOf(key); return q === undefined ? [] : [`${x.name}: ${q.toLocaleString(lang)} ${unit(x.id)}`] })
+  const summary = [...things].flatMap(([key, x]) => { const q = qtyOf(key); return q === undefined ? [] : [`${x.name}: ${formatQuantity(q, unit(x.id), lang, { digits: 3 })}`] })
 
   const start = (): void => { setRows(Object.fromEntries([...things.keys()].map((k) => [k, qtyOf(k) === undefined ? '' : String(qtyOf(k))]))); setError(''); setOpen(true) }
   const save = (): void => {
