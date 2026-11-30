@@ -262,3 +262,35 @@ Not built in this part:
 ## Open decisions
 
 None. What the owner settled is listed at the top. A question that comes up while building is added here with the default the build assumes.
+
+Questions that came up while parts 1 and 10 were built, each with the default the build took (the reasons are in the decision records named):
+
+- **Which sentence of the intent page changes with part 1?** None. "The web page shows it with the example project and keeps nothing" stays, as agreed; what changed is decision 0240's reading, recorded in [0347](../decisions-log/0347-the-assistant-is-on-the-web-page-with-a-persons-own-key-and-the-page-says-what-leaves-it.md). The sentence on what the assistant does ("it also researches, explains what the checks found, and proposes changes and entries") describes parts 3, 5 and 6 and is changed by the commits that build them, so the page never says what the app cannot do yet.
+- **What is a conversation's limit before a person sets one?** 5 US dollars; an empty field is no limit. In US dollars, because the providers price in them ([0348](../decisions-log/0348-every-answer-says-what-it-used-and-a-conversation-has-a-limit.md)).
+- **How is the custom endpoint's address given?** In a field of the settings, in the desktop app; before, it was fixed when the app was built. Its key belongs to the address it was entered for ([0345](../decisions-log/0345-the-assistant-talks-to-a-provider-through-one-seam-and-the-key-is-held-where-the-window-cannot-take-it.md)).
+- **Where the system has no key store that encrypts?** The key is kept for this run of the app only, never written, and the settings say so (0345).
+- **A key of before in the window's local storage:** moved at the next start and removed there. The files Chromium keeps for that storage may still hold it until it compacts them; the app cannot rewrite them (0345).
+- **What may the desktop app's window connect to?** Its own folder only, now that the main process asks the provider (0345).
+- **Is a worker held to the page's policy?** In Chromium it is not. The worker that holds the key therefore guards its own requests in code, and the policy stays the page's own second line ([0346](../decisions-log/0346-a-provider-is-on-the-web-page-when-its-host-takes-a-request-from-a-browser.md)).
+- **A model the provider's list does not name, or one that does not say what it can do?** The first is refused for the assistant, in words; the second (a custom endpoint) is used, and the settings say that it is not known ([0349](../decisions-log/0349-what-a-providers-answer-can-make-the-app-do-is-decided-by-the-conversation-loop.md)).
+- **A request Anthropic's classifiers decline?** It is first run again on the model Anthropic names for it, in the same call; what still ends declined is said as declined and is no answer (0349).
+
+## Built
+
+### Parts 1 and 10: providers, keys, cost (s11/providers)
+
+The seam and everything that asks a provider live in `src/shared/assistant/`; the window's side in `src/renderer/src/assistant/` and `components/ai/`; the desktop app's key store in `src/main/assistant.ts`. How the pieces fit, how a provider is added and how a test stands in for one: [architecture](../dev/architecture.md#the-assistant), [testing](../dev/testing.md#the-assistant).
+
+| Part | Built | Not built |
+|---|---|---|
+| 1 One seam | `seam.ts`: a conversation with tools, text, images and PDFs in; text, tool calls, sources (address, title, passage) and usage out, streamed; abort. One module per provider; nothing else knows a wire format. A stand-in provider for every test | |
+| 1 Providers | Anthropic (the official SDK, Messages API, streamed; its web search and web fetch, the reuse of an unchanged start, its own fallback for a declined request, PDF and image input), OpenRouter (the chat-completions format with tool calls, its prices and the cost it reports, its web search), a custom OpenAI-compatible endpoint in the desktop app | Google and OpenAI: each a module behind the seam, a line in `providers.ts` and `host.ts`, and its host in `scripts/build-pages.mjs` once it is tried from a browser |
+| 1 What a model can do | per model from the provider's list: tools, images, PDF, web research, reuse of an unchanged start, reported cost; "not known" where the provider does not say; said in words in the settings; a model without tool calls refused for the assistant | the kinds of work themselves (research, check, see) are parts 4 to 6: the abilities are read, and nothing is offered yet that a model could lack except the assistant itself and attachments |
+| 1 The key | desktop app: the system's key store, never plain text, the main process asks the provider; a key of before moved once. Web page and browser: from its field into a worker of the page, held for the tab, nowhere on the page. In no message, tool answer, log or error text; blotted out of whatever a provider echoes. The two lines at the field, with a link per provider to where a limit is set | |
+| 1 The web page | the assistant offered there; the policy names the providers' hosts, the build script holds the list and refuses any other; no request before a key; the band says what leaves the page | |
+| 10 Cost in view | tokens in and out and the price of every answer, the conversation's total, a limit in money that stops a run and says so, a limit in tokens asked for before the first request where the price is not known; Anthropic's prices in one table with source and day; the start that stays marked for reuse, and the same start for every request of a run | the outline in place of the whole project, and budgets for tool answers: part 2 |
+| The conversation loop | in the window: tools from `assistantTools()` run on inputs their schema allows, every call answered, several answered together, nothing run for an answer that was cut off, declined or stopped; stops on abort and on the limit | the tools themselves and the proposals: parts 2 and 3. With none, a conversation works as before: boards from a description or a sketch, in one undo step |
+
+Switched off, ready behind the seam: **research** (`research: false` where the loop is called in `components/ai/ChatPanel.tsx`; a provider's sources arrive as events and are shown with address, title and passage).
+
+Acceptance criteria held by tests: 1 (`assistant-seam.test.mjs`, `285`), 2 (`assistant-host.test.mjs`, `assistant-key-store.test.mjs`, `286`, `180`, `tests/integration/assistant-key.spec.ts`), 3 (`build-pages.test.mjs`, `180`), 14 (`assistant-loop.test.mjs`, `285`), 15 for settings and conversations (`assistant-settings.test.mjs`, `286`, `285`).

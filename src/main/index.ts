@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, Menu, nativeTheme, safeStorage, type IpcMainInvokeEvent } from 'electron'
 import { dirname, extname, isAbsolute, join } from 'path'
 import { safeWriteFile, writeProjectFile, writeTarget } from './safeWrite'
 import { appMenuTemplate } from './appMenu'
@@ -8,6 +8,8 @@ import { startFileFrom } from './startFile'
 import { readDesignFile, writeDesignFile } from './designFile'
 import { registerBundleIpc } from './bundleIpc'
 import type { AppStateReport } from '../shared/projectFile'
+import { answerAssistant, lazyHost } from './assistant'
+import type { HostCall } from '../shared/assistant/host'
 
 /** URL schemes that links may hand to the operating system (system browser). */
 const EXTERNAL_PROTOCOLS = new Set(['https:'])
@@ -286,6 +288,15 @@ app.whenReady().then(() => {
     const held = filesFor(event).binding
     if (!held || held.target !== projectTarget) throw new Error('abrichten:design-no-project')
     return writeDesignFile(held.path, content, expectedHash)
+  })
+
+  // IPC: the assistant (src/main/assistant.ts, decision 0345). The main process holds a provider's key and asks the
+  // provider; the window gets the answer and its pieces, and of a key no more than that it is set and its last four
+  const assistant = lazyHost(app.getPath('userData'), safeStorage)
+  ipcMain.handle('assistant:call', (event, call: HostCall) => {
+    filesFor(event)
+    const page = event.sender
+    return answerAssistant(assistant, call, (e) => { if (!page.isDestroyed()) page.send('assistant:event', e) })
   })
 
   // IPC: Export (CSV, DXF)

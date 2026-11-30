@@ -14,7 +14,7 @@ How the code is laid out, and where each rule that the rest of the app relies on
 | 3D | React Three Fiber 9 + @react-three/drei 10 |
 | Persistence | Dexie (IndexedDB) |
 | I18N | i18next + react-i18next |
-| AI | OpenRouter API (VLM / chat) |
+| AI | A person's own key at Anthropic (the official SDK, `@anthropic-ai/sdk`) or OpenRouter, or an OpenAI-compatible endpoint; behind one seam ([The assistant](#the-assistant)) |
 
 ## Layout
 
@@ -27,12 +27,15 @@ src/
 │   ├── startFile.ts      #   the project file named on the command line (decision 0221)
 │   ├── appState.ts       #   what the running app holds, in a state file for outside tools (decision 0171)
 │   ├── designFile.ts     #   the design module's entries file beside the held project file (read, guarded write)
+│   ├── assistant.ts      #   the assistant's keys through the system's key store, and its host (decision 0345)
 │   ├── bundleFolder.ts   #   a project's folder on a disk: attachments/, packing it into a bundle, unpacking one (decision 0354)
 │   ├── bundleIpc.ts      #   the channels for the bundle and the attachments, and opening a bundle (decision 0357)
 │   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; guarded project writes
-├── preload/              # Electron preload: exposes only the file calls (electronAPI)
+├── preload/              # Electron preload: exposes only the file calls and the assistant's call (electronAPI)
 ├── shared/               # types and the file serialisation shared by main, preload and renderer; bundle.ts: the
 │                         # project folder's layout and its bundle, packed and read (decision 0354)
+│   └── assistant/        #   the seam to an AI provider, each provider's module, the host that holds the keys
+│                         #   (runs in the main process and in a worker of the page; see "The assistant")
 └── renderer/
     └── src/
         ├── components/
@@ -45,19 +48,21 @@ src/
         │   ├── panels/     # CuttingList, NestingPanel, CostPanel, HardwarePanel, KorpusPanel, …
         │   ├── views3d/    # Board3D mesh with drag & transform logic; the room (RoomLayer3D)
         │   ├── tools/      # MarqueeSelect, MeasureTools3D
-        │   ├── ai/         # ChatPanel, the kept chat (chatHistory)
+        │   ├── ai/         # ChatPanel, the kept chat (chatHistory), the key's field, the assistant's settings
         │   ├── findings/   # the one list of findings: its panel, its HUD light, the jump to part and detail
         │   ├── manufacturing/ # the manufacturing workspace: band and column, the frame and dock of an output, the row-to-part link
         │   ├── onboarding/ # WelcomeDialog with sample project
         │   ├── web/        # what the web page says about itself (WebPageNotice); nothing of it in the desktop app
         │   └── ui/         # Dialog, ContextMenu, shared controls
+        ├── assistant/      # the assistant in the window (spec 11): the conversation loop, its tools, the transport
+        │                   # to the host, the worker that is the host in a browser, settings, what it is told
         ├── design/         # the optional design module (specs 06, 09): entries beside the project file, their
         │                   # checks against the model, card section, entries panel, HUD light, AI view
         ├── config/         # Env-based configuration (.env, dev only)
         ├── data/           # Materials, hardware catalogue, board presets, guide prices
         ├── hooks/          # useKeyboard, useAutoSave, useUnsavedChanges, measurement hooks
         ├── i18n/           # de.json, en.json
-        ├── services/       # Statics, boring, OpenRouter client, IndexedDB storage, project file, undo history;
+        ├── services/       # Statics, boring, the assistant's project text (chat), IndexedDB storage, project file, undo history;
         │                   # webPage (the web page's mark, and that it keeps nothing), webFiles (files as a browser can);
         │                   # checkJobs, checks.worker, checkWorker: the checks that cost a run, in workers (Performance)
         ├── store/          # useProjectStore, useUIStore, useStaticStore (Zustand); designLock; useCheckRuns (the background runs)
@@ -101,6 +106,11 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | What the tab holds of a project on the web page beside its model (entries, attachments), what "Save" hands over (the project file, or the bundle), and what counts as unsaved there | `services/webFiles.ts` (`save`, `state`), `services/projectFile.ts` `saveFile`, `hooks/useUnsavedChanges.ts` `useUnsaved`, `components/web/WebSaveLine.tsx` ([decision 0356](../decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)) |
 | A project's folder and its bundle: the layout's names, what is an attachment, what a bundle may hold, how one is packed and read, what is refused | `src/shared/bundle.ts` (`packBundle`, `unpackBundle`, `bundleFileName`, `isZip`, `BundleRefusal`); the folder on a disk: `src/main/bundleFolder.ts`; the desktop app's channels: `src/main/bundleIpc.ts`; the command: `scripts/bundle.mjs` (decisions [0354](../decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md), [0357](../decisions-log/0357-the-desktop-app-unpacks-a-bundle-into-a-folder-and-packs-the-folder-as-it-is-on-disk.md)) |
 | The files an entry rests on: named by hash and type, written only for a file that is there, and held against the folder (present, missing, damaged, named by no entry) | `src/shared/bundle.ts` (`ATTACHMENT_TYPES`, `attachmentFileName`, `attachmentReport`, `soundAttachmentNames`), `design/designModel.ts` (the actions `attach`, `detach`), `design/attachmentActions.ts` `attachInWindow`, `design/designSync.ts` `readAttachmentsNow` ([decision 0355](../decisions-log/0355-an-entry-names-the-files-it-rests-on-by-hash-and-type-and-none-is-dropped-silently.md)) |
+| A provider's key never reaches the window: who holds it, what a caller can learn of it, that it is blotted out of everything that leaves, and that it goes to its provider's own hosts only | `src/shared/assistant/host.ts` (`createAssistantHost`, `guard`), `src/main/assistant.ts` (`fileKeyStore`), `assistant/assistant.worker.ts`, `components/ai/KeyField.tsx` ([decision 0345](../decisions-log/0345-the-assistant-talks-to-a-provider-through-one-seam-and-the-key-is-held-where-the-window-cannot-take-it.md); `tests/unit/assistant-host.test.mjs`, `assistant-key-store.test.mjs`, `assistant-providers.test.mjs`) |
+| The hosts the web page may reach besides its own folder, and which providers are offered there | `scripts/build-pages.mjs` `PROVIDER_HOSTS`, held against `src/shared/assistant/providers.ts` `webPageHosts` (decisions [0346](../decisions-log/0346-a-provider-is-on-the-web-page-when-its-host-takes-a-request-from-a-browser.md), [0347](../decisions-log/0347-the-assistant-is-on-the-web-page-with-a-persons-own-key-and-the-page-says-what-leaves-it.md); `tests/unit/build-pages.test.mjs`) |
+| What a provider's answer can make the app do: a tool's input checked against its schema, every call answered, no tool of an answer that was cut off, declined or stopped; which model the assistant can be used with | `assistant/loop.ts` `runAssistant`, `assistant/validateInput.ts`, `assistant/modelUse.ts` ([decision 0349](../decisions-log/0349-what-a-providers-answer-can-make-the-app-do-is-decided-by-the-conversation-loop.md); `tests/unit/assistant-loop.test.mjs`) |
+| What a request cost, and a conversation's limit: the provider's report, else the listed price; Anthropic's published prices with their source and day | `src/shared/assistant/prices.ts`, `assistant/loop.ts` `limitReached`, `assistant/modelUse.ts` `priceKnown` ([decision 0348](../decisions-log/0348-every-answer-says-what-it-used-and-a-conversation-has-a-limit.md)) |
+| An address from outside as a link: http or https only, opened outside, no referrer; everything else a provider returns is text | `assistant/links.ts` `safeHref`, `components/ai/ExternalLink.tsx` (decision 0345; `tests/unit/assistant-settings.test.mjs`, `tests/e2e/285-assistant-conversation.spec.ts`) |
 | The one example in git: its name, its four files, and that it is what the script wrote | `scripts/lib/example.mjs`, `scripts/publish-example.mjs`, `scripts/build-pages.mjs` `exampleToPublish` ([decision 0241](../decisions-log/0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md)) |
 | How typed numbers are read and shown; what drag handles write on release | `utils/units.ts`, `utils/handleRelease.ts` ([model sheet](model/inputs.md), [decision 0007](../decisions-log/0007-numbers-stay-as-typed.md)) |
 | What loading may change in a file, and that every change is reported | `utils/validateProject.ts`, `utils/loadChanges.ts` ([model sheet](model/load-reports.md), [decision 0008](../decisions-log/0008-loading-reports-every-change.md)) |
@@ -222,6 +232,23 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | Workshop tips: where each shows, its source; no tip without one | `utils/workshopTips.ts` ([decision 0185](../decisions-log/0185-workshop-tips-carry-their-source.md), `tests/unit/workshop-tips.test.mjs`) |
 | What the step view shows of the parts in no step: hidden, but faint while the shown step is empty | `utils/assemblySteps.ts` `boardStepState`, `stepHiddenIds` ([decision 0186](../decisions-log/0186-an-empty-step-shows-the-parts-not-planned.md)) |
 
+## The assistant
+
+The assistant works with a person's own key at the provider they choose; the project runs no server ([spec 11](../specs/11-assistant-and-bundle.md)). Three parts, and who may know what:
+
+| Part | Where | Knows |
+|---|---|---|
+| The conversation loop, the tools, what a person sees | the window: `assistant/loop.ts` (`runAssistant`), `assistant/tools.ts` (`assistantTools`), `components/ai/` | the conversation; never a key, never a provider's wire format |
+| The host | `src/shared/assistant/host.ts` (`createAssistantHost`): in the desktop app the main process (`src/main/assistant.ts`), in a browser a worker of the page (`assistant/assistant.worker.ts`) | the keys; asks the providers, and lets nothing out that holds a key |
+| A provider's module | `src/shared/assistant/anthropic.ts`, `openrouter.ts`, `custom.ts` (both on `openaiCompatible.ts`), `standIn.ts` | one provider's wire format: one request and its streamed answer, and its list of models |
+
+- **The seam** is `src/shared/assistant/seam.ts`: `TurnRequest` (the conversation, the tools' names, descriptions and schemas, what the assistant is told, whether research is asked for) goes in; `TurnEvent`s (text, a tool call, a source, a search or a page read) arrive while the answer is written; a `TurnResult` (the answer, why it ended, its usage) comes back. A module is a `ProviderModule`: `listModels` and `runTurn`. What a model can do is `ModelAbilities`; `null` means the provider does not say.
+- **The transport** (`assistant/transport.ts` `assistantTransport()`, functions in `src/shared/assistant/transport.ts`) carries a call to the host and its answer: IPC (`assistant:call`, `assistant:event`) or messages to the worker. The window learns of a key that it is set and its last four characters.
+- **To add a provider:** its entry in `src/shared/assistant/providers.ts` (name, hosts, where a key and a limit are set, its start model, whether it is offered on the web page); its module in that folder; its line in `MODULES` of `host.ts`; its words (`ai.error.*` are shared); and, to offer it on the web page, its host in `PROVIDER_HOSTS` of `scripts/build-pages.mjs`, after trying whether the host takes a request from a browser ([decision 0346](../decisions-log/0346-a-provider-is-on-the-web-page-when-its-host-takes-a-request-from-a-browser.md)). A contract test plays recorded answers in the provider's wire format through the module (`tests/unit/assistant-wire.mjs`).
+- **Tests use the stand-in provider** (`standIn.ts`): it answers from a script of steps and keeps what it was asked. In a unit test: `transportOver(directChannel(createAssistantHost(…)))` and `transport.standIn(script)`. In the window: `window.__assistantStandIn(script, { model })` and `window.__assistantStandInLog()` (`assistant/standInDoor.ts`; `tests/e2e/assistant-fixture.ts`). No test asks a real provider.
+- **What the assistant is told before the conversation** has one place, `assistant/context.ts`: `stable` (its rules, the same for every request) and `changing` (today the whole project as text, `services/chat.ts`). Spec 11 part 2 replaces the whole project by an outline there.
+- **Switched off:** research. The seam carries it (a provider's own web search and reading, sources with address, title and passage), and the loop is called with `research: false` until part 5 of spec 11 is built (`components/ai/ChatPanel.tsx`).
+
 ## Performance
 
 The window answers a click, a selection, a drag, a camera move or a key at once: the budget is under 50 ms of work on the window's thread for one of them, on a project of the size the app is made for (the example project: 161 parts, 305 joints, 75 assembly steps), and a step change in the assembly workspace under 100 ms. A check that takes longer runs where it does not block, and its light says it is computing until the result is there ([decision 0260](../decisions-log/0260-the-checks-that-cost-a-run-are-worked-out-in-workers-once-per-version-and-only-while-shown.md)).
@@ -234,6 +261,7 @@ The window answers a click, a selection, a drag, a camera move or a key at once:
 | The finished piece's statics, empty, for the design module's criterion "stands" | worker `statics` | when an entry needs them |
 | Every step's build state, the insertion and the reach check (without planned steps: the insertion check along the suggested order) | worker `steps` | while the assembly or manufacturing workspace, the list of findings or the assistant shows them, or an entry is checked at a step |
 | The suggested order | worker `steps` | on the click; taken if the parts and the steps are still those it was worked out for |
+| The assistant's host, a provider's module and Anthropic's SDK | worker `assistant` in a browser, the main process in the desktop app | loaded when the assistant is first used, a provider's module when that provider is first asked; the window's start pays nothing for them ([The assistant](#the-assistant)) |
 | The list of findings from the results, the design module's report against it, the drilling list, the cross-checks of the outputs, the tolerance chains, the step panel's check list, map and marks | window, once per version of the model (kept by the identity of what they read) | a moment after a change; a step change reads them |
 | Rendering: four views, the parts, the room, the labels | window | every frame (the canvas draws continuously): on the example about 1.5 ms of the window's thread a frame with a graphics card, no frame over 34 ms while orbiting; a headless browser's software renderer takes 50 to 150 ms |
 
