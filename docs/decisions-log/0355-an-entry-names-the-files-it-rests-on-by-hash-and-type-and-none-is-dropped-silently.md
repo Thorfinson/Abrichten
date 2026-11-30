@@ -2,7 +2,7 @@
 
 - **Status:** Accepted, 2026-11-30
 - **Code:** `design/designModel.ts` (`DesignAttachment`, the actions `attach` and `detach`, `DesignContext.attachments`, `entryStanding`, `withoutProvenance`), `src/shared/bundle.ts` (`ATTACHMENT_TYPES`, `attachmentFileName`, `attachmentTypeOf`, `namedAttachments`, `attachmentReport`, `soundAttachmentNames`), `design/attachmentActions.ts`, `design/DesignAttachments.tsx`, `design/attachmentText.ts`, `design/designSync.ts` (`readAttachmentsNow`), `src/main/bundleFolder.ts` (`addAttachment`, `listAttachments`), i18n `design.attachment.*`
-- **Guard:** `tests/unit/design-attachments.test.mjs`, `tests/unit/bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`
+- **Guard:** `tests/unit/design-attachments.test.mjs`, `tests/unit/bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `tests/e2e/295-entry-attachments.spec.ts`
 
 ## Context
 
