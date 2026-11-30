@@ -14,7 +14,7 @@ import {
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
 import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
-import { bearingResult, bearingStrength, beddedOn, flattenLayers } from './static-layers'
+import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -283,6 +283,8 @@ interface Member {
    */
   section?: SectionOf
   inSection?: number
+  /** A stone top rests on it, or on what rests on it down to a part that stands upright (services/static-layers stoneCarriers, decision 0308) */
+  underStone?: true
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -1462,8 +1464,10 @@ function deflectionLimits(m: Member, members: Member[]): { limits: DeflectionLim
   // a section (decision 0305) is held to the strictest limit of its parts
   if (m.section) return m.section.parts.map((i) => deflectionLimits({ ...members[i], section: undefined }, members)).reduce((p, q) => (q.limits.warning > p.limits.warning ? q : p))
   const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
+  // what passes the limit on is a stone top, not an appliance of ceramic (decision 0308)
+  const top = (k: Member | undefined): boolean => !!k && stoneTop(k)
   const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
-  const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
+  const carriesStone = stone(m) || m.underStone === true || m.layers.some((l) => top(members[l.index])) || m.received.some((l) => top(byId(l.from)))
   const named = m.raw.deflectionLimit
   if (isDeflectionLimit(named)) {
     const limits = deflectionLimitsOf(named)
@@ -1574,7 +1578,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
  */
 function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.raw.deflectionLimit ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
+    m.raw.id, m.raw.deflectionLimit ?? null, m.underStone ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
@@ -2274,6 +2278,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   flattenLayers(members)
   // parts joined along their length are computed as one section during the run (decision 0305)
   const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
+  // the stone limit goes down the build-up to the parts that carry it (decision 0308)
+  for (const i of stoneCarriers(members)) members[i].underStone = true
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []

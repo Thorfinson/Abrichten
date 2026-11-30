@@ -181,7 +181,7 @@ Every rated part gets one of five ratings; the parts that are not rated are list
 | Stone and glass | 2.0 | 50 % |
 | Metal | 1.1 | 91 % |
 
-**Deflection.** The sag is the final one, after years under the load (creep included). Stone, a board a stone layer bends with, and a board stone rests or hangs on may sag less: span/720 is a Warning and span/480 Critical, instead of span/300 and span/200 ([decision 0023](../decisions-log/0023-stone-deflection-limit.md)).
+**Deflection.** The sag is the final one, after years under the load (creep included). Stone, a board a stone layer bends with, and a board stone rests or hangs on may sag less: span/720 is a Warning and span/480 Critical, instead of span/300 and span/200 ([decision 0023](../decisions-log/0023-stone-deflection-limit.md)). The stone limit goes down the build-up through everything that spans under a stone top — the board under it, the battens that board is screwed to, the battens those rest on — to the first part that stands (a post, a side panel, a partition: at least half as high as it is long), which carries it and passes it no further. A ceramic appliance (part role appliance) is no stone top: what it rests on keeps its own limit ([decision 0308](../decisions-log/0308-the-stone-limit-goes-down-the-build-up-to-the-parts-that-stand.md)).
 
 A part may name its case in the properties card, **Deflection limit** (**Durchbiegungsgrenze**), [decision 0163](../decisions-log/0163-a-deflection-limit-per-case-set-per-part.md):
 

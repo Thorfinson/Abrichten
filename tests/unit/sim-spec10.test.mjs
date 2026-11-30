@@ -199,14 +199,15 @@ test('S45 control: the stone and the sheet it is glued to are held against span/
   assert.deepEqual(['stone', 'sheet'].map((id) => s.results.get(id).deflectionCase), ['stone', 'stone'])
 })
 
-// Today: the two battens the sheet is screwed to span 1.12 m and are what bends; they keep span/300.
-test('S45: the stone limit follows the load path down to the members that bend', { todo: 'open, S45 (spec 10): the limit stops at the board under the stone' }, () => {
+// Fixed (decision 0308): the two battens the sheet is screwed to span 1.12 m and are what bends; they kept span/300.
+test('S45: the stone limit follows the load path down to the members that bend', () => {
   const s = battensUnder(stoneOnSheet())
   assert.deepEqual(['battenF', 'battenB'].map((id) => s.results.get(id).deflectionCase), ['stone', 'stone'])
 })
 
-// Today: a ceramic sink (an appliance of the material class stone) resting on two battens makes them "carry stone".
-test('S46: an appliance of ceramic does not pass the stone limit on to what it rests on', { todo: 'open, S46 (spec 10): the limit follows the material class' }, () => {
+// Fixed (decision 0308): a ceramic sink (an appliance of the material class stone) resting on two battens made them
+// "carry stone".
+test('S46: an appliance of ceramic does not pass the stone limit on to what it rests on', () => {
   const sink = { boards: [board('sink', 600, 200, 460, [300, 760, 20], { materialId: 'keramik', role: 'appliance', weightKg: 30 })], joints: [] }
   const s = battensUnder(sink)
   assert.deepEqual(['battenF', 'battenB'].map((id) => s.results.get(id).deflectionFrom), ['default', 'default'])

@@ -149,3 +149,36 @@ export function bearingResult(
     bearing
   }
 }
+
+/** What stoneCarriers reads of a part (services/static-sim Member) */
+interface StoneMember {
+  index: number
+  raw: { role?: string }
+  body: boolean
+  lying: boolean
+  box: StaticBox
+  material?: { category: string }
+  supports: { by: number }[]
+}
+
+/** A part whose sag cracks a stone top: a stone part that is no appliance (a ceramic sink does not crack from its supports' sag) */
+export const stoneTop = (m: Pick<StoneMember, 'raw' | 'body' | 'material'>): boolean =>
+  m.material?.category === 'stone' && m.raw.role !== 'appliance' && !m.body
+
+/**
+ * The parts the stone limit goes down to (decision 0308): every part a stone top rests or hangs on, and on down through
+ * each part that spans (a board, a batten on edge: lying, or standing at least twice as long as it is high), to the first
+ * that stands (a post, a side panel, a partition: standing and at least half as high as it is long), which carries the
+ * limit itself and passes it no further: what sags under the stone, at any level of its build-up, cracks it.
+ */
+export function stoneCarriers(members: StoneMember[]): Set<number> {
+  const stands = (m: StoneMember): boolean => !m.lying && m.box.y1 - m.box.y0 >= 0.5 * Math.max(m.box.x1 - m.box.x0, m.box.z1 - m.box.z0)
+  const out = new Set<number>()
+  const queue = members.filter(stoneTop)
+  for (let head = 0; head < queue.length; head++) {
+    const m = queue[head]
+    if (stands(m) && !stoneTop(m)) continue
+    for (const s of m.supports) if (s.by >= 0 && !out.has(s.by)) { out.add(s.by); queue.push(members[s.by]) }
+  }
+  return out
+}

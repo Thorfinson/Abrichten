@@ -111,3 +111,19 @@ test('the area covered, less the holes, is exact over the grid of the edges', ()
   assert.equal(coveredArea(within, [within], [{ x0: 10, x1: 20, z0: 10, z1: 20 }]), 9900)
   assert.equal(coveredArea(within, [{ x0: 200, x1: 300, z0: 0, z1: 100 }]), 0)
 })
+
+test('the stone limit goes down the build-up through what spans, to the posts, and stops there', () => {
+  // the worktop above on a frame whose posts stand on two sills on blocks: the sills keep their own limit
+  const { boards, joints } = worktop()
+  const raised = boards.map((b) => (b.id.startsWith('post') ? { ...b, position: { ...b.position, y: 100 }, height: b.height - 100 } : b))
+  const sills = [board('sillBack', 0, 1300, 60, 100, 0, 36, { grainDirection: 'width', ...SUB }), board('sillFront', 0, 1300, 60, 100, 564, 600, { grainDirection: 'width', ...SUB }),
+    ...[0, 1250].flatMap((x, k) => [board(`blockB${k}`, x, x + 50, 0, 60, 0, 36, SUB), board(`blockF${k}`, x, x + 50, 0, 60, 564, 600, SUB)])]
+  const s = run([...raised, ...sills], [...joints, ...[0, 2, 4].map((k) => joint(`post${k}`, 'sillBack')), ...[1, 3, 5].map((k) => joint(`post${k}`, 'sillFront'))])
+  const limit = (id) => s.results.get(id).deflectionCase
+  // the board under the stone, the battens it is screwed to, and the cross battens that rest on the long ones
+  for (const id of ['board', 'wall', 'front', 'crossA', 'crossB']) assert.equal(limit(id), 'stone', id)
+  assert.equal(s.results.get('wall').deflectionFrom, 'stone')
+  // the posts stand: they carry the stone's limit, the sills under them keep the furniture limit
+  assert.equal(limit('post0'), 'stone')
+  for (const id of ['sillBack', 'sillFront']) assert.equal(limit(id), 'general', id)
+})
