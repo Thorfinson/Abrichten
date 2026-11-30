@@ -124,9 +124,11 @@ test('in the manufacturing workspace an output docks between the column and the 
   await expect(gate).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Schlüsselmaße' })).toBeVisible()
 
-  // the × of the header closes it, and the model fills the main area again
+  // the × of the header closes it, hands the focus back to the output's entry in the column, and the model fills the
+  // main area again
   await page.getByTestId('output-close').click()
   await expect(page.getByTestId('output-pane')).toHaveCount(0)
+  await expect(column.getByTestId('manufacturing-out-keyDims')).toBeFocused()
   expect(await outputsOpen(page)).toEqual([])
   await expect.poll(async () => Math.round((await box(page, 'model-area')).width)).toBe(Math.round(alone.width))
 })
@@ -204,11 +206,25 @@ test('in a window under 1280 px the model starts hidden beside an output, and co
   await expect(page.getByRole('region', { name: 'Zuschnittliste' })).toBeVisible()
   await expect(page.getByTestId('model-area')).toBeHidden()
   expect(Math.round((await box(page, 'output-dock')).width)).toBe(1100 - 288)
+  // a message has no canvas to stand on now: it shows over the pane, below its header
+  // (a long one: a message stays as long as it takes to read)
+  const text = 'Musternachricht: eine Meldung, die lange genug stehen bleibt, damit ihre Lage unter dem Kopf der Unterlage gemessen werden kann.'
+  await page.evaluate((text) => window.__uiStore.getState().setExportStatus(text), text)
+  const message = page.getByTestId('output-messages').getByTestId('app-toast')
+  await expect(message).toBeVisible()
+  await expect(message).toHaveText(text)
+  const heading = (await page.getByRole('region', { name: 'Zuschnittliste' }).getByRole('heading', { name: 'Zuschnittliste' }).boundingBox())!
+  expect((await message.boundingBox())!.y).toBeGreaterThan(heading.y + heading.height)
   const toggle = page.getByTestId('output-model-toggle')
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await toggle.click()
   await expect(page.getByTestId('model-area')).toBeVisible()
   expect(Math.round((await box(page, 'model-area')).width)).toBeGreaterThanOrEqual(360)
+  // with the model back the message stands on its canvas again, once
+  await page.evaluate((text) => window.__uiStore.getState().setExportStatus(text), text)
+  await expect(page.getByTestId('output-messages')).toHaveCount(0)
+  await expect(page.getByTestId('app-toast')).toHaveCount(1)
+  await expect(page.getByTestId('app-toast')).toBeVisible()
 })
 
 test('leaving the workspace closes the docked output; an output open as a dialog docks on entering', async ({ page }) => {
