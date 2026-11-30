@@ -211,3 +211,38 @@ test('the conversation runs the tools: a reading is answered to the model, a pro
   expect((await projectOf(page)).assemblies[0].boards.map((b: any) => b.id)).toEqual(['links', 'rechts', 'leiste', 'strebe', 'fach'])
   expect((await projectOf(page)).release).toBeUndefined()
 })
+
+test('a proposal that changes an assembly order a person confirmed says so on its card, and accepted the order is a suggestion again', async ({ page }) => {
+  await start(page)
+  // a plan of two steps whose order a person confirmed (decision 0338)
+  await page.evaluate(() => {
+    const s = window.__projectStore.getState()
+    s.setAssemblySteps([{ id: 's1', title: 'Seiten', boardIds: ['links', 'rechts'] }, { id: 's2', title: 'Boden', boardIds: ['boden'] }])
+    s.setAssemblyOrderState('confirmed')
+    ;(window.__projectStore.temporal as any).getState().clear()
+  })
+  expect((await projectOf(page)).assemblyOrderState).toBe('confirmed')
+  await markProject(page)
+
+  // no proposal confirms an order: refused, in the sentence a script is given
+  const confirm = await tool(page, 'propose_changes', { title: 'Bestätigen', actions: [{ action: 'setAssemblyOrderState', args: ['confirmed'] }] })
+  expect(confirm.ok).toBe(false)
+  expect(confirm.text).toContain('Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat')
+
+  const told = await tool(page, 'propose_changes', { title: 'Boden zuerst', actions: [{ action: 'moveAssemblyStep', args: ['s2', 0] }] })
+  expect(told.ok, told.text).toBe(true)
+  const note = 'Die Montagereihenfolge ist von einer Person bestätigt; dieser Vorschlag ändert sie, und sie gilt dann wieder als Vorschlag, bis eine Person sie im Fenster bestätigt.'
+  expect(told.text).toContain(note)
+  const card = page.getByTestId('proposal-card')
+  await expect(card.getByTestId('proposal-note')).toHaveText(note)
+  // nothing has changed yet
+  expect(await isMarked(page)).toBe(true)
+  expect((await projectOf(page)).assemblyOrderState).toBe('confirmed')
+
+  await card.getByTestId('proposal-accept').click()
+  await expect(card).toHaveCount(0)
+  const now = await projectOf(page)
+  expect(now.assemblySteps.map((s: any) => s.id)).toEqual(['s2', 's1'])
+  expect(now.assemblyOrderState).toBe('suggested')
+  expect((await undoState(page)).past).toBe(1)
+})
