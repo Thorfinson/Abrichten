@@ -3,6 +3,7 @@ import { isParamName } from '../utils/formulaEval'
 import { roomReadingChanges } from '../utils/roomImport'
 import { describeDifferences, describeEdit, describeLoadChanges, formatLoadChange, type LoadChange } from '../utils/loadChanges'
 import { isRepair } from '../utils/changedFile'
+import { sameAssemblyOrder } from '../utils/assemblyOrderState'
 import { validateProject } from '../utils/validateProject'
 import { projectFileContent } from '../../../shared/projectFile'
 import { lockedNoticeText, withLockedNotices, type LockedKind } from './designLock'
@@ -79,6 +80,11 @@ export const PROJECT_ACTIONS = Object.freeze({
   removeAssemblyStep: ['id'],
   moveAssemblyStep: ['id', 'num'],
   assignBoardsToStep: ['ids', 'id|null'],
+  // a suggested order: the steps as setAssemblySteps takes them, and the order marked as a suggestion (decision 0338)
+  applySuggestedSteps: ['objs'],
+  // where the order of the steps comes from: 'suggested', or null: nothing said. 'confirmed' is for a person in the
+  // window (personOnly below); a script or a proposal that changes the order of a confirmed plan makes it a suggestion again
+  setAssemblyOrderState: [['suggested', 'confirmed', null]],
   // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
   setRoom: ['obj|null'],
   setRoomElement: ['obj'],
@@ -381,8 +387,12 @@ function uiCheck(name: string, args: unknown[], project: Project, t: DoorWords):
  *
  * The assistant besides releases nothing and takes no release back, and records no printed plan set (spec 11 part 3:
  * it prepares and checks; the person decides and releases). A script may do both, as before (decision 0081).
+ *
+ * Neither confirms the assembly order (decision 0338): confirming says that a person has checked it, in the window.
  */
 export function personOnly(name: string, args: unknown[], t: DoorWords, door: Door = 'script'): string | null {
+  // an assembly order is confirmed by a person in the window (decision 0338): a script and the assistant suggest
+  if (name === 'setAssemblyOrderState' && args[0] === 'confirmed') return t('door.confirmOrderByPerson')
   if (door === 'assistant') {
     if (name === 'setReleased') return t('door.releaseByPerson')
     if (name === 'recordPlanSet') return t('door.planSetByPerson')
@@ -494,6 +504,26 @@ export function runActions(store: ProjectStoreLike, actions: readonly ActionCall
     ctx.onRun?.(run)
   }
   return runs
+}
+
+/** What a run did to the statement about the assembly order, in words */
+export interface OrderAfterRun {
+  was: 'confirmed'
+  now: 'suggested'
+  text: string
+}
+
+/**
+ * An order a person confirmed that a run changed is a suggestion again (decision 0338): what a script or the assistant
+ * put in order was not checked by anyone. A step's title, note or view is no part of the order. Asked after the
+ * actions of a run, with the project they started from; it sets the state through the store and says so, or does
+ * nothing and returns null.
+ */
+export function orderAfterRun(store: ProjectStoreLike, loaded: Project, t: DoorWords, door: Door = 'script'): OrderAfterRun | null {
+  const now = store.getState().project
+  if (loaded.assemblyOrderState !== 'confirmed' || now.assemblyOrderState !== 'confirmed' || sameAssemblyOrder(loaded.assemblySteps, now.assemblySteps)) return null
+  ;(store.getState() as unknown as { setAssemblyOrderState: (state: 'suggested') => void }).setAssemblyOrderState('suggested')
+  return { was: 'confirmed', now: 'suggested', text: t(`door.orderAgain.${door}`) }
 }
 
 /** One change of an edit, in the words of the load report */

@@ -1,6 +1,6 @@
 # 0140. The suggested order follows what carries what; the part roles only break ties
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0336](0336-the-suggested-order-keeps-a-kind-of-work-together-and-does-not-depend-on-what-the-statics-can-rate.md): what carries what is read from geometry and joints, not from the forces of the statics; a kind of work is kept together instead of the first group in the order of the roles always going first; a loop of carriers goes in with its kind.
 - **Code:** `utils/assemblySteps.ts` (`supportGraph`, `finishedStatics`, `suggestSteps` with `SuggestOptions`), `utils/buildStates.ts` (`finishedState` reads the same run)
 - **Guard:** `tests/unit/assembly-order.test.mjs`, `tests/unit/assembly-steps.test.mjs`
 

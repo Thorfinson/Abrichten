@@ -512,6 +512,9 @@ export interface Material {
   look?: string
 }
 
+/** The state of the order of the assembly steps (Project.assemblyOrderState, utils/assemblyOrderState) */
+export type AssemblyOrderState = 'suggested' | 'confirmed'
+
 /** One step of the assembly instruction (Montageanleitung): the boards installed in it,
  *  in the order of the steps. Fasteners are not stored: a joint belongs to the step in
  *  which the second of its two boards is installed (utils/assemblySteps.ts). */
@@ -943,6 +946,13 @@ export interface Project {
   hardwareBridges?: Record<string, [number, number]>
   /** Assembly instruction steps in order; boards in no step are not planned yet */
   assemblySteps?: AssemblyStep[]
+  /**
+   * Where the order of the assembly steps comes from (decision 0338): 'suggested' — the app or a script proposed it and
+   * nobody has confirmed it —, or 'confirmed' by a person in the window. Missing: nothing is said about it (steps made
+   * by hand, a file of before). It belongs to the assembly plan: the assembly workspace sets it, and a release does not
+   * hold it. One statement for the whole plan, instead of a note on every step.
+   */
+  assemblyOrderState?: AssemblyOrderState
   laborHours?: number
   laborRate?: number    // per hour
   overheadPct?: number  // 0–1

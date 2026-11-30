@@ -75,6 +75,8 @@ export interface DesignProposal extends ProposalBase {
   after: Project
   /** what would change, in the words of the load report, by id */
   changes: string[]
+  /** what the person should know besides: a confirmed assembly order that would be a suggestion again (decision 0338) */
+  notes: string[]
   parts: PartChange[]
   /** null while it is worked out */
   effect: CheckEffect | null

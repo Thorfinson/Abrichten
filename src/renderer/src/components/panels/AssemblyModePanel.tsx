@@ -12,6 +12,8 @@ import { insertionPaths } from '../../utils/insertionPaths'
 import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
+import { stepTitleWith } from '../../utils/assemblySteps'
+import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
@@ -171,10 +173,8 @@ export function AssemblyModePanel() {
 
   // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
   // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
-  const stepTitle: StepTitle = (kind, path?: string, bay?: number, joining: Joining[] = []): string => {
-    const what = t(`montage.s_${kind}`, { path, bay })
-    return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
-  }
+  // and which of its group's parts it installs where the group comes in parts (stepTitleWith, decision 0337)
+  const stepTitle: StepTitle = stepTitleWith(tr)
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
   // (utils/assemblySteps suggestOrder in the background, named here as suggestSteps names it); taken only when the parts
@@ -189,9 +189,13 @@ export function AssemblyModePanel() {
       const now = useProjectStore.getState().project
       if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
       const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
-      const steps = [...kept, ...stepsOfOrder(o.result, stepTitle, () => crypto.randomUUID())]
-      store().setAssemblySteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
+      const steps = [...kept, ...stepsOfOrder(o.result.order, stepTitle, () => crypto.randomUUID())]
+      // the order is a suggestion until a person confirms it (decision 0338); what the suggestion did is said in one
+      // line, against the plan it replaced (decision 0337). It never blocks, and one undo takes it back
+      store().applySuggestedSteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
       setAssemblyStep(keep)
+      const told = suggestionCounts(asked.assemblySteps?.length ?? 0, keep, o.result, { states, insertion })
+      useUIStore.getState().setExportStatus(suggestionLine(tr, told.now, told.before))
     })
   }
   // the checked rows of the shown step, those still in it

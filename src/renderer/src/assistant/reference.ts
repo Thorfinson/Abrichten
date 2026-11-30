@@ -18,7 +18,8 @@ const DESIGN_HINTS = [
   `Roles: ${BOARD_ROLES.join(', ')}. Material ids are those of the parts already in the project (find_parts shows them in square brackets).`,
   'A new assembly, step, duplicate, split piece or notch names its id on the action: { "action": "addAssembly", "id": "regal", "args": ["Regal"] }.',
   'A variant is an assembly that does not count: add it, then setCountingAssemblies with the ids that count.',
-  'Only a person: releasing for cutting or taking a release back (setReleased), recording a printed plan set (recordPlanSet), a note that accepts a finding (setFindingNote). A call that tries is refused.',
+  'Only a person: releasing for cutting or taking a release back (setReleased), recording a printed plan set (recordPlanSet), a note that accepts a finding (setFindingNote), confirming the assembly order (setAssemblyOrderState with "confirmed"). A call that tries is refused.',
+  'A proposal that changes the order of the steps of a plan a person confirmed makes that order a suggestion again; the proposal says so.',
   'Each action must change something, and the actions together too; an action the store refuses (a size out of range, a name that is taken) refuses the whole proposal.'
 ]
 

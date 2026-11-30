@@ -55,7 +55,9 @@ const PINNED = {
   'build states small': '3c12428ddf79f315',
   'build states large': 'fd664b979fb0b189',
   'build states nudged': 'fd664b979fb0b189',
-  'suggested order large': '08c38ba989ad06fa',
+  // the order is the one of before; a title is counted now only where another step has the same one (decision 0337),
+  // and this model's titles differ by how a step joins its parts
+  'suggested order large': 'd0c28bc58893aa15',
   'insertion large': 'd09f80f94b98ab23',
   'reach large': 'c49b6f9391e42f81',
   'findings large': '605de33c43d44076',

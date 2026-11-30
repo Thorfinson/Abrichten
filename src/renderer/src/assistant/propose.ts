@@ -2,7 +2,7 @@ import type { Board, Project } from '../types/furniture'
 import { projectFileContent } from '../../../shared/projectFile'
 import { isDesignLocked, lockedNoticeText } from '../store/designLock'
 import { setClock } from '../store/idSource'
-import { ActionRefusal, checkActionCalls, editOutcome, runActions, type ActionCall } from '../store/projectActions'
+import { ActionRefusal, checkActionCalls, editOutcome, orderAfterRun, runActions, type ActionCall } from '../store/projectActions'
 import { inOneUndoStep } from '../store/undoStep'
 import { scratchProjectStore, useProjectStore } from '../store/useProjectStore'
 import { assemblyCounts } from '../utils/activeParts'
@@ -151,10 +151,15 @@ export async function proposeChanges(input: unknown): Promise<AssistantToolResul
     const actions = q.actions as ActionCall[]
     const scratch = scratchProjectStore(basis)
     const at = new Date().toISOString()
-    const runs = atOneTime(at, () => runActions(scratch, actions, { t: w.t, lang: w.lang, door: 'assistant' }))
+    // the actions, and after them the door's rule for a confirmed assembly order that they changed (decision 0338)
+    const { runs, order } = atOneTime(at, () => {
+      const ran = runActions(scratch, actions, { t: w.t, lang: w.lang, door: 'assistant' })
+      return { runs: ran, order: orderAfterRun(scratch, basis, w.t, 'assistant') }
+    })
     const after = scratch.getState().project
     const outcome = editOutcome(basis, after, w.t, w.lang)
-    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, changes: outcome.changes.map((c) => c.text), parts: partChanges(basis, after), effect: null }
+    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, changes: outcome.changes.map((c) => c.text), notes: order ? [order.text] : [],
+      parts: partChanges(basis, after), effect: null }
   } catch (err) {
     if (err instanceof ActionRefusal) return { ok: false, text: `${w.t('proposal.refused')}\n${refusedText(err)}` }
     throw err
@@ -174,6 +179,7 @@ export async function proposeChanges(input: unknown): Promise<AssistantToolResul
     `proposal ${proposal.id} ("${title}") is made and NOT applied: the person accepts or discards it at the card over the canvas. Nothing in the model has changed.`,
     `actions (${proposal.actions.length}): ${proposal.runs.map((r) => (r.returned !== undefined && typeof r.returned !== 'object' ? `${r.action} → ${String(r.returned)}` : r.action)).join(', ')}`,
     `parts: ${partList(proposal.parts, 'added')}, ${partList(proposal.parts, 'changed')}, ${partList(proposal.parts, 'removed')}`,
+    ...proposal.notes,
     `what would change (${proposal.changes.length}):`
   ]
   const tail = effect ? effectLines(effect, w) : [`effect on the checks: not worked out (${failed ?? ''}). This is not "no effect".`]
@@ -240,6 +246,8 @@ export async function acceptProposal(id: string): Promise<ProposalResult> {
     const at = new Date().toISOString()
     inOneUndoStep(() => atOneTime(at, () => {
       runActions(useProjectStore, p.actions, { t: w.t, lang: w.lang, door: 'assistant', ids: p.runs.map((r) => r.ids) })
+      // a confirmed assembly order that the proposal changed is a suggestion again, as the proposal said (decision 0338)
+      orderAfterRun(useProjectStore, p.basis, w.t, 'assistant')
       // what was applied is what was shown: the same file content but for the time of the change
       const shown = projectFileContent(p.after).split(new Date(p.at).toISOString()).join(at)
       if (projectFileContent(projectNow()) !== shown) throw new ActionRefusal('internal', w.t('proposal.notAsShown'))

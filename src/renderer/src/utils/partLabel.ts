@@ -1,5 +1,5 @@
 import type { Assembly, Board } from '../types/furniture'
-import { treeOrder } from './assemblySteps'
+import { treeOrder } from './assemblyTree'
 
 /*
  * Part labels for the workshop: the assembly's short word plus the part's number

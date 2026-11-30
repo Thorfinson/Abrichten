@@ -8,6 +8,28 @@ import type { Assembly } from '../types/furniture'
 
 export const PATH_SEP = ' › '
 
+/** Assemblies depth-first in tree order (siblings in array order), as the assembly drawer lists them. */
+export function treeOrder(assemblies: Assembly[]): Assembly[] {
+  const ids = new Set(assemblies.map((a) => a.id))
+  const children = new Map<string | undefined, Assembly[]>()
+  for (const a of assemblies) {
+    const parent = a.parentId && ids.has(a.parentId) ? a.parentId : undefined
+    children.set(parent, [...(children.get(parent) ?? []), a])
+  }
+  const out: Assembly[] = []
+  const seen = new Set<string>()
+  const visit = (parent: string | undefined): void => {
+    for (const a of children.get(parent) ?? []) {
+      if (seen.has(a.id)) continue
+      seen.add(a.id)
+      out.push(a)
+      visit(a.id)
+    }
+  }
+  visit(undefined)
+  return [...out, ...assemblies.filter((a) => !seen.has(a.id))]   // a cycle would be cut off: keep those too
+}
+
 /** The assembly and every assembly nested below it. */
 export function subtreeIds(assemblies: Assembly[], id: string): Set<string> {
   const ids = new Set([id])

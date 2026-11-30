@@ -314,6 +314,22 @@
     "suggestTitle": "Build steps bottom-up, by what carries what, and so that the tool still reaches every screw where an order can do that; the part roles decide only where both can go (replaces the current ones; {{shortcut}} undoes it)",
     "suggestHere": "Suggest from here",
     "suggestHereTitle": "Keep the steps before this one and suggest the rest anew ({{shortcut}} undoes it)",
+    "suggestion": {
+      "line": "Suggestion: {{now}}",
+      "lineBefore": "Suggestion: {{now}} · before {{before}}",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "withSupport": "{{count}} with a support",
+      "shutOut_one": "{{count}} part cannot be put in",
+      "shutOut_other": "{{count}} parts cannot be put in",
+      "and": " · "
+    },
+    "order": {
+      "suggested": "Order: a suggestion, confirmed by no one",
+      "confirmed": "Order: confirmed by a person",
+      "confirm": "Confirm the order",
+      "confirmTitle": "Confirm that a person has checked the order of the steps ({{shortcut}} undoes it)"
+    },
     "addStep": "+ Step",
     "addStepTitle": "Insert a new step after this one",
     "newStep": "New step",
@@ -457,6 +473,8 @@
       "after": "After"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "titleWhich": "{{what}}: {{which}}",
+    "titleWhichIn": "{{what}} › {{which}}",
     "stepMap": "What stands after step {{n}}: its parts in colour, those before grey, the rest of the piece as an outline",
     "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
     "joinAnd": " and ",
@@ -3001,7 +3019,12 @@
     "togetherNoOp": "Together the actions change nothing in the file.",
     "resultWouldChange": "Opening the result would change it:",
     "project": "project",
-    "changedUndescribed": "project: changed; the change is not described here"
+    "changedUndescribed": "project: changed; the change is not described here",
+    "confirmOrderByPerson": "A script cannot confirm the assembly order: confirming says that a person has checked the order, and that is done in the window (\"Confirm the order\"). A script can mark it as a suggestion (\"suggested\") or take the statement away (null).",
+    "orderAgain": {
+      "script": "The assembly order was confirmed by a person; this script changed it, so it is a suggestion again until a person confirms it in the window.",
+      "assistant": "The assembly order is confirmed by a person; this proposal changes it, so it would be a suggestion again until a person confirms it in the window."
+    }
   },
   "proposal": {
     "title": "The assistant's proposal",
