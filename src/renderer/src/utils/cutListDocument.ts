@@ -16,6 +16,7 @@ import { describeCutouts } from './cutoutText'
 import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from './geometry'
 import { bandedEdges } from './faceDrawing'
 import { describeMachining, jointMachining } from './machining'
+import { hasEndCuts } from './endCuts'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { pieceNote, pieces } from './pieces'
@@ -95,6 +96,9 @@ export interface CutRow {
   ebMm: number
   /** Banded edges without a band thickness: sawn to the model size (utils/cuttingDims cutFace) */
   bandMissing: boolean
+  /** The length is the length over the long points ("Spitzmaß"): an end of the part is sawn at an angle (decision
+   *  0378). The machining column lists the cuts; the bar plan names the piece so. Missing: between two square ends */
+  lengthNote?: string
   qty?: number
 }
 
@@ -259,7 +263,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         designWarn: partNoteWarn(note),
         designItems: partNoteChipItems(note, (k) => t(`design.notOk.${k}`), true),
         ebMm: edgeBandingLengthMm(board),
-        bandMissing: dims.bandMissing
+        bandMissing: dims.bandMissing,
+        ...(hasEndCuts(board) ? { lengthNote: t('endCut.longPoint') } : {})
       })
     }
   }
@@ -527,7 +532,8 @@ export const barGroupSummary = (g: BarGroup, s: BarSettings, f: LengthFormat, t:
 
 export const barLengths = (b: BarGroup['bars'][number], f: LengthFormat): string => b.pieces.map((p) => f.fmt(p.length)).join(' + ')
 /** The pieces of a bar: label and name, "Unterbau 12 Leiste hinten · Unterbau 13 …" */
-const pieceName = (p: { name: string; labels?: string[] }): string => (p.labels?.length ? `${p.labels.join(', ')} ${p.name}` : p.name)
+const pieceName = (p: { name: string; labels?: string[]; lengthNote?: string }): string =>
+  `${p.labels?.length ? `${p.labels.join(', ')} ${p.name}` : p.name}${p.lengthNote ? ` (${p.lengthNote})` : ''}`
 export const barNames = (b: BarGroup['bars'][number]): string => b.pieces.map(pieceName).join(' · ')
 export const barTooLongText = (g: BarGroup, f: LengthFormat, t: T): string =>
   t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${pieceName(p)} (${f.fmt(p.length)} ${f.unit})`).join(', ') })

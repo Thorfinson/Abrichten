@@ -19,6 +19,7 @@ import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText } 
 import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
 import type { workshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
+import { clipOutline, faceCuts } from './endCuts'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
 import { markFileName, markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
@@ -158,6 +159,18 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
       : [pt(pos(m.shortPoint), 0), pt(pos(m.shortPoint), C)]
     return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ea580c" stroke-width="0.9"/>`
   }).join('')
+  // Ends sawn at an angle (decision 0378): a cut across the width cuts the outline of the face; a cut across the
+  // thickness leaves the outline (the long point) and is drawn where it meets a face with its short point, dashed on
+  // the face not shown. A part without them keeps its rectangle, byte for byte
+  const endCuts = faceCuts(board)
+  const onSheet = (u: number, v: number): string => { const r = drawing.rect(u, v, 0, 0); return `${30 + r.x * scale},${top + r.y * scale}` }
+  const outline = endCuts.halfPlanes.length
+    ? `<polygon data-end-cut-outline points="${clipOutline([[0, 0], [face.u, 0], [face.u, face.v], [0, face.v]], endCuts.halfPlanes).map(([u, v]) => onSheet(u, v)).join(' ')}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>`
+    : `<rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>`
+  const endCutShapes = endCuts.lines.map((l) => {
+    const [x1, y1] = onSheet(l.u0, l.v0).split(','), [x2, y2] = onSheet(l.u1, l.v1).split(',')
+    return `<line data-end-cut x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ea580c" stroke-width="0.9"${l.face === shown ? '' : ' stroke-dasharray="2 1.2"'}/>`
+  }).join('')
   // Key dimensions along the part's face: a dimension line between the two faces with its toleranced value,
   // red when the model is outside the limits, dashed when it is to be marked on the workpiece (utils/keyDims)
   const keyShapes = keys.map(({ check, text }) => {
@@ -189,10 +202,10 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
     </marker>
   </defs>
   <!-- Board rect -->
-  <rect x="30" y="${top}" width="${w}" height="${h}" fill="#f5f0e8" stroke="#333" stroke-width="0.8"/>
+  ${outline}
   ${cutShapes}
   ${stepShapes}
-  ${miterShapes}
+  ${miterShapes}${endCutShapes}
   ${boreShapes}
   ${keyShapes}
   ${edgeLines}

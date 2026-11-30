@@ -1,6 +1,8 @@
 import type { Board, Material, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { boardCorners3D } from './projection'
+import { hasEndCuts } from './endCuts'
+import { bodyEdges, partBody } from './partBody'
 import { boardFace } from './boardFace'
 import { roomAxisOfDim } from './machiningFace'
 import { getMaterialById } from '../data/materials'
@@ -75,7 +77,11 @@ export function drawnParts(boards: Board[], spec: PlanSheetSpec): DrawnPart[] {
   const flat = (p: { x: number; y: number; z: number }): P2 => [f.hs * p[f.h] + 0, f.vs * p[f.v] + 0]   // + 0: no -0
   const out: DrawnPart[] = []
   for (const board of boards) {
-    const corners = boardCorners3D(board)
+    // a part whose ends are sawn at an angle is drawn as its real body (utils/partBody, decision 0378); every other
+    // part as the corners of its box, as before
+    const body = hasEndCuts(board) ? partBody(board) : null
+    const corners = body ? body.points.map(([x, y, z]) => ({ x, y, z })) : boardCorners3D(board)
+    const edges = body ? bodyEdges(body) : EDGES
     const depth = corners.map((c) => c[f.d])
     if (spec.section === undefined) {
       out.push({ board, outline: hull(corners.map(flat)), near: Math.max(...depth) })
@@ -85,7 +91,7 @@ export function drawnParts(boards: Board[], spec: PlanSheetSpec): DrawnPart[] {
     if (depth.every((d) => d >= at - EPS)) continue                       // between the viewer and the plane
     if (depth.every((d) => d <= at + EPS)) { out.push({ board, outline: hull(corners.map(flat)), near: Math.max(...depth) }); continue }
     const cutPts: P2[] = []
-    for (const [i, j] of EDGES) {
+    for (const [i, j] of edges) {
       const a = depth[i], b = depth[j]
       if ((a - at) * (b - at) > 0 || a === b) continue
       const s = (at - a) / (b - a)

@@ -2,6 +2,8 @@ import type { Board, Project, StepView } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { boardStepState, type AssemblyPlan, type StepState } from './assemblySteps'
 import { boardCorners3D } from './projection'
+import { hasEndCuts } from './endCuts'
+import { bodyEdges, partBody } from './partBody'
 import { escapeHtml } from './textSafety'
 import type { InstructionImages } from './assemblyInstructions'
 import { stepViewDirection } from './stepView'
@@ -111,6 +113,12 @@ const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [
 /** Every edge of a part in the picture's plane: drawn dashed over the picture, so the edges that are hidden — by
  *  another part or by the part itself — show through, as a drawing shows hidden edges */
 function edgesOf(board: Board, axes: Axes): [[number, number], [number, number]][] {
+  if (hasEndCuts(board)) {
+    // the edges of its real body (utils/partBody, decision 0378)
+    const body = partBody(board)
+    const q = body.points.map((p): [number, number] => [dot(p, axes.x), dot(p, axes.y)])
+    return bodyEdges(body).map(([a, b]) => [q[a], q[b]])
+  }
   const c = boardCorners3D(board).map((p): [number, number] => [dot([p.x, p.y, p.z], axes.x), dot([p.x, p.y, p.z], axes.y)])
   return EDGES.map(([a, b]) => [c[a], c[b]])
 }
@@ -124,6 +132,16 @@ function markSvg(m: PictureMark, axes: Axes, px: (p: [number, number]) => string
 
 /** The faces of a part turned to the viewer, in camera coordinates (x right, y up, depth toward the viewer) */
 function facesOf(board: Board, axes: Axes): Face[] {
+  if (hasEndCuts(board)) {
+    // a part whose ends are sawn at an angle: the faces of its real body (utils/partBody, decision 0378)
+    const body = partBody(board)
+    return body.faces.flatMap((f) => {
+      if (dot(f.normal, axes.z) <= 1e-6) return []
+      const q = f.loop.map((i) => body.points[i])
+      const mid: V = [0, 1, 2].map((k) => q.reduce((s, p) => s + p[k], 0) / q.length) as V
+      return [{ pts: q.map((p): [number, number] => [dot(p, axes.x), dot(p, axes.y)]), depth: dot(mid, axes.z), light: Math.max(0, dot(f.normal, LIGHT)), board }]
+    })
+  }
   const c = boardCorners3D(board).map((p): V => [p.x, p.y, p.z])
   const centre: V = [0, 1, 2].map((k) => c.reduce((s, p) => s + p[k], 0) / 8) as V
   return FACES.flatMap((f) => {

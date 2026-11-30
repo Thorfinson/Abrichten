@@ -8,6 +8,7 @@ import type { EdgeName } from './cutoutPlace'
 import type { Drilling } from './drillings'
 import { isBuilt, partMachining, type JointMachining } from './machining'
 import { shownFace } from './machiningFace'
+import { clipOutline, faceCuts } from './endCuts'
 
 /** DXF is line based (group code, value): CR, LF or other control characters in a
  *  value would start new groups, e.g. extra entities or an early `0 EOF`. */
@@ -79,7 +80,8 @@ export const DXF_LAYERS: readonly (readonly [string, number])[] = [
  *   MACHINING_FACE / MACHINING_REVERSE – grooves and rebates (their outline), chamfers and rounds (the line where
  *               they start on the face), on the face shown / on the other face
  *   MITER     – the cut line of a miter: across the face from the long to the short point, or where a miter
- *               through the thickness meets the face
+ *               through the thickness meets the face; and where an end sawn at an angle across the thickness
+ *               (Board.endCuts) meets a face with its short point — across the width such a cut is in the OUTLINE
  *
  * Each part lies as the shop drawing shows it (utils/faceDrawing): a standing part upright, a
  * lying one from above with the wall side on top. Parts are laid out in a row separated by a
@@ -165,8 +167,11 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
       const w = Math.min(cut.u, c.x + c.width - u0) - x, d = Math.min(cut.v, c.z + c.depth - v0) - z
       return w > 0 && d > 0 ? [{ ...c, x, z, width: w, depth: d }] : []
     })
-    const loop = notchedOutline(cut.u, cut.v, sawnNotches).map(([pu, pv]) => at(pu + u0, pv + v0))
-    const outline: [number, number][] = loop.length >= 3 ? loop : [at(u0, v0), at(u0 + cut.u, v0), at(u0 + cut.u, v0 + cut.v), at(u0, v0 + cut.v)]
+    // ends sawn at an angle across the width (decision 0378) cut the outline too: the saw line, from long to short point
+    const endCuts = faceCuts(board)
+    const sawn = notchedOutline(cut.u, cut.v, sawnNotches).map(([pu, pv]): [number, number] => [pu + u0, pv + v0])
+    const onFace: [number, number][] = sawn.length >= 3 ? sawn : [[u0, v0], [u0 + cut.u, v0], [u0 + cut.u, v0 + cut.v], [u0, v0 + cut.v]]
+    const outline: [number, number][] = (endCuts.halfPlanes.length ? clipOutline(onFace, endCuts.halfPlanes) : onFace).map(([pu, pv]) => at(pu, pv))
     // counter-clockwise, as CAM programs expect an outer contour (the drawing may mirror the face)
     const area = outline.reduce((s, [ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length]; return s + ax * by - bx * ay }, 0)
     polyline('OUTLINE', area < 0 ? [...outline].reverse() : outline)
@@ -271,6 +276,9 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
         line('MITER', point(pos(m.shortPoint), 0), point(pos(m.shortPoint), C))
       }
     }
+
+    // an end cut across the thickness: where it meets a face with its short point (the outline is the long point)
+    for (const l of endCuts.lines) line('MITER', at(l.u0, l.v0), at(l.u1, l.v1))
 
     // ── Part label (TEXT layer, no cut) ───────────────────────────────────
     lines.push('0', 'TEXT', '8', 'TEXT')
