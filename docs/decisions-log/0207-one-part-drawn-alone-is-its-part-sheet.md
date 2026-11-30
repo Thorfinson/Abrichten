@@ -1,6 +1,6 @@
 # 0207. One part drawn alone is its part sheet
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0333](0333-the-sheets-label-is-the-parts-number-the-waste-is-the-one-measure-and-the-shop-drawing-is-read-on-the-screen-one-sheet-at-a-time.md): on a part sheet the drillings are a table, and the panel opens on one part's sheet.
 - **Code:** `utils/binderDrawings.ts` (`boardSvg` `sheet`, `partDrawingsSection`, `DrawingContext.sheets`), `components/panels/ShopDrawingsPanel.tsx`
 - **Guard:** `tests/unit/part-sheet.test.mjs`, `tests/e2e/100-documents-headless.spec.ts` (the window's print of one part against the command's file)
 
