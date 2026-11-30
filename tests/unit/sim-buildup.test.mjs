@@ -127,3 +127,19 @@ test('the stone limit goes down the build-up through what spans, to the posts, a
   assert.equal(limit('post0'), 'stone')
   for (const id of ['sillBack', 'sillFront']) assert.equal(limit(id), 'general', id)
 })
+
+test('a post on a batten on edge presses it across the grain over its foot and 30 mm on each side (EN 1995-1-1 6.1.5)', () => {
+  // a plinth batten 56 high on three pads, a post 36 × 36 standing on it over the middle pad, 200 kg on the post: before,
+  // the bearing was 1962 N over the post's 36 × 36 mm, at the compressive strength across the grain: critical, 100 %
+  const pads = [0, 575, 1150].map((x, k) => board(`pad${k}`, x, x + 50, 0, 20, 0, 36, SUB))
+  const batten = board('batten', 0, 1200, 20, 76, 0, 36, { grainDirection: 'width', ...SUB })
+  const post = board('post', 582, 618, 76, 676, 0, 36, { grainDirection: 'height', ...SUB })
+  const load = board('load', 582, 618, 676, 726, 0, 36, { materialId: 'granit', weightKg: 200 })
+  const r = run([...pads, batten, post, load], [joint('post', 'batten')], 0).results.get('batten')
+  assert.notEqual(r.status, 'critical', `${Math.round(r.uMax * 100)} % at ${JSON.stringify(r.maxAt)}`)
+  // the bearing under the post: its load over (36 + 2 · 30) × 36 mm, against f_c,90 = 0.12 · 21 · k_mod
+  const f = r.field, na = f.a.length, top = f.b.length - 1
+  const under = f.a.map((x, i) => [x, f.u[top * na + i]]).filter(([x]) => x >= 582 && x <= 618).map(([, u]) => u)
+  const own = 0.036 * 0.036 * 0.6 * 420 * 9.81 + 200 * 9.81
+  assert.ok(Math.min(...under) >= own / (96 * 36) / (0.12 * 21 * 0.6) - 0.01, `${under} against ${own / (96 * 36) / (0.12 * 21 * 0.6)}`)
+})
