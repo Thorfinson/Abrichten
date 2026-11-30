@@ -22,7 +22,7 @@ export const NAME_TAIL_MAX = 14
 
 /**
  * A name as two pieces for a cell of one line: `head`, which is cut with "…" where the cell is too narrow, and `tail`,
- * which stays. Names of parts differ at their end ("…, hob side" / "…, sink side"), so the end is what must stay
+ * which stays. Names of parts differ at their end ("…, left" / "…, right"), so the end is what must stay
  * readable. The tail is the name's last words, as many as fit into `tailMax` characters, with the blank before them;
  * a short name has none (it is cut at its end, as any text). head + tail is the name, character for character.
  */
