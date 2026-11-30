@@ -44,11 +44,11 @@ import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
 import { useUIStore } from './store/useUIStore'
-import { useProjectStore, isProjectDirty } from './store/useProjectStore'
+import { useProjectStore } from './store/useProjectStore'
 import { useKeyboard } from './hooks/useKeyboard'
 import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
-import { useUnsavedChanges } from './hooks/useUnsavedChanges'
+import { useUnsaved, useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { WebPageNotice } from './components/web/WebPageNotice'
 import { CanvasBottomBar } from './components/layout/CanvasBottomBar'
 import { RightColumn, useCanvasLayout } from './components/layout/RightColumn'
@@ -59,7 +59,7 @@ export default function App() {
   useKeyboard()
   useAutoSave()
   useUnsavedChanges()
-  const unsaved = useProjectStore(isProjectDirty)
+  const unsaved = useUnsaved()
   const viewLayout    = useUIStore((s) => s.viewLayout)
   // where the right column, the properties card and the bottom bar go (components/layout/RightColumn, decision 0287)
   const layout = useCanvasLayout()
