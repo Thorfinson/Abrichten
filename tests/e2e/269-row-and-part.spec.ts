@@ -172,7 +172,9 @@ test('sheet layout in a dialog: the picture alone, no pieces to click', async ({
 test('shop drawings: the part chosen in the model is the sheet shown, and the picker chooses the part', async ({ page }) => {
   const pane = await dock(page, 'drawings', 'Werkstattzeichnungen')
   const picker = pane.getByTestId('shop-drawings-part')
-  await expect(picker).toHaveValue('')
+  // the panel starts with the first part's sheet (decision 0333; it was every part), and chooses nothing in the model
+  await expect(picker).toHaveValue('links')
+  expect(await selected(page)).toEqual([])
   await selectInModel(page, 'boden-3')
   await expect(picker).toHaveValue('boden-3')
   // the one drawing: the sheet of that part

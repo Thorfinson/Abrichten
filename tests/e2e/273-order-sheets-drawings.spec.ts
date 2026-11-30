@@ -205,3 +205,68 @@ test('sheet layout: a piece\'s big label is its part\'s number, and the waste is
   await expect(nesting.getByTestId('nesting-waste')).not.toHaveClass(/state-|danger|success|accent/)
   await expect(nesting.getByTestId('nesting-sheet-waste')).not.toHaveClass(/state-|danger|success|accent/)
 })
+
+test('shop drawings: the first part\'s sheet at a size one can read, its holes a table, every part one choice away', async ({ page }) => {
+  await startShelf(page)
+  await stubPrint(page)
+  await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+  const dialog = page.getByRole('dialog', { name: 'Werkstattzeichnungen' })
+  const picker = dialog.getByTestId('shop-drawings-part')
+  const frame = dialog.locator('iframe')
+  const sheet = page.frameLocator('iframe[title="Vorschau der Werkstattzeichnungen"]')
+
+  // it starts with the first part: one sheet, not 4 thumbnails
+  await expect(picker).toHaveValue('sl')
+  await expect(sheet.locator('[data-part-sheet]')).toHaveCount(1)
+  await expect(sheet.getByRole('heading', { name: 'Musterregal – Regal 1 Musterseite links' })).toBeVisible()
+  // … enlarged for the screen: as wide as the preview, more than the paper's size
+  const zoom = Number(await frame.getAttribute('data-zoom'))
+  expect(zoom).toBeGreaterThanOrEqual(1.4)
+  expect(await frame.getAttribute('srcdoc')).toContain(`<style data-preview>@media screen{html{zoom:${zoom}}}</style>`)
+  // the side stands 700 mm tall: drawn about 620 px high on paper, more than 800 px on the screen
+  const drawn = await sheet.locator('[data-part-sheet] svg').first().evaluate((svg) => svg.getBoundingClientRect().height)
+  expect(drawn, 'the drawing is larger than on paper').toBeGreaterThan(800)
+
+  // on the sheet the holes are a table — number, hole, X, Y, where, source — read down its columns
+  const table = sheet.locator('table[data-drillings]')
+  await expect(table.locator('th')).toHaveText(['Loch', 'Bohrung', 'X (mm)', 'Y (mm)', 'Wo', 'Herkunft'])
+  await expect(table.locator('tr[data-drilling]')).toHaveCount(4)
+  await expect(table.locator('tr[data-drilling]').first().locator('td')).toHaveText(['1', 'Durchgangsloch Ø 4 × durch (18), Senkung Ø 8', '50', '9', 'Fläche links', 'Holzschraube · Schraubenverbindung mit Regal 3 Musterboden'])
+  const line = await table.locator('tr[data-drilling]').first().evaluate((tr) => tr.getBoundingClientRect().height)
+  expect(line, 'a row of the table at a readable size (7 px prose before)').toBeGreaterThanOrEqual(15)
+
+  // larger and smaller, and back to the preview's width
+  await dialog.getByRole('button', { name: 'Größer' }).click()
+  await expect(frame).toHaveAttribute('data-zoom', String(Math.floor(zoom / 0.25 + 1e-9) * 0.25 + 0.25))
+  await dialog.getByTestId('shop-zoom-fit').click()
+  await expect(frame).toHaveAttribute('data-zoom', String(zoom))
+
+  // the picker chooses another part's sheet
+  await picker.selectOption('de')
+  await expect(sheet.getByRole('heading', { name: 'Musterregal – Regal 4 Musterdeckel' })).toBeVisible()
+  await expect(sheet.locator('tr[data-drilling]')).toHaveCount(4)
+  // "Dieses Blatt drucken" prints the sheet shown — the paper's page, without the screen's enlargement
+  await dialog.getByRole('button', { name: 'Dieses Blatt drucken' }).click()
+  await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
+  const one = await page.evaluate(() => (window as any).__printed[0] as string)
+  expect((one.match(/data-part-sheet/g) ?? []).length).toBe(1)
+  expect(one).toContain('Regal 4 Musterdeckel')
+  expect(one).not.toContain('data-preview')
+  // "PDF drucken" prints every part, also while one sheet is shown
+  await dialog.getByRole('button', { name: 'PDF drucken' }).click()
+  await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(2)
+  const all = await page.evaluate(() => (window as any).__printed[1] as string)
+  expect((all.match(/<svg xmlns/g) ?? []).length).toBe(4)
+  expect((all.match(/data-part-sheet/g) ?? []).length).toBe(0)
+
+  // "Alle Teile": the overview as before — cards, a line per hole, at the paper's size
+  await picker.selectOption('')
+  await expect(sheet.locator('[data-part-sheet]')).toHaveCount(0)
+  await expect(sheet.locator('svg')).toHaveCount(4)
+  await expect(sheet.locator('div[data-drilling]')).toHaveCount(16)
+  await expect(sheet.locator('table[data-drillings]')).toHaveCount(0)
+  await expect(frame).toHaveAttribute('data-zoom', '1')
+  expect(await frame.getAttribute('srcdoc')).not.toContain('data-preview')
+  await expect(dialog.getByRole('button', { name: 'Dieses Blatt drucken' })).toHaveCount(0)
+  await expect(dialog.getByTestId('shop-drawings-sheets')).toBeVisible()
+})

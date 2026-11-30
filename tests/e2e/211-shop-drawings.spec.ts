@@ -15,6 +15,9 @@ test('the choices above the preview, the footer one row, one name', async ({ pag
   await expect(dialog).toBeVisible()
   const toolbar = dialog.getByTestId('shop-drawings-toolbar')
   await expect(toolbar.getByTestId('shop-drawings-part')).toBeVisible()
+  // the panel starts with the first part's sheet (decision 0333): "one part per page" belongs to the view of all parts
+  await expect(toolbar.getByTestId('shop-drawings-sheets')).toHaveCount(0)
+  await toolbar.getByTestId('shop-drawings-part').selectOption('')
   await expect(toolbar.getByTestId('shop-drawings-sheets')).toHaveClass(/accent-action/)
   // the footer holds the actions only, in one row
   const footer = dialog.locator(':scope > div').last()

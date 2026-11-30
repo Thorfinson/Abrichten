@@ -188,6 +188,8 @@ test.describe('Dialogs', () => {
     const frame = dialog.locator('iframe')
     await expect(frame).toHaveAttribute('sandbox', '')
     expect(await frame.getAttribute('srcdoc')).toContain('Seitenwand Links')
+    // the panel starts with the first part's sheet (decision 0333): every part is "Alle Teile"
+    await dialog.getByTestId('shop-drawings-part').selectOption('')
     // one name for the shop drawings (decision 0269): it was "Bauteilzeichnungen" in the preview
     await expect(page.frameLocator('iframe[title]').getByRole('heading', { name: 'Werkstattzeichnungen' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: /PDF drucken|Print PDF/ })).toBeVisible()

@@ -152,7 +152,8 @@ test.describe('Every workshop document without the window', () => {
     const shop = dialog(page, 'Werkstattzeichnung')
     expect(await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click()) === of('shopDrawings', '.html')[0].text, 'shop drawings: the same bytes').toBe(true)
     await shop.getByTestId('shop-drawings-part').selectOption({ index: 2 })
-    const one = await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click())
+    // "PDF drucken" prints every part; the one sheet shown has its own button (decision 0333). The bytes are what they were.
+    const one = await print(() => shop.getByRole('button', { name: 'Dieses Blatt drucken' }).click())
     const parts = of('partDrawings', '.html')
     expect(one === parts[1].text, 'the second part\'s shop drawing: the same bytes').toBe(true)
     expect((one.match(/<svg xmlns/g) ?? []).length).toBe(1)

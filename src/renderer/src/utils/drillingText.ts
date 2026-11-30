@@ -45,8 +45,12 @@ export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label
   return `${joint} · ${fastener}${t(`drilling.note.${n.reason}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', ') })}`
 }
 
+/** What is drilled, without its place: "Durchgangsloch Ø 4 × durch (18), Senkung Ø 8" — a line's middle, and the hole
+ *  column of a part sheet's table */
+export const drillingSizeText = (d: Drilling, t: T): string =>
+  [`${t(`drilling.kind.${d.kind}`)} Ø ${d.diameter} × ${drillingDepthText(d, t)}`, ...drillingExtras(d, t)].join(', ')
+
 /** One line for a drilling, for the shop drawing and the DXF: "3 Durchgangsloch Ø 4 × durch (18), Senkung Ø 8 · X 50 Y 9 · Fläche links · …". */
 export function drillingLine(board: Board, d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string): string {
-  const size = [`${t(`drilling.kind.${d.kind}`)} Ø ${d.diameter} × ${drillingDepthText(d, t)}`, ...drillingExtras(d, t)].join(', ')
-  return `${d.n} ${size} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label)}`
+  return `${d.n} ${drillingSizeText(d, t)} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label)}`
 }

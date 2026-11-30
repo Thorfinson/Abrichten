@@ -15,7 +15,7 @@ import { formatNumber } from './units'
 import { hardwareById, hingeEdgeOf } from '../data/hardware'
 import type { Drilling } from './drillings'
 import { drillingColor, drillingMarks } from './drillingDiagram'
-import { drillingLine } from './drillingText'
+import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText } from './drillingText'
 import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
 import type { workshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
@@ -226,6 +226,31 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
 </svg>`
 }
 
+/**
+ * The holes of a part sheet as a table: number, hole, X, Y, where it goes in, source. A row is a hole, one line high.
+ * Holes that follow each other and are the same but for their place say what they share once: the cells of the hole,
+ * of where it goes in and of its source span their rows, so a long source wraps beside its holes instead of making
+ * every row two lines — the table is then no taller than a line of prose per hole was. '' without holes.
+ */
+function holeTable(holes: { d: Drilling; size: string; into: string; source: string }[], head: string[]): string {
+  if (holes.length === 0) return ''
+  const rows: string[] = []
+  for (let i = 0; i < holes.length;) {
+    const first = holes[i]
+    let n = 1
+    while (i + n < holes.length && holes[i + n].size === first.size && holes[i + n].into === first.into && holes[i + n].source === first.source) n++
+    const span = n > 1 ? ` rowspan="${n}"` : ''
+    for (let k = 0; k < n; k++) {
+      const { d } = holes[i + k]
+      rows.push(k === 0
+        ? `<tr data-drilling class="g"><td class="n">${d.n}</td><td${span}>${escapeHtml(first.size)}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td${span}>${escapeHtml(first.into)}</td><td${span}>${escapeHtml(first.source)}</td></tr>`
+        : `<tr data-drilling><td class="n">${d.n}</td><td class="n">${d.x}</td><td class="n">${d.y}</td></tr>`)
+    }
+    i += n
+  }
+  return `<table class="h" data-drillings><thead><tr>${head.map((h, i) => `<th${i === 0 || i === 2 || i === 3 ? ' class="n"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
+}
+
 /** "Anschlag links (E3)" for a part with hinges (its side named in the room), "Anschlagseite fehlt"
  *  when a hinge has none, '' without hinges. */
 function hingeSideText(board: Board, project: Project, t: TFunction): string {
@@ -296,7 +321,12 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release, day, sheet)
     // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
     const machining = workshop.machiningText(board.id)
-    const drillLines = drillings.map((d) => drillingLine(board, d, t, lang, workshop.name))
+    // its drillings, as numbered on the drawing: on a part sheet a compact table — number, hole, X, Y, where, source —
+    // which reads down its columns (decision 0333); on a card, which is too narrow for six columns, a line per hole
+    const drillList = sheet
+      ? holeTable(drillings.map((d) => ({ d, size: drillingSizeText(d, t), into: drillingIntoText(board, d, t), source: drillingSourceText(d, t, lang, workshop.name) })),
+        [t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', t('drilling.col.into'), t('drilling.col.source')])
+      : drillings.map((d) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(drillingLine(board, d, t, lang, workshop.name))}</div>`).join('')
     const cuts = describeCutouts(board, t, purposeOf)
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
@@ -329,7 +359,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
     ${warnings.map((w) => `<div style="color:${STATE_COLORS.critical.print};font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
     ${machining.map((m) => `<div style="color:${m.warn ? STATE_COLORS.critical.print : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
-    ${drillLines.map((l) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(l)}</div>`).join('')}
+    ${drillList}
     ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
     ${design.lines.map((l) => `<div style="color:${design.warn ? STATE_COLORS.warning.print : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
   </div>
@@ -379,7 +409,13 @@ export const DRAWING_STYLE = `
   table{border-collapse:collapse;width:100%;margin-bottom:12px}
   th,td{border:1px solid #ccc;padding:3px 6px;text-align:left}
   td.n{text-align:right}
-  th{background:#f0f0f0;font-weight:bold}`
+  th{background:#f0f0f0;font-weight:bold}
+  table.h{margin:4px 0 2px;font-size:10px;line-height:1.15;color:#374151}
+  table.h th,table.h td{border:0;padding:0 4px;vertical-align:top}
+  table.h th{background:none;font-weight:normal;color:#666;white-space:nowrap;border-bottom:1px solid #999}
+  table.h tr.g td{border-top:1px solid #ddd}
+  table.h td.n{white-space:nowrap}
+  table.h th.n{text-align:right}`
 
 /**
  * The printable shop drawings: one drawing per part, then the cutting list
