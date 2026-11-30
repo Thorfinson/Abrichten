@@ -30,6 +30,7 @@ import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
 import { ModellingDialogs } from './components/modelling/ModellingDialogs'
 import { DesignModule } from './design/DesignModule'
+import { SaveBundleDialog } from './components/bundle/SaveBundleDialog'
 import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { EmptyProjectHint } from './components/onboarding/EmptyProjectHint'
@@ -45,11 +46,11 @@ import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
 import { useUIStore } from './store/useUIStore'
-import { useProjectStore, isProjectDirty } from './store/useProjectStore'
+import { useProjectStore } from './store/useProjectStore'
 import { useKeyboard } from './hooks/useKeyboard'
 import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
-import { useUnsavedChanges } from './hooks/useUnsavedChanges'
+import { useUnsaved, useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { WebPageNotice } from './components/web/WebPageNotice'
 import { CanvasBottomBar } from './components/layout/CanvasBottomBar'
 import { RightColumn, useCanvasLayout } from './components/layout/RightColumn'
@@ -60,7 +61,7 @@ export default function App() {
   useKeyboard()
   useAutoSave()
   useUnsavedChanges()
-  const unsaved = useProjectStore(isProjectDirty)
+  const unsaved = useUnsaved()
   const viewLayout    = useUIStore((s) => s.viewLayout)
   // where the right column, the properties card and the bottom bar go (components/layout/RightColumn, decision 0287)
   const layout = useCanvasLayout()
@@ -166,6 +167,8 @@ export default function App() {
       <ModellingDialogs />
       {/* the optional design module: entries beside the project file (design/), nothing without them */}
       <DesignModule />
+      {/* the project's folder as one zip file, in the desktop app (decision 0357) */}
+      <SaveBundleDialog />
       {/* the release gate opens over the output it was asked from (decision 0080) */}
       <ReleasePanel />
       <WelcomeDialog />

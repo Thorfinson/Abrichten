@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { FindingsNow } from '../utils/findingStates'
+import type { AttachmentFile } from '../../../shared/bundle'
 import type { DesignFile, DesignProblem } from './designModel'
 import type { DesignFilter } from './designChecks'
 
@@ -30,6 +31,12 @@ export interface DesignState {
   newer: boolean
   /** why it cannot be read (status unavailable) */
   reason: string | null
+  /**
+   * The files in attachments/ beside the held project file (in the tab, on the web page), as last listed, each with the
+   * hash of its bytes: what an entry's attachment is read against, and what a new one is written against (decision
+   * 0355). Null: not listed (no project file held, or a bridge without attachments).
+   */
+  attachments: AttachmentFile[] | null
   showPanel: boolean
   filter: DesignFilter
   /** the entry the panel opened at */
@@ -46,8 +53,8 @@ export interface DesignState {
   setFindings: (findings: FindingsNow | null) => void
 }
 
-export const OFF: Pick<DesignState, 'status' | 'name' | 'hash' | 'projectTarget' | 'design' | 'problems' | 'unknown' | 'newer' | 'reason'> = {
-  status: 'off', name: null, hash: null, projectTarget: null, design: null, problems: [], unknown: [], newer: false, reason: null
+export const OFF: Pick<DesignState, 'status' | 'name' | 'hash' | 'projectTarget' | 'design' | 'problems' | 'unknown' | 'newer' | 'reason' | 'attachments'> = {
+  status: 'off', name: null, hash: null, projectTarget: null, design: null, problems: [], unknown: [], newer: false, reason: null, attachments: null
 }
 
 export const useDesignStore = create<DesignState>()((set) => ({
