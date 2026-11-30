@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { designFile, entries, startWithEntries } from './design-fixture'
-import { accept, tool } from './assistant-fixture'
+import { accept, tool } from './door-fixture'
 
 /**
  * Entries by the assistant (spec 11 parts 3 and 6, acceptance criteria 7 and 8): what it proposes is written only when

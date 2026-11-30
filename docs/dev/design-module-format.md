@@ -48,6 +48,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `confirmedInWindow` | `{ at?, by?, agent?, via?, seen? }` | set by the app | A person confirmed the entry in the window as it stood (`confirmInWindow`) |
 | `toCheck` | text | | Marked to be looked at again, with the reason (`markToCheck`) |
 | `groups` | (`geometry` · `carpentry` · `statics` · `installation` · `manufacturer` · `design` · `use` · `ordering`)[] | | The competence groups whose view it asks for |
+| `attachments` | `{ hash, type, name? }[]` | | The files it rests on ([attachments](#attachments)): a data sheet, a photo. Each once per entry |
 | `history` | `{ status, at?, by?, agent?, via?, reason? }[]` | set by the app | Every status it had, oldest first |
 
 ## Link
@@ -62,6 +63,31 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 A link is written only to an object that is there, and to a finding the checks give now. One whose object is gone later stays and is reported. A link to a step makes the entry's criterion be checked as built after that step, on every part the entry points at ([decision 0142](../decisions-log/0142-the-design-module-writes-in-the-window-and-marks-the-outputs.md)); a file with a step link is read by this build only (an older one names the link kind as a problem and writes nothing).
 
 A link to a finding ([decision 0233](../decisions-log/0233-a-finding-is-accepted-by-an-entry.md)) is read against the findings the caller hands the module (`utils/findingStates.ts` `FindingsNow`); the module runs no check. It is refused for a key the checks do not give, for a finding whose check was not worked out, where no findings were handed in, for an entry's own state (the keys `design:<entry>`) and for a finding the list tells from another only by a count at the end of its key. Later, a finding that is gone is reported as a missing object is; one that changed (another mark) as a changed part is. A finding that is not known — no findings handed in, its check not worked out — is neither: nothing is said about the link. A file with a finding link is read by this build only (an older one names the link kind as a problem and writes nothing).
+
+## Attachments
+
+An entry names the files it rests on; the files themselves lie in `attachments/` beside the project file, and in the project's bundle ([decision 0355](../decisions-log/0355-an-entry-names-the-files-it-rests-on-by-hash-and-type-and-none-is-dropped-silently.md); the folder and the bundle: [file-format.md](file-format.md#the-project-folder-and-its-bundle)).
+
+| Field | Type | | Meaning |
+|---|---|---|---|
+| `hash` | 64 hex digits, lower case | required | The SHA-256 of the file's bytes |
+| `type` | `application/pdf` · `image/jpeg` · `image/png` · `image/webp` · `image/gif` · `image/heic` · `text/plain` | required | Its media type (`src/shared/bundle.ts` `ATTACHMENT_TYPES`): a fixed list of documents and pictures |
+| `name` | text | | The name it was added under, to show it and to save it again |
+
+- **The file** is `attachments/<hash>.<ext>` (`attachmentFileName`), the ending by the type: `pdf`, `jpg`, `png`, `webp`, `gif`, `heic`, `txt`. The same bytes are one file, whichever entries name them.
+- **Written only for a file that is there:** `attach` is refused for a file that is not in `attachments/` with the bytes its name says, and where the folder was not read (`DesignContext.attachments`). `detach` lets go of one, also of one that is missing; the file is not touched.
+- **Held against the folder by one rule** (`src/shared/bundle.ts` `attachmentReport`): present; missing (no such file); damaged (a file of that name with other bytes). A file named as an attachment is that no entry names is kept and named; a file in `attachments/` with another name is left where it is, in no bundle, and named. The window says it when a project is loaded and in the entries panel; `node scripts/bundle.mjs list PROJECT_FILE` prints it.
+- **Part of how the entry stands:** the hash and type of its attachments are in the fingerprint the door marks hold (`entryStanding`), the name is not. An entry without attachments has the fingerprint it had before the field was there.
+- **An older build** keeps `attachments` as a field it does not know, writes it back and names it; a type outside the list is a problem of the file.
+- **From a script:** first the file, then the entry.
+
+```
+node scripts/bundle.mjs attach PROJECT_FILE "Datenblatt Backofen.pdf"      → { "names": { "hash": "…", "type": "application/pdf", "name": "Datenblatt Backofen.pdf" } }
+```
+
+```json
+{ "expectedSha256": "…", "agent": "person", "actions": [{ "action": "attach", "args": ["E3", { "hash": "…", "type": "application/pdf", "name": "Datenblatt Backofen.pdf" }] }] }
+```
 
 ## An entry that accepts a finding
 
@@ -95,6 +121,8 @@ Each part is met, not met or unknown; unknown is never met ([decision 0072](../d
 
 ## Bundle
 
+A bundle here is a set of entries released together. The project's bundle, its folder as one zip file, is another thing: [file-format.md](file-format.md#the-project-folder-and-its-bundle).
+
 | Field | Type | | Meaning |
 |---|---|---|---|
 | `id` | text | required, unique | Given as `B<n>` or by the writer |
@@ -114,12 +142,13 @@ The window and the script apply the same actions (`design/designModel.ts` `DESIG
 | `supersede` | new id, old id, reason? | the old entry becomes superseded (kept, never used), the new one names it |
 | `link` / `unlink` | id, link / id, kind, object id | points at an object that is there, or at a finding the checks give now / stops pointing (also at one that is gone) |
 | `relate` / `unrelate` | id, kind, other id | a relation to another entry (not `supersedes`) |
+| `attach` / `detach` | id, `{ hash, type, name? }` / id, hash | names a file that is in `attachments/` now, once / stops naming it (also one that is missing); the file itself is not touched ([attachments](#attachments)) |
 | `confirm` | id | checked against the model now: fingerprints taken again, `checked` set, `toCheck` cleared |
 | `confirmInWindow` | id | a person confirms the entry as it stands: `confirmedInWindow` set. Only through the window and only by a person; a script is refused, whoever it says writes. Refused when there is nothing to confirm (the window's own entry, one confirmed already) |
 | `markToCheck` | id, reason | marks it to be looked at again |
 | `addBundle` / `releaseBundle` | `{ id?, title, entries }` / id | a bundle; released by a person only |
 
-The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step; a finding is linked by accepting it in the list of findings, and unlinked in the entries panel), `relate` and `unrelate`, `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
+The window offers `addEntry`, `updateEntry` (kind, statement, reason, wording, the provenance's source, date, how known, variants, criterion), `link` and `unlink` (the parts selected in the model, a step; a finding is linked by accepting it in the list of findings, and unlinked in the entries panel), `relate` and `unrelate`, `attach` and `detach` (a file from a file dialog, stored first), `confirm`, `confirmInWindow` and `setStatus`; `supersede`, `markToCheck` and the bundles go through the script.
 
 ## An entry's id
 
@@ -183,7 +212,7 @@ What counts as provenance is one rule: `design/designModel.ts` `withoutProvenanc
 
 | | Fields |
 |---|---|
-| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, `entered` and `confirmedInWindow`, and in a bundle's `released` |
+| **Left out** | who: `by`; when: `at`, and the entry's `date`; the source: `provenance.source`, `sourceKind`, `version`; the wording: `wording` — in the entry, in `provenance`, in every record of `history`, in `checked`, `entered` and `confirmedInWindow`, and in a bundle's `released`. And the files the entry rests on, `attachments`: a maker's data sheet is a source, and not the project's to publish. What is published names no file, so the published example carries no attachments and none is missing there |
 | **Kept** | `id`, `kind`, `status`, `statement`, `reason`, `known`, `variants`, `links` with `seen`, `relations`, `check`, `groups`, `toCheck`; every record of `history` with its `status` and `reason`; unknown fields; bundles with id, title and entries |
 | **Kept on purpose** | `agent` (person, AI, tool), wherever it stands: it names nobody, and without it a decision an AI took would read as a person's. And `via` (window, script): without it an entry a script entered would no longer say so |
 | **A mark stays a mark** | `checked` and `released` stay as objects without who and when (empty, `{}`, when nothing else is in them): an entry checked against the model does not read as never checked. `entered` and `confirmedInWindow` stay too, without who and when, with `seen` taken again from what is left of the entry: it reads through the same door as before. A `provenance` left with nothing in it is removed |
@@ -217,4 +246,4 @@ A file written by hand like this has no fingerprints yet: its entries read as ne
 
 ## Tests
 
-`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).
+`tests/unit/design-entries.test.mjs` (reading, actions, pointers, propagation, criteria, the four kinds, the AI view), `tests/unit/design-outputs.test.mjs` (the check list per part in the outputs, entries checked at a step), `tests/unit/design-headless.test.mjs` (the script and the main process's read and write), `tests/unit/design-reason.test.mjs` (an entry's reason, through the actions, the script and the views), `tests/unit/design-in-force.test.mjs` (the decisions in force in the view an AI gets, the budget, the assistant's rule), `tests/unit/design-door.test.mjs` (the door of every write, the mark of a script's entry, confirming in the window), `tests/unit/design-decisions-log.test.mjs` (the decisions log as a page, from the builder and from the export command; the entries without provenance), `tests/unit/finding-acceptance.test.mjs` (a link to a finding, an entry that accepts one, changed, gone and not known, from a script), `tests/unit/design-entry-ids.test.mjs` (an id is never given twice, a number never given may be named), `tests/unit/design-attachments.test.mjs` (the files an entry rests on: the field, the actions, the door, without provenance, the words), `tests/unit/design-module-guard.test.mjs` (the module stays apart), `tests/e2e/80-design-entries.spec.ts`, `81-design-writes.spec.ts`, `117-design-window-edit.spec.ts`, `118-design-outputs.spec.ts`, `140-design-decisions-log.spec.ts`, `141-design-reason.spec.ts`, `142-design-ai-in-force.spec.ts`, `143-design-door.spec.ts` and `171-finding-accepted.spec.ts` (the window).

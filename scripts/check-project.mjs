@@ -14,7 +14,8 @@
  * The result is one JSON object on stdout (with --text: the lines a person reads). Exit code 0: loads, the outputs
  * agree (or the copy was written); 1: a difference between the outputs, a file that does not load, or a refusal;
  * 2: wrong use. As a module: import { checkProject, impactOfFiles, writeForFormat } from './scripts/check-project.mjs'.
- * The outputs are made with the panels' start values (sheet, kerf, bars, drilling rows), as the result says.
+ * The outputs of FILE are made as they are printed, with the file's own workshop settings (sheet, kerf, bars; decision
+ * 0330) and the drilling rows' start values; the impact of two files with the panels' start values. The result says which.
  */
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'

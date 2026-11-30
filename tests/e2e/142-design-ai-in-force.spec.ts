@@ -1,31 +1,18 @@
 import { test, expect } from '@playwright/test'
 import { entries, startWithEntries } from './design-fixture'
+import { standIn, standInLog, systemOf } from './assistant-fixture'
 
 /**
  * What the assistant is sent with a message (decision 0193): the decisions in force of the project's entries file,
  * in short, whatever is selected — also one about the whole piece that points at no part — and the rule that a change
  * against one of them is named as such and that the assistant does not decide. A superseded entry's statement is
- * never sent as valid. The request to the model is stood in for and kept; nothing leaves the machine. Invented data:
- * the shelf unit "Musterregal" of the design fixture.
+ * never sent as valid. The provider is the stand-in (spec 11): it answers from a script and keeps what it was asked;
+ * nothing leaves the machine. Invented data: the shelf unit "Musterregal" of the design fixture.
  */
 test('a message to the assistant carries the decisions in force, also one no selected part is linked to', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('abrichten-settings', JSON.stringify({ apiKey: 'test-key', modelId: 'test/model' }))
+    localStorage.removeItem('abrichten-settings')
     localStorage.removeItem('abrichten-chat-history')
-    const w = window as any
-    w.__chatRequests = []
-    const realFetch = window.fetch.bind(window)
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-      if (!String(input).includes('/chat/completions')) return realFetch(input, init)
-      w.__chatRequests.push(JSON.parse(String(init?.body)))
-      const body = new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Verstanden"}}]}\n\ndata: [DONE]\n\n'))
-          controller.close()
-        }
-      })
-      return Promise.resolve(new Response(body, { status: 200 }))
-    }
   })
   // a decision about the whole piece: decided by a person, with its reason, pointing at no part and at no entry
   const whole = { id: 'E6', kind: 'decision', statement: 'Alles sichtbare Holz ist Multiplex', reason: 'Ein Material, eine Kante.', status: 'decided',
@@ -33,6 +20,7 @@ test('a message to the assistant carries the decisions in force, also one no sel
   const file = entries([whole])
   file.lastEntryNo = 6
   await startWithEntries(page, JSON.stringify(file, null, 2))
+  await standIn(page, [{ text: 'Verstanden' }])
   // the left side is selected: only E1 points at it
   await page.evaluate(() => window.__uiStore.getState().selectBoard('regal', 'sl'))
   await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
@@ -41,11 +29,12 @@ test('a message to the assistant carries the decisions in force, also one no sel
   await chat.getByRole('textbox').press('Enter')
   await expect(chat.getByText('Verstanden')).toBeVisible()
 
-  const requests = await page.evaluate(() => (window as any).__chatRequests)
+  const requests = await standInLog(page)
   expect(requests).toHaveLength(1)
-  const system = requests[0].messages[0]
-  expect(system.role).toBe('system')
-  const prompt: string = system.content
+  // what the assistant is told before the conversation: its rules, then the project with its findings and entries
+  const prompt: string = systemOf(requests[0])
+  expect(requests[0].system.stable).toContain('5. **Entscheidungen trifft die Person**')
+  expect(requests[0].system.changing).toContain('Geltende Entscheidungen (')
   // the rule, where the assistant's rules are
   expect(prompt).toContain('5. **Entscheidungen trifft die Person**: Du entscheidest nichts.')
   // the decisions in force, in short: the whole-piece decision and the decided requirement on the shelf, neither linked to the selection

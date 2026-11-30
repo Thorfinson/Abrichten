@@ -11,10 +11,11 @@ import { faceSideNames } from '../../utils/cutoutText'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import type { ReleaseMark as Mark } from '../../utils/releaseText'
 import { diagramScale, drilledParts, drillingDescription, drillingDiagramFile, drillingDiagramFileName, drillingDiagramSvg, drillingGroups, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
 import { printHtml } from '../../utils/printHtml'
@@ -147,7 +148,7 @@ export function BoringPanel() {
   )
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('boring.title')}
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
@@ -158,10 +159,9 @@ export function BoringPanel() {
         </span>
         <Button onClick={handleExport} disabled={holes.length === 0 && plan.notes.length === 0}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={holes.length === 0 && plan.notes.length === 0}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowBoringPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
+      <OutputReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
       <div className="space-y-4">
         <RowSettings open={rowHoles > 0 || fields.mode === 'all' || plan.rowFieldEmpty} summary={[t(`boring.rowsMode.${fields.mode}`), `${t('boring.autoFromHardware')}: ${plan.fromHardware ? t('boring.on') : t('boring.off')}`].join(' · ')}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
@@ -240,9 +240,10 @@ export function BoringPanel() {
                 <th className={TH_CLASS}>{t('drilling.col.source')}</th>
               </tr>
             </thead>
-            {/* grouped by part: a head row with the part, its assembly and its number of holes, then its holes */}
+            {/* grouped by part: a head row with the part, its assembly and its number of holes, then its holes; a group
+                names its part for the row-to-part link of the docked list (data-part-id, decision 0328) */}
             {groups.map(({ part, holes: partHoles }) => (
-            <tbody key={part.id} data-part={part.label} data-part-name={part.name}>
+            <tbody key={part.id} data-part={part.label} data-part-name={part.name} data-part-id={part.id}>
               <tr data-part-head className="bg-chrome-surface/60">
                 <th colSpan={9} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold text-chrome-text">
                   <PartName label={part.label} name={part.name} labelClassName="font-mono" />
@@ -274,6 +275,6 @@ export function BoringPanel() {
         {noteList(otherNotes, 'boring-notes', t('boring.notesTitle'))}
         <p className="text-[11px] text-chrome-muted">{t('drilling.sourceGuide')}</p>
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

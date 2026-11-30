@@ -50,7 +50,11 @@ export function contactText(c: StaticContact, t: Translate, titleOf: (id: string
  * statics window and the AI context. `kg` formats a mass for the reader (locale).
  */
 export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String): string {
-  const params = { part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100) }
+  const params = {
+    part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100),
+    // a block on its screws (decision 0313): what each holds, and how far off the face the load acts
+    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0)
+  }
   const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
     : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
   return t(`sim.${key}`, params)
@@ -102,6 +106,29 @@ export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Transla
   return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
 }
 
+/** A pressure in N/mm² as the notes give it: three significant digits, at least two decimals */
+const pressureText = (p: number): string => (p >= 1 ? p.toFixed(2) : p.toPrecision(2))
+
+/**
+ * What presses a part that lies on the parts below over its whole face (services/static-sim BoardStatic.bearing, decision
+ * 0306), in words: the window, the AI context and a script's evaluation. Null when it is not bedded, or not checked
+ * (then notCheckedText says it).
+ */
+export function bearingText(r: Pick<BoardStatic, 'bearing' | 'status'>, t: Translate, titleOf: (id: string) => string): string | null {
+  const b = r.bearing
+  if (!b || r.status === 'notChecked') return null
+  const parts = b.on.map(titleOf).join(', ')
+  return b.strength ? t('sim.bearingNote', { parts, p: pressureText(b.pressure), f: pressureText(b.strength) }) : t('sim.bearingOpen', { parts, p: pressureText(b.pressure) })
+}
+
+/**
+ * The parts a part is computed with as one section (services/static-sim BoardStatic.section, decision 0305), in words:
+ * the window, the AI context and a script's evaluation. Null when it is computed alone.
+ */
+export function sectionText(r: Pick<BoardStatic, 'section'>, t: Translate, titleOf: (id: string) => string): string | null {
+  return r.section?.length ? t('sim.sectionNote', { parts: r.section.map(titleOf).join(', ') }) : null
+}
+
 /**
  * Why a part has no adequate support (services/static-sim BoardStatic.unsupported, decision 0164), in words: the window and
  * the AI context. Null when it has one.
@@ -128,6 +155,13 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
   const n = r.notChecked
   if (!n) return t('sim.notChecked')
   if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
+  if (n.reason === 'bearing') return t('sim.notCheckedWhy.bearing', { p: pressureText(n.pressure) })
+  if (n.reason === 'turned') return t('sim.notCheckedWhy.turned')
+  if (n.reason === 'loop') {
+    // the rating with the loop broken one way and the other (services/static-sim simulateStatics): "critical at 328 %; ok at 3 %"
+    const ways = n.ways.map((w) => t(w.status === 'unsupported' ? 'sim.notCheckedWhy.loopWayUnsupported' : 'sim.notCheckedWhy.loopWay', { status: t(`sim.contact.status.${w.status}`), u: Math.round(w.uMax * 100) })).join('; ')
+    return t('sim.notCheckedWhy.loop', { ways })
+  }
   if (n.reason === 'grain') {
     // the rating one way and the other (services/static-sim grainWays): "grain along 564 mm: ok; along 300 mm: critical"
     const ways = n.ways.map((w) => t('sim.notCheckedWhy.grainWay', { mm: Math.round(w.mm * 10) / 10, status: t(`sim.contact.status.${w.status}`) })).join('; ')

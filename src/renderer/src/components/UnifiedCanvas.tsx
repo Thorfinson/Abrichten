@@ -6,6 +6,7 @@ import { useViewHidden } from '../hooks/useViewHidden'
 import { useUIStore, CanvasViewContext } from '../store/useUIStore'
 import { activeJoints, assemblyCounts } from '../utils/activeParts'
 import { Board3D } from './views3d/Board3D'
+import { StepOutline3D } from './views3d/StepOutline3D'
 import { CameraController } from './CameraController'
 import { OrthoGrid } from './OrthoGrid'
 import { StaticOverlay3D } from './overlays/StaticOverlay3D'
@@ -24,6 +25,7 @@ import { JointMarkers3D } from './overlays/JointMarkers3D'
 import { JointGrooves3D } from './overlays/JointGrooves3D'
 import { SelectionToolbar3D } from './overlays/SelectionToolbar3D'
 import { RoomLayer3D } from './views3d/RoomLayer3D'
+import { useRealisticLook } from './views3d/RealisticLook'
 import { isTransforming } from '../utils/transformLock'
 import { isHoveringGizmo } from '../utils/gizmoHover'
 import * as THREE from 'three'
@@ -58,6 +60,8 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
   const highlightedParts = useUIStore((s) => s.highlightedParts)
   const viewHidden = useViewHidden()
   const activeView = forceView ?? storeView
+  // the realistic look of the 3D view (spec 12): once chosen and loaded it is drawn in place of the working content
+  const realistic = useRealisticLook(activeView)
   const orbitRef = useRef<any>(null)
   const canvasContainerRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<THREE.Camera | null>(null)
@@ -96,6 +100,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
         <CameraController orbitRef={orbitRef} containerRef={canvasContainerRef} />
         <CameraSync cameraRef={cameraRef} view={forceView} />
 
+        {realistic ? <realistic.Scene /> : <>
         {/* Lighting — three divides diffuse light by π, so these add up to
             ~0.95 of the material colour on top faces, ~0.8 on front/side faces
             (all the ortho views see) and ~0.6 on faces turned away */}
@@ -128,6 +133,9 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
               ))
             )
         })()}
+
+        {/* In the step view: what the shown step does not show yet, as a faint outline (decision 0327) */}
+        <StepOutline3D />
 
         {/* The room as reference geometry (spec 07): shown and checked, never a part */}
         <RoomLayer3D />
@@ -167,6 +175,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
           <planeGeometry args={[100000, 100000]} />
           <meshBasicMaterial transparent opacity={0} />
         </mesh>
+        </>}
 
         {/* OrbitControls only for 3D perspective view: they keep the orbit
             target and take the touch gestures. Every mouse gesture is
@@ -192,7 +201,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
       </Canvas>
 
       {/* Marquee selection overlay (HTML, not R3F) */}
-      <MarqueeSelect canvasRef={canvasContainerRef} cameraRef={cameraRef as any} />
+      {realistic ? <realistic.Controls /> : <MarqueeSelect canvasRef={canvasContainerRef} cameraRef={cameraRef as any} />}
     </div>
     </CanvasViewContext.Provider>
   )

@@ -1,5 +1,6 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
+import { attachmentFileName, isAttachmentHash, isAttachmentType } from '../../../shared/bundle'
 import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, resolveLink, fingerprint, fingerprints } from './designRefs'
 
@@ -110,6 +111,20 @@ export type DesignCheck =
   | { kind: 'role'; role: BoardRole }
   | { kind: 'stands' }
 
+/**
+ * A file the entry rests on (decision 0355): a data sheet, a photo. The entry names it by the SHA-256 of its bytes and
+ * its media type; the file itself is attachments/<hash>.<ext> in the project's folder and in its bundle
+ * (src/shared/bundle.ts attachmentFileName). No value of the model, and nothing of the file but what tells it.
+ */
+export interface DesignAttachment {
+  /** sha256 (hex) of the file's bytes */
+  hash: string
+  /** its media type, one of src/shared/bundle.ts ATTACHMENT_TYPES */
+  type: string
+  /** the name it was added under, to show it and to save it again */
+  name?: string
+}
+
 export interface DesignStamp {
   at?: string
   by?: string
@@ -158,6 +173,8 @@ export interface DesignEntry {
   /** Marked to be looked at again, with the reason (a person or a script) */
   toCheck?: string
   groups?: CompetenceGroup[]
+  /** The files it rests on (the actions attach and detach): named here, kept in the project's folder */
+  attachments?: DesignAttachment[]
   /** Every status it had, oldest first */
   history?: DesignHistoryRecord[]
 }
@@ -283,7 +300,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
 }
 
 const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
-  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow'] as const
+  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
   if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
@@ -343,6 +360,19 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
     if (!Array.isArray(e.groups)) c.problem('list', where, 'groups')
     else e.groups.forEach((g) => { if (!oneOf(COMPETENCE_GROUPS, g)) c.problem('value', where, 'groups', g) })
   }
+  if (e.attachments !== undefined) {
+    if (!Array.isArray(e.attachments)) c.problem('list', where, 'attachments')
+    else {
+      const hashes = new Set<unknown>()
+      e.attachments.forEach((a, j) => {
+        const w = `${where}.attachments[${j}]`
+        checkAttachment(c, a, w)
+        // the same file once per entry
+        if (isObj(a) && isAttachmentHash(a.hash) && hashes.has(a.hash)) c.problem('value', w, 'hash', a.hash)
+        if (isObj(a)) hashes.add(a.hash)
+      })
+    }
+  }
   if (e.history !== undefined) {
     if (!Array.isArray(e.history)) c.problem('list', where, 'history')
     else e.history.forEach((h, j) => {
@@ -370,6 +400,17 @@ function checkLink(c: Checker, l: unknown, w: string): void {
     else c.word(l, 'field', PART_FIELDS, w)
   }
   if (l.seen !== undefined && !(isObj(l.seen) && Object.values(l.seen).every(isText))) c.problem('value', w, 'seen', l.seen)
+}
+
+/** A file an entry rests on: the hash of its bytes and its media type, as attachments/ names it (src/shared/bundle.ts) */
+function checkAttachment(c: Checker, a: unknown, w: string): void {
+  if (!isObj(a)) { c.problem('value', w, undefined, a); return }
+  c.fields(a, ['hash', 'type', 'name'], w)
+  if (a.hash === undefined) c.problem('missing', w, 'hash')
+  else if (!isAttachmentHash(a.hash)) c.problem('value', w, 'hash', a.hash)
+  if (a.type === undefined) c.problem('missing', w, 'type')
+  else if (!isAttachmentType(a.type)) c.problem('value', w, 'type', a.type)
+  c.text(a, 'name', w)
 }
 
 /**
@@ -439,7 +480,8 @@ export function readDesignText(content: string): DesignReading {
 /**
  * What an entry says and how it stands, as a fingerprint (designRefs fingerprint: it tells a change and holds no
  * value): kind, statement, reason, wording, date, status, how known, variants, criterion, groups, where it comes
- * from and who wrote it, what it points at, its relations, and every record of its history. Not in it: the check
+ * from and who wrote it, what it points at, the files it rests on (by hash and type), its relations, and every record
+ * of its history. Not in it: the check
  * against the model (`checked`, the links' fingerprints but a finding's, a mark "to check"), the doors (`via`,
  * `entered`, `confirmedInWindow`) and fields this build does not know.
  */
@@ -453,7 +495,9 @@ export function entryStanding(e: DesignEntry): string {
     // accepted to another fact unseen). Every other link reads as before
     links: (e.links ?? []).map((l) => (l.kind === 'finding' ? [l.kind, l.id, l.field ?? null, l.seen?.self ?? null] : [l.kind, l.id, l.field ?? null])),
     relations: (e.relations ?? []).map((r) => [r.kind, r.to]),
-    history: (e.history ?? []).map(({ via: _v, ...record }) => record)
+    history: (e.history ?? []).map(({ via: _v, ...record }) => record),
+    // only where the entry names a file: an entry without one reads as it did before the field was there
+    attachments: e.attachments?.length ? e.attachments.map((a) => [a.hash, a.type]) : undefined
   })
 }
 
@@ -522,7 +566,9 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
  *
  * Left out, wherever it stands: who (`by`), when (`at`, the entry's `date`), the source (`provenance.source`,
  * `sourceKind`, `version`) and the wording (`wording`) — in the entry, in its provenance, in every record of its
- * history, in its `checked`, `entered` and `confirmedInWindow` marks and in a bundle's `released` mark.
+ * history, in its `checked`, `entered` and `confirmedInWindow` marks and in a bundle's `released` mark. Left out
+ * too are the files the entry rests on (`attachments`, decision 0355): a maker's data sheet is a source, and not the
+ * project's to publish. What is published names no file, so none is missing there.
  *
  * Kept: id, kind, status, statement, reason, how it is known, variants, links with their fingerprints, relations, criterion,
  * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
@@ -538,7 +584,7 @@ export function withoutProvenance(design: DesignFile): DesignFile {
     // field by field, so what stays keeps its place in the entry
     const next: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(entry) as [keyof DesignEntry, unknown][]) {
-      if (k === 'wording' || k === 'date') continue
+      if (k === 'wording' || k === 'date' || k === 'attachments') continue
       if (k === 'provenance') {
         const { source: _source, sourceKind: _sourceKind, version: _version, ...who } = v as DesignProvenance
         const bare = bareStamp(who)
@@ -576,6 +622,9 @@ export interface DesignContext {
   /** The findings of the checks as they are now (utils/findingStates findingsNow), worked out by the caller for
    *  `project`: the module runs no check. Missing: a link to a finding is not written, and none is checked again */
   findings?: FindingsNow | null
+  /** The files in the project's attachments/ as they are now, by name (src/shared/bundle.ts attachmentFileName), listed
+   *  by the caller: the module reads no folder. Missing: no attachment is written (the action attach is refused) */
+  attachments?: ReadonlySet<string> | null
 }
 
 /** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
@@ -603,6 +652,8 @@ export const DESIGN_ACTIONS = Object.freeze({
   unlink: ['entry', 'str', 'id'],
   relate: ['entry', 'str', 'entry'],
   unrelate: ['entry', 'str', 'id'],
+  attach: ['entry', 'obj'],
+  detach: ['entry', 'str'],
   confirm: ['entry'],
   confirmInWindow: ['entry'],
   markToCheck: ['entry', 'str'],
@@ -611,7 +662,7 @@ export const DESIGN_ACTIONS = Object.freeze({
 } as const)
 export type DesignActionName = keyof typeof DESIGN_ACTIONS
 
-/** What updateEntry may change; status, links, relations, checks and history have actions of their own */
+/** What updateEntry may change; status, links, relations, attachments, checks and history have actions of their own */
 const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups'] as const
 
 const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}), ...(ctx.via ? { via: ctx.via } : {}) })
@@ -699,6 +750,23 @@ function freshLink(raw: unknown, ctx: DesignContext): DesignLink {
   return { kind: l.kind, id: l.id, ...(l.field ? { field: l.field } : {}), seen: fingerprints(index, l) ?? {} }
 }
 
+/** An attachment as written now: its file must be in the project's attachments/ (decision 0355), as a link is written
+ *  only to an object that is there */
+function freshAttachment(raw: unknown, ctx: DesignContext): DesignAttachment {
+  const c = new Checker()
+  checkAttachment(c, raw, 'attachment')
+  if (c.problems.length) {
+    const p = c.problems[0]
+    throw new DesignRefusal('invalid', { where: p.where, field: p.field ?? '', value: p.value ?? '' })
+  }
+  if (c.unknown.length) throw new DesignRefusal('unknownField', { field: c.unknown[0] })
+  const a = raw as DesignAttachment
+  const file = attachmentFileName(a.hash, a.type)
+  if (!ctx.attachments) throw new DesignRefusal('attachmentsNotRead', { file })
+  if (!ctx.attachments.has(file)) throw new DesignRefusal('attachmentMissing', { file })
+  return { hash: a.hash, type: a.type, ...(a.name?.trim() ? { name: a.name.trim() } : {}) }
+}
+
 /** Does `from` reach `to` by 'supersedes' relations? */
 function supersedesPath(design: DesignFile, from: string, to: string): boolean {
   const byId = new Map(design.entries.map((e) => [e.id, e]))
@@ -748,6 +816,8 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     const status = raw.status ?? 'proposed'
     if (status === 'superseded') throw new DesignRefusal('useSupersede', { id })
     const links = Array.isArray(raw.links) ? raw.links.map((l) => freshLink(l, ctx)) : raw.links
+    // the files it rests on, each there now
+    const attachments = Array.isArray(raw.attachments) ? raw.attachments.map((a) => freshAttachment(a, ctx)) : raw.attachments
     const relations = raw.relations
     if (Array.isArray(relations)) {
       for (const r of relations) {
@@ -758,7 +828,7 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     if (raw.provenance !== undefined && !isObj(raw.provenance)) throw new DesignRefusal('invalid', { where: id, field: 'provenance', value: show(raw.provenance) })
     // who writes and when, unless the entry says where it comes from itself
     const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
-    const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
+    const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), ...(attachments !== undefined ? { attachments } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
     const { freeEntryNos: _free, ...rest } = d
     return { design: { ...rest, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), ...(free.length ? { freeEntryNos: free } : {}), entries: [...d.entries, entry] }, returned: id }
   },
@@ -848,6 +918,26 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     if (relations.length === (e.relations ?? []).length) throw new DesignRefusal('noChange', { id: e.id })
     const next: DesignEntry = { ...e, relations }
     if (!relations.length) delete next.relations
+    return { design: replaced(d, next) }
+  },
+
+  /** The entry rests on a file that is in the project's attachments/ now: named by its hash and type, once */
+  attach(d, [id, raw], ctx) {
+    const e = entryOf(d, id)
+    if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    const a = freshAttachment(raw, ctx)
+    if ((e.attachments ?? []).some((x) => x.hash === a.hash)) throw new DesignRefusal('noChange', { id: e.id })
+    return { design: replaced(d, { ...e, attachments: [...(e.attachments ?? []), a] }) }
+  },
+
+  /** The entry no longer names the file (also one that is missing). The file itself is not touched: one no entry names
+   *  is kept and named */
+  detach(d, [id, hash], _ctx) {
+    const e = entryOf(d, id)
+    const attachments = (e.attachments ?? []).filter((a) => a.hash !== hash)
+    if (attachments.length === (e.attachments ?? []).length) throw new DesignRefusal('noChange', { id: e.id })
+    const next: DesignEntry = { ...e, attachments }
+    if (!attachments.length) delete next.attachments
     return { design: replaced(d, next) }
   },
 

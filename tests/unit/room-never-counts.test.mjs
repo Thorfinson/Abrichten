@@ -109,6 +109,8 @@ const ALLOWED = {
   'store/useProjectStore.ts': 'its store actions',
   'hooks/useRoomWords.ts': 'words for it in the window',
   'components/views3d/RoomGeometry3D.tsx': 'draws it',
+  'components/views3d/realistic/RealisticScene.tsx': 'hands it to the realistic look\'s room (spec 12); counts nothing',
+  'components/views3d/realistic/RealisticRoom.tsx': 'draws it as a room in the realistic look: closed walls and floor, simple bodies (decision 0372); counts nothing',
   'utils/roomDrawing.ts': 'what the views draw of it: a wall or floor whose extent is open past the model, an element whose size is open flat where known (decision 0255); counts nothing',
   'components/views3d/RoomFindings3D.tsx': 'draws what the check finds',
   'components/views3d/RoomGap3D.tsx': 'draws the gap of the selected part to the walls',

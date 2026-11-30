@@ -12,6 +12,8 @@ import { STATE_CLASSES, knownClass } from '../utils/stateColors'
 import { applyInWindow, notWritable } from './designSync'
 import { useDesignStore } from './useDesignStore'
 import { DesignEntryForm } from './DesignEntryForm'
+import { AttachmentNotices, EntryAttachments, useAttachmentReport } from './DesignAttachments'
+import type { AttachmentReport } from '../../../shared/bundle'
 import { decisionsLogMarkdown } from './decisionsLog'
 import { exportFile } from '../services/exportFile'
 import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
@@ -25,7 +27,8 @@ import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
  * (DesignEntryForm), its fields, the parts selected in the model and a step it is checked at, relations to other
  * entries, marking it checked against the model, its status, and confirming an entry a script entered (decision 0194:
  * every entry says through which door it came); superseding and bundles stay with the script
- * (scripts/edit-design.mjs). Read only in the assembly workspace, for a file with problems and for one of a newer
+ * (scripts/edit-design.mjs). An entry lists the files it rests on, and a file is added to it here (DesignAttachments,
+ * decision 0355). Read only in the assembly workspace, for a file with problems and for one of a newer
  * build. The footer exports the entries as the project's decisions log, a page to read (decisionsLog.ts, the builder
  * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
  * Each entry is one line that opens to the rest; contradictions come first, and "not OK" can be filtered by its kind
@@ -41,6 +44,8 @@ function DesignDialog() {
   const s = useDesignStore()
   const report = useDesignReport()
   const words = useDesignWords()
+  // the files the entries rest on, held against what lies in attachments/ (decision 0355)
+  const attachments = useAttachmentReport()
   useDesignLocked()   // read only in the assembly workspace: re-render when it changes
   const close = (): void => s.setShowPanel(false)
   const why = notWritable()
@@ -110,6 +115,7 @@ function DesignDialog() {
         )}
         {s.unknown.length > 0 && <p className="mt-1 text-xs text-chrome-muted" data-testid="design-unknown">{t('design.panel.unknown', { fields: s.unknown.join(', ') })}</p>}
         {report?.otherProject && <p className={`mt-1 ${notice}`} data-testid="design-other-project">{t('design.panel.otherProject', { id: report.otherProject })}</p>}
+        {report && <AttachmentNotices writable={!why} report={attachments} />}
 
         {report && (
           <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label={t('design.panel.title')}>
@@ -142,7 +148,7 @@ function DesignDialog() {
             <div key={r.entry.id} ref={r.entry.id === s.focus ? focusRef : undefined}>
               {editing === r.entry.id && !why
                 ? <DesignEntryForm entry={r.entry} entries={entries} onDone={() => setEditing(null)} />
-                : <EntryCard r={r} words={words} writable={!why} focused={r.entry.id === s.focus} entries={entries}
+                : <EntryCard r={r} words={words} writable={!why} focused={r.entry.id === s.focus} entries={entries} attachments={attachments}
                     open={opened.has(r.entry.id)} onOpen={(open) => setOpen(r.entry.id, open)}
                     onFocus={(id) => s.setShowPanel(true, id)} onEdit={() => setEditing(r.entry.id)} />}
             </div>
@@ -174,8 +180,8 @@ const knownTone = (known: NonNullable<DesignEntry['known']>): string => knownCla
  * in by a script and is not confirmed in the window is that list's line, with the button that confirms it; that it was
  * never checked against the model is said there and not again beside its date.
  */
-function EntryCard({ r, words, writable, focused, entries, open, onOpen, onFocus, onEdit }: {
-  r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; entries: DesignEntry[]
+function EntryCard({ r, words, writable, focused, entries, attachments, open, onOpen, onFocus, onEdit }: {
+  r: EntryReport; words: DesignWords; writable: boolean; focused: boolean; entries: DesignEntry[]; attachments: AttachmentReport
   open: boolean; onOpen: (open: boolean) => void; onFocus: (id: string) => void; onEdit: () => void
 }) {
   const t = words.t
@@ -282,6 +288,8 @@ function EntryCard({ r, words, writable, focused, entries, open, onOpen, onFocus
             ))}
           </div>
         )}
+        {/* the files it rests on; a superseded entry keeps naming its own and takes no new one */}
+        <EntryAttachments entry={e} writable={edit} report={attachments} />
         {e.check && (
           <div className="mt-0.5" data-testid="design-check">
             <span className="text-chrome-muted">{t('design.check.label')}: </span>{checkText(e.check, words)}

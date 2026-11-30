@@ -7,7 +7,7 @@ import sampleProject from '../../assets/sample-project.json'
 import type { Project } from '../../types/furniture'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { ALT_KEY } from '../../utils/canvasInput'
-import { IS_WEB_PAGE, webPage } from '../../services/webPage'
+import { webPage } from '../../services/webPage'
 import { openExample } from '../../services/projectFile'
 
 /** 24 × 24 line icon, drawn with the current text colour (on the buttons only: what has an icon can be pressed) */
@@ -94,8 +94,8 @@ export function WelcomeDialog() {
           ))}
         </dl>
 
-        {/* the assistant is the desktop app's: the web page has none (decision 0240), so it does not offer it */}
-        {!IS_WEB_PAGE && <p className="text-xs leading-relaxed text-chrome-muted" data-testid="welcome-assistant">{t('dlg.welcomeAssistant')}</p>}
+        {/* the assistant, once, as what it is; on the web page too (spec 11, decision 0347) */}
+        {<p className="text-xs leading-relaxed text-chrome-muted" data-testid="welcome-assistant">{t('dlg.welcomeAssistant')}</p>}
 
         {/* how the views move: the one mouse layout (decision 0256), in the words of the shortcut overview */}
         <p className="text-xs leading-relaxed text-chrome-muted" data-testid="welcome-navigation">{t('dlg.welcomeNavigation', { alt: ALT_KEY })}</p>

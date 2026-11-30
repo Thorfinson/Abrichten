@@ -105,45 +105,49 @@ test('guard: the page loads the web page\'s rule first, and only services/storag
   assert.deepEqual(reach, [], 'no other file keeps anything in the browser')
   // "auto-saved" is said only when something was stored
   assert.match(await source('hooks/useAutoSave.ts'), /\.then\(\(stored\) => \{\s*if \(!stored\) return/)
-  // the assistant is not on the web page: neither its panel nor its key. Its panel is a pane of the right column
-  // (decision 0287), shown only while useChatShown says so, which is false on the web page
+  // the assistant is on the web page too, with a person's own key held for the open tab only (spec 11, decision
+  // 0347, which supersedes 0279 here). Its panel is a pane of the right column (decision 0287), mounted once, and
+  // its settings are a section of the settings dialog there as in the app
   const column = await source('components/layout/RightColumn.tsx')
-  assert.match(column, /const useChatShown = \(\): boolean => useUIStore\(\(s\) => s\.showChatPanel && s\.workspace === 'design'\) && !IS_WEB_PAGE/)
+  assert.match(column, /const useChatShown = \(\): boolean => useUIStore\(\(s\) => s\.showChatPanel && s\.workspace === 'design'\)\r?\n/)
   assert.match(column, /const chat = useChatShown\(\)[\s\S]*\{chat && <div [^\n]*?><ChatPanel \/><\/div>\}/)
   assert.equal(column.split('<ChatPanel').length, 2, 'mounted once in the column')
-  assert.match(await source('components/layout/SettingsDialog.tsx'), /IS_WEB_PAGE \? \[\] : \[\{ id: 'ai'/)
+  assert.match(await source('components/layout/SettingsDialog.tsx'), /\{ id: 'ai', label: t\('settings\.ai'\) \}/)
+  // what the page keeps of the assistant is its settings, in the store that ends with the tab, and never a key: a
+  // key is the host's, in a worker of the page (tests/unit/assistant-host.test.mjs, assistant-providers.test.mjs)
 })
 
-test('guard: the assistant\'s list of findings is made in its panel only, which the web page never mounts', async () => {
-  // decision 0236: the assistant reads the list of findings the window shows, as text. On the web page there is no
-  // assistant (above), so that text must not be made there for nothing, and none of it may reach a request. Both
-  // follow from where it is made: one hook makes it, when a message is sent; the hook lives in the assistant's panel
-  // and nowhere else; the panel is mounted in one place, behind !IS_WEB_PAGE; and the only file that could send it
-  // is the assistant's service
+test('guard: the assistant\'s list of findings is made in its panel only, when a message is sent, and the window asks the network for nothing but its own folder', async () => {
+  // decision 0236: the assistant reads the list of findings the window shows, as text. It is made for a message and
+  // for nothing else, and it leaves the window one way only. Both follow from where it is made: one hook makes it,
+  // when a message is sent; the hook lives in the assistant's panel and nowhere else; the panel is mounted in one
+  // place; and the conversation it goes into is sent by one function, the assistant's loop, through the transport
+  // to the host that holds the key (spec 11, part 1). The window itself never asks a provider.
   const files = (await readdir(ROOT, { recursive: true })).map((f) => relative(ROOT, join(ROOT, f))).filter((f) => /\.tsx?$/.test(f))
   assert.ok(files.length > 50, 'the scan sees the renderer')
-  const where = { text: [], hook: [], panel: [], network: [], service: [] }
+  const where = { text: [], hook: [], panel: [], network: [], loop: [] }
   for (const f of files) {
     const code = await source(f)
     if (/\bfindingsContextText\(/.test(code) && f !== 'utils/findingsContext.ts') where.text.push(f)
     if (/\buseFindingsContext\(/.test(code) && f !== 'components/findings/useFindingsContext.ts') where.hook.push(f)
     if (/<ChatPanel\b/.test(code)) where.panel.push(f)
     if (/\bfetch\(|\bXMLHttpRequest\b|\bWebSocket\(|\bEventSource\(|\bsendBeacon\(/.test(code)) where.network.push(f)
-    // whoever can call the service; "import type" takes only a type of it and sends nothing
-    if (/^import \{[^}]*\} from '[^']*services\/openrouter'/m.test(code)) where.service.push(f)
+    // whoever runs a conversation
+    if (/\brunAssistant\(/.test(code) && f !== 'assistant/loop.ts') where.loop.push(f)
   }
   assert.deepEqual(where.text, ['components/findings/useFindingsContext.ts'], 'one hook makes the text')
   assert.deepEqual(where.hook, ['components/ai/ChatPanel.tsx'], 'the hook lives in the assistant\'s panel only')
-  assert.deepEqual(where.panel, ['components/layout/RightColumn.tsx'], 'the panel is mounted in one place (not on the web page: the guard above)')
+  assert.deepEqual(where.panel, ['components/layout/RightColumn.tsx'], 'the panel is mounted in one place')
   // made when a message is sent, from the list as it is then: the hook hands back a function and works out nothing
   assert.match(await source('components/findings/useFindingsContext.ts'), /return useCallback\(\(\) => findingsContextText\(list, /)
   const panel = await source('components/ai/ChatPanel.tsx')
   assert.equal(panel.split('findingsRef.current()').length, 2, 'asked for once, where the message is sent')
-  // what can ask the network at all: the assistant's service, and the web page's own folder (services/webFiles.ts)
-  assert.deepEqual(where.network.sort(), ['services/openrouter.ts', 'services/webFiles.ts'])
-  assert.doesNotMatch(await source('services/webFiles.ts'), /findings|chat|openrouter/i, 'the page\'s files know nothing of findings or the assistant')
-  // the service is called from the assistant's panel and from the settings' AI tab, neither of which the web page has
-  assert.deepEqual(where.service.sort(), ['components/ai/ChatPanel.tsx', 'components/layout/SettingsDialog.tsx'])
+  // what in the window can ask the network at all: the web page's own folder (services/webFiles.ts). A provider is
+  // asked by the host, outside the window's code (src/shared/assistant/host.ts; tests/unit/assistant-host.test.mjs)
+  assert.deepEqual(where.network.sort(), ['services/webFiles.ts'])
+  assert.doesNotMatch(await source('services/webFiles.ts'), /findings|chat|openrouter|anthropic/i, 'the page\'s files know nothing of findings or the assistant')
+  // a conversation is run from the assistant's panel only
+  assert.deepEqual(where.loop.sort(), ['components/ai/ChatPanel.tsx'])
 })
 
 test('in the app the entries may be written: that they cannot is the web page\'s alone', async () => {

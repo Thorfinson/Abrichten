@@ -1,15 +1,30 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore, isProjectDirty } from '../store/useProjectStore'
 import { discardAutoSave } from '../services/storage'
 import { useUIStore } from '../store/useUIStore'
 import { currentFileOf, fileNameOf, folderOf, windowTitle } from '../utils/changedFile'
 import { isReadOnlyFormat } from '../../../shared/projectFile'
+import { webFiles } from '../services/webFiles'
 
 /** Cancelling beforeunload makes Electron's main process ask (see 'will-prevent-unload'). */
 function blockUnload(e: BeforeUnloadEvent): void {
   e.preventDefault()
   e.returnValue = true   // legacy browsers need a value as well
+}
+
+const never = (): (() => void) => () => {}
+
+/**
+ * Whether there is unsaved work: the project differs from the last loaded or saved one — or, on the web page, entries
+ * or attachments were written in the tab since the last save, which nothing else holds (services/webFiles.ts,
+ * decision 0356). In the desktop app the entries are in their file at once, and only the project counts.
+ */
+export function useUnsaved(): boolean {
+  const project = useProjectStore(isProjectDirty)
+  const files = webFiles()
+  const inTab = useSyncExternalStore(files?.subscribe ?? never, () => files?.state().unsaved ?? false)
+  return project || inTab
 }
 
 /**
@@ -24,7 +39,7 @@ function blockUnload(e: BeforeUnloadEvent): void {
  */
 export function useUnsavedChanges(): void {
   const { t } = useTranslation()
-  const dirty = useProjectStore(isProjectDirty)
+  const dirty = useUnsaved()
   const name = useProjectStore((s) => s.project.name)
   // a project of a newer or an unreadable file format is read only: the title says so (decision 0170)
   const readOnly = useProjectStore((s) => isReadOnlyFormat(s.project.formatVersion))

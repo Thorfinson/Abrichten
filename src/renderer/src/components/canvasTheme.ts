@@ -32,7 +32,10 @@ export const CANVAS = {
   /** The craft accent (snapping, the grain): mirrors --color-accent in index.css (decision 0298) */
   accent: '#c8a27c',
   /** The assembly workspace's hue (its current step's parts): mirrors --color-ws-assembly in index.css */
-  wsAssembly: '#f472b6'
+  wsAssembly: '#f472b6',
+  /** The outline of the finished piece in the step view (decision 0327): a chrome grey a little above the grid's, no
+   *  state's colour and not the workspace's hue */
+  finishedOutline: '#6b6b76'
 } as const
 
 /**

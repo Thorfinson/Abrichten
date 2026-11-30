@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { projectFileContent } from '../../src/shared/projectFile'
 import { undoState } from './helpers'
-import { CHANGE, isMarked, markProject, projectOf, sceneObject, script, start, tool } from './assistant-fixture'
+import { CHANGE, isMarked, markProject, projectOf, sceneObject, script, start, tool } from './door-fixture'
 
 /**
  * A change by the assistant is a proposal the person accepts (spec 11 part 3, acceptance criterion 5). The proposing

@@ -3,6 +3,7 @@ import { useUIStore } from '../../store/useUIStore'
 import type { ViewMode } from '../../types/measurement'
 import { Icon } from './Icon'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { LookSwitch } from './LookSwitch'
 
 const views: { key: ViewMode; labelKey: string; shortcut: string; axes: string }[] = [
   { key: 'front', labelKey: 'views.front', shortcut: keyCombo('1', ['alt']), axes: 'XY' },
@@ -22,7 +23,9 @@ export function ViewTabs() {
   const quadLabel = isQuad ? t('layout.views.single') : t('layout.views.quad')
 
   return (
-    <div className="flex h-8 bg-chrome-deep border-b border-chrome-border shrink-0 items-stretch select-none">
+    // a container: beside an output docked in the manufacturing workspace the model keeps 360 px (decision 0328); under
+    // 26rem the tabs stand closer and the layout switch shows its icon alone, so the strip stays one row
+    <div className="@container flex h-8 bg-chrome-deep border-b border-chrome-border shrink-0 items-stretch select-none">
       {!isQuad && (
         <div role="tablist" aria-label={t('layout.views.label')} className="flex items-stretch">
           {views.map((v) => {
@@ -35,7 +38,7 @@ export function ViewTabs() {
                 aria-selected={active}
                 onClick={() => setActiveView(v.key)}
                 title={`${label}${v.axes ? ` (${v.axes})` : ''} · ${v.shortcut}`}
-                className={`px-4 text-xs font-medium transition-colors border-b-2 ${
+                className={`px-4 @max-[26rem]:px-2 whitespace-nowrap text-xs font-medium transition-colors border-b-2 ${
                   active
                     ? 'bg-chrome-bg text-chrome-text border-action-hover'
                     : 'text-chrome-muted border-transparent hover:text-chrome-text hover:bg-chrome-bg/60'
@@ -52,6 +55,8 @@ export function ViewTabs() {
           {t('layout.views.all')}
         </span>
       )}
+      {/* the two looks of the 3D view, where the realistic one is offered (spec 12) */}
+      <LookSwitch />
       {/* Quad-view toggle — right-aligned */}
       <div className="ml-auto pr-1.5 flex items-center">
         <button
@@ -66,7 +71,7 @@ export function ViewTabs() {
           }`}
         >
           <Icon name="quad" className="w-3.5 h-3.5" />
-          <span>{t('layout.views.quadShort')}</span>
+          <span className="@max-[26rem]:hidden">{t('layout.views.quadShort')}</span>
         </button>
       </div>
     </div>
