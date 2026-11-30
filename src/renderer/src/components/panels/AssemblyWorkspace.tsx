@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
+import { assemblyOrderStateOf } from '../../utils/assemblyOrderState'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
 import { stepChecks } from '../../utils/buildStates'
@@ -94,6 +95,9 @@ export function AssemblyBand() {
   const outline = useUIStore((s) => s.showFinishedOutline)
   const setOutline = useUIStore((s) => s.setShowFinishedOutline)
   const plan = usePlan()
+  // the plan's order is a suggestion nobody has confirmed (decision 0338): said in two words after the step's title,
+  // only while that is so; the whole line and the button to confirm it are in the overview
+  const suggested = useProjectStore((s) => assemblyOrderStateOf(s.project) === 'suggested')
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -107,6 +111,7 @@ export function AssemblyBand() {
       {total > 0
         ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={plan.steps[index].step.title} /></span>
         : <span className="truncate">{t('montage.noSteps')}</span>}
+      {total > 0 && suggested && <span className="shrink-0" title={t('montage.order.suggested')} data-testid="assembly-band-order">· {t('montage.order.suggestedShort')}</span>}
       {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
       {total > 0 && (
         <div className="ml-auto shrink-0 flex items-center gap-3" data-testid="assembly-view-switches">

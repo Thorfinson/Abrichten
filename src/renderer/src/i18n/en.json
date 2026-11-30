@@ -325,8 +325,9 @@
       "and": " · "
     },
     "order": {
-      "suggested": "Order: a suggestion, confirmed by no one",
-      "confirmed": "Order: confirmed by a person",
+      "suggested": "Order suggested, not confirmed",
+      "suggestedShort": "Order suggested",
+      "confirmed": "Order confirmed",
       "confirm": "Confirm the order",
       "confirmTitle": "Confirm that a person has checked the order of the steps ({{shortcut}} undoes it)"
     },

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Order state in the window (w12/order-state)
+- A plan shows whether its order is a suggestion or confirmed. The overview of the assembly workspace says it in one line — "Reihenfolge vorgeschlagen, nicht bestätigt" / "Order suggested, not confirmed" with the button "Reihenfolge bestätigen" / "Confirm the order", or "Reihenfolge bestätigt" / "Order confirmed" — and the band says "Reihenfolge vorgeschlagen" / "Order suggested" after the step's title while it is only suggested. The printed instruction has the line on its cover, the workshop binder at the head of its assembly pages. A plan whose file says nothing shows nothing. Before, the state was set, saved and checked, and shown nowhere ([decision 0338](docs/decisions-log/0338-a-plan-says-once-whether-its-order-is-a-suggestion-and-only-a-person-confirms-it.md)).
+- The line is a marker and words in the text's own colour: where an order comes from is a fact about the plan, not a finding, so it takes no state colour — a suggestion is no warning, and a person's confirmation is no "ok" of a check.
+- Only the overview's button confirms. It asks the design lock for the plan's own field, so it works in the assembly workspace; a script and the assistant are refused with the reason, as before.
+- The words of the state changed with this: "Reihenfolge vorgeschlagen, nicht bestätigt" and "Reihenfolge bestätigt" replace "Reihenfolge: Vorschlag, von niemandem bestätigt" and "Reihenfolge: von einer Person bestätigt" (`montage.order.suggested`, `montage.order.confirmed`). Beyond the words of decision 0338, the binder's assembly pages say the line too.
+
 ### Step panel of the assembly workspace (w12/step-panel)
 From the UI review of 2026-11-30.
 - A step reads as a list, not as paragraphs. Its parts stand once, as rows: the box to check, the part's number as a chip, its name in short, the way it comes in, and marks for two people, a part cut after a survey and a compensating part. Every other line names a part by its chip — the label the cutting list numbers it by, with the full name and the cut size as its tooltip; a click selects and frames the part, the keyboard reaches it as a button — and more than five fold to "+N". On the published example's largest step the panel has 640 words over 2.73 screen heights as it starts, where it had 3,404 over nine; on its first step 335 over 1.57, where it had 1,702 over 4.8; no part's full name is written more than once ([decision 0322](docs/decisions-log/0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md)).
