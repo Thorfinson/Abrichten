@@ -1,26 +1,46 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
-import { useUIStore } from '../../store/useUIStore'
-import { stepIsEmpty, type AssemblyPlan, type PlacedBoard } from '../../utils/assemblySteps'
-import { assemblyPath } from '../../utils/assemblyTree'
+import { stepIsEmpty, type AssemblyPlan } from '../../utils/assemblySteps'
+import type { InsertWay } from '../../utils/insertionPaths'
+import { partRefs, shortPartName } from '../../utils/partRef'
 import type { Project } from '../../types/furniture'
 import { CHECK_CLASS, FIELD_SM_CLASS } from '../ui/Dialog'
+import { PartRef } from '../ui/PartRef'
 import { BTN, LABEL } from './AssemblyLevels'
+import { StateDot, StateMark } from './StepLines'
 
 /** The value of "not planned" among the steps a part can be moved to */
 const UNPLANNED = '__unplanned'
 const SELECT = `${FIELD_SM_CLASS} min-w-0 flex-1`
 const OPTION = 'bg-chrome-deep text-chrome-text'
 const ICON = 'shrink-0 w-5 h-5 grid place-items-center rounded text-chrome-muted hover:text-chrome-text hover:bg-white/10'
+/** A mark of a row that is no state: two people (the workspace's hue, as in the step list), a compensating part */
+const MARK = 'shrink-0 font-mono text-meta leading-4 px-1 rounded'
+
+/** What a row says about its part besides its number and name, from the checks of the step */
+export interface PartRowFacts {
+  /** the way it comes in (utils/insertionPaths wayIn); missing: no way is free, or not worked out */
+  way?: InsertWay
+  /** it cannot be put in any more, or it is not known whether it can */
+  insert?: 'blocked' | 'unknown'
+  /** the part two people are needed for */
+  twoPeople?: boolean
+  /** made to measure after a site survey: cut only after measuring */
+  toMeasure?: boolean
+  /** it takes up a tolerance */
+  compensates?: boolean
+}
 
 /**
- * The parts of the shown step (decision 0292). A row picks its part in the model, opens its hand move (›) and has a
- * menu (⋯) that moves that one part to another step. Rows are checked to move several at once with the one
- * "move to step …" of the list (where every row had its own picker before), and the checked rows are what "Split"
- * takes. Which rows are checked is the step panel's (`checked`, of the shown step only), not the model's selection.
+ * The parts of the shown step, once, as rows (decisions 0292, 0322): the box to check, the part's number as a chip
+ * (a click selects and frames it in the model), its name in short (the whole name on hover; a click opens its hand
+ * move), the way it comes in, and marks for two people, a part cut after a survey and a compensating part. Every other
+ * line of the step names a part by its chip only. Rows are checked to move several at once with the one "move to step
+ * …" of the list, and the checked rows are what "Split" takes; a row's menu (⋯) moves that one part. Which rows are
+ * checked is the step panel's (`checked`, of the shown step only), not the model's selection.
  */
-export function AssemblyStepParts({ project, plan, index, checked, setChecked, toAdd, labels, titleOf, dims, onOpen }: {
+export function AssemblyStepParts({ project, plan, index, checked, setChecked, toAdd, facts, onOpen }: {
   project: Project
   plan: AssemblyPlan
   index: number
@@ -29,18 +49,16 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
   setChecked: (ids: string[]) => void
   /** The selected parts that are not in the shown step, for "add selection" */
   toAdd: readonly string[]
-  /** The part labels (hooks/usePartLabels) */
-  labels: ReadonlyMap<string, string>
-  titleOf: (p: PlacedBoard) => string
-  dims: (p: PlacedBoard) => string
+  /** What each row says about its part, by id */
+  facts: ReadonlyMap<string, PartRowFacts>
   onOpen: (id: string) => void
 }) {
   const { t } = useTranslation()
-  const selectBoard = useUIStore((s) => s.selectBoard)
   // the row whose menu is open: one at a time
   const [menu, setMenu] = useState<string | null>(null)
   const current = plan.steps[index]
   if (!current) return null
+  const refs = partRefs(project.assemblies)
   const ids = current.boards.map((p) => p.board.id)
   const isChecked = new Set(checked)
   const all = ids.length > 0 && ids.every((id) => isChecked.has(id))
@@ -70,6 +88,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
               aria-label={t('montage.checkAllParts')} title={t('montage.checkAllParts')} data-testid="assembly-parts-check-all" />
           )}
           <h4 className={LABEL}>{t('montage.parts')}</h4>
+          {ids.length > 0 && <span className="font-mono text-meta text-chrome-muted tabular-nums">{ids.length}</span>}
         </div>
         {toAdd.length > 0 && (
           <button type="button" className={BTN} onClick={() => useProjectStore.getState().assignBoardsToStep([...toAdd], current.step.id)}>
@@ -80,7 +99,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
 
       {/* the one picker of the list: the checked rows to another step */}
       {checked.length > 0 && (
-        <div className="flex items-center gap-1.5 mb-1 text-[11px]" data-testid="assembly-parts-bulk">
+        <div className="flex items-center gap-1.5 mb-1 text-meta" data-testid="assembly-parts-bulk">
           <span className="shrink-0 text-chrome-secondary" data-testid="assembly-parts-checked">{t('montage.partsChecked', { count: checked.length })}</span>
           <select value="" onChange={(e) => move([...checked], e.target.value)} className={SELECT}
             aria-label={t('montage.moveCheckedTo', { count: checked.length })} data-testid="assembly-parts-move">
@@ -93,34 +112,37 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
 
       {current.boards.length === 0 ? (
         <>
-          <p className="text-[11px] italic text-chrome-muted">{t('montage.noParts')}</p>
+          <p className="text-meta italic text-chrome-muted">{t('montage.noParts')}</p>
           {/* E30: an empty step shows the parts not planned yet faint in the view, to be picked and added */}
           {plan.unplanned.length > 0 && stepIsEmpty(project.assemblySteps, index) && (
-            <p className="mt-1 text-[11px] text-chrome-muted" data-testid="assembly-unplanned-shown">{t('montage.unplannedShown')}</p>
+            <p className="mt-1 text-meta text-chrome-muted" data-testid="assembly-unplanned-shown">{t('montage.unplannedShown')}</p>
           )}
         </>
       ) : (
         <ul className="space-y-0.5" data-testid="assembly-step-parts">
           {current.boards.map((p) => {
             const id = p.board.id
-            const title = titleOf(p)
+            const title = refs.get(id)?.title ?? id
+            const f = facts.get(id) ?? {}
+            // part-name-ok: the row's chip shows the part's label right before the name
+            const short = shortPartName(p.board.name)
             const open = menu === id
             return (
-              <li key={id} className="text-[11px]" data-checked={isChecked.has(id) || undefined}>
+              <li key={id} className="text-meta" data-checked={isChecked.has(id) || undefined} data-part={id}>
                 <div className="flex items-center gap-1.5">
                   <input type="checkbox" className={CHECK_CLASS} checked={isChecked.has(id)}
                     onChange={() => setChecked(isChecked.has(id) ? checked.filter((x) => x !== id) : [...checked, id])}
                     aria-label={t('montage.checkPart', { part: title })} data-testid="assembly-part-check" />
-                  <button
-                    type="button"
-                    className="flex-1 min-w-0 text-left truncate hover:text-action"
-                    onClick={() => selectBoard(p.assemblyId, id)}
-                    title={assemblyPath(project.assemblies, p.assemblyId)}
-                  >
-                    <span className="font-mono text-chrome-secondary">{labels.get(id)}</span> {p.board.name} <span className="text-chrome-muted font-mono">{dims(p)}</span>
-                  </button>
-                  <button type="button" className={ICON} onClick={() => onOpen(id)}
-                    title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${title}`} data-testid="assembly-open-part">›</button>
+                  <PartRef id={id} className="shrink-0" />
+                  {/* the name in short; whole on hover; a click opens the hand move of the part (level 3) */}
+                  <button type="button" className="flex-1 min-w-0 truncate text-left text-chrome-secondary hover:text-chrome-text"
+                    onClick={() => onOpen(id)} title={`${title} – ${t('montage.level.open')}`} aria-label={`${t('montage.level.open')}: ${title}`}
+                    data-testid="assembly-open-part">{short}</button>
+                  {f.insert && <span className="shrink-0" title={t(f.insert === 'blocked' ? 'montage.markInsert' : 'montage.markInsertUnknown')}><StateDot state={f.insert === 'blocked' ? 'critical' : 'unknown'} /></span>}
+                  {f.way && <span className="shrink-0 text-chrome-muted" title={t(`montage.insert.from.${f.way}`)} data-testid="assembly-part-way" data-way={f.way}>{t(`montage.insert.short.${f.way}`)}</span>}
+                  {f.twoPeople && <span className={`${MARK} bg-ws-assembly/30 text-chrome-text`} title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-mark="twoPeople">2×</span>}
+                  {f.toMeasure && <StateMark state="warning" title={t('montage.mark.toMeasure')} mark="toMeasure">✂</StateMark>}
+                  {f.compensates && <span className={`${MARK} bg-white/10 text-chrome-secondary`} title={t('montage.mark.compensates')} aria-label={t('montage.mark.compensates')} data-mark="compensates">±</span>}
                   <button type="button" className={`${ICON} ${open ? 'bg-white/10 text-chrome-text' : ''}`} onClick={() => setMenu(open ? null : id)}
                     title={t('montage.partMenu', { part: title })} aria-label={t('montage.partMenu', { part: title })} aria-expanded={open}
                     data-testid="assembly-part-menu">⋯</button>

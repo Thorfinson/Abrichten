@@ -283,6 +283,13 @@
       "first": "{{parts}} – before the other parts of this step that would be in the way",
       "before": "{{parts}} of the same step",
       "free": "Every part of this step can be put in along a straight way.",
+      "short": {
+        "front": "front",
+        "top": "above",
+        "left": "left",
+        "right": "right",
+        "back": "back"
+      },
       "from": {
         "front": "From the front",
         "top": "From above",
@@ -293,6 +300,9 @@
       "limits": "Checked: a straight way from the front, top, left, right or back past the parts installed before. Not checked: turning and tilting, the room's walls and floor, room for a hand and a tool, parts put in together as one unit."
     },
     "noFasteners": "No joints in this step.",
+    "fastenerLines_one": "{{count}} note",
+    "fastenerLines_other": "{{count}} notes",
+    "fastenerPlain": "without a note",
     "hardware": "Hardware",
     "hardwareAll": "All hardware",
     "noHardware": "No hardware on the parts of this step.",
@@ -403,7 +413,12 @@
     "markSupport": "temporary support needed",
     "markReach": "fastener out of reach",
     "markInsert": "part cannot be put in",
-    "keyDimsGone": "{{list}}: its check step is gone – choose a step for the key dimension in the design workspace",
+    "markInsertUnknown": "not known whether the part can be put in",
+    "mark": {
+      "toMeasure": "Made to measure: cut only after measuring on site",
+      "compensates": "Takes up a tolerance (compensating part)"
+    },
+    "keyDimsGone": "its check step is gone – choose a step for the key dimension in the design workspace",
     "weightUnknown": "{{parts}} (two people decided by size only)",
     "wallFixings": "Wall fixings",
     "wallFixingLine": "{{count}} × {{kind}}, {{side}}, {{cap}}",
@@ -423,6 +438,7 @@
       "check": "Check",
       "after": "After"
     },
+    "method": "What is checked",
     "titleJoined": "{{what}} – {{how}}",
     "stepMap": "What stands after step {{n}}: its parts in colour, those before grey, the rest of the piece as an outline",
     "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
@@ -3629,7 +3645,8 @@
       "plus": "more by",
       "note": "what is meant",
       "stepTitle": "Compensation at this step",
-      "atStep": "{{part}} compensates: {{range}}",
+      "atStepCount_one": "{{count}} part compensates",
+      "atStepCount_other": "{{count}} parts compensate",
       "stepHint": "Set the compensating parts last, before the parts on them are fixed."
     },
     "consumable": {

@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
-import { stepChecks, type BuildState } from '../../utils/buildStates'
-import { checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, lineText, lineWarns, needSupportLine, reachLines, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
+import { checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, needSupportLine, partsMark, reachLines, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { cannotBeUndone, fastenersOfPart, jointsOfLine, partsOfLine, stepTraits, type StepMarkLevel } from '../../utils/assemblyLevels'
-import { tipsFor } from '../../utils/workshopTips'
+import { tipsFor, type WorkshopTip } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { collectDrillings } from '../../utils/drillings'
 import { currentRowSettings } from '../../utils/drillingRows'
@@ -18,9 +18,9 @@ import type { KeyDimCheck } from '../../utils/keyDims'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
-import { SEVERITY_STATE } from '../../utils/findings'
 import { WorkshopTips } from './WorkshopTips'
 import { StepName } from './AssemblyWorkspace'
+import { LineBody, StateMark, StepLineList, leadClass } from './StepLines'
 
 /*
  * The three levels of the assembly workspace's step panel (decision 0183): the overview of every step with its marks
@@ -33,7 +33,6 @@ import { StepName } from './AssemblyWorkspace'
 export const LABEL = SECTION_LABEL_CLASS
 /** A button of the step panel: the shared button, compact */
 export const BTN = buttonClass('secondary', 'xs')
-const lineClass = (l: StepLine): string => (lineWarns(l) ? STATE_CLASSES.warning.soft : 'text-white/70')
 
 /** Breadcrumbs of the levels: Overview › Step n › the hand move */
 export function LevelCrumbs({ index, total, grip }: { index: number; total: number; grip?: string }) {
@@ -88,10 +87,10 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-meta">{i + 1}</span>
                   <StepName title={s.step.title} className="flex-1" />
                   {m.map((x) => (
-                    <span key={x.kind} className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[x.severity]].bg} ${STATE_CLASSES[SEVERITY_STATE[x.severity]].soft}`}
-                      title={t(x.kind === 'support' ? 'montage.markSupport' : x.kind === 'reach' ? 'montage.markReach' : 'montage.markInsert')} data-mark={x.kind} data-severity={x.severity}>!</span>
+                    <StateMark key={x.kind} state={x.severity} mark={x.kind}
+                      title={t(x.kind === 'support' ? 'montage.markSupport' : x.kind === 'reach' ? 'montage.markReach' : 'montage.markInsert')}>!</StateMark>
                   ))}
-                  {cannotBeUndone(facts[i].traits) && <span className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`} title={t('montage.level.glueMark')} data-mark="glue">↯</span>}
+                  {cannotBeUndone(facts[i].traits) && <StateMark state="warning" mark="glue" title={t('montage.level.glueMark')}>↯</StateMark>}
                   {(facts[i].traits.includes('twoPeopleWeight') || facts[i].traits.includes('twoPeopleSize')) && <span className="shrink-0 font-mono text-[11px] leading-4 px-1 rounded bg-ws-assembly/30" title={t('montage.twoPeopleMark')}>2×</span>}
                 </div>
                 <div className="pl-6 text-[11px] text-chrome-muted">
@@ -107,25 +106,19 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
 }
 
 /** The hold point of a step that cannot be undone (it glues, sets a slab of stone or glass, or installs a part cut to
- *  measure): why, what to do before, who, what to check, what if it does not fit — the words of the print
- *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step */
-export function HoldPoint({ project, plan, index, state, labelOf }: { project: Project; plan: AssemblyPlan; index: number; state: BuildState | null; labelOf: (id: string) => string }) {
+ *  measure): why, what to do before, who, what to check, what if it does not fit — the lines of the print
+ *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step (`tips`). Its box keeps its
+ *  rule; its title is the warning's lead, its sentences the body colour, its parts chips (decisions 0322, 0323). */
+export function HoldPoint({ checks, tips }: { checks: StepChecks; tips: readonly WorkshopTip[] }) {
   const { t } = useTranslation()
-  const tr = t as unknown as Translate
-  const step = plan.steps[index]
-  if (!step) return null
-  const checks = stepChecks(project, plan, index, state ?? undefined)
-  const hold = holdPoint(checks, tr)
+  const hold = holdPoint(checks, t as unknown as Translate)
   if (!hold) return null
-  const traits = stepTraits(checks, fastenerLines(step.joints), state ?? undefined)
   return (
-    <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
-      <h3 className={`text-meta font-semibold ${STATE_CLASSES.warning.soft}`}>{hold.title}</h3>
-      {hold.intro.map((x, i) => <p key={i} className="text-meta text-white/75">{lineText(x, labelOf)}</p>)}
-      <ul className="space-y-0.5 text-meta text-white/80">
-        {hold.items.map((x, i) => <li key={i}>☐ {lineText(x, labelOf)}</li>)}
-      </ul>
-      <WorkshopTips tips={tipsFor({ traits })} tier="hint" testId="assembly-hold-tips" />
+    <section className={`rounded border p-2 space-y-1.5 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
+      <h3 className={`text-meta ${leadClass('warning')}`}>{hold.title}</h3>
+      {hold.intro.map((x, i) => <p key={i} className="text-meta text-chrome-secondary"><LineBody line={x} /></p>)}
+      <StepLineList lines={hold.items} box />
+      <WorkshopTips tips={tips} tier="hint" testId="assembly-hold-tips" />
     </section>
   )
 }
@@ -171,7 +164,8 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   } else {
     const jointIds = new Set(joints.map((j) => j.id))
     checks.push(...reachLines(reach.filter((x) => jointIds.has(x.jointId) && (line!.kind !== 'fastener' || x.fastenerType === line!.type)), index, tr))
-    for (const n of notes) checks.push(stepLine(undefined, 'warning', undefined, t('montage.grip.notDrilled', { line: `${labelOf(n.boardId)}: ${drillingNoteText(n, tr, lang, labelOf)}` })))
+    // what the drilling list does not drill for these joints: its part as a chip, the reason in the list's words
+    for (const n of notes) checks.push(stepLine(undefined, 'warning', undefined, t('montage.grip.notDrilled', { line: `${partsMark([n.boardId])}: ${drillingNoteText(n, tr, lang, (id) => partsMark([id]))}` })))
   }
   const glued = line?.kind === 'joint' && ['glued', 'dowel', 'biscuit', 'dovetail', 'lap'].includes(line.jointType)
   const tips = board
@@ -197,9 +191,7 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
       </section>
       <section data-testid="assembly-handgrip-checks">
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.check')}</h3>
-        <ul className="space-y-0.5 text-meta">
-          {checks.length === 0 ? <li className="text-white/60">{t('montage.grip.nothing')}</li> : checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined}>{lineText(l, labelOf)}</li>)}
-        </ul>
+        {checks.length === 0 ? <p className="text-meta text-chrome-muted">{t('montage.grip.nothing')}</p> : <StepLineList lines={checks} />}
       </section>
       {tips.length > 0 && (
         <section>

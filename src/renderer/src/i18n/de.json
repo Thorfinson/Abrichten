@@ -283,6 +283,13 @@
       "first": "{{parts}} – vor den anderen Teilen dieses Schritts, die sonst im Weg wären",
       "before": "{{parts}} aus demselben Schritt",
       "free": "Jedes Teil dieses Schritts lässt sich auf geradem Weg einsetzen.",
+      "short": {
+        "front": "vorn",
+        "top": "oben",
+        "left": "links",
+        "right": "rechts",
+        "back": "hinten"
+      },
       "from": {
         "front": "Von vorn",
         "top": "Von oben",
@@ -293,6 +300,9 @@
       "limits": "Geprüft: ein gerader Weg von vorn, oben, links, rechts oder hinten an den vorher eingebauten Teilen vorbei. Nicht geprüft: Drehen und Kippen, Wände und Boden des Raums, Platz für Hand und Werkzeug, Teile, die als eine Einheit eingesetzt werden."
     },
     "noFasteners": "Keine Verbindungen in diesem Schritt.",
+    "fastenerLines_one": "{{count}} Hinweis",
+    "fastenerLines_other": "{{count}} Hinweise",
+    "fastenerPlain": "ohne Hinweis",
     "hardware": "Beschläge",
     "hardwareAll": "Alle Beschläge",
     "noHardware": "Keine Beschläge an den Teilen dieses Schritts.",
@@ -403,7 +413,12 @@
     "markSupport": "Hilfsstütze nötig",
     "markReach": "Verbindungsmittel nicht erreichbar",
     "markInsert": "Teil nicht einzusetzen",
-    "keyDimsGone": "{{list}}: der Prüfschritt ist nicht mehr da – im Entwurf beim Prüfmaß einen Schritt wählen",
+    "markInsertUnknown": "nicht bekannt, ob das Teil sich einsetzen lässt",
+    "mark": {
+      "toMeasure": "Nach Aufmaß gefertigt: erst am Bau messen, dann zuschneiden",
+      "compensates": "Gleicht eine Toleranz aus (Ausgleichsteil)"
+    },
+    "keyDimsGone": "der Prüfschritt ist nicht mehr da – im Entwurf beim Prüfmaß einen Schritt wählen",
     "weightUnknown": "{{parts}} (zwei Personen nur nach der Größe entschieden)",
     "wallFixings": "Wandbefestigungen",
     "wallFixingLine": "{{count}} × {{kind}}, {{side}}, {{cap}}",
@@ -423,6 +438,7 @@
       "check": "Prüfen",
       "after": "Danach"
     },
+    "method": "Was geprüft wird",
     "titleJoined": "{{what}} – {{how}}",
     "stepMap": "Was nach Schritt {{n}} steht: seine Teile farbig, die davor grau, der Rest des Stücks als Umriss",
     "reachMarked": "Im Bild mit „!“ markiert, wo das Verbindungsmittel angesetzt wird.",
@@ -3627,7 +3643,8 @@
       "plus": "mehr um",
       "note": "was gemeint ist",
       "stepTitle": "Ausgleich in diesem Schritt",
-      "atStep": "{{part}} gleicht aus: {{range}}",
+      "atStepCount_one": "{{count}} Teil gleicht aus",
+      "atStepCount_other": "{{count}} Teile gleichen aus",
       "stepHint": "Ausgleichsteile zuletzt einstellen, bevor die Teile darauf befestigt werden."
     },
     "consumable": {
