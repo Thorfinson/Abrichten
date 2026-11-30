@@ -229,6 +229,10 @@ export interface UIState {
   assemblyLevel: AssemblyLevel
   assemblyFocus: AssemblyFocus | null
   setAssemblyLevel: (level: AssemblyLevel, focus?: AssemblyFocus | null) => void
+  /** The runs of the step list folded to their header (components/panels/AssemblyWorkspace.tsx, decision 0326), each by
+   *  the id of its first step: a view preference of this session, not saved in the project */
+  foldedStepRuns: string[]
+  setStepRunFolded: (firstStepId: string, folded: boolean) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -479,6 +483,11 @@ export const useUIStore = create<UIState>((set, get) => ({
     const level = assemblyStep !== s.assemblyStep && s.assemblyLevel === 3 ? { assemblyLevel: 2 as const, assemblyFocus: null } : {}
     return kept.length === s.selectedBoardIds.length ? { assemblyStep, ...level } : { assemblyStep, selectedBoardIds: kept, ...level }
   }),
+  foldedStepRuns: [],
+  setStepRunFolded: (firstStepId, folded) => set((s) => {
+    if (s.foldedStepRuns.includes(firstStepId) === folded) return {}
+    return { foldedStepRuns: folded ? [...s.foldedStepRuns, firstStepId] : s.foldedStepRuns.filter((id) => id !== firstStepId) }
+  }),
 
   setActiveView: (view) => set({ activeView: view }),
   setActiveTool: (tool) => set({ activeTool: tool }),
@@ -618,6 +627,8 @@ useProjectStore.subscribe((state, prev) => {
   const ui = useUIStore.getState()
   if (ui.hiddenParts.length || ui.highlightedParts.length) useUIStore.setState({ hiddenParts: [], highlightedParts: [] })
   if (ui.roomFocus) useUIStore.setState({ roomFocus: null })
+  // its steps are other steps: what was folded in the step list belongs to the project before
+  if (ui.foldedStepRuns.length) useUIStore.setState({ foldedStepRuns: [] })
 })
 
 /**

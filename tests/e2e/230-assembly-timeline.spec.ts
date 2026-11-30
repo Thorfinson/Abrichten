@@ -5,7 +5,8 @@ import { bootWithSample } from './helpers'
  * The frame of the assembly workspace (decision 0291): the step timeline numbers its pills — every tenth of 75 here,
  * the first, the last and the shown one —, marks the shown step and colours a step with a mark in its state's colour,
  * the same as the step list; wider than the canvas it scrolls and keeps its ‹ › buttons. A step's name keeps its end in
- * the list and the band. One word leaves either workspace (decision 0292).
+ * the band, on its one line; the list says it whole, without the part its run shares (decision 0326,
+ * 266-step-list.spec.ts). One word leaves either workspace (decision 0292).
  * Invented data: "Musterküche", a frame of two posts and a rail put in before them, and 72 blocks, one step each.
  */
 const STEPS = 75
@@ -63,7 +64,8 @@ test('the timeline numbers its pills, marks the shown step, colours a step with 
   await expect(list.getByTestId('assembly-step-mark').first()).toHaveAttribute('data-marks', /support/)
   await expect(pills.nth(0)).toHaveAttribute('data-state', 'warning')
   await expect.poll(() => pills.nth(0).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(245, 158, 11)')
-  const marked = await list.getByRole('listitem').evaluateAll((items) => items.map((li) => !!li.querySelector('[data-testid="assembly-step-mark"]')))
+  // the rows of the steps, not the header of their run (decision 0326)
+  const marked = await list.getByTestId('assembly-step-row').evaluateAll((rows) => rows.map((row) => !!row.querySelector('[data-testid="assembly-step-mark"]')))
   expect(await pills.evaluateAll((els) => els.map((el) => el.hasAttribute('data-state')))).toEqual(marked)
   // a step without a mark is neutral: no state colour
   expect(await pills.nth(5).getAttribute('data-state')).toBe(null)
@@ -99,19 +101,21 @@ test('the timeline numbers its pills, marks the shown step, colours a step with 
   await expect.poll(() => inSight(0)).toBe(true)
 })
 
-test('a step\'s name keeps its end in the list and the band', async ({ page }) => {
+test('a step\'s name is whole in the list, without the part its run shares, and keeps its end in the band', async ({ page }) => {
   await loadRow(page)
   const list = page.getByTestId('assembly-step-list')
-  // the part that tells the steps apart is shown whole, the path they share gives way; the whole name is the tooltip
+  // the part that tells the steps apart is shown whole; the path they share is said once, by their run's header, and no
+  // head is cut with "…" any more (decision 0326, in part superseding 0291); the whole name is the row's tooltip
+  await expect(list.getByTestId('assembly-step-run')).toHaveCount(1)
+  await expect(list.getByTestId('assembly-step-run-head')).toContainText('Unterkonstruktion: Musterküche')
   for (const n of [1, 2, 12]) {
     const name = list.locator(`[data-step-name="Unterkonstruktion: Musterküche › Gestell, Feld ${n}"]`)
-    await expect(name).toHaveAttribute('title', `Unterkonstruktion: Musterküche › Gestell, Feld ${n}`)
-    const tail = name.locator('[data-part="tail"]')
-    await expect(tail).toHaveText(`Feld ${n}`)
-    expect(await tail.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    expect(await name.locator('[data-part="head"]').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    await expect(name).toHaveText(`Gestell, Feld ${n}`)
+    await expect(list.getByTestId('assembly-step-row').nth(n + 1)).toHaveAttribute('title', `Unterkonstruktion: Musterküche › Gestell, Feld ${n}`)
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(name.locator('[data-part="head"]')).toHaveCount(0)
   }
-  // the band too
+  // the band has one line: there the end stays and the head gives way
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(5))
   const band = page.getByTestId('assembly-band')
   await expect(band.locator('[data-part="tail"]')).toHaveText('Feld 4')

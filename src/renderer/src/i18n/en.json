@@ -410,6 +410,15 @@
     },
     "steps": "Steps",
     "noStepsHint": "No steps yet. Choose “Suggest an order” on the right.",
+    "list": {
+      "run_one": "{{count}} step · {{from}}–{{to}}",
+      "run_other": "{{count}} steps · {{from}}–{{to}}",
+      "runMarks_one": "In {{count}} of these steps: {{what}}",
+      "runMarks_other": "In {{count}} of these steps: {{what}}",
+      "fold": "Fold these steps",
+      "unfold": "Show these steps",
+      "foldShown": "Holds the shown step: stays open"
+    },
     "level": {
       "overview": "Overview",
       "step": "Step {{n}}",

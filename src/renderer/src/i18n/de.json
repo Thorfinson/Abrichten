@@ -410,6 +410,15 @@
     },
     "steps": "Schritte",
     "noStepsHint": "Noch keine Schritte. Rechts „Reihenfolge vorschlagen“ wählen.",
+    "list": {
+      "run_one": "{{count}} Schritt · {{from}}–{{to}}",
+      "run_other": "{{count}} Schritte · {{from}}–{{to}}",
+      "runMarks_one": "In {{count}} dieser Schritte: {{what}}",
+      "runMarks_other": "In {{count}} dieser Schritte: {{what}}",
+      "fold": "Diese Schritte einklappen",
+      "unfold": "Diese Schritte zeigen",
+      "foldShown": "Enthält den gezeigten Schritt: bleibt offen"
+    },
     "level": {
       "overview": "Übersicht",
       "step": "Schritt {{n}}",
