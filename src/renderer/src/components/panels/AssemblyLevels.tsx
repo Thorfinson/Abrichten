@@ -34,22 +34,24 @@ export const LABEL = SECTION_LABEL_CLASS
 /** A button of the step panel: the shared button, compact */
 export const BTN = buttonClass('secondary', 'xs')
 
-/** Breadcrumbs of the levels: Overview › Step n › the hand move */
+/** Breadcrumbs of the levels, on one line: Overview › Step › the hand move. The step's number stands in the step's
+ *  heading (level 2); the crumb says it only where that heading is not shown, beside a hand move (decision 0324). The
+ *  hand move gives way with "…", the levels before it never. */
 export function LevelCrumbs({ index, total, grip }: { index: number; total: number; grip?: string }) {
   const { t } = useTranslation()
   const level = useUIStore((s) => s.assemblyLevel)
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const crumb = (on: boolean) => `hover:text-white ${on ? 'text-white font-semibold' : 'text-white/50'}`
   return (
-    <nav aria-label={t('montage.level.label')} className="flex items-center gap-1 text-meta min-w-0" data-testid="assembly-levels" data-level={level}>
-      <button type="button" className={crumb(level === 1)} onClick={() => setLevel(1)} data-testid="assembly-level-1">{t('montage.level.overview')}</button>
+    <nav aria-label={t('montage.level.label')} className="flex items-center gap-1 text-meta min-w-0 whitespace-nowrap" data-testid="assembly-levels" data-level={level}>
+      <button type="button" className={`shrink-0 ${crumb(level === 1)}`} onClick={() => setLevel(1)} data-testid="assembly-level-1">{t('montage.level.overview')}</button>
       {total > 0 && <>
         <span className="text-chrome-hint">›</span>
-        <button type="button" className={crumb(level === 2)} onClick={() => setLevel(2)} data-testid="assembly-level-2">{t('montage.level.step', { n: index + 1 })}</button>
+        <button type="button" className={`shrink-0 ${crumb(level === 2)}`} onClick={() => setLevel(2)} data-testid="assembly-level-2">{level === 3 ? t('montage.level.step', { n: index + 1 }) : t('montage.level.stepWord')}</button>
       </>}
       {level === 3 && grip && <>
         <span className="text-chrome-hint">›</span>
-        <span className="text-white font-semibold truncate" data-testid="assembly-level-3">{grip}</span>
+        <span className="text-white font-semibold truncate min-w-0" title={grip} data-testid="assembly-level-3">{grip}</span>
       </>}
     </nav>
   )

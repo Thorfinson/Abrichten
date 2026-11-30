@@ -266,6 +266,8 @@
     "moveLater": "Schritt später",
     "stepTitle": "Titel des Schritts",
     "stepNote": "Hinweis zum Schritt",
+    "edit": "Bearbeiten",
+    "editTitle": "Die Planungswerkzeuge dieses Schritts zeigen oder verbergen: Titel, Notiz, Reihenfolge, Teilen, Zusammenlegen, Löschen, „In Schritt verschieben“ je Teil und die Bildansicht",
     "notePlaceholder": "Hinweis, z. B. „erst ausrichten, dann verschrauben“",
     "parts": "Teile",
     "partsAll": "Alle Teile",
@@ -460,6 +462,7 @@
     "level": {
       "overview": "Übersicht",
       "step": "Schritt {{n}}",
+      "stepWord": "Schritt",
       "label": "Ebene der Montage",
       "back": "Zurück (Esc)",
       "open": "Handgriff zeigen",
