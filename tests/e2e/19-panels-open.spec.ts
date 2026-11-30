@@ -26,7 +26,7 @@ const PANEL_SETTERS = [
 const NOT_A_TOGGLE = ['setShowJointDialog', 'setShowFinishedOutline', 'setShowStepNumbers', 'setShowStepWays', 'setShowStepMotion']
 
 test.describe('Panels open without crashing', () => {
-  test('cutting list opens, lists parts and the fastener summary', async ({ page }) => {
+  test('cutting list opens and lists parts; the fastener summary stands in the order list', async ({ page }) => {
     await bootWithSample(page)
     const pageErrors: string[] = []
     page.on('pageerror', (e) => pageErrors.push(e.message))
@@ -35,7 +35,8 @@ test.describe('Panels open without crashing', () => {
     await expect(page.locator('table').first()).toBeVisible()
     expect(pageErrors).toEqual([])
 
-    // A joint with fasteners must show up in the summary table (joints may span assemblies)
+    // A joint with fasteners must show up in the order list's summary (joints may span assemblies); the cut list lists
+    // what is sawn and names no fastener (decision 0384)
     await page.evaluate(() => {
       const store = window.__projectStore.getState()
       const p = store.project
@@ -49,9 +50,15 @@ test.describe('Panels open without crashing', () => {
         })
       })
     })
-    await expect(page.getByText(/Verbindungsmittel|Fasteners/)).toBeVisible()
-    await expect(page.getByText('5 × 80')).toBeVisible()
-    await expect(page.getByText('60 × 60')).toBeVisible()
+    const cut = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
+    await expect(cut.getByTestId('cut-table')).toBeVisible()
+    await expect(cut).not.toContainText(/Verbindungsmittel|Fasteners/)
+    await expect(cut).not.toContainText('5 × 80')
+    await page.evaluate(() => { window.__uiStore.getState().setShowCuttingList(false); window.__uiStore.getState().setShowOrderListPanel(true) })
+    const fasteners = page.getByRole('dialog', { name: /Bestellliste|Order List/ }).getByTestId('order-section-fastener')
+    await expect(fasteners).toContainText(/Verbindungsmittel|Fasteners/)
+    await expect(fasteners).toContainText('5 × 80')
+    await expect(fasteners).toContainText('60 × 60')
     expect(pageErrors).toEqual([])
   })
 

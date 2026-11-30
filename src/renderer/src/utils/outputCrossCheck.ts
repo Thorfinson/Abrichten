@@ -1,5 +1,5 @@
 import type { Board, Project } from '../types/furniture'
-import { activeAssemblies } from './activeParts'
+import { activeAssemblies, activeJoints } from './activeParts'
 import { cutList, DEFAULT_CUT_LIST_VIEW, type CutRow, type T } from './cutListDocument'
 import { barPlan } from './barPlanDocument'
 import { nestingLayout } from './nestingDocument'
@@ -11,6 +11,7 @@ import { releaseMarkOf } from './releaseText'
 import { isSawn } from './cuttingDims'
 import { clampCutouts } from './geometry'
 import { barSummary, sheetSummary } from './workshopSettings'
+import { fastenerSummary } from './usage'
 
 /*
  * The workshop outputs checked against each other (decision 0172): the cut list, the sheet layout, the bar plan, the order
@@ -19,12 +20,16 @@ import { barSummary, sheetSummary } from './workshopSettings'
  * sizes, the same counts. A difference names the part (by its label) and both values. One function for the window (the
  * file checks dialog) and for a script (scripts/check-project.mjs).
  *
+ * The fasteners stand in one output, the order list (decision 0384: the cut list lists what is sawn). There the order
+ * list is held against the joints of the model themselves, summed by the one rule (utils/usage fastenerSummary).
+ *
  * The outputs are made as they are printed (decision 0330): with the project's workshop settings — its sheet, kerf,
  * rotation and grain, its bars (utils/workshopSettings) — not with the panels' start values. The report keeps the
  * settings it compared at, and the window names them.
  */
 
-export type OutputName = 'cutList' | 'nesting' | 'barPlan' | 'orderList' | 'dxf' | 'drillings'
+/** An output, or — for the fasteners, which one output lists — the joints of the model it is held against */
+export type OutputName = 'cutList' | 'nesting' | 'barPlan' | 'orderList' | 'dxf' | 'drillings' | 'joints'
 export type CrossCheckId = 'parts' | 'sheets' | 'bars' | 'barParts' | 'cutOrders' | 'items' | 'dxfParts' | 'dxfOutline' | 'drillings' | 'fasteners'
 
 export interface CrossDifference {
@@ -82,7 +87,7 @@ export const CROSS_CHECKS: readonly { id: CrossCheckId; a: OutputName; b: Output
   { id: 'parts', a: 'cutList', b: 'nesting' }, { id: 'sheets', a: 'nesting', b: 'orderList' }, { id: 'bars', a: 'barPlan', b: 'orderList' },
   { id: 'barParts', a: 'nesting', b: 'barPlan' }, { id: 'cutOrders', a: 'nesting', b: 'orderList' }, { id: 'items', a: 'cutList', b: 'orderList' },
   { id: 'dxfParts', a: 'cutList', b: 'dxf' }, { id: 'dxfOutline', a: 'cutList', b: 'dxf' }, { id: 'drillings', a: 'drillings', b: 'dxf' },
-  { id: 'fasteners', a: 'cutList', b: 'orderList' }
+  { id: 'fasteners', a: 'joints', b: 'orderList' }
 ]
 
 /** The builders of the outputs, as the panels and scripts/export-documents.mjs call them; a test may stand one in to make it drift */
@@ -347,20 +352,22 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   add('dxfOutline', list.rawRows.length, outlineDiff)
   add('drillings', [...plan.byBoard.values()].filter((d) => d.length).length, drillDiff)
 
-  // ── the cut list and the order list: the fasteners as bought ──
+  // ── the model's joints and the order list: the fasteners as bought, per type, size, head and material. The order
+  //    list is the one output that lists them (decision 0384), so it is held against the joints' own sum ──
   const fasteners: CrossDifference[] = []
   const fastenerLines = new Map(ordered.lines.filter((l) => l.group === 'fastener').map((l) => [l.key, l]))
-  for (const f of list.fastenerRows) {
+  const jointFasteners = fastenerSummary(activeJoints(project).map((a) => a.joint))
+  for (const f of jointFasteners) {
     const key = `f:${f.type}:${f.diameter}:${f.length}:${f.headType ?? ''}:${f.material ?? ''}`
     const line = fastenerLines.get(key)
-    const part = `${t(`joints.f_${f.type}`)} ${f.size}`
+    const part = `${t(`joints.f_${f.type}`)} ${f.diameter} × ${f.length}`
     const want = Math.ceil(f.qty - 1e-9)
     if (!line) fasteners.push({ what: 'missing', part, expected: String(want) })
     else if (line.qty !== want) fasteners.push({ what: 'count', part, expected: String(want), found: String(line.qty) })
     fastenerLines.delete(key)
   }
   for (const l of fastenerLines.values()) fasteners.push({ what: 'extra', part: l.key })
-  add('fasteners', list.fastenerRows.length, fasteners)
+  add('fasteners', jointFasteners.length, fasteners)
 
   return { checks, differences: checks.reduce((s, c) => s + c.differences.length, 0), settings }
 }

@@ -166,7 +166,12 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowCuttingList')
     const list = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
     await expect(list.getByTestId('cut-label').filter({ hasText: /^Wandschrank 7$/ })).toHaveCount(0)
-    await expect(list.getByTestId('cut-items')).toContainText('Backofen')
+    // what is not sawn is one folded line under the list, with its number, opened by the person (decision 0384)
+    const items = list.getByTestId('cut-items')
+    await expect(items).toHaveText(/^(Nicht gesägt: 1 Einbaugerät oder Kaufteil|Not sawn: 1 appliance or bought part)\s*›$/)
+    await expect(items).not.toContainText('Backofen')
+    await items.getByTestId('cut-items-toggle').click()
+    await expect(items).toContainText('Backofen')
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowNestingPanel')
@@ -283,12 +288,14 @@ test.describe('Workshop output', () => {
     await list.getByRole('button', { name: /PDF drucken|Print PDF/ }).click()
     await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
     const html = await page.evaluate(() => (window as any).__printed[0] as string)
-    // before, the print had only the table and the bar plan
+    // the print says what the list leaves out, as the screen does
     expect(html).toContain('1 ausgeblendete Baugruppe nicht enthalten')
     expect(html).toContain('Gefiltert nach „Seitenwand“')
     expect(html).toContain('Kantenband gesamt')
-    expect(html).toContain('<h2>Verbindungsmittel</h2>')
-    expect(html).toContain('Confirmat')
+    // the fasteners stand in the order list, the bar plan is an output of its own (decisions 0383, 0384)
+    expect(html).not.toContain('Verbindungsmittel')
+    expect(html).not.toContain('Confirmat')
+    expect(html).not.toContain('Stangenplan')
   })
 
   test('the shop drawings\' parts list follows the display unit and names edges', async ({ page }) => {

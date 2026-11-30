@@ -1,5 +1,5 @@
-import type { Board, BoardCutout, BoardRole, FastenerMaterial, HeadType, PartOrigin, Project } from '../types/furniture'
-import { activeAssemblies, activeJoints } from './activeParts'
+import type { Board, BoardCutout, BoardRole, PartOrigin, Project } from '../types/furniture'
+import { activeAssemblies } from './activeParts'
 import { getMaterialById } from '../data/materials'
 import { assemblyPath } from './assemblyTree'
 import { edgeBandingLengthMm } from './boardFace'
@@ -9,7 +9,6 @@ import { formatNumber } from './units'
 import { groupByRole, roleKey, type RoleGroup } from './boardRole'
 import { cutoutPurposeText } from './roomText'
 import { finishOf, finishText } from './surfaceFinish'
-import { fastenerSummary, type FastenerRow } from './usage'
 import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from './partLabel'
 import { describeCutouts } from './cutoutText'
 import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from './geometry'
@@ -26,9 +25,10 @@ import { partNoteChipItems, type ChipItem } from './stateChipItems'
  * The cut list as a document (CSV and print), for the cut list panel (components/panels/CuttingList.tsx) and for a
  * script (scripts/export-documents.mjs): the same rows, the same cells, the same words, so the window and the script
  * write the same bytes for the same view and settings. Every sawn part that counts with its cut size (utils/cuttingDims),
- * grain, edge banding, cutouts, machining and role; the parts not sawn as items; the fasteners as bought; and what the
- * list leaves out. The bar plan is an output of its own (utils/barPlanDocument, decision 0383). Nothing here reads React
- * or the window.
+ * grain, edge banding, cutouts, machining and role; the parts not sawn as items, so that no part is missing silently;
+ * and what the list leaves out. It lists what is sawn (decision 0384): the bar plan is an output of its own
+ * (utils/barPlanDocument, decision 0383), and the fasteners stand in the order list (utils/orderList). Nothing here
+ * reads React or the window.
  */
 
 export type T = (key: string, options?: Record<string, unknown>) => string
@@ -121,8 +121,6 @@ export interface ItemRow {
   depth: number
 }
 
-export type FastenerLine = FastenerRow & { size: string }
-
 /** How the cut list shows lengths: a mm value as a number in the display unit, and that unit. */
 export interface LengthFormat {
   fmt: (mm: number) => string
@@ -188,7 +186,6 @@ export interface CutList {
   /** The rows as listed: numbering, print and CSV follow this order */
   shown: CutRow[]
   uniqueMaterials: { id: string; label: string }[]
-  fastenerRows: FastenerLine[]
   totalEdgeBandingMm: number
   /** banded parts whose band has no thickness: sawn to the model size (said, not assumed) */
   bandMissing: number
@@ -340,10 +337,6 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
     }
   }
 
-  // Fastener summary over the joints of visible assemblies (joints may span assemblies), as bought:
-  // per type, size, head and material (utils/usage.ts fastenerSummary)
-  const fastenerRows = fastenerSummary(activeJoints(project).map((a) => a.joint)).map((f) => ({ ...f, size: `${f.diameter} × ${f.length}` }))
-
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
   const doubled = doubledWords(activeAssemblies(project))
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
@@ -363,7 +356,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
 
   return {
     rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, designOpen, filterRole, groupRole, groupIdentical: view.groupIdentical,
-    filtered, sorted, roleGroups, shown, uniqueMaterials, fastenerRows,
+    filtered, sorted, roleGroups, shown, uniqueMaterials,
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,
     columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0)
@@ -382,8 +375,6 @@ export interface CutListContext {
 
 const dimHeadersOf = (unit: string, t: T): string[] => [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
 const itemSizeOf = (r: Pick<ItemRow, 'width' | 'height' | 'depth'>, f: LengthFormat): string => `${f.fmt(r.width)} × ${f.fmt(r.height)} × ${f.fmt(r.depth)}`
-const headTextOf = (h: HeadType | undefined, t: T): string => (h ? t(`montage.head_${h}`) : '')
-const materialTextOf = (m: FastenerMaterial | undefined, t: T): string => (m ? t(`cutting.fmat_${m}`) : '')
 
 /** The cut list as CSV (the rows as listed), with the release mark below it (utils/releaseText markCsv) */
 export function cutListCsv(project: Project, list: CutList, ctx: CutListContext): string {
@@ -424,11 +415,6 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
     total[headers.indexOf(t('cutting.edgeBanding'))] = `${edgeBandingMetres(list.totalEdgeBandingMm, lang)} m`
     csvRows.push('')
     csvRows.push(total.map(csvCell).join(sep))
-  }
-  if (list.fastenerRows.length > 0) {
-    csvRows.push('')
-    csvRows.push([t('cutting.fasteners'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map(csvCell).join(sep))
-    for (const x of list.fastenerRows) csvRows.push([t(`joints.f_${x.type}`), x.size, headTextOf(x.headType, t), materialTextOf(x.material, t), x.qty].map(csvCell).join(sep))
   }
   if (list.bandMissing > 0) {
     csvRows.push('')
@@ -476,7 +462,7 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
   ])
   const title = t('cutting.title')
   const edgeTotalText = list.totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${edgeBandingMetres(list.totalEdgeBandingMm, lang)} m` : ''
-  const { itemRows, fastenerRows, bandMissing, scopeNotes } = list
+  const { itemRows, bandMissing, scopeNotes } = list
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
@@ -490,7 +476,6 @@ ${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')
 ${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
 ${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
 ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSizeOf(r, f), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
-${fastenerRows.length ? `<h2>${escapeHtml(t('cutting.fasteners'))}</h2><table><thead><tr>${[t('joints.fastener'), t('cutting.fastenerSize'), t('cutting.fastenerHead'), t('cutting.fastenerMaterial'), t('cutting.qty')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${fastenerRows.map((x) => `<tr>${[t(`joints.f_${x.type}`), x.size, headTextOf(x.headType, t), materialTextOf(x.material, t)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}<td class="n">${x.qty}</td></tr>`).join('')}</tbody></table>` : ''}
 </body></html>`
   return withReleaseMark(html, ctx.release)
 }
