@@ -10,6 +10,7 @@ import { SwitchTrack } from '../layout/Switch'
 import { restoreChat, restoreUsage, storedChat, type DisplayMessage } from './chatHistory'
 import { ExternalLink } from './ExternalLink'
 import { AnswerSources } from './AnswerSources'
+import { Answer } from './Answer'
 import type { ContentPart, ConversationMessage, ImageType, ModelInfo, TurnEvent, Usage } from '../../../../shared/assistant/seam'
 import { NO_USAGE, ProviderError, addUsage } from '../../../../shared/assistant/seam'
 import { providerInfo } from '../../../../shared/assistant/providers'
@@ -74,9 +75,10 @@ const patchLive = (list: Shown[], change: (m: Shown) => Shown): Shown[] => {
 
 /**
  * The assistant's conversation (spec 11, parts 1, 2, 4, 6, 8 and 10). The window holds the conversation and runs its
- * loop (assistant/loop.ts); a provider is asked through the transport, which never hands the window a key. What the
- * assistant writes and what a provider returns is shown as text: nothing of it becomes markup. Every answer shows
- * what it used, the conversation its total, and a limit stops a run and says so.
+ * loop (assistant/loop.ts); a provider is asked through the transport, which never hands the window a key. Nothing a
+ * provider returns becomes markup: an answer is drawn as formatted text by the app, from a fixed set of elements
+ * (components/ai/Answer, decision 0375), and everything else is shown as text. Every answer shows what it used, the
+ * conversation its total, and a limit stops a run and says so.
  *  - The assistant is told the project in outline and reads the rest through its tools (assistant/context.ts); a
  *    change is a proposal on the card over the model, never something this panel applies.
  *  - A picture of the model that leaves — one a tool was handed, or the view the person sends — is shown here.
@@ -745,7 +747,10 @@ function UsageLine({ usage }: { usage: Usage }) {
   )
 }
 
-/** Single chat message bubble. Everything in it is text: what a provider returns never becomes markup */
+/**
+ * Single chat message bubble. What a provider returns never becomes markup: an answer's text is drawn by `Answer`,
+ * as formatted text from a fixed set of elements, and everything else is text
+ */
 function MessageBubble({
   message
 }: {
@@ -800,8 +805,10 @@ function MessageBubble({
           </div>
         ))}
 
-        {/* Text content — selectable and copyable */}
-        <div className="whitespace-pre-wrap break-words cursor-text" data-testid="chat-text">{message.content}</div>
+        {/* Text content — selectable and copyable: what the person wrote as it is, an answer as formatted text */}
+        {isUser
+          ? <div className="whitespace-pre-wrap break-words cursor-text" data-testid="chat-text">{message.content}</div>
+          : <Answer text={message.content} live={!!message.live} />}
 
         {/* another model than the chosen one answered (a provider's own fallback) */}
         {message.model && <div className="mt-1.5 text-meta text-chrome-muted" data-testid="chat-model">{t('ai.answeredBy', { model: message.model })}</div>}
