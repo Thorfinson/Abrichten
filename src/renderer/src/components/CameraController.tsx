@@ -39,7 +39,7 @@ export const FIT_3D_FROM: readonly [number, number, number] = [0.6, 0.5, 0.8]
  * (the HUD, the statics legend, the floating properties card), the tool strip, the assembly timeline and the right
  * column where it lies over the canvas
  */
-const OVERLAYS = '[data-canvas-inset], [role="toolbar"][aria-orientation="vertical"], [data-testid="assembly-timeline"], [data-testid="right-column"][data-mode="overlay"]'
+export const OVERLAYS = '[data-canvas-inset], [role="toolbar"][aria-orientation="vertical"], [data-testid="assembly-timeline"], [data-testid="right-column"][data-mode="overlay"]'
 /** Ortho zoom per mouse wheel notch */
 const WHEEL_ZOOM_STEP = 1.08
 /** 3D: how much nearer one mouse wheel notch brings the camera (as OrbitControls had it: 0.95 of the distance) */

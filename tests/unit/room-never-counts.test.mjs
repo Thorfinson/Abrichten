@@ -139,7 +139,9 @@ const ALLOWED = {
   'assistant/readings.ts': 'the assistant\'s reading tools say the room\'s elements with how each value is known, and what the room check finds; counts nothing of the room',
   'assistant/context.ts': 'the outline the assistant is told says how many elements the room has, or that there is none; counts nothing of the room',
   'assistant/explain.ts': 'a finding of the room check explained: the check\'s own result and the element\'s values with how each is known; counts nothing of the room',
-  'assistant/picture.ts': 'a picture of the model says in words whether the room is drawn in it; counts nothing of the room'
+  'assistant/picture.ts': 'a picture of the model says in words whether the room is drawn in it; counts nothing of the room',
+  // a measurement the person gives (spec 11 part 7, decision 0366)
+  'assistant/build.ts': 'proposes a value of a room element as the person measured it, through the store\'s own action; counts nothing of the room'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/

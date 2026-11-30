@@ -193,10 +193,27 @@ function EntriesBody({ p }: { p: EntriesProposal }) {
             </div>
             <div>{e.statement}</div>
             {e.points.length > 0 && <div className="text-chrome-hint">{t('proposal.pointsAt')}: {e.points.join('; ')}</div>}
+            {/* the criterion the app checks by rule once a person decides the entry (spec 11 part 5) */}
+            {e.criterion && <div className="text-chrome-hint" data-testid="proposal-entry-criterion">{t('design.check.label')}: {e.criterion}</div>}
+            {/* the result from the web the entry would hold: where, when, and the passage — never the page (decision 0363) */}
+            {e.web && (
+              <div className="text-chrome-hint" data-testid="proposal-entry-web">
+                <div>{t('design.web.label')}: {e.web.line}</div>
+                {e.web.passage && <div className="mt-0.5 border-l-2 border-chrome-divider pl-2 whitespace-pre-wrap break-words">{e.web.passage}</div>}
+              </div>
+            )}
           </li>
         ))}
         <More count={p.entries.length - SHOWN} />
       </ul>
+      {/* a file the person handed over in the conversation: added to the entry and stored whole, if they leave it ticked */}
+      {p.files?.map((f) => (
+        <label key={f.name} className="mt-1.5 flex items-start gap-1.5" data-testid="proposal-file">
+          <input type="checkbox" className="mt-0.5" checked={f.add} onChange={(ev) => useProposals.getState().setFileAdd(p.id, f.name, ev.target.checked)} data-testid="proposal-file-add" />
+          <span>{t('proposal.addFile', { name: f.name, entry: f.entryId })}</span>
+        </label>
+      ))}
+      {p.notes?.map((note, i) => <div key={i} className={`mt-1 ${STATE_CLASSES.warning.soft}`} data-testid="proposal-note">{note}</div>)}
     </section>
   )
 }

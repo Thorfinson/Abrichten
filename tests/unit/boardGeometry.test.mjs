@@ -162,6 +162,8 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'utils/bulkEdit.ts': 'says which cutouts of a stretched part keep their place, each read through faceCutout',
     'utils/notchAround.ts': 'checks the new notch with the part\'s others through cutoutProblems',
     'utils/splitPart.ts': 'shares them out over the two pieces, each read through faceCutout and stored through storedFromFace',
+    // a design variant is a copy of an assembly (decision 0366)
+    'utils/variantCopy.ts': 'gives the cutouts of a copied part ids of their own, as stored; places none',
     'components/modelling/CutoutDrawingEditor.tsx': 'edits them on the part drawing: finds the one dragged or typed, places it through faceCutout / cutoutPlace',
     'components/modelling/PlaneEditDialog.tsx': 'shows the list of what the bulk edit does with the cutouts of a part (utils/bulkEdit); reads none itself',
     'components/modelling/SplitPartDialog.tsx': 'shows the list of where the split puts the cutouts of a part (utils/splitPart); reads none itself'

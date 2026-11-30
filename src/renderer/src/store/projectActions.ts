@@ -4,6 +4,7 @@ import { roomReadingChanges } from '../utils/roomImport'
 import { describeDifferences, describeEdit, describeLoadChanges, formatLoadChange, type LoadChange } from '../utils/loadChanges'
 import { isRepair } from '../utils/changedFile'
 import { sameAssemblyOrder } from '../utils/assemblyOrderState'
+import { assistantMarks, type EstimatedMark } from '../utils/estimatedValues'
 import { validateProject } from '../utils/validateProject'
 import { projectFileContent } from '../../../shared/projectFile'
 import { lockedNoticeText, withLockedNotices, type LockedKind } from './designLock'
@@ -126,6 +127,11 @@ export const PROJECT_ACTIONS = Object.freeze({
   setMeasured: ['board', 'obj|null'],
   // exactly these assemblies count (the design variant chosen)
   setCountingAssemblies: ['ids'],
+  // values marked as estimated (decision 0364, utils/estimatedValues): [{ kind: 'installation' | 'weight' | 'hardware', id, source? }]
+  // — the part's id, or the id of a hardware item of the project's own
+  markEstimated: ['objs'],
+  // an estimated value confirmed: only a person does that, in the window (personOnly below)
+  confirmEstimated: [['installation', 'weight', 'hardware'], 'id'],
   // every user of a material or hardware item moved to another (null: hardware taken off); true: the project's own item deleted
   replaceMaterial: ['str', 'str', [true, false]],
   replaceHardware: ['str', 'str|null', [true, false]],
@@ -389,10 +395,13 @@ function uiCheck(name: string, args: unknown[], project: Project, t: DoorWords):
  * it prepares and checks; the person decides and releases). A script may do both, as before (decision 0081).
  *
  * Neither confirms the assembly order (decision 0338): confirming says that a person has checked it, in the window.
+ * Neither confirms an estimated value (decision 0364): confirming says that a person compared it with its source.
  */
 export function personOnly(name: string, args: unknown[], t: DoorWords, door: Door = 'script'): string | null {
   // an assembly order is confirmed by a person in the window (decision 0338): a script and the assistant suggest
   if (name === 'setAssemblyOrderState' && args[0] === 'confirmed') return t('door.confirmOrderByPerson')
+  // an estimated value is confirmed by a person who compared it with its source, in the window (decision 0364)
+  if (name === 'confirmEstimated') return t('door.confirmValueByPerson')
   if (door === 'assistant') {
     if (name === 'setReleased') return t('door.releaseByPerson')
     if (name === 'recordPlanSet') return t('door.planSetByPerson')
@@ -524,6 +533,27 @@ export function orderAfterRun(store: ProjectStoreLike, loaded: Project, t: DoorW
   if (loaded.assemblyOrderState !== 'confirmed' || now.assemblyOrderState !== 'confirmed' || sameAssemblyOrder(loaded.assemblySteps, now.assemblySteps)) return null
   ;(store.getState() as unknown as { setAssemblyOrderState: (state: 'suggested') => void }).setAssemblyOrderState('suggested')
   return { was: 'confirmed', now: 'suggested', text: t(`door.orderAgain.${door}`) }
+}
+
+/** What a run of the assistant left to be marked, and that it was marked */
+export interface EstimatedAfterRun {
+  marks: EstimatedMark[]
+  text: string
+}
+
+/**
+ * A value the assistant filled in is estimated until a person confirms it (decision 0364): after the actions of a run
+ * of the assistant, the installation requirements, weights and hardware items it made or changed, and those whose
+ * mark it took off, are marked through the store (utils/estimatedValues assistantMarks). So the assistant never makes
+ * such a value that reads as known, whichever action it used. Asked with the project the run started from, in the dry
+ * run and again when the proposal is accepted; it says what it marked, or does nothing and returns null. A script's
+ * run is not held to this: it writes values as given, as before, and may mark them itself (markEstimated).
+ */
+export function estimatedAfterRun(store: ProjectStoreLike, loaded: Project, t: DoorWords): EstimatedAfterRun | null {
+  const marks = assistantMarks(loaded, store.getState().project)
+  if (!marks.length) return null
+  ;(store.getState() as unknown as { markEstimated: (marks: EstimatedMark[]) => void }).markEstimated(marks)
+  return { marks, text: t('door.markedEstimated', { count: marks.length }) }
 }
 
 /** One change of an edit, in the words of the load report */

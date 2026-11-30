@@ -7,13 +7,15 @@ import { useDesignStore } from '../design/useDesignStore'
 import { designCounts, designReport } from '../design/designChecks'
 import { modelIndex } from '../design/designRefs'
 import { designView, designViewTextWithin } from '../design/designView'
-import { linkTitle, problemText, type DesignWords } from '../design/designText'
-import { tryInWindow, writeInWindowTold, type DesignPlan } from '../design/designSync'
-import type { DesignActionName, DesignEntry, DesignFile } from '../design/designModel'
+import { checkText, linkTitle, problemText, webSourceLine, type DesignWords } from '../design/designText'
+import { readAttachmentsNow, tryInWindow, writeInWindowTold, type DesignPlan } from '../design/designSync'
+import { inForce, isWebAddress, type DesignActionName, type DesignAttachment, type DesignEntry, type DesignFile } from '../design/designModel'
+import { useUIStore } from '../store/useUIStore'
+import { attachmentTypeOf } from '../../../shared/bundle'
 import { designFindingsOf, findingAcceptancesOf } from '../components/findings/designFindingList'
 import { TOOL_BUDGET } from './budget'
-import { newProposalId, useProposals, type EntriesProposal, type EntryChange } from './proposals'
-import { projectNow, type Words } from './window'
+import { newProposalId, useProposals, type EntriesProposal, type EntryChange, type ProposalFile } from './proposals'
+import { projectNow, words, type Words } from './window'
 
 /*
  * The assistant and the design module's entries (spec 11 parts 2, 3 and 6): the one place where the assistant's tools
@@ -114,7 +116,9 @@ function entryChanges(before: DesignFile, after: DesignFile, project: Project, w
     if (old === e || (old && JSON.stringify(old) === JSON.stringify(e))) continue
     out.push({
       what: old ? 'changed' : 'added', id: e.id, kind: w.t(`design.kind.${e.kind}`), status: w.t(`design.status.${e.status}`), statement: e.statement,
-      points: (e.links ?? []).map((l) => linkTitle(l, dw))
+      points: (e.links ?? []).map((l) => linkTitle(l, dw)),
+      ...(e.web ? { web: { line: webSourceLine(e.web, dw.t), ...(e.web.passage ? { passage: e.web.passage } : {}) } } : {}),
+      ...(e.check ? { criterion: checkText(e.check, dw) } : {})
     })
   }
   return out
@@ -125,13 +129,16 @@ function entryChanges(before: DesignFile, after: DesignFile, project: Project, w
  * discards, or why not, in the module's own words. `create`: where the held project file has no entries file yet, the
  * proposal is tried against an empty one, and accepting it makes the file.
  */
-export function tryEntries(title: string, actions: { action: string; args: unknown[] }[], w: Words): { proposal: EntriesProposal } | { refused: string } {
+export function tryEntries(title: string, actions: { action: string; args: unknown[] }[], w: Words, more: Pick<EntriesProposal, 'notes' | 'files'> = {}): { proposal: EntriesProposal } | { refused: string } {
   const project = projectNow()
   const tried = tryInWindow(planOf(actions), true, 'ai')
   if ('refused' in tried) return tried
   const entries = entryChanges(tried.before, tried.design, project, w)
   if (entries.length === 0 && JSON.stringify(tried.before) === JSON.stringify(tried.design)) return { refused: w.t('proposal.entriesNoChange') }
-  const proposal: EntriesProposal = { kind: 'entries', id: newProposalId(), title, basis: project, at: Date.now(), actions, entriesHash: tried.hash, entries }
+  const proposal: EntriesProposal = {
+    kind: 'entries', id: newProposalId(), title, basis: project, at: Date.now(), actions, entriesHash: tried.hash, entries,
+    ...(more.notes?.length ? { notes: more.notes } : {}), ...(more.files?.length ? { files: more.files } : {})
+  }
   useProposals.getState().add(proposal)
   return { proposal }
 }
@@ -154,5 +161,82 @@ export const entriesStale = (p: EntriesProposal): boolean => projectNow() !== p.
  * The entries then read "entered by the assistant, not confirmed in the window". Refused or not written: why, in words.
  */
 export async function writeEntries(p: EntriesProposal): Promise<{ written: true } | { written: false; why: string }> {
-  return writeInWindowTold(planOf(p.actions), true, 'ai')
+  const files = (p.files ?? []).filter((f) => f.add)
+  if (!files.length) return writeInWindowTold(planOf(p.actions), true, 'ai')
+  // a file the person adds is stored whole, first; then the entry names it, in the one write of the proposal — so no
+  // entry ever names a file that is not there (decision 0355)
+  const stored = await storeFiles(files)
+  if ('why' in stored) return { written: false, why: stored.why }
+  return writeInWindowTold((apply) => {
+    planOf(p.actions)(apply)
+    for (const s of stored.attached) apply('attach', [s.entryId, s.attachment])
+  }, true, 'ai')
+}
+
+/** The bytes of a file as the conversation holds them (base64) */
+function bytesOf(dataBase64: string): Uint8Array {
+  const text = atob(dataBase64)
+  const bytes = new Uint8Array(text.length)
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i)
+  return bytes
+}
+
+/** Stores files among the project's attachments through the window's bridge, and lists the folder again: what each
+ *  entry may then name. A file that cannot be stored stops the write, with why */
+async function storeFiles(files: readonly ProposalFile[]): Promise<{ attached: { entryId: string; attachment: DesignAttachment }[] } | { why: string }> {
+  const w = words()
+  const api = typeof window === 'undefined' ? undefined : window.electronAPI
+  const ref = useUIStore.getState().projectFile
+  if (!api?.attachmentAdd || !ref) return { why: w.t('design.refused.noProject') }
+  const attached: { entryId: string; attachment: DesignAttachment }[] = []
+  for (const f of files) {
+    try {
+      const added = await api.attachmentAdd(ref.target, f.name, bytesOf(f.dataBase64))
+      attached.push({ entryId: f.entryId, attachment: { hash: added.hash, type: added.type, name: f.name } })
+    } catch (err) {
+      return { why: w.t('design.attachment.failed', { reason: err instanceof Error ? err.message : String(err) }) }
+    }
+  }
+  await readAttachmentsNow()
+  return { attached }
+}
+
+/** Whether a file of this name can be an attachment of an entry (src/shared/bundle.ts: a PDF, a picture, a text file) */
+export const canAttach = (name: string): boolean => attachmentTypeOf(name) !== null
+
+/** Whether a text is an address a result from the web may have: http or https */
+export const isSourceAddress = (url: unknown): url is string => isWebAddress(url)
+
+/**
+ * A plan of entries tried as the assistant without writing and without making a proposal: what `build` applies, with
+ * the id each new entry would take (`apply` returns it). For a tool that writes entries which name each other: it
+ * learns the ids here and then proposes the same actions with those ids named (tryEntries).
+ */
+export function dryRunEntries(build: DesignPlan): { refused: string } | { ok: true } {
+  const tried = tryInWindow(build, true, 'ai')
+  return 'refused' in tried ? tried : { ok: true }
+}
+
+/** A decision or requirement in force that points at one of the parts named: what a change of those parts may go against */
+export interface InForceAround {
+  id: string
+  kind: string
+  statement: string
+  partIds: string[]
+}
+
+/**
+ * The entries in force — decided or in the model, never a superseded one (decision 0193) — that point at one of these
+ * parts, in the order written. For a proposal that changes those parts: the assistant names them, and only the person
+ * supersedes one. Empty without usable entries.
+ */
+export function inForceAround(partIds: readonly string[], w: Words): InForceAround[] {
+  const s = useDesignStore.getState()
+  if (s.status !== 'loaded' || !s.design || !partIds.length) return []
+  const wanted = new Set(partIds)
+  return s.design.entries.flatMap((e) => {
+    if (!inForce(e)) return []
+    const hit = (e.links ?? []).filter((l) => l.kind === 'part' && wanted.has(l.id)).map((l) => l.id)
+    return hit.length ? [{ id: e.id, kind: w.t(`design.kind.${e.kind}`), statement: e.statement.replace(/\s+/g, ' ').trim(), partIds: [...new Set(hit)] }] : []
+  })
 }
