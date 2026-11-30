@@ -30,6 +30,7 @@ import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
 import { ModellingDialogs } from './components/modelling/ModellingDialogs'
 import { DesignModule } from './design/DesignModule'
+import { SaveBundleDialog } from './components/bundle/SaveBundleDialog'
 import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { EmptyProjectHint } from './components/onboarding/EmptyProjectHint'
@@ -160,6 +161,8 @@ export default function App() {
       <ModellingDialogs />
       {/* the optional design module: entries beside the project file (design/), nothing without them */}
       <DesignModule />
+      {/* the project's folder as one zip file, in the desktop app (decision 0357) */}
+      <SaveBundleDialog />
       {/* the release gate opens over the output it was asked from (decision 0080) */}
       <ReleasePanel />
       <WelcomeDialog />
