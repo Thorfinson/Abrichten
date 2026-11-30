@@ -8,7 +8,7 @@
 
 Decision 0265 kept one set of workshop settings in the project — sheet size, kerf, rotation and grain; bar length, kerf and trim — and called them design, so the design lock applied: in the manufacturing workspace, where the sheet layout, the bar plan, the order list and the binder are looked at, the sheet layout's fields were greyed, and tuning the sheet to the board the workshop actually has meant going back to the design workspace. 0265 left it open whether that is right.
 
-After trying it, the decision was: "keep the new colours, workshop settings editable in manufacturing." (Thomas, 2026-11-30)
+After trying it, the person who builds with the app decided (2026-11-30): "keep the new colours, workshop settings editable in manufacturing."
 
 A review of the window at the same time found that the read-only hint of every control the lock greys said "In der Montage nur zum Lesen" / "Read only in assembly" also in the manufacturing workspace (the release dialog, and the sheet layout before this change), and the entries panel said "in der Montage werden Einträge nicht geändert" there too.
 
