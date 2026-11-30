@@ -39,6 +39,12 @@ test('what is not in the project yet: the proposals that wait, and the sources n
   assert.equal(outcomeCount(taken), 0)
   // without entries every source is open; without anything nothing is
   assert.equal(unsavedOutcomes(sources, [], null).sources.length, 3)
+  // a source taken over waits as a proposal of entries: named once, as the proposal
+  const waiting = { id: 'p9', kind: 'entries', title: 'Quelle: Musterspüle', actions: [{ action: 'addEntry', args: [{ kind: 'source', statement: 'Musterspüle', web: { url: sources[0].url } }] }] }
+  const proposed = unsavedOutcomes(sources, [waiting], null)
+  assert.deepEqual(proposed.proposals, [{ id: 'p9', title: 'Quelle: Musterspüle', kind: 'entries' }])
+  assert.ok(!proposed.sources.some((x) => x.url === sources[0].url))
+  assert.equal(proposed.sources.length, 2)
   assert.equal(outcomeCount(unsavedOutcomes([], [], null)), 0)
 })
 
