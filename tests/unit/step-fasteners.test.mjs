@@ -18,7 +18,7 @@ registerHooks({
 })
 globalThis.performance ??= { now: () => Date.now() }
 const { fastenerLines } = await import('../../src/renderer/src/utils/assemblySteps.ts')
-const { FASTENER_TAGS_MAX, fastenerGroups, fastenerKey, fastenerTags } = await import('../../src/renderer/src/utils/stepFasteners.ts')
+const { FASTENER_TAGS_MAX, fastenersByKind, fastenerKey, fastenerTags } = await import('../../src/renderer/src/utils/stepFasteners.ts')
 
 const board = (id, w, h, d, [x, y, z]) => ({
   id, name: `Musterteil ${id}`, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99'
@@ -38,7 +38,7 @@ test('per kind and size: how many, at which joints, and the tag at the joint in 
     joint('boden', 'links', SCREW()), joint('boden', 'rechts', SCREW()), joint('deckel', 'links', SCREW()),
     joint('fach', 'links', [fastener('dowel_pin', 8, 35, 2)]), joint('fach', 'rechts', [fastener('dowel_pin', 8, 35, 2)])
   ]
-  const groups = fastenerGroups(joints, boardOf)
+  const groups = fastenersByKind(joints, boardOf)
   assert.deepEqual(groups.map((g) => [g.key, g.qty, g.jointIds]), [
     ['dowel_pin|8|35|countersunk', 4, ['fach~links', 'fach~rechts']],
     ['wood_screw|4|40|countersunk', 9, ['boden~links', 'boden~rechts', 'deckel~links']]
@@ -62,26 +62,26 @@ test('a head, a diameter or a length of its own is a kind of its own; a note is 
     joint('deckel', 'links', [fastener('wood_screw', 4, 40, 2, 'pan')]),
     joint('deckel', 'rechts', [fastener('wood_screw', 4, 50, 2), fastener('wood_screw', 5, 50, 1)])
   ]
-  assert.deepEqual(fastenerGroups(joints, boardOf).map((g) => [g.key, g.qty, g.jointIds.length]), [
+  assert.deepEqual(fastenersByKind(joints, boardOf).map((g) => [g.key, g.qty, g.jointIds.length]), [
     ['wood_screw|4|40|countersunk', 4, 2], ['wood_screw|4|40|pan', 2, 1], ['wood_screw|4|50|countersunk', 2, 1], ['wood_screw|5|50|countersunk', 1, 1]
   ])
 })
 
 test('what has no fastener has no count: a glued joint, a quantity of none, a joint whose part is not there', () => {
   const glued = { ...joint('boden', 'links', []), type: 'glue' }
-  assert.deepEqual(fastenerGroups([glued], boardOf), [])
-  assert.deepEqual(fastenerGroups([joint('boden', 'links', [fastener('wood_screw', 4, 40, 0)])], boardOf), [])
-  assert.deepEqual(fastenerGroups([], boardOf), [])
+  assert.deepEqual(fastenersByKind([glued], boardOf), [])
+  assert.deepEqual(fastenersByKind([joint('boden', 'links', [fastener('wood_screw', 4, 40, 0)])], boardOf), [])
+  assert.deepEqual(fastenersByKind([], boardOf), [])
   // one of the two joints has a part that is not there: counted as the list counts it, placed by the other joint
-  const half = fastenerGroups([joint('boden', 'links', SCREW()), joint('boden', 'fehlt', SCREW())], boardOf)
+  const half = fastenersByKind([joint('boden', 'links', SCREW()), joint('boden', 'fehlt', SCREW())], boardOf)
   assert.deepEqual(half.map((g) => [g.qty, g.jointIds, g.places.length, g.at]), [[6, ['boden~links', 'boden~fehlt'], 1, [18, 9, 150]]])
   // none of its joints has a place: nowhere to stand, no tag
-  assert.deepEqual(fastenerGroups([joint('boden', 'fehlt', SCREW())], boardOf), [])
+  assert.deepEqual(fastenersByKind([joint('boden', 'fehlt', SCREW())], boardOf), [])
 })
 
 test('up to four kinds are tagged; with more the view shows none', () => {
   assert.equal(FASTENER_TAGS_MAX, 4)
-  const kinds = (n) => fastenerGroups(Array.from({ length: n }, (_, i) => joint(i % 2 ? 'boden' : 'deckel', i % 3 ? 'links' : 'rechts', [fastener('wood_screw', 4, 30 + 5 * i, 2)], { id: `j${i}` })), boardOf)
+  const kinds = (n) => fastenersByKind(Array.from({ length: n }, (_, i) => joint(i % 2 ? 'boden' : 'deckel', i % 3 ? 'links' : 'rechts', [fastener('wood_screw', 4, 30 + 5 * i, 2)], { id: `j${i}` })), boardOf)
   assert.equal(kinds(4).length, 4)
   assert.equal(fastenerTags(kinds(4)).length, 4)
   assert.equal(kinds(5).length, 5)

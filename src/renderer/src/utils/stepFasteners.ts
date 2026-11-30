@@ -14,7 +14,7 @@ import type { Point } from './stepCallouts'
  *  panel lists them: a picture with a tag on every joint says nothing */
 export const FASTENER_TAGS_MAX = 4
 
-export interface FastenerGroup {
+export interface FastenerKind {
   /** What makes two fasteners the same kind and size: type, diameter, length and head */
   key: string
   type: FastenerType
@@ -40,8 +40,8 @@ export const fastenerKey = (f: { type: FastenerType; diameter: number; length: n
  * without fasteners (glued, a groove) has no count, and a joint one of whose parts is not there has no place: it is
  * counted, and left out of the places. A kind none of whose joints has a place has nowhere to stand and is left out.
  */
-export function fastenerGroups(joints: readonly Joint[], boardOf: (id: string) => Board | undefined): FastenerGroup[] {
-  const out: FastenerGroup[] = []
+export function fastenersByKind(joints: readonly Joint[], boardOf: (id: string) => Board | undefined): FastenerKind[] {
+  const out: FastenerKind[] = []
   for (const line of fastenerLines([...joints], false)) {
     if (line.kind !== 'fastener') continue
     const key = fastenerKey(line)
@@ -65,4 +65,4 @@ export function fastenerGroups(joints: readonly Joint[], boardOf: (id: string) =
 }
 
 /** The groups the view tags: all of them while they are few, none when there are more than FASTENER_TAGS_MAX */
-export const fastenerTags = (groups: readonly FastenerGroup[]): readonly FastenerGroup[] => (groups.length > FASTENER_TAGS_MAX ? [] : groups)
+export const fastenerTags = (groups: readonly FastenerKind[]): readonly FastenerKind[] => (groups.length > FASTENER_TAGS_MAX ? [] : groups)
