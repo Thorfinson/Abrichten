@@ -13,6 +13,7 @@ What it is for, and what it is not: [docs/intent.md](docs/intent.md).
 ## Features
 
 - **Modelling**: boards with material, grain, edge banding and rectangular or round cut-outs on one 3D canvas with front, side, top and 3D views; joints and fasteners between any two boards; nested assemblies, with design variants kept as unticked assemblies.
+- **A realistic look**: the 3D view can show the piece as it will look — materials with their grain and finish, light and shadow, the room as a room — and save a picture of it, which says that it is a view only.
 - **Structural check**: loads followed from board to board down to the floor, each board solved as a finite-element plate or panel, results painted on the boards, and every contact that is no proven support reported ([guide](docs/user/statics.md)).
 - **Workshop output**: part numbers on every part ("Herd 2"), cutting list, bar cut plan, sheet nesting, 32 mm boring list, shop drawings and cost; CSV, DXF and SVG export, and printing.
 - **Assembly workspace (Montage)**: assembly steps with their fixings and a printable instruction, on the same model, without touching the design.
