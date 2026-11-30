@@ -102,6 +102,29 @@ export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Transla
   return r.fittingsNotRead?.length ? t('sim.fittingsNotRead', { names: r.fittingsNotRead.map(hardwareOf).join(', ') }) : null
 }
 
+/** A pressure in N/mm² as the notes give it: three significant digits, at least two decimals */
+const pressureText = (p: number): string => (p >= 1 ? p.toFixed(2) : p.toPrecision(2))
+
+/**
+ * What presses a part that lies on the parts below over its whole face (services/static-sim BoardStatic.bearing, decision
+ * 0306), in words: the window, the AI context and a script's evaluation. Null when it is not bedded, or not checked
+ * (then notCheckedText says it).
+ */
+export function bearingText(r: Pick<BoardStatic, 'bearing' | 'status'>, t: Translate, titleOf: (id: string) => string): string | null {
+  const b = r.bearing
+  if (!b || r.status === 'notChecked') return null
+  const parts = b.on.map(titleOf).join(', ')
+  return b.strength ? t('sim.bearingNote', { parts, p: pressureText(b.pressure), f: pressureText(b.strength) }) : t('sim.bearingOpen', { parts, p: pressureText(b.pressure) })
+}
+
+/**
+ * The parts a part is computed with as one section (services/static-sim BoardStatic.section, decision 0305), in words:
+ * the window, the AI context and a script's evaluation. Null when it is computed alone.
+ */
+export function sectionText(r: Pick<BoardStatic, 'section'>, t: Translate, titleOf: (id: string) => string): string | null {
+  return r.section?.length ? t('sim.sectionNote', { parts: r.section.map(titleOf).join(', ') }) : null
+}
+
 /**
  * Why a part has no adequate support (services/static-sim BoardStatic.unsupported, decision 0164), in words: the window and
  * the AI context. Null when it has one.
@@ -128,6 +151,8 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
   const n = r.notChecked
   if (!n) return t('sim.notChecked')
   if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
+  if (n.reason === 'bearing') return t('sim.notCheckedWhy.bearing', { p: pressureText(n.pressure) })
+  if (n.reason === 'turned') return t('sim.notCheckedWhy.turned')
   if (n.reason === 'grain') {
     // the rating one way and the other (services/static-sim grainWays): "grain along 564 mm: ok; along 300 mm: critical"
     const ways = n.ways.map((w) => t('sim.notCheckedWhy.grainWay', { mm: Math.round(w.mm * 10) / 10, status: t(`sim.contact.status.${w.status}`) })).join('; ')

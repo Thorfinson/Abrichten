@@ -2185,6 +2185,8 @@
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
       "materialValues": "not checked: the material has no {{list}}",
+      "turned": "not checked: it is turned by other than 90°, and the check computes parts along the room's axes: its own strength is not computed. Its load goes on to the parts it touches, shared by their contact areas",
+      "bearing": "not checked: it lies on the parts below over its whole face and is pressed, not bent; its material gives no compressive strength to hold the pressure of {{p}} N/mm² against",
       "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainWay": "grain along {{mm}} mm: {{status}}"
@@ -2303,7 +2305,7 @@
     "unsureMissing": "unsure: {{kg}} kg from {{part}} are missing here (loop)",
     "unsureChoice": "unsure: depends on how a loop is broken – the other way {{u}} %, load {{kg}} kg different",
     "unsure": {
-      "schief": "approximation: turned by other than 90°, computed as its bounding box",
+      "schief": "unsure: rests on or is held by {{part}}, which is turned at an angle; that contact is taken where the box around {{part}} is, which is larger than the part",
       "bett": "unsure: rests on an elastic bed on {{part}} and is computed as on rigid supports; how the bed spreads the load is not known",
       "kippen": "unsure: on its supports alone it would tip or lift; computed as if the carcass held it at its base. Tipping and anchoring are not checked",
       "eingespannt": "unsure: hangs as a cantilever on its joint to {{part}}; the moment in the fasteners and in the part carrying it is not checked",
@@ -2319,6 +2321,9 @@
     "countUnsure": "{{count}} unsure",
     "countPathBroken": "{{count}} load path broken",
     "fittingsNotRead": "fittings on it: {{names}} – the statics reads no connection from them; draw the joint they make to the part they hold, with its fastener",
+    "sectionNote": "computed together with {{parts}} as one section, joined along its length: they share the load by their stiffness, each rated from its own part of it; the glue or the fasteners between them are not checked",
+    "bearingNote": "lies on {{parts}} over its whole face: pressed, not bent; the highest pressure on it is {{p}} N/mm², against {{f}} N/mm² it holds in the long run",
+    "bearingOpen": "lies on {{parts}} over its whole face: pressed, not bent; the pressure on it, {{p}} N/mm², is not checked: its material gives no compressive strength",
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "loadPathChain": "load path broken: its load goes via {{chain}} and ends there: {{why}}. The rating applies to this part itself only.",
@@ -2355,7 +2360,7 @@
     "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "on a part turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
