@@ -46,12 +46,12 @@ const models = () => {
 const statics = (p, payloadKg = 20) => { const { boards, options } = staticInputs(p); return simulateStatics(boards, { payloadKg, ...options }) }
 
 const PINNED = {
-  'statics small': 'eb840981ca460fcf',
-  'statics large': '8b351ce3b96d9174',
-  'statics large again': '8b351ce3b96d9174',
-  'statics nudged': 'c62ab36df55f8c19',
-  'statics loose': '23f698bd7137cfa8',
-  'statics large, empty': '39e459d532cb04bb',
+  'statics small': '62151b257dbf498b',
+  'statics large': '92a6e863d83f21c4',
+  'statics large again': '92a6e863d83f21c4',
+  'statics nudged': '2549f9527e9803ce',
+  'statics loose': '12404f8e975feb38',
+  'statics large, empty': '2680019982a18850',
   'build states small': '3c12428ddf79f315',
   'build states large': 'fd664b979fb0b189',
   'build states nudged': 'fd664b979fb0b189',

@@ -56,13 +56,14 @@ test('two sheets on hand of five needed: the order list orders three and says it
   await expect(order.getByTestId('order-notes')).toContainText('Der Lagerbestand ist gegen den Bedarf gerechnet')
   await page.keyboard.press('Escape')
 
-  // the manufacturing workspace reads it: shown, not changed there
+  // the manufacturing workspace reads it: shown, not changed there (docked beside the model, no dialog: decision 0328)
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('manufacturing'))
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
-  await openMore(order)
-  await expect(order.getByTestId('stock-on-hand-summary')).toContainText('2 Platten')
-  await expect(order.getByTestId('stock-on-hand-edit')).toHaveCount(0)
-  await expect(sheets.locator('td[data-col="qty"]')).toHaveText('3')
+  const docked = page.getByRole('region', { name: 'Bestellliste' })
+  await openMore(docked)
+  await expect(docked.getByTestId('stock-on-hand-summary')).toContainText('2 Platten')
+  await expect(docked.getByTestId('stock-on-hand-edit')).toHaveCount(0)
+  await expect(docked.getByTestId('order-line-sheet').locator('td[data-col="qty"]')).toHaveText('3')
 })
 
 test('a line says whether it is ready to order; a one-off material says so where it is ordered and cut', async ({ page }) => {

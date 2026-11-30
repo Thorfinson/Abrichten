@@ -7,12 +7,13 @@ import { ipcErrorReason, isExportOverProject, refusalOf, safeFileName } from '..
  * Every export goes through here, so a refused or failed write is said in the status bar instead of
  * vanishing as an unhandled error, in a window of its own. The suggested name comes from the
  * project name and is made safe for a file name first. True when the file was written or downloaded.
+ * `content`: text, or the bytes of a file that is none (an attachment handed back as the file it is).
  */
-export async function exportFile(content: string, fileName: string, type: string): Promise<boolean> {
+export async function exportFile(content: string | Uint8Array, fileName: string, type: string): Promise<boolean> {
   const name = safeFileName(fileName)
   try {
     if (window.electronAPI?.fileExport) return (await window.electronAPI.fileExport(content, name)) !== null
-    const url = URL.createObjectURL(new Blob([content], { type }))
+    const url = URL.createObjectURL(new Blob([content as BlobPart], { type }))
     const a = document.createElement('a')
     a.href = url
     a.download = name

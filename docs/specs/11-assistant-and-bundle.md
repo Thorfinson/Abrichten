@@ -206,6 +206,41 @@ The tests use a provider that stands in for the real ones and speaks the seam. N
 5. **Research** (part 5) and **build** (part 7).
 6. **Google and OpenAI** behind the seam.
 
+## Built
+
+### Part 9: the project as one bundle
+
+Built on the branch `s11/bundle` (decisions [0354](../decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md)–[0357](../decisions-log/0357-the-desktop-app-unpacks-a-bundle-into-a-folder-and-packs-the-folder-as-it-is-on-disk.md)). The layout's rules are `src/shared/bundle.ts`; the folder on a disk `src/main/bundleFolder.ts`; the desktop app's channels `src/main/bundleIpc.ts`; the web page's tab `services/webFiles.ts`; the command `scripts/bundle.mjs`. The formats: [file-format.md](../dev/file-format.md#the-project-folder-and-its-bundle), [design-module-format.md](../dev/design-module-format.md#attachments).
+
+| Part 9 says | Built | Test |
+|---|---|---|
+| One layout, two carriers | The folder (project file, entries file, `attachments/`, `documents/`) and the same folder as one zip file, `<name>.abrichten.zip`, told by its bytes. Packed byte for byte and without a time; only the layout's files are taken, everything else in a zip is named and not read | `tests/unit/bundle.test.mjs` |
+| An attachment belongs to an entry, named by hash and type | The entries' new optional field `attachments`, the actions `attach` and `detach` for the window and the script, the file as `attachments/<sha256>.<ext>` of a fixed list of documents and pictures; in the entries panel a file is added, listed, opened (desktop app), saved again and taken from the entry | `tests/unit/design-attachments.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `tests/e2e/295-entry-attachments.spec.ts` |
+| An attachment no entry names is kept and named; a missing one is reported | One report for the window, the main process and the command: present, missing, damaged, named by no entry, not an attachment by its name. Said on loading, once per state, and kept said in the entries panel; a file is deleted only on purpose | `tests/unit/bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| A result from the web is no attachment | Not built here: it belongs to part 5. Nothing in this part stores a page | – |
+| The web page: "Open" takes a project file or a bundle | Yes, by the file's bytes; the bundle's entries and attachments come into the tab | `tests/unit/web-bundle.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| With a project held, entries can be written; they live in the tab until saved; the example stays read only | Yes, for a project of one's own: a file or a bundle opened, or a project saved from the tab (a saved project is held). The first entry comes from accepting a finding, as in the desktop app. Unsaved work in the tab is said and asked about. The example refuses in its sentence, in the panel, at the finding and in the bridge | `tests/unit/web-page-entries.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `294-web-old-files.spec.ts`, `180-web-page.spec.ts` |
+| "Save" downloads the project file while there is nothing else, and the bundle as soon as there are entries or attachments; the band says which | Yes; with the bundle the band says so beside its line, and stays one line | `tests/unit/web-bundle.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `294-web-old-files.spec.ts` |
+| The web page warns when a bundle passes 100 MB | Yes: once when passed, and in the band while it is so (100,000,000 bytes of what the tab holds). Above 1 GB a bundle is refused: it is packed and read in memory | `tests/unit/web-bundle.test.mjs` |
+| The desktop app opens a bundle by unpacking it into a folder the person chooses, and writes one with "Save as bundle" | Yes: "Open" offers bundles; unpacked over nothing that is there; then the guarded open of the project file. "Save as bundle…" in the command palette packs the folder as it is on disk, with `documents/` generated then only when ticked | `tests/unit/bundle-folder.test.mjs` (the main process's functions and channels, with Electron's dialogs stood in), `tests/unit/bundle-documents.test.mjs` (the generated documents are the export command's, byte for byte) |
+| Never in a bundle: a key, the settings, the window's own marks | By construction: packing reads the layout's files and nothing else | `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| The published example carries no attachments | `withoutProvenance` leaves them out; `scripts/publish-example.mjs` is unchanged and writes its four files | `tests/unit/design-attachments.test.mjs`, `tests/unit/bundle-folder.test.mjs` |
+
+Acceptance criteria:
+
+| Criterion | State | Test |
+|---|---|---|
+| 12. Bundle | Built. Downloaded from the page and opened again: the same project file byte for byte, the same entries, every attachment with its hash; saved once more, the same bundle byte for byte. An attachment without an entry is named on loading, a missing one reported | `tests/e2e/293-web-bundle.spec.ts`, `tests/unit/web-bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs` |
+| 13. Web entries | Built. An entry added to a project of one's own is in the downloaded bundle; the published example still refuses | `tests/e2e/293-web-bundle.spec.ts`, `tests/unit/web-page-entries.test.mjs` |
+| 15. Old files | Built for this part. A project file and an entries file without attachments load, save and behave as before, in the app and on the page: the project file is downloaded as the project file with the same bytes, an old entries file is saved byte for byte, and no door mark of an entry moves | `tests/e2e/294-web-old-files.spec.ts`, `tests/unit/design-attachments.test.mjs`, `tests/unit/web-bundle.test.mjs`, and the specs of the design module, which pass unchanged |
+
+Not built in this part:
+
+- **A bundle in the real desktop app, driven by a test.** The channels and the folder's functions are held by unit tests with Electron's dialogs and shell stood in; `tests/integration` has no case yet.
+- **The first entry of a project without accepting a finding.** The entries panel shows once there are entries, on the page as in the desktop app.
+- **A conversation saved into the bundle** (part 8) and **a web result kept as a source** (part 5): other parts.
+- **A preview** of an attached picture or page in the window.
+
 ## Out of scope
 
 - **A server, an account, shared projects.** The app stays a local tool, and the page a page.

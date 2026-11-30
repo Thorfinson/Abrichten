@@ -2,7 +2,9 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
+import { usePartIdsOf } from '../manufacturing/partRowLink'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
 import { workshopOf } from '../../utils/workshopSettings'
@@ -13,7 +15,7 @@ import { joinLabels } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { exportFile } from '../../services/exportFile'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { useEntryTitle, usePartNotes } from '../../design/DesignMarks'
 import { cutList, cutListCsv, cutListFileName, cutListPrintHtml, edgeBandingMetres, lengthFormat, type CutListContext, type CutRow, type CutSortCol, type CutSortDir, type RoleFilter } from '../../utils/cutListDocument'
 import { grainTextKey } from '../../utils/cuttingDims'
@@ -93,6 +95,8 @@ export function CuttingList() {
   const release = useReleaseMark(showCuttingList)
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
   const notes = usePartNotes()
+  // a row and its part are linked where the list is docked (decision 0328): a row names its part(s) in data-part-id
+  const partIds = usePartIdsOf()
 
   const showToast = (msg: string) => {
     setExportToast(msg)
@@ -168,7 +172,7 @@ export function CuttingList() {
   const num = `${TD_CLASS} text-right font-mono tabular-nums`
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('cutting.title')}
       titleId="cutting-list-title"
       onClose={() => setShowCuttingList(false)}
@@ -198,10 +202,9 @@ export function CuttingList() {
         <Button onClick={handleExportDxf} disabled={empty}>{t('cutting.exportDxf')}</Button>
         <Button onClick={handleExportCSV} disabled={empty}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={empty}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowCuttingList(false)}>{t('ui.close')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} />
+      <OutputReleaseMark mark={release} />
       {/* the entries file is there but cannot be used: not known, never ok */}
       {notes?.problem && <p className={`shrink-0 px-4 pt-2 text-xs ${STATE_CLASSES.unknown.soft}`} data-testid="cut-design-problem">{notes.problem}</p>}
       {/* Filters */}
@@ -300,7 +303,7 @@ export function CuttingList() {
                   </tr>
                 )}
                 {g.items.map((r, i) => (
-                  <tr key={i} className="hover:bg-chrome-surface/40">
+                  <tr key={i} className="hover:bg-chrome-surface/40" data-part-id={partIds(r)}>
                     <td className={`${TD_CLASS} whitespace-nowrap font-mono text-chrome-text`} data-testid="cut-label">{joinLabels(r.labels)}</td>
                     <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
                     <td className={TD_CLASS}>{r.name}</td>
@@ -373,7 +376,7 @@ export function CuttingList() {
               </thead>
               <tbody>
                 {itemRows.map((r, i) => (
-                  <tr key={i}>
+                  <tr key={i} data-part-id={partIds(r)}>
                     <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
                     <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
                     {/* part-name-ok: the label has the first column */}
@@ -415,6 +418,6 @@ export function CuttingList() {
         )}
         <BarCutPlan groups={barGroups} settings={barSettings} format={lengths} onLeave={() => setShowCuttingList(false)} />
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

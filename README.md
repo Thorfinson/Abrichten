@@ -53,6 +53,8 @@ npm start -- path/to/Musterregal.abrichten.json
 
 The app is also shown as a web page, at [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/): the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing. Nothing is uploaded, nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, the assistant, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
 
+A project of your own goes through the page whole. "Open" takes a project file or a bundle: the project's folder as one zip file, `<name>.abrichten.zip`, with the project file, its entries and the files attached to them. In a project of your own you write entries and attach files; they live in the tab until you save, and "Save" then downloads the bundle. The desktop app unpacks a bundle into a folder and writes one with "Save as bundle" ([decisions 0354](docs/decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md), [0356](docs/decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)). The example's own entries stay read only.
+
 ```bash
 npm run build                    # the same build as for the desktop app
 node scripts/build-pages.mjs     # the folder to publish: out/pages (the built page, marked, and the example)

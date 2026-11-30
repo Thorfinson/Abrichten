@@ -8,8 +8,8 @@ Paths are under `src/renderer/src/` unless they start with `src/`. Everything he
 
 - A JSON text in UTF-8, one `Project` object (`types/furniture.ts`).
 - The app writes it on save with `JSON.stringify(project, null, 2)`, its format first: `"formatVersion": 2` (`src/shared/projectFile.ts` `projectFileContent`, used by `services/projectFile.ts` `saveProjectFile` and by `scripts/edit-project.mjs`; see [Format version](#format-version)). Fields that are `undefined` are left out.
-- The save dialog suggests `<project name>.abrichten.json` (`utils/changedFile.ts` `safeFileName`). The open dialog accepts `.abrichten.json` and `.json` (`src/main/index.ts`).
-- Without Electron (a plain browser, the E2E harness) the same text is handed to the browser as a download.
+- The save dialog suggests `<project name>.abrichten.json` (`utils/changedFile.ts` `safeFileName`). The open dialog accepts `.abrichten.json` and `.json`, and a bundle, `.abrichten.zip` or `.zip` (`src/main/index.ts`; [the project folder and its bundle](#the-project-folder-and-its-bundle)).
+- Without Electron (a plain browser, the E2E harness) the same text is handed to the browser as a download. On the web page it is the bundle as soon as the tab holds entries or attachments.
 
 ### How it is written
 
@@ -38,6 +38,28 @@ A project file is written by `writeProjectFile` ([decision 0018](../decisions-lo
 | What the app holds | `<userData>/app-state/<process id>.json` (`src/main/appState.ts`), one per running app, removed at quit | `{ app, stateFormat, version, pid, host, startedAt, updatedAt, file, unsaved, lastSave, readOnly }`: the file the window holds (`path`, `target`, `hash` of the version its saved state is, or `null`), unsaved changes (`null` until the window has said), the last save of this run, and a newer file format ([decision 0171](../decisions-log/0171-the-running-app-says-what-it-holds.md)). Read by `scripts/app-state.mjs` and `scripts/edit-project.mjs`, which refuses a file held with unsaved changes. A file whose process is gone is skipped and removed at the next start. |
 | Design entries | `<project file name>.entwurf.json` beside the project file (`src/main/designFile.ts`), optional | The design module's decisions, requirements and reasons, pointing into the project by id; nothing of them is in the project file ([design-module-format.md](design-module-format.md), [decision 0070](../decisions-log/0070-design-entries-live-beside-the-project-file.md)) |
 | Last file | `last-project-file.json` in Electron's `userData` folder (`src/main/lastFile.ts`) | `{ path, hash, target, acknowledged? }`: the file last held, the SHA-256 of its content as read or written, the file the path resolves to, and a newer version the user chose to keep the app's state over. At startup the app holds that file again when the auto-save records the same path, and asks when its content changed since ([decision 0019](../decisions-log/0019-the-open-file.md)). |
+
+### The project folder and its bundle
+
+A project is a folder with one layout, and the same folder as one zip file is its bundle (`src/shared/bundle.ts`, [decision 0354](../decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md)). The project file does not change because of it.
+
+```
+<name>.abrichten.json            the project file
+<name>.abrichten.entwurf.json    its entries (optional)
+attachments/<sha256>.<ext>       the files the entries rest on (optional)
+documents/                       generated documents (optional; never read back)
+```
+
+| | |
+|---|---|
+| **The bundle's name** | `<name>.abrichten.zip` (`bundleFileName`). A bundle is told by its bytes, not its name: a file that begins as a zip file does (`isZip`) |
+| **Attachments** | Each is named by the SHA-256 of its bytes and the ending of its type, of a fixed list: PDF, JPEG, PNG, WebP, GIF, HEIC, plain text. The entries name them ([design-module-format.md](design-module-format.md#attachments), [decision 0355](../decisions-log/0355-an-entry-names-the-files-it-rests-on-by-hash-and-type-and-none-is-dropped-silently.md)) |
+| **Packed** | The project file and the entries file as they are, byte for byte; every file of `attachments/` named as an attachment is, also one no entry names; `documents/` only when asked for. Members carry no time and come in a fixed order: the same parts give the same bytes. Nothing else of a folder goes in: never a key, the settings, the window's own marks |
+| **Read** | The project file is the one file at the top named `*.abrichten.json` (where there is none, the one JSON file that is no entries file); a zip of the folder itself reads the same. Only the layout's files are taken. Every other member is named and not read; a name that would lead out of a folder is never taken |
+| **Refused, in words** | Not a zip, no project file, several, a file twice, more than 1 GB unpacked (a bundle is packed and read in memory). The web page warns from 100 MB |
+| **The desktop app** | "Open" unpacks a bundle into a folder the person chooses — that folder when it is empty, else a new folder inside it named after the project — over nothing that is there, and opens the project file in it. "Save as bundle" (command palette) packs the held project's folder as it is on disk, with the documents generated then only when ticked ([decision 0357](../decisions-log/0357-the-desktop-app-unpacks-a-bundle-into-a-folder-and-packs-the-folder-as-it-is-on-disk.md)) |
+| **The web page** | "Open" takes a project file or a bundle; the entries and attachments of a project of one's own are held in the tab, and "Save" downloads the bundle as soon as there are any ([decision 0356](../decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)) |
+| **Without a window** | `node scripts/bundle.mjs pack PROJECT_FILE [BUNDLE] [--documents]`, `unpack BUNDLE FOLDER`, `list PROJECT_FILE|BUNDLE` (every attachment with the entries that name it and whether its file is there), `attach PROJECT_FILE FILE`. As a module: `packProject`, `unpackBundleFile`, `listBundle`, `attachFile`; the functions under them are `src/shared/bundle.ts` `packBundle(parts)` and `unpackBundle(bytes)`, and `src/main/bundleFolder.ts` `packProjectFolder(projectPath)` and `unpackInto(reading, folder)` |
 
 Not in the file: the eye (`hiddenParts`) and the X-ray (`highlightedParts`) in `store/useUIStore.ts`, the undo history, and the global payload per shelf of the statics (`staticLoadKg`, 20 kg at start, not saved anywhere). App settings are in `localStorage` (`abrichten-settings`, `components/layout/SettingsDialog.tsx`).
 
@@ -864,6 +886,7 @@ No output means the app would load the file unchanged. Node prints a `MODULE_TYP
 - `tests/unit/load-changes.test.mjs`, `tests/e2e/45-load-changes.spec.ts`: the report, and that the project then counts as unsaved.
 - `tests/unit/part-label.test.mjs`: part numbers and labels.
 - `tests/unit/save-file.test.mjs`: safe writing, file names, read-only refusals.
+- `tests/unit/bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs`, `tests/unit/web-bundle.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `tests/e2e/294-web-old-files.spec.ts`: the project folder and its bundle — the layout's rules, the folder on a disk with the desktop app's channels and the command, the web page's tab, and the page in a browser.
 - `tests/unit/file-changed.test.mjs`, `tests/e2e/36-changed-file.spec.ts`: the startup question about a changed file.
 - `tests/unit/func-sample.test.mjs`: the bundled sample project.
 - `tests/unit/room-model.test.mjs`, `tests/unit/room-headless.test.mjs`: the room, its values and statuses, and writing it from a script.

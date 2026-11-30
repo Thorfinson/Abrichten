@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { useTranslation } from 'react-i18next'
 import { IS_WEB_PAGE } from '../../services/webPage'
 import { useUIStore } from '../../store/useUIStore'
+import { WebLargeLine, WebSaveLine, useSaysWhenLarge } from './WebSaveLine'
 
 /*
  * What the web page says about itself (decisions 0240, 0279, services/webPage.ts), once and quietly: one line under
@@ -21,6 +22,8 @@ export function WebPageNotice() {
   const { t } = useTranslation()
   const { shown, details } = useNotice()
   const example = useUIStore((s) => isExample(s.projectFile?.target))
+  // what the tab holds passes 100 MB: said once, also while the band is closed (./WebSaveLine)
+  useSaysWhenLarge()
   if (!IS_WEB_PAGE || !shown) return null
   return (
     <div
@@ -40,6 +43,8 @@ export function WebPageNotice() {
         >
           {t('webPage.desktopOnly')}
         </button>
+        {/* which "Save" it is: the bundle, as soon as the tab holds entries or attachments (decision 0356) */}
+        <WebSaveLine />
         <span className="flex-1" />
         <button
           type="button"
@@ -56,6 +61,7 @@ export function WebPageNotice() {
       </div>
       {/* the example is a project half-way through planning: what the checks find in it is part of it (review 1.2) */}
       {example && <p className="truncate text-chrome-muted" data-testid="web-page-example-note">{t('webPage.exampleNote')}</p>}
+      <WebLargeLine />
       {details && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5" data-testid="web-page-desktop-list">
           <li>{t('webPage.desktopFiles')}</li>
