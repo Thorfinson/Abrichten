@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { dockedOutput, useUIStore } from '../../store/useUIStore'
-import { IS_WEB_PAGE } from '../../services/webPage'
 import { modelShownIn, rightColumnBesideOutput } from '../manufacturing/outputLayout'
 import { FindingsPanel } from '../findings/FindingsPanel'
 import { ChatPanel } from '../ai/ChatPanel'
@@ -20,8 +19,8 @@ function useWindowWidth(): number {
   return width
 }
 
-/** The assistant shows in the desktop app's design workspace only (decision 0279: none on the web page) */
-const useChatShown = (): boolean => useUIStore((s) => s.showChatPanel && s.workspace === 'design') && !IS_WEB_PAGE
+/** The assistant shows in the design workspace only; on the web page too (spec 11, decision 0347) */
+const useChatShown = (): boolean => useUIStore((s) => s.showChatPanel && s.workspace === 'design')
 
 export interface CanvasLayout {
   /** The main area (App: the canvas' column, and beside it the output docked in the manufacturing workspace): measured

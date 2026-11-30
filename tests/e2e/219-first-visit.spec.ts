@@ -13,7 +13,9 @@ import './helpers'
  *  - the link ?example=… opens the example in the 3D view, framed — the README's picture, not the front view;
  *  - the notice is one line; while the example is open a second line says that its open points are part of it; the
  *    status bar does not say "nothing is kept" a second time;
- *  - the web page offers no assistant: no button in the toolbar, none in the panel hub, no line in the welcome;
+ *  - the web page offers the assistant as the desktop app does, since it works there with a person's own key
+ *    (spec 11, decision 0347, which supersedes 0279 in this): its button in the toolbar, its item in the panel hub,
+ *    its line in the welcome;
  *  - the welcome says the four questions the app answers as plain text, and names its two examples apart.
  * The example is produced from an invented private project (tests/example-shelf.mjs) by the real scripts, as in
  * spec 180; nothing here reads what the example holds, only how the page shows it.
@@ -107,18 +109,25 @@ test('the link ?example= opens the example in 3D, framed, and the page says in t
   await expect(page.getByTestId('web-page-example-note')).toHaveCount(0)
 })
 
-test('the web page offers no assistant: not in the toolbar, not in the panel hub, not in the welcome', async ({ page }) => {
+test('the web page offers the assistant: in the toolbar, in the panel hub and in the welcome, once each', async ({ page }) => {
   await open(page, `${SITE}/`)
   const welcome = page.getByRole('dialog', { name: 'Welcome to Abrichten' })
   await expect(welcome).toBeVisible()
-  await expect(welcome.getByTestId('welcome-assistant')).toHaveCount(0)
-  await expect(welcome).not.toContainText('AI')
+  await expect(welcome.getByTestId('welcome-assistant')).toHaveCount(1)
+  await expect(welcome.getByTestId('welcome-assistant')).toContainText('the checks are rules and do without it')
   await welcome.getByRole('button', { name: 'Empty project' }).click()
-  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Panels', exact: true }).click()
   const hub = page.getByRole('dialog', { name: 'Tools & Panels' })
   await expect(hub).toBeVisible()
-  await expect(hub.getByTestId('hub-ai')).toHaveCount(0)
+  await expect(hub.getByTestId('hub-ai')).toHaveCount(1)
+  // from the hub it opens: without a key it says so and leads to the settings, where the key is entered
+  await hub.getByTestId('hub-ai').click()
+  const chat = page.getByRole('dialog', { name: 'AI Assistant' })
+  await expect(chat.getByTestId('chat-no-key')).toContainText('No key is set.')
+  await chat.getByRole('button', { name: 'Open Settings' }).click()
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'AI / API' }).click()
+  await expect(page.getByTestId('assistant-key-field')).toBeVisible()
 })
 
 test('the welcome says what the app answers, as text, and names the two examples apart', async ({ page }) => {

@@ -37,7 +37,7 @@ const full = () => ({
   findingNotes: [{ key: 'collision:b1:b2', state: 'accepted', kind: 'collision', severity: 'critical', reason: 'Nut wird vor Ort gefräst', basis: '0a1b2c3d', text: 'Regal 1 / Regal 2', at: '2026-01-03T00:00:00.000Z' }],
   laborHours: 2, laborRate: 40, overheadPct: 0.1,
   customMaterials: [{ id: 'm1', name: 'Platte', nameEn: 'Panel', category: 'panel', density: 700, eModul: 4000, bendingStrength: 14,
-    compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true }],
+    compressiveStrength: 10, eModulAcross: 1500, bendingStrengthAcross: 8, kmod: 0.6, kdef: 0.8, defaultThickness: [18], color: '#ccbbaa', grain: true, look: 'veneer' }],
   customHardware: [{ id: 'h1', name: 'Schiene', nameEn: 'Runner', category: 'slides', drillingDiameter: 5, unitPrice: 4, manufacturer: 'X', bridgesMm: [12.5, 13],
     articleNo: 'R-450', nominalLengthMm: 450, loadCapacityKg: 30, accessories: [{ name: 'Kupplung', articleNo: 'K-1', quantity: 2, unitPrice: 1.5 }],
     drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],

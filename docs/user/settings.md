@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the gear button ("Settings") at the right end of the toolbar, or with "Settings" in the command palette. The dialog has three sections, two on the web page (`components/layout/SettingsDialog.tsx`). Every setting applies at once; the dialog closes with "Close" ([decision 0280](../decisions-log/0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md)).
+Open them with the gear button ("Settings") at the right end of the toolbar, or with "Settings" in the command palette. The dialog has three sections, on the web page too (`components/layout/SettingsDialog.tsx`). Every setting applies at once; the dialog closes with "Close" ([decision 0280](../decisions-log/0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md)).
 
 ## General
 
@@ -17,13 +17,22 @@ Open them with the gear button ("Settings") at the right end of the toolbar, or 
 
 ## AI / API
 
-- **OpenRouter API Key**: required for the AI assistant. The dialog links to openrouter.ai/keys.
-- **Test connection & load models**: checks the key and loads up to 50 models.
-- **VLM Model**: the model used for image and chat analysis. The list appears once the models are loaded. The AI assistant needs both a key and a model.
+The assistant talks to an AI provider with a key of your own; no server of this project is in between (`components/ai/AssistantSettings.tsx`; decisions [0345](../decisions-log/0345-the-assistant-talks-to-a-provider-through-one-seam-and-the-key-is-held-where-the-window-cannot-take-it.md), [0348](../decisions-log/0348-every-answer-says-what-it-used-and-a-conversation-has-a-limit.md)).
+
+- **Provider**: Anthropic, OpenRouter, or in the desktop app "Own endpoint (OpenAI-compatible)". On the web page the endpoint of your own is not offered, and the section says so.
+- **Address of the endpoint** (own endpoint only): `https://…`, or `http://` on this computer (`localhost`, `127.0.0.1`). A key belongs to the address it was entered for: a new address forgets it.
+- **Key**: typed into its field and saved with "Save key". The field is emptied at once, and from then on the section shows only that a key is set and its last four characters; "Remove the key" takes it back.
+  - In the desktop app the key is kept in the computer's key store (Windows: DPAPI, macOS: the keychain, Linux: the secret service), never as plain text, and the main process asks the provider with it; the window never holds it. Where the system offers no key store the app can use, the key is kept until the app closes, and the section says so.
+  - On the web page the key is held for the open tab only, in a worker of the page, and kept nowhere: a reload asks for it again. A password manager can fill the field.
+  - Under the field, in two lines: what the app cannot prevent (a browser extension that reads pages, or a computer that is not your own, can see what is typed) and what protects against it (a key made for this app alone, with a spending limit set at the provider, taken back when it is no longer needed), with a link to where each provider sets that limit.
+  - A key an earlier version kept in plain text in the window's settings is moved to the key store at the next start and removed from the settings.
+- **Model**: from the provider's list, which is read once a key is set (nothing is asked of a provider before). Each provider starts with Claude Opus 5.5: at Anthropic by its id, through OpenRouter found in its list by name. Under the list the section says in words what the chosen model cannot do — "This model cannot search the web. Research is not available with it." — and its price per million tokens with where the price is from. A model that cannot call tools is marked in the list and refused for the assistant, in words. "Read the list again" asks the provider again.
+- **Spending limit per conversation (US dollars)**: 5 unless you set another; an empty field is no limit. A run that reaches it stops and says so.
+- **Limit in tokens** (only for a model whose price the app does not know): the limit in money cannot be held for such a model, so the app asks for this one before the first request.
 
 ## Applied at once
 
-Each setting is kept the moment it is chosen or typed: the language, the input device, the CSV delimiter, the API key and the model. There is no "Apply" and no "Cancel"; "Close" closes the dialog. All of these are kept on this computer, not in the project file; the web page keeps none of them beyond the tab (decision 0240).
+Each setting is kept the moment it is chosen or typed: the language, the input device, the CSV delimiter, the provider, the model and the limits. There is no "Apply" and no "Cancel"; "Close" closes the dialog. All of these are kept on this computer, not in the project file; the web page keeps none of them beyond the tab (decision 0240). The key is not among them: it is kept where keys are kept (above).
 
 ## Set elsewhere
 
@@ -37,8 +46,8 @@ Vite reads a `.env` file in the project root when it starts, for `npm run dev` a
 
 | Variable | Meaning |
 |---|---|
-| `VITE_OPENROUTER_API_KEY` | API key; used by `npm run dev` only |
+| `VITE_OPENROUTER_API_KEY` | A key for OpenRouter, or for the endpoint named below; used by `npm run dev` only |
 | `VITE_OPENROUTER_MODEL` | Model id; also goes into a build |
-| `VITE_OPENROUTER_BASE_URL` | Optional: any OpenAI-compatible endpoint (default `https://openrouter.ai/api/v1`); also goes into a build |
+| `VITE_OPENROUTER_BASE_URL` | Optional: an OpenAI-compatible endpoint of your own (default `https://openrouter.ai/api/v1`); also goes into a build |
 
-The key and the model from the Settings dialog take precedence; the `.env` values fill in when the dialog has none. The base URL has no field in the dialog. The key from `.env` is never put into a build (`src/renderer/src/config/env.ts`), so a built app always takes the key from the Settings dialog. The Content Security Policy allows `https` endpoints and local servers on `localhost` or `127.0.0.1` (`src/renderer/index.html`).
+The provider, the key and the model from the Settings dialog take precedence; the `.env` values fill in when the dialog has none: the model where none is chosen, the address of the own endpoint while its field is empty (desktop app). With one of them set, a first start begins with OpenRouter, or with the own endpoint, in place of Anthropic. The key from `.env` is never put into a build (`src/renderer/src/config/env.ts`), so a built app always takes the key from the Settings dialog; the dev server hands it to where keys are held, like one typed into the field. The window's Content Security Policy lets it connect to its own folder only (`src/renderer/index.html`): in the desktop app the main process asks the provider.

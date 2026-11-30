@@ -77,6 +77,37 @@ Paths are under `src/renderer/src/`.
 9. **Web page.** The look works on the published page, which still requests nothing outside its own folder.
 10. **Old files.** A project without any new field loads, saves and looks in the working look exactly as today.
 
+## Built
+
+The first stage is built: the second look, the materials, light, shadow and the room, the picture to keep, and that it costs the working view nothing. The finer traced still (part 4, a second stage by the owner's word) is not.
+
+The look's own code is the folder `src/renderer/src/components/views3d/realistic/`, a part of the build of its own that `components/views3d/RealisticLook.tsx` fetches when the look is first chosen ([decision 0370](../decisions-log/0370-the-realistic-look-is-a-part-of-the-build-of-its-own-loaded-when-first-chosen.md)). The rules that are not drawing — the table of looks, what a finish does, which way a pattern runs, what an edge shows — are `utils/realisticLooks.ts`; where the look is offered and the light's names are `utils/viewLook.ts`. The working view's files got a switch and a branch: `components/UnifiedCanvas.tsx` draws the realistic scene in place of the working content, `components/layout/ViewTabs.tsx` mounts the switch.
+
+| Criterion | Built | Test |
+|---|---|---|
+| 1. Switch: the two looks; switching keeps the camera and changes no byte of the project | yes: "Working / Realistic" in the view bar beside the view tabs, in the 3D view shown alone and not in the assembly workspace; a setting of the window (`store/useUIStore.ts` `viewLook`); the same canvas and camera, no undo step, the unsaved mark as it was ([decision 0369](../decisions-log/0369-the-3d-view-has-a-second-look-chosen-in-its-view-bar-that-holds-no-selection.md)) | `tests/e2e/306-realistic-look.spec.ts`, `tests/unit/realistic-view.test.mjs` |
+| 2. Clean: no selection glow, state colour, label, grid or gizmo; only the parts that count | yes: the scene holds meshes and one light, nothing else; the parts that count without those the eye hides; choosing the look lets go of the selection, and a click on a part selects it and goes back to the working look | `tests/e2e/306-realistic-look.spec.ts` |
+| 3. Every material: each built-in material has a look, a test names any that has none; a custom one without is grey and named | yes: one table (`LOOKS`, `MATERIAL_LOOKS`); a material of the project takes its category's look or the one it names; a name this build does not know, and a part whose material is missing, are neutral grey and named in the strip over the view ([decision 0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md)) | `tests/unit/realistic-looks.test.mjs`, `tests/e2e/306-realistic-look.spec.ts` |
+| 4. Grain follows the part; turning the direction turns the pattern | yes: the pattern's direction lies along `Board.grainDirection` (`patternAxis`), the shape's pattern coordinate along it (`partGeometry.ts`); solid wood shows end grain where the grain meets a side | `tests/unit/realistic-looks.test.mjs`, `tests/unit/realistic-view.test.mjs`, `tests/e2e/309-realistic-pictures.spec.ts` |
+| 5. Finish and edges: raw, oiled and painted are three surfaces; a banded edge differs from an unbanded one | yes: `finishOn` for every finish the model knows, also per face; a banded edge shows its band, an open one and a cut-out's rim the board's core (plies, fibre, chips, a laminate's dark core) | `tests/unit/realistic-looks.test.mjs`, `tests/e2e/309-realistic-pictures.spec.ts` |
+| 6. Room: closed surfaces in the realistic look, planning planes in the working look; without a room a floor | yes: walls, floors and ceilings as closed matt boxes, a wall seen from behind not drawn, fittings as simple bodies, an opening as a plain panel; a plain floor where the model has none ([decision 0372](../decisions-log/0372-light-from-all-round-and-one-main-light-in-a-few-named-settings-and-the-room-as-closed-surfaces.md)) | `tests/e2e/307-realistic-room-and-picture.spec.ts` |
+| 7. Picture: a PNG of the chosen size with the line that it is a view only, and the draft mark while not released | yes: five sizes, the line inside the chosen size, the project's name, "View only, nothing checked", the draft mark in the words of the workshop documents; the same words in the file; the desktop app's export path and the web page's download ([decision 0373](../decisions-log/0373-a-saved-picture-says-that-it-is-a-view-only-and-the-look-lowers-its-own-quality-and-says-so.md)) | `tests/e2e/307-realistic-room-and-picture.spec.ts`, `tests/unit/realistic-view.test.mjs` |
+| 8. Speed: never chosen, its code is not loaded; the long-task test passes with it built | yes: no part of the look is fetched or run before it is chosen; the start script holds none of it | `tests/e2e/308-realistic-loads-when-chosen.spec.ts`, `tests/unit/realistic-view.test.mjs`, `tests/e2e/200-no-long-tasks.spec.ts` |
+| 9. Web page: it works there, and the page requests nothing outside its folder | yes | `tests/e2e/308-realistic-loads-when-chosen.spec.ts`, `tests/e2e/180-web-page.spec.ts` |
+| 10. Old files: a project without any new field loads, saves and looks in the working look exactly as today | yes: the one new field is optional (`Material.look`); the working view after the realistic one is the same picture, pixel for pixel | `tests/e2e/306-realistic-look.spec.ts`, `tests/unit/realistic-looks.test.mjs`, `tests/unit/file-format-new-fields.test.mjs` |
+
+Also built, from the parts: the light as four settings — daylight from the left, right and front, evening light — with soft shadows and the darkening where parts meet; appliances as their boxes in steel with a dark glass front; and the look lowering its own quality on a slow machine, the shadows' detail first, and saying so, while a saved picture is drawn in full.
+
+**The one new field** is `Material.look`, the name of a look, as the owner allowed. It is in `KNOWN_FIELDS`, validated, in the load report's words and on the [file format page](../dev/file-format.md); the materials panel sets it.
+
+**Not built:**
+
+- **The finer still** (part 4): the same scene traced with more care. A second stage.
+- **A colour of its own for a wall or a floor.** The room element has no field for it, and the one new field allowed went to the material. Every wall takes the look's wall colour, every floor its floor colour.
+- **Fasteners, attached hardware and machining that does not go through** (handles, hinges, grooves, chamfers) are not drawn in the realistic look. Cut-outs are.
+- **The look in the 3D quadrant of the four views,** a shortcut and a command of the palette for the switch.
+- **Light through the room's openings.** The main light comes from where the setting says, not through a window the model holds as an opening.
+
 ## Out of scope
 
 - **Films, turntables, virtual reality.**
@@ -95,3 +126,24 @@ The owner took each default below.
 | Is the finer still part of the first version? | No, a second stage |
 | Does the room need more than a colour per wall and floor (tiles, a pattern)? | A colour first; tiles where the room element names them, later |
 | May a part or a material carry a new field for its look? | Only a material, and only the name of a look; a part's look follows from material, finish and grain |
+
+## Open decisions
+
+What the spec left open and the build decided, each with the default taken and where it is recorded.
+
+| Question | Default taken | Record |
+|---|---|---|
+| Where is the look offered? | In the 3D view shown alone, in the design and the manufacturing workspace; not over the four views, not in the assembly workspace | [0369](../decisions-log/0369-the-3d-view-has-a-second-look-chosen-in-its-view-bar-that-holds-no-selection.md) |
+| What happens to the selection the look does not draw? | Choosing the look lets go of it; whatever selects a part goes back to the working look | [0369](../decisions-log/0369-the-3d-view-has-a-second-look-chosen-in-its-view-bar-that-holds-no-selection.md) |
+| Does the eye hide a part in the realistic look? | Yes: the same parts as the working look shows | [0369](../decisions-log/0369-the-3d-view-has-a-second-look-chosen-in-its-view-bar-that-holds-no-selection.md) |
+| Which colour does a material have? | Its own; five built-in materials whose working colour is a signal colour (both oaks, birch, hardboard, slate) have a look colour | [0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md) |
+| Which colour does paint have? | The part's colour (`Board.color`): the model has no other place for it. Without a covering finish the part's colour is not used | [0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md) |
+| Which way does the pattern run on a part without a grain direction? | Along the longer side of its face | [0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md) |
+| Is the edge of a painted board painted? | Only where the finish states its edges as sealed; else the core shows | [0371](../decisions-log/0371-every-material-has-a-look-in-one-table-and-a-material-may-name-one.md) |
+| Are left and right of the light the room's or the camera's? | The room's | [0372](../decisions-log/0372-light-from-all-round-and-one-main-light-in-a-few-named-settings-and-the-room-as-closed-surfaces.md) |
+| Do walls cast shadows? | No: the light is daylight through a window the model does not hold. They take the parts' shadows | [0372](../decisions-log/0372-light-from-all-round-and-one-main-light-in-a-few-named-settings-and-the-room-as-closed-surfaces.md) |
+| Is a wall drawn when the camera stands behind it? | No, by the working look's rule | [0372](../decisions-log/0372-light-from-all-round-and-one-main-light-in-a-few-named-settings-and-the-room-as-closed-surfaces.md) |
+| What of a room element with an open value? | Left out and counted; the view says how many | [0372](../decisions-log/0372-light-from-all-round-and-one-main-light-in-a-few-named-settings-and-the-room-as-closed-surfaces.md) |
+| Is the line under the picture inside the chosen size? | Yes: the file is exactly the size chosen | [0373](../decisions-log/0373-a-saved-picture-says-that-it-is-a-view-only-and-the-look-lowers-its-own-quality-and-says-so.md) |
+| What does a released project's picture say? | The line stays, the draft mark goes; never "released for cutting" | [0373](../decisions-log/0373-a-saved-picture-says-that-it-is-a-view-only-and-the-look-lowers-its-own-quality-and-says-so.md) |
+| When is the quality lowered, and does it come back? | When frames take over 50 ms on average; never by itself, and a saved picture is always drawn in full | [0373](../decisions-log/0373-a-saved-picture-says-that-it-is-a-view-only-and-the-look-lowers-its-own-quality-and-says-so.md) |

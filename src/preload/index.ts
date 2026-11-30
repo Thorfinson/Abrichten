@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ElectronAPI, MenuCommand } from '../shared/projectFile'
 import { bundleApi } from './bundle'
+import type { HostEvent } from '../shared/assistant/host'
 
 export type { ElectronAPI } from '../shared/projectFile'
 
@@ -28,6 +29,13 @@ const api: ElectronAPI = {
   designWrite: (projectTarget, content, expectedHash) => ipcRenderer.invoke('design:write', projectTarget, content, expectedHash),
   // the project as one bundle, and the attachments beside the held project file (./bundle.ts)
   ...bundleApi,
+  // the assistant: the main process holds the key and asks the provider (src/main/assistant.ts)
+  assistantCall: (call) => ipcRenderer.invoke('assistant:call', call),
+  onAssistantEvent: (handler) => {
+    const listener = (_e: Electron.IpcRendererEvent, event: HostEvent): void => handler(event)
+    ipcRenderer.on('assistant:event', listener)
+    return () => { ipcRenderer.removeListener('assistant:event', listener) }
+  },
   onFileNotice: (handler) => {
     const listener = (): void => handler()
     ipcRenderer.on('file:notice', listener)
