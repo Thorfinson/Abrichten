@@ -206,6 +206,37 @@ The tests use a provider that stands in for the real ones and speaks the seam. N
 5. **Research** (part 5) and **build** (part 7).
 6. **Google and OpenAI** behind the seam.
 
+## Built
+
+### Parts 2 and 3: the door and the proposal
+
+Built without a provider, a key or a conversation: the tools are run by name (`assistant/run.ts` `runAssistantTool`), as a conversation will run them, and a proposal is accepted or discarded by the calls its card makes. Until the conversation calls the tools, nothing of this is reached from the assistant's panel; the card and the 3D preview show only while a proposal waits. The code is under `src/renderer/src/assistant/` and `components/assistant/`; paths below are under `src/renderer/src/`.
+
+| Part | Built | Not built |
+|---|---|---|
+| 2 The same lists as the scripts | the actions that change the design, with their argument kinds, the window's checks, what only a person may do, the ids a request names and the run: `store/projectActions.ts`, imported by `scripts/edit-project.mjs`; the reading interface's contract and wording: `utils/evaluation.ts`, imported by `scripts/evaluate-project.mjs`. The scripts keep their commands, contracts and results ([decision 0340](../decisions-log/0340-the-window-and-the-scripts-share-one-list-of-actions-and-one-reading-interface.md)). The actions on entries were the app's already | the check of a request's shape for entries is still `scripts/edit-design.mjs`'s own |
+| 2 Reading tools | `project_outline`, `find_parts`, `part_details`, `statics`, `findings`, `key_dimensions`, `room`, `appliance_installation`, `entries`, `proposal_impact`, `actions_reference` (`assistant/tools.ts`, `assistant/readings.ts`): each through the app's own reader, in its words and marks, within 6000 characters of items (12000 for a part in full and the impact report) and naming what it left out ([decision 0344](../decisions-log/0344-the-assistants-reading-tools-answer-through-the-apps-readers-within-a-budget.md)) | the checks of the assembly steps per step, the tolerance chains, the workshop outputs themselves as tools; a finding explained with the numbers its check used (part 6) |
+| 2 The standing context shrinks | the outline is a tool | the conversation still sends the project whole (`services/chat.ts`): switching it to the outline belongs to the part that builds the conversation |
+| 3 A proposal | `propose_changes` and `propose_entries`; a dry run on a store beside the window's; what would change by id and in words; the effect on the checks (findings that go, come and change, key dimensions that move, the statics' answer), with what the comparison did not work out named; a card over the canvas and the change in the 3D view; accepted in one undo step, discarded without a trace, never applied to a model that changed since, none in a workspace that reads the design (decisions [0341](../decisions-log/0341-a-change-by-the-assistant-is-a-proposal-bound-to-the-model-it-was-made-for.md), [0343](../decisions-log/0343-a-proposal-is-shown-on-a-card-and-in-the-3d-view-told-apart-by-form.md)) | a proposal that changes the design and writes entries in one step; changing a proposal before accepting it; the preview of a joint, a cut-out or a key dimension in the 3D view (the list says them) |
+| 3 Person only | no tool sets an entry to decided or in the model, supersedes, confirms, accepts a finding, releases or saves; a call that tries is refused, in the sentence a script is given where a script is refused too. Entries the assistant proposes are written as proposed, by an AI, through the design module's own write path, and read "entered by the assistant, not confirmed in the window" until a person confirms them ([decision 0342](../decisions-log/0342-the-assistants-entries-are-proposals-that-read-not-confirmed.md)) | on the web page no entry is written yet (part 9): the proposing tool refuses there with that rule's sentence |
+
+Against the acceptance criteria:
+- **4 Reading:** built. `tests/unit/assistant-reading.test.mjs` (the tools against `scripts/evaluate-project.mjs` for an invented project: verdicts, findings, query answers), `tests/e2e/280-assistant-reading.spec.ts` (the same in the window, the script run as a command). In the window the findings tool reads the list the views show, which works out more checks than the script: for every check both work out, the findings are the same.
+- **5 Proposal:** built. `tests/unit/assistant-proposals.test.mjs`, `tests/e2e/281-proposal-card.spec.ts`: the actions and the effect on the findings are shown; accepted, the file content is what `scripts/edit-project.mjs` writes for the same actions and the same time of the change, byte for byte, in one undo step; discarded, the model is unchanged byte for byte.
+- **6 Stale proposal:** built. `tests/unit/assistant-proposals.test.mjs`, `tests/e2e/282-proposal-stale-and-lock.spec.ts`.
+- **7 Person only:** built for the tools there are. `tests/unit/assistant-proposals.test.mjs`, `tests/unit/assistant-entries.test.mjs`, `tests/unit/design-assistant-door.test.mjs`, `tests/unit/door-actions.test.mjs`, `tests/e2e/282`, `283`.
+- **8 Entries by the assistant:** built. `tests/unit/assistant-entries.test.mjs`, `tests/e2e/283-assistant-entries.spec.ts`.
+- **15 Old files:** built for what these parts touch: a project file and an entries file written before load and save as before, nothing of a proposal is kept in either, and the door of an older entry reads as it did. `tests/e2e/284-assistant-old-files.spec.ts`, `tests/unit/design-assistant-door.test.mjs`, `tests/unit/assistant-entries-web.test.mjs` (the page).
+
+Decided while building, each by the [intent page](../intent.md):
+- The assistant releases nothing and records no printed plan set, although a script may: it prepares and checks, the person releases (0340).
+- A proposal is bound to the project as the very object it was made for; undo back to that state makes it that state's proposal again (0341).
+- The effect on the checks compares what both models have worked out and names the rest; the checks of the assembly steps, the drilling list and the cross-checks of the outputs are not worked out for a proposal (0341).
+- The assistant's door among the entries' doors is a reading of the stamp, not a new word in the file (0342); the assistant changes an entry only while it is proposed, and may mark any entry "to check" (0342).
+- Accepting a proposal of entries makes the entries file where the project has none yet (0342).
+- The preview tells added, moved and removed parts apart by form, in the assistant's hue; the state palette is kept for the effect on the checks (0343).
+- In the window the findings tool reads the list the views show; elsewhere the reading interface's list (0344).
+
 ## Out of scope
 
 - **A server, an account, shared projects.** The app stays a local tool, and the page a page.
