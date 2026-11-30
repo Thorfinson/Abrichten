@@ -42,8 +42,8 @@ export const LIGHT_RIGS: Readonly<Record<LightSetting, LightRig>> = Object.freez
   // a low, warm sun; what it does not reach is lit by a cooler sky, so a colour stays its own in the shade
   evening: {
     from: [-0.95, 0.36, 0.55],
-    sun: { color: '#ffc48c', intensity: 1.9 },
-    sky: { zenith: '#8a93b4', horizon: '#ecc9a8', ground: '#9c9087', intensity: 0.85 },
+    sun: { color: '#ffcf9e', intensity: 1.9 },
+    sky: { zenith: '#96a0be', horizon: '#eccdb0', ground: '#a0958c', intensity: 0.95 },
     shadowSoftnessMm: 12,
     background: '#a9a5ad',
     floor: '#a69c8d',

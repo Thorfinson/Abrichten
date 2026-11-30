@@ -36,8 +36,11 @@ const sceneOf = (page: Page) => page.evaluate(() => {
     for (const c of o.children) walk(c, visible)
   }
   walk(r.scene, true)
-  // what lies over the canvas inside its own element: the labels of the working view (drei <Html>)
-  const overlays = r.gl.domElement.parentElement.querySelectorAll('*').length - 1
+  // what lies over the canvas inside the view's own element: the labels of the working view (drei <Html>) and its
+  // marquee; not the canvas and what holds it, and not the strip the realistic look lays over the view itself
+  const view = r.gl.domElement.closest('.isolate') as HTMLElement
+  const strip = view.querySelector('[data-testid="realistic-controls"]')
+  const overlays = [...view.querySelectorAll('*')].filter((el) => el !== r.gl.domElement && !el.contains(r.gl.domElement) && !(strip && strip.contains(el))).length
   return { kinds, meshes, overlays, toneMapping: r.gl.toneMapping, shadows: r.gl.shadowMap.enabled, background: r.scene.background ? r.scene.background.getHexString() : null, environment: !!r.scene.environment }
 })
 
