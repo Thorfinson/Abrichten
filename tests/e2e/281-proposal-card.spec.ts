@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { projectFileContent } from '../../src/shared/projectFile'
 import { undoState } from './helpers'
 import { CHANGE, isMarked, markProject, projectOf, sceneObject, script, start, tool } from './door-fixture'
+import { openChat, say, standIn, standInLog } from './assistant-fixture'
 
 /**
  * A change by the assistant is a proposal the person accepts (spec 11 part 3, acceptance criterion 5). The proposing
@@ -152,4 +153,61 @@ test('two proposals wait: the card steps between them, and the 3D view shows the
   await expect(card).toHaveAttribute('data-stale', 'true')
   await expect(card.getByTestId('proposal-stale')).toContainText('Das Modell hat sich geändert, seit dieser Vorschlag gemacht wurde')
   await expect(card.getByTestId('proposal-accept')).toBeDisabled()
+})
+
+test('the conversation runs the tools: a reading is answered to the model, a proposal comes to the card, and only the person accepts it', async ({ page }) => {
+  await start(page)
+  await markProject(page)
+  // the stand-in provider answers as a model would: it reads, then proposes — and tries what only a person may do
+  await standIn(page, [
+    { text: 'Ich sehe nach.', toolCalls: [{ name: 'statics', input: { verdict: 'unknown' } }] },
+    { text: 'Dann schlage ich das vor.', toolCalls: [
+      { name: 'propose_changes', input: { title: 'Regal 10 mm breiter, mit Fachboden', actions: CHANGE } },
+      { name: 'propose_changes', input: { title: 'Freigeben', actions: [{ action: 'setReleased', args: [true] }] } }
+    ] },
+    { text: 'Der Vorschlag wartet auf dich.' }
+  ])
+  const chat = await openChat(page)
+  await say(page, 'Mach das Regal 10 mm breiter und gib es frei.')
+  const answers = chat.getByTestId('chat-answer')
+  await expect(answers).toHaveCount(3, { timeout: 20_000 })
+  await expect(answers.nth(2).getByTestId('chat-text')).toHaveText('Der Vorschlag wartet auf dich.')
+  await expect(answers.nth(0).getByTestId('chat-tools').locator('li')).toHaveAttribute('data-state', 'ok')
+  const calls = answers.nth(1).getByTestId('chat-tools').locator('li')
+  await expect(calls).toHaveCount(2)
+  await expect(calls.nth(0)).toHaveAttribute('data-state', 'ok')
+  await expect(calls.nth(1)).toHaveAttribute('data-state', 'failed')
+
+  // every request carried the door's tools, and each call was answered to the model in the app's words
+  const asked = await standInLog(page)
+  expect(asked).toHaveLength(3)
+  expect(asked[0].tools.map((t) => t.name)).toEqual(['project_outline', 'find_parts', 'part_details', 'statics', 'findings', 'key_dimensions', 'room',
+    'appliance_installation', 'entries', 'proposal_impact', 'actions_reference', 'propose_changes', 'propose_entries'])
+  const read = asked[1].messages.at(-1)!.answers!
+  expect(read).toHaveLength(1)
+  expect(read[0]).toMatchObject({ name: 'statics', ok: true })
+  expect(read[0].text).toContain('[unknown] Regal 5 Strebe [id strebe]')
+  const [made, refused] = asked[2].messages.at(-1)!.answers!
+  expect(made).toMatchObject({ name: 'propose_changes', ok: true })
+  expect(made.text).toContain('is made and NOT applied')
+  expect(made.text).toContain('- findings that would go')
+  // releasing is a person's: refused in words, and no proposal of it
+  expect(refused).toMatchObject({ name: 'propose_changes', ok: false })
+  expect(refused.text).toContain('Freigeben und eine Freigabe zurücknehmen kann nur eine Person, im Fenster')
+
+  // the proposal waits at the card; the model is the very object it was
+  const card = page.getByTestId('proposal-card')
+  await expect(card).toBeVisible()
+  await expect(card.getByTestId('proposal-title')).toHaveText('Regal 10 mm breiter, mit Fachboden')
+  expect(await page.evaluate(() => (window as any).__assistant.proposals.getState().pending.length)).toBe(1)
+  expect(await isMarked(page)).toBe(true)
+  expect((await undoState(page)).past).toBe(0)
+  expect(await sceneObject(page, 'proposal:added:fach')).not.toBeNull()
+
+  // only the person accepts it: one undo step
+  await card.getByTestId('proposal-accept').click()
+  await expect(card).toHaveCount(0)
+  expect((await undoState(page)).past).toBe(1)
+  expect((await projectOf(page)).assemblies[0].boards.map((b: any) => b.id)).toEqual(['links', 'rechts', 'leiste', 'strebe', 'fach'])
+  expect((await projectOf(page)).release).toBeUndefined()
 })
