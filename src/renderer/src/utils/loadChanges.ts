@@ -282,6 +282,7 @@ const WORDS_DE: Record<string, string> = {
   // the workshop's tolerances and the measured sizes (decision 0226)
   tolerances: 'Toleranzen der Werkstatt', cutMm: 'Zuschnitt', thicknessMm: 'Dicke', positionMm: 'Lage', measured: 'gemessene Maße',
   // the workshop's settings of the sheet layout and the bar plan (decision 0265)
+  assemblyOrderState: 'Stand der Montagereihenfolge',
   workshopSettings: 'Werkstatt-Einstellungen', sheetWidthMm: 'Plattenbreite', sheetHeightMm: 'Plattenhöhe', sheetKerfMm: 'Schnittfuge der Platten',
   allowRotation: '90° drehen erlaubt', sheetGrain: 'Faser der Platte', barStockMm: 'Stablänge', barKerfMm: 'Schnittfuge der Stäbe', barTrimMm: 'Kappzugabe je Stabende',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
@@ -345,6 +346,7 @@ const WORDS_EN: Record<string, string> = {
   limit: 'limit on one side',
   tolerances: 'workshop tolerances', cutMm: 'cut size', thicknessMm: 'thickness', positionMm: 'position', measured: 'measured sizes',
   // the workshop's settings of the sheet layout and the bar plan (decision 0265)
+  assemblyOrderState: 'state of the assembly order',
   workshopSettings: 'workshop settings', sheetWidthMm: 'sheet width', sheetHeightMm: 'sheet height', sheetKerfMm: 'kerf of the sheets',
   allowRotation: '90° rotation allowed', sheetGrain: 'grain of the sheet', barStockMm: 'bar length', barKerfMm: 'kerf of the bars', barTrimMm: 'trim per bar end',
   // workshop documents: the change list of the plan sets (utils/planSetLog)

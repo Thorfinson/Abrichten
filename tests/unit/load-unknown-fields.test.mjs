@@ -43,6 +43,8 @@ const full = () => ({
     drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],
   // a step with its own picture view (decision 0184)
   assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
+  // where the order of the steps comes from (decision 0338, utils/assemblyOrderState)
+  assemblyOrderState: 'suggested',
   // the room (spec 07): every field of an element, a value with a source, an open one
   room: { elements: [
     { id: 'r1', kind: 'socket', name: 'Steckdose', position: { x: { value: 100, status: 'measured', source: 'Aufmaß 1' }, y: { value: 340, status: 'photo', at: 'middle', life: 'toCheck', reason: 'Foto 2',
