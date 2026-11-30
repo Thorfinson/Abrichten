@@ -106,7 +106,7 @@ function StaticView() {
   if (!run.result) {
     const close = (): void => useUIStore.getState().setShowStaticSummary(false)
     return (
-      <Dialog title={t('sim.summaryTitle')} onClose={close} className="w-[420px]" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
+      <Dialog title={t('sim.summaryTitle')} onClose={close} size="sm" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
         <p data-testid="static-summary-pending" role="status" className={`text-xs text-chrome-muted ${run.error ? '' : COMPUTING_DOT}`}>
           {run.error ? t('layout.hud.staticsFailed', { why: run.error }) : t('layout.hud.staticsPending')}
         </p>
@@ -411,7 +411,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
       title={t('sim.summaryTitle')}
       titleId="static-summary-title"
       onClose={close}
-      className="w-[1200px] h-[85vh]"
+      size="xl" tall
       bodyClassName="flex flex-col"
       headerExtra={<>
         <Crumbs level={1} boardId={null} w={w} />

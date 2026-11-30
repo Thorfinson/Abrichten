@@ -55,7 +55,7 @@ export function MeasurementPanel() {
       title={t('measurements.title')}
       titleId="measurements-title"
       onClose={close}
-      className="w-[480px]"
+      size="sm"
       headerExtra={measurements.length > 0 && (
         <Button variant="danger" size="sm" onClick={clearMeasurements}>{t('measurements.clearAll')}</Button>
       )}

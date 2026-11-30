@@ -72,7 +72,7 @@ export function VariantsDialog() {
   const name = (p: VariantPart): string => partTitle(p.label, p.name)
 
   return (
-    <ToolDialog title={t('modelling.variants.title')} testId="modelling-variants" className="w-[900px]" footer={<>
+    <ToolDialog title={t('modelling.variants.title')} testId="modelling-variants" size="lg" footer={<>
       <span className="mr-auto text-xs text-chrome-muted">{t('modelling.variants.readOnly')}</span>
       <Button onClick={close}>{t('ui.close')}</Button>
       <Button onClick={useB} disabled={locked || !!file || b.length === 0} data-testid="variants-use-b">{t('modelling.variants.useB')}</Button>

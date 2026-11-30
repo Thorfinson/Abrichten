@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
-import { useDialogFocus } from '../../hooks/useKeyboard'
 import { Icon } from './Icon'
 import { SwitchTrack } from './Switch'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
@@ -9,7 +8,7 @@ import { IS_WEB_PAGE } from '../../services/webPage'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { HUB_AI, HUB_GROUPS, type HubItem } from './panelHubItems'
-import { SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 
 /**
  * The panel hub: every tool, check, output and document, grouped (components/layout/panelHubItems.ts,
@@ -20,7 +19,6 @@ export function PanelHub() {
   const { t } = useTranslation()
   const showPanelHub = useUIStore((s) => s.showPanelHub)
   const setShowPanelHub = useUIStore((s) => s.setShowPanelHub)
-  const dialogRef = useDialogFocus<HTMLDivElement>(showPanelHub)
   // the switches show their state; read here so the hub follows them while it stays open
   const showStaticOverlay = useUIStore((s) => s.showStaticOverlay)
   const showCollisionOverlay = useUIStore((s) => s.showCollisionOverlay)
@@ -82,36 +80,8 @@ export function PanelHub() {
   }
 
   return (
-    <>
-      {/* Backdrop (click-away) */}
-      <div
-        className="fixed inset-0 z-40 bg-black/30"
-        onClick={() => setShowPanelHub(false)}
-      />
-      {/* Drawer */}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="panel-hub-title"
-        tabIndex={-1}
-        className="fixed top-9 right-0 bottom-7 w-72 bg-chrome-bg text-chrome-text border-l border-chrome-border z-50 flex flex-col shadow-2xl overflow-y-auto outline-none"
-      >
-        {/* the heading as every dialog has it (components/ui/Dialog.tsx) */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-chrome-border px-4 py-3">
-          <h2 id="panel-hub-title" className="flex-1 truncate text-sm font-semibold">{t('hub.title')}</h2>
-          <button
-            type="button"
-            onClick={() => setShowPanelHub(false)}
-            aria-label={t('ui.close')}
-            title={t('ui.close')}
-            className="-mr-1 flex h-7 w-7 items-center justify-center rounded text-chrome-muted outline-none hover:bg-chrome-hover hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
-          >
-            <Icon name="close" className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="flex-1 py-2">
+    // a drawer at the window's right edge: the one dialog, placed right (components/ui/Dialog.tsx, decision 0296)
+    <Dialog title={t('hub.title')} titleId="panel-hub-title" onClose={() => setShowPanelHub(false)} placement="right" bodyClassName="overflow-y-auto py-2">
           {HUB_GROUPS.map((group) => (
             <div key={group.id} className="mb-2" role="group" aria-labelledby={`hub-group-${group.id}`} data-testid={`hub-group-${group.id}`}>
               <div id={`hub-group-${group.id}`} className={`px-4 pt-1.5 pb-1 ${SECTION_LABEL_CLASS}`}>
@@ -128,8 +98,6 @@ export function PanelHub() {
               {row(HUB_AI, locked, readOnly)}
             </div>
           )}
-        </div>
-      </div>
-    </>
+    </Dialog>
   )
 }

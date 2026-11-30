@@ -46,7 +46,7 @@ export function ShortcutsOverlay() {
       title={t('shortcuts.title')}
       titleId="shortcuts-title"
       onClose={close}
-      className="w-[920px]"
+      size="xl"
       footer={<>
         <span className="mr-auto text-xs text-chrome-hint">{t('shortcuts.closeHint')}</span>
         <Button onClick={close}>{t('ui.close')}</Button>

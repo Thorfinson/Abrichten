@@ -144,7 +144,7 @@ export function TolerancePanel() {
       title={t('tolerance.title')}
       titleId="tolerance-title"
       onClose={() => setShowTolerancePanel(false)}
-      className="w-[680px]"
+      size="lg"
       bodyClassName="overflow-y-auto"
       footer={<>
         {!canNudge && <span className="mr-auto text-xs text-chrome-muted" data-testid="tolerance-select-hint">{t('tolerance.selectToNudge')}</span>}

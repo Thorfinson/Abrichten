@@ -156,7 +156,7 @@ export function SettingsDialog() {
       title={t('settings.title')}
       titleId="settings-title"
       onClose={close}
-      className="w-[640px]"
+      size="md"
       bodyClassName="flex min-h-0"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" data-testid="settings-applies">{t('settings.appliesAtOnce')}</span>

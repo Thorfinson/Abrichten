@@ -83,7 +83,7 @@ function DesignDialog() {
         title={t('design.panel.title')}
         titleId="design-panel-title"
         onClose={close}
-        className="w-[760px]"
+        size="lg"
         headerExtra={s.name ? <span className="text-xs text-chrome-muted truncate" data-testid="design-file">{t('design.panel.file', { name: s.name })}</span> : undefined}
         footer={<>
           <span className="mr-auto text-xs text-chrome-muted">{t('design.panel.count', { count: report?.entries.length ?? 0 })}</span>

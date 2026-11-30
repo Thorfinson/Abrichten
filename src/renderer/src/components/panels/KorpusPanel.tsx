@@ -212,7 +212,7 @@ export function KorpusPanel() {
       title={t('korpus.title')}
       titleId="korpus-panel-title"
       onClose={() => setShowKorpusPanel(false)}
-      className="w-[520px]"
+      size="md"
       footer={<>
         <Button onClick={() => setShowKorpusPanel(false)}>{t('actions.cancel')}</Button>
         <Button variant="primary" onClick={handleGenerate}>{t('korpus.generate')}</Button>

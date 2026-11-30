@@ -31,6 +31,72 @@ function moveFocus(menu: HTMLElement | null, key: string): boolean {
   return true
 }
 
+/** One item of a menu, and the item that deletes (decision 0296: one look for every menu) */
+export const MENU_ITEM_CLASS = 'w-full text-left px-3 py-1.5 text-sm text-chrome-text hover:bg-chrome-hover focus:bg-chrome-hover outline-none flex items-center justify-between gap-4'
+export const MENU_DANGER_CLASS = 'w-full text-left px-3 py-1.5 text-sm text-danger hover:bg-danger-dim/50 focus:bg-danger-dim/50 outline-none flex items-center justify-between gap-4'
+
+export interface MenuEntry {
+  id: string
+  label: string
+  onSelect: () => void
+  /** Deletes: in the danger colour, after a separator */
+  danger?: boolean
+  /** A separator above this item */
+  separated?: boolean
+}
+
+/**
+ * A menu opened at a point that is not a part's (the parts column's assembly menu): the part's menu's behaviour in one
+ * place — role menu, kept inside the window, focus on its first item and back when it closes, arrow keys, Home and
+ * End, Esc or Tab or a click beside it close it, and the global Esc does not also act.
+ */
+export function PopupMenu({ x, y, label, entries, onClose, testId }: {
+  x: number; y: number; label: string; entries: readonly MenuEntry[]; onClose: () => void; testId?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!ref.current) return
+    const r = ref.current.getBoundingClientRect()
+    setPos({
+      left: Math.max(EDGE_GAP, Math.min(x, window.innerWidth - r.width - EDGE_GAP)),
+      top: Math.max(EDGE_GAP, Math.min(y, window.innerHeight - r.height - EDGE_GAP))
+    })
+  }, [x, y])
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    menuItems(ref.current)[0]?.focus()
+    return () => { if (previous?.isConnected) previous.focus() }
+  }, [x, y])
+  useEffect(() => {
+    const outside = (e: MouseEvent): void => { if (ref.current && !ref.current.contains(e.target as Node)) onClose() }
+    const key = (e: KeyboardEvent): void => { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); onClose() } }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', key) }
+  }, [onClose])
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={label}
+      data-testid={testId}
+      onKeyDown={(e) => { if (moveFocus(ref.current, e.key)) e.preventDefault() }}
+      className="fixed z-50 min-w-[200px] rounded-md border border-chrome-border bg-chrome-bg py-1 shadow-2xl"
+      style={{ left: pos?.left ?? x, top: pos?.top ?? y }}
+    >
+      {entries.map((e) => (
+        <div key={e.id}>
+          {(e.separated || e.danger) && <div role="separator" className="my-1 border-t border-chrome-border" />}
+          <button role="menuitem" tabIndex={-1} onClick={e.onSelect} className={e.danger ? MENU_DANGER_CLASS : MENU_ITEM_CLASS}>
+            <span>{e.label}</span>
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function ContextMenu() {
   const { t } = useTranslation()
   const contextMenu = useUIStore((s) => s.contextMenu)
@@ -257,7 +323,7 @@ export function ContextMenu() {
     ? `${t('actions.delete')} (${count})`
     : t('actions.delete')
 
-  const itemClass = 'w-full text-left px-3 py-1.5 text-sm text-chrome-text hover:bg-chrome-hover focus:bg-chrome-hover outline-none flex items-center justify-between gap-4'
+  const itemClass = MENU_ITEM_CLASS
   const hintClass = 'text-chrome-hint text-xs font-mono'
 
   return (
@@ -361,7 +427,7 @@ export function ContextMenu() {
             role="menuitem"
             tabIndex={-1}
             onClick={handleDelete}
-            className="w-full text-left px-3 py-1.5 text-sm text-danger hover:bg-danger-dim/50 focus:bg-danger-dim/50 outline-none flex items-center justify-between gap-4"
+            className={MENU_DANGER_CLASS}
           >
             <span>{delLabel}</span>
             <span className={hintClass}>{t('dlg.delKey')}</span>

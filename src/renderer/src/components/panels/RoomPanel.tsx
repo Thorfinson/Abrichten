@@ -103,7 +103,7 @@ function RoomDialog() {
       title={t('room.panel.title')}
       titleId="room-panel-title"
       onClose={close}
-      className={mode.kind === 'list' ? 'w-[640px]' : 'w-[900px]'}
+      size={mode.kind === 'list' ? 'md' : 'lg'}
       footer={mode.kind === 'list' ? <>
         <span className="mr-auto text-xs text-chrome-muted">{t('room.panel.count', { count: elements.length })}</span>
         {canStartCorner && <Button onClick={startCorner} disabled={locked} title={locked ? readOnly : t('room.corner.title')} data-testid="room-corner-start">{t('room.corner.start')}</Button>}

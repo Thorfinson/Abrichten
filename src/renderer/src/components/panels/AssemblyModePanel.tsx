@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { CloseButton } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -288,13 +289,8 @@ export function AssemblyModePanel() {
               title={t('montage.next')} aria-label={t('montage.next')}>›</button>
           </>
         )}
-        <button
-          type="button"
-          onClick={() => setAssemblyMode(false)}
-          className="ml-1 text-white/40 hover:text-white/80 text-sm leading-none w-5 h-5 flex items-center justify-center rounded hover:bg-white/10"
-          title={t('montage.close')}
-          aria-label={t('montage.close')}
-        >×</button>
+        <span className="ml-1" />
+        <CloseButton onClose={() => setAssemblyMode(false)} label={t('montage.close')} size="sm" />
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">

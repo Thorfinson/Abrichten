@@ -69,7 +69,7 @@ test.describe('Assembly workspace: the design is read only on screen too', () =>
       return window.__projectStore.getState().project.assemblies.find((x: any) => x.id === a).name
     }, assemblyId)
     await page.getByText(name, { exact: true }).first().click({ button: 'right' })
-    const rename = page.getByRole('button', { name: /^(Umbenennen|Rename)$/ })
+    const rename = page.getByRole('menuitem', { name: /^(Umbenennen|Rename)$/ })
     await expect(rename).toBeVisible()
     await page.keyboard.press('ControlOrMeta+2')
     await expect.poll(() => page.evaluate(() => window.__uiStore.getState().workspace)).toBe('assembly')

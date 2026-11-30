@@ -430,7 +430,7 @@ export function HardwarePanel() {
       title={t('hardware.title')}
       titleId="hardware-title"
       onClose={() => setShowHardwarePanel(false)}
-      className="w-[760px]"
+      size="lg"
       bodyClassName="flex flex-col"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{locked ? readOnly : canAdd ? t('dlg.hardwareTarget') : t('dlg.hardwareSelectBoard')}</span>

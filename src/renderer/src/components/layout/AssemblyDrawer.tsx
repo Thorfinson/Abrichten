@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore, type AssemblyDrop } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
@@ -8,7 +8,8 @@ import { boardWeightKg } from '../../services/static-sim'
 import type { Assembly, Board, JointType, Material } from '../../types/furniture'
 import { subtreeIds, ancestorIds, assemblyPath } from '../../utils/assemblyTree'
 import { computeJointPosition } from '../../utils/geometry'
-import { useDialogFocus } from '../../hooks/useKeyboard'
+import { Button, Dialog } from '../ui/Dialog'
+import { PopupMenu, type MenuEntry } from '../ui/ContextMenu'
 import { groupBoards } from '../../utils/boardGroups'
 import { cleanShortName, doubledShortNames, partTitle, shortNameOf, MAX_SHORT_NAME } from '../../utils/partLabel'
 import { usePartLabels } from '../../hooks/usePartLabels'
@@ -101,7 +102,6 @@ export function AssemblyDrawer() {
   const [customH, setCustomH] = useState('18')
   const [customD, setCustomD] = useState('400')
   const menuRef = useRef<HTMLDivElement>(null)
-  const assemblyMenuRef = useRef<HTMLDivElement>(null)
   const boardItemRefs = useRef<Map<string, HTMLDivElement>>(new Map())
 
 
@@ -133,7 +133,6 @@ export function AssemblyDrawer() {
     assemblyId: string; boardAId: string; boardBId: string
   } | null>(null)
   const [jointType, setJointType] = useState<JointType>('dado')
-  const jointDialogRef = useDialogFocus<HTMLDivElement>(jointDialog !== null)
   // the assembly menu and the joint dialog float outside the column: the assembly
   // workspace (which only reads the design) closes them (store/designLock.ts)
   const locked = useDesignLocked()
@@ -163,25 +162,6 @@ export function AssemblyDrawer() {
     return () => document.removeEventListener('mousedown', handler)
   }, [presetMenuOpen])
 
-  useEffect(() => {
-    if (!assemblyMenu) return
-    const handleClick = (e: MouseEvent) => {
-      if (assemblyMenuRef.current && !assemblyMenuRef.current.contains(e.target as Node)) {
-        setAssemblyMenu(null)
-      }
-    }
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault() // close just the menu, don't also deselect
-      setAssemblyMenu(null)
-    }
-    document.addEventListener('mousedown', handleClick)
-    document.addEventListener('keydown', handleEscape)
-    return () => {
-      document.removeEventListener('mousedown', handleClick)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [assemblyMenu])
 
   const handleAddAssembly = () => {
     const id = addAssembly(t('sidebar.newAssemblyName') + ' ' + (project.assemblies.length + 1))
@@ -242,6 +222,26 @@ export function AssemblyDrawer() {
     selectBoard(assemblyId, id)
     setCustomFormAssemblyId(null)
     setPresetMenuOpen(null)
+  }
+
+  const closeAssemblyMenu = useCallback(() => setAssemblyMenu(null), [])
+  const assemblyMenuEntries = (id: string): MenuEntry[] => {
+    const assembly = project.assemblies.find((a) => a.id === id)
+    const ids = new Set(assembly?.boards.map((b) => b.id) ?? [])
+    const selectedInAssembly = selectedBoardIds.filter((b) => ids.has(b))
+    return [
+      { id: 'rename', label: t('sidebar.renameAssembly'), onSelect: () => handleStartRename(id) },
+      ...((assembly?.boards.length ?? 0) > 0 ? [{ id: 'short', label: t('partLabel.editShortName'), onSelect: () => { setEditingShortId(id); setAssemblyMenu(null) } }] : []),
+      { id: 'counts', label: t('counts.toggle'), onSelect: () => { toggleAssemblyVisibility(id); setAssemblyMenu(null) } },
+      { id: 'sub', label: t('sidebar.addSubAssembly'), onSelect: () => handleAddSubAssembly(id) },
+      ...(assembly?.parentId ? [{ id: 'top', label: t('sidebar.moveToTopLevel'), onSelect: () => { moveAssembly(id, null, 'inside'); setAssemblyMenu(null) } }] : []),
+      { id: 'all', label: t('sidebar.selectAllBoards'), onSelect: () => handleSelectAllInAssembly(id) },
+      ...(selectedInAssembly.length === 2 ? [{ id: 'joint', label: t('sidebar.addJoint'), separated: true, onSelect: () => {
+        setJointDialog({ assemblyId: id, boardAId: selectedInAssembly[0], boardBId: selectedInAssembly[1] })
+        setAssemblyMenu(null)
+      } }] : []),
+      { id: 'delete', label: t('sidebar.deleteAssembly'), danger: true, onSelect: () => handleDeleteAssembly(id) }
+    ]
   }
 
   const handleSelectAllInAssembly = (id: string) => {
@@ -709,91 +709,10 @@ export function AssemblyDrawer() {
         </aside>
       )}
 
-      {/* Assembly context menu */}
+      {/* Assembly context menu: the shared menu (components/ui/ContextMenu PopupMenu) */}
       {assemblyMenu && !locked && (
-        <div
-          ref={assemblyMenuRef}
-          className="fixed bg-chrome-bg text-chrome-text rounded-md shadow-2xl border border-chrome-border py-1 z-[100] min-w-[160px]"
-          style={{ left: assemblyMenu.x, top: assemblyMenu.y }}
-        >
-          <button
-            onClick={() => handleStartRename(assemblyMenu.id)}
-            className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-          >
-            {t('sidebar.renameAssembly')}
-          </button>
-          {(project.assemblies.find((a) => a.id === assemblyMenu.id)?.boards.length ?? 0) > 0 && (
-            <button
-              onClick={() => { setEditingShortId(assemblyMenu.id); setAssemblyMenu(null) }}
-              className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-            >
-              {t('partLabel.editShortName')}
-            </button>
-          )}
-          <button
-            onClick={() => {
-              toggleAssemblyVisibility(assemblyMenu.id)
-              setAssemblyMenu(null)
-            }}
-            className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-          >
-            {t('counts.toggle')}
-          </button>
-          <button
-            onClick={() => handleAddSubAssembly(assemblyMenu.id)}
-            className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-          >
-            {t('sidebar.addSubAssembly')}
-          </button>
-          {project.assemblies.find((a) => a.id === assemblyMenu.id)?.parentId && (
-            <button
-              onClick={() => {
-                moveAssembly(assemblyMenu.id, null, 'inside')
-                setAssemblyMenu(null)
-              }}
-              className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-            >
-              {t('sidebar.moveToTopLevel')}
-            </button>
-          )}
-          <button
-            onClick={() => handleSelectAllInAssembly(assemblyMenu.id)}
-            className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-          >
-            {t('sidebar.selectAllBoards')}
-          </button>
-          {(() => {
-            const assembly = project.assemblies.find((a) => a.id === assemblyMenu.id)
-            const assemblyBoardIds = new Set(assembly?.boards.map((b) => b.id) ?? [])
-            const selectedInAssembly = selectedBoardIds.filter((id) => assemblyBoardIds.has(id))
-            if (selectedInAssembly.length !== 2) return null
-            return (
-              <>
-                <div className="border-t border-chrome-border my-0.5" />
-                <button
-                  onClick={() => {
-                    setJointDialog({
-                      assemblyId: assemblyMenu.id,
-                      boardAId: selectedInAssembly[0],
-                      boardBId: selectedInAssembly[1]
-                    })
-                    setAssemblyMenu(null)
-                  }}
-                  className="w-full text-left px-4 py-1.5 text-sm hover:bg-chrome-surface"
-                >
-                  {t('sidebar.addJoint')}
-                </button>
-              </>
-            )
-          })()}
-          <div className="border-t border-chrome-border my-0.5" />
-          <button
-            onClick={() => handleDeleteAssembly(assemblyMenu.id)}
-            className="w-full text-left px-4 py-1.5 text-sm hover:bg-danger-dim text-danger"
-          >
-            {t('sidebar.deleteAssembly')}
-          </button>
-        </div>
+        <PopupMenu x={assemblyMenu.x} y={assemblyMenu.y} label={t('sidebar.assemblyMenu')} onClose={closeAssemblyMenu} testId="assembly-menu"
+          entries={assemblyMenuEntries(assemblyMenu.id)} />
       )}
 
       {/* Joint creation dialog */}
@@ -809,20 +728,17 @@ export function AssemblyDrawer() {
           { value: 'dovetail', label: t('joints.dovetail') }
         ]
         return (
-          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
-            <div
-              ref={jointDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="drawer-joint-title"
-              tabIndex={-1}
-              className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-72 overflow-hidden outline-none"
-            >
-              <div className="p-4 border-b border-chrome-border flex items-center justify-between">
-                <h2 id="drawer-joint-title" className="text-sm font-bold text-chrome-text">{t('sidebar.createJoint')}</h2>
-                <button onClick={() => setJointDialog(null)} aria-label={t('ui.close')} title={t('ui.close')} className="text-chrome-muted hover:text-chrome-text"><Icon name="close" /></button>
-              </div>
-              <div className="p-4 flex flex-col gap-3">
+          <Dialog
+            title={t('sidebar.createJoint')}
+            titleId="drawer-joint-title"
+            onClose={() => setJointDialog(null)}
+            size="sm"
+            bodyClassName="overflow-y-auto p-4 flex flex-col gap-3"
+            footer={<>
+              <Button onClick={() => setJointDialog(null)}>{t('actions.cancel')}</Button>
+              <Button variant="primary" onClick={handleCreateJoint}>{t('sidebar.createJoint')}</Button>
+            </>}
+          >
                 <div className="text-xs text-chrome-muted">
                   <div><span className="font-medium text-chrome-secondary">A:</span> {boardA ? <PartName label={labels.get(boardA.id)} name={boardA.name} /> : jointDialog.boardAId}</div>
                   <div><span className="font-medium text-chrome-secondary">B:</span> {boardB ? <PartName label={labels.get(boardB.id)} name={boardB.name} /> : jointDialog.boardBId}</div>
@@ -845,23 +761,7 @@ export function AssemblyDrawer() {
                     ))}
                   </div>
                 </div>
-              </div>
-              <div className="p-3 border-t border-chrome-border flex justify-end gap-2">
-                <button
-                  onClick={() => setJointDialog(null)}
-                  className="text-sm px-3 py-1.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
-                >
-                  {t('actions.cancel')}
-                </button>
-                <button
-                  onClick={handleCreateJoint}
-                  className="text-sm px-3 py-1.5 rounded bg-action text-action-text hover:bg-action-hover"
-                >
-                  {t('sidebar.createJoint')}
-                </button>
-              </div>
-            </div>
-          </div>
+          </Dialog>
         )
       })()}
     </>

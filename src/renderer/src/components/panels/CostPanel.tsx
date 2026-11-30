@@ -251,7 +251,7 @@ th{background:#f0f0f0}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-
       title={t('cost.title')}
       titleId="cost-panel-title"
       onClose={() => setShowCostPanel(false)}
-      className="w-[680px]"
+      size="lg"
       headerExtra={
         <Button variant="ghost" size="sm" aria-pressed={editingPrices} onClick={() => setEditingPrices((v) => !v)}>
           {editingPrices ? t('dlg.donePrices') : t('cost.editPrices')}

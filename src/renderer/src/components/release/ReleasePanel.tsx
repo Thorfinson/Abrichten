@@ -47,7 +47,7 @@ function ReleaseDialog() {
       title={t('release.title')}
       titleId="release-panel-title"
       onClose={close}
-      className="w-[560px]"
+      size="md"
       footer={<>
         {asking ? <>
           <span className="mr-auto text-xs text-chrome-secondary">{t('release.confirmQuestion')}</span>

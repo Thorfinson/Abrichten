@@ -14,7 +14,7 @@ import { oldNotes, type OldNote } from '../../utils/findingNotes'
 import { findingsHtml } from '../../utils/findingsDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { STATE_CLASSES } from '../../utils/stateColors'
-import { FIELD_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialog'
+import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
 import { useFindings } from './useFindings'
 import { openFindingDetail, showFindingPart } from './findingJump'
 import { acceptFinding, openDesignEntry, useAcceptBlocked } from './designFindings'
@@ -173,8 +173,7 @@ export function FindingsPanel() {
           className="w-6 h-6 rounded text-chrome-secondary hover:bg-chrome-hover disabled:opacity-30">‹</button>
         <button type="button" onClick={() => step(1)} disabled={!shown.length} aria-label={t('findings.next')} title={t('findings.next')}
           className="w-6 h-6 rounded text-chrome-secondary hover:bg-chrome-hover disabled:opacity-30">›</button>
-        <button type="button" onClick={() => setShow(false)} aria-label={t('ui.close')} title={t('ui.close')}
-          className="w-6 h-6 rounded text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text">×</button>
+        <CloseButton onClose={() => setShow(false)} size="sm" />
       </div>
 
       {/* Filters: severity (calm by default), where the person stands, check, part */}

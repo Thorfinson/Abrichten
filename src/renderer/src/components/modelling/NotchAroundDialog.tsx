@@ -36,7 +36,7 @@ export function NotchAroundDialog() {
   const host = pair[hostIndex], other = pair[1 - hostIndex]
 
   if (!host || !other) {
-    return <ToolDialog title={t('modelling.notch.title')} testId="modelling-notch" className="w-[520px]" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
+    return <ToolDialog title={t('modelling.notch.title')} testId="modelling-notch" size="md" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
       <p className="text-xs text-chrome-muted">{t('modelling.hub.needsTwo')}</p>
     </ToolDialog>
   }
