@@ -1024,15 +1024,15 @@ export function applyDesignAction(design: DesignFile, name: string, args: unknow
 const isAssistant = (ctx: DesignContext): boolean => ctx.via === 'window' && ctx.agent === 'ai'
 
 /** What the assistant may change of an entry that is there: one that is proposed. What a person decided is theirs */
-const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink', 'relate', 'unrelate']
+const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink', 'relate', 'unrelate', 'attach', 'detach']
 
 /**
  * The assistant proposes, a person decides (docs/intent.md, spec 11 part 3): what comes through the window from an AI
  * is refused where it would decide, confirm or check.
  *  - a new entry is proposed, never decided or in the model;
  *  - no status is set and nothing is superseded: both are decisions;
- *  - an entry is changed, pointed or related only while it is proposed — a decision in force is the person's, and a
- *    pointer at a finding on one would accept that finding (acceptedFindings);
+ *  - an entry is changed, pointed or related, and a file named on it or taken off it, only while it is proposed — a
+ *    decision in force is the person's, and a pointer at a finding on one would accept that finding (acceptedFindings);
  *  - "checked against the model" is never the assistant's to say (spec 11 part 6).
  * Confirming in the window and releasing a bundle are refused where they are, for everyone but a person. A mark "to
  * check" and a bundle decide nothing, and stay open to it. A script that says "ai" is not held to this: it reads

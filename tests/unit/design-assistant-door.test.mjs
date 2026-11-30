@@ -23,6 +23,7 @@ const { doorText, reasonText, refusalText } = await import('../../src/renderer/s
 const { designView } = await import('../../src/renderer/src/design/designView.ts')
 const { decisionsLogMarkdown } = await import('../../src/renderer/src/design/decisionsLog.ts')
 const { designFileContent, DESIGN_VERSION } = await import('../../src/shared/designFile.ts')
+const { attachmentFileName } = await import('../../src/shared/bundle.ts')
 const { collectFindings } = await import('../../src/renderer/src/utils/findings.ts')
 const { findingsNow } = await import('../../src/renderer/src/utils/findingStates.ts')
 
@@ -136,6 +137,14 @@ test('what only a person may do is refused: with the sentence a script is given,
     assert.equal(refusal(decided, action, args, byAssistant()).code, 'assistantOnlyProposed', action)
   }
   assert.match(said(refusal(decided, 'updateEntry', ['E2', { statement: 'x' }], byAssistant())), /Der Assistent ändert nur vorgeschlagene Einträge; E2/)
+  // a file an entry rests on (decision 0355) is named on a proposed entry, and never put on or taken off one in force
+  const sheet = { hash: 'a'.repeat(64), type: 'application/pdf', name: 'Datenblatt.pdf' }
+  const attachments = new Set([attachmentFileName(sheet.hash, sheet.type)])
+  assert.equal(refusal(decided, 'attach', ['E2', sheet], byAssistant({ attachments })).code, 'assistantOnlyProposed')
+  assert.equal(refusal(decided, 'detach', ['E2', sheet.hash], byAssistant({ attachments })).code, 'assistantOnlyProposed')
+  const rests = apply(decided, 'attach', ['E1', sheet], byAssistant({ attachments }))
+  assert.deepEqual(entry(rests, 'E1').attachments, [sheet])
+  assert.equal(door(rests, 'E1'), 'assistant')
   // from a proposed entry to a decided one it may relate, and it may mark any entry to be looked at again: neither decides
   assert.doesNotThrow(() => apply(decided, 'relate', ['E1', 'concerns', 'E2'], byAssistant()))
   const marked = apply(decided, 'markToCheck', ['E2', 'Die Seite ist inzwischen 16 mm.'], byAssistant())
