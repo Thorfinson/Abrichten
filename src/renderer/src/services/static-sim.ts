@@ -2094,7 +2094,7 @@ interface Pass {
   assumed: [string, StaticUnsure][]
   clampedOn: { carrier: string; by: string }[]
   unweighed: string[]
-  /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
+  /** Per board (appliance placeholders too), the boards it hands load to, pressing or pulling, and those that hand load to the floor */
   flows: Map<string, string[]>
   down: Set<string>
   /**
@@ -2250,7 +2250,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         })
       }
       let handedN = 0
-      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
+      // what it hands on, pressing or pulling (decision 0301): a part its joints lift hands the pull to what holds it down,
+      // and the load path goes on through it
+      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0 || t.load.F < -UNHELD_N).map((t) => t.toId))].sort())
       for (const t of outcome.transfers) {
         const to = indexById.get(t.toId)
         handedN += t.load.F
