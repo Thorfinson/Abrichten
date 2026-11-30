@@ -12,6 +12,7 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import { SEVERITY_STATE } from '../../utils/findings'
 import { leadLabel, rowName, runOf, stepRuns, titleKind } from '../../utils/stepNames'
 import { treeStep } from '../../utils/treeKeys'
+import { CALLOUTS_MAX } from '../../utils/stepCallouts'
 import { Icon } from '../layout/Icon'
 
 /*
@@ -83,6 +84,27 @@ export function StepName({ title, className = '' }: { title: string; className?:
 }
 
 /**
+ * A switch of the step view in the band: a preference of the view, remembered, that changes nothing of the plan. On the
+ * band's light hue the box is the light scheme's: empty when off, the band's dark with a tick when on. A click with the
+ * pointer gives the keys back to the workspace, so ← → go on stepping (a field would keep them).
+ */
+function BandSwitch({ label, title, checked, onChange, testId }: { label: string; title: string; checked: boolean; onChange: (on: boolean) => void; testId: string }) {
+  return (
+    <label className="flex items-center gap-1.5 cursor-pointer" title={title}>
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5 accent-ws-assembly-text [color-scheme:light]"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        onClick={(e) => { if (e.detail > 0) e.currentTarget.blur() }}
+        data-testid={testId}
+      />
+      {label}
+    </label>
+  )
+}
+
+/**
  * Band under the toolbar, in the workspace's own hue: the assembly workspace is on, which step is shown, what the step
  * view draws beside it (its switches, each a view preference), how to step through, how to leave
  */
@@ -93,10 +115,13 @@ export function AssemblyBand() {
   const setWorkspace = useUIStore((s) => s.setWorkspace)
   const outline = useUIStore((s) => s.showFinishedOutline)
   const setOutline = useUIStore((s) => s.setShowFinishedOutline)
+  const numbers = useUIStore((s) => s.showStepNumbers)
+  const setNumbers = useUIStore((s) => s.setShowStepNumbers)
   const plan = usePlan()
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
+  const parts = plan.steps[index]?.boards.length ?? 0
   return (
     <div
       className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-assembly text-ws-assembly-text text-xs select-none"
@@ -110,19 +135,14 @@ export function AssemblyBand() {
       {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
       {total > 0 && (
         <div className="ml-auto shrink-0 flex items-center gap-3" data-testid="assembly-view-switches">
-          <label className="flex items-center gap-1.5 cursor-pointer" title={t('montage.finishedOutlineTitle')}>
-            <input
-              type="checkbox"
-              // on the band's light hue the box is the light scheme's: empty when off, the band's dark with a tick when on
-              className="h-3.5 w-3.5 accent-ws-assembly-text [color-scheme:light]"
-              checked={outline}
-              onChange={(e) => setOutline(e.target.checked)}
-              // a click with the pointer gives the keys back to the workspace: ← → go on stepping (a field keeps them)
-              onClick={(e) => { if (e.detail > 0) e.currentTarget.blur() }}
-              data-testid="assembly-finished-outline"
-            />
-            {t('montage.finishedOutline')}
-          </label>
+          <BandSwitch label={t('montage.finishedOutline')} title={t('montage.finishedOutlineTitle')} checked={outline} onChange={setOutline} testId="assembly-finished-outline" />
+          <BandSwitch label={t('montage.stepNumbers')} title={t('montage.stepNumbersTitle', { max: CALLOUTS_MAX })} checked={numbers} onChange={setNumbers} testId="assembly-step-numbers" />
+          {/* a step of many parts shows a number only where it is asked for: the band says how many parts it has */}
+          {numbers && parts > CALLOUTS_MAX && (
+            <span className="opacity-80 hidden lg:inline" title={t('montage.stepNumbersManyTitle', { max: CALLOUTS_MAX })} data-testid="assembly-step-many-parts">
+              {t('montage.stepNumbersMany', { count: parts })}
+            </span>
+          )}
         </div>
       )}
       {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
