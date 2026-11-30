@@ -97,6 +97,10 @@ button, input, select, textarea, a, [role="button"] {
   --color-canvas:           #222226;  /* viewport background            */
   --color-canvas-label:     rgba(24, 24, 27, 0.88); /* scene label pill  */
 
+  /* The room (spec 07) in the views: one desaturated cool tone that is no state and not a workspace's hue
+     (decision 0289); components/canvasTheme.ts CANVAS.room mirrors it for the three.js materials */
+  --color-room:             #7fa29a;
+
   /* Layers, named (decision 0286): what lies over what. The scene's labels stay below the HUD
      (components/canvasTheme.ts HTML_Z_RANGE); the canvas overlays (tool strip, the bottom bar, the
      floating card, the timeline) are the HUD; a column laid over the canvas edge is a drawer. */
