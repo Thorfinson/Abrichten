@@ -208,3 +208,20 @@ export function designViewText(view: DesignView, t: Translate, fileName: string)
   lines.push(t('design.panel.limits'))
   return lines.join('\n')
 }
+
+/**
+ * The view as text with the entries shown held to a budget: the entries in the view's order while they fit — the
+ * largest number of them whose text keeps to `budget` characters — and one line that counts and names those left
+ * out, never cut silently. The decisions in force have their own budget (IN_FORCE_BUDGET) and are not counted here.
+ * One rule for the assistant's standing context (designAi.ts) and its entries tool (assistant/entries.ts).
+ */
+export function designViewTextWithin(view: DesignView, t: Translate, fileName: string, budget: number, narrow: string): { text: string; shown: number } {
+  const base = designViewText({ ...view, entries: [] }, t, fileName).length
+  let n = view.entries.length
+  while (n > 0 && designViewText({ ...view, entries: view.entries.slice(0, n) }, t, fileName).length - base > budget) n--
+  const lines = [designViewText({ ...view, entries: view.entries.slice(0, n) }, t, fileName)]
+  if (n < view.entries.length) {
+    lines.push(`… ${view.entries.length - n} of ${view.entries.length} entries left out: this answer holds ${budget} characters of them (${view.entries.slice(n).map((e) => e.id).join(', ')}). ${narrow}`)
+  }
+  return { text: lines.join('\n'), shown: n }
+}

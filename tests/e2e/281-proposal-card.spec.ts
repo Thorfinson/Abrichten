@@ -182,7 +182,7 @@ test('the conversation runs the tools: a reading is answered to the model, a pro
   const asked = await standInLog(page)
   expect(asked).toHaveLength(3)
   expect(asked[0].tools.map((t) => t.name)).toEqual(['project_outline', 'find_parts', 'part_details', 'statics', 'findings', 'key_dimensions', 'room',
-    'appliance_installation', 'entries', 'proposal_impact', 'actions_reference', 'propose_changes', 'propose_entries'])
+    'appliance_installation', 'entries', 'proposal_impact', 'explain_finding', 'view_picture', 'actions_reference', 'propose_changes', 'propose_entries'])
   const read = asked[1].messages.at(-1)!.answers!
   expect(read).toHaveLength(1)
   expect(read[0]).toMatchObject({ name: 'statics', ok: true })

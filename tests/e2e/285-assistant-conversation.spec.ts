@@ -11,7 +11,8 @@ import { openChat, reloaded, say, standIn, standInLog } from './assistant-fixtur
  *    model without a known price the app asks for a limit in tokens before the first request;
  *  - a model without tool calls is refused in words, in the conversation and in the settings;
  *  - what the assistant writes and what a source returns is shown as text, and a link opens outside without a referrer;
- *  - describing a piece still creates boards in one undo step, and the conversation is kept between starts.
+ *  - a piece described is a proposal the person accepts, never boards read out of an answer (spec 11 part 2), and the
+ *    conversation is kept between starts.
  */
 
 const chatOf = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: /KI-Assistent|AI Assistant/ })
@@ -211,27 +212,30 @@ test('what the assistant writes and what a source returns is shown as text; a li
   expect(errors).toEqual([])
 })
 
-test('describing a piece still creates boards in one undo step; a stopped answer keeps what came', async ({ page }) => {
+test('boards written into an answer are text and change nothing; a stopped answer keeps what came', async ({ page }) => {
   await bootWithSample(page)
-  const proposal = 'Hier ist das Regal:\n```json\n{ "name": "Musterregal", "boards": [\n  { "name": "Seite links", "width": 18, "height": 700, "depth": 300, "positionX": 0, "positionY": 0, "positionZ": 0, "material": "multiplex" },\n  { "name": "Seite rechts", "width": 18, "height": 700, "depth": 300, "positionX": 582, "positionY": 0, "positionZ": 0, "material": "multiplex" }\n] }\n```'
-  await standIn(page, [{ text: proposal }, { text: 'Teilantwort', hang: true }])
+  // until spec 11 part 2 such a block was parsed and offered with "Apply"; a new piece is a proposal now (298)
+  const block = 'Hier ist das Regal:\n```json\n{ "name": "Musterregal", "boards": [\n  { "name": "Seite links", "width": 18, "height": 700, "depth": 300, "positionX": 0, "positionY": 0, "positionZ": 0, "material": "multiplex" },\n  { "name": "Seite rechts", "width": 18, "height": 700, "depth": 300, "positionX": 582, "positionY": 0, "positionZ": 0, "material": "multiplex" }\n] }\n```'
+  await standIn(page, [{ text: block }, { text: 'Teilantwort', hang: true }])
   const chat = await openChat(page)
-  await say(page, 'Ein Regal, 600 breit, 700 hoch.')
-  const apply = chat.getByRole('button', { name: /(Übernehmen|Apply) \(2 (Bauteile|Boards)\)/ })
-  await expect(apply).toBeVisible()
   const before = await page.evaluate(() => window.__projectStore.getState().project.assemblies.length)
   const steps = (await undoState(page)).past
-  await apply.click()
-  expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies.map((a: any) => [a.name, a.boards.length]).at(-1))).toEqual(['Musterregal', 2])
-  expect((await undoState(page)).past).toBe(steps + 1)
-  await page.evaluate(() => window.__projectStore.temporal.getState().undo())
+  await say(page, 'Ein Regal, 600 breit, 700 hoch.')
+  await expect(chat.getByTestId('chat-answer').getByTestId('chat-text')).toHaveText(block)
+  await expect(chat.getByRole('button', { name: /^Senden$|^Send$/ })).toBeVisible()
+  // no button applies it, nothing was added, no proposal waits: the answer is the text it is
+  await expect(chat.getByRole('button', { name: /Übernehmen|Apply/ })).toHaveCount(0)
+  await expect(page.getByTestId('proposal-card')).toHaveCount(0)
   expect(await page.evaluate(() => window.__projectStore.getState().project.assemblies.length)).toBe(before)
-  // the request carried the project as before: the rules, then the parts
+  expect((await undoState(page)).past).toBe(steps)
+  // the request carried the rules and the project in outline, never the parts with their sizes
   const [asked] = await standInLog(page)
-  expect(asked.system.stable).toMatch(/Moebelplanungs-Assistent|furniture planning assistant/)
-  expect(asked.system.changing).toMatch(/Aktuelles Projekt|Current project/)
-  // and the tools of the door, which the old way of making boards stands beside until the conversation is told to propose
-  expect(asked.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['project_outline', 'propose_changes']))
+  expect(asked.system.stable).toMatch(/^You are the assistant built into "Abrichten"/)
+  expect(asked.system.stable).toContain('A new piece from a description or a sketch is a proposal like any other change')
+  expect(asked.system.changing).toContain('## The project in outline (everything else: ask a tool)')
+  expect(asked.system.changing).not.toMatch(/pos\(|\d+x\d+x\d+mm/)
+  // and the tools of the door
+  expect(asked.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['project_outline', 'propose_changes', 'explain_finding', 'view_picture']))
 
   // an answer the person stops: what came stays, and the stop is said
   await say(page, 'Und ein Sockel?')
@@ -239,5 +243,5 @@ test('describing a piece still creates boards in one undo step; a stopped answer
   await chat.getByRole('button', { name: /Stoppen|Stop/ }).click()
   await expect(chat.getByTestId('chat-note').last()).toHaveText(/Antwort gestoppt\.|Reply stopped\./)
   await expect(chat.getByTestId('chat-answer').last().getByTestId('chat-text')).toHaveText('Teilantwort')
-  await expect(chat.getByRole('button', { name: /Senden|Send/ })).toBeVisible()
+  await expect(chat.getByRole('button', { name: /^Senden$|^Send$/ })).toBeVisible()
 })

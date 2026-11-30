@@ -1,0 +1,293 @@
+import type { Project } from '../types/furniture'
+import { staticsInWords } from '../services/chat'
+import type { Translate } from '../services/contactText'
+import { useUIStore } from '../store/useUIStore'
+import { overlapDepth, projectCollisions } from '../utils/collision'
+import type { Finding, FindingKind } from '../utils/findings'
+import { installationChecks } from '../utils/installation'
+import { installationCheckLines } from '../utils/installationText'
+import { keyDimensionChecks, keyDimensionLine } from '../utils/keyDims'
+import { partLabels, partTitle } from '../utils/partLabel'
+import { roomReport } from '../utils/roomChecks'
+import { roomValues } from '../utils/roomModel'
+import { roomFieldWord, roomValueText, type RoomWords } from '../utils/roomText'
+import { STABILITY_REQUIRED } from '../utils/stability'
+import { ratedText } from '../utils/staticReason'
+import { TOOL_BUDGET, withinBudget } from './budget'
+import { entriesAnswer } from './entries'
+import { findParts, findingsRead } from './readings'
+import type { AssistantToolResult } from './toolTypes'
+import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
+
+/*
+ * A finding explained (spec 11 part 6, decision 0361): for one finding of the one list — or for one part, what the
+ * checks say about it — the check's own sentence, what that check looks at, the numbers it used, the parts involved,
+ * and what would clear it. Everything here is read: from the list the window shows, from the checks' own results and
+ * their own words. Nothing is worked out a second way, nothing is rated, and the answer never says more than its
+ * check does: a kind of finding whose numbers the list does not carry says so and names the view that shows them.
+ *
+ * What would clear a finding is said as the rule has it, never as a promise: whether a change clears it is worked out
+ * by the app when the change is proposed (assistant/propose.ts lists the findings that would go and those that would
+ * come), and accepting a finding with a reason is the person's (decision 0233).
+ */
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const oneLine = (s: string): string => s.replace(/\s+/g, ' ').trim()
+const round = (v: number): number => Math.round(v * 10) / 10
+
+/** How many parts' statics are said in words at once: a piece of many parts names the rest */
+const PARTS_IN_WORDS = 8
+
+/**
+ * What each check looks at and what clears its finding, as the rule has it. Sentences about the checks, not results:
+ * the numbers of a finding come from the check itself, below.
+ */
+// design-lock-ok: sentences for the assistant that name an action by its word; nothing here changes the design
+const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
+  statics: {
+    looks: 'The structural check: a load simulation of the parts that count — each part\'s own weight, the payload per shelf and what rests on it, carried down through the supports the model proves (a part that stands under it, a joint that holds). A part is rated by how much of its strength is used at its worst point and by its sag against the allowed sag; a part nothing proven carries has no support; a part the model cannot rate is not checked; a doubt about a number makes the part "unsure". A planning aid, not a certificate.',
+    clears: 'A rating: less load, a shorter span or one more support, a thicker part or a stronger material (the least thickness is named where the check knows one). No support: a part under it that stands, or a joint to a part that holds. Not checked or unsure: what the reason names (a material without values, a part turned at an angle, a contact that is no proven support).'
+  },
+  stability: {
+    looks: `Whether a free-standing piece tips: its weight and centre of gravity against what stands on the floor, alone and with the outside load of someone leaning on it; it stands when the factor is ${round(STABILITY_REQUIRED)} or more in every direction. Racking is a first indicator only: a fastened panel or a diagonal in the plane, or "not checked".`,
+    clears: 'Tipping: a deeper or wider footprint, weight lower down, or a wall fixing whose capacity is known. Not known: the parts it cannot rate are rated, or a fixing gets its capacity. Racking: a back panel or a diagonal in that plane, held by joints that hold.'
+  },
+  collision: {
+    looks: 'Two parts that count take the same space: their boxes overlap by the depth given. A joint whose groove takes one part into the other explains an overlap up to its depth; an overlap whose groove is not known is neither a collision nor clear.',
+    clears: 'The parts no longer overlap (one is moved or made shorter), or the overlap is what a joint of theirs says: a groove or housing of that depth.'
+  },
+  room: {
+    looks: 'The parts against the room as it was measured: a part that reaches into an element or into the space that must stay free in front of one, a part closer to an element than its tolerance, and a cut-out that no longer meets what it was made for. A value of the room that is open gives "not known", never "clear".',
+    clears: 'The part is moved or changed so it keeps off the element; or the open value is measured — the person enters it in the room list, the check then answers.'
+  },
+  drilling: {
+    looks: 'The drilling list\'s notes: a fastener that does not reach, comes out of the part or does not fit as entered, and what is not drilled and why.',
+    clears: 'Another length, kind or place of the fastener in its joint, or another joint.'
+  },
+  machining: {
+    looks: 'Machining that cannot be built as entered, and cut edges of a coated board that are neither banded nor sealed.',
+    clears: 'The machining step is changed to what the part can take; an edge gets its banding or the part\'s finish says it is sealed.'
+  },
+  cutout: {
+    looks: 'A cut-out that is not built as entered: it leaves the part, splits it, or meets another cut-out.',
+    clears: 'The cut-out\'s place or size is changed so it lies in the part as meant.'
+  },
+  glue: {
+    looks: 'A glued joint on a face that takes no glue (a coated or finished face).',
+    clears: 'Another kind of joint or fastener there, or a face that takes glue.'
+  },
+  insertion: {
+    looks: 'Whether a part can still be put in at its assembly step: a free way to its place past the parts installed before it. Without planned steps the app asks along an order it suggests, which is a hint.',
+    clears: 'Another order of the steps (the part goes in earlier), or a change that opens a way. The person plans the steps in the assembly workspace.'
+  },
+  reach: {
+    looks: 'Whether a fastener can be reached with a tool at its step, past the parts installed by then. It rests on the reach of an assumed tool, so it is a hint.',
+    clears: 'Another order of the steps, another place or direction of the fastener, or another fastener.'
+  },
+  buildState: {
+    looks: 'Each assembly step as built: whether what is installed after the step stands on its own, or what temporary support it needs.',
+    clears: 'Another order of the steps, or the temporary support named at the step. The person plans the steps in the assembly workspace.'
+  },
+  keyDimension: {
+    looks: 'A key dimension: the distance between two faces of parts in the model against its target and limits. "Not checked" when a face cannot be measured (a part is missing or turned at an angle); a chain says what the workshop\'s tolerances may add up to.',
+    clears: 'The faces it measures between move so the size lies within its limits; or the limits are changed, which is a requirement and the person\'s to decide.'
+  },
+  compensation: {
+    looks: 'What takes up the tolerance of a key dimension: a part marked to compensate (a shim, a foot, a filler strip) against what the chain of sizes may add up to.',
+    clears: 'A part that takes up enough (its range in minus and plus), or tighter stated tolerances of the workshop.'
+  },
+  installation: {
+    looks: 'An appliance\'s installation requirements, as its maker states them and the person entered them: free gaps, connection zones and fixing sides against the parts around it (its niche sizes are key dimensions). A requirement the model cannot measure is "not known".',
+    clears: 'The parts around the appliance are changed until the requirement is met; a fixing side gets its joint. The requirements themselves are the maker\'s: only a source changes them.'
+  },
+  sameMaterial: {
+    looks: 'Parts of the same function made of different materials without a stated reason.',
+    clears: 'The same material for those parts, or the reason stated at the parts (the action setMaterialReason).'
+  },
+  design: {
+    looks: 'An entry of the design module that is not OK yet: never checked against the model, unsure, outdated because the model changed since, or in contradiction with the model or another entry.',
+    clears: 'The model is changed to what the entry says, or the person checks, changes or supersedes the entry. Only the person decides an entry or marks it checked.'
+  },
+  release: {
+    looks: 'The release for cutting: an output is a draft until the designer releases it, and a release ends when the parts change.',
+    clears: 'Only the person releases, in the window.'
+  },
+  crossCheck: {
+    looks: 'The workshop outputs held against each other at the project\'s workshop settings: where two outputs say something different about the same part.',
+    clears: 'What the two outputs differ in is brought into line in the model; the manufacturing workspace shows both.'
+  }
+}
+
+function titles(project: Project): (id: string) => string {
+  const labels = partLabels(project.assemblies)
+  const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  return (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
+}
+
+/** The statics of some parts in words, with the numbers the check used (services/chat.ts staticsInWords) */
+async function staticsBlock(project: Project, partIds: readonly string[], w: Words): Promise<string[]> {
+  const ui = useUIStore.getState()
+  let sim
+  try {
+    sim = await staticsOf(project)
+  } catch (err) {
+    return [`the statics: not worked out (${err instanceof Error ? err.message : String(err)}). This is not "holds".`]
+  }
+  const title = titles(project)
+  const shown = partIds.slice(0, PARTS_IN_WORDS)
+  const rated = shown.flatMap((id) => { const r = sim.results.get(id); const line = r ? ratedText(r, w.t as unknown as Translate, w.lang, title) : null; return line ? [`- ${title(id)}: ${line}`] : [] })
+  const text = staticsInWords(project, w.lang, payloadNow(), ui.staticOutsideLoad, { sim, only: new Set(shown) })
+  return [
+    `the statics of ${shown.length === partIds.length ? 'these parts' : `the first ${shown.length} of ${partIds.length} parts (ask for the others with part_id)`}, in the check's words (payload ${payloadNow()} kg per shelf):`,
+    ...rated,
+    ...text.split('\n').map((l) => l.trimEnd()).filter((l) => l !== '')
+  ]
+}
+
+/** The numbers a finding's check used, as far as the checks hand them on, by the finding's kind */
+async function numbers(f: Finding, project: Project, w: Words): Promise<string[]> {
+  const title = titles(project)
+  const t = w.t
+  const out: string[] = []
+  if (f.value !== undefined) {
+    out.push(f.kind === 'statics' ? `utilisation: ${f.value} % (100 % = breaks)` : f.kind === 'collision' ? `depth of the overlap: ${f.value} mm (its smallest side)` : `value: ${f.value}`)
+  }
+  switch (f.kind) {
+    case 'statics':
+    case 'stability':
+      if (f.partIds.length) out.push(...await staticsBlock(project, f.partIds, w))
+      else out.push('This finding is about the whole run of the statics, not one part: the statics tool gives the answer and the parts by verdict.')
+      break
+    case 'collision': {
+      const pair = new Set(f.partIds)
+      for (const c of projectCollisions(project)) {
+        if (!pair.has(c.boardIdA) || !pair.has(c.boardIdB)) continue
+        const b = c.overlapAABB
+        out.push(`overlap of ${title(c.boardIdA)} and ${title(c.boardIdB)}: x ${round(b.minX)}–${round(b.maxX)}, y ${round(b.minY)}–${round(b.maxY)}, z ${round(b.minZ)}–${round(b.maxZ)} mm (room axes: x right, y up, z to the front); depth ${round(overlapDepth(b))} mm`)
+      }
+      break
+    }
+    case 'keyDimension':
+    case 'compensation': {
+      const id = f.key.replace(/#\d+$/, '').split(':')[1]
+      for (const c of keyDimensionChecks(project)) {
+        if (c.dim.id !== id) continue
+        out.push(`key dimension K${c.n} [id ${c.dim.id}]: ${keyDimensionLine(c, t, w.lang, title)}`)
+        out.push(`in numbers: in the model ${c.actual === null ? 'not measurable' : `${round(c.actual)} mm`} · target ${c.dim.target} mm · limits −${c.dim.minus ?? 0} / +${c.dim.plus ?? 0} mm${c.deviation !== null ? ` · deviation ${round(c.deviation)} mm` : ''} · state ${c.state}${c.reason ? ` (${c.reason})` : ''}`)
+        if (c.from) out.push(`It is a niche size the appliance ${title(c.from.boardId)} states in its installation requirements: changed there, with its source.`)
+      }
+      break
+    }
+    case 'room': {
+      const [, boardId, elementId] = f.key.replace(/#\d+$/, '').split(':')
+      const room = project.room
+      const element = room?.elements.find((e) => e.id === elementId)
+      if (room) {
+        for (const r of roomReport(project).findings) {
+          if (r.boardId !== boardId || r.elementId !== elementId) continue
+          out.push(`the room check: ${r.kind === 'intersects' ? 'the part reaches into the element' : 'the part enters the space that must stay free'} · state ${r.state}${r.depth !== undefined ? ` · reaches in ${round(r.depth)} mm` : ''}${r.gap !== undefined ? ` · keeps off ${round(r.gap)} mm` : ''}${r.tol !== undefined ? ` · the element's tolerance there ± ${r.tol} mm` : ''}${r.open?.length ? ` · open values it waits for: ${r.open.join(', ')}` : ''}`)
+        }
+        if (element) {
+          const rw: RoomWords = { t, unit: project.displayUnit, lang: w.lang, part: title, room }
+          out.push(`the room element ${element.name} [id ${element.id}], each value with how it is known: ${roomValues(element).map(({ field, value }) => `${roomFieldWord(field, t)}: ${roomValueText(value, rw, field)}`).join(' · ')}`)
+        }
+      }
+      break
+    }
+    case 'installation': {
+      for (const c of installationChecks(project)) {
+        if (!f.partIds.includes(c.boardId)) continue
+        out.push(`the installation check of ${title(c.boardId)}${c.source ? ` (source: ${c.source})` : ''}, each line met (ok), not met (out) or not known:`)
+        out.push(...installationCheckLines(c, t, title).map((l) => `- [${l.state}] ${l.text}`))
+      }
+      break
+    }
+    case 'design': {
+      if (f.detail.view === 'design') out.push(...entriesAnswer({ topic: f.detail.entryId }, w, TOOL_BUDGET / 2).text.split('\n'))
+      break
+    }
+    default:
+      break
+  }
+  if (!out.length) out.push(`The list carries no further numbers of this check: its detail is in the window (${t(`findings.detail.${f.detail.view}`)}). Read the parts involved with part_details where sizes matter.`)
+  return out
+}
+
+const stateLine = (f: Finding, w: Words): string => {
+  if (f.state === 'accepted' && f.acceptance) return `accepted by the person with entry ${f.acceptance.entryId}: ${oneLine(f.acceptance.reason)} — it is not open; do not suggest fixing it unasked`
+  if (f.changed) return `open again: ${w.t('findings.accept.changed', { entry: f.changed.entryId })}`
+  return f.state === 'seen' ? 'seen by the person, still to do' : 'open'
+}
+
+/** One finding in full; `besides`: what is to be said with it (the checks that are not worked out) */
+async function explainOne(f: Finding, project: Project, w: Words, besides: readonly string[] = []): Promise<string[]> {
+  const kind = KIND[f.kind]
+  const parts = f.partIds.length ? (await findParts({ ids: f.partIds, all: true })).text.split('\n').filter((l) => l.startsWith('- ')) : []
+  return [
+    `finding {${f.key}} · ${f.severity} · ${f.kind}${f.step !== undefined ? ` · ${w.t('findings.step', { n: f.step + 1 })}` : ''}${f.certainty === 'unsure' ? ' · unsure (the check doubts its own numbers)' : f.certainty === 'open' ? ' · open (the check could not decide)' : ''}`,
+    `what the check says: ${oneLine(f.text)}`,
+    `where the person stands: ${stateLine(f, w)}`,
+    `what this check looks at: ${kind.looks}`,
+    'the numbers the check used:',
+    ...(await numbers(f, project, w)).map((l) => (l.startsWith('- ') ? `  ${l}` : `- ${l}`)),
+    f.partIds.length ? `the parts involved (${f.partIds.length}):` : 'the parts involved: none named (the finding is about the whole model)',
+    ...parts.map((l) => `  ${l}`),
+    'what would clear it:',
+    `- ${kind.clears}`,
+    ...(f.kind === 'design' || f.kind === 'release' ? [] : ['- Or it stays as it is: the person accepts it with a reason in the list of findings, which makes an entry. Only the person can.']),
+    `- Whether a change clears it is worked out by the app, not by you: propose the change with propose_changes; its answer lists the findings that would go and those that would come${['insertion', 'reach', 'buildState', 'drilling', 'crossCheck'].includes(f.kind) ? ' (this check is not worked out for a proposal: the answer names that, and the person sees it in the window after accepting)' : ''}.`,
+    ...besides,
+    'Explain with these numbers and no others. A value you did not read here or from a tool is not known.'
+  ]
+}
+
+/**
+ * The tool explain_finding: one finding by its key, or the findings about one part. Read-only; where the list is not
+ * worked out it says so, never "nothing found".
+ */
+export async function explainFinding(input: unknown): Promise<AssistantToolResult> {
+  const q = isObj(input) ? input : {}
+  const key = typeof q.key === 'string' ? q.key.trim().replace(/^\{|\}$/g, '') : ''
+  const partId = typeof q.part_id === 'string' ? q.part_id.trim() : ''
+  if (!key && !partId) return { ok: false, text: 'Name a finding by its key (the text in braces the findings tool gives), or a part by part_id.' }
+  const w = words()
+  const project = projectNow()
+  let read
+  try {
+    read = await findingsRead(project, w)
+  } catch (err) {
+    return { ok: false, text: `The list of findings is not worked out (${err instanceof Error ? err.message : String(err)}). This is not "nothing found".` }
+  }
+  const pending = read.list.pending.length ? [`not worked out yet, so not in the list: ${read.list.pending.map((k) => w.t(`findings.kind.${k}`)).join(', ')} (this is not "nothing found")`] : []
+
+  if (key) {
+    const f = read.list.findings.find((x) => x.key === key)
+    if (!f) {
+      const near = read.list.findings.filter((x) => x.key.startsWith(key.split(':')[0] + ':')).slice(0, 5).map((x) => `{${x.key}}`)
+      return { ok: false, text: [`The list holds no finding with the key {${key}}: it is gone, or the key is not one of the list.`, ...(near.length ? [`Keys of the same check: ${near.join(', ')}`] : []), ...pending].join('\n') }
+    }
+    const lines = await explainOne(f, project, w, pending)
+    // held to a budget like every answer: a piece of many parts has long statics; what is cut is said
+    const budget = TOOL_BUDGET * 2
+    let used = 0
+    const kept = lines.filter((l) => (used += l.length + 1) <= budget)
+    return { ok: true, text: [...kept, ...(kept.length < lines.length ? [`… ${lines.length - kept.length} lines left out: this answer holds ${budget} characters. Ask part_details and statics for the parts involved.`] : [])].join('\n') }
+  }
+
+  // a part: what the checks say about it, each finding with its key, and its statics in words
+  const board = project.assemblies.flatMap((a) => a.boards).find((b) => b.id === partId)
+  if (!board) return { ok: false, text: `not in the project: ${partId}` }
+  const title = titles(project)
+  const about = read.list.findings.filter((f) => f.partIds.includes(partId) && f.severity !== 'info')
+  const head = [
+    `what the checks say about ${title(partId)} [id ${partId}]: ${about.length} ${about.length === 1 ? 'finding' : 'findings'} (for the record ones left out)`,
+    ...(await findParts({ ids: [partId], all: true })).text.split('\n').filter((l) => l.startsWith('- '))
+  ]
+  const items = about.map((f) => `- [${f.severity} · ${f.kind} · ${f.state ?? 'open'}] ${oneLine(f.text)} {${f.key}}`)
+  const tail = [
+    ...(about.length ? ['Ask explain_finding with a key for one of them in full.'] : ['No check that was worked out names this part. That is "nothing found by these checks", never a proof.']),
+    ...pending,
+    ...await staticsBlock(project, [partId], w)
+  ]
+  return { ok: true, text: withinBudget(head, items, { what: 'findings', narrow: 'Ask the findings tool with part_id.', tail }).text }
+}

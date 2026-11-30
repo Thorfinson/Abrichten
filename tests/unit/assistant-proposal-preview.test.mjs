@@ -75,7 +75,8 @@ test('what is always loaded imports none of what a tool runs', async () => {
   }
   // and nothing else in the window loads them with itself: what a tool runs is imported by the three files of it alone
   // (the folder holds the conversation's files too: its loop takes the list of tools, never a reader)
-  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts']
+  // (a finding explained reads the list through the readers' own function: a tool's runner like them, loaded when asked)
+  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts', 'assistant/explain.ts']
   const importers = []
   const walk = async (dir) => {
     for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {

@@ -1677,6 +1677,8 @@
       "failed": "Tool {{name}}: answered with an error"
     },
     "research": {
+      "switch": "Research on the web",
+      "switchTitle": "For this conversation the assistant may search the web and read pages, through the provider’s own search. Every address read is shown. Off when a conversation starts.",
       "searched": "Searched the web: {{query}}",
       "read": "Read:",
       "searchFailed": "A web search failed",
@@ -1707,15 +1709,90 @@
       "fileUploaded": "File attached",
       "fileType": "This file is neither a picture (PNG, JPEG, WebP, GIF) nor a PDF: it was not attached.",
       "stopped": "Reply stopped.",
-      "apply": "Apply",
-      "applied": "{{count}} boards imported",
-      "materialNotes": "Chipboard taken where the material names nothing the app or the project knows: {{list}} – change it after applying",
-      "noMaterial": "no material given",
-      "context": "Project context is included",
       "newChat": "New Chat",
       "error": "Request failed",
-      "noBoardsHint": "No board definitions detected. Try: \"Create a cabinet with exact dimensions as JSON\"",
-      "boards": "Boards"
+      "context": "The assistant gets the project in outline and reads the rest through its tools.",
+      "contextTitle": "With every message go: the assemblies and counts, the selection, the findings of the checks and the decisions in force, each within a limit. Sizes, statics and entries the assistant asks for when it needs them.",
+      "empty": "Ask about the project, describe a piece, or have the plan reviewed. Every change is a proposal you accept or discard.",
+      "sendView": "Send the view: a picture of what you are looking at",
+      "viewSent": "This is the view I am looking at."
+    },
+    "review": {
+      "label": "Review the plan",
+      "title": "The assistant goes through the model against the decisions and requirements in force and with pictures, and proposes questions and findings as entries. A look, not a check.",
+      "request": "Review the plan: against the decisions and requirements in force, the list of findings, and with pictures from several views. Name what looks wrong and no rule covers. Propose each point as an entry of the kind question or finding that points at the parts it is about.",
+      "note": "The review is a look by an AI, not a check: it names what it noticed. What it does not name is not thereby in order. The app’s checks are in the list of findings."
+    },
+    "picture": {
+      "sent": "Pictures of the model the assistant was given",
+      "notKept": "{{caption}} (the picture itself is not kept between starts)",
+      "asShown": "as shown in the window",
+      "whole": "the whole model",
+      "parts_one": "framed on {{count}} part: {{parts}}",
+      "parts_other": "framed on {{count}} parts: {{parts}}",
+      "look": "working view, without the window’s labels · a look, not a check",
+      "captionRealistic": "3D view, realistic look, as shown in the window · a view only: it shows no state of any check",
+      "state": {
+        "statics": "statics colours on",
+        "collisions": "collisions marked",
+        "hidden_one": "{{count}} part hidden",
+        "hidden_other": "{{count}} parts hidden",
+        "proposal": "with the proposal’s preview"
+      },
+      "noView": "There is no such view.",
+      "realisticNotShown": "The realistic look is not chosen, so there is no picture of it.",
+      "realisticShown": "The 3D view shows the realistic look; the working view with the states of the checks is not drawn now.",
+      "noCanvas": "The model is not shown now, so no picture of it can be made.",
+      "noParts": "None of the parts named is drawn in the views.",
+      "failed": "The picture could not be made ({{why}})."
+    },
+    "ask": {
+      "label": "Ask the assistant",
+      "title": "Opens the conversation with the assistant and has it explain: why, with which numbers and parts, and what would clear it",
+      "designOnly": "The assistant is in the design workspace.",
+      "finding": "Explain this finding to me: why does the check say so, with which numbers and parts, and what would clear it? “{{text}}” (the finding’s key: {{key}})",
+      "part": "What do the checks say about this part, and why? {{part}} (the part’s id: {{id}})"
+    },
+    "unsaved": {
+      "title": "Not in the project yet",
+      "why": {
+        "new": "A new conversation starts empty. This is what the one so far came to and is kept nowhere yet:",
+        "close": "Before the conversation closes: this is what it came to and is kept nowhere yet:",
+        "leave": "This page keeps nothing: the conversation ends with the tab. This is what it came to and is kept nowhere yet:"
+      },
+      "proposal": "Proposal, not accepted",
+      "proposalEntries": "Proposed entries, not accepted",
+      "source": "Source, in no entry",
+      "show": "show",
+      "how": "A proposal waits at its card over the model until you accept or discard it there; it is gone with the window. A source you take over as an entry in the conversation; otherwise it goes with the conversation.",
+      "back": "Back to the conversation",
+      "closed_one": "The assistant is closed. {{count}} outcome of the conversation is not in the project yet: open the assistant, and it names it.",
+      "closed_other": "The assistant is closed. {{count}} outcomes of the conversation are not in the project yet: open the assistant, and it names them.",
+      "go": {
+        "new": "Start a new one anyway",
+        "close": "Close anyway"
+      }
+    },
+    "save": {
+      "label": "Save conversation",
+      "hint": "Saves the conversation as a text file in the project, under documents/. The app never reads it back.",
+      "title": "Abrichten – conversation with the assistant",
+      "project": "Project: {{name}}",
+      "savedAt": "Saved: {{at}}",
+      "model": "Provider and model: {{provider}} · {{model}}",
+      "used": "Used: {{tokens}} tokens, {{cost}}",
+      "notAFact": "This is the record of a conversation. Nothing in it is a result of a check, a decision or a measurement of the project: what was taken over is in the project’s entries. The app does not read this file.",
+      "you": "You",
+      "assistant": "Assistant",
+      "app": "App",
+      "picture": "picture: {{caption}}",
+      "file": "file: {{name}}",
+      "source": "source: {{title}} – {{url}}",
+      "needsFile": "The conversation is saved beside the project file. Save the project to a file first.",
+      "failed": "The file could not be written ({{reason}}).",
+      "saved": "Conversation saved: documents/{{file}}, beside the project file. “Save as bundle” takes it along.",
+      "savedInTab": "Conversation held in this tab: documents/{{file}}. It leaves with “Save”, in the bundle; the page itself keeps nothing.",
+      "notSaved": "The conversation was not saved: {{why}}"
     }
   },
   "settings": {
@@ -2058,7 +2135,6 @@
     "setAsideNone": "There is no set-aside auto-save.",
     "setAsideSaved": "Set-aside auto-save of {{at}} saved: {{path}}. It did not load: {{reason}} Mend that in the file, then open it.",
     "setAsideLoadsNow": "(this version of the app loads it again).",
-    "aiBoardsSkipped": "{{count}} board(s) skipped: {{reasons}}",
     "paramExists": "A parameter “{{name}}” already exists.",
     "paramInvalidName": "Names start with a letter or _ and contain only letters, digits and _.",
     "paramRemoveUnlinks": "Delete – {{count}} board(s) lose their formula with {{name}}; their sizes stay."
@@ -2944,8 +3020,6 @@
       "accepted_one": "Accepted ({{count}} finding): the person leaves it as it is, with a reason, recorded as a design entry. Do not treat it as open, and do not suggest fixing it unasked:",
       "accepted_other": "Accepted ({{count}} findings): the person leaves them as they are, with a reason, recorded as design entries. Do not treat them as open, and do not suggest fixing them unasked:",
       "cut": "Not listed, because the lines would get too long: {{open}} open and {{accepted}} accepted findings. The window shows the whole list under \"Findings\".",
-      "said_one": "{{count}} more finding of the statics and the stability is said in the statics sections above, in more detail, and is not repeated here.",
-      "said_other": "{{count}} more findings of the statics and the stability are said in the statics sections above, in more detail, and are not repeated here.",
       "info_one": "{{count}} finding that is only for the record (such as the state of the release) is not listed here.",
       "info_other": "{{count}} findings that are only for the record (such as the state of the release) are not listed here."
     },
@@ -3122,6 +3196,7 @@
     }
   },
   "proposal": {
+    "workingLook": "The 3D view is back in the working look: the realistic look draws no proposal. You can choose it again once the proposal is accepted or discarded.",
     "title": "The assistant's proposal",
     "untitled": "A change to the design",
     "untitledEntries": "Entries",
@@ -3622,6 +3697,9 @@
     },
     "filterKindTitle": "Only the entries that are {{kind}}",
     "panel": {
+      "noneYet": "This project has no entries yet. The first entry makes the entries file beside the project file ({{name}}).",
+      "noFile": "Entries lie beside the project file. Save the project to a file first; then you write the first entry here.",
+      "command": "Decisions, requirements, questions, findings, measurements and sources of the project – also the first entry",
       "title": "Design entries",
       "file": "File: {{name}}",
       "count_one": "{{count}} entry",
@@ -3663,6 +3741,7 @@
       "limits": "An entry shows values from the model and stores none. Only the criteria dimension range, joint type, machining and part role are evaluated; everything else stays unchecked, never \"OK\"."
     },
     "action": {
+      "first": "Write the first entry",
       "confirm": "Checked",
       "confirmTitle": "Checked against the model as it is now: its links count as current again",
       "confirmInWindow": "Confirm",

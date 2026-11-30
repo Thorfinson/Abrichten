@@ -57,7 +57,7 @@ const round = (v: number): number => Math.round(v * 1000) / 1000
 
 // ── The list of findings, as the window shows it or as the reading interface gives it ──
 
-interface FindingsRead {
+export interface FindingsRead {
   /** 'window': the list the window shows; 'evaluation': worked out here through the reading interface */
   source: 'window' | 'evaluation'
   list: StatedList
@@ -68,7 +68,7 @@ interface FindingsRead {
  * window shows one; else the list of the reading interface (the statics and the checks it runs from the model, the
  * entries read against them), which names every check it did not work out as pending.
  */
-async function findingsRead(project: Project, w: Words): Promise<FindingsRead> {
+export async function findingsRead(project: Project, w: Words): Promise<FindingsRead> {
   const shown = await windowFindings(project)
   if (shown) return { source: 'window', list: shown }
   const sim = await staticsOf(project)

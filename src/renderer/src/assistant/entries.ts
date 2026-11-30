@@ -6,7 +6,7 @@ import type { DesignEntriesRead } from '../utils/evaluation'
 import { useDesignStore } from '../design/useDesignStore'
 import { designCounts, designReport } from '../design/designChecks'
 import { modelIndex } from '../design/designRefs'
-import { designView, designViewText } from '../design/designView'
+import { designView, designViewTextWithin } from '../design/designView'
 import { linkTitle, problemText, type DesignWords } from '../design/designText'
 import { tryInWindow, writeInWindowTold, type DesignPlan } from '../design/designSync'
 import type { DesignActionName, DesignEntry, DesignFile } from '../design/designModel'
@@ -92,15 +92,8 @@ export function entriesAnswer(q: { partIds?: string[]; topic?: string }, w: Word
   if (s.status !== 'loaded' || !s.design) return { ok: true, text: 'entries: none (no entries file beside the project file)', data: null }
   const findings = s.findings?.project === project ? s.findings : null
   const view = designView(s.design, project, { partIds: q.partIds, topic: q.topic, findings }, t, w.lang)
-  const name = s.name ?? ''
-  const base = designViewText({ ...view, entries: [] }, t, name).length
-  // the entries shown, in the view's order, while they fit: the largest number of them whose text keeps to the budget
-  let n = view.entries.length
-  while (n > 0 && designViewText({ ...view, entries: view.entries.slice(0, n) }, t, name).length - base > budget) n--
-  const lines = [designViewText({ ...view, entries: view.entries.slice(0, n) }, t, name)]
-  if (n < view.entries.length) {
-    lines.push(`… ${view.entries.length - n} of ${view.entries.length} entries left out: this answer holds ${budget} characters of them (${view.entries.slice(n).map((e) => e.id).join(', ')}). Ask by part or by topic.`)
-  }
+  // the entries shown, in the view's order, while they fit the budget; those left out are counted and named
+  const lines = [designViewTextWithin(view, t, s.name ?? '', budget, 'Ask by part or by topic.').text]
   if (!findings) lines.push('The findings of the checks are not worked out for the model as it is: whether an entry\'s pointer at a finding still holds is not known here.')
   return { ok: true, text: lines.join('\n'), data: view }
 }
@@ -145,6 +138,10 @@ export function tryEntries(title: string, actions: { action: string; args: unkno
 
 /** The entries file the window holds now, as a proposal is bound to it: its hash, null while there is none */
 const entriesHashNow = (): string | null => { const s = useDesignStore.getState(); return s.design ? s.hash : null }
+
+/** The entries the window holds, as they are, for whoever only asks whether something is in them (./outcomes.ts); null: none */
+export const useEntriesHeld = (): readonly unknown[] | null => useDesignStore((s) => s.design?.entries ?? null)
+export const entriesHeld = (): readonly unknown[] | null => useDesignStore.getState().design?.entries ?? null
 
 /** The same as a hook, for the card: a proposal of entries made for another version of the file says so */
 export const useEntriesHash = (): string | null => useDesignStore((s) => (s.design ? s.hash : null))
