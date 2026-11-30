@@ -3068,7 +3068,9 @@
       "script": "Entered by a script, not confirmed in the window",
       "confirmed": "Confirmed in the window",
       "confirmedScript": "Entered by a script, confirmed in the window",
-      "unknown": "Not known whether entered in the window or by a script"
+      "unknown": "Not known whether entered in the window or by a script",
+      "assistant": "Entered by the assistant, not confirmed in the window",
+      "confirmedAssistant": "Entered by the assistant, confirmed in the window"
     },
     "sourceKind": {
       "model": "model file",
@@ -3209,7 +3211,8 @@
       "supersedesLive": "supersedes {{entry}}, which is not marked superseded",
       "cycle": "superseded in a circle",
       "findingChanged": "the finding is no longer the one the entry was written on ({{finding}}): an acceptance does not hold for it until the entry is checked against the model again",
-      "findingGone": "the checks no longer give the finding {{id}}: an acceptance of it is no longer needed"
+      "findingGone": "the checks no longer give the finding {{id}}: an acceptance of it is no longer needed",
+      "viaAssistant": "entered by the assistant, not confirmed in the window"
     },
     "filter": {
       "all": "All",
@@ -3395,7 +3398,11 @@
       "unknownAction": "\"{{name}}\" is no action on entries.",
       "locked": "Entries are not changed in the assembly workspace.",
       "noProject": "No project file held: the entries lie next to the project file.",
-      "notWritable": "The entries file is not changed as it is: {{why}}"
+      "notWritable": "The entries file is not changed as it is: {{why}}",
+      "assistantProposes": "The assistant enters proposals only (status \"proposed\", not \"{{status}}\"): only a person decides and enters something in the model.",
+      "assistantDecides": "A person sets an entry's status: the assistant proposes, it decides nothing and supersedes no decision ({{id}}).",
+      "assistantChecks": "\"Checked against the model\" is for a person to say, not for the assistant ({{id}}).",
+      "assistantOnlyProposed": "The assistant changes proposed entries only; {{id}} is decided, in the model or superseded, and only a person changes that."
     },
     "ai": {
       "head": "Design entries (design module, file {{name}}): they point at parts by id; every value here comes from the model, not from the entry. \"Proposed\" is not decided; do not use superseded entries.",

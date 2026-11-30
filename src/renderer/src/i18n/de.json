@@ -3066,7 +3066,9 @@
       "script": "Per Skript eingetragen, im Fenster nicht bestätigt",
       "confirmed": "Im Fenster bestätigt",
       "confirmedScript": "Per Skript eingetragen, im Fenster bestätigt",
-      "unknown": "Nicht bekannt, ob im Fenster oder per Skript eingetragen"
+      "unknown": "Nicht bekannt, ob im Fenster oder per Skript eingetragen",
+      "assistant": "Vom Assistenten eingetragen, im Fenster nicht bestätigt",
+      "confirmedAssistant": "Vom Assistenten eingetragen, im Fenster bestätigt"
     },
     "sourceKind": {
       "model": "Modelldatei",
@@ -3207,7 +3209,8 @@
       "supersedesLive": "löst {{entry}} ab, das noch nicht als abgelöst gilt",
       "cycle": "Ablösung im Kreis",
       "findingChanged": "der Befund ist nicht mehr der, auf den der Eintrag geschrieben wurde ({{finding}}): eine Annahme gilt dafür nicht, bis der Eintrag neu gegen das Modell geprüft ist",
-      "findingGone": "die Prüfungen melden den Befund {{id}} nicht mehr: eine Annahme dafür ist nicht mehr nötig"
+      "findingGone": "die Prüfungen melden den Befund {{id}} nicht mehr: eine Annahme dafür ist nicht mehr nötig",
+      "viaAssistant": "vom Assistenten eingetragen, im Fenster nicht bestätigt"
     },
     "filter": {
       "all": "Alle",
@@ -3393,7 +3396,11 @@
       "unknownAction": "„{{name}}“ ist keine Aktion für Einträge.",
       "locked": "In der Montage werden Einträge nicht geändert.",
       "noProject": "Keine Projektdatei gebunden: die Einträge liegen neben der Projektdatei.",
-      "notWritable": "Die Eintragsdatei wird so nicht geändert: {{why}}"
+      "notWritable": "Die Eintragsdatei wird so nicht geändert: {{why}}",
+      "assistantProposes": "Der Assistent trägt nur Vorschläge ein (Status „vorgeschlagen“, nicht „{{status}}“): Entscheiden und ins Modell übernehmen kann nur eine Person.",
+      "assistantDecides": "Den Status eines Eintrags setzt eine Person: Der Assistent schlägt vor, er entscheidet nichts und löst keine Entscheidung ab ({{id}}).",
+      "assistantChecks": "„Gegen das Modell geprüft“ sagt eine Person, nicht der Assistent ({{id}}).",
+      "assistantOnlyProposed": "Der Assistent ändert nur vorgeschlagene Einträge; {{id}} ist entschieden, im Modell oder abgelöst, und das ändert nur eine Person."
     },
     "ai": {
       "head": "Entwurfseinträge (Entwurfsmodul, Datei {{name}}): sie zeigen per Kennung auf Teile; jeder Wert hier stammt aus dem Modell, nicht aus dem Eintrag. „Vorgeschlagen“ ist nicht entschieden, abgelöste Einträge nicht verwenden.",

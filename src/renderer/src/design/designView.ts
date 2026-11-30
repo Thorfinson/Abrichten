@@ -145,7 +145,7 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
     const e = r.entry
     if (r.superseded || (e.status !== 'decided' && e.status !== 'inModel')) continue
     // not a person's decision, or one a script entered and nobody confirmed in the window: said with it
-    const notPersons = r.reasons.find((x) => x.code === 'decidedBy' || x.code === 'viaScript')
+    const notPersons = r.reasons.find((x) => x.code === 'decidedBy' || x.code === 'viaScript' || x.code === 'viaAssistant')
     if (r.door === 'unknown') unknownDoor++
     const item: DesignViewInForce = {
       id: e.id, kind: t(`design.kind.${e.kind}`), status: t(`design.status.${e.status}`), statement: oneLine(e.statement),
