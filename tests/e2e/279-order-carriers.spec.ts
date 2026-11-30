@@ -21,10 +21,10 @@ async function load(page: Page, grade = 'unknown'): Promise<void> {
 }
 const steps = (page: Page): Promise<Step[]> => page.evaluate(() => (window.__projectStore.getState().project.assemblySteps ?? []).map((s: Step) => ({ title: s.title, boardIds: s.boardIds })))
 const overview = (page: Page) => page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(1))
-/** "Suggest an order" belongs to the whole plan: it stands in the overview */
+/** "Suggest an order" belongs to the whole plan: it stands in the overview, and where there are no steps yet */
 const suggest = async (page: Page): Promise<void> => {
   await overview(page)
-  await page.getByTestId('assembly-suggest').click()
+  await page.getByTestId('assembly-panel').getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
 }
 
 test('the suggested order puts every batten under the board before it and the glued beam in one step, graded or not', async ({ page }) => {
@@ -72,13 +72,17 @@ test('a plan with the board before its battens says so: in the overview, at the 
   expect(await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-step')) + 1))).toEqual([2])
   await expect(panel.getByTestId('assembly-overview-about').locator('[data-lead]')).toHaveText(/^(Liegt auf etwas, das noch fehlt|Rests on what is not there yet):$/)
   // at the step: what the board is laid on and when that comes, not "stands on its own"
+  const LAID = /liegt auf .+, noch nicht eingebaut \(bis Schritt 3\)|rests on .+, not installed yet \(until step 3\)/
   await rows.first().click()
   await expect(page.getByTestId('assembly-levels')).toHaveAttribute('data-level', '2')
-  await expect(panel).toContainText(/liegt auf .+, noch nicht eingebaut \(bis Schritt 3\)|rests on .+, not installed yet \(until step 3\)/)
+  await expect(panel).toContainText(LAID)
   await expect(panel).not.toContainText(/steht für sich|stands on its own/)
-  // the first step, the frame without the board, does stand on its own
-  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
-  await expect(panel).toContainText(/steht für sich|stands on its own/, { timeout: 30_000 })
+  // it is said at the step that lays the board: not at the step before, and not again at the step that brings the battens
+  for (const step of [0, 2]) {
+    await page.evaluate((i) => window.__uiStore.getState().setAssemblyStep(i), step)
+    await expect(panel).toContainText(new RegExp(`${step + 1} / 3 `))
+    await expect(panel).not.toContainText(LAID)
+  }
 
   // a suggestion says both sides, as it says the parts that cannot be put in
   await suggest(page)
