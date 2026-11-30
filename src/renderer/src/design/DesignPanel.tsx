@@ -33,6 +33,9 @@ import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
  * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
  * Each entry is one line that opens to the rest; contradictions come first, and "not OK" can be filtered by its kind
  * (decision 0274).
+ * A project without entries gets its first one here (decision 0362): the panel then says that there are none yet and
+ * offers the form; writing the entry makes the entries file beside the project file. Without a project file it says
+ * that the entries lie beside one.
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -48,7 +51,9 @@ function DesignDialog() {
   const attachments = useAttachmentReport()
   useDesignLocked()   // read only in the assembly workspace: re-render when it changes
   const close = (): void => s.setShowPanel(false)
-  const why = notWritable()
+  // no entries file yet: the first entry makes it (designSync applyInWindow), so the panel may write
+  const first = s.status === 'none'
+  const why = notWritable(first)
   // contradictions first, else in the file's order; superseded ones stay last
   const contradicts = (r: EntryReport): boolean => !r.superseded && r.notOk.includes('contradictory')
   const filtered = report ? filterEntries(report, s.filter) : []
@@ -103,6 +108,20 @@ function DesignDialog() {
         </>}
       >
         <p className="text-xs text-chrome-muted" data-testid="design-limits">{t('design.panel.limits')}</p>
+        {/* no entries yet: the first one is written here and makes the entries file (decision 0362) */}
+        {(first || s.status === 'off') && (
+          <div className="mt-3" data-testid="design-first" data-status={s.status}>
+            <p className="text-xs text-chrome-secondary">{first ? t('design.panel.noneYet', { name: s.name ?? '' }) : t('design.panel.noFile')}</p>
+            {first && why && <p className={`mt-1 ${notice}`} data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
+            {first && !why && (
+              <div className="mt-2">
+                {editing === 'new'
+                  ? <DesignEntryForm entry={null} entries={[]} onDone={() => setEditing(null)} />
+                  : <Button size="sm" variant="primary" onClick={() => setEditing('new')} title={t('design.action.newTitle')} data-testid="design-new">{t('design.action.first')}</Button>}
+              </div>
+            )}
+          </div>
+        )}
         {why && s.status === 'loaded' && <p className={`mt-1 ${notice}`} data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
         {s.status === 'unavailable' && <p className={`mt-2 ${notice}`} data-testid="design-unavailable">{t('design.panel.unavailable', { name: s.name ?? '', reason: s.reason ?? '' })}</p>}
         {s.status === 'invalid' && (
