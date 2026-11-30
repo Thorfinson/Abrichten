@@ -15,7 +15,7 @@ export function drillingKindText(d: Drilling, t: T): string {
 }
 
 /** What a drilling has besides its diameter and depth: a countersink, a slot's length. */
-const drillingExtras = (d: Drilling, t: T): string[] => [
+export const drillingExtras = (d: Drilling, t: T): string[] => [
   ...(d.countersink ? [t('drilling.countersink', { mm: d.countersink })] : []),
   ...(d.slotLength ? [t('drilling.slot', { mm: d.slotLength })] : [])
 ]

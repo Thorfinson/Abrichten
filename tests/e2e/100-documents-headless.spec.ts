@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { bootWithSample } from './helpers'
+import { bootWithSample, unfoldDrillingList } from './helpers'
 import { ENTRIES_NAME, entries, startWithEntries } from './design-fixture'
 
 /**
@@ -137,6 +137,9 @@ test.describe('Every workshop document without the window', () => {
     // the list as a print, grouped by part (decision 0270)
     expect(await print(() => boring.getByRole('button', { name: 'PDF drucken' }).click()) === of('drillingList', '.html')[0].text, 'drilling list print: the same bytes').toBe(true)
     const diagrams = of('drillingDiagrams', '.svg')
+    // the screen shows a part's diagram beside its holes once the part is unfolded (decision 0332; it was a strip of
+    // them all): unfolded, every drilled part has one. The files compared below are what they were.
+    await unfoldDrillingList(boring)
     await expect(boring.getByTestId('drilling-diagram')).toHaveCount(diagrams.length)
     same(await download(page, () => boring.getByTestId('drilling-diagram-svg').first().click()), diagrams[0], 'drilling diagram')
     // the diagram on the screen is the file's drawing

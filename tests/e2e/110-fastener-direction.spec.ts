@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, unfoldDrillingList } from './helpers'
 
 /**
  * A direction per fastener (decision 0130): a bracket's own screws are entered in the joint dialog as "into each part";
@@ -33,6 +33,8 @@ test('the bracket screws are drilled into each part once the fastener says so', 
   // as entered: through-screws, too short, with the hint how to enter them
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
   const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
+  // what is not drilled stands with its part, which starts folded (decision 0332)
+  await unfoldDrillingList(boring)
   await expect(boring).toContainText(/zu kurz/)
   await expect(boring).toContainText(/„in jedes Teil“ wählen/)
   await expect(drillingRows(page)).toHaveCount(0)
@@ -53,6 +55,7 @@ test('the bracket screws are drilled into each part once the fastener says so', 
 
   // eight pilot holes, four into each part, none too short
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
+  await unfoldDrillingList(boring)
   await expect(drillingRows(page)).toHaveCount(8)
   await expect(boring).not.toContainText(/zu kurz/)
 })

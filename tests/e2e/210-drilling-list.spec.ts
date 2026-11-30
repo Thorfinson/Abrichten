@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
+import { unfoldDrillingList } from './helpers'
 
 /**
- * The drilling list (decision 0270): one name, "Bohrliste"; the 32 mm row settings folded into one line when no
- * shelf-pin rows are planned; the holes grouped by part with a head row each and a part filter; the hole column named
- * "Loch"; the CSV export says CSV, and the list prints. Invented data: a shelf "Musterregal" whose bottom is screwed to
- * both sides, no shelf pins.
+ * The drilling list (decisions 0270, 0332): one name, "Bohrliste"; the 32 mm row settings one quiet line while no
+ * shelf pins are planned; the holes by part, a row each, with a part filter; the hole's own number named "Loch"; the
+ * CSV export says CSV, and the list prints. Invented data: a shelf "Musterregal" whose bottom is screwed to both
+ * sides, no shelf pins.
  */
 const board = (id: string, name: string, [x, y, z]: number[], [w, h, d]: number[]) => ({
   id, name, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#d2b48c'
@@ -35,27 +36,35 @@ async function start(page: Page): Promise<void> {
   })
 }
 
-test('one name, the unused row settings folded, the holes by part with a filter, CSV and print', async ({ page }) => {
+test('one name, the unused row settings one quiet line, the holes by part with a filter, CSV and print', async ({ page }) => {
   await start(page)
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
   const list = page.getByRole('dialog', { name: 'Bohrliste' })
   await expect(list).toBeVisible()
   await expect(list.getByRole('heading', { name: 'Bohrliste' })).toBeVisible()
 
-  // no shelf pins: the row settings are one line, opened when wanted
+  // no shelf pins: the row settings are one quiet line (decision 0332; it was their summary with a note under it),
+  // the reason a tooltip away, opened when wanted
   const rows = list.getByTestId('boring-row-settings')
   await expect(rows).not.toHaveAttribute('data-open', /.*/)
+  await expect(rows).toHaveAttribute('data-quiet', 'true')
+  await expect(rows).toHaveText(/^32-mm-Lochreihen:\s*keine geplant\s*· ändern$/)
+  await expect(list.getByTestId('boring-row-summary')).toHaveAttribute('title', /keine Bodenträger/)
+  await expect(list.getByTestId('boring-empty')).toHaveCount(0)
   await expect(list.getByRole('combobox', { name: /Lochreihen für Bodenträger/ })).toHaveCount(0)
-  await expect(list.getByTestId('boring-empty')).toContainText('keine Bodenträger')
   await rows.getByRole('button').click()
   await expect(list.getByRole('combobox', { name: /Lochreihen für Bodenträger/ })).toBeVisible()
+  // opened, the reason stands with the fields
+  await expect(list.getByTestId('boring-empty')).toContainText('keine Bodenträger')
 
-  // grouped by part: a head row each, the hole column named "Loch"
-  const groups = list.locator('tbody[data-part]')
+  // by part: a row each with its number of holes (decision 0332: its holes are under it, folded as the list starts)
+  const groups = list.getByTestId('drilling-part-block')
   await expect(groups).toHaveCount(3)
-  await expect(list.locator('tbody[data-part-name="Boden"] tr[data-part-head]')).toContainText(/Boden.*4 Löcher|Boden.*\d+ Löcher/)
-  await expect(list.getByRole('columnheader', { name: 'Loch', exact: true })).toBeVisible()
-  await expect(list.getByRole('columnheader', { name: 'Nr.', exact: true })).toHaveCount(1)
+  await expect(list.locator('[data-testid="drilling-part-block"][data-part-name="Boden"] [data-part-head]')).toContainText(/Boden.*\d+ Löcher/)
+  // the hole's own number is the column "Loch" of a group's table; the part's "Nr." is its chip, no column of its own
+  await unfoldDrillingList(list)
+  await expect(list.getByRole('columnheader', { name: 'Loch', exact: true }).first()).toBeVisible()
+  await expect(list.getByRole('columnheader', { name: 'Nr.', exact: true })).toHaveCount(0)
   // one part chosen: its diagram and its holes only
   await list.getByTestId('boring-part-filter').selectOption({ label: 'Regal 1 Seite links' })
   await expect(groups).toHaveCount(1)

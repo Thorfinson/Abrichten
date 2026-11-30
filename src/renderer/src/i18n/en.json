@@ -1073,6 +1073,17 @@
     "allParts": "All parts ({{count}})",
     "holesOfPart_one": "{{count}} hole",
     "holesOfPart_other": "{{count}} holes",
+    "notesOfPart_one": "{{count}} note: not drilled, or not fully",
+    "notesOfPart_other": "{{count}} notes: not drilled, or not fully",
+    "inParts_one": "in {{count}} part",
+    "inParts_other": "in {{count}} parts",
+    "rowsNonePlanned": "none planned",
+    "notedSummary_one": "{{count}} of {{total}} parts has notes (not drilled, or not fully)",
+    "notedSummary_other": "{{count}} of {{total}} parts have notes (not drilled, or not fully)",
+    "notedOnly": "only these",
+    "notedNone": "No part with a note in this choice.",
+    "unfoldAll": "Unfold all",
+    "foldAll": "Fold all",
     "rowsMode": {
       "pins": "beside shelves on shelf pins",
       "all": "in every side panel from min height",
@@ -1107,6 +1118,7 @@
       "nr": "Hole no.",
       "kind": "Hole",
       "into": "Where",
+      "with": "With",
       "source": "Source"
     },
     "kind": {
@@ -1128,6 +1140,8 @@
     },
     "through": "through",
     "countersink": "countersink Ø {{mm}}",
+    "deep": "{{mm}} deep",
+    "depthUnknown": "depth not known",
     "slot": "{{mm}} long",
     "source": {
       "row": "32 mm row {{side}}",

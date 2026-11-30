@@ -253,7 +253,8 @@ const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 
 /** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
 const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough'])
 
-const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
+/** How much a note of the drilling list asks for: the one rule, read by the list of findings and by the drilling list's own rows */
+export const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
 
 /** What an appliance's installation requirements are not met by, and what is not known, in the card's words */
 function installationLines(c: InstallationCheck, w: FindingWords): { out: string[]; unknown: string[] } {

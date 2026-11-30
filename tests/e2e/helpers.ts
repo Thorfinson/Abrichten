@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test'
+import { Page, Locator, expect } from '@playwright/test'
 import type * as THREE from 'three'
 
 // ─── Type stubs for the dev-only window globals ──────────────────────────
@@ -61,6 +61,17 @@ export interface BoardState {
   depth: number
   position: { x: number; y: number; z: number }
   rotation: { x: number; y: number; z: number }
+}
+
+/**
+ * The drilling list starts as its parts, folded (decision 0332): unfolds every part and every group of holes, so the
+ * holes' rows and what is not drilled are there to be read. `list`: the drilling list's dialog or docked pane. Safe to
+ * call again after the list changed (new groups come folded).
+ */
+export async function unfoldDrillingList(list: Locator): Promise<void> {
+  const all = list.getByTestId('drilling-expand-all')
+  if ((await all.getAttribute('aria-expanded')) !== 'true') await all.click()
+  await expect(all).toHaveAttribute('aria-expanded', 'true')
 }
 
 /**

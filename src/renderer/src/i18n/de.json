@@ -1073,6 +1073,17 @@
     "allParts": "Alle Teile ({{count}})",
     "holesOfPart_one": "{{count}} Loch",
     "holesOfPart_other": "{{count}} Löcher",
+    "notesOfPart_one": "{{count}} Hinweis: nicht oder nicht ganz gebohrt",
+    "notesOfPart_other": "{{count}} Hinweise: nicht oder nicht ganz gebohrt",
+    "inParts_one": "in {{count}} Teil",
+    "inParts_other": "in {{count}} Teilen",
+    "rowsNonePlanned": "keine geplant",
+    "notedSummary_one": "{{count}} von {{total}} Teilen hat Hinweise (nicht oder nicht ganz gebohrt)",
+    "notedSummary_other": "{{count}} von {{total}} Teilen haben Hinweise (nicht oder nicht ganz gebohrt)",
+    "notedOnly": "nur diese",
+    "notedNone": "Kein Teil mit Hinweis in dieser Auswahl.",
+    "unfoldAll": "Alle aufklappen",
+    "foldAll": "Alle zuklappen",
     "rowsMode": {
       "pins": "neben Böden auf Bodenträgern",
       "all": "in jeder Seitenwand ab Mindesthöhe",
@@ -1107,6 +1118,7 @@
       "nr": "Loch",
       "kind": "Bohrung",
       "into": "Wo",
+      "with": "Mit",
       "source": "Herkunft"
     },
     "kind": {
@@ -1128,6 +1140,8 @@
     },
     "through": "durch",
     "countersink": "Senkung Ø {{mm}}",
+    "deep": "{{mm}} tief",
+    "depthUnknown": "Tiefe nicht bekannt",
     "slot": "{{mm}} lang",
     "source": {
       "row": "32er-Reihe {{side}}",

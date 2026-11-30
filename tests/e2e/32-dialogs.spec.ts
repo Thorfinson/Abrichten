@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard, getBoard, getUI } from './helpers'
+import { bootWithSample, selectBoard, getBoard, getUI, unfoldDrillingList } from './helpers'
 
 /**
  * Dialogs after the UX review: one dark Dialog contract, cut sizes as
@@ -129,6 +129,8 @@ test.describe('Dialogs', () => {
     const rows = boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })
     await expect(rows).toHaveValue('pins')
     await expect(boring.getByTestId('boring-empty')).toHaveCount(0)
+    // the list starts as its parts, folded (decision 0332): unfolded, every hole is a row
+    await unfoldDrillingList(boring)
     await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
     // with its pins taken out, no shelf pins are planned: rows go only beside shelves on pins, so none
     await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
@@ -137,11 +139,13 @@ test.describe('Dialogs', () => {
     // asked for explicitly: rows in every side panel
     await rows.selectOption('all')
     await expect(rows.locator('xpath=..')).not.toHaveAttribute('title', /.+/)
-    // the rows' holes name their source (the sample's Confirmat joints give holes of their own)
-    const sides = await boring.locator('tbody tr[data-source="row"] td[data-col="source"]').allInnerTexts()
+    // the rows' holes name their source, once in their group's line (decision 0332; the sample's Confirmat joints give
+    // holes of their own), and stand under their parts
+    await unfoldDrillingList(boring)
+    const sides = await boring.locator('[data-testid="drilling-group"][data-source="row"] [data-col="source"]').allInnerTexts()
     expect(new Set(sides.map((s) => s.trim()))).toEqual(new Set(['32er-Reihe links', '32er-Reihe rechts']))
-    const labels = await boring.locator('tbody tr[data-source="row"] td:nth-child(1)').allInnerTexts()
-    expect(new Set(labels.map((s) => s.trim()))).toEqual(new Set(['Wandschrank 1', 'Wandschrank 2']))
+    const labels = await boring.locator('tbody:has(tr[data-source="row"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-part')))
+    expect(new Set(labels)).toEqual(new Set(['Wandschrank 1', 'Wandschrank 2']))
   })
 
   test('boring list: rows for shelf pins come on by themselves beside a shelf on pins, and only there', async ({ page }) => {
@@ -155,6 +159,7 @@ test.describe('Dialogs', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ })).toHaveValue('pins')
+    await unfoldDrillingList(boring)
     await expect(boring.locator('tbody tr[data-source="row"]').first()).toBeVisible()
     // grouped by part (decision 0270): the part's name is on its group
     const names = new Set(await boring.locator('tbody:has(tr[data-source="row"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-part-name'))))
