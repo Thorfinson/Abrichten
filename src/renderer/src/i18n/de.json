@@ -340,6 +340,8 @@
       "withSupport": "{{count}} mit Stütze",
       "shutOut_one": "{{count}} Teil nicht einsetzbar",
       "shutOut_other": "{{count}} Teile nicht einsetzbar",
+      "afterLoad_one": "{{count}} Teil nach dem, was auf ihm liegt",
+      "afterLoad_other": "{{count}} Teile nach dem, was auf ihnen liegt",
       "and": " · "
     },
     "order": {
@@ -446,6 +448,7 @@
       "needSupport": "{{parts}} – jetzt ohne Auflager, im fertigen Möbel getragen",
       "until": " (bis Schritt {{step}})",
       "pathBroken": "die Last von {{parts}} kommt noch nicht am Boden an",
+      "restsOnMissing": "{{parts}} – liegt auf {{on}}, noch nicht eingebaut",
       "tips": "{{parts}} (nach {{dirs}})",
       "computing": "Wird berechnet: was nach diesem Schritt steht …",
       "limits": "Die Statik der bis zu diesem Schritt eingebauten Teile, ohne Nutzlast; die Standsicherheit wie für das fertige Möbel. Nicht geprüft: Kräfte beim Einsetzen, Werkzeug, wer sich anlehnt."
@@ -474,6 +477,8 @@
     },
     "lead": {
       "needSupport": "Braucht eine Hilfsstütze",
+      "restsOnMissing": "Liegt auf etwas, das noch fehlt",
+      "afterLoad": "Kommt nach dem, was darauf liegt",
       "tips": "Kippt für sich, abstützen",
       "held": "Nur von einer Wandbefestigung ohne eingetragene Tragkraft gehalten",
       "notChecked": "In diesem Schritt nicht geprüft",

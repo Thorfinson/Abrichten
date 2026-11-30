@@ -42,22 +42,27 @@ test('the suggested order keeps a kind of work together, and its steps say which
   await load(page, 'unknown')
   const got = await suggest(page)
   expect(got.map(kindOf)).toEqual(['plinth', 'substructure', 'substructure', 'substructure', 'plinth', 'back', 'carcass', 'carcass', 'carcass',
-    'plinth', 'substructure', 'worktop', 'drawer', 'fronts'])
+    'plinth', 'substructure', 'substructure', 'plinth', 'worktop', 'drawer', 'fronts'])
   const at = (id: string): number => got.findIndex((s) => s.boardIds.includes(id))
-  // the frame goes up in one go, then both plinth covers in one step
-  expect(got[at('blendeL')].boardIds).toEqual(['blendeL', 'blendeR'])
-  expect(at('blendeL')).toBeGreaterThan(at('traegerA'))
+  // the frame goes up in one go, then the right plinth cover
+  expect(got[at('blendeR')].boardIds).toEqual(['blendeR'])
+  expect(at('blendeR')).toBeGreaterThan(at('traegerA'))
   // what carries a part comes before it: a post after its pad, the batten after the bottom it lies on
   expect(at('pfosten0h')).toBeGreaterThan(at('fuss0h'))
   expect(at('anschlag')).toBeGreaterThan(at('boden0'))
-  // no step is counted, no two are named alike; the three steps of the plinth say which
+  // and what a part lies on (decision 0339): the first sill waits for the pad under it, which waits for a tool — before,
+  // the sill was suggested eight steps before that pad — and the left cover, which hides the sill's screws, for the sill
+  expect(at('schwelle0')).toBeGreaterThan(at('fuss0m'))
+  expect(at('blendeL')).toBeGreaterThan(at('schwelle0'))
+  // no step is counted, no two are named alike; the four steps of the plinth say which
   const titles = got.map((s) => s.title)
   expect(titles.filter((t) => /\(\d+\)$/.test(t))).toEqual([])
   expect(new Set(titles).size).toBe(titles.length)
   expect(titles.filter((_, i) => kindOf(got[i]) === 'plinth')).toEqual([
     expect.stringMatching(/^(Sockel|Plinth): Stellfuß$/),
-    expect.stringMatching(/^(Sockel|Plinth): Sockelblende – /),
-    expect.stringMatching(/^(Sockel|Plinth): \S+ \d+ Stellfuß$/)
+    expect.stringMatching(/^(Sockel|Plinth): \S+ \d+ Sockelblende rechts – /),
+    expect.stringMatching(/^(Sockel|Plinth): \S+ \d+ Stellfuß$/),
+    expect.stringMatching(/^(Sockel|Plinth): \S+ \d+ Sockelblende links – /)
   ])
   // the kind and the path lead: the three bays of the frame begin alike
   expect(titles.slice(1, 4)).toEqual([1, 2, 3].map((n) => expect.stringMatching(new RegExp(`^(Unterkonstruktion|Substructure): Musterregal › Musterrahmen, (Feld|bay) ${n} – `))))
