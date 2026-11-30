@@ -2319,6 +2319,7 @@
     "countUnsure": "{{count}} unsicher",
     "countPathBroken": "{{count}} Lastweg unterbrochen",
     "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
+    "sectionNote": "zusammen mit {{parts}} als ein Querschnitt gerechnet, der Länge nach verbunden: sie teilen sich die Last nach ihrer Steifigkeit, jedes wird nach seinem eigenen Teil davon bewertet; Leim oder Verbindungsmittel zwischen ihnen sind nicht geprüft",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
     "loadPathChain": "Lastweg unterbrochen: die Last geht über {{chain}} und endet dort: {{why}}. Die Bewertung oben gilt nur für dieses Teil selbst.",

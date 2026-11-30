@@ -46,8 +46,13 @@ export interface PlaneSupport {
 export interface PlaneInput extends GridSpec {
   /** Thickness out of the plane, mm */
   t: number
+  /**
+   * Thickness per cell, mm, where it is not `t` everywhere: parts glued or screwed into one section side by side or one
+   * on another (services/static-composite, decision 0305). The body load of a cell scales with its thickness.
+   */
+  cellT?: Float64Array
   C: PlaneMaterial
-  /** Downward body load per area of the plane, N/mm² (own weight ρ·g·t) */
+  /** Downward body load per area of the plane, N/mm² (own weight ρ·g·t) at thickness `t` */
   weight: number
   loads: LineLoad[]
   supports: PlaneSupport[]
@@ -205,12 +210,13 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
   const K = new SymBand(ndof, 2 * bandNodes + 1)
   const F = new Float64Array(ndof)
   const cache = new Map<string, Q6>()
-  const element = (a: number, b: number): Q6 => {
-    const key = `${a}|${b}`
+  const element = (a: number, b: number, t = input.t): Q6 => {
+    const key = `${a}|${b}|${t}`
     let e = cache.get(key)
-    if (!e) { e = q6Element(a, b, input.C, input.t); cache.set(key, e) }
+    if (!e) { e = q6Element(a, b, input.C, t); cache.set(key, e) }
     return e
   }
+  const thicknessOf = (c: number): number => input.cellT?.[c] ?? input.t
   const dofsOf = (i: number, j: number): number[] =>
     cellNodes(na, i, j).flatMap((n) => [2 * slot[n], 2 * slot[n] + 1])
 
@@ -219,7 +225,8 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
     for (let i = 0; i < na - 1; i++) {
       if (!cells[j * (na - 1) + i]) continue
       const a = xa[i + 1] - xa[i], b = xb[j + 1] - xb[j]
-      const { K: Ke } = element(a, b)
+      const tc = thicknessOf(j * (na - 1) + i)
+      const { K: Ke } = element(a, b, tc)
       const dofs = dofsOf(i, j)
       for (let p = 0; p < 8; p++) {
         for (let q = 0; q <= p; q++) {
@@ -229,7 +236,7 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
         }
       }
       if (input.weight !== 0) {
-        const f = (input.weight * a * b) / 4
+        const f = (input.weight * a * b * (tc / input.t)) / 4
         total += 4 * Math.abs(f)
         for (let k = 0; k < 4; k++) F[dofs[2 * k + 1]] -= f
       }

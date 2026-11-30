@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Members and layers (w11/members)
+- Parts joined along their length are one section in the statics: two battens glued beside or on each other, or screwed beside each other at the same height with a screw, nail or dowel at least every 300 mm, are computed as one member that shares the load by stiffness, and each is rated from its own part of it, against the strictest deflection limit of the parts; it says so on the part. Before, each was computed alone, and the one that carried read critical while the pair holds by hand. Screwed one on the other they stay apart: that joint slips, which the check does not model ([decision 0305](docs/decisions-log/0305-parts-joined-along-their-length-are-one-section.md)).
+
 ### Design system (w10/design-system)
 From the UI review of 2026-11-29.
 - The room's open values on the model are short labels: the element's name, cut to a word that fits, and an "offen" / "open" mark in the unknown colour; the sentence ("Wand hinten – offen: Breite, Höhe · bis über das Modell gezeichnet") opens on hover and while the element's row is open in the room list. The labels give way to each other as the key dimensions' and the statics' do, or to a dot; before, the sentences of connections close together stood over each other on the example kitchen ([decision 0295](docs/decisions-log/0295-the-rooms-open-values-are-short-labels-on-the-model-that-give-way.md)).

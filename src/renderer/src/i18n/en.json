@@ -2319,6 +2319,7 @@
     "countUnsure": "{{count}} unsure",
     "countPathBroken": "{{count}} load path broken",
     "fittingsNotRead": "fittings on it: {{names}} – the statics reads no connection from them; draw the joint they make to the part they hold, with its fastener",
+    "sectionNote": "computed together with {{parts}} as one section, joined along its length: they share the load by their stiffness, each rated from its own part of it; the glue or the fasteners between them are not checked",
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "loadPathChain": "load path broken: its load goes via {{chain}} and ends there: {{why}}. The rating applies to this part itself only.",
