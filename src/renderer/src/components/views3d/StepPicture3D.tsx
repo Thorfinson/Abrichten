@@ -7,19 +7,22 @@ import { useSteps } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
-import { formatPlain } from '../../utils/units'
-import { markRadius } from '../../utils/stepPictureMarks'
-import { fastenerGroups, fastenerTags } from '../../utils/stepFasteners'
 import { partLabel, partTitle } from '../../utils/partLabel'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
+import { fastenerGroups, fastenerTags } from '../../utils/stepFasteners'
+import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
+import { markRadius } from '../../utils/stepPictureMarks'
 import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
+import { formatPlain } from '../../utils/units'
 import { CANVAS } from '../canvasTheme'
 import { StepArrows3D } from './StepArrows3D'
 import { StepLabels3D, type StepLabel } from './StepLabels3D'
+import { StepMotion3D } from './StepMotion3D'
 
 const NO_PARTS: PlacedBoard[] = []
 const NO_LABELS: StepLabel[] = []
 const NO_ARROWS: StepArrow[] = []
+const NO_MOTION: StepMotion = { parts: [], total: 0 }
 /** A joint lit while the pointer is on its fasteners' count: one shape made once, in the workspace's hue, over the
  *  model and never picked */
 const LIGHT_SHAPE = new THREE.SphereGeometry(1, 16, 12)
@@ -141,7 +144,9 @@ function ShownStep({ index }: { index: number }) {
   const run = useSteps(true)
   const checks = run.fresh ? run.result?.steps ?? null : null
   const ways = useMemo(() => (checks ? partWays(checks.insertion, index) : null), [checks, index])
-  const arrows = useMemo(() => (waysOn && ways ? stepArrows(plan, index, ways) : NO_ARROWS), [waysOn, ways, plan, index])
+  // every arrow of the step, drawn or not: the motion starts where the free ones start
+  const allArrows = useMemo(() => (ways ? stepArrows(plan, index, ways) : NO_ARROWS), [ways, plan, index])
+  const arrows = waysOn ? allArrows : NO_ARROWS
   const marks = useMemo((): StepLabel[] => {
     if (!waysOn || !labelsHere || !ways || !checks) return NO_LABELS
     const byId = new Map(parts.map((p) => [p.board.id, p]))
@@ -197,6 +202,14 @@ function ShownStep({ index }: { index: number }) {
   }, [hovered, joints, assemblies])
   const lightRadius = useMemo(() => (lit.length ? markRadius(plan) : 0), [lit, plan])
 
+  // the step's parts on their way in: along the free ways the check found, in the order it gives; a part the check
+  // found no free way for fades in where it stands. While the check has not arrived nothing is known and nothing
+  // plays: the step shows as it stands (decision 0351)
+  const motion = useMemo(
+    () => (ways && checks ? stepMotion(orderInStep(ids, checks.insertion, ways), allArrows.filter((a) => a.known)) : NO_MOTION),
+    [ids, checks, ways, allArrows]
+  )
+
   // what fails has the right of way, then the counts, then the numbers
   const labels = useMemo(() => (marks.length || tags.length ? [...marks, ...tags, ...callouts] : callouts), [marks, tags, callouts])
   return (
@@ -206,6 +219,7 @@ function ShownStep({ index }: { index: number }) {
         <mesh key={j.id} name="step-joint-light" userData={{ jointId: j.id }} position={j.at} scale={lightRadius} geometry={LIGHT_SHAPE} material={LIGHT} renderOrder={1002} raycast={NO_RAY} />
       ))}
       <StepLabels3D labels={labels} />
+      <StepMotion3D index={index} motion={motion} />
     </>
   )
 }

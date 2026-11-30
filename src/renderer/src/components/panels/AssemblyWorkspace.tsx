@@ -120,6 +120,8 @@ export function AssemblyBand() {
   const setNumbers = useUIStore((s) => s.setShowStepNumbers)
   const ways = useUIStore((s) => s.showStepWays)
   const setWays = useUIStore((s) => s.setShowStepWays)
+  const motion = useUIStore((s) => s.showStepMotion)
+  const setMotion = useUIStore((s) => s.setShowStepMotion)
   const plan = usePlan()
   if (!on) return null
   const total = plan.steps.length
@@ -147,6 +149,7 @@ export function AssemblyBand() {
             </span>
           )}
           <BandSwitch label={t('montage.stepWays')} title={t('montage.stepWaysTitle')} checked={ways} onChange={setWays} testId="assembly-step-ways" />
+          <BandSwitch label={t('montage.stepMotion')} title={t('montage.stepMotionTitle')} checked={motion} onChange={setMotion} testId="assembly-step-motion" />
         </div>
       )}
       {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
@@ -458,6 +461,7 @@ export function AssemblyTimeline() {
   const on = useUIStore((s) => s.workspace === 'assembly')
   const stepIndex = useUIStore((s) => s.assemblyStep)
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
+  const replayStep = useUIStore((s) => s.replayStep)
   const plan = usePlan()
   const { marks, computing } = useStepMarksRun(on)
   const strip = useRef<HTMLOListElement>(null)
@@ -518,6 +522,19 @@ export function AssemblyTimeline() {
         })}
       </ol>
       <button type="button" className={nav} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1} aria-label={t('montage.next')} title={t('montage.next')} data-testid="assembly-timeline-next">›</button>
+      {/* plays the shown step's parts into place once more (decision 0351), whatever the band's switch says; a click
+          with the pointer gives the keys back to the workspace */}
+      <button
+        type="button"
+        className={`${nav} grid place-items-center`}
+        onClick={(e) => { replayStep(); if (e.detail > 0) e.currentTarget.blur() }}
+        disabled={(plan.steps[index]?.boards.length ?? 0) === 0}
+        aria-label={t('montage.stepReplay')}
+        title={t('montage.stepReplay')}
+        data-testid="assembly-step-replay"
+      >
+        <Icon name="rotate" className="w-3.5 h-3.5" strokeWidth={2.25} />
+      </button>
       {computing && <span className={`shrink-0 text-[11px] text-chrome-muted ${COMPUTING_DOT}`} title={t('montage.marksComputing')} data-testid="assembly-timeline-computing">…</span>}
     </div>
   )

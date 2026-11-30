@@ -138,7 +138,8 @@ test('the step view asks no check: it draws what the background run gives, and n
   assert.match(picture, /const checks = run\.fresh \? run\.result\?\.steps \?\? null : null/)
   assert.match(picture, /checks \? partWays\(checks\.insertion, index\) : null/)
   // no result, no arrow and no mark
-  assert.match(picture, /waysOn && ways \? stepArrows\(plan, index, ways\) : NO_ARROWS/)
+  assert.match(picture, /ways \? stepArrows\(plan, index, ways\) : NO_ARROWS/)
+  assert.match(picture, /const arrows = waysOn \? allArrows : NO_ARROWS/)
   assert.match(picture, /if \(!waysOn \|\| !labelsHere \|\| !ways \|\| !checks\) return NO_LABELS/)
   // an arrow is a sign over the picture: never picked, and built from two shapes made once
   const arrows = await read('components/views3d/StepArrows3D.tsx')
