@@ -46,6 +46,13 @@ function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, 
   const modelShown = useOutputModelShown()
   const setModelShown = useUIStore((s) => s.setOutputModelShown)
   if (!slot) return null
+  // closed with its ×, the pane goes and takes the focus with it: it is handed back to the output's entry in the
+  // column, the index it was opened from (a dialog hands it back the same way, hooks/useKeyboard useDialogFocus)
+  const close = (): void => {
+    const entry = document.querySelector<HTMLElement>('[data-output-index] [aria-current="true"]')
+    onClose()
+    entry?.focus({ preventScroll: true })
+  }
   return createPortal(
     <section
       ref={setPane}
@@ -64,11 +71,12 @@ function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, 
           className={modelShown ? 'bg-chrome-surface text-chrome-text!' : ''}>
           <Icon name="sidebar" className="h-3.5 w-3.5 -scale-x-100" />
         </IconButton>
-        <CloseButton onClose={onClose} size="sm" testId="output-close" />
+        <CloseButton onClose={close} size="sm" testId="output-close" />
       </div>
       <div className={`min-h-0 flex-1 ${bodyClassName}`}>{children}</div>
+      {/* the output's buttons, at a pane's size: a dialog's footer buttons are larger than a docked pane has room for */}
       {footer && (
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-chrome-border px-3 py-2" data-testid="output-footer">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 border-t border-chrome-border px-3 py-1.5 [&_button]:px-2.5 [&_button]:py-1 [&_button]:text-xs" data-testid="output-footer">
           {footer}
         </div>
       )}

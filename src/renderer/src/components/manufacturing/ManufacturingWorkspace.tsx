@@ -130,7 +130,7 @@ export function ManufacturingColumn() {
       {/* The outputs: the column is their index. The one opened docks beside the model and is marked here */}
       <section className="px-2">
         <h3 className="px-1 section-label text-chrome-hint mb-1">{t('manufacturing.outputs')}</h3>
-        <ul className="space-y-0.5">
+        <ul className="space-y-0.5" data-output-index="">
           {outputs.map((o) => {
             const mine = of(o.kinds)
             const n = mine.length

@@ -136,7 +136,7 @@ export function OutputDock({ modelShown }: { modelShown: boolean }) {
       />
       {/* with the model hidden its canvas is gone, and with it the place of the messages: they show over the pane,
           below its header */}
-      {!modelShown && <div className="pointer-events-none absolute inset-x-0 top-9 h-0"><SaveToast /></div>}
+      {!modelShown && <div className="pointer-events-none absolute inset-x-0 top-10 h-0" data-testid="output-messages"><SaveToast /></div>}
       {modelShown && (
         <div
           role="separator"
