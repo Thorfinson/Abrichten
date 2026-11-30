@@ -12,7 +12,9 @@
 //  - discarded, the model is unchanged byte for byte;
 //  - a proposal made before the model changed is not applied, and says so; one accepted makes the others stale;
 //  - what only a person may do is refused in the sentence the script gives, and no proposal is made;
-//  - in the assembly workspace no proposal is made and none is accepted (the design lock).
+//  - in the assembly workspace no proposal is made and none is accepted (the design lock);
+//  - a proposal that changes an assembly order a person confirmed says that it would be a suggestion again, and
+//    accepted it is; none confirms an order (decision 0338).
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -293,4 +295,48 @@ test('the parts a change would add, change and remove, and whether each is shown
     ['changed', 'links', false, true], ['changed', 'rechts', true, true], ['added', 'neu', false, false], ['removed', 'boden', false, true]
   ])
   assert.deepEqual(partChanges(a, a), [])
+})
+
+test('a proposal that changes a confirmed assembly order says that it would be a suggestion again; none confirms an order', async (t) => {
+  // (decision 0338) a plan whose order a person confirmed in the window
+  const planned = { ...musterregal(), assemblySteps: [{ id: 's1', title: 'Seiten', boardIds: ['links', 'rechts'] }, { id: 's2', title: 'Boden', boardIds: ['boden'] }], assemblyOrderState: 'confirmed' }
+  store().loadProject(planned)
+  const before = store().project
+  const original = projectFileContent(before)
+  const actions = [{ action: 'moveAssemblyStep', args: ['s2', 0] }]
+  const told = await runAssistantTool('propose_changes', { title: 'Boden zuerst', actions })
+  assert.equal(told.ok, true, told.text)
+  const [p] = pending()
+  assert.deepEqual(p.notes, [de('door.orderAgain.assistant')])
+  assert.ok(told.text.includes(de('door.orderAgain.assistant')), 'the assistant is told, so it can say it')
+  assert.equal(p.after.assemblyOrderState, 'suggested')
+  assert.equal(store().project, before, 'and nothing changed')
+  assert.equal(store().project.assemblyOrderState, 'confirmed')
+  // accepted: the order as proposed, a suggestion again, in the one undo step — and what the script writes
+  const steps = past()
+  assert.equal((await acceptProposal(p.id)).ok, true)
+  const now = store().project
+  assert.deepEqual([now.assemblySteps.map((s) => s.id), now.assemblyOrderState], [['s2', 's1'], 'suggested'])
+  assert.equal(past(), steps + 1)
+  const window = projectFileContent(now)
+  const dir = await mkdtemp(join(tmpdir(), 'abrichten-proposal-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'Musterregal.abrichten.json')
+  await writeFile(file, original)
+  const r = await editProject(file, { expectedSha256: sha(original), at: now.updatedAt, actions })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.deepEqual(r.assemblyOrder, { was: 'confirmed', now: 'suggested', text: de('door.orderAgain.script') })
+  assert.equal(await readFile(file, 'utf8'), window)
+
+  // no proposal confirms an order: refused in the sentence the script gives
+  store().loadProject({ ...planned, assemblyOrderState: 'suggested' })
+  for (const p of pending()) useProposals.getState().settle(p.id, 'discarded')
+  const confirm = await runAssistantTool('propose_changes', { title: 'Reihenfolge bestätigen', actions: [{ action: 'setAssemblyOrderState', args: ['confirmed'] }] })
+  assert.equal(confirm.ok, false)
+  assert.ok(confirm.text.includes(de('door.confirmOrderByPerson')), confirm.text)
+  assert.deepEqual(pending(), [])
+  assert.equal(store().project.assemblyOrderState, 'suggested')
+  await writeFile(file, projectFileContent(store().project))
+  const script = await editProject(file, { expectedSha256: sha(projectFileContent(store().project)), actions: [{ action: 'setAssemblyOrderState', args: ['confirmed'] }] })
+  assert.equal(script.error.message, de('door.confirmOrderByPerson'))
 })

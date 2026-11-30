@@ -9,14 +9,16 @@
 //  - what only a person may do is one rule with one sentence per case: a script and the assistant are refused a note
 //    "accepted" on a finding in the same words; the assistant besides releases nothing and records no printed plan
 //    set, which a script may (decision 0081);
-//  - a refusal names its rule, and the store the run was on holds what the actions before it made.
+//  - a refusal names its rule, and the store the run was on holds what the actions before it made;
+//  - the assembly order (decision 0338): its two actions are on the list, neither door confirms an order, and an order
+//    a person confirmed that a run changed is a suggestion again, said in the door's words.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { translator } from '../../scripts/lib/app.mjs'
 
 const { ACTIONS } = await import('../../scripts/edit-project.mjs')
-const { PROJECT_ACTIONS, ActionRefusal, checkActionCalls, runActions, editOutcome, personOnly } = await import('../../src/renderer/src/store/projectActions.ts')
+const { PROJECT_ACTIONS, ActionRefusal, checkActionCalls, runActions, orderAfterRun, editOutcome, personOnly } = await import('../../src/renderer/src/store/projectActions.ts')
 const { useProjectStore, scratchProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 const { setDesignLockSource } = await import('../../src/renderer/src/store/designLock.ts')
 
@@ -148,4 +150,46 @@ test('what a run made is said by id, and a run that changes nothing together is 
   const back = scratchProjectStore(loaded)
   runActions(back, [{ action: 'updateBoard', args: ['regal', 'boden', { width: 580 }] }, { action: 'updateBoard', args: ['regal', 'boden', { width: 564 }] }], ctx('assistant'))
   assert.throws(() => editOutcome(loaded, back.getState().project, t, 'de'), (err) => err.code === 'no-op' && err.message === de.door.togetherNoOp)
+})
+
+test('the assembly order: neither a script nor the assistant confirms it, and an order a run changed is a suggestion again', () => {
+  // (decision 0338) both actions are on the one list, with the kinds the script had
+  assert.deepEqual(PROJECT_ACTIONS.applySuggestedSteps, ['objs'])
+  assert.deepEqual(PROJECT_ACTIONS.setAssemblyOrderState, [['suggested', 'confirmed', null]])
+  for (const [words, lang] of [[t, de], [tEn, en]]) {
+    for (const door of ['script', 'assistant']) {
+      assert.equal(personOnly('setAssemblyOrderState', ['confirmed'], words, door), lang.door.confirmOrderByPerson, `${door}: the sentence the script gives`)
+      assert.equal(personOnly('setAssemblyOrderState', ['suggested'], words, door), null)
+      assert.equal(personOnly('setAssemblyOrderState', [null], words, door), null)
+      assert.equal(personOnly('applySuggestedSteps', [[]], words, door), null)
+    }
+  }
+  assert.match(de.door.confirmOrderByPerson, /Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat/)
+  // a plan a person confirmed
+  const planned = { ...musterregal(), assemblySteps: [{ id: 's1', title: 'Seiten', boardIds: ['seite-l', 'seite-r'] }, { id: 's2', title: 'Boden', boardIds: ['boden'] }], assemblyOrderState: 'confirmed' }
+  useProjectStore.getState().loadProject(planned)
+  const loaded = useProjectStore.getState().project
+  assert.equal(loaded.assemblyOrderState, 'confirmed')
+  // refused through the run, for both doors, and nothing changed
+  for (const door of ['script', 'assistant']) {
+    const scratch = scratchProjectStore({ ...loaded, assemblyOrderState: 'suggested' })
+    assert.throws(() => runActions(scratch, [{ action: 'setAssemblyOrderState', args: ['confirmed'] }], ctx(door)),
+      (err) => err instanceof ActionRefusal && err.code === 'rule' && err.message === de.door.confirmOrderByPerson)
+    assert.equal(scratch.getState().project.assemblyOrderState, 'suggested')
+  }
+  // a run that changes the order: a suggestion again, said in the door's words; the window's project is untouched
+  for (const door of ['script', 'assistant']) {
+    const scratch = scratchProjectStore(loaded)
+    runActions(scratch, [{ action: 'moveAssemblyStep', args: ['s2', 0] }], ctx(door))
+    assert.equal(scratch.getState().project.assemblyOrderState, 'confirmed', 'the store keeps it: a person at the window may go on working')
+    assert.deepEqual(orderAfterRun(scratch, loaded, t, door), { was: 'confirmed', now: 'suggested', text: de.door.orderAgain[door] })
+    assert.equal(scratch.getState().project.assemblyOrderState, 'suggested')
+    assert.deepEqual(scratch.getState().project.assemblySteps.map((s) => s.id), ['s2', 's1'])
+  }
+  assert.equal(useProjectStore.getState().project, loaded)
+  // a title is no part of the order: the confirmation stays
+  const titled = scratchProjectStore(loaded)
+  runActions(titled, [{ action: 'updateAssemblyStep', args: ['s1', { title: 'Beide Seiten' }] }], ctx('assistant'))
+  assert.equal(orderAfterRun(titled, loaded, t, 'assistant'), null)
+  assert.equal(titled.getState().project.assemblyOrderState, 'confirmed')
 })

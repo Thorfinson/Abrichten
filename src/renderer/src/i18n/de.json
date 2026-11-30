@@ -314,6 +314,22 @@
     "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt, und so, dass das Werkzeug jede Schraube noch erreicht, wo eine Reihenfolge das kann; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
     "suggestHere": "Ab hier vorschlagen",
     "suggestHereTitle": "Die Schritte vor diesem behalten und ab hier neu vorschlagen ({{shortcut}} macht es rückgängig)",
+    "suggestion": {
+      "line": "Vorschlag: {{now}}",
+      "lineBefore": "Vorschlag: {{now}} · vorher {{before}}",
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte",
+      "withSupport": "{{count}} mit Stütze",
+      "shutOut_one": "{{count}} Teil nicht einsetzbar",
+      "shutOut_other": "{{count}} Teile nicht einsetzbar",
+      "and": " · "
+    },
+    "order": {
+      "suggested": "Reihenfolge: Vorschlag, von niemandem bestätigt",
+      "confirmed": "Reihenfolge: von einer Person bestätigt",
+      "confirm": "Reihenfolge bestätigen",
+      "confirmTitle": "Bestätigen, dass eine Person die Reihenfolge der Schritte geprüft hat ({{shortcut}} macht es rückgängig)"
+    },
     "addStep": "+ Schritt",
     "addStepTitle": "Neuen Schritt nach diesem einfügen",
     "newStep": "Neuer Schritt",
@@ -457,6 +473,8 @@
       "after": "Danach"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "titleWhich": "{{what}}: {{which}}",
+    "titleWhichIn": "{{what}} › {{which}}",
     "stepMap": "Was nach Schritt {{n}} steht: seine Teile farbig, die davor grau, der Rest des Stücks als Umriss",
     "reachMarked": "Im Bild mit „!“ markiert, wo das Verbindungsmittel angesetzt wird.",
     "joinAnd": " und ",
@@ -2999,7 +3017,12 @@
     "togetherNoOp": "Die Aktionen ändern zusammen nichts an der Datei.",
     "resultWouldChange": "Das Ergebnis würde beim Öffnen geändert:",
     "project": "Projekt",
-    "changedUndescribed": "Projekt: geändert; die Änderung ist hier nicht beschrieben"
+    "changedUndescribed": "Projekt: geändert; die Änderung ist hier nicht beschrieben",
+    "confirmOrderByPerson": "Ein Skript kann die Montagereihenfolge nicht bestätigen: Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat, und das geschieht im Fenster („Reihenfolge bestätigen“). Ein Skript kann sie als Vorschlag kennzeichnen (\"suggested\") oder die Angabe entfernen (null).",
+    "orderAgain": {
+      "script": "Die Montagereihenfolge war von einer Person bestätigt; dieses Skript hat sie geändert, sie gilt wieder als Vorschlag, bis eine Person sie im Fenster bestätigt.",
+      "assistant": "Die Montagereihenfolge ist von einer Person bestätigt; dieser Vorschlag ändert sie, und sie gilt dann wieder als Vorschlag, bis eine Person sie im Fenster bestätigt."
+    }
   },
   "proposal": {
     "title": "Vorschlag des Assistenten",

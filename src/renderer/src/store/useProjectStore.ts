@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { Project, Assembly, AssemblyStep, Board, BoardRole, Joint, Unit, Vec3, Material, CustomHardwareItem, PartFront, StockForm, SurfaceFinish } from '../types/furniture'
-import type { BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopSettings, WorkshopTolerances } from '../types/furniture'
+import type { AssemblyOrderState, BoardCutout, Compensation, ConsumableSettings, MaterialGrade, MeasuredSizes, StockOnHand, WorkshopSettings, WorkshopTolerances } from '../types/furniture'
 import { applyPlaneEdit, planChangesNothing, planeEditPlan, type PlaneEditOptions } from '../utils/bulkEdit'
 import { applySplit, splitPlan, type SplitOptions } from '../utils/splitPart'
 import { notchAroundPlan, type NotchOptions } from '../utils/notchAround'
@@ -16,6 +16,7 @@ import { cleanFinish } from '../utils/surfaceFinish'
 import { validateProject, cleanName, MAX_QUANTITY, MAX_MM, boardProblem, cleanHardwareData, isHardwareDataKey } from '../utils/validateProject'
 import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
+import { cleanAssemblyOrderState, sameAssemblyOrder } from '../utils/assemblyOrderState'
 import { subtreeIds } from '../utils/assemblyTree'
 import { cleanShortName, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
 import { isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
@@ -99,9 +100,13 @@ function withoutStepBoards<T extends Pick<ProjectState, 'project'>>(next: T, ids
   return { ...next, project: { ...next.project, assemblySteps } }
 }
 
-/** The state with new assembly steps, or the same state when the list is unchanged. */
+/** The state with new assembly steps, or the same state when the list is unchanged. When the last step goes, so does
+ *  what was said about their order (Project.assemblyOrderState): without steps there is no order. */
 function withSteps(s: ProjectState, assemblySteps: AssemblyStep[]): ProjectState | Pick<ProjectState, 'project'> {
-  return assemblySteps === (s.project.assemblySteps ?? EMPTY_STEPS) ? s : { project: { ...s.project, updatedAt: now(), assemblySteps } }
+  if (assemblySteps === (s.project.assemblySteps ?? EMPTY_STEPS)) return s
+  const project = { ...s.project, updatedAt: now(), assemblySteps }
+  if (assemblySteps.length === 0) delete project.assemblyOrderState
+  return { project }
 }
 const EMPTY_STEPS: AssemblyStep[] = []
 
@@ -297,6 +302,13 @@ interface ProjectState {
   moveAssemblyStep: (id: string, toIndex: number) => void
   /** Puts the boards into the step, out of any other; null = not planned. Unknown boards are ignored. */
   assignBoardsToStep: (boardIds: string[], stepId: string | null) => void
+  /** Replaces all steps by a suggested order and says that the order is a suggestion (assemblyOrderState 'suggested',
+   *  decision 0338): one undo step for both. Steps as for setAssemblySteps. */
+  applySuggestedSteps: (steps: AssemblyStep[]) => void
+  /** Where the order of the steps comes from (utils/assemblyOrderState): 'suggested', 'confirmed' — a person confirms
+   *  it in the window; a script may not (scripts/edit-project.mjs) —, or null: nothing is said. Without steps there is
+   *  no order to say it of: no-op. Part of the plan: allowed in the assembly workspace. */
+  setAssemblyOrderState: (state: AssemblyOrderState | null) => void
 
   // Room (spec 07): reference geometry, shown and checked, never counted. Design: the lock applies.
   /** The whole room from a description ({ elements: [...] }, read as a file is: utils/roomModel validateRoom);
@@ -938,6 +950,28 @@ const makeProjectStore = () => create<ProjectState>()(
 
       setAssemblySteps: (steps) =>
         set((s) => withSteps(s, cleanSteps(steps, allBoardIds(s.project)))),
+
+      applySuggestedSteps: (steps) =>
+        set((s) => {
+          const next = cleanSteps(steps, allBoardIds(s.project))
+          // an empty suggestion leaves no order to call a suggestion
+          const state = next.length ? 'suggested' : undefined
+          if (sameAssemblyOrder(next, s.project.assemblySteps) && next.every((st, i) => st === s.project.assemblySteps![i]) && s.project.assemblyOrderState === state) return s
+          const project = { ...s.project, updatedAt: now(), assemblySteps: next }
+          if (state) project.assemblyOrderState = state
+          else delete project.assemblyOrderState
+          return { project }
+        }),
+
+      setAssemblyOrderState: (state) =>
+        set((s) => {
+          const next = state === null ? undefined : cleanAssemblyOrderState(state)
+          if ((state !== null && !next) || (s.project.assemblySteps?.length ?? 0) === 0 || s.project.assemblyOrderState === next) return s
+          const project = { ...s.project, updatedAt: now() }
+          if (next) project.assemblyOrderState = next
+          else delete project.assemblyOrderState
+          return { project }
+        }),
 
       addAssemblyStep: (title, atIndex) => {
         const id = uid()

@@ -46,7 +46,7 @@ const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
 const { setDesignLockSource } = await app('renderer/src/store/designLock.ts')
 // the list of actions, their argument kinds, the window's checks, what only a person may do, the ids a request names
 // and the run itself: the app's own door, which the assistant in the window comes through too (spec 11 part 2)
-const { PROJECT_ACTIONS, ActionRefusal, checkActionCalls, runActions, editOutcome } = await app('renderer/src/store/projectActions.ts')
+const { PROJECT_ACTIONS, ActionRefusal, checkActionCalls, runActions, orderAfterRun, editOutcome } = await app('renderer/src/store/projectActions.ts')
 const { formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await app('renderer/src/utils/changedFile.ts')
 const { FORMULA_FIELDS } = await app('renderer/src/utils/boardFormulas.ts')
@@ -211,6 +211,11 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
       t, lang, door: 'script', mac: process.platform === 'darwin',
       onRun: ({ action, returned }) => { result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) }) }
     })
+
+    // an order a person confirmed that this run changed is a suggestion again (decision 0338): what a script put in
+    // order was not checked by anyone. The rule is the door's, for a script and for a proposal of the assistant
+    const order = orderAfterRun(useProjectStore, loaded, t, 'script')
+    if (order) result.assemblyOrder = order
 
     // the file content, by the window's own serialisation; it must open as it is, and the actions together must
     // change something. What changed is said in the words of the load report, by id

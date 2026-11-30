@@ -1,6 +1,6 @@
 # 0210. The suggested order reads the reach of the tool
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0337](0337-a-suggestion-is-measured-by-the-apps-own-checks-and-names-its-steps-by-what-they-install.md): a group that comes in parts says which of its parts each step installs instead of counting its steps, and the order that keeps every wish of the reach is one of two that are measured.
 - **Code:** `utils/toolPath.ts` (`toolPath`, `toolBlocks`, `reachBlocks`), `utils/assemblySteps.ts` (`reachOrder`, `suggestSteps` with `SuggestOptions.blocks`), `utils/drillingReach.ts` (`reachProblems` reads `toolBlocks`)
 - **Guard:** `tests/unit/assembly-order-reach.test.mjs`, `tests/unit/drilling-reach.test.mjs`, `tests/unit/assembly-order.test.mjs`
 

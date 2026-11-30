@@ -124,6 +124,7 @@ function DesignBody({ p }: { p: DesignProposal }) {
           <More count={p.parts.length - SHOWN * 2} />
         </ul>
         {p.parts.some((c) => !c.counts) && <div className="mt-0.5 text-chrome-hint">* {t('proposal.parts.unticked')}</div>}
+        {p.notes.map((note, i) => <div key={i} className={`mt-1 ${STATE_CLASSES.warning.soft}`} data-testid="proposal-note">{note}</div>)}
         <details className="mt-1">
           <summary className="cursor-pointer text-chrome-muted outline-none hover:text-chrome-text focus-visible:ring-1 focus-visible:ring-action" data-testid="proposal-in-words">{t('proposal.inWords', { count: p.changes.length })}</summary>
           <ul className="mt-0.5 space-y-0.5 text-chrome-secondary" data-testid="proposal-lines">
