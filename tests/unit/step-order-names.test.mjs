@@ -21,40 +21,40 @@ test('the steps of the invented frame say which: no counter, no two alike, in bo
   assert.deepEqual(titles(p, de), [
     // the plinth comes in three steps: the pads (what their names share), the covers (the first word they share), one pad (its label and name)
     'Sockel: Stellfuß',
-    'Unterkonstruktion: Musterregal › Rahmen, Feld 1 – verschrauben und verdübeln',
-    'Unterkonstruktion: Musterregal › Rahmen, Feld 2 – verschrauben und verdübeln',
-    'Unterkonstruktion: Musterregal › Rahmen, Feld 3 – verschrauben und verdübeln',
+    'Unterkonstruktion: Musterregal › Musterrahmen, Feld 1 – verschrauben und verdübeln',
+    'Unterkonstruktion: Musterregal › Musterrahmen, Feld 2 – verschrauben und verdübeln',
+    'Unterkonstruktion: Musterregal › Musterrahmen, Feld 3 – verschrauben und verdübeln',
     'Sockel: Sockelblende – verschrauben',
     'Rückwände – verschrauben',
     'Korpus: Musterregal › Fach 1 – verschrauben',
     'Korpus: Musterregal › Fach 2 – verschrauben',
     'Korpus: Musterregal › Fach 3 – verschrauben',
-    'Sockel: Rahmen 3 Stellfuß',
+    'Sockel: Musterrahmen 3 Stellfuß',
     'Unterkonstruktion: Musterregal › Fach 1 – verschrauben',
     'Arbeitsplatte',
     'Schubkästen – verschrauben',
     'Fronten – verschrauben'
   ])
   const english = titles(p, en)
-  assert.deepEqual([english[0], english[4], english[9], english[1]], ['Plinth: Stellfuß', 'Plinth: Sockelblende – screw', 'Plinth: Rahmen 3 Stellfuß', 'Substructure: Musterregal › Rahmen, bay 1 – screw and dowel'])
+  assert.deepEqual([english[0], english[4], english[9], english[1]], ['Plinth: Stellfuß', 'Plinth: Sockelblende – screw', 'Plinth: Musterrahmen 3 Stellfuß', 'Substructure: Musterregal › Musterrahmen, bay 1 – screw and dowel'])
   for (const list of [titles(p, de), english]) {
     assert.equal(new Set(list).size, list.length, 'no two steps are named alike')
     assert.ok(list.every((x) => !/\(\d+\)$/.test(x)), 'and none is counted')
   }
   // what tells a step apart is data, not words: the drafts carry it, the window only puts it into its sentence
   const order = suggestOrder(p)
-  assert.deepEqual(order.map((d) => d.which), ['Stellfuß', undefined, undefined, undefined, 'Sockelblende', undefined, undefined, undefined, undefined, 'Rahmen 3 Stellfuß', undefined, undefined, undefined, undefined])
+  assert.deepEqual(order.map((d) => d.which), ['Stellfuß', undefined, undefined, undefined, 'Sockelblende', undefined, undefined, undefined, undefined, 'Musterrahmen 3 Stellfuß', undefined, undefined, undefined, undefined])
 })
 
 test('the kind and the path lead a title, what tells the step apart follows, how it is joined comes last', () => {
   const title = stepTitleWith(de)
   // a kind whose title names no assembly: after a colon
   assert.equal(title('plinth'), 'Sockel')
-  assert.equal(title('plinth', undefined, undefined, [], 'Musterregal › Rahmen'), 'Sockel: Musterregal › Rahmen')
+  assert.equal(title('plinth', undefined, undefined, [], 'Musterregal › Musterrahmen'), 'Sockel: Musterregal › Musterrahmen')
   assert.equal(title('drawer', undefined, undefined, ['screw', 'glue', 'nail'], 'S4 Musterboden'), 'Schubkästen: S4 Musterboden – verschrauben und verleimen')
   // a kind whose title names its assembly: after the path, so the path stays the leading part
   assert.equal(title('carcass', 'Musterschrank', undefined, [], 'K3 Musterboden'), 'Korpus: Musterschrank › K3 Musterboden')
-  assert.equal(title('substructureBay', 'Musterregal › Rahmen', 2, ['screw'], 'Pfosten'), 'Unterkonstruktion: Musterregal › Rahmen, Feld 2 › Pfosten – verschrauben')
+  assert.equal(title('substructureBay', 'Musterregal › Musterrahmen', 2, ['screw'], 'Pfosten'), 'Unterkonstruktion: Musterregal › Musterrahmen, Feld 2 › Pfosten – verschrauben')
   assert.equal(title('substructureOf', 'Musterregal', undefined, [], 'R1 Pfosten'), 'Unterkonstruktion: Musterregal › R1 Pfosten')
   assert.equal(title('other', 'Musterregal › Fach 1', undefined, [], 'F2 Musterseite'), 'Musterregal › Fach 1 › F2 Musterseite')
   assert.equal(stepTitleWith(en)('fronts', undefined, undefined, ['screw'], 'Sample shelf › Bay 2'), 'Fronts: Sample shelf › Bay 2 – screw')

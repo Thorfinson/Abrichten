@@ -60,7 +60,7 @@ test('the suggested order keeps a kind of work together, and its steps say which
     expect.stringMatching(/^(Sockel|Plinth): \S+ \d+ Stellfuß$/)
   ])
   // the kind and the path lead: the three bays of the frame begin alike
-  expect(titles.slice(1, 4)).toEqual([1, 2, 3].map((n) => expect.stringMatching(new RegExp(`^(Unterkonstruktion|Substructure): Musterregal › Rahmen, (Feld|bay) ${n} – `))))
+  expect(titles.slice(1, 4)).toEqual([1, 2, 3].map((n) => expect.stringMatching(new RegExp(`^(Unterkonstruktion|Substructure): Musterregal › Musterrahmen, (Feld|bay) ${n} – `))))
   // the step list shows them
   await expect(page.getByTestId('assembly-step-list')).toContainText('Sockelblende')
   // one undo takes the suggestion back
