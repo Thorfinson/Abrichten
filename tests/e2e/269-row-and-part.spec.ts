@@ -3,7 +3,7 @@ import { bootWithSample } from './helpers'
 
 /**
  * A row and its part are linked in a docked output (decision 0328): in the cut list (a row), the drilling list (a
- * part's group of holes), the sheet layout (a piece) and the shop drawings (a part's sheet) a click selects the part
+ * part's row, decision 0332), the sheet layout (a piece) and the shop drawings (a part's sheet) a click selects the part
  * in the model and frames it, as a click on a finding does, and a part selected in the model marks its row and scrolls
  * it into view. The rows only name their part (`data-part-id`); the docked frame does the rest. In the design
  * workspace's dialogs nothing changes. An invented shelf, "Musterregal", with forty shelves so its lists scroll.
@@ -120,18 +120,22 @@ test('in the design workspace the cut list is the dialog it was: a click on a ro
   await expect(dialog.locator('[aria-current="true"]')).toHaveCount(0)
 })
 
-test('drilling list: a part\'s group of holes is its row', async ({ page }) => {
+test('drilling list: a part\'s row is its part, and the part chosen in the model is unfolded', async ({ page }) => {
   const pane = await dock(page, 'drilling', 'Bohrliste')
-  const group = (id: string) => pane.locator(`tbody[data-part-id="${id}"]`)
-  await expect(group('boden-1')).toBeVisible()
-  // a click on one of its holes chooses the part
-  await group('boden-2').locator('tr').nth(1).locator('td').first().click()
+  // the list is its parts, a row each, with the holes folded under it (decision 0332; it was a group of hole rows)
+  const row = (id: string) => pane.locator(`[data-testid="drilling-part"][data-part-id="${id}"]`)
+  await expect(row('boden-1')).toBeVisible()
+  await expect(row('boden-2')).toHaveAttribute('aria-expanded', 'false')
+  // a click on a part's row chooses the part, and unfolds it to its holes
+  await row('boden-2').click()
   expect(await selected(page)).toEqual(['boden-2'])
-  await expect(group('boden-2')).toHaveAttribute('aria-current', 'true')
-  // the part chosen in the model marks its group
+  await expect(row('boden-2')).toHaveAttribute('aria-current', 'true')
+  await expect(row('boden-2')).toHaveAttribute('aria-expanded', 'true')
+  // the part chosen in the model marks its row, unfolds it and brings it into view
   await selectInModel(page, 'links')
-  await expect(group('links')).toHaveAttribute('aria-current', 'true')
-  await expect(group('links')).toBeInViewport()
+  await expect(row('links')).toHaveAttribute('aria-current', 'true')
+  await expect(row('links')).toHaveAttribute('aria-expanded', 'true')
+  await expect(row('links')).toBeInViewport()
   await expect(pane.locator('[aria-current="true"]')).toHaveCount(1)
 })
 

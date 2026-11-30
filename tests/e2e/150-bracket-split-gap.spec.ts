@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, unfoldDrillingList } from './helpers'
 
 /**
  * A bracket's own screws state their split, and a bracket reaches over a gap (decision 0200): in the joint dialog a
@@ -27,9 +27,9 @@ async function loadRegal(page: Page): Promise<void> {
 
 const drillingRows = (page: Page) => page.getByRole('dialog', { name: /Bohrliste|Drilling list/ }).locator('tbody tr[data-source="joint"]')
 const intoA = (page: Page) => page.evaluate(() => window.__projectStore.getState().project.assemblies[0].joints[0].fasteners[1].intoA)
-/** How many of the joint's drillings each part of the list has, by the part's label in the row */
+/** How many of the joint's drillings each part of the list has, by the part's label (its holes stand under it, decision 0332) */
 const rowsOf = async (page: Page, label: string): Promise<number> =>
-  drillingRows(page).filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${label}$`) }) }).count()
+  page.getByRole('dialog', { name: /Bohrliste|Drilling list/ }).locator(`tbody[data-part="${label}"] tr[data-source="joint"]`).count()
 
 test('a bracket across a gap is drilled, and its screws are split as stated', async ({ page }) => {
   await bootWithSample(page)
@@ -38,6 +38,8 @@ test('a bracket across a gap is drilled, and its screws are split as stated', as
   // the parts are 10 mm apart: the bracket bridges the gap, three screws into each part, and the list says so
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
   const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
+  // the list starts folded (decision 0332): its holes and notes are under its parts
+  await unfoldDrillingList(boring)
   await expect(boring).toContainText(/10 mm auseinander: der Winkel überbrückt den Spalt/)
   await expect(boring).not.toContainText(/berühren sich nicht/)
   await expect(drillingRows(page)).toHaveCount(6)
@@ -55,6 +57,7 @@ test('a bracket across a gap is drilled, and its screws are split as stated', as
   expect(await intoA(page)).toBe(2)
 
   await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
+  await unfoldDrillingList(boring)
   await expect(drillingRows(page)).toHaveCount(6)
   expect(await rowsOf(page, 'Regal 2')).toBe(2)   // the bottom
   expect(await rowsOf(page, 'Regal 1')).toBe(4)   // the side

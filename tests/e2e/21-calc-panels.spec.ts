@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample } from './helpers'
+import { bootWithSample, unfoldDrillingList } from './helpers'
 import { detectCollisions3D, detectCollisionsAndUnknowns } from '../../src/renderer/src/utils/collision'
 
 /**
@@ -124,15 +124,19 @@ test.describe('Calculation panels', () => {
     const dialog = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(dialog).toBeVisible()
     await dialog.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
+    // the list starts as its parts, folded (decision 0332): unfolded, every hole is a row
+    await unfoldDrillingList(dialog)
     const spacing = dialog.locator('input[type="number"]').first()
     await spacing.fill('')
     await spacing.fill('0')
-    // the page still answers and the table is bounded
+    // the page still answers and the list is bounded
+    await unfoldDrillingList(dialog)
     const rows = await dialog.locator('tbody tr').count()
     expect(rows).toBeGreaterThan(0)
     expect(rows).toBeLessThan(10_000)
     // right row of the 300 mm deep sample side panel: 300 − 37, not 18 − 37
     await spacing.fill('32')
+    await unfoldDrillingList(dialog)
     // grouped by part (decision 0270): the side panel's holes are those of its group
     await expect(dialog.locator('tbody[data-part-name="Seitenwand Links"] tr[data-source]').filter({ hasText: '263' }).first()).toBeVisible()
   })

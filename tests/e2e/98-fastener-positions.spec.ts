@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, unfoldDrillingList } from './helpers'
 
 /**
  * Fastener positions per joint (spec 05, decision 0101): in the joint dialog a fastener row is spread evenly or
@@ -41,9 +41,11 @@ test.describe('Fastener positions per joint', () => {
     // the drilling list: the left side panel, drawn with its back on the left, gets the two holes 40 and 120 from the front
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
-    // grouped by part (decision 0270): the side panel's holes are those of its group
+    // under its part (decision 0270); the side's holes for the bottom and the top are one group, and each hole's row
+    // names the part it is for by its chip (decision 0332)
+    await unfoldDrillingList(boring)
     const rows = boring.locator('tbody[data-part-name="Seitenwand Links"] tr[data-source="joint"]')
-      .filter({ has: page.locator('td[data-col="source"]', { hasText: /Wandschrank 3 Boden/ }) })
+      .filter({ has: page.locator('td[data-col="with"]').getByRole('button', { name: 'Wandschrank 3 Boden' }) })
     await expect(rows).toHaveCount(2)
     const xs = (await rows.locator('td[data-col="x"]').allTextContents()).map(Number).sort((a, b) => a - b)
     expect(xs).toEqual([len - 120, len - 40])

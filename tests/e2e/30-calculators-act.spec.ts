@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
-import { bootWithSample, selectBoard } from './helpers'
+import { bootWithSample, selectBoard, unfoldDrillingList } from './helpers'
 
 /**
  * The hinge and drawer calculators act on the model: hinges go onto the selected
@@ -46,9 +46,12 @@ test.describe('Calculators that act on the model', () => {
     await page.evaluate(() => window.__uiStore.getState().setShowBoringPanel(true))
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await expect(boring.getByRole('checkbox', { name: /Auto aus Beschlägen|Auto from hardware/ })).toBeChecked()
-    // grouped by part (decision 0270): the door's holes are those of its group
-    const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]').filter({ has: page.locator('td', { hasText: /^35$/ }) })
-    await expect(cups).toHaveCount(2)
+    // under its part (decision 0270), in one group: the diameter is said once in the group's line, not in every hole's
+    // row (decision 0332)
+    await unfoldDrillingList(boring)
+    const cups = boring.locator('[data-testid="drilling-part-block"][data-part-name="Tür"] [data-testid="drilling-group"][data-diameter="35"]')
+    await expect(cups).toHaveAttribute('data-count', '2')
+    await expect(boring.locator('tbody[data-part-name="Tür"] tr[data-source]')).toHaveCount(2)
   })
 
   test('hinge calculator without a single selection cannot apply', async ({ page }) => {

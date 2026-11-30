@@ -86,10 +86,15 @@ test('the docked frame has the one hook; a panel only names its rows\' parts', a
   const hook = await read('components/manufacturing/partRowLink.ts')
   assert.match(hook, /showFindingPart\(\{ partIds: ids \}\)/, 'a row is followed to its part as a finding is: selected and framed')
   assert.match(hook, /MutationObserver/, 'the marks follow rows a panel renders anew')
-  // the four panels with a link: the cut list's rows, the drilling list's groups, the sheet layout's pieces, and the
+  // the four panels with a link: the cut list's rows, the drilling list's parts, the sheet layout's pieces, and the
   // shop drawings' one sheet (a sandboxed page: the part shown is the one chosen)
   assert.equal(((await read('components/panels/CuttingList.tsx')).match(/data-part-id=\{partIds\(r\)\}/g) ?? []).length, 2, 'sawn rows and item rows')
-  assert.match(await read('components/panels/BoringPanel.tsx'), /<tbody key=\{part\.id\}[^>]*data-part-id=\{part\.id\}/)
+  // the drilling list is a tree of parts (decision 0332; it was a table with a group of hole rows per part): a part's
+  // row names its part, and the part chosen in the model is unfolded
+  const boring = await read('components/panels/BoringPanel.tsx')
+  assert.match(boring, /<div role="treeitem" aria-level=\{1\}[^>]*data-part-id=\{part\.id\}/, 'a part\'s row names its part')
+  assert.equal((boring.match(/data-part-id=/g) ?? []).length, 1, 'the rows under a part name none: the hook marks one row a part')
+  assert.match(boring, /useLinkedPart\(\)/)
   assert.match(await read('components/manufacturing/SheetPieceLinks.tsx'), /data-part-id=\{p\.boardId\}/)
   assert.match(await read('components/panels/NestingPanel.tsx'), /<SheetPieceLinks /)
   const drawings = await read('components/panels/ShopDrawingsPanel.tsx')

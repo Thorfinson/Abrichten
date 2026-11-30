@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { bootWithSample, showAllCardFields } from './helpers'
+import { bootWithSample, showAllCardFields, unfoldDrillingList } from './helpers'
 
 /**
  * Workshop output that only the dialogs show: the boring list drills every part that carries
@@ -26,17 +26,19 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     // the door is no side panel, and its hinge is the project's own: before, neither gave a bore
-    // grouped by part (decision 0270): the door's holes are those of its group
-    const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]').filter({ has: page.locator('td', { hasText: /^35$/ }) })
-    await expect(cups).toHaveCount(2)
-    // no cup depth for a project hinge: "?" instead of a made-up number, and a note
-    await expect(cups.first().locator('td[data-col="depth"]')).toHaveText('?')
-    const notes = boring.getByTestId('boring-notes')
-    await expect(notes).toContainText('Eigenes Band')
-    await expect(notes).toContainText(/Topftiefe nicht angegeben/)
-    // a runner on a lying part is not guessed onto it
-    await expect(notes).toContainText('Schubkastenboden')
-    await expect(notes).toContainText(/Vorderkante nicht bestimmbar/)
+    // under its part (decision 0270), in one group that says the diameter and the depth once (decision 0332)
+    await unfoldDrillingList(boring)
+    const door = boring.locator('[data-testid="drilling-part-block"][data-part-name="Tür"]')
+    const cups = door.locator('[data-testid="drilling-group"][data-diameter="35"]')
+    await expect(cups).toHaveAttribute('data-count', '2')
+    await expect(door.locator('tbody tr[data-source]')).toHaveCount(2)
+    // no cup depth for a project hinge: said in words instead of a made-up number, and a note with the door
+    await expect(cups.locator('[data-col="depth"]')).toHaveText('Tiefe nicht bekannt')
+    await expect(door.getByTestId('drilling-note').filter({ hasText: /Topftiefe nicht angegeben/ })).toContainText('Eigenes Band')
+    // a runner on a lying part is not guessed onto it: the part has no hole, and is listed with why
+    const drawer = boring.locator('[data-testid="drilling-part-block"][data-part-name="Schubkastenboden"]')
+    await expect(drawer.getByTestId('drilling-part-holes')).toHaveText('0 Löcher')
+    await expect(drawer.getByTestId('drilling-note').filter({ hasText: /Vorderkante nicht bestimmbar/ })).toHaveCount(1)
   })
 
   test('a door knows its hinge side: picked in the calculator, drilled there, named in the drawing', async ({ page }) => {
@@ -54,6 +56,7 @@ test.describe('Workshop output', () => {
 
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
+    await unfoldDrillingList(boring)
     const cups = boring.locator('tbody[data-part-name="Tür"] tr[data-source]')
     await expect(cups).toHaveCount(2)
     // 22 mm from the right edge of the 564 mm wide door
@@ -83,6 +86,7 @@ test.describe('Workshop output', () => {
     await open(page, 'setShowBoringPanel')
     const boring = page.getByRole('dialog', { name: /Bohrliste|Drilling list/ })
     await boring.getByRole('combobox', { name: /Lochreihen für Bodenträger|Rows for shelf pins/ }).selectOption('all')
+    await unfoldDrillingList(boring)
     const rows = boring.locator('tbody tr[data-source="row"]')
     await expect(rows.first()).toBeVisible()
     // an empty start offset used to drill the first hole at the very edge (0 mm)
