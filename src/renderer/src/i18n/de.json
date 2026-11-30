@@ -3081,6 +3081,7 @@
       "statement": "Befund angenommen, bleibt wie er ist: {{kind}}",
       "by": "angenommen mit {{entry}}",
       "changed": "Mit {{entry}} angenommen, seither geändert: wieder offen",
+      "changedMark": "seit {{entry}} geändert",
       "entry": "Eintrag {{entry}}",
       "entryTitle": "Die Annahme steht im Eintrag {{entry}} der Eintragsdatei: Dort wird sie neu geprüft, zurückgenommen (Status) oder abgelöst",
       "noFile": "Erst als Projektdatei speichern oder öffnen: Eine Annahme ist ein Eintrag in der Eintragsdatei, und die liegt neben der Projektdatei",
@@ -3131,6 +3132,9 @@
     "shownOf": "{{shown}} von {{total}} gezeigt",
     "empty": "In diesen Prüfungen nichts zu sehen – kein Nachweis, dass es hält.",
     "pending": "Noch nicht berechnet: {{kinds}}",
+    "group": {
+      "pending": "noch nicht berechnet"
+    },
     "stepsWhenLooked": "Die Prüfungen der Montageschritte werden berechnet, solange die Liste der Befunde, der Montage- oder der Fertigungsbereich offen ist.",
     "absent": "Nicht vorhanden: {{kinds}}",
     "limits": "Gesammelt aus den Prüfungen der App, in ihren Worten; jede Prüfung behält ihre Grenzen (die Statik ist eine Planungshilfe). Was keine Prüfung ansieht, steht nicht hier.",
@@ -3221,7 +3225,6 @@
     "findings": "Befunde für die Werkstatt",
     "findingsNone": "Keine der Werkstatt-Prüfungen findet etwas – kein Nachweis, dass es hält.",
     "allFindings": "Alle Befunde …",
-    "more": "und {{count}} weitere",
     "exported": "Exportiert: {{file}}",
     "export": "Exportieren",
     "notes_one": "{{count}} zu prüfen",

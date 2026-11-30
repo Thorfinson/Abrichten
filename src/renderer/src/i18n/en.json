@@ -3083,6 +3083,7 @@
       "statement": "Finding accepted, left as it is: {{kind}}",
       "by": "accepted by {{entry}}",
       "changed": "Accepted by {{entry}}, changed since: open again",
+      "changedMark": "changed since {{entry}}",
       "entry": "Entry {{entry}}",
       "entryTitle": "The acceptance is the entry {{entry}} of the entries file: there it is checked again, taken back (its status) or superseded",
       "noFile": "Save or open the project as a file first: an acceptance is an entry in the entries file, and that lies beside the project file",
@@ -3133,6 +3134,9 @@
     "shownOf": "{{shown}} of {{total}} shown",
     "empty": "Nothing to look at in these checks – no proof that it holds.",
     "pending": "Not worked out yet: {{kinds}}",
+    "group": {
+      "pending": "not worked out yet"
+    },
     "stepsWhenLooked": "The checks of the assembly steps are worked out while the list of findings, the assembly or the manufacturing workspace is open.",
     "absent": "Not there: {{kinds}}",
     "limits": "Gathered from the app's checks, in their words; each check keeps its limits (the statics is a planning aid). What no check looks at is not listed.",
@@ -3223,7 +3227,6 @@
     "findings": "Findings for the workshop",
     "findingsNone": "None of the workshop's checks finds anything to look at – no proof that it holds.",
     "allFindings": "All findings …",
-    "more": "and {{count}} more",
     "exported": "Exported: {{file}}",
     "export": "Export",
     "notes_one": "{{count}} to look at",

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { promisify } from 'node:util'
 import './helpers'
+import { openFinding, unfoldWorkedOut } from './findings-helpers'
 import { anthropicAnswers, findOnPage, noProviders, PROVIDER_HOSTS, type ProviderRequest } from './assistant-fixture'
 
 /**
@@ -100,7 +101,7 @@ const NOT_WRITTEN = 'the published example is shown and not changed; in a projec
 /** The published entries file's hash, and the one the window holds */
 const publishedEntries = async () => createHash('sha256').update(await readFile(join(dir, 'site', 'examples', 'example-kitchen', 'example-kitchen.abrichten.entwurf.json'))).digest('hex')
 const heldEntries = (page: Page) => page.evaluate(() => (window as any).__designStore.getState().hash as string | null)
-/** The list of findings, every severity shown */
+/** The list of findings, every severity shown and every check unfolded (it opens as its checks, decision 0334) */
 async function openFindings(page: Page) {
   const light = page.getByTestId('hud-findings')
   await expect(light).not.toHaveAttribute('data-state', 'pending', { timeout: 10_000 })
@@ -108,6 +109,7 @@ async function openFindings(page: Page) {
   const list = page.getByTestId('findings-panel')
   await expect(list).toBeVisible()
   await list.getByTestId('findings-severity-all').click()
+  await unfoldWorkedOut(list)
   return list
 }
 
@@ -385,10 +387,12 @@ test('the example\'s entries are shown and cannot be written, and the page says 
   // the entry and its reason
   const accepted = list.locator('[data-testid="finding"][data-finding-key="sameMaterial:size:carcass:bo,fb"]')
   await expect(accepted).toHaveAttribute('data-state', 'accepted')
+  // the opened row names the entry and its reason
+  await openFinding(accepted)
   await expect(accepted.getByTestId('finding-reason')).toHaveText('E5 · Reason: Der Fachboden ist aus einem Reststück in 19 mm.')
   await expect(accepted.getByTestId('finding-reason')).toHaveAttribute('data-entry', 'E5')
   const row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
-  await row.locator('button').first().click()
+  await openFinding(row)
   await expect(row.getByTestId('finding-accept')).toBeDisabled()
   await expect(row.getByTestId('finding-accept')).toHaveAttribute('title', NOT_WRITTEN)
   await expect(list.getByTestId('finding-reason-input')).toHaveCount(0)
@@ -410,8 +414,9 @@ test('the example\'s entries are shown and cannot be written, and the page says 
     const shown = page.getByTestId('findings-panel')
     if (!(await shown.isVisible())) await openFindings(page)
     await shown.getByTestId('findings-severity-all').click()
+    await unfoldWorkedOut(shown)
     const again = shown.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
-    await again.locator('button').first().click()
+    await openFinding(again)
     return again.getByTestId('finding-accept')
   }
   const chooser = page.waitForEvent('filechooser')

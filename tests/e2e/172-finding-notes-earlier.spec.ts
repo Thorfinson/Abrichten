@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { designFile, musterregal, PROJECT_PATH, startWithEntries } from './design-fixture'
+import { openFinding, unfoldCheck } from './findings-helpers'
 
 /**
  * A project file that holds notes on findings from an earlier version (Project.findingNotes, decisions 0211, 0234).
@@ -31,6 +32,8 @@ test('old notes are kept and said on loading, apply to nothing, and an accepted 
   await light.click()
   const panel = page.getByTestId('findings-panel')
   await panel.getByTestId('findings-severity-all').click()
+  // the list opens as its checks (decision 0334): the collision stands under its check
+  await unfoldCheck(panel, 'collision')
   const row = panel.locator('[data-testid="finding"][data-kind="collision"]')
   // the old note accepts nothing: the finding is open and counts
   await expect(row).toHaveAttribute('data-state', 'open')
@@ -62,6 +65,8 @@ test('old notes are kept and said on loading, apply to nothing, and an accepted 
   expect(await page.evaluate(() => 'findingNotes' in window.__projectStore.getState().project)).toBe(false)
   // the finding is accepted now, by the entry
   await expect(row).toHaveAttribute('data-state', 'accepted')
+  // the opened row names the entry and its reason
+  await openFinding(row)
   await expect(row.getByTestId('finding-reason')).toContainText('E1 · Begründung: Nut wird vor Ort gefräst')
   await expect(light).toHaveAttribute('data-accepted', '1')
 })

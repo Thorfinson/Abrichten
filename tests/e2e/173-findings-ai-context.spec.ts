@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { startWithEntries } from './design-fixture'
 import { standIn, standInLog, systemOf } from './assistant-fixture'
+import { openFinding, unfoldAllChecks, unfoldCheck } from './findings-helpers'
 
 /**
  * What the assistant is sent about the findings (decision 0236): the list the window shows, in the checks' own words,
@@ -43,20 +44,25 @@ test('a message to the assistant carries the list of findings; an accepted findi
   const row = page.getByTestId('findings-panel').locator('[data-testid="finding"][data-kind="collision"]')
   await light.click()
   await page.getByTestId('findings-panel').getByTestId('findings-severity-all').click()
-  const words = (await row.locator('button').first().locator('span.block').last().textContent()) ?? ''
+  // the list opens as its checks (decision 0334); a finding's whole sentence stands in its opened row
+  await unfoldCheck(page.getByTestId('findings-panel'), 'collision')
+  await openFinding(row)
+  const words = (await row.getByTestId('finding-text').textContent()) ?? ''
   expect(words).toContain('8 mm')
   expect(open).toContain(`\n- [kritisch · Kollisionen] ${words}\n`)
   expect(open).not.toContain('Angenommen (')
   // the statics' findings stand in the list too: no section before it says them, and nothing refers to one
   expect(open).not.toContain('Abschnitten zur Statik')
   expect(open).not.toContain('Statik-Warnungen')
+  // (every check unfolded: a row's line carries its finding's whole sentence as its tooltip)
+  await unfoldAllChecks(page.getByTestId('findings-panel'))
   const statics = page.getByTestId('findings-panel').locator('[data-testid="finding"][data-kind="statics"], [data-testid="finding"][data-kind="stability"]')
-  for (const text of await statics.locator('button:first-child span.block:last-child').allTextContents()) expect(open).toContain(text)
+  for (const text of await statics.getByTestId('finding-line').evaluateAll((lines) => lines.map((el) => el.getAttribute('title') ?? ''))) expect(open).toContain(text)
   // the project comes before the findings, in outline
   expect(open.indexOf('## The project in outline')).toBeLessThan(open.indexOf('## Befunde der Prüfungen'))
 
   // the person accepts it, with a reason: an entry in the entries file
-  await row.locator('button').first().click()
+  await openFinding(row)
   await row.getByTestId('finding-accept').click()
   await row.getByTestId('finding-reason-input').fill('Nut wird vor Ort gefräst')
   await row.getByTestId('finding-reason-input').press('Enter')

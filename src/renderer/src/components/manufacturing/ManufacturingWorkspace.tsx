@@ -15,7 +15,7 @@ import { useFindings } from '../findings/useFindings'
 import { useCrossCheckRun } from './crossCheckRun'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { WorkshopFindings } from './WorkshopFindings'
-import { workshopFindings } from './workshopKinds'
+import { outputKinds, workshopFindings } from './workshopKinds'
 import { Icon, type IconName } from '../layout/Icon'
 
 /*
@@ -65,7 +65,7 @@ export function ManufacturingBand() {
 }
 
 /** An output of the column: `flag` is its panel's show-flag (the DXF has none: it is exported at once) */
-interface Output { id: string; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: FindingKind[] }
+interface Output { id: string; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: readonly FindingKind[] }
 
 /** Left column of the manufacturing workspace: the release, the outputs, the cross-checks, the workshop's findings */
 export function ManufacturingColumn() {
@@ -82,11 +82,12 @@ export function ManufacturingColumn() {
   // the output docked in the main area: marked in the column, which is its index (decision 0328)
   const docked = useUIStore(dockedOutput)
   const [exported, setExported] = useState<string | null>(null)
-  // the findings the workshop acts on (WorkshopFindings): listed in their own section, and counted per output here
+  // the findings the workshop acts on (WorkshopFindings): listed in their own section under the output they concern,
+  // and counted per output here — both by the one table of workshopKinds (decision 0335)
   const workshop = useMemo(() => workshopFindings(findings?.findings), [findings])
   if (!shown) return null
 
-  const of = (kinds: FindingKind[] | undefined): Finding[] => (kinds ? workshop.filter((f) => kinds.includes(f.kind)) : [])
+  const of = (kinds: readonly FindingKind[] | undefined): Finding[] => (kinds ? workshop.filter((f) => kinds.includes(f.kind)) : [])
   /** The state of the worst of them: the colour of an output's dot */
   const worst = (list: Finding[]): UiState => list.map((f) => SEVERITY_STATE[f.severity]).reduce((a, b) => (STATE_RANK[b] < STATE_RANK[a] ? b : a))
   const exportDxf = (): void => {
@@ -96,15 +97,15 @@ export function ManufacturingColumn() {
       .then((done) => { if (done) setExported(file) })
   }
   const outputs: Output[] = [
-    { id: 'cutList', icon: 'table', flag: 'showCuttingList', open: () => ui().setShowCuttingList(true), kinds: ['cutout', 'machining', 'glue'] },
+    { id: 'cutList', icon: 'table', flag: 'showCuttingList', open: () => ui().setShowCuttingList(true), kinds: outputKinds('cutList') },
     { id: 'nesting', icon: 'nesting', flag: 'showNestingPanel', open: () => ui().setShowNestingPanel(true) },
-    { id: 'drilling', icon: 'boring', flag: 'showBoringPanel', open: () => ui().setShowBoringPanel(true), kinds: ['drilling'] },
-    { id: 'drawings', icon: 'drawings', flag: 'showShopDrawingsPanel', open: () => ui().setShowShopDrawingsPanel(true), kinds: ['keyDimension'] },
+    { id: 'drilling', icon: 'boring', flag: 'showBoringPanel', open: () => ui().setShowBoringPanel(true), kinds: outputKinds('drilling') },
+    { id: 'drawings', icon: 'drawings', flag: 'showShopDrawingsPanel', open: () => ui().setShowShopDrawingsPanel(true), kinds: outputKinds('drawings') },
     { id: 'dxf', icon: 'drawings', open: exportDxf },
     { id: 'order', icon: 'cost', flag: 'showOrderListPanel', open: () => ui().setShowOrderListPanel(true) },
     { id: 'binder', icon: 'table', flag: 'showBinderPanel', open: () => ui().setShowBinderPanel(true) },
     { id: 'planSet', icon: 'drawings', flag: 'showPlanSetPanel', open: () => ui().setShowPlanSetPanel(true) },
-    { id: 'keyDims', icon: 'tolerance', flag: 'showKeyDimensionsPanel', open: () => ui().setShowKeyDimensionsPanel(true), kinds: ['keyDimension'] }
+    { id: 'keyDims', icon: 'tolerance', flag: 'showKeyDimensionsPanel', open: () => ui().setShowKeyDimensionsPanel(true), kinds: outputKinds('keyDims') }
   ]
   // the release card: neutral for a draft never released, the warning state when a release no longer holds, the
   // released state while it does (decision 0329)
@@ -179,7 +180,7 @@ export function ManufacturingColumn() {
       </section>
 
       {/* The findings the workshop acts on, worst first: a section of its own (WorkshopFindings) */}
-      <WorkshopFindings findings={workshop} pending={!findings} />
+      <WorkshopFindings findings={workshop} pending={!findings} pendingKinds={findings?.pending} />
     </aside>
   )
 }
