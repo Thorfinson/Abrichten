@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Workshop settings in manufacturing (w11/workshop)
+- The workshop settings (sheet size, kerf, rotation, grain; bar length, kerf, trim) change in the manufacturing workspace: the sheet layout's fields are live there, ⌘Z takes a change back, and the read-only line of the bar plan, the order list and the binder shows it at once; its "ändern" opens the sheet layout with working fields. Everything else stays read only there, releasing too. In the assembly workspace the fields stay greyed. A release still holds them: a change after a release makes the outputs a draft again, the manufacturing band says so at once and the release card names "Werkstatt-Einstellungen (Platte, Stab)"; releasing again is done in the design workspace. The lock keeps one allowed set per workspace, read by the store, undo and redo and the screen alike ([decision 0320](docs/decisions-log/0320-the-workshop-settings-change-in-the-manufacturing-workspace.md)).
 - The read-only hint names the workspace shown: in the manufacturing workspace it said "In der Montage nur zum Lesen" (the release dialog, the sheet layout); it now says "In der Fertigung nur zum Lesen – ändern im Entwurf (⌘1)" / "Read only in manufacturing – change it in the design (⌘1)", and the entries panel "in der Fertigung werden Einträge nicht geändert".
 
 ### Design system (w10/design-system)

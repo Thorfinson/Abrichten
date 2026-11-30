@@ -479,11 +479,12 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
   const t = await translator(lang)
   const path = resolve(file)
   const result = { ok: false, dryRun, file: path, version: packageVersion }
-  const locked = request?.workspace === 'assembly'
+  // the workspace the lock reads (store/designLock.ts): "assembly" when the request names it, else the design
+  const workspace = request?.workspace === 'assembly' ? 'assembly' : 'design'
   // what the store refuses and says (the assembly workspace's lock; a part beyond 100 m in size or from
   // the origin, or not above 0): the window's own sentence, as App.tsx shows it
   const notices = []
-  setDesignLockSource(() => locked)
+  setDesignLockSource(() => workspace)
   setDesignLockedNotice((kind) => notices.push(lockedNoticeText(t, kind, process.platform === 'darwin')))
   try {
     checkRequest(request)
@@ -644,7 +645,7 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
     result.error = { code: err.code, message: err.message, ...(err.details.length ? { details: err.details } : {}) }
     return result
   } finally {
-    setDesignLockSource(() => false)
+    setDesignLockSource(() => 'design')
     setDesignLockedNotice(() => {})
     setIdSource(null)
     setClock(null)

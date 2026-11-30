@@ -6,7 +6,7 @@ import { isInputDevice, type InputDevice } from '../utils/canvasInput'
 import type { ChangedProjectFile, ProjectFileRef } from '../utils/changedFile'
 import { stepHiddenIds } from '../utils/assemblySteps'
 import type { Board, Project } from '../types/furniture'
-import { setDesignLockSource } from './designLock'
+import { lockedIn, setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { isDragActive } from '../utils/transformLock'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../utils/stability'
@@ -259,8 +259,10 @@ const MODAL_FLAGS = [
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
 
 /** The design is read-only outside the design workspace: the assembly workspace changes only the assembly plan, the
- *  manufacturing workspace reads it like the assembly workspace does (store/designLock.ts, decisions 0005, 0182). */
-export const designLockedIn = (s: Pick<UIState, 'workspace'>): boolean => s.workspace !== 'design'
+ *  manufacturing workspace reads it like the assembly workspace does (store/designLock.ts, decisions 0005, 0182).
+ *  `field`: whether that field of the project is read only there — the workshop settings change in the manufacturing
+ *  workspace (decision 0320). The answer of store/designLock.ts `lockedIn`, the store's own. */
+export const designLockedIn = (s: Pick<UIState, 'workspace'>, field?: keyof Project): boolean => lockedIn(s.workspace, field)
 
 /** Tools that only change the design: closed when the assembly or the manufacturing workspace opens. */
 const DESIGN_TOOLS = ['showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showTolerancePanel',
@@ -610,7 +612,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 }))
 
 // The workspace is the one source of the design lock the project store applies
-setDesignLockSource(() => designLockedIn(useUIStore.getState()))
+setDesignLockSource(() => useUIStore.getState().workspace)
 
 // Another project brings its own parts: what the eye hid and the X-ray picked out belongs to the one before
 useProjectStore.subscribe((state, prev) => {
