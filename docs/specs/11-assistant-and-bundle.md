@@ -26,6 +26,8 @@ A plan of the size of the example kitchen needs more than a person types: what e
 - **The web page warns when a bundle passes 100 MB.**
 - **The review runs only on request,** never on its own.
 - **The spending limit is set in money.**
+- **The web page never remembers a key,** and a key must not be takeable from the app or the page (part 1).
+- **The two changes of wording** named under [What this changes](#what-this-changes-in-the-intent-page-and-in-decisions): agreed.
 
 Everything else in this spec is a proposal. The points that still need a decision are listed at the end, each with the default this spec assumes.
 
@@ -61,8 +63,15 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
 - **A provider says what it can do,** per model where it differs: call tools, read images, read a PDF, search and read the web, reuse an unchanged start of the conversation at a lower price, report what a request cost. The app offers a kind of work only where the chosen model can do it, and says in words what is missing: "This model cannot search the web. Research is not available with it."
 - **The key is the person's and stays with them.**
   - The desktop app keeps it through the operating system's key store, never in plain text. A key found in the old place is moved once.
-  - The web page holds it for the open tab only, in a field a password manager can fill, and keeps it nowhere.
+  - The web page holds it for the open tab only, in a field a password manager can fill, and keeps it nowhere: not in the browser's storage, not in a cookie, not in the address.
   - A key is never written into a project, an entry, a bundle, a log or an error text.
+- **The key cannot be taken from where it is held.** The part of the app that draws the window never holds it:
+  - **Desktop app:** the main process holds the key and makes the requests to the provider. The window asks it to send and gets the answer; it can learn that a key is set and its last four characters, nothing more.
+  - **Web page:** the key goes from its field straight to a worker of the page, which makes the requests. The field is emptied, and the page's own code keeps no copy: not in a store, not in a variable a test or a console can reach, not in the page's elements.
+  - **The model never sees it.** The key is in no message, no tool answer and no picture.
+  - **No foreign code runs beside it.** The page loads scripts only from its own folder, as today, and nothing at run time from elsewhere. What the assistant writes and what research returns is shown as text: it cannot become markup or a script.
+  - **It can go to one place only:** the page's policy lets it reach the providers' hosts and no other (below), and a link from research opens outside the page without telling the target where it came from.
+- **What the app cannot prevent, it says at the key field:** a browser extension that reads pages, or a machine that is not the person's own, can see what is typed. The protection against that is at the provider: a key made for this app alone, with a spending limit set there, taken back when it is no longer needed. The field says so in two lines and links to where each provider sets a limit.
 - **The web page connects to the providers and to nothing else.** Its policy names the four providers' hosts in place of `'self'` alone; the build script holds that list and refuses any other. The page makes no request to any of them before a key is entered, which a test holds.
 - **The page says what leaves it.** While no key is entered the band reads as today. With one, it says that what is typed, the parts of the project the assistant asks for, and the pictures it is shown go to the named provider under the person's key, and that the page itself still keeps nothing.
 
@@ -157,9 +166,9 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
 
 ## What this changes in the intent page and in decisions
 
-The [intent page](../intent.md) holds over this spec, so these are changes to it that need the owner's word before anything is built on them:
+The [intent page](../intent.md) holds over this spec, so these are changes to it. The owner has agreed to both. Each is made in the commit that builds the part it describes, so that the page never says what the app cannot do yet:
 
-- **"The built-in assistant helps to start a design from a sketch or a description."** Proposed: it also researches, explains what the checks found, and proposes changes and entries. "It is never the source of a result" stays as it is.
+- **"The built-in assistant helps to start a design from a sketch or a description."** Agreed: it also researches, explains what the checks found, and proposes changes and entries. "It is never the source of a result" stays as it is.
 - **"The web page shows it with the example project and keeps nothing."** Stays. What changes is decision 0240's reading "nothing goes to a server": with a key entered, what the person sends goes to the provider they chose. Nothing is kept by the page, and the project's own repository runs no server.
 - **Decision 0279,** no assistant on the web page, is superseded when part 1 is built; decision 0237 as part 9 says.
 
@@ -168,7 +177,11 @@ The [intent page](../intent.md) holds over this spec, so these are changes to it
 The tests use a provider that stands in for the real ones and speaks the seam. No test calls a real provider or needs a key.
 
 1. **Seam.** The same conversation with tools runs against the stand-in through each provider's module; a model without tool calls is refused for the assistant in words.
-2. **Key.** After a key is saved in the desktop app, no file under the profile folder holds it in plain text. On the web page a reload asks for it again, and the browser's storage is empty.
+2. **Key.**
+   - Desktop app: after a key is saved, no file under the profile folder holds it in plain text, and nothing the window can call returns more than its last four characters.
+   - Web page: a reload asks for it again; the browser's storage, the cookies and the address are empty of it; after it is entered, a search of the page's stores, its global names and its elements does not find it.
+   - Both: a recorded run of a conversation with tools and research shows the key in the request's own header to the provider and nowhere else: in no message, tool answer, bundle, log or error text.
+   - Text from the assistant or from a web result that holds markup or a script is shown as text.
 3. **Page policy.** The published page's policy names the providers' hosts and no other; without a key the page requests none of them.
 4. **Reading.** For an invented project the assistant's tools return the same verdicts, findings and query answers as `scripts/evaluate-project.mjs`.
 5. **Proposal.** A proposed change shows its actions and its effect on the findings; accepted, the model equals what `scripts/edit-project.mjs` writes for the same actions, in one undo step; discarded, the model is unchanged byte for byte.
@@ -203,6 +216,7 @@ The tests use a provider that stands in for the real ones and speaks the seam. N
 
 ## Risks
 
+- **A key in a browser can be guarded, not made untakeable.** Part 1 closes the ways the page controls. A library built into the page that turned hostile could still misuse the key through a provider's own host. So the build takes its libraries from the lock file alone, adds none for this spec without need, and the advice at the key field (a key for this app alone, with a limit at the provider) is what bounds the damage.
 - **A weaker model proposes worse.** The proposal's preview and the rule checks behind it are the protection; the spec relies on no model being right.
 - **Reading the web can leak.** A page could try to make the assistant put project data into an address it then reads. Every address read is shown; research can be switched off for a conversation; and a provider's reading tool that follows only addresses already in the conversation is preferred.
 - **Providers change their interfaces.** Each provider module has its own contract test against recorded answers, and says in words when a live answer no longer fits.
@@ -215,6 +229,4 @@ Each with the default this spec assumes until the owner says otherwise.
 
 | Question | Default |
 |---|---|
-| May the web page remember a key on a device, if the person asks for it? | No: the key is held for the tab only |
-| The two changes to the intent page's wording and to decision 0240's reading, named above | Not made until the owner says yes to each |
 | Is a file the person adds (a data sheet, a photo) stored whole in the bundle? | Yes: only pages read from the web are reduced to their result |
