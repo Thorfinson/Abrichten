@@ -28,6 +28,8 @@ const boardsOf = (p) => new Map(p.assemblies.flatMap((a) => a.boards.map((b) => 
 const kindsOf = (p, steps) => steps.map((s) => stepWorkKind(s.boardIds.map((id) => boardsOf(p).get(id))))
 const at = (steps, id) => steps.findIndex((s) => s.boardIds.includes(id))
 const graphOf = (p) => [...supportGraph(p).carriers].map(([id, on]) => [id, [...on].sort()])
+/** What the suggested order of the frame measures, by the checks of its steps */
+const MEASURED = { steps: 14, kindChanges: 9, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, fastenersOutOfReach: 14, fastenersLeftToStep: 0 }
 
 // ── What carries what is geometry and joints ────────────────────────────────────
 
@@ -67,7 +69,7 @@ test('the supports are read from a run that rates nothing: every part hands its 
 test('the suggested order of the frame keeps a kind of work together and comes back only for what could not go in before', () => {
   const p = musterregal({ grade: 'unknown' })
   const steps = suggested(p)
-  assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), { steps: 14, kindChanges: 9, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0 })
+  assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), MEASURED)
   assert.deepEqual(kindsOf(p, steps), ['plinth', 'substructure', 'substructure', 'substructure', 'plinth', 'back', 'carcass', 'carcass', 'carcass',
     'plinth', 'substructure', 'worktop', 'drawer', 'fronts'])
   // the frame goes up in one go: no plinth cover between two of its bays, though the left one could go in after the first
@@ -92,7 +94,7 @@ test('the same frame with graded timber gets the same order', () => {
     const p = musterregal({ grade })
     const steps = suggested(p)
     assert.deepEqual(steps.map((s) => [s.title, s.boardIds]), ungraded.map((s) => [s.title, s.boardIds]), `strength class ${grade}`)
-    assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), { steps: 14, kindChanges: 9, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0 }, `strength class ${grade}`)
+    assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), MEASURED, `strength class ${grade}`)
   }
 })
 
@@ -137,4 +139,104 @@ test('parts that carry each other in a loop go in together with their kind of wo
     ['substructure', ['pfostenA', 'pfostenB', 'pfostenC', 'pfostenD', 'riegelA', 'riegelC', 'riegelB', 'riegelD']],
     ['fronts', ['tafel']]
   ])
+})
+
+// ── The suggestion is measured by the app's own checks (decision 0337) ──────────
+
+const { suggestVariants, betterVariant, plainRoleOrder, easeReach } = await import('../../src/renderer/src/utils/assemblySteps.ts')
+const asSteps = (order) => order.map((d, i) => ({ id: `s${i + 1}`, title: '', boardIds: d.boardIds }))
+
+test('of two orders the better one has fewer parts shut out, then fewer fasteners out of reach, then fewer supports, then fewer changes of kind', () => {
+  const v = (shutOut, reach, withSupport, kindChanges) => ({ shutOut, reach, withSupport, kindChanges })
+  // a part that cannot be put in outweighs everything else
+  assert.ok(betterVariant(v(0, 90, 9, 9), v(1, 0, 0, 0)))
+  // then the fasteners, whatever the supports and the changes of kind
+  assert.ok(betterVariant(v(1, 10, 9, 9), v(1, 11, 0, 0)))
+  // then the steps that need a temporary support
+  assert.ok(betterVariant(v(1, 10, 2, 9), v(1, 10, 3, 0)))
+  // and last the changes of the kind of work
+  assert.ok(betterVariant(v(1, 10, 2, 4), v(1, 10, 2, 5)))
+  assert.ok(!betterVariant(v(1, 10, 2, 5), v(1, 10, 2, 5)), 'equal is not better')
+  assert.ok(!betterVariant(v(1, 0, 0, 0), v(0, 90, 9, 9)))
+  // supports that were not asked count as none on both sides
+  assert.ok(betterVariant({ shutOut: 0, reach: 1, kindChanges: 2 }, { shutOut: 0, reach: 1, kindChanges: 3 }))
+})
+
+test('the suggestion works out its orders, counts each as the checks count it, and takes the best', () => {
+  const p = musterregal({ grade: 'C24' })
+  const variants = suggestVariants(p)
+  // one order keeps every part within its kind of work, the other lets every part in the path of a tool wait
+  assert.deepEqual(variants.map((v) => [v.wishes, v.held, v.order.length, v.shutOut, v.reach, v.withSupport, v.kindChanges, v.chosen]), [
+    ['kind', false, 13, 0, 15, 0, 8, false],
+    ['all', false, 14, 0, 14, 0, 9, true]
+  ])
+  for (const v of variants) {
+    const m = measurePlan({ ...p, assemblySteps: asSteps(v.order) })
+    // its own numbers are those of the app's checks on its steps
+    assert.deepEqual([v.shutOut, v.reach, v.withSupport, v.kindChanges], [m.partsShutOut, m.fastenersOutOfReach + m.fastenersLeftToStep, m.withSupport, m.kindChanges], v.wishes)
+  }
+  const chosen = variants.find((v) => v.chosen)
+  assert.ok(variants.every((v) => !betterVariant(v, chosen)), 'none is better than the one taken')
+  assert.deepEqual(suggested(p).map((s) => s.boardIds), chosen.order.map((d) => d.boardIds), 'and that one is what is suggested')
+  // here the two differ by one pad: left with the other pads, it lies in the path of the tool when a side is screwed
+  // on from below (one fastener more out of reach); waiting for that joint, it costs one more change of kind
+  const [kind, all] = variants
+  const padAt = (v) => v.order.findIndex((d) => d.boardIds.includes('fuss0m'))
+  assert.equal(padAt(kind), 0)
+  assert.ok(padAt(all) > all.order.findIndex((d) => d.boardIds.includes('seiteL')))
+})
+
+/** A cabinet whose partition is shut in once it is closed: "Musterschrank", two sides on the floor, a bottom, a rail at
+ *  the back and a fixed shelf at the front screwed between them, a top on the sides, and between rail and shelf a thin
+ *  partition that ends below the top */
+function musterschrank() {
+  const board = (id, [x, y, z], [width, height, depth], extra = {}) => ({ id, name: id, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', role: 'carcass', ...extra })
+  const screws = [{ id: 'f', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'countersunk', material: 'steel' }]
+  const joint = (a, b) => ({ id: `${a}~${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: screws })
+  return { id: 'schrank', name: 'Musterschrank', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '', assemblies: [{ id: 'a', name: 'Schrank', visible: true, boards: [
+    board('seiteL', [0, 0, 0], [18, 700, 300]), board('seiteR', [582, 0, 0], [18, 700, 300]),
+    board('boden', [18, 0, 0], [564, 18, 300]), board('deckel', [0, 700, 0], [600, 18, 300]),
+    board('traverse', [18, 300, 0], [564, 100, 18]), board('fach', [18, 300, 108], [564, 18, 192]),
+    board('zwischenwand', [18, 18, 100], [564, 672, 8], { role: 'back' })
+  ], joints: [joint('boden', 'seiteL'), joint('boden', 'seiteR'), joint('traverse', 'seiteL'), joint('traverse', 'seiteR'), joint('fach', 'seiteL'), joint('fach', 'seiteR'), joint('deckel', 'seiteL'), joint('deckel', 'seiteR')] }] }
+}
+
+test('guard: the suggested order shuts out no more parts and needs no more temporary supports than the plain order of the roles', () => {
+  const models = { 'Musterregal, graded': musterregal({ grade: 'C24' }), 'Musterregal, ungraded': musterregal({ grade: 'unknown' }), Musterschrank: musterschrank() }
+  const seen = {}
+  for (const [name, p] of Object.entries(models)) {
+    const plain = measurePlan({ ...p, assemblySteps: asSteps(plainRoleOrder(p)) })
+    const mine = measurePlan({ ...p, assemblySteps: suggested(p) })
+    assert.ok(mine.partsShutOut <= plain.partsShutOut, `${name}: ${mine.partsShutOut} parts shut out, the plain order ${plain.partsShutOut}`)
+    assert.ok(mine.withSupport <= plain.withSupport, `${name}: ${mine.withSupport} steps with a support, the plain order ${plain.withSupport}`)
+    seen[name] = [plain.partsShutOut, mine.partsShutOut, plain.withSupport, mine.withSupport]
+  }
+  // what the guard has to hold against: by the roles alone parts of the frame hang and lie on nothing for a while, and
+  // the cabinet's partition can no longer be put in once its top is on
+  assert.deepEqual(seen, { 'Musterregal, graded': [0, 0, 4, 0], 'Musterregal, ungraded': [0, 0, 4, 0], Musterschrank: [1, 0, 0, 0] })
+  // the plain order of the roles is one step per group, whatever carries what
+  assert.deepEqual(plainRoleOrder(musterschrank()).map((d) => [d.kind, d.boardIds]), [
+    ['carcass', ['seiteL', 'seiteR', 'boden', 'deckel', 'traverse', 'fach']], ['back', ['zwischenwand']]
+  ])
+})
+
+test('a part that cannot be put in gives up the wishes of the reach that keep it behind what closes its way', () => {
+  const way = (...ids) => ({ state: ids.length ? 'blocked' : 'free', by: ids.map((b) => ({ id: b, step: 0 })), sameStep: [] })
+  const stuck = [{ id: 'p', step: 3, state: 'blocked', ways: { front: way('f'), top: way('t'), left: way('l'), right: way('r'), back: way('b') } }]
+  const base = new Map([['f', 0], ['t', 1], ['l', 0], ['r', 0], ['b', 0], ['x', 2], ['p', 3], ['q', 3]])
+  const none = new Map()
+  // p waits for the joint of t and x (it lies in the path of their screws), q waits for l: p's wish for the top goes
+  const reach = new Map([['p', new Set(['t', 'x'])], ['q', new Set(['l'])]])
+  assert.deepEqual([...easeReach(stuck, none, base, reach)].map(([k, v]) => [k, [...v]]), [['p', ['x']], ['q', ['l']]], 'from above first')
+  // the top carries the part: that way cannot be opened, the front can, and no wish keeps p behind the front
+  const carried = new Map([['p', new Set(['t'])]])
+  assert.equal(easeReach(stuck, carried, base, reach), null)
+  // a chain counts too: p waits for x, and x waits for the top. Every wish on the way from the top to p goes
+  const chain = new Map([['p', new Set(['x'])], ['x', new Set(['t'])], ['q', new Set(['l'])]])
+  assert.deepEqual([...easeReach(stuck, none, base, chain)].map(([k, v]) => [k, [...v]]), [['q', ['l']]])
+  // nothing to give up: no wish lies between a part in its way and the part
+  assert.equal(easeReach(stuck, none, base, new Map([['q', new Set(['l'])]])), null)
+  // a part that is not blocked on every way, or is not being ordered, is not asked
+  assert.equal(easeReach([{ ...stuck[0], state: 'unknown' }], none, base, reach), null)
+  assert.equal(easeReach(stuck, none, new Map([['t', 1], ['x', 2]]), reach), null)
 })

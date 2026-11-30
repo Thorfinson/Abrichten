@@ -3,6 +3,7 @@ import type {
 } from '../types/furniture'
 import { hardwareById } from '../data/hardware'
 import { simulateStatics, type StaticSimulation } from '../services/static-sim'
+import type { StaticStatus } from '../services/static-calc'
 import { activeAssemblies, activeJoints, staticInputs } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { boardFace } from './boardFace'
@@ -10,6 +11,7 @@ import { cuttingDims } from './cuttingDims'
 import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
+import type { TipDirection } from './stability'
 
 /**
  * Assembly instruction (Montage): ordered steps, each installing some boards.
@@ -383,6 +385,30 @@ export function builtStatics(project: Project, ids: ReadonlySet<string>): Static
   return simulateStatics(boards.filter((b) => ids.has(b.id)), { ...options, joints, payloadKg: 0, contacts: false })
 }
 
+/**
+ * What of the parts standing so far does not stand on its own (decision 0093), from the statics of the parts installed
+ * (`now`, builtStatics) against the finished piece (`finished`, finishedStatics): parts without support now that the
+ * finished piece carries, parts whose load does not reach the floor now though it does there, and pieces that tip on
+ * their own. The one reading of "needs a temporary support": a build state is this (utils/buildStates buildState), and
+ * the suggested order measures its variants by it (suggestOrder).
+ */
+export interface StandingNeeds {
+  needSupport: { id: string; now: StaticStatus; final: StaticStatus }[]
+  pathBroken: string[]
+  tips: { ids: string[]; dirs: TipDirection[] }[]
+}
+
+export function standingNeeds(now: StaticSimulation, finished: StaticSimulation, installed: readonly string[]): StandingNeeds {
+  const needSupport = installed.flatMap((id) => {
+    const n = now.results.get(id)?.status, f = finished.results.get(id)?.status
+    return n === 'unsupported' && f !== undefined && f !== 'unsupported' ? [{ id, now: n, final: f }] : []
+  })
+  const pathBroken = installed.filter((id) => now.results.get(id)?.loadPath && !finished.results.get(id)?.loadPath && now.results.get(id)?.status !== 'unsupported')
+  const tips = now.stability.pieces.filter((p) => p.alone === 'tips')
+    .map((p) => ({ ids: p.ids, dirs: p.directions.filter((d) => d.alone === 'tips').map((d) => d.dir) }))
+  return { needSupport, pathBroken, tips }
+}
+
 /** A material no catalogue has and no project can name (an id the app gives or takes holds no space and no bracket):
  *  a part of it is not rated (supportStatics) */
 const NOT_RATED = '(not rated)'
@@ -441,7 +467,8 @@ export interface SuggestOptions {
   blocks?: ToolBlock[]
   /** false: the order is suggested without asking whether each part can still be put in (decision 0214) */
   insertion?: boolean
-  /** false: the order is suggested without asking whether what stands after a step tips (decision 0214) */
+  /** false: the order is suggested without asking what stands after a step — no part is held back so that nothing tips,
+   *  and the steps that need a temporary support do not count in the choice (no run of the statics per step) */
   tipping?: boolean
 }
 
@@ -470,6 +497,9 @@ function beforeGraph(carriers: Map<string, Set<string>>, base: Map<string, numbe
   }
   return { edge, reaches }
 }
+
+/** Whether the part `waiting` may be made to wait for the part `first` (reachOrder, insertionOrder) */
+export type MayWait = (waiting: string, first: string) => boolean
 
 /**
  * The parts that carry each other in a loop (`carriers`, among `ids`): per such part, the parts of its loop, itself
@@ -515,9 +545,13 @@ export function carrierLoops(carriers: Map<string, Set<string>>, ids: ReadonlySe
  * (`base`: the step of each part) keeps anyway are taken first; then each one it breaks, earliest step first, as long
  * as it closes no loop with what carries what and with the conditions taken before — a part that must go in before
  * what it would wait for (it carries one of the two parts), or two parts in each other's way, cannot be put right by
- * any order, and the reach check goes on saying so. Returns, per part, the parts that must be in a step before it.
+ * any order, and the reach check goes on saying so. `mayWait`: whether a part may be made to wait for another at all
+ * (the suggestion asks it for the orders in which no wish sends a part behind a later kind of work). Returns, per
+ * part, the parts that must be in a step before it.
  */
-export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string>>, base: Map<string, number>): Map<string, Set<string>> {
+export function reachOrder(
+  blocks: ToolBlock[], carriers: Map<string, Set<string>>, base: Map<string, number>, mayWait: MayWait = () => true
+): Map<string, Set<string>> {
   // from a part to the parts that come after it: what it carries, and what waits for it
   const { edge, reaches } = beforeGraph(carriers, base)
   // one condition per part in the way and joint; a part already installed (not in `base`) waits for nothing, and
@@ -533,7 +567,7 @@ export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string
   const list = [...wishes.values()].sort((x, y) => Number(kept(y)) - Number(kept(x)) || x.made - y.made || base.get(x.blocker)! - base.get(y.blocker)!)
   const wait = new Map<string, Set<string>>()
   for (const w of list) {
-    if (w.first.some((id) => id === w.blocker || reaches(w.blocker, id))) continue
+    if (w.first.some((id) => id === w.blocker || reaches(w.blocker, id) || !mayWait(w.blocker, id))) continue
     for (const id of w.first) { edge(id, w.blocker); wait.set(w.blocker, (wait.get(w.blocker) ?? new Set()).add(id)) }
   }
   return wait
@@ -545,11 +579,13 @@ export function reachOrder(blocks: ToolBlock[], carriers: Map<string, Set<string
  * wait for it. The way is one whose every part can wait — it is being ordered (in `base`) and need not come before the
  * part (it does not carry it, and the part does not wait for it: `carriers`, `wait`) —, the one with the fewest parts
  * in it, then the one that closes last, then from above before the front, the left, the right, the back. A part none
- * of whose ways can be opened stays, and the insertion check goes on saying so. Returns `wait` with what was added
- * (per part, the parts that must be in a step before it), or null when nothing could be.
+ * of whose ways can be opened stays, and the insertion check goes on saying so. `mayWait`: whether a part may be made
+ * to wait for another at all (as for reachOrder). Returns `wait` with what was added (per part, the parts that must be
+ * in a step before it), or null when nothing could be.
  */
 export function insertionOrder(
-  stuck: readonly PartInsertion[], carriers: Map<string, Set<string>>, base: Map<string, number>, wait: Map<string, Set<string>> = new Map()
+  stuck: readonly PartInsertion[], carriers: Map<string, Set<string>>, base: Map<string, number>, wait: Map<string, Set<string>> = new Map(),
+  mayWait: MayWait = () => true
 ): Map<string, Set<string>> | null {
   const { edge, reaches } = beforeGraph(carriers, base, wait)
   const out = new Map([...wait].map(([id, first]) => [id, new Set(first)]))
@@ -557,13 +593,44 @@ export function insertionOrder(
   for (const p of [...stuck].sort((x, y) => x.step - y.step || (x.id < y.id ? -1 : 1))) {
     if (p.state !== 'blocked' || !base.has(p.id)) continue
     const open = WAY_IN_ORDER.map((way, i) => ({ i, by: p.ways[way].by }))
-      .filter(({ by }) => by.length > 0 && by.every((b) => b.id !== p.id && base.has(b.id) && !reaches(b.id, p.id)))
+      .filter(({ by }) => by.length > 0 && by.every((b) => b.id !== p.id && base.has(b.id) && !reaches(b.id, p.id) && mayWait(b.id, p.id)))
       .sort((x, y) => x.by.length - y.by.length || Math.min(...y.by.map((b) => b.step)) - Math.min(...x.by.map((b) => b.step)) || x.i - y.i)
     if (!open.length) continue
     for (const b of open[0].by) { edge(p.id, b.id); out.set(b.id, (out.get(b.id) ?? new Set<string>()).add(p.id)) }
     added = true
   }
   return added ? out : null
+}
+
+/**
+ * Which wishes of the reach are given up for a part that cannot be put in (decision 0337): a part shut out means taking
+ * the piece apart again, a fastener out of reach does not. For each part of `stuck` (blocked on every way), the way is
+ * one whose every part could wait for it if no tool were waited for — it is being ordered (in `base`) and does not
+ * carry the part (`carriers`) —, the one with the fewest parts in it, then from above before the front, the left, the
+ * right, the back. Given up are the wishes (`reach`: per part, the parts it waits for, reachOrder) that lie on a way
+ * from one of those parts to the stuck part: with them gone, the parts in its way can wait for it (insertionOrder).
+ * Returns the wishes that are left, or null when none was given up.
+ */
+export function easeReach(
+  stuck: readonly PartInsertion[], carriers: Map<string, Set<string>>, base: Map<string, number>, reach: Map<string, Set<string>>
+): Map<string, Set<string>> | null {
+  const must = beforeGraph(carriers, base)
+  const out = new Map([...reach].map(([id, first]): [string, Set<string>] => [id, new Set(first)]))
+  let any = false
+  for (const p of [...stuck].sort((x, y) => x.step - y.step || (x.id < y.id ? -1 : 1))) {
+    if (p.state !== 'blocked' || !base.has(p.id)) continue
+    const ways = WAY_IN_ORDER.map((way, i) => ({ i, by: p.ways[way].by }))
+      .filter(({ by }) => by.length > 0 && by.every((b) => b.id !== p.id && base.has(b.id) && !must.reaches(b.id, p.id)))
+      .sort((x, y) => x.by.length - y.by.length || x.i - y.i)
+    if (!ways.length) continue
+    const now = beforeGraph(carriers, base, out)
+    for (const [waiting, first] of out) {
+      if (waiting !== p.id && !now.reaches(waiting, p.id)) continue
+      for (const f of [...first]) if (ways[0].by.some((b) => b.id === f || now.reaches(b.id, f))) { first.delete(f); any = true }
+    }
+  }
+  if (any) for (const [id, first] of out) if (!first.size) out.delete(id)
+  return any ? out : null
 }
 
 /**
@@ -618,13 +685,20 @@ export function joiningOf(joints: readonly Joint[]): Joining[] {
  * without installing a part before what carries it (reachOrder). A group is then split the same way: what can go in
  * now, the rest once the fasteners it would close are driven. What no order can put right stays for the reach check.
  *
- * So are the insertion check and the tipping of what stands so far (decision 0214). A part that could not be put in
- * at its step any more (utils/insertionWays, the geometry of the insertion check) goes in before the parts that close
- * one of its ways (insertionOrder); the order is asked again, at most INSERTION_ROUNDS times, and a change is taken
- * only when fewer parts are left that cannot be put in and no more fasteners out of reach. And where more than one
- * group can go in, one after which what stands so far does not tip on its own (builtStatics, the build state's run)
- * goes before one after which it does; when every one tips, the first goes in and the build state of its step names
- * the support. Neither changes what carries what, and what no order can put right stays reported at its step.
+ * So is the insertion check (decision 0214). A part that could not be put in at its step any more (utils/insertionWays,
+ * the geometry of the insertion check) goes in before the parts that close one of its ways (insertionOrder); the order
+ * is asked again, at most INSERTION_ROUNDS times, and a change is taken only when fewer parts are left that cannot be
+ * put in and no more fasteners out of reach. A part that is still shut out gives up the wishes of the reach that keep
+ * it behind what closes its way (easeReach).
+ *
+ * The suggestion is measured by the app's own checks before it is given (decision 0337). A wish of the reach can send a
+ * part behind a later kind of work, so two orders are worked out: with the wishes that keep every part within its kind
+ * of work, and with all of them. Each is counted as the checks of its steps count it, and the better one is taken
+ * (betterVariant): fewer parts that cannot be put in, then fewer fasteners out of reach, then fewer steps that need a
+ * temporary support, then fewer changes of the kind of work. Where a step of an order ends with a piece that tips
+ * (standingNeeds, the build state's reading), the same order is tried with the parts that tip held back until a part
+ * joined to them, which may steady them, is in — one after which the piece stands goes first —, and is measured like
+ * the others. None of this changes what carries what, and what no order can put right stays reported at its step.
  *
  * `title` gets, as its fourth argument, how the step joins its parts (joiningOf: the joints made in it), most used
  * first: a title may say "screw" or "glue" beside what the step installs.
@@ -665,11 +739,58 @@ export function stepsOfOrder(order: readonly SuggestedDraft[], title: StepTitle,
   })
 }
 
+/**
+ * One order the suggestion worked out, in the numbers it is chosen by (decision 0337): the app's own checks of the
+ * steps it suggests, counted so that neither a finer nor a coarser cut of the same order changes them.
+ */
+export interface SuggestedVariant {
+  /** The wishes of the reach it keeps: those that leave every part within its kind of work, or all of them */
+  wishes: 'kind' | 'all'
+  /** Parts that would make what stands tip are held back until a part that may steady them is in */
+  held: boolean
+  order: SuggestedDraft[]
+  /** Parts that cannot be put in at their step (utils/insertionWays: blocked on every way) */
+  shutOut: number
+  /** Steps after which something needs a temporary support (standingNeeds); missing: not asked (SuggestOptions.tipping false) */
+  withSupport?: number
+  /** How many times the kind of work changes from one step to the next */
+  kindChanges: number
+  /** Fasteners (pieces) the tool cannot reach at their step, or whose reach is left to the order within their step */
+  reach: number
+  /** The one the suggestion takes */
+  chosen: boolean
+}
+
+/**
+ * Whether the order `x` is the better one of two (decision 0337), by what a builder meets along it: fewer parts that
+ * cannot be put in (a part shut out means taking the piece apart again); then fewer fasteners out of reach or left to
+ * the order within a step; then fewer steps that need a temporary support (a support is a prop); then fewer changes of
+ * the kind of work. Equal: no.
+ */
+export function betterVariant(x: Pick<SuggestedVariant, 'shutOut' | 'withSupport' | 'kindChanges' | 'reach'>, y: typeof x): boolean {
+  return (x.shutOut - y.shutOut || x.reach - y.reach || (x.withSupport ?? 0) - (y.withSupport ?? 0) || x.kindChanges - y.kindChanges) < 0
+}
+
 /** The suggested order after the first `keep` steps (suggestSteps), as drafts: what each step installs, unnamed */
-export function suggestOrder(project: Project, { keep = 0, blocks, insertion = true, tipping = true }: SuggestOptions = {}): SuggestedDraft[] {
-  const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
-  const placed = new Set(kept.flatMap((s) => s.boardIds))
-  const assemblies = treeOrder(activeAssemblies(project))
+export function suggestOrder(project: Project, options: SuggestOptions = {}): SuggestedDraft[] {
+  return suggestChosen(project, options).order
+}
+
+/** The suggested order with the numbers it was chosen by (the window says them after applying it, services/checkJobs) */
+export function suggestChosen(project: Project, options: SuggestOptions = {}): SuggestedVariant {
+  return orderVariants(project, options, false).find((v) => v.chosen)!
+}
+
+/** Every order the suggestion works out for `project`, each with its numbers, the chosen one marked: for a script and the tests */
+export function suggestVariants(project: Project, options: SuggestOptions = {}): SuggestedVariant[] {
+  return orderVariants(project, options, true)
+}
+
+/** A group of parts of one kind of work that the suggestion puts in together where it can (roleGroups) */
+interface Group { kind: SuggestedStepKind; ids: string[]; path?: string; bay?: number }
+
+/** The parts not `placed` yet, grouped by their roles, the groups in the order of the roles (see suggestSteps) */
+function roleGroups(project: Project, assemblies: Assembly[], placed: ReadonlySet<string>): Group[] {
   const single = new Map<SuggestedStepKind, string[]>()
   const perAssembly = { carcass: new Map<string, string[]>(), other: new Map<string, string[]>(), substructure: new Map<string, Board[]>() }
   const add = (map: Map<string, string[]>, key: string, id: string): void => { map.set(key, [...(map.get(key) ?? []), id]) }
@@ -682,8 +803,6 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
       else add(single as Map<string, string[]>, kind, b.id)
     }
   }
-  // the groups, in the order of the roles (the tie-breaker)
-  interface Group { kind: SuggestedStepKind; ids: string[]; path?: string; bay?: number }
   const singles = (kinds: SuggestedStepKind[]): Group[] => kinds.flatMap((k) => (single.get(k)?.length ? [{ kind: k, ids: single.get(k)! }] : []))
   const grouped = (kind: 'carcass' | 'other'): Group[] => [...perAssembly[kind]].map(([id, ids]) => ({ kind, ids, path: assemblyPath(project.assemblies, id) }))
   // the substructure: one group while it is small and in one assembly; else per assembly, a large one bay by bay
@@ -693,35 +812,75 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
     : frames.flatMap((f): Group[] => (f.bays.length === 1 ? [{ kind: 'substructureOf', ids: f.bays[0], path: f.path }] : f.bays.map((ids, k) => ({ kind: 'substructureBay', ids, path: f.path, bay: k + 1 }))))
   // a frame construction: a substructure anywhere in the piece (also in the kept steps)
   const frame = assemblies.some((a) => a.boards.some((b) => kindOf(b) === 'substructure'))
-  const groups: Group[] = [
+  return [
     ...singles(['plinth']),
     ...(frame ? [...substructure, ...singles(['back']), ...grouped('carcass')] : [...grouped('carcass'), ...singles(['back'])]),
     ...singles(['endPanels', 'worktop', 'appliance', 'drawer', 'fronts']),
     ...grouped('other')
   ]
+}
+
+/**
+ * The plain order of the part roles: one step per group of parts, in the order of the roles, whatever carries what and
+ * whatever lies in the way. It is what the suggestion gave before it read anything (before decision 0140), and what the
+ * suggested order is held against: it never needs more temporary supports and never shuts out more parts than this.
+ */
+export function plainRoleOrder(project: Project): SuggestedDraft[] {
+  return roleGroups(project, treeOrder(activeAssemblies(project)), new Set()).map((g) => ({
+    kind: g.kind, ...(g.path !== undefined ? { path: g.path } : {}), ...(g.bay !== undefined ? { bay: g.bay } : {}), joining: [], n: 1, boardIds: g.ids
+  }))
+}
+
+/** The orders of suggestOrder; `every`: all of them with their numbers, also those the choice would not have to ask */
+function orderVariants(project: Project, { keep = 0, blocks, insertion = true, tipping = true }: SuggestOptions, every: boolean): SuggestedVariant[] {
+  const kept = (project.assemblySteps ?? []).slice(0, Math.max(0, keep))
+  const placed = new Set(kept.flatMap((s) => s.boardIds))
+  const assemblies = treeOrder(activeAssemblies(project))
+  const groups = roleGroups(project, assemblies, placed)
 
   const { carriers } = supportGraph(project)
   const counted = new Set(carriers.keys())
   const listed = groups.flatMap((g) => g.ids)
   // parts that carry each other in a loop go in together, of whatever group they are: a group takes them with it
   const loopOf = carrierLoops(carriers, new Set(listed))
-  interface Draft { group: Group; ids: string[] }
-  // does what stands tip on its own once `ids` are in with what is in place: a piece that tips and holds one of them
-  // (one run of the statics per set of installed parts, kept while this order is worked out)
-  const tipRuns = new Map<string, string[][]>()
-  const tipsWith = (inPlace: ReadonlySet<string>, ids: readonly string[]): boolean => {
-    const now = new Set([...inPlace, ...ids])
-    const key = [...now].sort().join('|')
-    if (!tipRuns.has(key)) tipRuns.set(key, builtStatics(project, now).stability.pieces.filter((p) => p.alone === 'tips').map((p) => p.ids))
-    const added = new Set(ids)
-    return tipRuns.get(key)!.some((piece) => piece.some((id) => added.has(id)))
+  const boardOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, Board] => [b.id, b])))
+  const joined = new Map<string, Set<string>>()
+  for (const { joint } of activeJoints(project)) {
+    joined.set(joint.boardA, (joined.get(joint.boardA) ?? new Set()).add(joint.boardB))
+    joined.set(joint.boardB, (joined.get(joint.boardB) ?? new Set()).add(joint.boardA))
   }
-  /** The order along what carries what; `wait`: per part, the parts that must be in a step before it (reachOrder,
-   *  insertionOrder); `steady`: where more than one group can go in, one that leaves nothing tipping goes first */
-  const order = (wait: Map<string, Set<string>>, steady = false): Draft[] => {
+  interface Draft { group: Group; ids: string[] }
+  // what stands once a set of parts is installed, as the build state of a step says it (standingNeeds): the pieces that
+  // tip, and whether anything needs a temporary support. One run of the statics per set, kept while this order is
+  // worked out; the finished piece once, when the first set is asked
+  let finished: StaticSimulation | undefined
+  const stands = new Map<string, { tips: string[][]; support: boolean }>()
+  const standing = (now: ReadonlySet<string>): { tips: string[][]; support: boolean } => {
+    const ids = [...now].sort()
+    const key = ids.join('|')
+    let s = stands.get(key)
+    if (!s) {
+      finished ??= finishedStatics(project)
+      const needs = standingNeeds(builtStatics(project, now), finished, ids)
+      s = { tips: needs.tips.map((t) => t.ids), support: needs.needSupport.length > 0 || needs.pathBroken.length > 0 || needs.tips.length > 0 }
+      stands.set(key, s)
+    }
+    return s
+  }
+  /**
+   * The order along what carries what. `wait`: per part, the parts that must be in a step before it (reachOrder,
+   * insertionOrder). `hold`: a part that would make what stands tip is held back while a part it is joined to, which
+   * may steady it, can still come before it (decision 0214: one after which the piece stands goes first).
+   */
+  const order = (wait: Map<string, Set<string>>, hold = false): Draft[] => {
     const inPlace = new Set(placed)
     const left = new Set(listed)
-    const waited = (id: string): boolean => [...(wait.get(id) ?? [])].every((w) => inPlace.has(w))
+    // held back so that what stands does not tip: per part, the parts of which one must be in first; and the parts
+    // that are not held back again, because nothing else could go in
+    const held = new Map<string, Set<string>>()
+    const letGo = new Set<string>()
+    const { reaches } = hold ? beforeGraph(carriers, new Map(listed.map((id): [string, number] => [id, 0])), wait) : { reaches: () => false }
+    const waited = (id: string): boolean => [...(wait.get(id) ?? [])].every((w) => inPlace.has(w)) && (!held.has(id) || [...held.get(id)!].some((n) => inPlace.has(n)))
     // the largest part of `ids` that can go in now, with the parts that carry them in a loop: every carrier installed,
     // or in it (parts that carry each other go together), and what it waits for installed in a step before
     const canGo = (ids: Iterable<string>): string[] => {
@@ -735,6 +894,23 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
         now = next
       }
       return now
+    }
+    // would these parts make what stands tip? Then those of them in a piece that tips are held back, where a part
+    // joined to that piece is still to come and need not come after them: it may be what keeps the piece from tipping
+    const holdBack = (ids: string[]): boolean => {
+      const added = new Set(ids)
+      let any = false
+      for (const piece of standing(new Set([...inPlace, ...ids])).tips) {
+        const mine = piece.filter((id) => added.has(id) && !letGo.has(id))
+        if (!mine.length) continue
+        const inPiece = new Set(piece)
+        const steadying = new Set<string>()
+        for (const id of piece) for (const n of joined.get(id) ?? []) if (left.has(n) && !added.has(n) && !inPiece.has(n) && !mine.some((m) => reaches(m, n))) steadying.add(n)
+        if (!steadying.size) continue
+        for (const id of mine) held.set(id, steadying)
+        any = true
+      }
+      return any
     }
     const out: Draft[] = []
     const emit = (g: Group, ids: string[]): void => {
@@ -753,11 +929,17 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
         // earlier kind whose parts have become free waits until this one is done or blocked. Then the first group in the
         // order of the roles: the earliest kind that still has a part that can go in, so what was left behind because
         // its carrier came late is finished before the work goes on
-        const same = ready.filter((g) => workKind(g.kind) === inHand)
-        const from = same.length ? same : ready
-        const pick = (steady && from.length > 1 && from.find((g) => !tipsWith(inPlace, canGo(g.ids)))) || from[0]
-        emit(pick, canGo(pick.ids))
+        const pick = ready.find((g) => workKind(g.kind) === inHand) ?? ready[0]
+        const ids = canGo(pick.ids)
+        if (hold && holdBack(ids)) continue
+        emit(pick, ids)
         inHand = workKind(pick.kind)
+        continue
+      }
+      // only parts held back are left to go in: they go in as they are, and the build state of their step names the support
+      if (held.size) {
+        for (const id of held.keys()) letGo.add(id)
+        held.clear()
         continue
       }
       // carriers that wait on each other across groups: the first group takes every part it needs with it — of the
@@ -773,15 +955,8 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
     }
     return out
   }
-  let drafts = order(new Map())
   const stepsOf = (ds: Draft[]): Map<string, number> => new Map(ds.flatMap((d, i) => d.ids.map((id): [string, number] => [id, i])))
-  // the reach of the tool: a part in a fastener's way waits for its joint, where an order can keep that (reachOrder)
   const inWay = blocks ?? reachBlocks(project)
-  let wait = new Map<string, Set<string>>()
-  if (inWay.length) {
-    wait = reachOrder(inWay, carriers, stepsOf(drafts))
-    if (wait.size) drafts = order(wait)
-  }
   // the fasteners an order closes the access to: a part in the way goes in before the joint is made, or with it
   const closed = (ds: Draft[]): number => {
     const at = stepsOf(ds)
@@ -791,49 +966,119 @@ export function suggestOrder(project: Project, { keep = 0, blocks, insertion = t
     }).length
   }
   // the parts that cannot be put in at their step with an order: the insertion check, asked for the kept steps and it
-  const boardOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, Board] => [b.id, b])))
   const partsAt = (ids: readonly string[], step: number): { board: Board; step: number }[] => ids.flatMap((id) => (boardOf.has(id) ? [{ board: boardOf.get(id)!, step }] : []))
-  const keptParts = [...stepIndexOf(kept)].flatMap(([id, i]) => partsAt([id], i))
+  const keptAt = stepIndexOf(kept)
+  const keptParts = [...keptAt].flatMap(([id, i]) => partsAt([id], i))
   const stuck = (ds: Draft[]): PartInsertion[] =>
     insertionOf([...keptParts, ...ds.flatMap((d, i) => partsAt(d.ids, kept.length + i))]).filter((p) => p.state === 'blocked' && !placed.has(p.id))
-  if (insertion) {
-    for (let round = 0; round < INSERTION_ROUNDS; round++) {
-      const before = stuck(drafts)
-      if (!before.length) break
-      const more = insertionOrder(before, carriers, stepsOf(drafts), wait)
-      if (!more) break
-      const next = order(more)
-      // taken only when it helps: fewer parts that cannot be put in, and no fastener more out of reach
-      if (stuck(next).length >= before.length || closed(next) > closed(drafts)) break
-      drafts = next
-      wait = more
+
+  // ── The variants, and the one the checks of the steps like best (decision 0337) ──
+  // A part in the path of a tool waits for the joint (reachOrder). Such a wish can send a part behind a later kind of
+  // work, and the order then comes back for it. So two orders are worked out: with the wishes that keep every part
+  // within its kind of work, and with all of them. A part that could not be put in any more goes in before what
+  // closes its way in both (insertionOrder): an order that shuts a part out cannot be built.
+  const rank = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, number] => [b.id, groups.findIndex((g) => workKind(g.kind) === kindOf(b))])))
+  const withinKind: MayWait = (waiting, first) => (rank.get(first) ?? -1) <= (rank.get(waiting) ?? -1)
+  const base = order(new Map())
+  // the order with these wishes of the reach, and with the parts it would shut out put in before what closes their way
+  const settled = (reach: Map<string, Set<string>>): { drafts: Draft[]; wait: Map<string, Set<string>> } => {
+    let drafts = reach.size ? order(reach) : base, wait = reach
+    if (insertion) {
+      for (let round = 0; round < INSERTION_ROUNDS; round++) {
+        const before = stuck(drafts)
+        if (!before.length) break
+        const more = insertionOrder(before, carriers, stepsOf(drafts), wait)
+        if (!more) break
+        const next = order(more)
+        // taken only when it helps: fewer parts that cannot be put in, and no fastener more out of reach
+        if (stuck(next).length >= before.length || closed(next) > closed(drafts)) break
+        drafts = next
+        wait = more
+      }
     }
+    return { drafts, wait }
   }
-  // tipping: where more than one group can go in, one after which what stands does not tip goes first; taken only when
-  // fewer steps then end with a piece that tips, with no more parts that cannot be put in and no more fasteners out of reach
-  if (tipping) {
-    const steady = order(wait, true)
-    const same = steady.length === drafts.length && steady.every((d, i) => d.group === drafts[i].group && d.ids.join('|') === drafts[i].ids.join('|'))
-    const tipped = (ds: Draft[]): number => {
-      const inPlace = new Set(placed)
-      return ds.filter((d) => { const tips = tipsWith(inPlace, d.ids); for (const id of d.ids) inPlace.add(id); return tips }).length
+  const variant = (mayWait: MayWait): { drafts: Draft[]; wait: Map<string, Set<string>> } => {
+    let reach = inWay.length ? reachOrder(inWay, carriers, stepsOf(base), mayWait) : new Map<string, Set<string>>()
+    let now = settled(reach)
+    // taken only when fewer parts are shut out then
+    for (let round = 0; insertion && round < INSERTION_ROUNDS; round++) {
+      const still = stuck(now.drafts)
+      // a part that still cannot be put in gives up the wishes of the reach that keep it behind what closes its way
+      const less = still.length ? easeReach(still, carriers, stepsOf(now.drafts), reach) : null
+      if (!less) break
+      const next = settled(less)
+      if (stuck(next.drafts).length >= still.length) break
+      reach = less
+      now = next
     }
-    if (!same && tipped(steady) < tipped(drafts) && closed(steady) <= closed(drafts) && (!insertion || stuck(steady).length <= stuck(drafts).length)) drafts = steady
+    return now
   }
+  // an order in the numbers a plan is measured by (measureOf), for the steps it suggests. What costs no run of the
+  // statics: the parts that cannot be put in, the changes of kind, and the fasteners a tool cannot reach or whose
+  // reach is left to the order within their step …
+  const marks = (ds: Draft[]): Pick<SuggestedVariant, 'shutOut' | 'kindChanges' | 'reach'> => {
+    const at = new Map([...keptAt, ...ds.flatMap((d, i) => d.ids.map((id): [string, number] => [id, kept.length + i]))])
+    let reach = 0
+    for (const b of inWay) {
+      const a = at.get(b.boardA), c = at.get(b.boardB), k = at.get(b.blockerId)
+      if (a === undefined || c === undefined || k === undefined) continue
+      if (Math.max(a, c) >= kept.length && k <= Math.max(a, c)) reach += b.count
+    }
+    const kinds = ds.map((d) => stepWorkKind(d.ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))))
+    return { shutOut: insertion ? stuck(ds).length : 0, kindChanges: kinds.filter((k, i) => i > 0 && k !== kinds[i - 1]).length, reach }
+  }
+  // … and what costs one run per step: the steps after which something needs a temporary support
+  const supports = (ds: Draft[]): number => {
+    const now = new Set(placed)
+    return ds.filter((d) => { for (const id of d.ids) now.add(id); return standing(now).support }).length
+  }
+  const sameSteps = (x: Draft[], y: Draft[]): boolean => x.length === y.length && x.every((d, i) => d.group === y[i].group && d.ids.join('|') === y[i].ids.join('|'))
   // how each step joins its parts: a joint is made in the step that installs the later of its two parts (planAssembly)
-  const at = stepsOf(drafts)
-  const made = drafts.map((): Joint[] => [])
-  for (const { joint } of activeJoints(project)) {
-    const a = placed.has(joint.boardA) ? -1 : at.get(joint.boardA), b = placed.has(joint.boardB) ? -1 : at.get(joint.boardB)
-    if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
+  const named = (ds: Draft[]): SuggestedDraft[] => {
+    const at = stepsOf(ds)
+    const made = ds.map((): Joint[] => [])
+    for (const { joint } of activeJoints(project)) {
+      const a = placed.has(joint.boardA) ? -1 : at.get(joint.boardA), b = placed.has(joint.boardB) ? -1 : at.get(joint.boardB)
+      if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
+    }
+    // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
+    const nth = new Map<Group, number>()
+    return ds.map((d, i) => {
+      const n = (nth.get(d.group) ?? 0) + 1
+      nth.set(d.group, n)
+      return { kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}), joining: joiningOf(made[i]), n, boardIds: d.ids }
+    })
   }
-  // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
-  const nth = new Map<Group, number>()
-  return drafts.map((d, i) => {
-    const n = (nth.get(d.group) ?? 0) + 1
-    nth.set(d.group, n)
-    return { kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}), joining: joiningOf(made[i]), n, boardIds: d.ids }
-  })
+
+  // the two orders, each once, the one that keeps every part within its kind first
+  const found: { wishes: 'kind' | 'all'; drafts: Draft[]; wait: Map<string, Set<string>>; shutOut: number; kindChanges: number; reach: number }[] = []
+  for (const wishes of ['kind', 'all'] as const) {
+    const v = variant(wishes === 'kind' ? withinKind : () => true)
+    if (!found.some((x) => sameSteps(x.drafts, v.drafts))) found.push({ wishes, ...v, ...marks(v.drafts) })
+  }
+  const out: (SuggestedVariant & { drafts: Draft[] })[] = []
+  const ask = (wishes: 'kind' | 'all', held: boolean, ds: Draft[]): SuggestedVariant => {
+    const v = { wishes, held, order: [], drafts: ds, ...marks(ds), ...(tipping ? { withSupport: supports(ds) } : {}), chosen: false }
+    out.push(v)
+    return v
+  }
+  // the parts shut out and the fasteners out of reach come first and cost no run of the statics: only the orders that
+  // are the best by them are asked what stands along them (one run per step)
+  const least = found.reduce((b, v) => (v.shutOut - b.shutOut || v.reach - b.reach) < 0 ? v : b)
+  for (const v of found) {
+    if (!every && (v.shutOut !== least.shutOut || v.reach !== least.reach)) continue
+    if (!tipping) { ask(v.wishes, false, v.drafts); continue }
+    // the order with the parts held back that would make what stands tip: where none would, the order as it was
+    const steady = order(v.wait, true)
+    if (sameSteps(steady, v.drafts)) { ask(v.wishes, false, v.drafts); continue }
+    const held = ask(v.wishes, true, steady)
+    // the order as it was ends a step with a piece that tips (that is why a part was held back), so it needs a support
+    // there: it is asked only where it may still be the better one
+    if (every || held.shutOut > v.shutOut || held.reach > v.reach || held.withSupport! > 0) ask(v.wishes, false, v.drafts)
+  }
+  const chosen = out.reduce((b, x) => (betterVariant(x, b) ? x : b))
+  return out.map(({ drafts, ...v }) => ({ ...v, order: named(drafts), chosen: drafts === chosen.drafts }))
 }
 
 function kindOf(b: Board): WorkKind {
@@ -872,7 +1117,7 @@ export function stepWorkKind(boards: readonly Board[]): WorkKind | undefined {
 /** What the checks of the steps say about a plan, as far as a plan is measured by it (utils/findings StepResults fits) */
 export interface PlanChecks {
   states: readonly { temporarySupport: boolean }[]
-  reach: readonly { step: number; sameStep: boolean }[]
+  reach: readonly { step: number; sameStep: boolean; count: number }[]
   insertion: readonly { step: number; state: 'free' | 'blocked' | 'unknown' }[]
 }
 
@@ -892,6 +1137,15 @@ export interface PlanMeasure {
   cannotPutIn: number
   /** Steps with a part whose way in is not known, and none that is blocked: never counted as free */
   wayUnknown: number
+  /**
+   * The same checks counted so that a finer or a coarser cut of the steps does not change them, which is what the
+   * suggested order is chosen by (betterVariant): the parts that cannot be put in, the fasteners (pieces) the tool cannot
+   * reach, and the fasteners whose reach is left to the order within their step (a part of the same step lies in the
+   * path: not known, never counted as reached)
+   */
+  partsShutOut: number
+  fastenersOutOfReach: number
+  fastenersLeftToStep: number
 }
 
 /** The plan of `project` measured by the results of its checks (`checks`: every step's build state, the reach and the insertion check) */
@@ -905,7 +1159,10 @@ export function measureOf(project: Project, checks: PlanChecks): PlanMeasure {
     withSupport: checks.states.filter((s) => s.temporarySupport).length,
     outOfReach: new Set(checks.reach.filter((r) => !r.sameStep).map((r) => r.step)).size,
     cannotPutIn: blocked.size,
-    wayUnknown: new Set(checks.insertion.filter((p) => p.state === 'unknown' && !blocked.has(p.step)).map((p) => p.step)).size
+    wayUnknown: new Set(checks.insertion.filter((p) => p.state === 'unknown' && !blocked.has(p.step)).map((p) => p.step)).size,
+    partsShutOut: checks.insertion.filter((p) => p.state === 'blocked').length,
+    fastenersOutOfReach: checks.reach.reduce((n, r) => n + (r.sameStep ? 0 : r.count), 0),
+    fastenersLeftToStep: checks.reach.reduce((n, r) => n + (r.sameStep ? r.count : 0), 0)
   }
 }
 
