@@ -363,10 +363,10 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
 
 /** An output's name as the checks say it ("Zuschnittliste", "cut list") */
 export const outputName = (o: OutputName, t: T): string => t(`crossCheck.output.${o}`)
-const headOf = (c: CrossCheck, t: T) => ({ a: outputName(c.a, t), b: outputName(c.b, t), what: t(`crossCheck.check.${c.id}`), count: c.compared })
+const namesOf = (c: CrossCheck, t: T) => ({ a: outputName(c.a, t), b: outputName(c.b, t), what: t(`crossCheck.check.${c.id}`) })
 
 /** A check that found no difference, in words: the two outputs, what was compared and how many */
-export const crossCheckSameText = (c: CrossCheck, t: T): string => t('crossCheck.same', headOf(c, t))
+export const crossCheckSameText = (c: CrossCheck, t: T): string => t('crossCheck.same', { ...namesOf(c, t), count: c.compared })
 
 /** One difference in words: the part and what each of the two outputs says (the report's line, and the findings list's) */
 export const crossDifferenceText = (c: CrossCheck, d: CrossDifference, t: T): string =>
@@ -376,7 +376,8 @@ export const crossDifferenceText = (c: CrossCheck, d: CrossDifference, t: T): st
 export function crossCheckLines(report: CrossCheckReport, t: T): string[] {
   const out: string[] = []
   for (const c of report.checks) {
-    out.push(c.differences.length ? t('crossCheck.differs', { ...headOf(c, t), n: c.differences.length }) : crossCheckSameText(c, t))
+    // how many differences, in the words of one or of several (plural keys)
+    out.push(c.differences.length ? t('crossCheck.differs', { ...namesOf(c, t), count: c.differences.length }) : crossCheckSameText(c, t))
     for (const d of c.differences) out.push(`  ${crossDifferenceText(c, d, t)}`)
   }
   return out

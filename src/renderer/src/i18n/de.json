@@ -1872,7 +1872,8 @@
       "fasteners": "Verbindungsmittel"
     },
     "same": "{{a}} und {{b}}, {{what}}: gleich ({{count}} geprüft)",
-    "differs": "{{a}} und {{b}}, {{what}}: {{n}} Unterschied(e)",
+    "differs_one": "{{a}} und {{b}}, {{what}}: {{count}} Unterschied",
+    "differs_other": "{{a}} und {{b}}, {{what}}: {{count}} Unterschiede",
     "diff": {
       "missing": "{{part}}: in {{a}} ({{expected}}), fehlt in {{b}} ({{found}})",
       "extra": "{{part}}: in {{b}}, nicht in {{a}}",
@@ -1882,8 +1883,9 @@
     "allSame": "Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.",
     "pending": "Die Ausgaben werden gegeneinander geprüft …",
     "col": { "a": "Ausgabe", "b": "gegen", "what": "Was verglichen wird", "checked": "Geprüft", "result": "Ergebnis" },
-    "result": { "same": "gleich", "differs_one": "{{count}} Abweichung", "differs_other": "{{count}} Abweichungen", "pending": "wird geprüft …", "unknown": "nicht bekannt" },
-    "differences": "{{count}} Unterschied(e) zwischen den Ausgaben.",
+    "result": { "same": "gleich", "differs_one": "{{count}} Unterschied", "differs_other": "{{count}} Unterschiede", "pending": "wird geprüft …", "unknown": "nicht bekannt" },
+    "differences_one": "{{count}} Unterschied zwischen den Ausgaben.",
+    "differences_other": "{{count}} Unterschiede zwischen den Ausgaben.",
     "unplaced": "passt auf keine Platte",
     "tooLong": "länger als eine Stange",
     "fromStock": "aus dem Lager",
