@@ -113,7 +113,8 @@ export function AssemblyBand() {
           <label className="flex items-center gap-1.5 cursor-pointer" title={t('montage.finishedOutlineTitle')}>
             <input
               type="checkbox"
-              className="h-3.5 w-3.5 accent-ws-assembly-text"
+              // on the band's light hue the box is the light scheme's: empty when off, the band's dark with a tick when on
+              className="h-3.5 w-3.5 accent-ws-assembly-text [color-scheme:light]"
               checked={outline}
               onChange={(e) => setOutline(e.target.checked)}
               // a click with the pointer gives the keys back to the workspace: ← → go on stepping (a field keeps them)
