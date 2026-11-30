@@ -51,8 +51,8 @@ test('the niche is as deep as the frontmost front face of the parts beside it, i
   const d = depthOf(c)
   assert.deepEqual([d.value, d.state], [570, 'ok'])
   // from the back panel's face toward the room to the front post's front face; of the two front posts in one plane the
-  // first by id is named
-  assert.deepEqual(d.ends, { a: { boardId: 'rueckwand', face: '+z' }, b: { boardId: 'pfosten-a-vorn', face: '+z' }, at: [10, 580] })
+  // one that overlaps the appliance most is named (the right one reaches down to the floor)
+  assert.deepEqual(d.ends, { a: { boardId: 'rueckwand', face: '+z' }, b: { boardId: 'pfosten-b-vorn', face: '+z' }, at: [10, 580] })
   // the width stays the clear width at the floor, between the plinth (2 mm off) and the posts on the right (5 mm off)
   assert.equal(c.niche.find((n) => n.dim === 'width').value, 607)
 })
@@ -77,4 +77,20 @@ test('a niche facing +x reads the same parts the same way', () => {
     seen.add(depthOf(installationCheck(swap(appliance({ front: '+x' })), sides)).value)
   }
   assert.deepEqual([...seen], [570])
+})
+
+test('of several parts in one plane the one that overlaps the appliance most is named; on a fixing side one it is joined to', () => {
+  // on the left, in one plane: a plinth strip at the floor and the side wall over the whole height
+  const strip = bd('a-leiste', -18, 0, 0, 100, 10, 580), side = bd('z-seite', -18, 0, 0, 900, 10, 580)
+  const fixed = appliance({ installation: { niche: { width: { min: 600 } }, fixings: [{ side: '-x' }] } })
+  const far = bd('rechts', 600, 618, 0, 900, 10, 580)
+  const joint = (b) => ({ id: `j-${b}`, type: 'screw', boardA: 'einbaugeraet', boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [] })
+  for (const sides of orders([strip, side, far])) {
+    const c = installationCheck(fixed, [back, ...sides])
+    // the width's end on the left: the side wall, which forms most of that side, whichever comes first in the file
+    assert.equal(c.niche[0].ends.a.boardId, 'z-seite')
+    assert.deepEqual(c.fixings.map((f) => [f.partId, f.jointId ?? null]), [['z-seite', null]])
+    // joined to the strip only: the strip is the part it is fixed to, and the fixing has its joint
+    assert.deepEqual(installationCheck(fixed, [back, ...sides], [joint('a-leiste')]).fixings.map((f) => [f.partId, f.jointId]), [['a-leiste', 'j-a-leiste']])
+  }
 })

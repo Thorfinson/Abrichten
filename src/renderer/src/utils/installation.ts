@@ -22,8 +22,8 @@ import type { KeyDimCheck } from './keyDims'
  * (utils/limits) and shown wherever key dimensions are: 3D, the shop drawings, the step that installs the appliance.
  *
  * Since decision 0300: the parts beside the niche on a side are all that stand there within NICHE_SIDE_MM of the nearest,
- * not the first one found, and of several parts in one plane the first by id is named, so the order of the parts in the
- * file decides nothing.
+ * not the first one found; of several parts in one plane the one that overlaps the appliance most is named, and on a
+ * fixing side one it is joined to, so the order of the parts in the file decides nothing.
  */
 
 type Axis = 'x' | 'y' | 'z'
@@ -86,28 +86,33 @@ const across = (a: SnapBox, b: SnapBox, axis: Axis): boolean => AXES.filter((k) 
 
 /**
  * The parts beside the box on one side, among those that overlap it across (each with its face toward the box): the
- * nearest, and those whose face lies at most `band` mm further off; nearest first, then by id, so the order of the parts
- * in the file decides nothing (decision 0300)
+ * nearest, and those whose face lies at most `band` mm further off. Nearest first; of several in one plane the one that
+ * overlaps the box most (the part that forms most of that side), then by id — so the order of the parts in the file
+ * decides nothing (decision 0300)
  */
-function besideOn(box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace, band: number): { at: number; id: string }[] {
+function besideOn(box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace, band: number): { at: number; id: string; area: number }[] {
   const axis = side[1] as Axis, plus = side[0] === '+'
-  const found: { at: number; id: string; off: number }[] = []
+  const found: { at: number; id: string; off: number; area: number }[] = []
   for (const o of others) {
     if (!across(box, o.box, axis)) continue
     if (plus ? o.box.min[axis] < box.max[axis] - TOUCH_MM : o.box.max[axis] > box.min[axis] + TOUCH_MM) continue
     const at = plus ? o.box.min[axis] : o.box.max[axis]
-    found.push({ at, id: o.id, off: plus ? at : -at })
+    const area = AXES.filter((k) => k !== axis).reduce((a, k) => a * overlap(box, o.box, k), 1)
+    // how far off, on a grid of a millionth of a millimetre: parts in one plane are as near as each other
+    found.push({ at, id: o.id, off: Math.round((plus ? at : -at) * 1e6), area })
   }
   if (!found.length) return []
   const near = Math.min(...found.map((f) => f.off))
-  return found.filter((f) => f.off <= near + band + 1e-9).sort((p, q) => p.off - q.off || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
-    .map(({ at, id }) => ({ at, id }))
+  return found.filter((f) => f.off <= near + band * 1e6).sort((p, q) => p.off - q.off || q.area - p.area || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
+    .map(({ at, id, area }) => ({ at, id, area }))
 }
 
-/** The nearest part beside the box on one side (its face toward the box, and the part); of several in one plane the
- *  first by id */
-const nearest = (box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace): { at: number; id: string } | null =>
-  besideOn(box, others, side, 0)[0] ?? null
+/** The nearest part beside the box on one side (its face toward the box, and the part); of several in one plane the one
+ *  that overlaps it most (besideOn) */
+function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace): { at: number; id: string } | null {
+  const n = besideOn(box, others, side, 0)[0]
+  return n ? { at: n.at, id: n.id } : null
+}
 
 /** The checks of one appliance against the parts around it; `joints`: the joints that count, to say which fixing side
  *  has its joint */
@@ -131,11 +136,11 @@ export function installationCheck(board: Board, others: Board[], joints: readonl
       const back = nearest(box, parts, axes.back)
       // the parts that frame it at the sides (decision 0300): on each side the nearest and those up to NICHE_SIDE_MM
       // behind it (a bay's posts behind a rail that stands proud at the floor), and of each the face toward the room
-      // (the front): the niche ends at the frontmost, the first by id of several in one plane
+      // (the front): the niche ends at the frontmost; of several in one plane, the one that overlaps it most, then by id
       const beside = [...besideOn(box, parts, face('-', axes.width), NICHE_SIDE_MM), ...besideOn(box, parts, face('+', axes.width), NICHE_SIDE_MM)].flatMap((n) => {
         const p = parts.find((x) => x.id === n.id)
-        return p ? [{ id: p.id, at: axes.frontSign > 0 ? p.box.max[a] : p.box.min[a] }] : []
-      }).sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
+        return p ? [{ id: p.id, area: n.area, at: axes.frontSign > 0 ? p.box.max[a] : p.box.min[a] }] : []
+      }).sort((p, q) => q.area - p.area || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
       if (!back) why = 'nothingBehind'
       else if (!beside.length) why = 'nothingBeside'
       else {
@@ -190,12 +195,15 @@ export function installationCheck(board: Board, others: Board[], joints: readonl
   })
   // a fixing side: a part touching the appliance there, overlapping it across
   const fixings: FixingCheck[] = (req.fixings ?? []).map((f) => {
-    const n = nearest(box, parts, f.side)
     const axis = f.side[1] as Axis
-    const close = n && Math.abs(n.at - (f.side[0] === '+' ? box.max[axis] : box.min[axis])) <= FIX_GAP_MM
-    if (!close) return { side: f.side, state: 'out' as const }
-    const joint = joints.find((j) => (j.boardA === board.id && j.boardB === n!.id) || (j.boardB === board.id && j.boardA === n!.id))
-    return { side: f.side, partId: n!.id, ...(joint ? { jointId: joint.id } : {}), state: 'ok' as const }
+    const face = f.side[0] === '+' ? box.max[axis] : box.min[axis]
+    // the parts close enough to fix into; of several, one the appliance is joined to (decision 0300), else the nearest
+    const close = besideOn(box, parts, f.side, FIX_GAP_MM).filter((n) => Math.abs(n.at - face) <= FIX_GAP_MM)
+    const jointTo = (id: string): Joint | undefined => joints.find((j) => (j.boardA === board.id && j.boardB === id) || (j.boardB === board.id && j.boardA === id))
+    const n = close.find((c) => jointTo(c.id)) ?? close[0]
+    if (!n) return { side: f.side, state: 'out' as const }
+    const joint = jointTo(n.id)
+    return { side: f.side, partId: n.id, ...(joint ? { jointId: joint.id } : {}), state: 'ok' as const }
   })
   return { ...base, niche, gaps, connections, fixings }
 }
