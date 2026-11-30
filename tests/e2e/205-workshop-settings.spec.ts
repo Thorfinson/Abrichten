@@ -5,7 +5,8 @@ import { bootWithSample } from './helpers'
  * One set of workshop settings, kept in the project (decision 0265): edited in the sheet layout, shown in one line in the
  * cut list's bar plan, the order list and the workshop binder, whose "change" opens the sheet layout; the printed binder
  * lays out the sheet tuned on screen; the setting is saved with the project, a release holds it, and in the
- * manufacturing workspace it is read only. On the app's own sample cabinet.
+ * assembly workspace it is read only (in the manufacturing workspace it changes, decision 0320, spec 260). On the app's
+ * own sample cabinet.
  */
 
 const ui = (page: Page, fn: string, on = true) => page.evaluate(([f, v]) => (window.__uiStore.getState() as any)[f](v), [fn, on] as const)
@@ -58,7 +59,7 @@ test.describe('Workshop settings', () => {
     if (await plan.count()) await expect(plan.getByTestId('workshop-line')).toContainText(/Stab 3000 mm/)
   })
 
-  test('a release holds them, and the manufacturing workspace reads them only', async ({ page }) => {
+  test('a release holds them, and the assembly workspace reads them only', async ({ page }) => {
     await bootWithSample(page)
     await page.evaluate(() => window.__projectStore.getState().setReleased(true))
     await ui(page, 'setShowNestingPanel')
@@ -72,8 +73,8 @@ test.describe('Workshop settings', () => {
     await expect(nesting.getByTestId('release-changes')).toContainText(/Werkstatt-Einstellungen|workshop settings/)
     await nesting.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
 
-    // in the manufacturing workspace the fields are greyed and the store refuses a change
-    await page.evaluate(() => window.__uiStore.getState().setWorkspace('manufacturing'))
+    // in the assembly workspace the fields are greyed and the store refuses a change
+    await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
     await ui(page, 'setShowNestingPanel')
     await expect(nesting.getByLabel(/Plattenbreite|Sheet Width/i)).toBeDisabled()
     await page.evaluate(() => window.__projectStore.getState().setWorkshopSettings({ sheetWidthMm: 1000 }))

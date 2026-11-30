@@ -1841,7 +1841,8 @@
     "title": "Check the outputs",
     "crossTab": "Outputs against each other",
     "impactTab": "Impact of the changes",
-    "crossIntro": "Cut list, sheet layout, bar plan, order list, DXF and drilling list, each from its own builder, checked against each other: the same parts, the same sizes, the same counts. With the panels' start values: sheet {{w}} × {{h}} mm, kerf {{kerf}} mm, bar {{bar}} mm.",
+    "crossIntro": "Cut list, sheet layout, bar plan, order list, DXF and drilling list, each from its own builder, checked against each other: the same parts, the same sizes, the same counts.",
+    "crossAt": "Made with the project's workshop settings: {{settings}}",
     "impactIntro": "What changes in the outputs and checks since the version last opened or saved (the release mark left out; statics with {{kg}} kg per shelf).",
     "noSaved": "No saved version to compare with.",
     "copy": "Copy",
@@ -1869,7 +1870,7 @@
     "openExampleNamed": "The example published with this page ({{name}}), with the decisions behind it",
     "exampleNotPublished": "the example “{{name}}” is not published on this page",
     "exampleMissing": "the example “{{name}}” could not be read from this page",
-    "entriesNotWritten": "the web page shows entries and cannot write any, as it keeps nothing; the desktop app can"
+    "entriesNotWritten": "the published example is shown and not changed; in a project of your own you write entries here, and they stay in this tab until you save"
   },
   "crossCheck": {
     "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
@@ -1886,7 +1887,8 @@
       "fasteners": "fasteners"
     },
     "same": "{{a}} and {{b}}, {{what}}: the same ({{count}} checked)",
-    "differs": "{{a}} and {{b}}, {{what}}: {{n}} difference(s)",
+    "differs_one": "{{a}} and {{b}}, {{what}}: {{count}} difference",
+    "differs_other": "{{a}} and {{b}}, {{what}}: {{count}} differences",
     "diff": {
       "missing": "{{part}}: in the {{a}} ({{expected}}), missing in the {{b}} ({{found}})",
       "extra": "{{part}}: in the {{b}}, not in the {{a}}",
@@ -1894,7 +1896,11 @@
       "count": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}"
     },
     "allSame": "All outputs agree: the same parts, sizes and counts.",
-    "differences": "{{count}} difference(s) between the outputs.",
+    "pending": "The outputs are being checked against each other …",
+    "col": { "a": "Output", "b": "against", "what": "What is compared", "checked": "Checked", "result": "Result" },
+    "result": { "same": "the same", "differs_one": "{{count}} difference", "differs_other": "{{count}} differences", "pending": "being checked …", "unknown": "not known" },
+    "differences_one": "{{count}} difference between the outputs.",
+    "differences_other": "{{count}} differences between the outputs.",
     "unplaced": "fits on no sheet",
     "tooLong": "longer than a bar",
     "fromStock": "from stock",
@@ -2200,6 +2206,8 @@
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
       "materialValues": "not checked: the material has no {{list}}",
+      "turned": "not checked: it is turned by other than 90°, and the check computes parts along the room's axes: its own strength is not computed. Its load goes on to the parts it touches, shared by their contact areas",
+      "bearing": "not checked: it lies on the parts below over its whole face and is pressed, not bent; its material gives no compressive strength to hold the pressure of {{p}} N/mm² against",
       "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainWay": "grain along {{mm}} mm: {{status}}"
@@ -2318,7 +2326,7 @@
     "unsureMissing": "unsure: {{kg}} kg from {{part}} are missing here (loop)",
     "unsureChoice": "unsure: depends on how a loop is broken – the other way {{u}} %, load {{kg}} kg different",
     "unsure": {
-      "schief": "approximation: turned by other than 90°, computed as its bounding box",
+      "schief": "unsure: rests on or is held by {{part}}, which is turned at an angle; that contact is taken where the box around {{part}} is, which is larger than the part",
       "bett": "unsure: rests on an elastic bed on {{part}} and is computed as on rigid supports; how the bed spreads the load is not known",
       "kippen": "unsure: on its supports alone it would tip or lift; computed as if the carcass held it at its base. Tipping and anchoring are not checked",
       "eingespannt": "unsure: hangs as a cantilever on its joint to {{part}}; the moment in the fasteners and in the part carrying it is not checked",
@@ -2334,6 +2342,9 @@
     "countUnsure": "{{count}} unsure",
     "countPathBroken": "{{count}} load path broken",
     "fittingsNotRead": "fittings on it: {{names}} – the statics reads no connection from them; draw the joint they make to the part they hold, with its fastener",
+    "sectionNote": "computed together with {{parts}} as one section, joined along its length: they share the load by their stiffness, each rated from its own part of it; the glue or the fasteners between them are not checked",
+    "bearingNote": "lies on {{parts}} over its whole face: pressed, not bent; the highest pressure on it is {{p}} N/mm², against {{f}} N/mm² it holds in the long run",
+    "bearingOpen": "lies on {{parts}} over its whole face: pressed, not bent; the pressure on it, {{p}} N/mm², is not checked: its material gives no compressive strength",
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "loadPathChain": "load path broken: its load goes via {{chain}} and ends there: {{why}}. The rating applies to this part itself only.",
@@ -2370,7 +2381,7 @@
     "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "on a part turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
@@ -2751,12 +2762,14 @@
     "colorByRole": "Colour by role",
     "colorByRoleHint": "The 3D model in the colours of the part roles, as the parts drawer shows them by role; parts without a role in red. A view only: nothing in the project changes.",
     "outputs": "Workshop outputs",
+    "modelBeside": "Model beside the output",
+    "divider": "Width of the output and the model",
     "release": "Release for cutting",
     "releaseHere": "Releasing is a change of the design: it is done in the design workspace ({{key}})",
     "openRelease": "Release gate …",
     "crossChecks": "Cross-checks of the outputs",
     "crossSummary": "{{ok}} agree · {{differs}} differ · {{unknown}} not known",
-    "crossPending": "Being worked out …",
+    "crossAt": "with {{settings}}",
     "findings": "Findings for the workshop",
     "findingsNone": "None of the workshop's checks finds anything to look at – no proof that it holds.",
     "allFindings": "All findings …",
@@ -2793,7 +2806,8 @@
     "outOfRange": "Not taken: every size of a part must be above 0 and at most 100 m, and a part may lie at most 100 m from the origin, or the file could not be opened again.",
     "hint": "Change parts in the design ({{key}})",
     "inDesign": "in the design ({{key}})",
-    "readOnly": "Read only in assembly – change it in the design ({{key}})"
+    "readOnly": "Read only in assembly – change it in the design ({{key}})",
+    "readOnlyManufacturing": "Read only in manufacturing – change it in the design ({{key}})"
   },
   "eye": {
     "hide": "Hide in the view – still counts",
@@ -3256,6 +3270,7 @@
       "groups": "View of",
       "readOnly": "Read only: {{why}}",
       "readOnlyAssembly": "entries are not changed in the assembly workspace",
+      "readOnlyManufacturing": "entries are not changed in the manufacturing workspace",
       "readOnlyProblems": "the file has errors",
       "readOnlyNewer": "written by a newer version of the app",
       "problems": "The entries file {{name}} is not used as it is; nothing is changed. Please correct the file:",
@@ -3387,6 +3402,8 @@
       "findingMissing": "The checks give no finding {{id}}; a new link points only at a finding they give now.",
       "findingByPlace": "The finding {{id}} is told from another one only by its place in the list; no entry points at it, because its key can come to mean the other one.",
       "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
+      "attachmentsNotRead": "An attachment ({{file}}) is written only against the project's attachments/ folder; it was not read here.",
+      "attachmentMissing": "The file {{file}} is not in the project's attachments/ folder (or its content is not what its name says); an entry names only an attachment that is there.",
       "noBundle": "There is no bundle {{id}}.",
       "releaseByPerson": "Only a person releases a bundle ({{id}}).",
       "confirmInWindowOnly": "Only a person confirms, and only in the window; a script cannot ({{id}}).",
@@ -3417,6 +3434,30 @@
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
     },
+    "attachment": {
+      "label": "Attachments",
+      "add": "Add file…",
+      "addTitle": "A file this entry rests on: a data sheet (PDF), a photo (JPEG, PNG, WebP, GIF, HEIC) or a text file. It is kept whole in the project's attachments/ folder, and in its project bundle (the zip file).",
+      "open": "Open",
+      "save": "Save…",
+      "detach": "Take from the entry: {{name}}",
+      "state": {
+        "missing": "missing: the file is not in attachments/",
+        "damaged": "not the file the entry names: its content is another"
+      },
+      "typeRefused": "{{name}}: an entry does not take this kind of file. Taken are {{endings}}.",
+      "failed": "The attachment did not go through: {{reason}}",
+      "remove": "Delete file",
+      "removeTitle": "No entry names this file. The desktop app moves it to the bin; on the web page it leaves the tab.",
+      "removed": "File deleted: {{name}}",
+      "unnamed": "Files in attachments/ that no entry names. They are kept, in the folder and in the project bundle, until you delete them here:",
+      "said": {
+        "missing": "Attachments missing (an entry names them, the file is not there): {{names}}.",
+        "damaged": "Attachments whose content is not what the entry names: {{names}}.",
+        "unnamed": "Attachments no entry names are kept: {{names}}.",
+        "foreign": "In attachments/ and not named as an attachment is (left where it is, in no project bundle): {{names}}."
+      }
+    },
     "log": {
       "title": "Decisions log: {{project}}",
       "intro": "Generated from the design entries ({{name}}), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model.",
@@ -3439,6 +3480,49 @@
       "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
       "noProvenance": "without provenance",
       "noProvenanceTitle": "Leave out names, times, sources and wording – for a log that may be published"
+    }
+  },
+  "bundle": {
+    "refused": {
+      "notZip": "not a bundle: the file is no zip file that reads",
+      "noProject": "not a bundle: the zip file holds no project file",
+      "severalProjects": "not a bundle: the zip file holds several project files ({{detail}}); a bundle is one project",
+      "tooLarge": "too large for a bundle ({{detail}}): a bundle is packed and read in memory",
+      "unsafeName": "a name the layout of a project does not have: {{detail}}",
+      "twice": "the same file twice: {{detail}}",
+      "folderNotEmpty": "nothing is written over what is there: {{detail}}",
+      "overProject": "a bundle is never written over a file of the project itself ({{detail}})",
+      "noFolder": "not a folder: {{detail}}"
+    },
+    "opened": {
+      "unpacked": "Bundle unpacked into {{folder}}; the app works on that folder now.",
+      "leftOut": "In the zip file and no part of a project, not read: {{names}}.",
+      "documentsNotKept": "{{count}} generated documents (documents/) were not read: the page keeps none; export them again from the project."
+    },
+    "web": {
+      "saves": "With its entries and attachments, as one bundle (.abrichten.zip).",
+      "savesTitle": "“Save” downloads the project's folder as one zip file: the project file, its entries, and the files attached to them. The desktop app unpacks it into a folder; this page opens it again with “Open”.",
+      "large": "Over 100 MB ({{size}}): this page holds a bundle in memory, and it may get slow. The desktop app works on the folder.",
+      "saved": "Downloaded as a bundle: {{name}} ({{size}})"
+    },
+    "save": {
+      "command": "Save as bundle…",
+      "commandDesc": "The project's folder as one zip file: project file, entries, attachments",
+      "title": "Save as bundle",
+      "intro": "A bundle is the project's folder as one zip file: the project file as it is on disk, its entries and the files attached to them. The web page opens it, and the desktop app unpacks it into a folder.",
+      "holds": "{{bundle}} will hold {{project}}, {{entries}} (when there are entries) and the files of attachments/.",
+      "documents": "Also the workshop documents, generated now (documents/)",
+      "documentsTitle": "Cut list, drilling list, sheet layout, drawings, order list, instruction, plan set, binder, the list of findings and the decisions log, as the export writes them. This takes a moment. They are not read back from a bundle later.",
+      "never": "Never in a bundle: a key, the settings, the window's own marks.",
+      "needsFile": "Save or open the project as a file first: a bundle is the folder of a project file.",
+      "unsaved": "Save the project first: a bundle holds the project file as it is on disk.",
+      "go": "Save as bundle…",
+      "working": "Packing…",
+      "workingDocuments": "Generating the documents…",
+      "saved": "Bundle saved: {{path}} ({{size}})",
+      "missing": "Not in it, because the file is not there: {{names}}.",
+      "leftOut": "Not in it, because it is no part of a project: {{names}}.",
+      "failed": "Bundle not saved: {{reason}}"
     }
   },
   "cutout": {

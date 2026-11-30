@@ -6,6 +6,7 @@ import { LastFile } from './lastFile'
 import { AppState } from './appState'
 import { startFileFrom } from './startFile'
 import { readDesignFile, writeDesignFile } from './designFile'
+import { registerBundleIpc } from './bundleIpc'
 import type { AppStateReport } from '../shared/projectFile'
 
 /** URL schemes that links may hand to the operating system (system browser). */
@@ -201,6 +202,17 @@ app.whenReady().then(() => {
   const openDialog = (options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue> =>
     projectWindow ? dialog.showOpenDialog(projectWindow, options) : dialog.showOpenDialog(options)
 
+  // IPC: the project as one bundle, and the attachments beside the held project file (bundleIpc.ts; decisions 0354, 0355)
+  const bundles = registerBundleIpc<IpcMainInvokeEvent>({
+    handle: (channel, listener) => ipcMain.handle(channel, listener),
+    held: (event) => filesFor(event).binding,
+    saveDialog,
+    openDialog,
+    openPath: (path) => shell.openPath(path),
+    trash: (path) => shell.trashItem(path),
+    german: germanUi
+  })
+
   // IPC: Datei speichern
   // defaultName: the file the project came from (full path), or a bare name. The write is guarded
   // (safeWrite.ts writeProjectFile): over the held file only while it is the version the window read,
@@ -228,14 +240,15 @@ app.whenReady().then(() => {
     const { canceled, filePaths } = await openDialog({
       defaultPath: lastDir,
       filters: [
-        { name: 'Abrichten Projekt', extensions: ['abrichten.json', 'json'] }
+        { name: 'Abrichten Projekt', extensions: ['abrichten.json', 'json', 'abrichten.zip', 'zip'] }
       ],
       properties: ['openFile']
     })
     if (canceled || filePaths.length === 0) return null
     filesFor(event)
     lastDir = dirname(filePaths[0])
-    return session.observe(filePaths[0])
+    // a bundle is unpacked into a folder the person chooses, and its project file is the one opened (bundleIpc.ts)
+    return bundles.open(filePaths[0], (path) => session.observe(path))
   })
 
   // IPC: the file the app was started with, as read, once (startFile.ts): offered like the open dialog's choice, nothing
@@ -276,7 +289,7 @@ app.whenReady().then(() => {
   })
 
   // IPC: Export (CSV, DXF)
-  ipcMain.handle('file:export', async (event, content: string, defaultName: string) => {
+  ipcMain.handle('file:export', async (event, content: string | Uint8Array, defaultName: string) => {
     const session = filesFor(event)
     // CSV, DXF, …: the file type filter follows the suggested name's extension
     const ext = extname(defaultName).slice(1).toLowerCase() || 'txt'

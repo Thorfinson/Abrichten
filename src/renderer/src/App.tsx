@@ -30,6 +30,7 @@ import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
 import { ModellingDialogs } from './components/modelling/ModellingDialogs'
 import { DesignModule } from './design/DesignModule'
+import { SaveBundleDialog } from './components/bundle/SaveBundleDialog'
 import { ReleasePanel } from './components/release/ReleasePanel'
 import { WelcomeDialog } from './components/onboarding/WelcomeDialog'
 import { EmptyProjectHint } from './components/onboarding/EmptyProjectHint'
@@ -40,15 +41,16 @@ import { FloatingPropertiesCard } from './components/overlays/FloatingProperties
 import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
 import { ManufacturingBand, ManufacturingColumn } from './components/manufacturing/ManufacturingWorkspace'
+import { OutputDock } from './components/manufacturing/OutputDock'
 import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
 import { ToolStrip } from './components/tools/ToolStrip'
 import { useUIStore } from './store/useUIStore'
-import { useProjectStore, isProjectDirty } from './store/useProjectStore'
+import { useProjectStore } from './store/useProjectStore'
 import { useKeyboard } from './hooks/useKeyboard'
 import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
-import { useUnsavedChanges } from './hooks/useUnsavedChanges'
+import { useUnsaved, useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { WebPageNotice } from './components/web/WebPageNotice'
 import { CanvasBottomBar } from './components/layout/CanvasBottomBar'
 import { RightColumn, useCanvasLayout } from './components/layout/RightColumn'
@@ -59,7 +61,7 @@ export default function App() {
   useKeyboard()
   useAutoSave()
   useUnsavedChanges()
-  const unsaved = useProjectStore(isProjectDirty)
+  const unsaved = useUnsaved()
   const viewLayout    = useUIStore((s) => s.viewLayout)
   // where the right column, the properties card and the bottom bar go (components/layout/RightColumn, decision 0287)
   const layout = useCanvasLayout()
@@ -96,7 +98,11 @@ export default function App() {
         <AssemblyStepList />
         <ManufacturingColumn />
 
-        <main ref={layout.mainRef} className="flex-1 flex flex-col min-w-0">
+        {/* The main area. In the manufacturing workspace an open output docks here, beside the model, with a divider one
+            can drag; the model can be put away, and is framed again when its canvas changes (decision 0328) */}
+        <div ref={layout.areaRef} className="relative flex-1 flex min-w-0">
+        <OutputDock modelShown={layout.modelShown} />
+        <main className={`flex-1 flex-col min-w-0 ${layout.modelShown ? 'flex' : 'hidden'}`} data-testid="model-area">
           {/* View tabs */}
           <ViewTabs />
 
@@ -119,6 +125,7 @@ export default function App() {
             {layout.column === 'overlay' && <RightColumn overlay cardDocked={layout.cardDocked} />}
           </div>
         </main>
+        </div>
 
         {/* Right column of the assembly workspace: the shown step */}
         <AssemblyModePanel />
@@ -160,6 +167,8 @@ export default function App() {
       <ModellingDialogs />
       {/* the optional design module: entries beside the project file (design/), nothing without them */}
       <DesignModule />
+      {/* the project's folder as one zip file, in the desktop app (decision 0357) */}
+      <SaveBundleDialog />
       {/* the release gate opens over the output it was asked from (decision 0080) */}
       <ReleasePanel />
       <WelcomeDialog />

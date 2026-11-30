@@ -62,6 +62,9 @@ const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src
 const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
 const { designPathFor, writeDesignFile } = await app('main/designFile.ts')
 const { contentHash, writeTarget } = await app('main/safeWrite.ts')
+// the files in attachments/ beside the project file, for an entry that names one (decision 0355)
+const { listAttachments } = await app('main/bundleFolder.ts')
+const { soundAttachmentNames } = await app('shared/bundle.ts')
 
 export const DESIGN_ACTIONS = model.DESIGN_ACTIONS
 
@@ -225,7 +228,9 @@ export async function editDesign(projectFile, request, { dryRun = false, lang = 
     const findings = pointsAtFinding(design, request.actions) ? await findingsFor(project, lang, request.payloadKg) : null
     if (findings) result.findingsFor = { payloadKg: request.payloadKg ?? DEFAULT_FINDINGS_SETTINGS.payloadKg }
     // the door is this script, whoever the request says writes (decision 0194): set here, never taken from the request
-    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), findings, via: 'script' }
+    // an entry names only a file that is in attachments/ now, with the bytes its name says (decision 0355)
+    const attachments = soundAttachmentNames(await listAttachments(projectPath))
+    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), findings, attachments, via: 'script' }
     result.actions = []
     for (const [i, { action, args = [] }] of request.actions.entries()) {
       try {

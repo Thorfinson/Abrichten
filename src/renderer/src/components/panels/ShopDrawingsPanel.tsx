@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { printHtml } from '../../utils/printHtml'
-import { Dialog, Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
+import { chooseLinkedPart, useLinkedPart } from '../manufacturing/partRowLink'
 import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
 import { drawnParts, shopDrawingsHtml } from '../../utils/binderDrawings'
 import { partTitle } from '../../utils/partLabel'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { usePartNotes } from '../../design/DesignMarks'
 import { CutoutDrawingEditor } from '../modelling/CutoutDrawingEditor'
 
@@ -33,13 +35,17 @@ export function ShopDrawingsPanel() {
   const notes = usePartNotes()
   // the cutouts of the one part shown, dragged and typed on its drawing (decision 0158)
   const [editCutouts, setEditCutouts] = useState(false)
+  // a part and its sheet are linked where the drawings are docked (decision 0328): the part chosen in the model
+  const linked = useLinkedPart()
 
   if (!showShopDrawingsPanel) return null
 
   // the part drawings: sawn parts only (utils/cuttingDims isSawn)
   const parts = drawnParts(project)
   const totalBoards = parts.length
-  const part = parts.some((p) => p.id === only) ? only : undefined
+  // docked, the part chosen in the model is the one shown, and the picker chooses it in the model
+  const chosen = linked && parts.some((p) => p.id === linked) ? linked : only
+  const part = parts.some((p) => p.id === chosen) ? chosen : undefined
   const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
   // with an entries file beside the project, each part's check list from the design module (utils/partNotes)
@@ -51,7 +57,7 @@ export function ShopDrawingsPanel() {
   }
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('shopDrawings.title')}
       titleId="shop-drawings-title"
       onClose={() => setShowShopDrawingsPanel(false)}
@@ -61,16 +67,15 @@ export function ShopDrawingsPanel() {
         <span className="mr-auto text-xs text-chrome-muted">{t('dlg.shopSummary', { count: totalBoards })}</span>
         <Button onClick={handleDxf} disabled={totalBoards === 0}>{t('shopDrawings.exportDxf')}</Button>
         <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowShopDrawingsPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
+      <OutputReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
       {/* what the preview shows: every part or one, one part per page, the cutouts of the one part on its drawing */}
       {totalBoards > 0 && (
         <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3 text-xs" data-testid="shop-drawings-toolbar">
           <label className="flex items-center gap-1.5 text-chrome-muted">
             {t('shopDrawings.part')}
-            <select className={`${FIELD_CLASS} max-w-[22rem]`} value={part ?? ''} onChange={(e) => setOnly(e.target.value)} aria-label={t('shopDrawings.part')} data-testid="shop-drawings-part">
+            <select className={`${FIELD_CLASS} max-w-[22rem]`} value={part ?? ''} onChange={(e) => { setOnly(e.target.value); chooseLinkedPart(e.target.value || null) }} aria-label={t('shopDrawings.part')} data-testid="shop-drawings-part">
               <option value="">{t('shopDrawings.allParts')}</option>
               {parts.map((p) => <option key={p.id} value={p.id}>{partTitle(p.label, p.name)}</option>)}
             </select>
@@ -99,6 +104,6 @@ export function ShopDrawingsPanel() {
           className="min-h-0 w-full flex-1 rounded border border-chrome-border bg-white"
         />
       )}
-    </Dialog>
+    </OutputFrame>
   )
 }
