@@ -1,15 +1,22 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
+import { useSteps } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
 import { partLabel, partTitle } from '../../utils/partLabel'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
+import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
+import { StepArrows3D } from './StepArrows3D'
 import { StepLabels3D, type StepLabel } from './StepLabels3D'
 
 const NO_PARTS: PlacedBoard[] = []
 const NO_LABELS: StepLabel[] = []
+const NO_ARROWS: StepArrow[] = []
+/** The sign of a mark, one per state, so it reads without its colour: out of reach, no way in, not known */
+const MARK_SIGN = { reach: '!', blocked: '✕', unknown: '?' } as const
 
 /**
  * The part of the shown step under the pointer, while `on`: the nearest of the step's own parts on the ray through the
@@ -60,9 +67,12 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
 
 /**
  * The step's picture in the step view (decision 0350): what a printed instruction draws into a step's picture, on the
- * live model — here the numbers of the step's parts. Only for the shown step: the parts of earlier steps carry nothing.
- * A view only, like the outline of the finished piece (decision 0327): it changes nothing of what is selected, hidden
- * or framed, and no printed or drawn picture reads it.
+ * live model — the numbers of the step's parts, an arrow for the way each comes in, and a mark where a part has no
+ * free way or a fastener is out of the tool's reach. Only for the shown step: the parts of earlier steps carry nothing.
+ * The ways and the reach are the results the checks of the steps give from the background (store/useCheckRuns,
+ * decision 0260): until those of the model as it is are there, no arrow and no mark is drawn — a way is never shown
+ * that the check did not find. A view only, like the outline of the finished piece (decision 0327): it changes nothing
+ * of what is selected, hidden or framed, and no printed or drawn picture reads it.
  */
 export function StepPicture3D() {
   const current = useUIStore(shownStep)
@@ -71,9 +81,11 @@ export function StepPicture3D() {
 }
 
 function ShownStep({ index }: { index: number }) {
+  const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const steps = useProjectStore((s) => s.project.assemblySteps)
   const numbers = useUIStore((s) => s.showStepNumbers)
+  const waysOn = useUIStore((s) => s.showStepWays)
   const selectedIds = useUIStore((s) => s.selectedBoardIds)
   // in the four-view layout the labels are written in the 3D quadrant only, so each shows once
   const forcedView = useContext(CanvasViewContext)
@@ -109,5 +121,35 @@ function ShownStep({ index }: { index: number }) {
     })
   }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies])
 
-  return <StepLabels3D labels={callouts} />
+  // how the parts come in and what is out of reach: from the one run of the checks of every step, when it is of the
+  // model as it is (never asked here, never worked out on the window's thread)
+  const run = useSteps(true)
+  const checks = run.fresh ? run.result?.steps ?? null : null
+  const ways = useMemo(() => (checks ? partWays(checks.insertion, index) : null), [checks, index])
+  const arrows = useMemo(() => (waysOn && ways ? stepArrows(plan, index, ways) : NO_ARROWS), [waysOn, ways, plan, index])
+  const marks = useMemo((): StepLabel[] => {
+    if (!waysOn || !labelsHere || !ways || !checks) return NO_LABELS
+    const byId = new Map(parts.map((p) => [p.board.id, p]))
+    const assemblyOf = new Map(assemblies.map((a) => [a.id, a]))
+    const named = (id: string | undefined): string => {
+      const p = id ? byId.get(id) : undefined
+      const assembly = p && assemblyOf.get(p.assemblyId)
+      return p && assembly ? partTitle(partLabel(assembly, p.board), p.board.name) : ''
+    }
+    return stepMarks(plan, index, ways, checks.reach).map((m) => ({
+      id: m.id, kind: 'mark' as const, at: m.at, state: m.state,
+      text: m.kind === 'reach' ? MARK_SIGN.reach : m.state === 'critical' ? MARK_SIGN.blocked : MARK_SIGN.unknown,
+      hint: m.kind === 'reach' ? t(m.state === 'critical' ? 'montage.stepMarkReach' : 'montage.stepMarkReachOrder')
+        : t(m.state === 'critical' ? 'montage.stepMarkBlocked' : 'montage.stepMarkUnknown', { part: named(m.partId) })
+    }))
+  }, [waysOn, labelsHere, ways, checks, plan, index, parts, assemblies, t])
+
+  // what fails has the right of way, then the numbers
+  const labels = useMemo(() => (marks.length ? [...marks, ...callouts] : callouts), [marks, callouts])
+  return (
+    <>
+      <StepArrows3D arrows={arrows} />
+      <StepLabels3D labels={labels} />
+    </>
+  )
 }

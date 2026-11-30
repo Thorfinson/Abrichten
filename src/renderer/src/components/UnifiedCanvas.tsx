@@ -132,7 +132,7 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
 
         {/* In the step view: what the shown step does not show yet, as a faint outline (decision 0327) */}
         <StepOutline3D />
-        {/* the step's picture on the live model: the numbers of its parts (decision 0350) */}
+        {/* the step's picture on the live model, as a printed instruction draws a step (decision 0350) */}
         <StepPicture3D />
 
         {/* The room as reference geometry (spec 07): shown and checked, never a part */}

@@ -74,7 +74,8 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
   const readers = []
   for (const f of files) {
     const src = await readFile(`${root}/${f}`, 'utf8')
-    if (/showStepNumbers|StepPicture3D|StepLabels3D|utils\/stepCallouts|from '\.\/stepCallouts'/.test(src)) readers.push(f)
+    // who reads the switch or imports the view's files (a comment that names one of them is no reader)
+    if (/showStepNumbers|from '[^']*\/(StepPicture3D|StepLabels3D|stepCallouts)'/.test(src)) readers.push(f)
   }
   // no printed or drawn picture, nothing that selects and no camera code reads them
   assert.deepEqual(readers.sort(), [
@@ -83,7 +84,7 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
     'components/views3d/StepLabels3D.tsx',
     'components/views3d/StepPicture3D.tsx',
     'store/useUIStore.ts',
-    'utils/stepCallouts.ts'
+    'utils/stepWays.ts'
   ])
   const picture = await readFile(`${root}/components/views3d/StepPicture3D.tsx`, 'utf8')
   // the number is the one the cutting list and the print call the part by, with the part's name on hover

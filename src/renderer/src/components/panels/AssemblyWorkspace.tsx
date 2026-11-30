@@ -117,6 +117,8 @@ export function AssemblyBand() {
   const setOutline = useUIStore((s) => s.setShowFinishedOutline)
   const numbers = useUIStore((s) => s.showStepNumbers)
   const setNumbers = useUIStore((s) => s.setShowStepNumbers)
+  const ways = useUIStore((s) => s.showStepWays)
+  const setWays = useUIStore((s) => s.setShowStepWays)
   const plan = usePlan()
   if (!on) return null
   const total = plan.steps.length
@@ -143,6 +145,7 @@ export function AssemblyBand() {
               {t('montage.stepNumbersMany', { count: parts })}
             </span>
           )}
+          <BandSwitch label={t('montage.stepWays')} title={t('montage.stepWaysTitle')} checked={ways} onChange={setWays} testId="assembly-step-ways" />
         </div>
       )}
       {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
