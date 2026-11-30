@@ -7,11 +7,13 @@ import assert from 'node:assert/strict'
 import { app, translator } from '../../scripts/lib/app.mjs'
 
 const { fitZoom, nextZoom, previewHtml, SHEET_PAGE_PX, ZOOM_MIN, ZOOM_MAX, ZOOM_FIT_MAX } = await app('renderer/src/utils/sheetPreview.ts')
-const { shopDrawingsHtml, partDrawingsSection } = await app('renderer/src/utils/binderDrawings.ts')
+const { shopDrawingsHtml, partDrawingsSection, DRAWING_STYLE, HOLE_TABLE_STYLE } = await app('renderer/src/utils/binderDrawings.ts')
+const { binderHtml } = await app('renderer/src/utils/binder.ts')
+const { DEFAULT_BAR_SETTINGS } = await app('renderer/src/utils/barCutting.ts')
 const { workshopOutput } = await app('renderer/src/utils/machiningOutput.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
-const { dayDate } = await app('renderer/src/utils/documentSet.ts')
+const { dayDate, binderOptions } = await app('renderer/src/utils/documentSet.ts')
 const { DEFAULT_ROWS } = await app('renderer/src/utils/drillings.ts')
 const { drillingLine } = await app('renderer/src/utils/drillingText.ts')
 const de = await translator('de')
@@ -98,4 +100,11 @@ test('the overview\'s cards and the binder keep a line per hole: a card is too n
   assert.match(cards, /data-drilling>1 Vorbohrung Ø 2\.5 × 22 · X 0 Y 250 · Kante E3 links · Holzschraube · Schraubenverbindung mit Regal 1 Musterseite links<\/div>/)
   // the binder draws its parts as cards (utils/binder): its pages hold what they held
   assert.equal(count(partDrawingsSection(project, ctx()), /data-drillings/g), 0)
+  // the table's styles go only with a document of part sheets: the overview and the binder carry none of them
+  assert.doesNotMatch(cards, /table\.h/)
+  assert.doesNotMatch(DRAWING_STYLE, /table\.h/)
+  assert.match(HOLE_TABLE_STYLE, /table\.h tr\.g td/)
+  const binder = binderHtml(project, binderOptions(project, { sections: ['drawings'], date: dayDate('2026-02-03'), sheet: { widthMm: 2800, heightMm: 2070, kerfMm: 3 }, bars: DEFAULT_BAR_SETTINGS, rows: DEFAULT_ROWS, planSections: [], revision: '' }, de, 'de'), { t: de, lang: 'de', release: releaseMarkOf(project, de, 'de') })
+  assert.doesNotMatch(binder, /table\.h|data-drillings/)
+  assert.equal(count(binder, /data-drilling>/g), 8, 'the binder says each hole in a line, as before')
 })

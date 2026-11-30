@@ -409,7 +409,12 @@ export const DRAWING_STYLE = `
   table{border-collapse:collapse;width:100%;margin-bottom:12px}
   th,td{border:1px solid #ccc;padding:3px 6px;text-align:left}
   td.n{text-align:right}
-  th{background:#f0f0f0;font-weight:bold}
+  th{background:#f0f0f0;font-weight:bold}`
+
+/** The styles of a part sheet's hole table (holeTable): a row is a line of 10 px, no boxes, a rule above each group of
+ *  like holes. Only a document that draws part sheets carries them: the shop drawings' overview and the binder, which
+ *  draw cards, are byte for byte what they were. */
+export const HOLE_TABLE_STYLE = `
   table.h{margin:4px 0 2px;font-size:10px;line-height:1.15;color:#374151}
   table.h th,table.h td{border:0;padding:0 4px;vertical-align:top}
   table.h th{background:none;font-weight:normal;color:#666;white-space:nowrap;border-bottom:1px solid #999}
@@ -441,7 +446,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 <style>
   body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#222;background:#fff}
   h1{font-size:16px;margin-bottom:4px}
-  h2{font-size:13px;margin-top:20px;border-bottom:2px solid #333;padding-bottom:4px}${DRAWING_STYLE}
+  h2{font-size:13px;margin-top:20px;border-bottom:2px solid #333;padding-bottom:4px}${DRAWING_STYLE}${ctx.sheets ?? only !== undefined ? HOLE_TABLE_STYLE : ''}
   @media print{@page{size:A4;margin:15mm}}
 </style>
 </head>
