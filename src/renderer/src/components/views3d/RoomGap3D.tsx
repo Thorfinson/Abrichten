@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { STATE_COLORS } from '../../utils/stateColors'
 import { Html, Line } from '@react-three/drei'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -11,8 +12,9 @@ import { ROOM_COLORS } from './RoomGeometry3D'
 
 /** Lines drawn over the boards, as dimension lines are */
 const ON_TOP = 10
-const NEAR_COLOR = '#fbbf24'
-const CONFLICT_COLOR = '#f87171'
+// a gap within the tolerance is a warning, one past it critical (utils/stateColors, decision 0181)
+const NEAR_COLOR = STATE_COLORS.warning.screen
+const CONFLICT_COLOR = STATE_COLORS.critical.screen
 
 function GapLine({ gap, label }: { gap: WallGap & { from: NonNullable<WallGap['from']>; to: NonNullable<WallGap['to']> }; label: string }) {
   const { from, to } = gap

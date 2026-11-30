@@ -1,4 +1,5 @@
 import React, { memo, useRef, useEffect, useMemo, useState } from 'react'
+import { CANVAS } from '../canvasTheme'
 import { useThree, useFrame } from '@react-three/fiber'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, useCanvasView, shownStep, snapTargets } from '../../store/useUIStore'
@@ -565,7 +566,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
         polygonOffset
         polygonOffsetFactor={1}
         polygonOffsetUnits={1}
-        emissive={isSelected ? '#2563eb' : highlight ? '#f59e0b' : '#000000'}
+        emissive={isSelected ? '#2563eb' : highlight ? CANVAS.wsAssembly : '#000000'}
         emissiveIntensity={isSelected ? 0.15 : highlight ? 0.25 : 0}
       />
       {!isSelected && !highlight && (
@@ -573,7 +574,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
       )}
       {highlight && (
         <lineSegments renderOrder={998} geometry={edgesGeometry} raycast={() => null}>
-          <lineBasicMaterial color="#f59e0b" depthTest={false} depthWrite={false} />
+          <lineBasicMaterial color={CANVAS.wsAssembly} depthTest={false} depthWrite={false} />
         </lineSegments>
       )}
       {isSelected && (
@@ -584,7 +585,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
       {grainPoints && (
         <Line
           points={grainPoints}
-          color="#d97706"
+          color={CANVAS.accent}
           lineWidth={2}
         />
       )}

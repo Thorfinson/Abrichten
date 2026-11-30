@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { CANVAS } from '../canvasTheme'
 import { Line } from '@react-three/drei'
 import { useProjectStore } from '../../store/useProjectStore'
 import type { Board } from '../../types/furniture'
@@ -8,7 +9,7 @@ import { isBuilt, jointMachiningOf, partMachining } from '../../utils/machining'
 /** How far a mark stands out of the face it is on (mm), so it is seen and not fought over with the face. */
 const LIFT = 0.4
 const GROOVE_COLOR = '#3b1e0a'
-const EDGE_COLOR = '#f59e0b'
+const EDGE_COLOR = CANVAS.accent
 const MITER_COLOR = '#ea580c'
 
 /**

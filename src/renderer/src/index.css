@@ -44,10 +44,11 @@ button, input, select, textarea, a, [role="button"] {
   --text-body:   12px;
   --text-title:  14px;
 
-  /* Accent — amber (snap enabled, warm highlights, craft feel) */
-  --color-accent:           #f59e0b;  /* amber-500 */
-  --color-accent-dim:       #78350f;  /* amber-900 background tint */
-  --color-accent-text:      #fef3c7;  /* amber-100 text on accent bg */
+  /* Accent — the craft's own: a desaturated wood tone (snapping, the grain, a formula, a measure in a reference
+     table, the unsaved mark). No state and no workspace's hue: amber is only the warning (decision 0298). */
+  --color-accent:           #c8a27c;
+  --color-accent-dim:       #3b2f24;  /* background tint */
+  --color-accent-text:      #f2e6d9;  /* text on the tint */
 
   /* Action — blue (save, primary CTAs, selection) */
   --color-action:           #2563eb;  /* blue-600  */
@@ -73,10 +74,11 @@ button, input, select, textarea, a, [role="button"] {
   --color-ai-dim:           #3b0764;  /* purple-950 background tint */
   --color-ai-text:          #e9d5ff;  /* purple-200 text on AI bg */
 
-  /* Workspaces — design uses the action blue; assembly has its own */
-  --color-ws-assembly:       #f59e0b;  /* amber-500 */
-  --color-ws-assembly-dim:    #451a03;  /* amber-950 */
-  --color-ws-assembly-text:   #1c1400;  /* text on amber */
+  /* Workspaces — design uses the action blue; assembly and manufacturing have their own, a hue no state uses
+     (utils/stateColors.ts): the assembly's pink marks its band, its current step and the glow on its parts (decision 0298) */
+  --color-ws-assembly:       #f472b6;  /* pink-400 */
+  --color-ws-assembly-dim:    #500724;  /* pink-950 */
+  --color-ws-assembly-text:   #2a0716;  /* text on pink */
   /* the manufacturing workspace: a hue no state uses (utils/stateColors.ts) */
   --color-ws-manufacturing:      #22d3ee;  /* cyan-400 */
   --color-ws-manufacturing-dim:  #083344;  /* cyan-950 */

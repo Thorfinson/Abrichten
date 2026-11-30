@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { STATE_COLORS } from '../../utils/stateColors'
 import * as THREE from 'three'
 import { Html } from '@react-three/drei'
 import { useTranslation } from 'react-i18next'
@@ -11,8 +12,8 @@ import { elementName } from '../../utils/roomText'
 import { formatValue } from '../../utils/units'
 import { CANVAS, HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
 
-/** Within the tolerance only: amber, not red */
-const TOLERANCE_COLOR = '#fbbf24'
+/** Within the tolerance only: the warning, not the critical red (utils/stateColors, decision 0181) */
+const TOLERANCE_COLOR = STATE_COLORS.warning.screen
 const noRaycast = (): void => {}
 
 function FindingBox({ box, color, label }: { box: AABB3D; color: string; label: string }) {
@@ -56,7 +57,7 @@ export function RoomFindings3D() {
         <FindingBox
           key={`${f.kind}-${f.boardId}-${f.elementId}-${f.zone ?? ''}`}
           box={f.box}
-          color={f.state === 'conflict' ? CANVAS.collision : TOLERANCE_COLOR}
+          color={f.state === 'conflict' ? STATE_COLORS.critical.screen : TOLERANCE_COLOR}
           label={t('layout.hud.collisionPair', {
             a: labels.get(f.boardId) ?? '?',
             b: f.kind === 'keepFree'
