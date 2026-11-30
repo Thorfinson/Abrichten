@@ -37,10 +37,11 @@ export interface PartRowFacts {
  * (a click selects and frames it in the model), its name in short (the whole name on hover; a click opens its hand
  * move), the way it comes in, and marks for two people, a part cut after a survey and a compensating part. Every other
  * line of the step names a part by its chip only. Rows are checked to move several at once with the one "move to step
- * …" of the list, and the checked rows are what "Split" takes; a row's menu (⋯) moves that one part. Which rows are
+ * …" of the list, and the checked rows are what "Split" takes; a row's menu (⋯) moves that one part and is shown with
+ * the step's other planning tools ("Edit", decision 0324). Which rows are
  * checked is the step panel's (`checked`, of the shown step only), not the model's selection.
  */
-export function AssemblyStepParts({ project, plan, index, checked, setChecked, toAdd, facts, onOpen }: {
+export function AssemblyStepParts({ project, plan, index, checked, setChecked, toAdd, facts, editing, onOpen }: {
   project: Project
   plan: AssemblyPlan
   index: number
@@ -51,6 +52,8 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
   toAdd: readonly string[]
   /** What each row says about its part, by id */
   facts: ReadonlyMap<string, PartRowFacts>
+  /** The planning tools are shown (the step panel's "Edit", decision 0324): each row has its menu */
+  editing: boolean
   onOpen: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -143,12 +146,14 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
                   {f.twoPeople && <span className={`${MARK} bg-ws-assembly/30 text-chrome-text`} title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-mark="twoPeople">2×</span>}
                   {f.toMeasure && <StateMark state="warning" title={t('montage.mark.toMeasure')} mark="toMeasure">✂</StateMark>}
                   {f.compensates && <span className={`${MARK} bg-white/10 text-chrome-secondary`} title={t('montage.mark.compensates')} aria-label={t('montage.mark.compensates')} data-mark="compensates">±</span>}
-                  <button type="button" className={`${ICON} ${open ? 'bg-white/10 text-chrome-text' : ''}`} onClick={() => setMenu(open ? null : id)}
-                    title={t('montage.partMenu', { part: title })} aria-label={t('montage.partMenu', { part: title })} aria-expanded={open}
-                    data-testid="assembly-part-menu">⋯</button>
+                  {editing && (
+                    <button type="button" className={`${ICON} ${open ? 'bg-white/10 text-chrome-text' : ''}`} onClick={() => setMenu(open ? null : id)}
+                      title={t('montage.partMenu', { part: title })} aria-label={t('montage.partMenu', { part: title })} aria-expanded={open}
+                      data-testid="assembly-part-menu">⋯</button>
+                  )}
                 </div>
                 {/* the row's menu: this one part to another step */}
-                {open && (
+                {open && editing && (
                   <div className="mt-0.5 mb-1 ml-5 flex items-center gap-1.5" data-testid="assembly-part-menu-body" data-escape-own
                     onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMenu(null) } }}>
                     <span className="shrink-0 text-chrome-muted">{t('montage.moveTo')}</span>

@@ -229,6 +229,13 @@ export interface UIState {
   assemblyLevel: AssemblyLevel
   assemblyFocus: AssemblyFocus | null
   setAssemblyLevel: (level: AssemblyLevel, focus?: AssemblyFocus | null) => void
+  /**
+   * The step panel's planning tools are shown (decision 0324): the step's title and note as fields, moving, adding,
+   * splitting, merging and deleting it, a row's "move to step", the step's picture view. Off as the workspace starts:
+   * a step is read first. A step without parts shows them whatever this says. Not saved.
+   */
+  assemblyEdit: boolean
+  setAssemblyEdit: (on: boolean) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -470,6 +477,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   assemblyFocus: null,
   // a hand move needs what it is about; without one it is the step
   setAssemblyLevel: (level, focus = null) => set(level === 3 && focus ? { assemblyLevel: 3, assemblyFocus: focus } : { assemblyLevel: level === 3 ? 2 : level, assemblyFocus: null }),
+  assemblyEdit: false,
+  setAssemblyEdit: (on) => set({ assemblyEdit: on }),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0

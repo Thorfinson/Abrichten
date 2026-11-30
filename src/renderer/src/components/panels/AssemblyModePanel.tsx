@@ -112,6 +112,13 @@ export function AssemblyModePanel() {
   const [suggesting, setSuggesting] = useState(false)
   // the checked rows of the step's parts (AssemblyStepParts), of the step they were checked in
   const [checkedIn, setCheckedIn] = useState<{ step: string; ids: string[] }>({ step: '', ids: [] })
+  // the planning tools of a step are shown on request (decision 0324); a step without parts starts with them, until
+  // they are closed for it
+  const edit = useUIStore((s) => s.assemblyEdit)
+  const setEdit = useUIStore((s) => s.setAssemblyEdit)
+  const [closedEmpty, setClosedEmpty] = useState<string | null>(null)
+  // the step shown that had no parts when it was shown: its tools stay while it is shown, also once parts are added
+  const [openedEmpty, setOpenedEmpty] = useState<string | null>(null)
   // "delete step" asks twice (decision 0292): the step whose delete waits for its confirmation
   const [removing, setRemoving] = useState<string | null>(null)
 
@@ -121,6 +128,10 @@ export function AssemblyModePanel() {
     [on, level, plan, index, total])
   // the marks of every step, a moment after the last change (shared with the step list on the left)
   const marks = useStepMarks(on)
+
+  const shownId = plan.steps[index]?.step.id ?? null
+  const shownEmpty = !!plan.steps[index] && plan.steps[index].boards.length === 0
+  useEffect(() => { setOpenedEmpty((was) => (shownEmpty ? shownId : was === shownId ? was : null)) }, [shownId, shownEmpty])
 
   // keep the shown step inside the list (after deleting the last one, loading another project …)
   useEffect(() => { if (on && stepIndex !== index) setAssemblyStep(index) }, [on, stepIndex, index, setAssemblyStep])
@@ -266,9 +277,14 @@ export function AssemblyModePanel() {
   }
   // the name of the hand move shown (level 3), for the breadcrumbs
   const gripName = level === 3 && focus && current
-    ? focus.kind === 'part' ? partName(focus.id) : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
+    ? focus.kind === 'part' ? refs.get(focus.id)?.label ?? focus.id : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
     : undefined
   const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
+  const editing = !!current && (edit || ((current.boards.length === 0 || openedEmpty === current.step.id) && closedEmpty !== current.step.id))
+  const toggleEdit = (): void => {
+    if (!current) return
+    if (editing) { setEdit(false); setClosedEmpty(current.step.id) } else { setEdit(true); setClosedEmpty(null) }
+  }
 
   return (
     <div
@@ -278,16 +294,14 @@ export function AssemblyModePanel() {
       aria-label={t('montage.modeTitle')}
       data-testid="assembly-panel"
     >
-      {/* Header: title, step navigation, close */}
+      {/* Header: where you are, paging, close. The step's number and the count stand once, in the step's heading
+          (decision 0324); the band above the canvas keeps its own line */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/8 shrink-0">
         <div className="flex-1 min-w-0"><LevelCrumbs index={index} total={total} grip={gripName} /></div>
         {total > 0 && (
           <>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0}
               title={t('montage.prev')} aria-label={t('montage.prev')}>‹</button>
-            <span className="text-meta text-white/70 tabular-nums" data-testid="assembly-step-label">
-              {t('montage.stepOf', { n: index + 1, total })}
-            </span>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1}
               title={t('montage.next')} aria-label={t('montage.next')}>›</button>
           </>
@@ -313,50 +327,74 @@ export function AssemblyModePanel() {
           </div>
         ) : (
           <div className="space-y-3" data-testid="assembly-panel-form">
-            {/* Title, note, order */}
+            {/* The step: its number and title as a heading, its note as text. Reading comes first; "Edit" shows the
+                planning tools — title and note as fields, order, add, split, merge, delete, suggest from here — and
+                they are open as a step without parts starts (decision 0324) */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <span className="w-6 h-6 shrink-0 rounded-full bg-white text-gray-900 text-[11px] font-bold flex items-center justify-center">{index + 1}</span>
-                <CommitField
-                  key={`t-${current.step.id}`}
-                  value={current.step.title}
-                  onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
-                  aria-label={t('montage.stepTitle')}
-                  className={`${FIELD_SM_CLASS} flex-1 min-w-0 font-medium`}
-                />
+              <div className="flow-root">
+                <button type="button" className={`${BTN} float-right ml-2 ${editing ? 'bg-white/15! text-chrome-text!' : ''}`} onClick={toggleEdit}
+                  aria-expanded={editing} aria-controls="assembly-edit-row" title={t('montage.editTitle')} data-testid="assembly-edit">{t('montage.edit')}</button>
+                <h2 className="text-title font-semibold leading-snug break-words" data-testid="assembly-step-title">
+                  <span className="mr-1.5 inline-block align-middle font-mono text-meta font-normal leading-4 px-1.5 rounded bg-white/10 text-chrome-text tabular-nums whitespace-nowrap"
+                    title={t('montage.stepOf', { n: index + 1, total })} data-testid="assembly-step-label">{index + 1} / {total}</span>
+                  {' '}{!editing && current.step.title}
+                </h2>
               </div>
-              <CommitField
-                key={`n-${current.step.id}`}
-                multiline
-                value={current.step.note ?? ''}
-                onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
-                placeholder={t('montage.notePlaceholder')}
-                aria-label={t('montage.stepNote')}
-                className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
-              />
-              <div className="flex flex-wrap gap-1">
-                <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
-                <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
-                <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
-                <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
-                  {t('montage.split')}
-                </button>
-                <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
-                  {t('montage.merge')}
-                </button>
-                {/* deleting a step is the last of the row and asks twice (decision 0292); its parts become "not planned" */}
-                {removing === current.step.id
-                  ? <button type="button" autoFocus className={`${BTN} ml-auto bg-danger! text-white! hover:brightness-110`} data-escape-own
-                      onClick={() => { setRemoving(null); store().removeAssemblyStep(current.step.id) }}
-                      onBlur={() => setRemoving(null)}
-                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRemoving(null) } }}
-                      title={t('montage.removeStepTitle')} data-testid="assembly-remove-step-confirm">
-                      {t('montage.removeStepConfirm')}
+              {!editing && current.step.note && (
+                <p className="text-meta text-chrome-secondary whitespace-pre-line break-words" data-testid="assembly-step-note">{current.step.note}</p>
+              )}
+              {editing && (
+                <div className="space-y-1.5" id="assembly-edit-row" data-testid="assembly-edit-row">
+                  <CommitField
+                    key={`t-${current.step.id}`}
+                    value={current.step.title}
+                    onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
+                    aria-label={t('montage.stepTitle')}
+                    className={`${FIELD_SM_CLASS} w-full font-medium`}
+                  />
+                  <CommitField
+                    key={`n-${current.step.id}`}
+                    multiline
+                    value={current.step.note ?? ''}
+                    onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
+                    placeholder={t('montage.notePlaceholder')}
+                    aria-label={t('montage.stepNote')}
+                    className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
+                  />
+                  {/* two rows that never wrap, also in German at 1280 × 720: the step's place and shape, then what
+                      reaches further */}
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
+                    <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
+                    <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
+                    <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
+                      {t('montage.split')}
                     </button>
-                  : <button type="button" className={`${BTN} ml-auto`} onClick={() => setRemoving(current.step.id)} title={t('montage.removeStepTitle')} data-testid="assembly-remove-step">
-                      {t('montage.removeStep')}
-                    </button>}
-              </div>
+                    <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
+                      {t('montage.merge')}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    {/* the steps before stay, the rest is suggested anew: it belongs to this step, not to the whole plan */}
+                    {index > 0 && (
+                      <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} data-computing={suggesting || undefined}
+                        title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
+                    )}
+                    {/* deleting a step is the last of the row and asks twice (decision 0292); its parts become "not planned" */}
+                    {removing === current.step.id
+                      ? <button type="button" autoFocus className={`${BTN} ml-auto bg-danger! text-white! hover:brightness-110`} data-escape-own
+                          onClick={() => { setRemoving(null); store().removeAssemblyStep(current.step.id) }}
+                          onBlur={() => setRemoving(null)}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRemoving(null) } }}
+                          title={t('montage.removeStepTitle')} data-testid="assembly-remove-step-confirm">
+                          {t('montage.removeStepConfirm')}
+                        </button>
+                      : <button type="button" className={`${BTN} ml-auto`} onClick={() => setRemoving(current.step.id)} title={t('montage.removeStepTitle')} data-testid="assembly-remove-step">
+                          {t('montage.removeStep')}
+                        </button>}
+                  </div>
+                </div>
+              )}
               {/* a key dimension whose check step is gone: a marker and its number, the sentence in the body colour */}
               {keysGone.length > 0 && (
                 <ul data-testid="assembly-keydims-gone"><StepLineView line={stepLine('keyDim', 'warning', keysGone.join(', '), t('montage.keyDimsGone'))} /></ul>
@@ -384,7 +422,7 @@ export function AssemblyModePanel() {
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="do">{t('montage.phase.do')}</h3>
             {/* The parts of this step, once: every other line names a part by its chip (decisions 0292, 0322) */}
             <AssemblyStepParts project={project} plan={plan} index={index} checked={checked} setChecked={setChecked} toAdd={toAdd}
-              facts={facts} onOpen={(id) => open({ kind: 'part', id })} />
+              facts={facts} editing={editing} onOpen={(id) => open({ kind: 'part', id })} />
 
             {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
             {current.boards.length > 0 && (
@@ -477,8 +515,9 @@ export function AssemblyModePanel() {
               </section>
             )}
 
-            {/* Where the picture of this step in the instruction and the binder looks from (decision 0184) */}
-            <StepViewPicker project={project} plan={plan} index={index} />
+            {/* Where the picture of this step in the instruction and the binder looks from (decision 0184): a planning
+                tool, shown with the others */}
+            {editing && <StepViewPicker project={project} plan={plan} index={index} />}
           </div>
         )}
 
@@ -512,15 +551,12 @@ export function AssemblyModePanel() {
         )}
       </div>
 
-      {/* Footer: re-suggest, print */}
+      {/* Footer: the instruction. "Suggest an order" replaces the whole plan, so it stands with the overview (level 1);
+          "suggest from here" is in the step's edit row (decision 0324) */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
-        {total > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
+        {total > 0 && level === 1 && (
+          <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest">{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
         )}
-        {total > 0 && index > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
-        )}
-        {/* the paging hint stands once, in the band (decision 0292) */}
         <span className="flex-1" />
         <button
           type="button"
@@ -528,6 +564,7 @@ export function AssemblyModePanel() {
           onClick={print}
           disabled={total === 0}
           title={t('montage.printTitle')}
+          data-testid="assembly-print"
         >
           {t('montage.print')}
         </button>

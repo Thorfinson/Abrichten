@@ -266,6 +266,8 @@
     "moveLater": "Move step later",
     "stepTitle": "Step title",
     "stepNote": "Note for this step",
+    "edit": "Edit",
+    "editTitle": "Show or hide the planning tools of this step: title, note, order, split, merge, delete, each part's “move to step” and the picture view",
     "notePlaceholder": "Note, e.g. “align first, then screw”",
     "parts": "Parts",
     "partsAll": "All parts",
@@ -460,6 +462,7 @@
     "level": {
       "overview": "Overview",
       "step": "Step {{n}}",
+      "stepWord": "Step",
       "label": "Level of the assembly",
       "back": "Back (Esc)",
       "open": "Show the hand move",
