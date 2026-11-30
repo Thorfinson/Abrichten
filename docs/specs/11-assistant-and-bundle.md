@@ -70,7 +70,7 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
   - **Desktop app:** the main process holds the key and makes the requests to the provider. The window asks it to send and gets the answer; it can learn that a key is set and its last four characters, nothing more.
   - **Web page:** the key goes from its field straight to a worker of the page, which makes the requests. The field is emptied, and the page's own code keeps no copy: not in a store, not in a variable a test or a console can reach, not in the page's elements.
   - **The model never sees it.** The key is in no message, no tool answer and no picture.
-  - **No foreign code runs beside it.** The page loads scripts only from its own folder, as today, and nothing at run time from elsewhere. What the assistant writes and what research returns is shown as text: it cannot become markup or a script.
+  - **No foreign code runs beside it.** The page loads scripts only from its own folder, as today, and nothing at run time from elsewhere. What the assistant writes and what research returns is shown as text: it cannot become markup or a script. (Since the first conversation with a real provider an answer is drawn as formatted text, built by the app from a fixed set of elements; that it cannot become markup or a script holds as before: [decision 0375](../decisions-log/0375-an-answer-of-the-assistant-is-drawn-as-formatted-text-from-a-fixed-set-of-elements.md), [built](#answers-as-formatted-text-fixassistant-markdown).)
   - **It can go to one place only:** the page's policy lets it reach the providers' hosts and no other (below), and a link from research opens outside the page without telling the target where it came from.
 - **What the app cannot prevent, it says at the key field:** a browser extension that reads pages, or a machine that is not the person's own, can see what is typed. The protection against that is at the provider: a key made for this app alone, with a spending limit set there, taken back when it is no longer needed. The field says so in two lines and links to where each provider sets a limit.
 - **The web page connects to the providers and to nothing else.** Its policy names the four providers' hosts in place of `'self'` alone; the build script holds that list and refuses any other. The page makes no request to any of them before a key is entered, which a test holds.
@@ -373,6 +373,20 @@ Built since, with the parts [above](#parts-2-4-6-and-8-the-outline-see-check-not
 Not built in this part:
 
 - **A preview** of an attached picture or page in the window.
+
+### Answers as formatted text (fix/assistant-markdown)
+
+After the first conversation with a real provider. Part 1 was built with an answer shown as the characters it came in, which left the Markdown a provider writes — `##`, `**`, a table as rows of `|` — standing raw in the conversation ([decision 0375](../decisions-log/0375-an-answer-of-the-assistant-is-drawn-as-formatted-text-from-a-fixed-set-of-elements.md), which supersedes [0345](../decisions-log/0345-the-assistant-talks-to-a-provider-through-one-seam-and-the-key-is-held-where-the-window-cannot-take-it.md) in this point).
+
+| | Built | Not built |
+|---|---|---|
+| An answer as formatted text | headings, paragraphs with their line breaks, strong and emphasis, code within a line and fenced, bullet and numbered lists with nesting, tables with their rule row, quotes, a rule, links; read by `assistant/answerText.ts` into a fixed set of kinds and drawn by `components/ai/AnswerText.tsx`, loaded when an answer is first shown (`components/ai/Answer.tsx`) | what is outside that set stays text: struck-through text, footnotes, task boxes, links by reference, a table whose rows do not begin with `\|`; emphasis inside a word, so that a size written with stars stays as written |
+| Nothing becomes markup or a script | the app builds every element; an answer is never put into the page as markup. A tag, an attribute and a script in an answer are its characters; a link is http or https, through the one link component; a picture is its link and never loaded | |
+| While an answer is written | only finished markup is drawn, and nothing drawn is taken back: an open mark, a table before its rule row and a line that may still become a heading or an item stay text; an open fence is code | |
+| What is kept and sent | unchanged: the conversation kept between starts, the saved conversation and what goes back to the provider hold the answer's own text; what the person typed is shown as typed | |
+| Not touched | the proposal card, an answer's sources and the notes about its tools: none shows an answer's text | |
+
+Acceptance criterion 2, "Text from the assistant or from a web result that holds markup or a script is shown as text", is held as before (`285`), and for an answer that is drawn as formatted text by `tests/unit/answer-text.test.mjs`, `tests/unit/answer-text-drawn.test.mjs` and `tests/e2e/310-assistant-formatted-answer.spec.ts`.
 
 ## Out of scope
 

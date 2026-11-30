@@ -10,7 +10,8 @@ import { openChat, reloaded, say, standIn, standInLog } from './assistant-fixtur
  *  - every answer shows what it used and the conversation its total; a limit in money stops a run and says so; for a
  *    model without a known price the app asks for a limit in tokens before the first request;
  *  - a model without tool calls is refused in words, in the conversation and in the settings;
- *  - what the assistant writes and what a source returns is shown as text, and a link opens outside without a referrer;
+ *  - markup in what the assistant writes and in what a source returns is shown as text, and a link opens outside without a
+ *    referrer (how an answer is drawn as formatted text: 310);
  *  - a piece described is a proposal the person accepts, never boards read out of an answer (spec 11 part 2), and the
  *    conversation is kept between starts.
  */
@@ -170,7 +171,7 @@ test('a model without tool calls is refused for the assistant in words; what a m
   expect((await standInLog(page))[0].model).toBe('stand-in/tools')
 })
 
-test('what the assistant writes and what a source returns is shown as text; a link opens outside without a referrer', async ({ page }) => {
+test('markup in what the assistant writes and in what a source returns is shown as text; a link opens outside without a referrer', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
   await bootWithSample(page)
@@ -215,13 +216,18 @@ test('what the assistant writes and what a source returns is shown as text; a li
 test('boards written into an answer are text and change nothing; a stopped answer keeps what came', async ({ page }) => {
   await bootWithSample(page)
   // until spec 11 part 2 such a block was parsed and offered with "Apply"; a new piece is a proposal now (298)
-  const block = 'Hier ist das Regal:\n```json\n{ "name": "Musterregal", "boards": [\n  { "name": "Seite links", "width": 18, "height": 700, "depth": 300, "positionX": 0, "positionY": 0, "positionZ": 0, "material": "multiplex" },\n  { "name": "Seite rechts", "width": 18, "height": 700, "depth": 300, "positionX": 582, "positionY": 0, "positionZ": 0, "material": "multiplex" }\n] }\n```'
+  const boards = '{ "name": "Musterregal", "boards": [\n  { "name": "Seite links", "width": 18, "height": 700, "depth": 300, "positionX": 0, "positionY": 0, "positionZ": 0, "material": "multiplex" },\n  { "name": "Seite rechts", "width": 18, "height": 700, "depth": 300, "positionX": 582, "positionY": 0, "positionZ": 0, "material": "multiplex" }\n] }'
+  const block = `Hier ist das Regal:\n\`\`\`json\n${boards}\n\`\`\``
   await standIn(page, [{ text: block }, { text: 'Teilantwort', hang: true }])
   const chat = await openChat(page)
   const before = await page.evaluate(() => window.__projectStore.getState().project.assemblies.length)
   const steps = (await undoState(page)).past
   await say(page, 'Ein Regal, 600 breit, 700 hoch.')
-  await expect(chat.getByTestId('chat-answer').getByTestId('chat-text')).toHaveText(block)
+  // an answer is drawn as formatted text (decision 0375): the fenced block is code, its marks are not shown, and
+  // what stands in it is the text it is
+  const answered = chat.getByTestId('chat-answer').getByTestId('chat-text')
+  await expect(answered.locator('pre')).toHaveText(boards)
+  await expect(answered).toHaveText(`Hier ist das Regal:${boards}`)
   await expect(chat.getByRole('button', { name: /^Senden$|^Send$/ })).toBeVisible()
   // no button applies it, nothing was added, no proposal waits: the answer is the text it is
   await expect(chat.getByRole('button', { name: /Übernehmen|Apply/ })).toHaveCount(0)

@@ -1,6 +1,6 @@
 # 0345. The assistant talks to a provider through one seam, and the key is held where the window cannot take it
 
-- **Status:** Accepted, 2026-11-30.
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0375](0375-an-answer-of-the-assistant-is-drawn-as-formatted-text-from-a-fixed-set-of-elements.md): an answer is drawn as formatted text, by the app and from a fixed set of elements, no longer as its raw characters; that nothing a provider returns becomes markup or a script stays.
 - **Code:** `src/shared/assistant/seam.ts` (the seam's types), `providers.ts` (the providers as the window knows them), `host.ts` (`createAssistantHost`, `guard`), `transport.ts` (`transportOver`), `anthropic.ts`, `openrouter.ts`, `custom.ts`, `openaiCompatible.ts`, `standIn.ts`; `src/main/assistant.ts` (`fileKeyStore`, `lazyHost`), `src/main/index.ts` (`assistant:call`), `src/preload/index.ts`; `assistant/transport.ts`, `assistant/assistant.worker.ts`, `assistant/keyStates.ts`, `assistant/assistantSettings.ts` (`moveOldKey`), `components/ai/KeyField.tsx`, `components/ai/ExternalLink.tsx`, `src/renderer/index.html` (the window's policy)
 - **Guard:** `tests/unit/assistant-seam.test.mjs`, `assistant-host.test.mjs`, `assistant-key-store.test.mjs`, `assistant-anthropic.test.mjs`, `assistant-openrouter.test.mjs`, `assistant-providers.test.mjs`, `assistant-settings.test.mjs`; `tests/e2e/286-assistant-key.spec.ts`, `180-web-page.spec.ts`; `tests/integration/assistant-key.spec.ts`
 
