@@ -17,7 +17,7 @@ import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { useReleaseMark } from '../release/ReleaseMark'
-import { nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { groupWaste, nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, sheetWaste, totalWaste, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 import { nestingPrintHtml } from '../../utils/documentSet'
 import { printHtml } from '../../utils/printHtml'
 import { currentRowSettings } from '../../utils/drillingRows'
@@ -104,8 +104,9 @@ export function NestingPanel() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" role="status">
           {pending ? t('dlg.computing') : result
-            // the yield is a figure, not a state: low is normal for a one-off piece, so neutral text, never the critical red
-            ? <>{t('cutting.total')}: <span className="font-mono text-chrome-text">{result.totalSheets}</span> {t('nesting.sheets')} · {t('nesting.efficiency')} <span className="font-mono font-semibold text-chrome-text" data-testid="nesting-yield">{percentText(result.overallEfficiency, lang, 1)}</span></>
+            // the waste is the one measure (decision 0333), and a figure, not a state: high is normal for a one-off piece, so
+            // neutral text, never the critical red (decision 0268)
+            ? <>{t('cutting.total')}: <span className="font-mono text-chrome-text">{result.totalSheets}</span> {t('nesting.sheets')} · {t('nesting.waste')} <span className="font-mono font-semibold text-chrome-text" data-testid="nesting-waste">{percentText(totalWaste(result), lang, 1)}</span></>
             : null}
         </span>
         <Button onClick={handleExportSvg} disabled={!svgContent} title={t('nesting.exportSheetTitle')}>{t('nesting.exportSheet')}</Button>
@@ -137,10 +138,11 @@ export function NestingPanel() {
                 </div>
                 <div className="flex items-center gap-1 text-chrome-muted">
                   <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
-                  <span className="font-semibold text-chrome-secondary">· {percentText(g.efficiency, lang, 0)}</span>
+                  <span className="font-semibold text-chrome-secondary" data-testid="nesting-group-waste">· {t('nesting.waste')} {percentText(groupWaste(g), lang, 0)}</span>
                 </div>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep">
-                  <div className="h-full rounded-full bg-chrome-muted" style={{ width: `${Math.min(100, g.efficiency * 100)}%` }} />
+                {/* the bar is the waste too: as much of it is filled as of the sheets is left over */}
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep" title={`${t('nesting.waste')} ${percentText(groupWaste(g), lang, 0)}`}>
+                  <div className="h-full rounded-full bg-chrome-muted" style={{ width: `${Math.min(100, groupWaste(g) * 100)}%` }} />
                 </div>
                 {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
                 {(g.allowanceMm > 0 || g.trimMm > 0) && (
@@ -158,7 +160,7 @@ export function NestingPanel() {
                   onClick={() => setActiveSheet(si)}
                   className={`w-full rounded px-3 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${sheetIdx === si ? 'bg-chrome-surface/60 font-medium text-chrome-text' : 'text-chrome-muted hover:text-chrome-text'}`}
                 >
-                  {t('nesting.sheet')} {si + 1} <span className="text-chrome-hint">({sh.placed.length} {t('cutting.pieces')})</span>
+                  {t('nesting.sheet')} {si + 1} <span className="text-chrome-hint">({sh.placed.length} {t('cutting.pieces')}) · {t('nesting.waste')} {percentText(sheetWaste(sh), lang, 0)}</span>
                 </button>
               ))}
             </div>
@@ -181,7 +183,8 @@ export function NestingPanel() {
             <p className="mb-2 shrink-0 text-center text-xs text-chrome-muted">
               <span className="text-chrome-text">{group.materialName}</span> · {group.thickness} mm · {t('nesting.sheet')} {sheetIdx + 1}/{group.sheets.length}
               {' · '}{currentSheet.width} × {currentSheet.height} mm
-              {' · '}{t('nesting.waste')} <span className="text-chrome-text">{percentText(group.wastePercent / 100, lang, 1)}</span>
+              {/* this sheet's own waste (it used to be its group's, said as if it were the sheet's) */}
+              {' · '}{t('nesting.waste')} <span className="text-chrome-text" data-testid="nesting-sheet-waste">{percentText(sheetWaste(currentSheet), lang, 1)}</span>
             </p>
           )}
           {preview && currentSheet ? (

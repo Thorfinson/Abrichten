@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test'
 import { bootWithSample } from './helpers'
 
 /**
- * The sheet layout (decision 0268): the yield and the waste are figures in neutral text, never the critical red; the
+ * The sheet layout (decisions 0268, 0333): the waste is the one measure, per sheet, per material and in total — a
+ * figure in neutral text, never the critical red, and no "efficiency" beside it; the
  * one-sheet export says that it writes the sheet shown, and printing every sheet is the main action; the draft mark
  * stands once on the screen. On the app's own sample cabinet.
  */
@@ -21,10 +22,16 @@ test('neutral figures, the shown sheet as SVG, every sheet in one print, the mar
   const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
   await expect(nesting.getByTestId('nesting-preview').locator('svg')).toBeVisible()
 
-  // the yield: a figure in the reader's numbers, in no state colour
-  const yieldText = nesting.getByTestId('nesting-yield')
-  await expect(yieldText).toHaveText(/^\d+,\d %$/)
-  await expect(yieldText).not.toHaveClass(/state-|danger|success|accent/)
+  // the waste in total: a figure in the reader's numbers, in no state colour (it was the yield, "Effizienz", while the
+  // sheet said "Verschnitt": one measure now, decision 0333)
+  const waste = nesting.getByTestId('nesting-waste')
+  await expect(waste).toHaveText(/^\d+,\d %$/)
+  await expect(waste).not.toHaveClass(/state-|danger|success|accent/)
+  await expect(nesting.getByRole('status')).toContainText(/Verschnitt|Waste/)
+  await expect(nesting).not.toContainText(/Effizienz|Efficiency/)
+  // the same measure on the sheet shown and beside each material
+  await expect(nesting.getByTestId('nesting-sheet-waste')).toHaveText(/^\d+,\d %$/)
+  await expect(nesting.getByTestId('nesting-group-waste').first()).toHaveText(/(Verschnitt|Waste) \d+ %$/)
   await expect(nesting.locator('[class*="text-danger"], [class*="text-success"], [class*="bg-success"], [class*="bg-danger"]')).toHaveCount(0)
 
   // the mark once: in the dialog's bar, not on the sheet shown

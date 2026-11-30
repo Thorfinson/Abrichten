@@ -1,6 +1,6 @@
 import type { Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
-import { nestBoards, nestingToSvg, type NestingGroup, type NestingResult, type SheetGrain } from './nesting'
+import { nestBoards, nestingToSvg, type NestingGroup, type NestingResult, type NestingSheet, type SheetGrain } from './nesting'
 import { partLabels, partTitle } from './partLabel'
 import { markFileName, markSvg, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
@@ -59,6 +59,22 @@ export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map
   const svg = nestingToSvg(sheet, SHEET_SCALE, labels, notes)
   return withMark ? markSvg(svg, release) : svg
 }
+
+// ── The waste: the one measure of how well the sheets are used (decision 0333) ─────────────────────────────────────
+// A share from 0 to 1 of the sheet area that is no part. The sheet layout says it per sheet, per material and in
+// total, and says no second measure of the same thing (it used to say "waste" on the sheet and "efficiency" below).
+
+/** The waste of one sheet: the share of its area that no part lies on */
+export function sheetWaste(sheet: Pick<NestingSheet, 'width' | 'height' | 'placed'>): number {
+  const area = sheet.width * sheet.height
+  return area > 0 ? Math.max(0, 1 - Math.min(1, sheet.placed.reduce((sum, p) => sum + p.w * p.h, 0) / area)) : 0
+}
+
+/** The waste of a group's sheets together (a material and thickness) */
+export const groupWaste = (g: Pick<NestingGroup, 'efficiency'>): number => Math.max(0, 1 - g.efficiency)
+
+/** The waste of every sheet of the layout together */
+export const totalWaste = (r: Pick<NestingResult, 'overallEfficiency'>): number => Math.max(0, 1 - r.overallEfficiency)
 
 /** A share as a percentage in the reader's numbers: "18,4 %" (German), "18.4 %" (English) */
 export const percentText = (fraction: number, lang: string, digits: number): string =>
