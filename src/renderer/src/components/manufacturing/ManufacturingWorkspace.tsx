@@ -43,7 +43,7 @@ export function ManufacturingBand() {
   const mark = useReleaseMark(shown)
   if (!shown) return null
   return (
-    <div className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-manufacturing text-ws-manufacturing-text text-xs" role="status" data-testid="manufacturing-band">
+    <div className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-manufacturing text-ws-manufacturing-text text-xs select-none" role="status" data-testid="manufacturing-band">
       <strong className="font-semibold">{t('manufacturing.title')}</strong>
       <span className="truncate font-medium" data-testid="manufacturing-release" data-state={mark.state}>{mark.title}</span>
       <span className="ml-auto opacity-80 hidden md:inline">{t('manufacturing.readOnly', { key: keyCombo('1', ['cmd']) })}</span>

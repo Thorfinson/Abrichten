@@ -20,7 +20,7 @@ export function CanvasBottomBar({ reserveRight }: { reserveRight: number }) {
       role="region"
       aria-label={t('layout.hud.bar')}
       data-testid="canvas-bottom-bar"
-      className="pointer-events-none absolute z-hud flex flex-wrap-reverse items-end gap-2"
+      className="pointer-events-none absolute z-hud flex flex-wrap-reverse items-end gap-2 select-none"
       style={{ left: BAR_INSET_PX, right: BAR_INSET_PX + reserveRight, bottom: assembly ? TIMELINE_BAND_PX : BAR_INSET_PX }}
     >
       <ContextHUD />

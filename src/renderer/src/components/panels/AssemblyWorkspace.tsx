@@ -88,7 +88,7 @@ export function AssemblyBand() {
   const index = Math.min(stepIndex, Math.max(0, total - 1))
   return (
     <div
-      className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-assembly text-ws-assembly-text text-xs"
+      className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-assembly text-ws-assembly-text text-xs select-none"
       role="status"
       data-testid="assembly-band"
     >
@@ -129,7 +129,7 @@ export function AssemblyStepList() {
     <aside
       aria-label={t('montage.instruction')}
       data-testid="assembly-step-list"
-      className="w-64 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0"
+      className="w-64 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0 select-none"
     >
       <div className="flex items-center h-8 px-3 border-b border-chrome-border shrink-0">
         <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{t('montage.steps')}</h3>

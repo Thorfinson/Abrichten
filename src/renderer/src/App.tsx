@@ -80,7 +80,7 @@ export default function App() {
   }), [])
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-chrome-deep text-gray-900 select-none">
+    <div className="flex flex-col h-screen w-screen bg-chrome-deep text-chrome-text">
       {/* Top toolbar */}
       <Toolbar />
       {/* On the web page only: what it is, that it keeps nothing, what only the desktop app does (decision 0240) */}

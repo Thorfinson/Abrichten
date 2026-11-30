@@ -76,7 +76,7 @@ export function Toolbar() {
   const apiKeyConfigured = !!getApiKey()
 
   return (
-    <div data-testid="toolbar" className="h-9 bg-chrome-bg border-b border-chrome-border text-chrome-text flex items-center px-3 gap-1.5 shrink-0">
+    <div data-testid="toolbar" className="h-9 bg-chrome-bg border-b border-chrome-border text-chrome-text flex items-center px-3 gap-1.5 shrink-0 select-none">
 
       {/* Assembly drawer toggle */}
       <button
