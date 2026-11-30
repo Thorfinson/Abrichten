@@ -3,7 +3,7 @@ import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
-import { builtStatics, finishedStatics, stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { builtStatics, finishedStatics, standingNeeds, stepIndexOf, type AssemblyPlan } from './assemblySteps'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -69,13 +69,8 @@ export function buildState(project: Project, index: number, finished: StaticSimu
   const ids = installedUpTo(project, index)
   const now = builtStatics(project, ids)
   const installed = [...ids].sort()
-  const needSupport = installed.flatMap((id) => {
-    const n = now.results.get(id)?.status, f = finished.results.get(id)?.status
-    return n === 'unsupported' && f !== undefined && f !== 'unsupported' ? [{ id, now: n, final: f }] : []
-  })
-  const pathBroken = installed.filter((id) => now.results.get(id)?.loadPath && !finished.results.get(id)?.loadPath && now.results.get(id)?.status !== 'unsupported')
-  const tips = now.stability.pieces.filter((p) => p.alone === 'tips')
-    .map((p) => ({ ids: p.ids, dirs: p.directions.filter((d) => d.alone === 'tips').map((d) => d.dir) }))
+  // what needs a temporary support: one reading, which the suggested order measures its variants by (decision 0337)
+  const { needSupport, pathBroken, tips } = standingNeeds(now, finished, installed)
   const held = now.stability.pieces.filter((p) => p.alone === 'held').map((p) => p.ids)
   const notChecked = installed.filter((id) => now.results.get(id)?.status === 'notChecked')
   const noLoadYet = installed.filter((id) => takesLoad(project, id) && !carriedAsFinished(now, finished, id)).map((id) => ({ id }))

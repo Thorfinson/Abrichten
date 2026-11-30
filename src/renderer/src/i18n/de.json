@@ -314,6 +314,22 @@
     "suggestTitle": "Schritte von unten nach oben bilden, nach dem, was was trägt, und so, dass das Werkzeug jede Schraube noch erreicht, wo eine Reihenfolge das kann; die Bauteilart entscheidet nur, wo beides geht (ersetzt die bisherigen; {{shortcut}} macht es rückgängig)",
     "suggestHere": "Ab hier vorschlagen",
     "suggestHereTitle": "Die Schritte vor diesem behalten und ab hier neu vorschlagen ({{shortcut}} macht es rückgängig)",
+    "suggestion": {
+      "line": "Vorschlag: {{now}}",
+      "lineBefore": "Vorschlag: {{now}} · vorher {{before}}",
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte",
+      "withSupport": "{{count}} mit Stütze",
+      "shutOut_one": "{{count}} Teil nicht einsetzbar",
+      "shutOut_other": "{{count}} Teile nicht einsetzbar",
+      "and": " · "
+    },
+    "order": {
+      "suggested": "Reihenfolge: Vorschlag, von niemandem bestätigt",
+      "confirmed": "Reihenfolge: von einer Person bestätigt",
+      "confirm": "Reihenfolge bestätigen",
+      "confirmTitle": "Bestätigen, dass eine Person die Reihenfolge der Schritte geprüft hat ({{shortcut}} macht es rückgängig)"
+    },
     "addStep": "+ Schritt",
     "addStepTitle": "Neuen Schritt nach diesem einfügen",
     "newStep": "Neuer Schritt",
@@ -510,6 +526,8 @@
     "moreParts_one": "+{{count}} weiteres: {{labels}}",
     "moreParts_other": "+{{count}} weitere: {{labels}}",
     "titleJoined": "{{what}} – {{how}}",
+    "titleWhich": "{{what}}: {{which}}",
+    "titleWhichIn": "{{what}} › {{which}}",
     "stepMap": "Was nach Schritt {{n}} steht: seine Teile farbig, die davor grau, der Rest des Stücks als Umriss",
     "joinAnd": " und ",
     "join": {

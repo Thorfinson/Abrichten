@@ -5,7 +5,7 @@ import { buildStates } from '../utils/buildStates'
 import { insertionPaths, type PartInsertion } from '../utils/insertionPaths'
 import { reachProblems } from '../utils/drillingReach'
 import { insertionBySuggestedOrder } from '../utils/insertionSuggested'
-import { finishedStatics, suggestOrder, type SuggestedDraft } from '../utils/assemblySteps'
+import { finishedStatics, suggestChosen, type SuggestedVariant } from '../utils/assemblySteps'
 import type { StepResults } from '../utils/findings'
 import type { OutsideLoad } from '../utils/stability'
 
@@ -36,7 +36,7 @@ export type StepsProject = Pick<Project, 'assemblies' | 'customMaterials' | 'cus
  *  suggested order (utils/findingsDocument findingSources, the same calls) */
 export interface StepsJob { kind: 'steps'; project: StepsProject }
 
-/** The suggested order after the first `keep` steps (utils/assemblySteps suggestOrder) */
+/** The suggested order after the first `keep` steps, with the numbers it was chosen by (utils/assemblySteps suggestChosen) */
 export interface SuggestJob { kind: 'suggest'; project: StepsProject; keep: number }
 
 /** The finished piece's statics, empty, as the build states and the design module's criterion "stands" read them
@@ -52,7 +52,7 @@ export interface StepsResult {
   suggested: PartInsertion[] | null
 }
 
-export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedDraft[]; finished: StaticSimulation }
+export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedVariant; finished: StaticSimulation }
 export type ResultOf<J extends CheckJob> = CheckResults[J['kind']]
 
 /** What the finished piece's statics read of a project (FinishedJob): as stepsProject, without the steps */
@@ -96,7 +96,7 @@ function run(job: CheckJob): unknown {
       } satisfies StepsResult
     }
     case 'suggest':
-      return suggestOrder(asProject(job.project), { keep: job.keep })
+      return suggestChosen(asProject(job.project), { keep: job.keep })
     case 'finished':
       return finishedStatics(asProject(job.project))
   }
