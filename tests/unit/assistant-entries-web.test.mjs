@@ -10,6 +10,7 @@
 //  - the reading tools go on answering there.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 
 const META = 'meta[name="abrichten-web-page"]'
 globalThis.document = { querySelector: (selector) => (selector === META ? { getAttribute: (name) => (name === 'content' ? 'example-kitchen' : null) } : null) }
@@ -24,10 +25,9 @@ const { useDesignStore, OFF } = await import('../../src/renderer/src/design/useD
 const { emptyDesign } = await import('../../src/renderer/src/design/designModel.ts')
 const { runAssistantTool, pendingProposals } = await import('../../src/renderer/src/assistant/run.ts')
 
-const SENTENCE = {
-  de: 'die Webseite zeigt Einträge und kann keine schreiben, weil sie nichts aufbewahrt; das kann die Desktop-App',
-  en: 'the web page shows entries and cannot write any, as it keeps nothing; the desktop app can'
-}
+// the rule's own sentence, as the entries panel shows it there: read from the app's words, not written a second time
+const words = { de: JSON.parse(await readFile(new URL('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')), en: JSON.parse(await readFile(new URL('../../src/renderer/src/i18n/en.json', import.meta.url), 'utf8')) }
+const SENTENCE = { de: words.de.webPage.entriesNotWritten, en: words.en.webPage.entriesNotWritten }
 // a bridge that would write: what it is asked is counted, and nothing may ever be
 const written = []
 window.electronAPI = { designWrite: async (...args) => { written.push(args); return { hash: 'h', name: 'x.abrichten.entwurf.json' } } }
@@ -39,6 +39,7 @@ const add = { title: 'Frage', actions: [{ action: 'addEntry', args: [{ kind: 'qu
 
 test('this file is the web page, by the one rule', () => {
   assert.equal(IS_WEB_PAGE, true)
+  assert.ok(SENTENCE.de.length > 20 && SENTENCE.en.length > 20 && SENTENCE.de !== SENTENCE.en)
 })
 
 for (const state of ['loaded', 'none', 'off']) {
