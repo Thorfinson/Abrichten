@@ -998,6 +998,9 @@ function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: 
   return out
 }
 
+/** How far beyond its contact timber pressed across the grain bears on each side, mm (EN 1995-1-1 6.1.5: l + 2 × 30 mm) */
+const BEARING_SPREAD_MM = 30
+
 /**
  * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
  * it hands down there, in all, over the area it touches the edge in, in compression against the strength along the board's
@@ -1037,9 +1040,13 @@ function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: numb
     g.a0 = Math.min(g.a0, lo(region, along) - lo(box, along)); g.a1 = Math.max(g.a1, hi(region, along) - lo(box, along))
     byGiver.set(l.from, g)
   }
+  // timber pressed across its grain (a post on a batten on edge) bears over the contact and up to BEARING_SPREAD_MM on each
+  // side where the timber goes on: the effective length of EN 1995-1-1 6.1.5, k_c,90 taken as 1 (decision 0306)
+  const spread = props.wood && props.fb.c < props.fa.c ? BEARING_SPREAD_MM : 0
   for (const g of byGiver.values()) {
     if (!(g.F > 0)) continue
-    const u = utilisationAt(props, 0, -g.F / g.area, 0)
+    const len = g.a1 - g.a0, grown = len > 0 ? len + Math.min(spread, Math.max(0, g.a0)) + Math.min(spread, Math.max(0, xa[na - 1] - g.a1)) : len
+    const u = utilisationAt(props, 0, -g.F / (len > 0 ? (g.area * grown) / len : g.area), 0)
     for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], u)
   }
   return out

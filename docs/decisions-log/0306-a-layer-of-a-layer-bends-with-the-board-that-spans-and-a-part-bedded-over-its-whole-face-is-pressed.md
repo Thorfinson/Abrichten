@@ -1,7 +1,7 @@
 # 0306. A layer of a layer bends with the board that spans, and a part bedded over its whole face is pressed, not bent
 
 - **Status:** Accepted, 2026-11-30. Extends [0120](0120-small-changes-give-small-changes.md) (a layer carries no moment at its own ends).
-- **Code:** `services/static-layers.ts` (`flattenLayers`, `beddedOn`, `BEDDED_SHARE`, `bearingStrength`, `bearingResult`, `coveredArea`); `services/static-sim.ts` (`bedded`, the call of `flattenLayers` in `simulateOnce`, a bedded layer in `layerResult`, `BoardStatic.bearing`, `notChecked` reason `bearing`); the words `services/contactText.ts` (`bearingText`, `notCheckedText`)
+- **Code:** `services/static-layers.ts` (`flattenLayers`, `beddedOn`, `BEDDED_SHARE`, `bearingStrength`, `bearingResult`, `coveredArea`); `services/static-fe.ts` (`BEARING_SPREAD_MM` in `bearingOnTop`); `services/static-sim.ts` (`bedded`, the call of `flattenLayers` in `simulateOnce`, a bedded layer in `layerResult`, `BoardStatic.bearing`, `notChecked` reason `bearing`); the words `services/contactText.ts` (`bearingText`, `notCheckedText`)
 - **Guard:** `tests/unit/sim-buildup.test.mjs`, `tests/unit/sim-spec10.test.mjs` (S43, S44)
 
 ## Context
@@ -19,6 +19,7 @@ A stone top is laid on a bed, on a few millimetres of cork, on a thin board scre
 - **Without a compressive strength the pressure is not checked:** the part is "not checked", and says the pressure (`notChecked` reason `bearing`). No other value stands in for it ([S42](../known-defects.md) is the same question for a sheet pressed in its plane).
 - **A bedded part that is a layer still bends with its board,** and that bending is rated as before (decision 0120): its rating is the worse of the two. A layer whose pressure cannot be checked is rated by its bending alone and says that its pressure is not checked.
 - The part says it: "lies on … over its whole face: pressed, not bent; the highest pressure on it is … of … N/mm² it holds in the long run" (`BoardStatic.bearing`).
+- **Timber pressed across its grain bears beyond its contact.** Where a part stands on the top edge of a standing timber whose grain runs along it (a post on a batten on edge, decision 0195), the bearing is its load over the contact and up to 30 mm on each side where the timber goes on: the effective length of EN 1995-1-1 6.1.5, with k_c,90 taken as 1 (the safe side; the standard allows up to 1.75). Before, it was the load over the contact alone: a post with 200 kg on a 56 mm batten read critical where by the standard it is at about a third. The spread is not shortened where two loads come closer than 60 mm.
 
 ## Consequences
 
