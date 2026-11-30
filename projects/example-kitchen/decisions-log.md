@@ -1,6 +1,6 @@
 # Decisions log: Kitchen 5 – draft – not released
 
-Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 182, superseded: 48. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 190, superseded: 53. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
 
 ## E1 · Decision · in the model
 
@@ -118,7 +118,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Entered: person, by a script
 - Entered by a script, not confirmed in the window
 - How known: decided
-- Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö2 gas hose from notch L2 through the end frame to the bottle right of the kitchen (E12, E68, E108); size by the gas fitter" in End panel 1 End panel, right
+- Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected" in End panel 1 End panel, right
 - Relations to entries: raises F22
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
@@ -814,16 +814,16 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
 - Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## F22 · Requirement · decided
+## F22 · Requirement · superseded – no longer valid
 
-**Every opening in a board has a purpose and borders on known parts. Right end panel Ö1 and the end panel at the far end Ö1: only for the skirting board, behind it 1 mm to the frame. Right end panel Ö2: at the back, 36 mm in front of the end post, only for the plug of the right double socket; behind it 26 mm (z 36–62) open to the service duct for the gas hose. Oven bay side wall, right, L2: gas hose from the cooktop into the duct. Lower partition C, L7: hose and cable of the dishwasher**
+~~Every opening in a board has a purpose and borders on known parts. Right end panel Ö1 and the end panel at the far end Ö1: only for the skirting board, behind it 1 mm to the frame. Right end panel Ö2: at the back, 36 mm in front of the end post, only for the plug of the right double socket; behind it 26 mm (z 36–62) open to the service duct for the gas hose. Oven bay side wall, right, L2: gas hose from the cooktop into the duct. Lower partition C, L7: hose and cable of the dishwasher~~
 
+- Superseded by E112 (Reason: Ö2 is a round hole below L2 for the gas only, not the notch for the plug of the double socket; the rest of the requirement stands as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: assumed
 - Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Oven 2 Oven bay side wall, right; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Frame 28 Hob side post, end, wall
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced; uncertain: entered by a script, not confirmed in the window
 
 ## F23 · Requirement · decided
 
@@ -1001,7 +1001,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Superseded: person, by a script
 - Entered: AI, by a script
 - How known: open
-- Points in the model at: cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö2 gas hose from notch L2 through the end frame to the bottle right of the kitchen (E12, E68, E108); size by the gas fitter" in End panel 1 End panel, right; room: Chimney inspection opening (cleaning doors)
+- Points in the model at: cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected" in End panel 1 End panel, right; room: Chimney inspection opening (cleaning doors)
 - Relations to entries: concerns E12
 - View of: installation
 
@@ -1300,7 +1300,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns frage.e18.auflager-wandecke
 - Check criterion: stands without a temporary support
 - View of: statics
-- Not OK yet: unchecked: check criterion unknown on Frame 45 Corner bay support, sink wall, 250: the statics cannot rate it; unchecked: check criterion unknown on Frame 49 Corner bay support, sink wall, 468: the statics cannot rate it; unchecked: check criterion unknown on Frame 75 Corner bay short post, sink wall, 250 (S01, recommended): the statics cannot rate it; unchecked: check criterion unknown on Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended): the statics cannot rate it; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+- Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
 
 ## S05 · Decision · in the model
 
@@ -1364,7 +1364,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: depends on E52
 - Check criterion: stands without a temporary support
 - View of: statics
-- Not OK yet: unchecked: check criterion unknown on Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 78 Seat block under the second batten A at the corner post (S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 79 Seat block under the second batten A at post B, wall (S08-a): the statics cannot rate it; unchecked: check criterion unknown on Frame 12 Sink side wall beam, top, A: the statics cannot rate it; unchecked: never checked against the model; uncertain: decided by an AI, not by a person
+- Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
 
 ## S08-b · Decision · in the model
 
@@ -1728,20 +1728,20 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: open
 - Points in the model at: Sink 1 Sink V&B 6323 91 RW, bottom (appliance)
 
-## E72 · Decision · in the model
+## E72 · Decision · superseded – no longer valid
 
-**The battens come from the barn, not from a dealer: about 400 m, rough 40 × 60 mm, planed to 36 × 56. Sequence: cut to rough length, two weeks in the kitchen room, then plane, then paint. They carry no grading stamp, so their strength class is not proven: the model states the class as unknown and the structural check leaves the battens unchecked. The hand calculations and a second run of the check assume C16 for battens picked by eye; that is an assumption, not a proof. The lengths of the battens are not known yet; 3000 mm is assumed for the cutting plan.**
+~~The battens come from the barn, not from a dealer: about 400 m, rough 40 × 60 mm, planed to 36 × 56. Sequence: cut to rough length, two weeks in the kitchen room, then plane, then paint. They carry no grading stamp, so their strength class is not proven: the model states the class as unknown and the structural check leaves the battens unchecked. The hand calculations and a second run of the check assume C16 for battens picked by eye; that is an assumption, not a proof. The lengths of the battens are not known yet; 3000 mm is assumed for the cutting plan.~~
 
+- Superseded by E113 (Reason: The battens are planned as C16 until graded instead of the class unknown; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: person
 - Put into the model: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner
 - Supersedes: E66, S08
 - Relations to entries: concerns E15; concerns E52
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E73 · Decision · superseded – no longer valid
 
@@ -1972,19 +1972,19 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E27; concerns E32
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E89 · Decision · decided
+## E89 · Decision · superseded – no longer valid
 
-**The strength class of the battens stays "unknown" in the model: the structural check of the app checks no batten and says so. C16 is the stated assumption of the hand calculations and of a second run of the check beside it.**
+~~The strength class of the battens stays "unknown" in the model: the structural check of the app checks no batten and says so. C16 is the stated assumption of the hand calculations and of a second run of the check beside it.~~
 
+- Superseded by E113 (Reason: C16 in the model, planned until graded, instead of the class unknown) – no longer valid
+- Superseded: person, by a script
 - Reason: It is what is known: the battens carry no grading stamp (E72).
 - Decided: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner
 - Relations to entries: concerns E72
 - View of: statics
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E90 · Decision · in the model
 
@@ -2248,35 +2248,35 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - View of: statics
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E109 · Decision · decided
+## E109 · Decision · superseded – no longer valid
 
-**Power for oven and cooktop: the double socket behind the oven feeds the oven (left outlet, inside area A of its installation manual) and the cooktop ignition (right outlet, with an angled flat plug); the rear panel behind the oven has an opening at the socket. The cooker connection box behind the kitchen has no purpose and is taken out of service by the electrician. Because the plugs cannot be reached once the oven is in, the electrician fits an all-pole isolating device in the fixed installation (contact gap at least 3 mm) that can be reached, such as a two-pole switch on the wall right of the kitchen above the worktop; the dishwasher keeps its own socket and circuit.**
+~~Power for oven and cooktop: the double socket behind the oven feeds the oven (left outlet, inside area A of its installation manual) and the cooktop ignition (right outlet, with an angled flat plug); the rear panel behind the oven has an opening at the socket. The cooker connection box behind the kitchen has no purpose and is taken out of service by the electrician. Because the plugs cannot be reached once the oven is in, the electrician fits an all-pole isolating device in the fixed installation (contact gap at least 3 mm) that can be reached, such as a two-pole switch on the wall right of the kitchen above the worktop; the dishwasher keeps its own socket and circuit.~~
 
+- Superseded by E119 (Reason: Oven and cooktop run on Schuko plugs in the double socket without an electrician: the connection box is not taken out of service and no isolating switch is fitted; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Worked out in the plan: the installation manual of the oven asks for the connection box inside area A or outside the installation space, and for an all-pole isolating device when the plug cannot be reached after installation. Between the socket face and the back of the oven about 38 mm stay outside area A, enough for an angled flat plug, not for a straight one.
 - Decided: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); room: Double socket, low, hob wall (double frame); room: Cooker connection box (Bachmann, IP20, fixed connection)
 - Supersedes: Q-D05, K-G3
 - Relations to entries: concerns E108
 - View of: installation
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E110 · Decision · decided
+## E110 · Decision · superseded – no longer valid
 
-**Gas route: from the connection of the cooktop at its rear right through notch L2 at the top rear of the right oven-bay wall into the end frame (56 mm wide between the oven-bay wall and the end panel), down between the end posts and out through notch Ö2 at the rear bottom of the end panel to the bottle to the right of the kitchen (E68). The gas fitter sets the hose, its outer diameter and bend radius, the shut-off (the bottle valve, or a ball valve at the front) and the sizes of L2 and Ö2 before either is cut. Within 100 mm of the cooktop on the bottle side nothing stands higher than the worktop.**
+~~Gas route: from the connection of the cooktop at its rear right through notch L2 at the top rear of the right oven-bay wall into the end frame (56 mm wide between the oven-bay wall and the end panel), down between the end posts and out through notch Ö2 at the rear bottom of the end panel to the bottle to the right of the kitchen (E68). The gas fitter sets the hose, its outer diameter and bend radius, the shut-off (the bottle valve, or a ball valve at the front) and the sizes of L2 and Ö2 before either is cut. Within 100 mm of the cooktop on the bottle side nothing stands higher than the worktop.~~
 
+- Superseded by E112 (Reason: Ö2 is a round hole straight below L2, not the notch at the rear bottom of the end panel; the rest of the gas route stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Worked out in the plan: the end bay that held the hose is gone (E108); the end frame keeps the route short and behind the removable end panel. The cooktop keeps 100 mm to the end of the worktop, as its installation manual asks of a side wall.
 - Decided: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front
 - Supersedes: Q-D06, K-G2
 - Relations to entries: concerns E108; concerns E68; concerns E12
 - View of: installation
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E111 · Decision · decided
 
@@ -2290,4 +2290,123 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 3 Oven bay floor, top; Frame 14 Hob side front beam, top, outer; Drawer 1 Drawer front, oven bay
 - Supersedes: K-G6
 - Relations to entries: concerns E10
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E112 · Decision · in the model
+
+**Gas outlet Ö2 in the right end panel: a round hole of 40 mm diameter with a rubber grommet, its centre straight below the middle of notch L2, 95 mm from the wall and 205 mm above the floor, in the free bay of the end frame in front of the corner post, instead of the notch at the rear edge of the panel. The gas hose drops from L2 down the end frame and leaves sideways through Ö2 to the bottle to the right of the kitchen (E68) without passing a post. No batten is cut: the old notch was in the panel only, and the corner post showed through it. No separate door: the end panel itself is the lid of the duct (E12; push-on fittings, it lifts off, E98); with it off, the hose and its connection are inspected and the hose replaced. With a closed hole the hose is undone at the bottle end before the panel comes off; if the gas fitter wants the panel removable with the gas connected, the hole gets a slot about 20 mm wide to the rear edge. Where earlier entries speak of a notch or recess of the end panel for the gas (F17, E12, E68), it is this hole. As before (E110): from the connection of the cooktop at its rear right through L2 at the top rear of the right oven-bay wall into the end frame (56 mm wide between the oven-bay wall and the end panel); the gas fitter sets the hose, its outer diameter and bend radius, the shut-off (the bottle valve, or a ball valve at the front), the final sizes of L2 and Ö2 and the slot before either is cut; within 100 mm of the cooktop on the bottle side nothing stands higher than the worktop. As before (F22): every opening in a board has a purpose and borders on known parts; Ö1 of both end panels only for the skirting board, 1 mm behind it to the frame; L2 for the gas hose from the cooktop into the end frame; L7 of the lower partition C for the hose and the cable of the dishwasher.**
+
+- Reason: Worked out in the plan: the notch had been placed for the plug of the right double socket (F22); since E108 and E109 the socket lies behind the oven and Ö2 serves the gas only (E110). Directly behind the notch stands the post of the end frame at the wall (0–36 mm from the wall): through the notch one saw mostly that batten, and the hose had 26 mm beside it. L2 lies 60–130 mm from the wall, and straight below it the end frame is free from the sill up to L2, so the hose drops without a bend round a post. The hole lies 49 mm above the sill of the end frame and 39 mm in front of the corner post; nothing stands behind it. A round hole is drilled with a hole saw and takes a standard grommet; the rear edge of the panel stays whole.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); cut-out "Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected" in End panel 1 End panel, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right
+- Supersedes: F22, E110
+- Relations to entries: concerns E12; concerns E68; concerns F17; concerns E98; concerns E108; concerns E109
+- View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E113 · Decision · in the model
+
+**Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56 (as before, E72). Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted; the lengths of the battens are not known yet, 3000 mm is assumed for the cutting plan. They carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.**
+
+- Reason: Worked out in the plan: with the class unknown the structural check rated none of the 75 battens and listed them as not checked, while the hand calculations rely on C16 and pass with it (E78–E80, E108). Sorting class S7 of DIN 4074-1 is assigned to C16, the lower of the two common classes for spruce; planning with it leaves what better battens give as reserve. The check by eye at cutting is what the assumption rests on: a batten that would not pass carries nothing. Old nails in barn wood ruin the knives of the planer. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner
+- Supersedes: E72, E89
+- Relations to entries: concerns E93; concerns E52; concerns E80; concerns E103
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E114 · Decision · in the model
+
+**End panels on their push-on fittings: each panel hangs on six pairs – two on each of its two posts, one at mid-height (about 450 mm above the floor) and one near the top (about 770 mm), and two on the end batten of the plinth frame, the lower pair. In the model the fittings are the fasteners of the three joints of each panel, two per joint, so that the structural check reads the panel as carried and the fittings are counted once, at the joints; they are no longer listed a second time as hardware on the panel. The size entered is the round socket of 29.4 mm of the first-ranked candidate (Fastmount VL-03); the product is the one that passes the trial pair (E98), and its size and its gap replace the entry then. The panels carry nothing, as before (E30).**
+
+- Reason: Worked out in the plan: the two panels stand 5 mm above the floor, and the model had the fittings only as hardware on the panel and three butt joints without fasteners, so the structural check read that nothing holds them. A fitting listed on a part does not say which part it holds the panel to; a joint with the fitting as its fastener does. The check now hands the weight of a panel, about 7 kg, to its two posts and to the plinth frame in three nearly equal parts. The strength of the fittings is not checked: the trial pair shows it (pull-off force, no splitting). In the calculation such a joint holds both ways, which is more than a fitting that lifts off does; the panels are still not named as bracing.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 3 Plinth frame, end, hob side; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 6 Plinth frame, end, sink side
+- Relations to entries: concerns E98; concerns E30; concerns E112
+- View of: ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E115 · Decision · in the model
+
+**Drawer runners as two articles with their data: Blum MOVENTO 760H5000T with TIP-ON BLUMOTION, NL 500, 40 kg per pair, for the oven drawer; 766H5000T, 60 kg per pair, with the side stabiliser, for the waste pull-out (E100). Both boxes follow the MOVENTO box rule: inner box width = clear width of the bay less 42 mm, box length = nominal length less 10 mm, the bottom 13 mm above the lower edge of the sides; with the 15 mm sides of E9 the box stands 6 mm from the cabinet side on each side. The oven drawer, which was still drawn for side-mounted ball-bearing slides (12.7 mm on each side, the bottom under the sides), is drawn to that rule: 552 mm wide outside, 490 mm long, the sides down to the lower edge of the box, the 12 mm bottom between the sides, the front and the back piece standing on it. The waste box is 747 mm wide instead of 749. The screws of the cabinet profiles belong to the runner; the two screw joints between the drawer sides and the oven-bay walls are gone. Before the boxes are cut, the box rule, the load classes and the height of the runners in their bays are compared with the Blum planning sheet (E100), which is not at hand.**
+
+- Reason: Worked out in the plan: both boxes carried one runner item without a load capacity and stood at two different gaps to the cabinet sides, 12.7 mm and 5 mm, so the structural check could not check the pairs. E100 names two products, and both are MOVENTO with one box rule; 12.7 mm is the gap of the ball-bearing slides the first box was drawn for. The load class of the 760H is from the maker's figure of the TIP-ON trigger range (760H, 40 kg, NL 500), that of the 766H from a dealer's listing; the box rule is quoted second-hand. With them the check reads the waste pull-out at 46.8 kg of 60 kg and the oven drawer at 29.8 kg of 40 kg, with 25 kg on each part of a box. The drawer bottom is held on four edges, by the sides and by the front and back piece screwed to it from below: about 0.3 mm of lasting sag under 25 kg, a quarter of span/400; the check holds it on its two sides only and reads the limit as reached. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 2 Drawer bottom; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Drawer 1 Drawer front, oven bay; Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
+- Relations to entries: concerns E100; concerns E24; concerns E83; concerns E9; concerns E7
+- View of: ordering, statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E116 · Decision · decided
+
+**Dishwasher: its data sheet and the installation manual for its E-Nr are got and read before the plinth frame and the posts of the dishwasher bay are cut. The niche stays as drawn: 600 mm deep from the rear panel to the front of the front posts, 606 mm wide, 849 mm high (E82). If the sheet asks for more depth than 600 mm, the appliance stands further forward: it is free-standing and may stand up to 24 mm in front of the front posts, flush with the edge of the slate (E82, E95); beyond that the plan of this bay is reworked before anything of it is cut.**
+
+- Reason: Worked out in the plan: the niche is exactly at the minimum of 600 mm, which the model quotes from a data sheet nobody has seen, and the tolerance chain of the depth runs from 598 to 602 mm with nothing in it that takes up a difference. More depth inside the frame would need the front posts of the bay to move, and with them the front plane of the sink side (front beam, fibre cement, edge of the slate, end panel, plinth), or the rear panel behind the appliance to go (E91): both touch what is decided, so neither is done (E117).
+- Decided: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 36 Sink side post C, front; Frame 41 Sink side post, end, front; Frame 35 Sink side post C, wall; Frame 40 Sink side post, end, wall; Frame 88 Plinth frame, left, second piece (E81); Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Dishwasher 2 Rear panel, left C (dishwasher)
+- Relations to entries: concerns E82; concerns E95; concerns E35; concerns E91
+- View of: installation, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E117 · Decision · proposed
+
+**Proposal, not in the model: 3 to 5 mm more depth for the dishwasher niche as a margin, 603 to 605 mm instead of 600. It would need either the two front posts of the bay 3 to 5 mm further forward, and with them the front beam, the fibre cement, the edge of the slate, the end panel and the plinth of the sink side, or no rear panel behind the dishwasher (3 mm).**
+
+- Reason: The frame gives no margin without touching what is decided: the front plane of the sink side at 600 mm and the MDF rear panels (E91). The margin that exists lies outside the niche: the free-standing appliance may stand up to 24 mm forward (E82, E95), and 7 mm of air lie behind the rear panel to the tile. Recommended: leave the frame and read the sheet first (E116).
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Frame 36 Sink side post C, front; Frame 41 Sink side post, end, front; Dishwasher 2 Rear panel, left C (dishwasher)
+- Relations to entries: concerns E116; concerns E91; concerns E82
+- View of: installation
+- Not OK yet: unchecked: never checked against the model
+
+## E118 · Decision · in the model
+
+**The right oven-bay wall and the end post at the wall are tied by two narrow angles in the end frame, as the bracing by screwed walls has it (E54). The two parts do not touch: the wall ends 24 mm in front of the post, and that gap behind the wall stays free; each angle bridges it. One angle sits at the top, below notch L2, its middle about 740 mm above the floor; one at the bottom, above the end sill, at about 160 mm. Each is 2 mm thick and at most 35 mm wide, with one leg of at most 50 mm on the front face of the post and one leg of 60 mm, of which about 35 mm lie on the outer face of the wall; 3 screws 4 × 35 into the post and 3 screws 4 × 16 into the 18 mm wall, none longer. The edges are deburred: the gas hose from L2 runs down the end frame past the upper angle (E112), and the gas fitter sees both angles when he sets the route. The product is open, as for the hold-downs. The mark "joint across air" that the structural check puts on both parts is accepted with this: the joint goes across the gap by design.**
+
+- Reason: Worked out in the plan: the structural check marks the post and the wall with a joint across air, a thing to look at. Checked against the decisions and the order of the build, the connection is planned: the two angles belong to the bracing by screwed walls, and through them the wall holds the end post down. The gap is not new and did not come from moving the oven bay: both parts moved together (E108). Wrong in the model were the details of the two joints. The upper angle sat in the height of notch L2, where the wall has no rear edge. The lower one reached 3.5 mm into the end sill. A leg of 40 mm set against the post reaches the wall by 16 mm only, too little for three screws. A screw 4 × 40 comes out of an 18 mm wall by 22 mm, inside the oven bay beside the oven. The strength of the angles is not checked. The structural check cannot read a connector that bridges a gap and counts no joint across air: it rates both parts without the angles, both read ok, and it keeps the mark on them.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 28 Hob side post, end, wall; Oven 2 Oven bay side wall, right; Frame 26 Hob side sill, end, bottom; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; finding “Statics” on Frame 28 Hob side post, end, wall (`statics:biasls8m`); finding “Statics” on Oven 2 Oven bay side wall, right (`statics:x5encq3a`)
+- Relations to entries: concerns E54; concerns E74; concerns E12; concerns E108; concerns E112
+- View of: statics, installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E119 · Decision · decided
+
+**Power for oven and cooktop: both run on Schuko plugs in the double socket behind the oven, one outlet for the oven and one for the gas cooktop. No electrician is needed for this, and no extra switch is fitted. As before (E109): the oven (3600 W, 16 A, with a Schuko plug) on the left outlet, inside area A of its installation manual; the ignition of the cooktop on the right outlet, with an angled flat plug; the rear panel behind the oven has an opening at the socket; the dishwasher keeps its own socket and circuit. No longer (E109): the cooker connection box behind the kitchen is not taken out of service by an electrician, and no all-pole isolating device, such as a two-pole switch on the wall right of the kitchen above the worktop, is fitted in the fixed installation. What follows from this for the isolating device that the two installation manuals ask for, for the load on the circuit and for the connection box is worked out in the reason; two points of it are for the owner to check at the fuse box.**
+
+- Reason: Worked out in the plan, as what follows from the decision. The installation manual of the oven asks for an isolating device in the phases of the fixed installation when the plug cannot be reached after installation, and neither plug can be reached once the oven is in: that device is the breaker of the circuit in the fuse box. The installation manual of the cooktop asks for an all-pole isolator with a contact gap of at least 3 mm unless the cooktop plugs into a freely accessible socket: a single-pole breaker cuts the phase only, a residual-current switch in front of the circuit cuts both poles. Whether the fuse box has such a switch for this circuit is not known in the plan: the owner sees it when he finds the breaker; if there is none, what the manual of the cooktop asks is not met at the fuse box, and that one point is open again. He labels the breaker "oven and cooktop"; that is a step of the build, where the oven is connected. The oven alone takes the 16 A of its circuit (3600 W at 230 V are about 15.7 A), so another large load on the same circuit trips the breaker. What else is on the circuit is not known in the plan either: the owner switches the breaker off once and sees what goes dead with it. The spark ignition of the cooktop is a small load beside the oven; its figure is on the rating plate. The cooker connection box behind the kitchen is needed for none of this: it stays as it is, closed and unused, and an electrician is needed only to remove it or to make it dead. Between the socket face and the back of the oven about 38 mm stay outside area A: enough for an angled flat plug, not for a straight one, so the plug of the cooktop is measured before the oven goes in.
+- Decided: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); cut-out "Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets" in Oven 4 Rear panel, rear right; room: Double socket, low, hob wall (double frame); room: Cooker connection box (Bachmann, IP20, fixed connection)
+- Supersedes: E109
+- Relations to entries: concerns E108; concerns E49; concerns E112
+- View of: installation
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
