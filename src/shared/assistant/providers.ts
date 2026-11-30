@@ -9,6 +9,7 @@
  */
 import type { ModelInfo } from './seam'
 import { anthropicPrice } from './prices'
+import { modelNamed } from './startModel'
 
 export interface ProviderInfo {
   id: string
@@ -35,9 +36,12 @@ export interface ProviderInfo {
   ownAddress: boolean
   /**
    * The model the provider starts with (the owner settled the names, spec 11): its id where the provider's ids are
-   * fixed; where they are a list's, the name it is found by in that list (startModel below).
+   * fixed; where they are a list's, the name it is found by in that list (startChoice below): a pattern of the
+   * listed name, or `words`, the words of the name as the owner gave it, which the id or the name of the listed
+   * model holds (startModel.ts). `orFirstWithTools`: when the list does not name it, the first listed model that can
+   * call tools stands in, and the settings say so (decision 0368).
    */
-  start: { id: string | null; name: RegExp | null; label: string }
+  start: { id: string | null; name: RegExp | null; words?: readonly string[]; orFirstWithTools?: boolean; label: string }
 }
 
 const info = <T extends ProviderInfo>(p: T): Readonly<T> => Object.freeze(p)
@@ -56,6 +60,21 @@ export const PROVIDERS = Object.freeze([
     keyHint: 'sk-or-…', needsKey: true, web: true, listed: true, ownAddress: false,
     // found in OpenRouter's list by its name ("Anthropic: Claude Opus 5.5"), never one of its variants ("… (batch)")
     start: { id: null, name: /\bClaude Opus 5\.5$/i, label: 'Claude Opus 5.5' }
+  }),
+  info({
+    // the Gemini API, through its OpenAI-compatible interface (google.ts)
+    id: 'google' as const, name: 'Google', hosts: ['https://generativelanguage.googleapis.com'],
+    // a key of the Gemini API is made in Google AI Studio; a spend cap is the project's, set there too
+    keyPage: 'https://aistudio.google.com/api-keys', limitPage: 'https://aistudio.google.com/spend',
+    keyHint: '', needsKey: true, web: true, listed: true, ownAddress: false,
+    start: { id: null, name: null, words: ['gemini', 'neon'], orFirstWithTools: true, label: 'Gemini Neon' }
+  }),
+  info({
+    id: 'openai' as const, name: 'OpenAI', hosts: ['https://api.openai.com'],
+    // the limit is the organization's or the project's: a monthly amount, enforced when it is set as a hard limit
+    keyPage: 'https://platform.openai.com/account/api-keys', limitPage: 'https://platform.openai.com/settings/organization/limits',
+    keyHint: 'sk-…', needsKey: true, web: true, listed: true, ownAddress: false,
+    start: { id: null, name: null, words: ['sol', '6.2'], orFirstWithTools: true, label: 'Sol 6.2' }
   }),
   info({
     id: 'custom' as const, name: 'OpenAI-compatible endpoint', hosts: [],
@@ -89,19 +108,36 @@ export const desktopOnlyProviders = (): ProviderId[] => PROVIDERS.filter((p) => 
 /** Every host a request from the web page may go to: the page's policy names these and no other */
 export const webPageHosts = (): string[] => PROVIDERS.filter((p) => p.web).flatMap((p) => [...p.hosts]).filter((h, i, all) => all.indexOf(h) === i).sort()
 
-/**
- * The model a provider starts with, from its list: the fixed id when the list has it (or is not read yet), else the
- * model found by its name. null: the list names no such model, and the person chooses one.
- */
-export function startModel(id: ProviderId, models: readonly ModelInfo[]): string | null {
-  const { start } = providerInfo(id)
-  if (start.id && (models.length === 0 || models.some((m) => m.id === start.id))) return start.id
-  if (start.name) {
-    const found = models.find((m) => start.name!.test(m.name) && !m.id.includes(':'))
-    if (found) return found.id
-  }
-  return null
+/** The model a provider starts with, and how it was come by */
+export interface StartChoice {
+  /** The model's id; null: none, the person chooses one */
+  id: string | null
+  /**
+   * 'named': the model the owner named. 'instead': the list does not name it, and the first listed model that can
+   * call tools stands in. 'none': the list does not name it, and nothing stands in. 'unread': the list is not read
+   * yet, and the app knows the model by its name only.
+   */
+  found: 'named' | 'instead' | 'none' | 'unread'
 }
+
+/**
+ * The model a provider starts with, from its list (decision 0368): the fixed id when the list has it (or is not read
+ * yet), else the model found by its name. Where the list names no such model, the first listed model that can call
+ * tools stands in for the providers that say so (`orFirstWithTools`); an ability the list does not state is never
+ * read as "can", so a list that says nothing of its models leaves the choice to the person.
+ */
+export function startChoice(id: ProviderId, models: readonly ModelInfo[]): StartChoice {
+  const { start } = providerInfo(id)
+  if (start.id && (models.length === 0 || models.some((m) => m.id === start.id))) return { id: start.id, found: 'named' }
+  if (models.length === 0) return { id: null, found: 'unread' }
+  const named = start.name ? models.find((m) => start.name!.test(m.name) && !m.id.includes(':')) : start.words ? modelNamed(start.words, models) : undefined
+  if (named) return { id: named.id, found: 'named' }
+  const instead = start.orFirstWithTools ? models.find((m) => m.abilities.tools === true) : undefined
+  return instead ? { id: instead.id, found: 'instead' } : { id: null, found: 'none' }
+}
+
+/** The id of the model a provider starts with; null: the list names no such model, and the person chooses one */
+export const startModel = (id: ProviderId, models: readonly ModelInfo[]): string | null => startChoice(id, models).id
 
 /**
  * What the app knows of a provider's start model before its list is read (no request is made before a key is

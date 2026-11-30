@@ -16,6 +16,7 @@ import { KeyDimsHudPill } from './KeyDimsHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
+import { hudStaticCounts } from '../../utils/staticLevels'
 import { partTitle } from '../../utils/partLabel'
 import { COMPUTING_DOT, lightClass, lightDot } from './hudLight'
 import { LightCounts } from './LightCounts'
@@ -65,15 +66,8 @@ function LedPill({
   )
 }
 
-/** The statics light's counts: parts that fail (critical, no support, load path broken) and parts not known (not checked, unsure) apart */
-export function hudStaticCounts(sim: StaticSimulation): { problems: string[]; unknown: string[] } {
-  const problems: string[] = [], unknown: string[] = []
-  for (const r of sim.results.values()) {
-    if (r.status === 'critical' || r.status === 'unsupported' || r.loadPath) problems.push(r.boardId)
-    else if (r.status === 'notChecked' || r.unsure) unknown.push(r.boardId)
-  }
-  return { problems, unknown }
-}
+// what the statics light counts is utils/staticLevels hudStaticCounts: the assistant's outline says the same counts
+export { hudStaticCounts }
 
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (

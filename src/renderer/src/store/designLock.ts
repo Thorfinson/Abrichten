@@ -88,6 +88,20 @@ export function tellDesignLocked(kind: LockedKind): void {
 }
 
 /**
+ * Runs `fn` and hands what the store refuses meanwhile to `take` instead of the window's notice: for a run whose
+ * refusals are its result (the actions of a script or of a proposal, store/projectActions.ts runActions), never a toast.
+ */
+export function withLockedNotices<T>(take: (kind: LockedKind) => void, fn: () => T): T {
+  const before = notice
+  notice = take
+  try {
+    return fn()
+  } finally {
+    notice = before
+  }
+}
+
+/**
  * The hint of a control the lock greys, naming the workspace shown ("In der Montage nur zum Lesen – …", "In der Fertigung
  * nur zum Lesen – …"): the manufacturing workspace reads the design as the assembly workspace does, and says so in its
  * own name (useDesignHint). `mac`: name ⌘ instead of Ctrl (default: the platform the page runs on).

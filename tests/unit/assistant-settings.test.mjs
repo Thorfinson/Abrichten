@@ -72,6 +72,12 @@ test('a first start begins with Anthropic and a limit; what a person set is kept
   assert.equal(readSettings({ assistant: { provider: 'custom' } }, undefined, true).settings.assistant.provider, 'anthropic')
   assert.equal(readSettings({ assistant: { provider: 'custom' } }, undefined, false).settings.assistant.provider, 'custom')
   assert.equal(readSettings({ assistant: { provider: 'stand-in' } }, undefined, true).settings.assistant.provider, 'stand-in')
+  // Google and OpenAI are chosen like the others, in the desktop app and on the web page; what was set for each stays
+  const more = { csvDelimiter: ';', assistant: { provider: 'google', models: { google: 'muster-flash-1', openai: 'muster-6.2-sol' }, spendLimitUsd: 5, tokenLimits: { 'google/muster-flash-1': 300000 } } }
+  for (const webPage of [false, true]) assert.deepEqual(readSettings(structuredClone(more), undefined, webPage), { settings: more, oldKey: null })
+  assert.equal(readSettings({ assistant: { provider: 'openai' } }, undefined, true).settings.assistant.provider, 'openai')
+  // and settings of before stay OpenRouter's: no key and no model of before moves to a provider that was not there
+  assert.equal(readSettings({ apiKey: OLD_KEY, modelId: 'muster/vision-1' }).settings.assistant.provider, 'openrouter')
   // the build's environment (a .env file): its model fills in while none is chosen, and names the first provider
   const env = { apiKey: 'dev', modelId: 'anthropic/claude-sonnet-5.5', customBaseUrl: '' }
   assert.deepEqual(readSettings(null, env).settings.assistant, { provider: 'openrouter', models: { openrouter: 'anthropic/claude-sonnet-5.5' }, spendLimitUsd: 5, tokenLimits: {} })

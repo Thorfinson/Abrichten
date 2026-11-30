@@ -6,7 +6,7 @@ import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, NOT_OK_KINDS, filterEntries, type DesignFilter, type EntryReport } from './designChecks'
 import { checkText, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
-import { ENTRY_STATUSES, RELATION_KINDS, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
+import { ENTRY_STATUSES, RELATION_KINDS, unconfirmedDoor, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { STATE_CLASSES, knownClass } from '../utils/stateColors'
 import { applyInWindow, notWritable } from './designSync'
@@ -198,10 +198,11 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
     for (const id of toLink) if (!(await applyInWindow('link', [e.id, { kind: 'part', id }]))) return
   }
   // through which door it came; when that is a reason it is not OK yet, it is said in the list of reasons, once
-  const doorIsReason = r.reasons.some((x) => x.code === 'viaScript')
-  const reasons = r.reasons.filter((x) => x.code !== 'viaScript')
+  const doorReason = r.reasons.find((x) => x.code === 'viaScript' || x.code === 'viaAssistant')
+  const doorIsReason = !!doorReason
+  const reasons = r.reasons.filter((x) => x !== doorReason)
   const neverChecked = r.reasons.some((x) => x.code === 'neverChecked')
-  const doorOpen = r.door === 'script' || r.door === 'unknown'
+  const doorOpen = unconfirmedDoor(r.door) || r.door === 'unknown'
   const door = !r.superseded && (
     <span className={`inline-flex flex-wrap items-center gap-2 ${doorOpen ? notOkTone('uncertain') : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
       <span>{doorText(r.door, e, t)}</span>
@@ -318,7 +319,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
               </li>
             ))}
             {doorIsReason && (
-              <li className={notOkTone('uncertain')} data-testid="design-reason" data-kind="uncertain" data-code="viaScript">
+              <li className={notOkTone('uncertain')} data-testid="design-reason" data-kind="uncertain" data-code={doorReason?.code}>
                 {t('design.notOk.uncertain')}: {door}
               </li>
             )}

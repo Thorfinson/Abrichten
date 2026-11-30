@@ -62,11 +62,11 @@ class Refusal extends Error {
 
 /**
  * The hosts the web page may reach besides its own folder: those of the AI providers that are built and take a
- * request from a browser (spec 11, part 1; decision 0346). This is the list: a provider is on the web page only when
+ * request from a browser (spec 11, part 1; decisions 0346 and 0367). This is the list: a provider is on the web page only when
  * its host stands here. To offer another provider there, add its host here and mark the provider as offered on the
  * web page (src/shared/assistant/providers.ts, `web`); the page is published only while both agree.
  */
-export const PROVIDER_HOSTS = Object.freeze(['https://api.anthropic.com', 'https://openrouter.ai'])
+export const PROVIDER_HOSTS = Object.freeze(['https://api.anthropic.com', 'https://openrouter.ai', 'https://generativelanguage.googleapis.com', 'https://api.openai.com'])
 
 /** What the build's policy lets the window connect to (src/renderer/index.html), and what the web page's does */
 const APP_CONNECT = "connect-src 'self';"

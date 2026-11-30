@@ -123,8 +123,13 @@ test('guard: the window saves through the same serialisation as scripts', async 
   const src = await readFile(new URL('src/renderer/src/services/projectFile.ts', ROOT), 'utf8')
   assert.match(src, /projectFileContent\(project\)/)
   assert.doesNotMatch(src, /JSON\.stringify\(project/, 'one serialisation: src/shared/projectFile.ts projectFileContent')
+  // the script's content is the door's (src/renderer/src/store/projectActions.ts editOutcome: the rules of a run are the
+  // app's since spec 11, for the script and for the assistant's proposals), which serialises the edited project
   const script = await readFile(new URL('scripts/edit-project.mjs', ROOT), 'utf8')
-  assert.match(script, /projectFileContent\(edited\)/)
+  const door = await readFile(new URL('src/renderer/src/store/projectActions.ts', ROOT), 'utf8')
+  assert.match(door, /const content = projectFileContent\(edited\)/)
+  assert.match(script, /const \{ content, changes, added \} = editOutcome\(loaded, store\(\)\.project, t, lang\)/)
+  assert.doesNotMatch(script, /JSON\.stringify\((?:edited|store\(\)\.project)/, 'one serialisation')
   assert.match(script, /writeProjectFile\(path, content, new Set\(\[request\.expectedSha256\]\)\)/, 'the window\'s guarded write, over the expected version only')
 })
 
@@ -154,7 +159,14 @@ test('a rule the window enforces is refused with the window\'s message; the file
   assert.match(de.designLock.outOfRange, /größer als 0/, 'the sentence names the lower bound too: a script reaches it, the size field never sends it')
   const app = await readFile(new URL('src/renderer/src/App.tsx', ROOT), 'utf8')
   const script = await readFile(new URL('scripts/edit-project.mjs', ROOT), 'utf8')
-  for (const src of [app, script]) assert.match(src, /setDesignLockedNotice\(\(kind\) =>[^;]{0,120}?lockedNoticeText\(/, 'one sentence for window and script')
+  assert.match(app, /setDesignLockedNotice\(\(kind\) =>[^;]{0,120}?lockedNoticeText\(/, 'one sentence for window and script')
+  // the script's run is the app's door (store/projectActions.ts runActions, spec 11): it takes what the store refuses
+  // in the place of the window's toast and says it in the same sentence; the script has none of its own
+  const door = await readFile(new URL('src/renderer/src/store/projectActions.ts', ROOT), 'utf8')
+  assert.match(door, /withLockedNotices\(\(kind\) => \{ notices\.push\(kind\) \}/)
+  assert.match(door, /notices\.length \? lockedNoticeText\(/, 'one sentence for window and script')
+  assert.match(script, /runActions\(useProjectStore, request\.actions, \{/)
+  assert.doesNotMatch(script, /designLock\.(?:change|outOfRange)|lockedNoticeText/, 'no sentence of its own')
   // what the store takes but the file check would change: the result would not open as written
   const opened = await refuse([{ action: 'addJoint', args: ['regal', { type: 'butt', boardA: 'boden', boardB: 'fehlt', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] }])
   assert.equal(opened, 'Das Ergebnis würde beim Öffnen geändert:')

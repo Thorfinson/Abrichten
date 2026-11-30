@@ -11,7 +11,7 @@ import { runCheckJob, type CheckJob, type ResultOf } from './checkJobs'
  */
 
 export type Lane = 'statics' | 'steps'
-const LANE: Record<CheckJob['kind'], Lane> = { statics: 'statics', finished: 'statics', steps: 'steps', suggest: 'steps' }
+const LANE: Record<CheckJob['kind'], Lane> = { statics: 'statics', finished: 'statics', proposal: 'statics', steps: 'steps', suggest: 'steps' }
 
 export type Outcome<R> = { result: R } | { error: string } | { superseded: true }
 
