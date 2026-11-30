@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { SECTION_LABEL_CLASS, buttonClass } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
+import { useProjectStore } from '../../store/useProjectStore'
+import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { assemblyOrderLine, assemblyOrderStateOf } from '../../utils/assemblyOrderState'
+import { keyCombo } from '../../utils/shortcutKeys'
 import type { StepResults } from '../../utils/findings'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import type { Project } from '../../types/furniture'
@@ -62,6 +66,36 @@ export function LevelCrumbs({ index, total, grip }: { index: number; total: numb
 }
 
 /**
+ * Where the plan's order comes from, said once, where the whole plan is looked at (decision 0338): "Order suggested,
+ * not confirmed" with the button that confirms it, or "Order confirmed". A plan whose file says nothing shows
+ * nothing. It is information about the plan, not a finding of a check: a marker and words in the text's own colour, no
+ * state colour (decision 0323) — a suggestion is no warning, and a person's confirmation is no "ok" of a check.
+ * Confirming is the plan's own change, so it works where the plan may be changed (store/designLock: the field belongs
+ * to the assembly workspace); elsewhere the button is greyed with the usual hint. Only this button confirms: a script
+ * and the assistant cannot (store/projectActions personOnly).
+ */
+export function OrderStateLine({ project }: { project: Pick<Project, 'assemblySteps' | 'assemblyOrderState'> }) {
+  const { t } = useTranslation()
+  const locked = useDesignLocked('assemblyOrderState')
+  const hint = useDesignHint()
+  const state = assemblyOrderStateOf(project)
+  if (!state) return null
+  return (
+    // the words stay on one line; where the button does not fit beside them (German, a narrow column) it goes below
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-chrome-secondary" data-testid="assembly-order-state" data-order-state={state}>
+      <span className="w-2.5 shrink-0 text-center leading-4 text-chrome-hint" aria-hidden="true">{state === 'confirmed' ? '✓' : '○'}</span>
+      <span className="whitespace-nowrap" data-testid="assembly-order-words">{assemblyOrderLine(project, t as unknown as Translate)}</span>
+      {state === 'suggested' && (
+        <button type="button" className={`${BTN} ml-auto`} disabled={locked} onClick={() => useProjectStore.getState().setAssemblyOrderState('confirmed')}
+          title={locked ? hint.readOnly : t('montage.order.confirmTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-order-confirm">
+          {t('montage.order.confirm')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
  * Level 1, the overview (decision 0324): what the step list beside it does not answer. The plan's summary is a row of
  * chips that filter — the steps with a part or fastener that does not work, with a temporary support, for two people,
  * that cannot be undone, and all — and below them only the steps the chosen chip matches, each with what it is about in
@@ -99,6 +133,7 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   }
   return (
     <div className="space-y-2" data-testid="assembly-overview" data-filter={filter}>
+      <OrderStateLine project={project} />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('montage.level.filterLabel')} data-testid="assembly-overview-summary">
         {OVERVIEW_FILTERS.map((f) => {
           const n = counts[f]

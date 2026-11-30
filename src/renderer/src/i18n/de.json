@@ -325,8 +325,9 @@
       "and": " · "
     },
     "order": {
-      "suggested": "Reihenfolge: Vorschlag, von niemandem bestätigt",
-      "confirmed": "Reihenfolge: von einer Person bestätigt",
+      "suggested": "Reihenfolge vorgeschlagen, nicht bestätigt",
+      "suggestedShort": "Reihenfolge vorgeschlagen",
+      "confirmed": "Reihenfolge bestätigt",
       "confirm": "Reihenfolge bestätigen",
       "confirmTitle": "Bestätigen, dass eine Person die Reihenfolge der Schritte geprüft hat ({{shortcut}} macht es rückgängig)"
     },
