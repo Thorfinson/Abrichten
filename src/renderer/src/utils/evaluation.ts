@@ -1,0 +1,241 @@
+import type { Board, Project } from '../types/furniture'
+import type { StaticSimulation } from '../services/static-sim'
+import { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, type Translate } from '../services/contactText'
+import { hardwareById, hardwareName } from '../data/hardware'
+import { activeAssemblies, assemblyCounts } from './activeParts'
+import { problemPlaces, staticAnswer, staticCounts, type ProblemPlace, type StaticCounts } from './staticLevels'
+import { collectFindings, withDesignFindings, type DesignFinding, type Finding, type FindingKind, type FindingList, type Severity, type T } from './findings'
+import { findingsNow, type FindingsNow } from './findingStates'
+import { partLabels, partTitle } from './partLabel'
+import { isSpatialQuery, queryParts, type SpatialQuery } from './spatialQuery'
+
+/*
+ * The reading interface (decision 0224, spec 11 part 2): the statics and the list of findings as the window computes
+ * and words them, and the spatial questions, for whoever reads the model without the window's views — a script
+ * (scripts/evaluate-project.mjs reads a file, runs the statics and hands both in) and the assistant in the window (which
+ * hands in the project the window holds and the window's own run of the statics). One wording of a result for both:
+ * the same fields, the same fixed words, the same sentences. Nothing here runs the statics or reads a file, and
+ * nothing here reads the design module: its entries come in as the list's own type (DesignEntriesRead).
+ *
+ * How to read a part: `verdict`, never `status` alone. `status` is the rating of the part's own bending; `verdict` is
+ * 'ok' only when nothing about the part asks for a look and nothing is in doubt. A part rated ok whose numbers are
+ * unsure has the verdict 'unknown'.
+ */
+
+/** The payload per shelf the window starts with, kg (the statics legend's start value) */
+export const DEFAULT_PAYLOAD_KG = 20
+
+/**
+ * The contract: the version of this interface, the fields of a result and the values that are fixed words. A change to
+ * any of them is a new version. Texts (`text`, `why`, `limits`) are the app's own sentences in the language asked for
+ * and are for people: a tool does not parse them.
+ */
+export const INTERFACE = Object.freeze({
+  version: 1,
+  result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'payloadKg', 'statics', 'findings', 'lines'],
+  code: ['version', 'sources'],
+  scope: ['kind', 'assemblies', 'leftOut', 'parts'],
+  scopeKinds: ['counting', 'all'],
+  statics: ['verdict', 'counts', 'limits', 'parts', 'problems'],
+  staticsVerdicts: ['none', 'fails', 'unsure', 'warnings', 'holds'],
+  part: ['id', 'label', 'name', 'status', 'unsure', 'verdict', 'why'],
+  statuses: ['ok', 'warning', 'critical', 'unsupported', 'notChecked'],
+  partVerdicts: ['ok', 'look', 'unknown'],
+  problem: ['id', 'kind', 'text'],
+  problemKinds: ['critical', 'unsupported', 'pathBroken', 'jointAir', 'contact', 'notChecked', 'unsure'],
+  findings: ['list', 'pending', 'absent'],
+  finding: ['key', 'kind', 'severity', 'partIds', 'text'],
+  severities: ['critical', 'warning', 'unknown', 'notChecked', 'info']
+})
+
+/**
+ * The contract of a spatial question (queryAnswer): its own version, beside INTERFACE, which it leaves as it is.
+ * `box` is the box around the part in the room's axes, mm; `turned` says that the part is turned at an angle and was
+ * found by that box, which is larger than the part.
+ */
+export const QUERY_INTERFACE = Object.freeze({
+  version: 1,
+  result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'query', 'parts', 'lines'],
+  query: ['region', 'inside', 'at', 'notAt'],
+  part: ['id', 'label', 'name', 'assemblyId', 'role', 'box', 'turned']
+})
+
+export interface EvaluationWords {
+  t: T
+  lang: 'de' | 'en'
+}
+
+export type PartVerdict = 'ok' | 'look' | 'unknown'
+export interface EvaluatedPart {
+  id: string
+  label: string
+  name: string
+  status: string
+  unsure: boolean
+  verdict: PartVerdict
+  why: string[]
+}
+export interface EvaluatedStatics {
+  verdict: string
+  counts: StaticCounts
+  limits: string
+  parts: EvaluatedPart[]
+  problems: { id: string; kind: ProblemPlace['kind']; text: string }[]
+}
+export interface EvaluatedFinding { key: string; kind: FindingKind; severity: Severity; partIds: string[]; text: string }
+export interface EvaluatedFindings { list: EvaluatedFinding[]; pending: FindingKind[]; absent: FindingKind[] }
+export interface EvaluationScope { kind: 'counting' | 'all'; assemblies: { id: string; name: string }[]; leftOut: { id: string; name: string }[]; parts: number }
+
+/**
+ * The entries not OK yet of the design module, as the list of findings reads them (utils/findings DesignFinding), handed
+ * in by the caller: a script reads the entries file beside the project file, the window its design store. `findings`
+ * null: no entries, the check is not there. `unread`: entries are there and cannot be used, so their check was not
+ * worked out — never "not there".
+ */
+export interface DesignEntriesRead {
+  findings: DesignFinding[] | null
+  unread: boolean
+}
+
+/** The project in the scope asked for: the assemblies that count (the tick), or with `all` every one */
+export function inScope(loaded: Project, all: boolean): Project {
+  return all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+}
+
+/** What a problem kind means for the part: to look at, or not known */
+const UNKNOWN_KINDS = new Set<ProblemPlace['kind']>(['notChecked', 'unsure'])
+
+/** What an evaluation worked out before the entries are read against it */
+export interface Evaluation {
+  scope: EvaluationScope
+  payloadKg: number
+  statics: EvaluatedStatics
+  /** the one list of findings without the entries (utils/findings): what this run worked out, the rest named as pending */
+  checked: FindingList
+  /** the findings of the other checks as this run worked them out, for an entry that points at one (decision 0233) */
+  now: FindingsNow
+  /** a part as the app names it: its label and name */
+  title: (id: string) => string
+}
+
+/**
+ * A project in its scope (inScope) and one run of the statics on it, worded as the window words them: the scope named,
+ * a verdict per part that hands "unsure" on, the window's "problems only" filter in its order (utils/staticLevels
+ * problemPlaces), and the one list of findings of what this run worked out; the checks it did not work out (the checks
+ * of the assembly steps, the drilling list, the cross-checks of the outputs) are named as pending or absent, never read
+ * as "nothing found".
+ */
+export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationWords & { all?: boolean; payloadKg?: number }): Evaluation {
+  const { t, lang } = o
+  const all = o.all ?? false
+  const boards = activeAssemblies(project).flatMap((a) => a.boards)
+  const named = (a: { id: string; name: string }): { id: string; name: string } => ({ id: a.id, name: a.name })
+  const scope: EvaluationScope = {
+    kind: all ? 'all' : 'counting',
+    assemblies: project.assemblies.filter(assemblyCounts).map(named),
+    leftOut: project.assemblies.filter((a) => !assemblyCounts(a)).map(named),
+    parts: boards.length
+  }
+  const labels = partLabels(project.assemblies)
+  const byId = new Map<string, Board>(boards.map((b) => [b.id, b]))
+  const title = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
+  const kg = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
+  const words = t as unknown as Translate
+  // a fitting by its name, as the window's statics view names it (decision 0303)
+  const hardwareOf = (id: string): string => { const item = hardwareById(id, project.customHardware); return item ? hardwareName(item, lang) : id }
+  // the "problems only" filter of the window (utils/staticLevels problemPlaces), in its order
+  const places = problemPlaces(sim)
+  const placeOf = new Map(places.map((p) => [p.id, p.kind]))
+  const parts = [...sim.results.values()].map((r): EvaluatedPart => {
+    const kind = placeOf.get(r.boardId)
+    const unsure = !!r.unsure?.length
+    const why = [
+      r.status === 'notChecked' ? notCheckedText(r, words) : null,
+      unsupportedText(r, words, title), fittingsText(r, words, hardwareOf), loadPathText(r, words, title),
+      ...(r.unsure ?? []).map((u) => unsureText(u, words, title, kg))
+    ].filter((line): line is string => !!line)
+    // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
+    const verdict: PartVerdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'
+    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: byId.get(r.boardId)?.name ?? '', status: r.status, unsure, verdict, why }
+  }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const problems = places.map((p) => ({ id: p.id, kind: p.kind, text: `${title(p.id)}: ${t(`sim.level.place.${p.kind}`)}` }))
+  const statics: EvaluatedStatics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
+  // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none.
+  // The entries are read after the other checks, against their findings, and their own findings added last (withEntries)
+  const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: null, crossChecks: null })
+  return { scope, payloadKg: o.payloadKg ?? DEFAULT_PAYLOAD_KG, statics, checked, now: findingsNow(checked, project), title }
+}
+
+const asEvaluated = (f: Finding): EvaluatedFinding => ({ key: f.key, kind: f.kind, severity: f.severity, partIds: f.partIds, text: f.text })
+
+/** The findings of a list as the interface hands them on: the contract's fields, and what was not worked out */
+export function evaluatedFindings(found: FindingList, unread = false): EvaluatedFindings {
+  return {
+    list: found.findings.map(asEvaluated),
+    // entries that are there and cannot be read: their check was not worked out, which is not "there is none"
+    pending: unread ? [...found.pending, 'design'] : found.pending,
+    absent: unread ? found.absent.filter((k) => k !== 'design') : found.absent
+  }
+}
+
+export interface EvaluationResult {
+  findings: EvaluatedFindings
+  /** the lines a person reads, after the head line: the problems of the statics, then what asks for a look */
+  lines: string[]
+  /** evaluated, and nothing needs a look */
+  ok: boolean
+}
+
+/** An evaluation with the entries read against it: the list of findings, the lines, and whether anything needs a look */
+export function withEntries(ev: Evaluation, entries: DesignEntriesRead): EvaluationResult {
+  const findings = evaluatedFindings(withDesignFindings(ev.checked, entries.findings), entries.unread)
+  const open = findings.list.filter((f) => f.severity !== 'info')
+  return {
+    findings,
+    lines: [...ev.statics.problems.map((p) => p.text), ...open.map((f) => `[${f.severity}] ${f.text}`)],
+    ok: ev.statics.parts.every((p) => p.verdict === 'ok') && open.length === 0
+  }
+}
+
+/** The head line of an evaluation: data, not a sentence (the window's answer sentence is composed in its panel) */
+export const evaluationHead = (ev: Pick<Evaluation, 'statics' | 'scope'>): string =>
+  `statics: ${ev.statics.verdict} · scope: ${ev.scope.kind} · parts: ${ev.scope.parts}`
+
+export interface QueriedPart {
+  id: string
+  label: string
+  name: string
+  assemblyId: string
+  role: string | null
+  box: { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } }
+  turned: boolean
+}
+export interface QueryAnswer {
+  scope: { kind: 'counting' | 'all'; parts: number }
+  query: SpatialQuery
+  parts: QueriedPart[]
+  /** the lines a person reads, after the head line */
+  lines: string[]
+}
+
+/**
+ * A spatial question about a project in its scope (utils/spatialQuery): the parts in a region, at a plane, at one plane
+ * and not another. `query`: { region?: { min: {x?, y?, z?}, max: {…} }, inside?, at?: {x?, y?, z?}, notAt?: {…} }.
+ * Null for a query that asks for nothing: it would list every part as "found".
+ */
+export function queryAnswer(project: Project, query: SpatialQuery, all = false): QueryAnswer | null {
+  if (!isSpatialQuery(query)) return null
+  const labels = partLabels(project.assemblies)
+  const round = (v: number): number => Math.round(v * 1000) / 1000
+  const corner = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
+  const scope: QueryAnswer['scope'] = { kind: all ? 'all' : 'counting', parts: activeAssemblies(project).reduce((n, a) => n + a.boards.length, 0) }
+  const asked: SpatialQuery = { ...(query.region ? { region: query.region } : {}), ...(query.inside ? { inside: true } : {}), ...(query.at ? { at: query.at } : {}), ...(query.notAt ? { notAt: query.notAt } : {}) }
+  const parts = queryParts(project, query).map((f): QueriedPart => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: f.board.name, assemblyId: f.assemblyId,
+    role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
+  const mm = (v: number): string => String(round(v))
+  const lines = parts.map((p) => `${partTitle(p.label, p.name)}: x ${mm(p.box.min.x)}–${mm(p.box.max.x)}, y ${mm(p.box.min.y)}–${mm(p.box.max.y)}, z ${mm(p.box.min.z)}–${mm(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`)
+  return { scope, query: asked, parts, lines }
+}
+
+/** The head line of a spatial answer */
+export const queryHead = (a: Pick<QueryAnswer, 'parts' | 'scope'>): string => `parts: ${a.parts.length} of ${a.scope.parts} · scope: ${a.scope.kind}`
