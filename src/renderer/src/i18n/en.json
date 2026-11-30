@@ -1872,7 +1872,8 @@
       "fasteners": "fasteners"
     },
     "same": "{{a}} and {{b}}, {{what}}: the same ({{count}} checked)",
-    "differs": "{{a}} and {{b}}, {{what}}: {{n}} difference(s)",
+    "differs_one": "{{a}} and {{b}}, {{what}}: {{count}} difference",
+    "differs_other": "{{a}} and {{b}}, {{what}}: {{count}} differences",
     "diff": {
       "missing": "{{part}}: in the {{a}} ({{expected}}), missing in the {{b}} ({{found}})",
       "extra": "{{part}}: in the {{b}}, not in the {{a}}",
@@ -1883,7 +1884,8 @@
     "pending": "The outputs are being checked against each other …",
     "col": { "a": "Output", "b": "against", "what": "What is compared", "checked": "Checked", "result": "Result" },
     "result": { "same": "the same", "differs_one": "{{count}} difference", "differs_other": "{{count}} differences", "pending": "being checked …", "unknown": "not known" },
-    "differences": "{{count}} difference(s) between the outputs.",
+    "differences_one": "{{count}} difference between the outputs.",
+    "differences_other": "{{count}} differences between the outputs.",
     "unplaced": "fits on no sheet",
     "tooLong": "longer than a bar",
     "fromStock": "from stock",

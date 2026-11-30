@@ -137,3 +137,20 @@ test('the window: the dialog and the column read one run, name the settings, and
   // the text of the report is still what "Copy" gives and a script prints
   assert.equal(crossCheckLines(crossCheckOutputs(musterregal(), t, 'de'), t).length, CROSS_CHECKS.length)
 })
+
+test('the differences are counted in words that take the plural, never "(e)" or "(s)"', () => {
+  const report = crossCheckOutputs(musterregal(), t, 'de')
+  const one = [{ what: 'missing', part: 'Regal 1 Musterboden 1' }]
+  const differing = (n) => ({ ...report, differences: n, checks: report.checks.map((c) => (c.id === 'parts' ? { ...c, differences: Array(n).fill(one[0]) } : c)) })
+  assert.equal(crossCheckLines(differing(1), t)[0], 'Zuschnittliste und Plattenzuschnitt, jedes gesägte Teil einmal, im Zuschnittmaß: 1 Unterschied')
+  assert.equal(crossCheckLines(differing(2), t)[0], 'Zuschnittliste und Plattenzuschnitt, jedes gesägte Teil einmal, im Zuschnittmaß: 2 Unterschiede')
+  assert.match(crossCheckLines(differing(1), en)[0], /: 1 difference$/)
+  assert.match(crossCheckLines(differing(3), en)[0], /: 3 differences$/)
+  // the dialog's summary and a check's result, the same way
+  assert.equal(t('crossCheck.differences', { count: 1 }), '1 Unterschied zwischen den Ausgaben.')
+  assert.equal(t('crossCheck.differences', { count: 4 }), '4 Unterschiede zwischen den Ausgaben.')
+  assert.equal(t('crossCheck.result.differs', { count: 1 }), '1 Unterschied')
+  assert.equal(en('crossCheck.result.differs', { count: 2 }), '2 differences')
+  // a check that agrees still says how many it compared
+  assert.match(crossCheckLines(report, t)[0], /: gleich \(7 geprüft\)$/)
+})
