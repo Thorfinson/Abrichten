@@ -2779,6 +2779,21 @@
     "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})",
     "readOnlyManufacturing": "In der Fertigung nur zum Lesen – ändern im Entwurf ({{key}})"
   },
+  "door": {
+    "where": "Aktion {{n}} ({{action}}), {{kind}}",
+    "noId": "{{where}}: „{{id}}“ ist keine Kennung; erlaubt sind 1 bis 64 Buchstaben, Ziffern, - und _.",
+    "idTaken": "{{where}}: die Kennung „{{id}}“ ist schon vergeben.",
+    "acceptIsDecision": "Ein Skript kann einen Befund nicht in der Projektdatei als akzeptiert markieren: Eine Annahme ist eine Entscheidung mit Begründung, und eine Person entscheidet. Sie steht als Eintrag in der Eintragsdatei neben der Projektdatei. Ein Skript schreibt so einen Eintrag mit scripts/edit-design.mjs (addEntry, Art „decision“, mit „reason“ und einem Bezug { \"kind\": \"finding\", \"id\": <Kennung des Befunds> }); er liest sich als „per Skript eingetragen, im Fenster nicht bestätigt“, bis ihn eine Person im Fenster bestätigt.",
+    "noNote": "In die Projektdatei wird kein Vermerk zu einem Befund mehr geschrieben: „gesehen“ merkt sich das Fenster, und angenommen wird ein Befund von einer Person, mit einem Eintrag in der Eintragsdatei. Ein Skript kann hier nur einen Vermerk einer früheren Version entfernen (null).",
+    "releaseByPerson": "Freigeben und eine Freigabe zurücknehmen kann nur eine Person, im Fenster: Der Assistent bereitet vor und prüft, die Person entscheidet und gibt frei.",
+    "planSetByPerson": "Ein gedruckter Plansatz wird festgehalten, wenn eine Person ihn druckt; der Assistent schlägt das nicht vor.",
+    "roomWouldChange": "Aktion {{n}} ({{action}}): der Raum würde beim Lesen geändert:",
+    "actionNoOp": "Aktion {{n}} ({{action}}) ändert nichts.",
+    "togetherNoOp": "Die Aktionen ändern zusammen nichts an der Datei.",
+    "resultWouldChange": "Das Ergebnis würde beim Öffnen geändert:",
+    "project": "Projekt",
+    "changedUndescribed": "Projekt: geändert; die Änderung ist hier nicht beschrieben"
+  },
   "eye": {
     "hide": "Im Bild ausblenden – zählt weiter mit",
     "show": "Im Bild zeigen",

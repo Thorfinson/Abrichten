@@ -2781,6 +2781,21 @@
     "readOnly": "Read only in assembly – change it in the design ({{key}})",
     "readOnlyManufacturing": "Read only in manufacturing – change it in the design ({{key}})"
   },
+  "door": {
+    "where": "Action {{n}} ({{action}}), {{kind}}",
+    "noId": "{{where}}: „{{id}}“ is no id; 1 to 64 letters, digits, - and _ are allowed.",
+    "idTaken": "{{where}}: the id „{{id}}“ is taken.",
+    "acceptIsDecision": "A script cannot mark a finding as accepted in the project file: an acceptance is a decision with its reason, and a person decides. It is an entry in the entries file beside the project file. A script writes such an entry with scripts/edit-design.mjs (addEntry, kind \"decision\", with \"reason\" and a link { \"kind\": \"finding\", \"id\": <the finding's key> }); it reads \"entered by a script, not confirmed in the window\" until a person confirms it in the window.",
+    "noNote": "No note on a finding is written into the project file any more: \"seen\" is remembered by the window, and a finding is accepted by a person, with an entry in the entries file. A script can only take a note of an earlier version away here (null).",
+    "releaseByPerson": "Only a person releases the outputs for cutting or takes a release back, in the window: the assistant prepares and checks, the person decides and releases.",
+    "planSetByPerson": "A printed plan set is recorded when a person prints it; the assistant does not propose that.",
+    "roomWouldChange": "Action {{n}} ({{action}}): reading the room would change it:",
+    "actionNoOp": "Action {{n}} ({{action}}) changes nothing.",
+    "togetherNoOp": "Together the actions change nothing in the file.",
+    "resultWouldChange": "Opening the result would change it:",
+    "project": "project",
+    "changedUndescribed": "project: changed; the change is not described here"
+  },
   "eye": {
     "hide": "Hide in the view – still counts",
     "show": "Show in the view",
