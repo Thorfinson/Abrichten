@@ -56,6 +56,8 @@ test('the cut list and the shop drawings carry each part\'s check list and its "
   // the shop drawings: under the shelf's drawing, and in their parts list
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+  // the panel starts with the first part's sheet (decision 0333): every part is "Alle Teile"
+  await page.getByTestId('shop-drawings-part').selectOption('')
   const srcdoc = await page.locator('iframe[sandbox=""]').getAttribute('srcdoc')
   expect(srcdoc).toContain('data-design-note>☐ E2 Fachboden mindestens 18 mm – Modell: ✕ nicht erfüllt (16 mm)</div>')
   expect(srcdoc).toContain('<th>Prüfliste (Entwurf)</th>')
@@ -70,6 +72,7 @@ test('without an entries file the outputs are as before; a file with problems is
   await expect(cutList(page).getByTestId('cut-design-problem')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+  await page.getByTestId('shop-drawings-part').selectOption('')
   expect(await page.locator('iframe[sandbox=""]').getAttribute('srcdoc')).not.toMatch(/data-design-note|Prüfliste/)
 
   // a file with a typo: no check list, and the list says why

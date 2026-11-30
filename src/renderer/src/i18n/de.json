@@ -1986,7 +1986,13 @@
     "onePerPage": "ein Teil je Seite",
     "partSheetsHint": "Teilblätter: jedes Teil allein auf seiner Seite in größerem Maßstab, mit seinen Ausschnitten, Bohrungen, Bearbeitungen und Schlüsselmaßen. Ein einzeln gewähltes Teil wird ohnehin als sein Blatt gezeichnet.",
     "allParts": "Alle Teile",
-    "exportDxf": "Als DXF exportieren"
+    "exportDxf": "Als DXF exportieren",
+    "printSheet": "Dieses Blatt drucken",
+    "printAllTitle": "Druckt die Zeichnungen aller Teile, wie „Alle Teile“ sie zeigt. Das gezeigte Blatt allein: „Dieses Blatt drucken“.",
+    "zoom": "Größe des Blatts",
+    "zoomIn": "Größer",
+    "zoomOut": "Kleiner",
+    "zoomFit": "So breit wie die Vorschau"
   },
   "korpus": {
     "title": "Korpus-Generator",

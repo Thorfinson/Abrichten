@@ -1986,7 +1986,13 @@
     "onePerPage": "one part per page",
     "partSheetsHint": "Part sheets: every part alone on its page at a larger scale, with its cutouts, drillings, machining and key dimensions. One part chosen is drawn as its sheet anyway.",
     "allParts": "All parts",
-    "exportDxf": "Export as DXF"
+    "exportDxf": "Export as DXF",
+    "printSheet": "Print this sheet",
+    "printAllTitle": "Prints the drawings of every part, as “All parts” shows them. The sheet shown alone: “Print this sheet”.",
+    "zoom": "Size of the sheet",
+    "zoomIn": "Larger",
+    "zoomOut": "Smaller",
+    "zoomFit": "As wide as the preview"
   },
   "korpus": {
     "title": "Cabinet Generator",

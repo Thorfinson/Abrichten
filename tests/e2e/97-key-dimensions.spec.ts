@@ -52,6 +52,8 @@ test.describe('Key dimensions', () => {
 
     // the shop drawing lists it under both parts, as a toleranced dimension
     await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+    // the panel starts with the first part's sheet (decision 0333): both parts are in "Alle Teile"
+    await page.getByTestId('shop-drawings-part').selectOption('')
     const drawing = page.frameLocator('iframe[title]')
     await expect(drawing.locator('[data-key-dimension]').filter({ hasText: /^K1 Lichte Höhe: / })).toHaveCount(2)
     // the release mark on top, as on every workshop output (utils/releaseText; the title blocks shorten it to fit)

@@ -64,6 +64,8 @@ test.describe('Workshop output', () => {
     await page.keyboard.press('Escape')
 
     await open(page, 'setShowShopDrawingsPanel')
+    // the panel starts with the first part's sheet (decision 0333): every part is "Alle Teile"
+    await page.getByTestId('shop-drawings-part').selectOption('')
     await expect(page.frameLocator('iframe[title]').getByText('Anschlag rechts (E4)')).toBeVisible()
   })
 
@@ -208,6 +210,8 @@ test.describe('Workshop output', () => {
     await expect(row.getByTestId('cut-cutouts')).toContainText('⚠ Ausschnitt 1: reicht über den Rand des Teils – wird dort gekürzt')
     await page.keyboard.press('Escape')
     await open(page, 'setShowShopDrawingsPanel')
+    // the panel starts with the first part's sheet (decision 0333): every part is "Alle Teile"
+    await page.getByTestId('shop-drawings-part').selectOption('')
     await expect(page.frameLocator('iframe[title]').locator('[data-cutout-warning]')).toContainText('Ausschnitt 1')
   })
 
