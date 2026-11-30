@@ -293,9 +293,9 @@ function carcassTowardX() {
   return run([...carcass, ...box], joints, 20, { customHardware: [RUNNER], assemblyOf })
 }
 
-// Today: the travel is the depth of the part with the runner (z), so the check looks for sides across x, finds none
-// ("no part stands beside the drawer"), and the box is without support.
-test('S50: a runner travels the way its part\'s front faces: a drawer on a carcass toward +x is carried by its sides', { todo: 'open, S50 (spec 04): the travel is always the part\'s depth' }, () => {
+// Fixed (decision 0302): the travel was the depth of the part with the runner (z), so the check looked for sides across
+// x, found none ("no part stands beside the drawer"), and the box was without support. Now it follows the front.
+test('S50: a runner travels the way its part\'s front faces: a drawer on a carcass toward +x is carried by its sides', () => {
   const s = carcassTowardX()
   const r = s.results.get('boxBottom').runner
   assert.deepEqual([r.state, r.axis], ['carried', 'x'])
