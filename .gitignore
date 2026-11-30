@@ -37,6 +37,7 @@ scripts/*
 !scripts/trust-map.mjs
 !scripts/publish-example.mjs
 !scripts/build-pages.mjs
+!scripts/bundle.mjs
 !scripts/lib/
 *.abrichten.json
 # Private material beside the code (real projects, notes): never committed
