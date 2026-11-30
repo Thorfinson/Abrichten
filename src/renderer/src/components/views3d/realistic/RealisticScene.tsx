@@ -21,7 +21,7 @@ import { buildEnvironment } from './environment'
 import { HAZE_RADII, LIGHT_RIGS, sceneRadius, type LightRig } from './lightRigs'
 import { buildPartGeometry, localFront, patternOffset } from './partGeometry'
 import { FULL_QUALITY, HOPELESS_MS, LOWEST_TIER, MEASURED_FRAMES, QUALITY_TIERS, SKIPPED_FRAMES, nextTier, type Quality } from './quality'
-import { RealisticRoom } from './RealisticRoom'
+import { RealisticRoom, roomDrawn } from './RealisticRoom'
 import { remembered, scene as sceneBridge, useRealisticStatus } from './status'
 import { disposeSurfaces, materialOf, setSharpness } from './surfaces'
 
@@ -46,12 +46,17 @@ const CONTACT_RADIUS_MM = 170
 /** Up to this many pixels a picture's edges are smoothed by several samples a pixel (2560 × 1440 is within) */
 const SMOOTHED_UP_TO_PX = 4_500_000
 
+/** Where the light is set up for (the parts), and the box the contact darkening is worked out in (the parts and the room) */
 interface Bounds { centre: THREE.Vector3; radius: number; box: THREE.Box3 | null }
 
-function boundsOf(extent: AABB3D | null): Bounds {
+const boxOf = (b: AABB3D): THREE.Box3 => new THREE.Box3(new THREE.Vector3(b.minX, b.minY, b.minZ), new THREE.Vector3(b.maxX, b.maxY, b.maxZ))
+
+function boundsOf(extent: AABB3D | null, room: readonly AABB3D[]): Bounds {
   if (!extent) return { centre: new THREE.Vector3(0, 400, 0), radius: 1000, box: null }
-  const box = new THREE.Box3(new THREE.Vector3(extent.minX, extent.minY, extent.minZ), new THREE.Vector3(extent.maxX, extent.maxY, extent.maxZ))
-  return { centre: box.getCenter(new THREE.Vector3()), radius: sceneRadius(extent), box: box.expandByScalar(CONTACT_REACH_MM) }
+  const parts = boxOf(extent)
+  const box = parts.clone()
+  for (const b of room) box.union(boxOf(b))
+  return { centre: parts.getCenter(new THREE.Vector3()), radius: sceneRadius(extent), box: box.expandByScalar(CONTACT_REACH_MM) }
 }
 
 /** The main light for these bounds at this quality: where it stands, what its shadow covers, how soft its edge is */
@@ -97,11 +102,12 @@ function typicalMs(samples: readonly number[]): number {
 
 // the pass's lengths are the scene's, millimetres: what lies further than `thickness` in front of or behind a point
 // does not darken it
-const AO_PARAMETERS = { radius: CONTACT_RADIUS_MM, distanceExponent: 1.3, thickness: CONTACT_RADIUS_MM * 1.5, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false }
-/** How far two points may lie apart across a surface and still be smoothed together, mm */
-const AO_SMOOTHING = { depthPhi: 30 }
-/** How far round the parts the darkening is worked out, mm: far off, on a floor that runs to the horizon, the picture's
- *  depth is too coarse for it */
+const AO_PARAMETERS = { radius: CONTACT_RADIUS_MM, distanceExponent: 1.3, thickness: CONTACT_RADIUS_MM * 1.5, scale: 1.25, samples: 30, distanceFallOff: 1, screenSpaceRadius: false }
+/** The smoothing of the darkening: over how many pixels, and how far two points may lie apart across a surface (mm)
+ *  and still be smoothed together */
+const AO_SMOOTHING = { radius: 9, rings: 3, samples: 24, depthPhi: 30 }
+/** How far round the parts and the room the darkening is worked out, mm: far off, on a floor that runs to the horizon,
+ *  the picture's depth is too coarse for it */
 const CONTACT_REACH_MM = 600
 
 /** The passes of one picture: the scene, the contact darkening over it, and the colours as the screen takes them */
@@ -131,11 +137,11 @@ function disposeComposer(composer: EffectComposer): void {
  * when the look is left, holds the passes, draws when something changed, measures and lowers the quality, and makes
  * the picture "Save picture" asks for.
  */
-function Rig({ extent, rig, change }: { extent: AABB3D | null; rig: LightRig; change: React.RefObject<number> }) {
+function Rig({ extent, room, rig, change }: { extent: AABB3D | null; room: readonly AABB3D[]; rig: LightRig; change: React.RefObject<number> }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  const bounds = useMemo(() => boundsOf(extent), [extent])
+  const bounds = useMemo(() => boundsOf(extent, room), [extent, room])
   const sun = useMemo(() => new THREE.DirectionalLight(), [])
   const tier = useRef(Math.min(LOWEST_TIER, remembered.tier))
   const live = useRef({ bounds, rig })
@@ -401,6 +407,8 @@ export default function RealisticScene() {
     [assemblies, hidden]
   )
   const extent = useMemo(() => partsExtent(assemblies), [assemblies])
+  const shownRoom = showRoom ? room : undefined
+  const roomBoxes = useMemo(() => roomDrawn(shownRoom, extent).map((d) => d.box), [shownRoom, extent])
 
   // the materials without a look: drawn grey, and named in the view
   const noLook = useMemo(
@@ -416,11 +424,11 @@ export default function RealisticScene() {
 
   return (
     <group name="realistic">
-      <Rig extent={extent} rig={rig} change={change} />
+      <Rig extent={extent} room={roomBoxes} rig={rig} change={change} />
       {parts.map(({ board, assemblyId }) => (
         <RealisticPart key={board.id} board={board} assemblyId={assemblyId} customMaterials={customMaterials} roleFinishes={roleFinishes} change={change} />
       ))}
-      <RealisticRoom room={showRoom ? room : undefined} extent={extent} rig={rig} onChange={onChange} />
+      <RealisticRoom room={shownRoom} extent={extent} rig={rig} onChange={onChange} />
     </group>
   )
 }

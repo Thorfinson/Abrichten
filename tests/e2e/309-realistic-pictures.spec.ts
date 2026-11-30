@@ -88,7 +88,7 @@ test('the kitchen in its room: every material as itself, nothing black or washed
   const lit = await colourAt(page, day, [1500, 0, 1800])
   expect(beside.light, 'the shadow touches the piece').toBeLessThan(lit.light - 25)
   expect(further.light).toBeLessThan(lit.light - 20)
-  const out = await colourAt(page, day, [3350, 0, 1500])
+  const out = await colourAt(page, day, [3400, 0, 900])
   expect(Math.abs(out.light - lit.light), 'and ends: the floor beyond is as light as the floor in front').toBeLessThan(18)
 
   // from the other side that floor is lit, and the shadow falls to the left

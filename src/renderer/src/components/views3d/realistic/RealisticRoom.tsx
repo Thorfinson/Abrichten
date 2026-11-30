@@ -94,6 +94,9 @@ function Body({ drawn, wall }: { drawn: RoomDrawn; wall: string }) {
   )
 }
 
+/** What the realistic look draws of a room: its elements whose place is known (not the flat markers of an open size) */
+export const roomDrawn = (room: Room | undefined, extent: AABB3D | null): RoomDrawn[] => roomDrawing(room, extent).filter((d) => d.shape !== 'marker')
+
 export function RealisticRoom({ room, extent, rig, onChange }: {
   /** The model's room, when it has one and it is shown */
   room: Room | undefined
@@ -103,7 +106,7 @@ export function RealisticRoom({ room, extent, rig, onChange }: {
   /** Something drawn changed: draw again */
   onChange: () => void
 }) {
-  const drawn = useMemo(() => roomDrawing(room, extent).filter((d) => d.shape !== 'marker'), [room, extent])
+  const drawn = useMemo(() => roomDrawn(room, extent), [room, extent])
   const notDrawn = (room?.elements.length ?? 0) - drawn.length
   useEffect(() => {
     useRealisticStatus.setState({ roomNotDrawn: notDrawn })
