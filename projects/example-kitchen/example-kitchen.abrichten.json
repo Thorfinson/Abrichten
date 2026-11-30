@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T07:45:00.000Z",
+  "updatedAt": "2026-11-29T07:52:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -37,14 +37,30 @@
     },
     {
       "id": "movento-tipon-500",
-      "name": "Blum Movento NL 500 with TIP-ON BLUMOTION, pair with synchronisation shaft (article and price open, sizes provisional, without the maker's sheet)",
-      "nameEn": "Blum Movento NL 500 with TIP-ON BLUMOTION, pair with synchronisation shaft (article and price open, sizes provisional, without the maker's sheet)",
+      "name": "Blum MOVENTO 760H5000T with TIP-ON BLUMOTION, NL 500, 40 kg per pair, pair with synchronisation shaft (E100, E115; load class by the maker's TIP-ON figure; box rules quoted second-hand, the maker's planning sheet is not at hand: compared with it on delivery; price open)",
+      "nameEn": "Blum MOVENTO 760H5000T with TIP-ON BLUMOTION, NL 500, 40 kg per pair, pair with synchronisation shaft (E100, E115; load class by the maker's TIP-ON figure; box rules quoted second-hand, the maker's planning sheet is not at hand: compared with it on delivery; price open)",
       "category": "slides",
       "unitPrice": 0,
       "manufacturer": "Blum",
+      "articleNo": "760H5000T",
       "nominalLengthMm": 500,
+      "loadCapacityKg": 40,
+      "accessories": [
+        {
+          "name": "Screw 4×16 for the cabinet profiles (number and position by the Blum installation instructions)",
+          "quantity": 8
+        },
+        {
+          "name": "Screw 3.5×12 (by the Blum installation instructions)",
+          "quantity": 8
+        }
+      ],
       "drawerBox": {
-        "pushGapMm": 2.5
+        "pushGapMm": 2.5,
+        "sideDeductionMm": 6,
+        "lengthDeductionMm": 10,
+        "bottomRaiseMm": 13,
+        "sideThicknessMm": 15
       }
     },
     {
@@ -66,6 +82,39 @@
           "quantity": 6
         }
       ]
+    },
+    {
+      "id": "movento-766h-500",
+      "name": "Blum MOVENTO 766H5000T with TIP-ON BLUMOTION, NL 500, 60 kg per pair, pair with synchronisation shaft and side stabiliser (E100, E115; load class by a dealer's listing; box rules quoted second-hand, the maker's planning sheet is not at hand: compared with it on delivery; price open)",
+      "nameEn": "Blum MOVENTO 766H5000T with TIP-ON BLUMOTION, NL 500, 60 kg per pair, pair with synchronisation shaft and side stabiliser (E100, E115; load class by a dealer's listing; box rules quoted second-hand, the maker's planning sheet is not at hand: compared with it on delivery; price open)",
+      "category": "slides",
+      "unitPrice": 0,
+      "manufacturer": "Blum",
+      "articleNo": "766H5000T",
+      "nominalLengthMm": 500,
+      "loadCapacityKg": 60,
+      "accessories": [
+        {
+          "name": "Screw 4×16 for the cabinet profiles (number and position by the Blum installation instructions)",
+          "quantity": 8
+        },
+        {
+          "name": "Screw 3.5×12 (by the Blum installation instructions)",
+          "quantity": 8
+        },
+        {
+          "name": "Side stabiliser for a wide drawer (configured by the dealer)",
+          "quantity": 1,
+          "articleNo": "ZS7M600MU"
+        }
+      ],
+      "drawerBox": {
+        "pushGapMm": 2.5,
+        "sideDeductionMm": 6,
+        "lengthDeductionMm": 10,
+        "bottomRaiseMm": 13,
+        "sideThicknessMm": 15
+      }
     }
   ],
   "customMaterials": [
@@ -2779,8 +2828,23 @@
             "y": 36,
             "z": 275
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-trj71bzq",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                80,
+                398
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the batten), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel on the end batten of the plinth frame, the lower pair (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "qtosizzp",
@@ -2907,8 +2971,23 @@
             "y": 36,
             "z": 2752
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-0wupi33a",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                80,
+                448
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the batten), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel on the end batten of the plinth frame, the lower pair (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "wbmmdn66",
@@ -5527,8 +5606,23 @@
             "y": 490,
             "z": 18
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-6dhl9ai1",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                314,
+                634
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "kgmb7nw2",
@@ -5587,8 +5681,23 @@
             "y": 490,
             "z": 582
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-c13svlv7",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                314,
+                634
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "hy6wrwb3",
@@ -6171,8 +6280,23 @@
             "y": 436,
             "z": 2752
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-eq3y1yw0",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                442,
+                762
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "10hjt132",
@@ -6208,8 +6332,23 @@
             "y": 436,
             "z": 2752
           },
-          "fasteners": [],
-          "note": "End panel releasable with a push-on fitting (panel part on the end panel, frame part on the batten), pushed on from outside, pulls off straight; product and gap open, such as Keku AS (E30)"
+          "fasteners": [
+            {
+              "id": "k76-8cjstpvg",
+              "type": "flat_connector",
+              "diameter": 29.4,
+              "length": 29.4,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "positions": [
+                442,
+                762
+              ],
+              "positionsFrom": "min"
+            }
+          ],
+          "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
           "id": "kvh7btg6",
@@ -8154,7 +8293,7 @@
           "boardB": "x5encq3a",
           "position": {
             "x": 1860,
-            "y": 780,
+            "y": 740,
             "z": 48
           },
           "fasteners": [
@@ -8162,23 +8301,35 @@
               "id": "b09-winkel-oben-w",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 40,
+              "length": 60,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
             },
             {
-              "id": "b09-winkel-oben-s",
+              "id": "k79-b09-winkel-oben-pfosten",
               "type": "wood_screw",
               "diameter": 4,
-              "length": 40,
-              "quantity": 6,
+              "length": 35,
+              "quantity": 3,
               "headType": "countersunk",
               "material": "steel",
-              "fastenFrom": "each"
+              "fastenFrom": "each",
+              "intoA": 3
+            },
+            {
+              "id": "k79-b09-winkel-oben-wand",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel",
+              "fastenFrom": "each",
+              "intoA": 0
             }
           ],
-          "note": "Angle 2 mm, ≤ 35 wide, in the service duct at the top: side wall at the back onto the end wall post, 3 + 3 × 4×40; the cable gap stays free. The parts do not touch (24 mm gap z 36–60): the angle bridges it (E54)"
+          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the top, below notch L2: one leg on the front face of the end post at the wall (at most 50 long, the post is 56 wide), the other across the 24 mm of the cable gap onto the outer face of the side wall (60 long, about 35 mm of it on the wall); 3 × 4×35 into the post, 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 36–60, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118). Edges deburred, the gas hose from L2 passes in front of it. Product open, as for the hold-downs"
         },
         {
           "id": "b09-winkel-unten",
@@ -8187,7 +8338,7 @@
           "boardB": "x5encq3a",
           "position": {
             "x": 1860,
-            "y": 150,
+            "y": 160,
             "z": 48
           },
           "fasteners": [
@@ -8195,23 +8346,35 @@
               "id": "b09-winkel-unten-w",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 40,
+              "length": 60,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
             },
             {
-              "id": "b09-winkel-unten-s",
+              "id": "k79-b09-winkel-unten-pfosten",
               "type": "wood_screw",
               "diameter": 4,
-              "length": 40,
-              "quantity": 6,
+              "length": 35,
+              "quantity": 3,
               "headType": "countersunk",
               "material": "steel",
-              "fastenFrom": "each"
+              "fastenFrom": "each",
+              "intoA": 3
+            },
+            {
+              "id": "k79-b09-winkel-unten-wand",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 16,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel",
+              "fastenFrom": "each",
+              "intoA": 0
             }
           ],
-          "note": "Angle 2 mm, ≤ 35 wide, in the service duct at the bottom: side wall at the back onto the end wall post, 3 + 3 × 4×40; the cable gap stays free. The parts do not touch (24 mm gap z 36–60): the angle bridges it (E54)"
+          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the bottom, above the end sill: one leg on the front face of the end post at the wall (at most 50 long, the post is 56 wide), the other across the 24 mm of the cable gap onto the outer face of the side wall (60 long, about 35 mm of it on the wall); 3 × 4×35 into the post, 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 36–60, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118). Edges deburred, the gas hose leaves through Ö2 a little above it. Product open, as for the hold-downs"
         },
         {
           "type": "screw",
@@ -8265,13 +8428,13 @@
         {
           "id": "fq9bo19p",
           "name": "Drawer bottom",
-          "width": 538.6,
+          "width": 522,
           "height": 12,
-          "depth": 500,
+          "depth": 490,
           "position": {
-            "x": 1290.7,
-            "y": 103,
-            "z": 84.5
+            "x": 1299,
+            "y": 116,
+            "z": 94.5
           },
           "rotation": {
             "x": 0,
@@ -8293,12 +8456,12 @@
           "id": "vdoa0wvk",
           "name": "Drawer side, left",
           "width": 15,
-          "height": 85,
-          "depth": 500,
+          "height": 97,
+          "depth": 490,
           "position": {
-            "x": 1290.7,
-            "y": 115,
-            "z": 84.5
+            "x": 1284,
+            "y": 103,
+            "z": 94.5
           },
           "rotation": {
             "x": 0,
@@ -8325,12 +8488,12 @@
           "id": "upxe8yu8",
           "name": "Drawer side, right",
           "width": 15,
-          "height": 85,
-          "depth": 500,
+          "height": 97,
+          "depth": 490,
           "position": {
-            "x": 1814.3,
-            "y": 115,
-            "z": 84.5
+            "x": 1821,
+            "y": 103,
+            "z": 94.5
           },
           "rotation": {
             "x": 0,
@@ -8350,12 +8513,12 @@
         {
           "id": "wd3ftwwp",
           "name": "Drawer front piece",
-          "width": 508.6,
-          "height": 85,
+          "width": 522,
+          "height": 72,
           "depth": 15,
           "position": {
-            "x": 1305.7,
-            "y": 115,
+            "x": 1299,
+            "y": 128,
             "z": 569.5
           },
           "rotation": {
@@ -8376,13 +8539,13 @@
         {
           "id": "9z46fc5y",
           "name": "Drawer back piece",
-          "width": 508.6,
-          "height": 85,
+          "width": 522,
+          "height": 72,
           "depth": 15,
           "position": {
-            "x": 1305.7,
-            "y": 115,
-            "z": 84.5
+            "x": 1299,
+            "y": 128,
+            "z": 94.5
           },
           "rotation": {
             "x": 0,
@@ -8408,7 +8571,7 @@
           "boardB": "wd3ftwwp",
           "position": {
             "x": 1560,
-            "y": 157.5,
+            "y": 164,
             "z": 584.5
           },
           "fasteners": [
@@ -8431,9 +8594,9 @@
           "boardA": "fq9bo19p",
           "boardB": "vdoa0wvk",
           "position": {
-            "x": 1298.2,
-            "y": 115,
-            "z": 334.5
+            "x": 1299,
+            "y": 122,
+            "z": 339.5
           },
           "fasteners": [
             {
@@ -8446,7 +8609,7 @@
               "material": "steel"
             }
           ],
-          "note": "Bottom screwed from below, pre-drilled. No glue: it does not hold on the film (E9)"
+          "note": "Bottom between the sides, raised 13 mm above their lower edge (Movento): screwed through the side into the edge of the bottom, pre-drilled. No glue: it does not hold on the film (E9, E115)"
         },
         {
           "id": "z63sw8i1",
@@ -8454,9 +8617,9 @@
           "boardA": "fq9bo19p",
           "boardB": "upxe8yu8",
           "position": {
-            "x": 1821.8,
-            "y": 115,
-            "z": 334.5
+            "x": 1821,
+            "y": 122,
+            "z": 339.5
           },
           "fasteners": [
             {
@@ -8469,7 +8632,7 @@
               "material": "steel"
             }
           ],
-          "note": "Bottom screwed from below, pre-drilled. No glue: it does not hold on the film (E9)"
+          "note": "Bottom between the sides, raised 13 mm above their lower edge (Movento): screwed through the side into the edge of the bottom, pre-drilled. No glue: it does not hold on the film (E9, E115)"
         },
         {
           "id": "91k3dycl",
@@ -8478,7 +8641,7 @@
           "boardB": "wd3ftwwp",
           "position": {
             "x": 1560,
-            "y": 115,
+            "y": 128,
             "z": 577
           },
           "fasteners": [
@@ -8501,8 +8664,8 @@
           "boardB": "9z46fc5y",
           "position": {
             "x": 1560,
-            "y": 115,
-            "z": 92
+            "y": 128,
+            "z": 102
           },
           "fasteners": [
             {
@@ -8523,8 +8686,8 @@
           "boardA": "vdoa0wvk",
           "boardB": "wd3ftwwp",
           "position": {
-            "x": 1305.7,
-            "y": 157.5,
+            "x": 1299,
+            "y": 164,
             "z": 577
           },
           "fasteners": [
@@ -8546,9 +8709,9 @@
           "boardA": "vdoa0wvk",
           "boardB": "9z46fc5y",
           "position": {
-            "x": 1305.7,
-            "y": 157.5,
-            "z": 92
+            "x": 1299,
+            "y": 164,
+            "z": 102
           },
           "fasteners": [
             {
@@ -8569,8 +8732,8 @@
           "boardA": "upxe8yu8",
           "boardB": "wd3ftwwp",
           "position": {
-            "x": 1814.3,
-            "y": 157.5,
+            "x": 1821,
+            "y": 164,
             "z": 577
           },
           "fasteners": [
@@ -8592,9 +8755,9 @@
           "boardA": "upxe8yu8",
           "boardB": "9z46fc5y",
           "position": {
-            "x": 1814.3,
-            "y": 157.5,
-            "z": 92
+            "x": 1821,
+            "y": 164,
+            "z": 102
           },
           "fasteners": [
             {
@@ -8608,70 +8771,6 @@
             }
           ],
           "note": "screwed through the side, pre-drilled. No glue on the film; close the inner corner with silicone (E9)"
-        },
-        {
-          "id": "r132i7cg",
-          "type": "screw",
-          "boardA": "vdoa0wvk",
-          "boardB": "ddn8ly9h",
-          "position": {
-            "x": 1284.35,
-            "y": 157.5,
-            "z": 333.25
-          },
-          "fasteners": [
-            {
-              "id": "kg21ntok",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 16,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "ix4hsk5g",
-              "type": "wood_screw",
-              "diameter": 3.5,
-              "length": 12,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "Blum Movento NL 500 with TIP-ON BLUMOTION (E24), concealed under the box: cabinet profile onto the side wall; screws and position by the Blum installation instructions (not at hand yet)"
-        },
-        {
-          "id": "cbdbde4w",
-          "type": "screw",
-          "boardA": "upxe8yu8",
-          "boardB": "x5encq3a",
-          "position": {
-            "x": 1835.65,
-            "y": 157.5,
-            "z": 333.25
-          },
-          "fasteners": [
-            {
-              "id": "0vsmekzk",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 16,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "f7m92pz4",
-              "type": "wood_screw",
-              "diameter": 3.5,
-              "length": 12,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "Blum Movento NL 500 with TIP-ON BLUMOTION (E24), concealed under the box: cabinet profile onto the side wall; screws and position by the Blum installation instructions (not at hand yet)"
         }
       ],
       "lastPartNo": 6
@@ -9031,7 +9130,7 @@
           "position": {
             "x": 92,
             "y": 128,
-            "z": 1195.5
+            "z": 1196.5
           },
           "rotation": {
             "x": 0,
@@ -9043,7 +9142,7 @@
           "role": "drawer",
           "hardware": [
             {
-              "hardwareId": "movento-tipon-500",
+              "hardwareId": "movento-766h-500",
               "quantity": 1
             }
           ],
@@ -9063,7 +9162,7 @@
           "position": {
             "x": 92,
             "y": 128,
-            "z": 1929.5
+            "z": 1928.5
           },
           "rotation": {
             "x": 0,
@@ -9085,11 +9184,11 @@
           "name": "Box front piece (waste pull-out, provisional)",
           "width": 15,
           "height": 392,
-          "depth": 719,
+          "depth": 717,
           "position": {
             "x": 567,
             "y": 168,
-            "z": 1210.5
+            "z": 1211.5
           },
           "rotation": {
             "x": 0,
@@ -9111,11 +9210,11 @@
           "name": "Box back piece (waste pull-out, provisional)",
           "width": 15,
           "height": 275,
-          "depth": 719,
+          "depth": 717,
           "position": {
             "x": 92,
             "y": 168,
-            "z": 1210.5
+            "z": 1211.5
           },
           "rotation": {
             "x": 0,
@@ -9137,11 +9236,11 @@
           "name": "Box bottom (waste pull-out, provisional)",
           "width": 460,
           "height": 27,
-          "depth": 719,
+          "depth": 717,
           "position": {
             "x": 107,
             "y": 141,
-            "z": 1210.5
+            "z": 1211.5
           },
           "rotation": {
             "x": 0,
@@ -9286,8 +9385,8 @@
           "boardB": "6hs0zpnf",
           "position": {
             "x": 574.5,
-            "y": 345,
-            "z": 1203
+            "y": 345.5,
+            "z": 1211.5
           },
           "fasteners": [
             {
@@ -9309,8 +9408,8 @@
           "boardB": "m85dow8j",
           "position": {
             "x": 99.5,
-            "y": 305,
-            "z": 1203
+            "y": 305.5,
+            "z": 1211.5
           },
           "fasteners": [
             {
@@ -9332,8 +9431,8 @@
           "boardB": "6hs0zpnf",
           "position": {
             "x": 574.5,
-            "y": 345,
-            "z": 1937
+            "y": 345.5,
+            "z": 1928.5
           },
           "fasteners": [
             {
@@ -9355,8 +9454,8 @@
           "boardB": "m85dow8j",
           "position": {
             "x": 99.5,
-            "y": 305,
-            "z": 1937
+            "y": 305.5,
+            "z": 1928.5
           },
           "fasteners": [
             {
@@ -9378,7 +9477,7 @@
           "boardB": "6hs0zpnf",
           "position": {
             "x": 567,
-            "y": 147,
+            "y": 168,
             "z": 1570
           },
           "fasteners": [],
@@ -9391,7 +9490,7 @@
           "boardB": "m85dow8j",
           "position": {
             "x": 107,
-            "y": 147,
+            "y": 168,
             "z": 1570
           },
           "fasteners": [],
@@ -9404,7 +9503,7 @@
           "boardB": "6hs0zpnf",
           "position": {
             "x": 582,
-            "y": 345.5,
+            "y": 364,
             "z": 1570
           },
           "fasteners": [
@@ -9781,7 +9880,7 @@
           "weightKg": 49.6,
           "partNo": 1,
           "installation": {
-            "source": "Siemens SN23EC03ME: data sheet values quoted (845 × 600 × 600, with lid 845, E35), the sheet itself is not at hand and the installation manual of the E-Nr is missing; niche 600 deep from the rear panel to the front posts (E82); the appliance stands at most about 20–25 mm forward, so that its hoses run in its rear recess under cross rail C into the sink bay (Q-D07)",
+            "source": "Siemens SN23EC03ME: data sheet values quoted (845 × 600 × 600, with lid 845, E35), the sheet itself is not at hand and the installation manual of the E-Nr is missing: both are got and read before the plinth frame and the posts of this bay are cut (E116); niche 600 deep from the rear panel to the front posts (E82), exactly the quoted minimum; the appliance stands at most about 20–25 mm forward, so that its hoses run in its rear recess under cross rail C into the sink bay (Q-D07)",
             "niche": {
               "width": {
                 "min": 600
@@ -9848,12 +9947,7 @@
           "color": "#E8D5B7",
           "grainDirection": "height",
           "role": "visible",
-          "hardware": [
-            {
-              "hardwareId": "paneelbeschlag-aufschieben",
-              "quantity": 6
-            }
-          ],
+          "hardware": [],
           "cutouts": [
             {
               "id": "oe1sockl",
@@ -9866,11 +9960,12 @@
             },
             {
               "id": "oe2gasdo",
-              "x": 165,
-              "z": 0,
-              "width": 185,
-              "depth": 69,
-              "purpose": "Ö2 gas hose from notch L2 through the end frame to the bottle right of the kitchen (E12, E68, E108); size by the gas fitter"
+              "x": 180,
+              "z": 82,
+              "width": 40,
+              "depth": 40,
+              "shape": "circle",
+              "purpose": "Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected"
             }
           ],
           "partNo": 1,
@@ -9901,12 +9996,7 @@
           "color": "#E8D5B7",
           "grainDirection": "height",
           "role": "visible",
-          "hardware": [
-            {
-              "hardwareId": "paneelbeschlag-aufschieben",
-              "quantity": 6
-            }
-          ],
+          "hardware": [],
           "cutouts": [
             {
               "id": "oe1sockh",
@@ -12034,7 +12124,7 @@
         "toleranceSides": {
           "+z": 1
         },
-        "note": "Tolerance ±10 along the wall and in height, ±1 in projection (5–6 mm measured). Fixed connection, no plug. Access only with the oven pulled out; Bosch area A and isolating device: electrician (Q-D05)."
+        "note": "Tolerance ±10 along the wall and in height, ±1 in projection (5–6 mm measured). Fixed connection, no plug. Behind the oven and its rear panel. Not used: the oven and the cooktop ignition plug into the double socket beside it (E119). The box stays as it is, closed; an electrician is needed only to remove it or to make it dead."
       },
       {
         "id": "raum-doppelsteckdose",
@@ -12097,7 +12187,7 @@
             "source": "Room for the plug: length and shape of the plug not measured"
           }
         },
-        "note": "Tolerance ±10 along the wall, ±1 in projection. The left outlet lies behind the end post biasls8m (3 mm clearance): no plug fits there (Q-D05). The right outlet can be reached through Ö2 of the right end panel."
+        "note": "Tolerance ±10 along the wall, ±1 in projection. The socket lies behind the oven: the plugs of the oven and of the cooktop ignition go in through the opening in the rear panel behind the oven (E119)."
       },
       {
         "id": "raum-steckdose-3fach-oben",
@@ -12697,7 +12787,7 @@
   "assemblySteps": [
     {
       "id": "schritt-01",
-      "title": "Plinth",
+      "title": "Plinth: Kitchen › Frame",
       "boardIds": [
         "jo97yh85",
         "xjb31fr4",
@@ -12706,6 +12796,7 @@
         "1z2gtsia",
         "vya8dyrr",
         "w6giqn1l",
+        "nvpvle9n",
         "wquodsx7",
         "nape8ekb",
         "9p59tpzh",
@@ -12714,650 +12805,467 @@
         "hbj7ph7o",
         "n1ttvc29",
         "m18yye99"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-02",
-      "title": "Substructure: Kitchen › Frame, bay 1",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 1 Plinth frame, rear",
       "boardIds": [
         "zdizhjdu"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-03",
-      "title": "Substructure: Kitchen › Frame, bay 4",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 4 Plinth frame, left – screw",
       "boardIds": [
         "iohy53rn"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-04",
-      "title": "Substructure: Kitchen › Frame, bay 2",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Plinth frame – screw",
       "boardIds": [
         "miqbwgjt",
         "jrno7utl"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-05",
-      "title": "Substructure: Kitchen › Frame, bay 1 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 7 Hob side wall rail, bottom – screw",
       "boardIds": [
         "u378xxud"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-06",
-      "title": "Substructure: Kitchen › Frame, bay 8",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 19 Corner post – screw",
       "boardIds": [
-        "ezxl41wy",
-        "n1hs9r20",
-        "k64-sockelring-links-zweites"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "5kk5806e"
+      ]
     },
     {
       "id": "schritt-07",
-      "title": "Substructure: Kitchen › Frame, bay 1 (3)",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Plinth frame – screw",
       "boardIds": [
-        "b02-eckfach-stuetze-250"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "ezxl41wy",
+        "k64-sockelring-links-zweites"
+      ]
     },
     {
       "id": "schritt-08",
-      "title": "Substructure: Kitchen › Frame, bay 2 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 5 › Frame 89 Splice block of the plinth frame, left, at post B (E81) – screw",
+      "boardIds": [
+        "k64-stossklotz-sockelring-links"
+      ]
+    },
+    {
+      "id": "schritt-09",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Frame 9 Sink side wall rail, bottom – screw",
+      "boardIds": [
+        "n1hs9r20"
+      ]
+    },
+    {
+      "id": "schritt-10",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) – screw",
+      "boardIds": [
+        "b02-eckfach-stuetze-250"
+      ]
+    },
+    {
+      "id": "schritt-11",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw",
       "boardIds": [
         "l8p2dsbj",
         "s7h5rtmw",
         "3muob07m"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-09",
-      "title": "Plinth (2)",
-      "boardIds": [
-        "qj0u3290"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-10",
-      "title": "Substructure: Kitchen › Frame, bay 5",
-      "boardIds": [
-        "7ch0d587"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-11",
-      "title": "Substructure: Kitchen › Frame, bay 7",
-      "boardIds": [
-        "sy266mny",
-        "nxe4ylu0"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-12",
-      "title": "Substructure: Kitchen › Frame, bay 8 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Sink side – screw",
       "boardIds": [
         "jexbse7k",
         "j4msy0bs"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-13",
-      "title": "Substructure: Kitchen › Frame, bay 3",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 81 Knee brace, inner corner, bottom, 45° (S08-b) – screw",
       "boardIds": [
         "c06-kopfband-unten"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-14",
-      "title": "Substructure: Kitchen › Frame, bay 4 (2)",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 33 Sink side cross rail B, bottom – screw",
       "boardIds": [
         "gh7m92or"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-15",
-      "title": "Substructure: Kitchen › Frame, bay 4 (3)",
+      "title": "Substructure: Kitchen › Frame, bay 5 › Frame 55 Sink side sink post B, front – screw",
       "boardIds": [
-        "wc025r3u",
-        "69g08ef8"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "5cp3yas9"
+      ]
     },
     {
       "id": "schritt-16",
-      "title": "Substructure: Kitchen › Frame, bay 4 (4)",
+      "title": "Substructure: Kitchen › Frame, bay 7 › Frame 57 Sink side sink post C, front – screw",
       "boardIds": [
-        "yxfogw5a",
-        "s5li9cxl"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "fei1fnmn"
+      ]
     },
     {
       "id": "schritt-17",
-      "title": "Substructure: Kitchen › Frame, bay 4 (5)",
-      "boardIds": [
-        "zxogier8"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-18",
-      "title": "Substructure: Kitchen › Frame, bay 4 (6)",
-      "boardIds": [
-        "k65-klotz-spuelenpfosten-b-vorn"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-19",
-      "title": "Substructure: Kitchen › Frame, bay 5 (2)",
-      "boardIds": [
-        "5cp3yas9",
-        "k64-stossklotz-sockelring-links"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-20",
-      "title": "Substructure: Kitchen › Frame, bay 7 (2)",
-      "boardIds": [
-        "fei1fnmn",
-        "h5uxdnpi"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-21",
-      "title": "Substructure: Kitchen › Frame, bay 9",
+      "title": "Substructure: Kitchen › Frame, bay 9 – screw",
       "boardIds": [
         "1uijbhui",
         "k38-diagonale-endrahmen",
         "vxtj5c13",
         "9p897mbb"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
+    },
+    {
+      "id": "schritt-18",
+      "title": "Plinth: Plinth carrier strip – screw",
+      "boardIds": [
+        "qj0u3290",
+        "0jfzg4ei"
+      ]
+    },
+    {
+      "id": "schritt-19",
+      "title": "Plinth: Plinth tiles – glue",
+      "boardIds": [
+        "m3j6ieme",
+        "zn6m1yje"
+      ]
+    },
+    {
+      "id": "schritt-20",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side – screw",
+      "boardIds": [
+        "wc025r3u",
+        "69g08ef8"
+      ]
+    },
+    {
+      "id": "schritt-21",
+      "title": "Substructure: Kitchen › Frame, bay 4 – screw and fix with brackets",
+      "boardIds": [
+        "yxfogw5a",
+        "s5li9cxl"
+      ]
     },
     {
       "id": "schritt-22",
-      "title": "Carcass: Kitchen › Sink bay",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 51 Corner bay rail B, 468 – screw and fix with brackets",
       "boardIds": [
-        "6uc53bod",
-        "1wcpyqoh"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "zxogier8"
+      ]
     },
     {
       "id": "schritt-23",
-      "title": "Plinth (3)",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 90 Tie block, sink post B front to post B front (E84) – screw",
       "boardIds": [
-        "0jfzg4ei"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "k65-klotz-spuelenpfosten-b-vorn"
+      ]
     },
     {
       "id": "schritt-24",
-      "title": "Substructure: Kitchen › Frame, bay 3 (2)",
-      "boardIds": [
-        "c04-sitz-a-pfosten-b"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-25",
-      "title": "Substructure: Kitchen › Frame, bay 8 (3)",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Sink side – screw (2)",
       "boardIds": [
         "6uufwgym",
         "y9fatvmt"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-26",
-      "title": "Substructure: Kitchen › Frame, bay 8 (4)",
+      "id": "schritt-25",
+      "title": "Substructure: Kitchen › Frame, bay 8 – screw",
       "boardIds": [
         "k65-klotz-spuelenpfosten-c-vorn",
         "hb1g54yi"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-27",
-      "title": "Substructure: Kitchen › Frame, bay 9 (2)",
+      "id": "schritt-26",
+      "title": "Substructure: Kitchen › Frame, bay 9 › Sink side – screw and fix with brackets",
       "boardIds": [
         "qe2rs3kh",
         "yfg39qbv",
         "0601cwy6"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
+    },
+    {
+      "id": "schritt-27",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Frame 37 Sink side cross beam C, top – screw and fix with brackets",
+      "boardIds": [
+        "10z5wr6x"
+      ]
     },
     {
       "id": "schritt-28",
-      "title": "Substructure: Kitchen › Frame, bay 8 (5)",
+      "title": "Back panels: Kitchen › Dishwasher – nail",
       "boardIds": [
-        "10z5wr6x"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "3ew9e4c3"
+      ]
     },
     {
       "id": "schritt-29",
-      "title": "Back panels",
+      "title": "Carcass: Kitchen › Corner bay › Corner 1 Corner bay shelf, bottom – screw",
       "boardIds": [
-        "3ew9e4c3"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "mnk6bu6z"
+      ]
     },
     {
       "id": "schritt-30",
-      "title": "Carcass: Kitchen › Bay 1",
+      "title": "Carcass: Kitchen › Bay 1 – screw",
       "boardIds": [
         "v464dh7t"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
       "id": "schritt-31",
-      "title": "Carcass: Kitchen › Sink bay (2)",
+      "title": "Carcass: Kitchen › Sink bay › Partition – screw",
       "boardIds": [
-        "n02q4pgw",
-        "ly05d0sq"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "6uc53bod",
+        "n02q4pgw"
+      ]
     },
     {
       "id": "schritt-32",
-      "title": "Plinth (4)",
+      "title": "Carcass: Kitchen › Sink bay › Sink 1 Sink bay floor, bottom – screw",
       "boardIds": [
-        "zn6m1yje"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "d5hofsfm"
+      ]
     },
     {
       "id": "schritt-33",
-      "title": "Carcass: Kitchen › Sink bay (3)",
-      "boardIds": [
-        "d5hofsfm",
-        "cc0k42j6",
-        "ci4gkstj"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-34",
-      "title": "Substructure: Kitchen › Frame, bay 6",
-      "boardIds": [
-        "k66-diagonale-spuelenfach"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-35",
-      "title": "Back panels (2)",
-      "boardIds": [
-        "89ox50td"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-36",
-      "title": "Worktop",
-      "boardIds": [
-        "zy48nsfz",
-        "pn2i2fi9",
-        "r07rasxd",
-        "s23s0d9m"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-37",
-      "title": "Worktop (2)",
-      "boardIds": [
-        "h0m5umw8",
-        "owpu69bo"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-38",
-      "title": "Appliances",
-      "boardIds": [
-        "fedzhf2y",
-        "sxfgz3wc",
-        "4ap4vizs",
-        "b7qpvtqt",
-        "okfk76ul"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-39",
-      "title": "Worktop (3)",
-      "boardIds": [
-        "47o9nah1"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-40",
-      "title": "Drawer boxes",
-      "boardIds": [
-        "n1lvtuqn",
-        "7f8wjpjc",
-        "6hs0zpnf",
-        "m85dow8j",
-        "m3u4gj3v"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-41",
-      "title": "End panels and fillers",
-      "boardIds": [
-        "kgddtbg8"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-42",
-      "title": "Appliances (2)",
-      "boardIds": [
-        "9zueq3vh"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-43",
-      "title": "Fronts",
-      "boardIds": [
-        "y5ad85nr"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-44",
-      "title": "Substructure: Kitchen › Frame, bay 2 (3)",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw (2)",
       "boardIds": [
         "cjffi6jz",
         "lq7tfayx",
         "ch173w8f",
-        "q9v4zr26",
-        "ddn8ly9h",
-        "x5encq3a"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "q9v4zr26"
+      ]
     },
     {
-      "id": "schritt-45",
-      "title": "Substructure: Kitchen › Frame, bay 1 (4)",
+      "id": "schritt-34",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Hob side – screw and fix with brackets",
       "boardIds": [
         "biasls8m",
         "fedqe5c9",
-        "87svr249"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "avtft5ii",
+        "87svr249",
+        "k63-wandbalken-herd-unten"
+      ]
     },
     {
-      "id": "schritt-46",
-      "title": "Substructure: Kitchen › Frame, bay 2 (4)",
+      "id": "schritt-35",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 46 Corner bay rail, middle, 250 – screw and fix with brackets",
       "boardIds": [
         "s7k25gb7"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-47",
-      "title": "Substructure: Kitchen › Frame, bay 2 (5)",
-      "boardIds": [
-        "ekr5sba0"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-48",
-      "title": "Carcass: Kitchen › Oven bay",
-      "boardIds": [
-        "4s45yzkc"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-49",
-      "title": "Appliances (3)",
-      "boardIds": [
-        "9z386uki",
-        "5y6g7eb6"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-50",
-      "title": "Drawer boxes (2)",
-      "boardIds": [
-        "fq9bo19p",
-        "vdoa0wvk",
-        "upxe8yu8",
-        "wd3ftwwp",
-        "9z46fc5y"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-51",
-      "title": "Plinth (5)",
-      "boardIds": [
-        "m3j6ieme"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-52",
-      "title": "Carcass: Kitchen › Corner bay",
-      "boardIds": [
-        "mnk6bu6z"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-53",
-      "title": "Substructure: Kitchen › Frame, bay 1 (5)",
-      "boardIds": [
-        "5kk5806e",
-        "avtft5ii",
-        "wex8apzo",
-        "k63-wandbalken-herd-unten"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-54",
-      "title": "Plinth (6)",
-      "boardIds": [
-        "nvpvle9n"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-55",
-      "title": "Substructure: Kitchen › Frame, bay 1 (6)",
+      "id": "schritt-36",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay support, hob wall – screw and fix with brackets",
       "boardIds": [
         "sm2v97pn",
         "k63-auflage-herdwand-468-zweite"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-56",
-      "title": "Substructure: Kitchen › Frame, bay 1 (7)",
+      "id": "schritt-37",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 50 Corner bay rail, middle, 468 – screw and fix with brackets",
       "boardIds": [
-        "k72-auflage-herdwand-250-zweite"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "ekr5sba0"
+      ]
     },
     {
-      "id": "schritt-57",
-      "title": "Substructure: Kitchen › Frame, bay 3 (3)",
+      "id": "schritt-38",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay support, hob wall – screw and fix with brackets (2)",
+      "boardIds": [
+        "wex8apzo",
+        "k72-auflage-herdwand-250-zweite"
+      ]
+    },
+    {
+      "id": "schritt-39",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 45 Corner bay support, sink wall, 250 – screw and fix with brackets",
       "boardIds": [
         "a3ooj3y9"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-58",
-      "title": "Substructure: Kitchen › Frame, bay 3 (4)",
-      "boardIds": [
-        "3z33z746"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-59",
-      "title": "Substructure: Kitchen › Frame, bay 1 (8)",
+      "id": "schritt-40",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) – screw",
       "boardIds": [
         "b02-eckfach-sitzklotz-468"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-60",
-      "title": "Substructure: Kitchen › Frame, bay 1 (9)",
+      "id": "schritt-41",
+      "title": "Substructure: Kitchen › Frame, bay 5 › Frame 54 Sink side sink post B, wall – screw",
+      "boardIds": [
+        "7ch0d587"
+      ]
+    },
+    {
+      "id": "schritt-42",
+      "title": "Substructure: Kitchen › Frame, bay 7 › Frame 56 Sink side sink post C, wall – screw",
+      "boardIds": [
+        "sy266mny"
+      ]
+    },
+    {
+      "id": "schritt-43",
+      "title": "Carcass: Kitchen › Corner bay › Corner bay shelf B – lay in",
+      "boardIds": [
+        "7q74r08g",
+        "zp89t1fs"
+      ]
+    },
+    {
+      "id": "schritt-44",
+      "title": "Carcass: Kitchen › Oven bay – screw and fix with brackets",
+      "boardIds": [
+        "ddn8ly9h",
+        "x5encq3a",
+        "4s45yzkc"
+      ]
+    },
+    {
+      "id": "schritt-45",
+      "title": "Carcass: Kitchen › Sink bay › Partition – screw (2)",
+      "boardIds": [
+        "cc0k42j6",
+        "ci4gkstj"
+      ]
+    },
+    {
+      "id": "schritt-46",
+      "title": "Substructure: Kitchen › Frame, bay 6 – screw",
+      "boardIds": [
+        "k66-diagonale-spuelenfach"
+      ]
+    },
+    {
+      "id": "schritt-47",
+      "title": "Substructure: Kitchen › Frame, bay 7 › Sink side – screw and nail",
+      "boardIds": [
+        "nxe4ylu0",
+        "h5uxdnpi"
+      ]
+    },
+    {
+      "id": "schritt-48",
+      "title": "Substructure: Kitchen › Frame, bay 3 – screw and fix with brackets",
+      "boardIds": [
+        "c04-sitz-a-pfosten-b",
+        "3z33z746"
+      ]
+    },
+    {
+      "id": "schritt-49",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 78 Seat block under the second batten A at the corner post (S08-a) – screw",
       "boardIds": [
         "c04-sitz-a-eckpfosten"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-61",
-      "title": "Substructure: Kitchen › Frame, bay 4 (7)",
+      "id": "schritt-50",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Sink side wall beam, top – screw and glue",
       "boardIds": [
-        "ub0re15m",
-        "4lap2f6y"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "c04-wandbalken-a-unten",
+        "ub0re15m"
+      ]
     },
     {
-      "id": "schritt-62",
-      "title": "Substructure: Kitchen › Frame, bay 2 (6)",
+      "id": "schritt-51",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw and fix with brackets",
       "boardIds": [
-        "vitoiitu"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-63",
-      "title": "Substructure: Kitchen › Frame, bay 2 (7)",
-      "boardIds": [
+        "vitoiitu",
         "6tvfhec4",
         "0qob3wtc",
         "k61-frontbalken-innen-unten"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-64",
-      "title": "Substructure: Kitchen › Frame, bay 2 (8)",
+      "id": "schritt-52",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 27 Hob side cross beam, end, top – screw and fix with brackets",
       "boardIds": [
         "w9gle8hs"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-65",
-      "title": "Substructure: Kitchen › Frame, bay 3 (5)",
+      "id": "schritt-53",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Sink side cross beam B – screw and glue",
       "boardIds": [
-        "c04-wandbalken-a-unten"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "k63-querbalken-b-zweite",
+        "4lap2f6y"
+      ]
     },
     {
-      "id": "schritt-66",
-      "title": "Back panels (3)",
+      "id": "schritt-54",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 80 Knee brace, inner corner, top, 45° (S08-b) – screw",
       "boardIds": [
-        "4nqxf7yz"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "c06-kopfband-oben"
+      ]
     },
     {
-      "id": "schritt-67",
-      "title": "Carcass: Kitchen › Corner bay (2)",
+      "id": "schritt-55",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side front beam, top, A – screw and fix with brackets",
       "boardIds": [
-        "7q74r08g",
-        "zp89t1fs",
+        "r9ddwutn",
+        "lff1326v"
+      ]
+    },
+    {
+      "id": "schritt-56",
+      "title": "Back panels: Kitchen – nail",
+      "boardIds": [
+        "4nqxf7yz",
+        "89ox50td"
+      ]
+    },
+    {
+      "id": "schritt-57",
+      "title": "Carcass: Kitchen › Corner bay › Corner bay shelf A – lay in",
+      "boardIds": [
         "u6tpscn9",
         "e6s92i6c"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+      ]
     },
     {
-      "id": "schritt-68",
-      "title": "End panels and fillers (2)",
+      "id": "schritt-58",
+      "title": "Carcass: Kitchen › Sink bay › Sink support – screw",
       "boardIds": [
-        "k7y9bauf"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "ly05d0sq",
+        "1wcpyqoh"
+      ]
     },
     {
-      "id": "schritt-69",
-      "title": "Worktop (4)",
+      "id": "schritt-59",
+      "title": "Worktop – screw and glue",
       "boardIds": [
         "sya68jxy",
         "ps8gnkts",
+        "zy48nsfz",
+        "pn2i2fi9",
+        "r07rasxd",
         "pjt1od01",
-        "zvxs9dfu"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "zvxs9dfu",
+        "s23s0d9m"
+      ]
     },
     {
-      "id": "schritt-70",
-      "title": "Substructure: Kitchen › Frame, bay 3 (6)",
-      "boardIds": [
-        "k63-querbalken-b-zweite"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-71",
-      "title": "Substructure: Kitchen › Frame, bay 3 (7)",
-      "boardIds": [
-        "c06-kopfband-oben"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-72",
-      "title": "Substructure: Kitchen › Frame, bay 4 (8)",
-      "boardIds": [
-        "lff1326v"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-73",
-      "title": "Substructure: Kitchen › Frame, bay 4 (9)",
-      "boardIds": [
-        "r9ddwutn"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
-    },
-    {
-      "id": "schritt-74",
-      "title": "Worktop (5)",
+      "id": "schritt-60",
+      "title": "Worktop – set in its bed and glue",
       "boardIds": [
         "vjpisq98",
-        "eicc7vat",
         "nyeznjbl",
         "148ms04l",
         "vad94uq4",
@@ -13366,30 +13274,76 @@
         "scfzotu7",
         "8foslc34",
         "nu00tdxo",
+        "h0m5umw8",
         "7p58rtx8",
         "vng1567v",
         "oqpyv2ok",
         "xre76ch9",
         "5h3gp1dj",
-        "t4uvm349"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "t4uvm349",
+        "owpu69bo"
+      ]
     },
     {
-      "id": "schritt-75",
-      "title": "Appliances (4)",
+      "id": "schritt-61",
+      "title": "Appliances: Kitchen – screw",
       "boardIds": [
-        "tb69q4b7"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "9z386uki",
+        "5y6g7eb6",
+        "tb69q4b7",
+        "fedzhf2y",
+        "sxfgz3wc",
+        "4ap4vizs",
+        "b7qpvtqt",
+        "okfk76ul"
+      ]
     },
     {
-      "id": "schritt-76",
-      "title": "Fronts (2)",
+      "id": "schritt-62",
+      "title": "Worktop: Worktop, left – set in its bed",
       "boardIds": [
-        "1v8p7nuz"
-      ],
-      "note": "Order proposed (from the bottom up, by what carries what), not decided"
+        "eicc7vat",
+        "47o9nah1"
+      ]
+    },
+    {
+      "id": "schritt-63",
+      "title": "Drawer boxes – screw and glue",
+      "boardIds": [
+        "fq9bo19p",
+        "vdoa0wvk",
+        "upxe8yu8",
+        "wd3ftwwp",
+        "9z46fc5y",
+        "n1lvtuqn",
+        "7f8wjpjc",
+        "6hs0zpnf",
+        "m85dow8j",
+        "m3u4gj3v"
+      ]
+    },
+    {
+      "id": "schritt-64",
+      "title": "End panels and fillers – fix with brackets and screw",
+      "boardIds": [
+        "kgddtbg8",
+        "k7y9bauf"
+      ]
+    },
+    {
+      "id": "schritt-65",
+      "title": "Appliances: Kitchen › Dishwasher",
+      "boardIds": [
+        "9zueq3vh"
+      ]
+    },
+    {
+      "id": "schritt-66",
+      "title": "Fronts – fix with brackets and screw",
+      "boardIds": [
+        "1v8p7nuz",
+        "y5ad85nr"
+      ]
     }
   ],
   "tolerances": {
@@ -13414,10 +13368,11 @@
   ],
   "materialGrades": {
     "fichte": {
-      "strengthClass": "unknown",
-      "source": "Battens from the barn, without grading stamp (E72); picked by eye. Class not proven: the structural check does not check these battens. Beside it, C16 is calculated as an assumption; that is no proof"
+      "strengthClass": "C16",
+      "source": "Battens from the barn, old and of high quality, sawn at a sawmill, without grading stamp (E72, E113): planned as C16 until graded, the class the plan relies on (the kitchen is designed to hold with C16; better battens add margin). Each batten is checked by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; old nails or metal looked for before planing. A batten that fails goes to a use that carries nothing. An assumption until graded, not a proof"
     }
   },
+  "assemblyOrderState": "suggested",
   "materialStock": {
     "aluminium": [
       {
