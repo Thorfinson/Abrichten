@@ -46,6 +46,9 @@ export interface CutListView {
   filterRole: RoleFilter
   groupIdentical: boolean
   groupRole: boolean
+  /** Only the parts with an open entry of the design module (cutRowHasOpen); missing: every part. A filter as the
+   *  others: the print and the CSV of a filtered list say that they are (scopeNotes) */
+  filterOpen?: boolean
 }
 
 /** The cut list as the panel opens */
@@ -78,6 +81,8 @@ export interface CutRow {
   /** The surface finish (utils/surfaceFinish, decision 0136), then the machining steps and miters as the workshop reads
    *  them (utils/machining describeMachining), '; ' between */
   machLabel: string
+  /** a cutout a resize cut back or left out (utils/geometry cutoutWarnings): said in its text, and the row's flag is marked */
+  cutWarn: boolean
   /** a step that does not fit, or a miter the model stops short of: said in the column, marked */
   machWarn: boolean
   /** The part's check list and what is not OK yet, from the optional design module (utils/partNotes); empty without it */
@@ -92,6 +97,13 @@ export interface CutRow {
   bandMissing: boolean
   qty?: number
 }
+
+/** What the design module says of a row that is still open: a requirement not met or not known, an entry not OK yet
+ *  (utils/stateChipItems; the requirements met are its other items) */
+export const cutRowOpen = (r: Pick<CutRow, 'designItems'>): ChipItem[] => r.designItems.filter((i) => i.state !== 'ok')
+
+/** A row has something open in the design module: an open item, or a note that warns without naming its entries */
+export const cutRowHasOpen = (r: Pick<CutRow, 'designItems' | 'designWarn'>): boolean => r.designWarn || cutRowOpen(r).length > 0
 
 /** A part that is not sawn (an appliance, a bought part): listed as an item, with its size as modelled */
 export interface ItemRow {
@@ -157,6 +169,9 @@ export interface CutList {
   machUsed: boolean
   /** The design column's heading, when the design module names a part (utils/partNotes); else undefined and no column */
   designColumn?: string
+  /** How many of the parts listed have an open entry of the design module, of how many: counted after the text,
+   *  material and role filters and before `filterOpen`, so the line above the table says the same with that filter on */
+  designOpen: { parts: number; of: number }
   /** The filter and grouping by role in effect (none until roles are used) */
   filterRole: RoleFilter
   groupRole: boolean
@@ -215,6 +230,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
       const mat = getMaterialById(board.materialId, project.customMaterials)
       const dims = cuttingDims(board, mat)
       const machining = describeMachining(board, joints, t, partWord)
+      const cutProblems = cutoutWarnings(board)
       const note = notes?.notes.get(board.id)
       rawRows.push({
         nr: order.get(board.id) ?? 0,
@@ -233,7 +249,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
         ebLabel: edgeBandingLabel(board, t),
         // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
         // each with what it is for (spec 07)
-        cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutoutWarnings(board).map((w) => cutoutWarningText(w, t))].join('; '),
+        cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; '),
+        cutWarn: cutProblems.length > 0,
         // its surface finish first (decision 0136), then the machining
         // that it is one piece with other plates (decision 0223), then its surface finish, then the machining
         machLabel: [pieceNote(onePiece, board.id, t, partWord), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
@@ -273,6 +290,9 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   }
   if (view.filterMaterial) filtered = filtered.filter((r) => r.materialId === view.filterMaterial)
   if (filterRole) filtered = filtered.filter((r) => (r.role ?? 'none') === filterRole)
+  // what the design module still has open, of the parts these filters leave; then only those, when asked for
+  const designOpen = { parts: filtered.filter(cutRowHasOpen).length, of: filtered.length }
+  if (view.filterOpen) filtered = filtered.filter(cutRowHasOpen)
 
   // Group identical parts (same material, L × B × D, grain, edge banding, role)
   let grouped: CutRow[] = filtered
@@ -330,7 +350,8 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   const filterParts = [
     ...(view.filterText.trim() ? [`„${view.filterText.trim()}“`] : []),
     ...(view.filterMaterial ? [uniqueMaterials.find((m) => m.id === view.filterMaterial)?.label ?? view.filterMaterial] : []),
-    ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : [])
+    ...(filterRole ? [filterRole === 'none' ? roleLabel(undefined) : roleLabel(filterRole)] : []),
+    ...(view.filterOpen ? [t('cutting.openOnly')] : [])
   ]
   const scopeNotes = [
     ...(doubled.length ? [t('partLabel.doubledList', { words: doubled.join(', ') })] : []),
@@ -341,7 +362,7 @@ export function cutList(project: Project, view: CutListView, bars: BarSettings, 
   ]
 
   return {
-    rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, filterRole, groupRole, groupIdentical: view.groupIdentical,
+    rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, designOpen, filterRole, groupRole, groupIdentical: view.groupIdentical,
     filtered, sorted, roleGroups, shown, uniqueMaterials, fastenerRows, barGroups, bars,
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,

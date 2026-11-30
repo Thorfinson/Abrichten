@@ -67,9 +67,12 @@ test.describe('Assembly drawer', () => {
     await page.evaluate((p) => window.__projectStore.getState().toggleAssemblyVisibility(p), parentId)
     expect((await state()).visible).toBe(true)
 
-    // the cutting list shows the path
+    // the cutting list names the assembly by its own name, with the path as its tooltip (decision 0331: a row is one
+    // line; the whole path stood in the cell and wrapped)
     await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
-    await expect(page.locator('table').first().getByText(`Küche › ${name}`).first()).toBeVisible()
+    const assembly = page.locator('table').first().getByTitle(`Küche › ${name}`).first()
+    await expect(assembly).toBeVisible()
+    await expect(assembly).toHaveText(name)
 
     // deleting the parent removes the whole subtree
     await page.evaluate((p) => window.__projectStore.getState().removeAssembly(p), parentId)

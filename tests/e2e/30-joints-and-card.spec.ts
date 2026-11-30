@@ -164,10 +164,12 @@ test.describe('Part role (Bauteilart)', () => {
       st.setBoardsRole('asm-1', ['b-rueckwand'], 'back')
     })
 
-    // cutting list: role column, sections in role order, filter
+    // cutting list: sections in role order, filter; the role is no column on the screen (decision 0331: the filter and
+    // the grouping say it, the print and the CSV keep the column)
     await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
     const cutting = page.getByRole('dialog', { name: /Zuschnittliste|Cutting List/ })
-    await expect(cutting.getByRole('columnheader', { name: /^(Bauteilart|Part role)$/ })).toBeVisible()
+    await expect(cutting.getByRole('combobox', { name: /^(Bauteilart|Part role)$/ })).toBeVisible()
+    await expect(cutting.getByRole('columnheader', { name: /^(Bauteilart|Part role)$/ })).toHaveCount(0)
     const total = await cutting.locator('tbody tr').count()
     await cutting.getByLabel(/^(Nach Bauteilart|By part role)$/).check()
     await expect(cutting.getByTestId('role-group')).toHaveText([/(Korpus|Carcass).*2/, /(Rückwand|Back panel).*1/, /(ohne Bauteilart|no part role)/])
