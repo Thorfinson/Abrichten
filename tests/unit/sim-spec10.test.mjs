@@ -96,9 +96,11 @@ test('S41 control: a rail that only rests on a block screwed to a post is carrie
   assert.ok(kgTo(rail, 'block') > 14 && kgTo(s.results.get('block'), 'post1') > 14)
 })
 
-// Today: with a screw from the rail into the block, the block is read as hung on the rail (its weight goes up into the
-// rail), the rail keeps the far post as its only support and is a cantilever of 940 mm, critical.
-test('S41: the block still carries the rail when the rail is screwed to it', { todo: 'open, S41 (spec 10): the block hangs on the rail' }, () => {
+// Before: with a screw from the rail into the block, the block was read as hung on the rail (its weight went up into the
+// rail), the rail kept the far post as its only support and was a cantilever of 940 mm, critical. Now a part that rests on
+// another and needs it is carried by it where that other has a way of its own to what stands (decision 0312); the block
+// as a part carried in shear by its joint: tests/unit/sim-bracket.test.mjs (decision 0313).
+test('S41: the block still carries the rail when the rail is screwed to it', () => {
   const s = seatBlock(true)
   const rail = s.results.get('rail')
   assert.equal(rail.cantilever, false, 'the rail has a support at each end')
