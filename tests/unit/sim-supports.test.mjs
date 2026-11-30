@@ -302,7 +302,7 @@ test('a joint of type screw with no screw entered holds nothing, and is reported
 
 test('window, AI context and outside scripts read the same boards and joints (utils/activeParts staticInputs)', async () => {
   const { staticInputs } = await import('../../src/renderer/src/utils/activeParts.ts')
-  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
   const { staticSimulation, clearStaticCache } = { ...(await import('../../src/renderer/src/store/useStaticStore.ts')), ...(await import('../../src/renderer/src/services/static-sim.ts')) }
   // an unticked variant with a shelf that only touches: it counts nowhere; the joint stored there between counting boards counts
   const project = {
@@ -319,7 +319,7 @@ test('window, AI context and outside scripts read the same boards and joints (ut
   const win = staticSimulation(project.assemblies, 20)
   assert.deepEqual(win.contacts, direct.contacts)
   assert.deepEqual(win.contactCounts, direct.contactCounts)
-  const ctx = serializeProjectContext(project, 'de', 20)
+  const ctx = staticsInWords(project, 'de', 20)
   assert.match(ctx, new RegExp(`Kontakte ohne Nachweis \\(${direct.contacts.length}: `))
   assert.match(ctx, /shelf – right: Tragfähigkeit nicht nachgewiesen\./)
   assert.doesNotMatch(ctx, /loose –|– loose/)
@@ -341,7 +341,7 @@ test('a file keeps the joint types bed and loose; a type this build does not kno
 })
 
 test('a board rated ok whose load ends in a part without support says so, apart from its rating', async () => {
-  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
   // the cabinet stands on a base that floats: the shelf itself is fine, but its load never reaches the floor
   const base = board('base', 600, 19, 300, [0, 100, 0], MX)
   const lifted = [board('left', 18, 720, 300, [0, 119, 0], MX), board('right', 18, 720, 300, [582, 119, 0], MX), board('shelf', 564, 19, 300, [18, 519, 0], MX)]
@@ -357,7 +357,7 @@ test('a board rated ok whose load ends in a part without support says so, apart 
   // the same cabinet on the floor: nothing to say
   const grounded = run(lifted.map((b) => ({ ...b, position: { ...b.position, y: b.position.y - 119 } })), joints)
   assert.equal(grounded.pathBroken, 0)
-  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+  const ctx = staticsInWords({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints, boards: [base, ...lifted] }] }, 'de')
   // the chain to where it ends, and why it ends there (decision 0164)
   assert.match(ctx, /"shelf": Lastweg unterbrochen: die Last geht über left → base und endet dort: nichts hält base./)
@@ -396,14 +396,14 @@ test('a hardware range bridges only what that hardware bridges: a runner no gap 
 })
 
 test('reports have a stable key; ids several boards share are named; the AI is told what is not checked', async () => {
-  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
   const sim = run([...sides, shelf()])
   assert.deepEqual(sim.contacts.map((c) => c.key), ['left|shelf|end', 'right|shelf|end'])
   assert.deepEqual(sim.duplicateIds, [])
   // two parts with one id: the results are keyed by id, only one of them can be computed, and that is said
   const twice = run([...sides, shelf(), { ...shelf(), position: { x: 18, y: 200, z: 0 } }])
   assert.deepEqual(twice.duplicateIds, ['shelf'])
-  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+  const ctx = staticsInWords({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints: [], boards: [...sides, shelf()] }] }, 'de')
   assert.match(ctx, /Nicht geprüft: Kippen über eine Ecke/)
 })

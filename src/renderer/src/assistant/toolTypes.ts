@@ -8,8 +8,9 @@
 export interface AssistantToolResult {
   ok: boolean
   text: string
-  /** Pictures for the model (part 4): PNG as base64, without a data: prefix */
-  images?: { mediaType: 'image/png'; dataBase64: string }[]
+  /** Pictures for the model (part 4): PNG as base64, without a data: prefix. `caption` is for the person: every
+   *  picture that leaves is shown in the conversation with the line that says what it is (it is not sent) */
+  images?: { mediaType: 'image/png'; dataBase64: string; caption?: string }[]
   /** A proposal this call made (part 3): shown to the person, applied only when they accept it */
   proposalId?: string
 }
@@ -23,5 +24,7 @@ export interface AssistantTool {
   inputSchema: Record<string, unknown>
   /** read: answers a question about the project. propose: makes a proposal the person accepts or discards */
   kind: 'read' | 'propose'
+  /** What the tool needs of the model: a model that cannot do it does not get the tool (./tools.ts toolsFor) */
+  needs?: 'images'
   run(input: unknown): Promise<AssistantToolResult>
 }

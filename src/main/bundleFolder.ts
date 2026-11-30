@@ -6,7 +6,7 @@ import { contentHash, safeWriteFile, writeTarget } from './safeWrite'
 import { designPathFor } from './designFile'
 import {
   ATTACHMENTS_DIR, BUNDLE_MAX_BYTES, DOCUMENTS_DIR, BundleRefusal, attachmentFileName, attachmentOfFileName, attachmentReport,
-  attachmentTypeOf, isSafeName, isZip, namedAttachments, packBundle, unpackBundle,
+  attachmentTypeOf, isConversationFile, isSafeName, isZip, keptDocuments, namedAttachments, packBundle, unpackBundle,
   type AttachmentAdded, type AttachmentFile, type AttachmentReport, type BundleFile, type BundleParts, type BundleReading
 } from '../shared/bundle'
 
@@ -106,6 +106,29 @@ export async function readAttachment(projectPath: string, file: string): Promise
   }
 }
 
+/** documents/ beside a project file: in the folder of the path as chosen */
+export const documentsDirFor = (projectPath: string): string => join(dirname(projectPath), DOCUMENTS_DIR)
+
+/**
+ * Stores a conversation with the assistant in documents/ beside `projectPath` (decision 0362): a new text file under
+ * the name given, which must be one a saved conversation has (src/shared/bundle.ts isConversationFile). Never over a
+ * file that is there: a second one of the same second gets a count. Returns the name it was written under.
+ */
+export async function saveConversationFile(projectPath: string, name: string, text: string): Promise<{ file: string }> {
+  if (typeof name !== 'string' || !isConversationFile(name)) throw new BundleRefusal('unsafeName', String(name))
+  const dir = documentsDirFor(projectPath)
+  await mkdir(dir, { recursive: true })
+  const stem = name.replace(/(?:-[1-9]\d?)?\.txt$/, '')
+  for (let n = 1; n < 100; n++) {
+    const file = n === 1 ? `${stem}.txt` : `${stem}-${n}.txt`
+    const there = await stat(join(dir, file)).then(() => true, (err) => { if (codeOf(err) === 'ENOENT') return false; throw err })
+    if (there) continue
+    await safeWriteFile(join(dir, file), Buffer.from(text, 'utf8'))
+    return { file }
+  }
+  throw new BundleRefusal('twice', `${DOCUMENTS_DIR}/${name}`)
+}
+
 /** The files under a folder, by their path below it with forward slashes; folders with a name no system can hold, and
  *  what lies in them, are left out and named */
 async function filesBelow(dir: string, prefix = '', leftOut: string[] = []): Promise<{ files: BundleFile[]; leftOut: string[] }> {
@@ -139,7 +162,9 @@ export interface FolderReading {
  * The parts of the project at `projectPath`, read from its folder: the project file and the entries file as they
  * are on disk, byte for byte, every file of attachments/ that is named as an attachment is — also one no entry
  * names: it is kept — and the documents. `documents`: 'folder' takes the folder's documents/ as it is, a list takes
- * those (the window generates them), null none. Nothing else of the folder is read: a bundle holds the layout's files.
+ * those (the window generates them), null none; with a list or with none, the conversations a person saved into
+ * documents/ are taken from the folder as well: they are not generated and cannot be made again (decision 0362).
+ * Nothing else of the folder is read: a bundle holds the layout's files.
  */
 export async function readProjectFolder(projectPath: string, documents: 'folder' | BundleFile[] | null = null): Promise<FolderReading> {
   const project: BundleFile = { name: basename(projectPath), bytes: await readFile(await writeTarget(projectPath)) }
@@ -158,7 +183,11 @@ export async function readProjectFolder(projectPath: string, documents: 'folder'
     const below = await filesBelow(join(dirname(projectPath), DOCUMENTS_DIR))
     docs = below.files
     leftOut.push(...below.leftOut)
-  } else if (documents) docs = documents
+  } else {
+    const generated = documents ?? []
+    const kept = keptDocuments((await filesBelow(join(dirname(projectPath), DOCUMENTS_DIR))).files)
+    docs = [...generated, ...kept.filter((k) => !generated.some((g) => g.name.toLowerCase() === k.name.toLowerCase()))]
+  }
   let design: unknown = null
   if (entriesBytes) { try { design = JSON.parse(Buffer.from(entriesBytes).toString('utf8')) } catch { /* said by whoever reads the entries */ } }
   return { parts: { project, entries, attachments, documents: docs }, report: attachmentReport(namedAttachments(design), listed), leftOut }

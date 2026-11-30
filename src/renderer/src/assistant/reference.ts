@@ -17,8 +17,9 @@ const DESIGN_HINTS = [
   'A part (addBoard, addBoardsBatch, addAssemblyWithBoards): { name, width, height, depth, position: {x, y, z}, rotation?: {x, y, z} in degrees, materialId, role?, grainDirection?: "width" | "height" | "depth", id? } — sizes and positions in mm; x to the right, y up, z to the front; a part\'s position is its corner at the smallest x, y, z while it is not turned (find_parts gives the box around a turned part). updateBoard takes the fields to change.',
   `Roles: ${BOARD_ROLES.join(', ')}. Material ids are those of the parts already in the project (find_parts shows them in square brackets).`,
   'A new assembly, step, duplicate, split piece or notch names its id on the action: { "action": "addAssembly", "id": "regal", "args": ["Regal"] }.',
-  'A variant is an assembly that does not count: add it, then setCountingAssemblies with the ids that count.',
-  'Only a person: releasing for cutting or taking a release back (setReleased), recording a printed plan set (recordPlanSet), a note that accepts a finding (setFindingNote), confirming the assembly order (setAssemblyOrderState with "confirmed"). A call that tries is refused.',
+  'A variant is an assembly that does not count: add it, then setCountingAssemblies with the ids that count. propose_variant copies an assembly as one and compares it with the original by the checks.',
+  'An appliance\'s installation requirements, a part\'s weight (weightKg) and a hardware item of the project\'s own that a proposal makes or changes are marked estimated, whichever action sets them: the checks that use them say so until the person confirms them in the window. propose_values fills them in from a source and names it.',
+  'Only a person: releasing for cutting or taking a release back (setReleased), recording a printed plan set (recordPlanSet), a note that accepts a finding (setFindingNote), confirming the assembly order (setAssemblyOrderState with "confirmed"), confirming an estimated value (confirmEstimated). A call that tries is refused.',
   'A proposal that changes the order of the steps of a plan a person confirmed makes that order a suggestion again; the proposal says so.',
   'Each action must change something, and the actions together too; an action the store refuses (a size out of range, a name that is taken) refuses the whole proposal.'
 ]
@@ -33,6 +34,7 @@ const ENTRY_LINES = [
   '- markToCheck(entry, str): marks any entry to be looked at again, with the reason.',
   '- addBundle(obj): { title, entries: [ids] }.',
   'An entry points by id and copies no values: what it shows of the model is read from the model. A link to a finding uses the finding\'s key (the findings tool gives it in braces).',
+  'A result of research is kept with propose_source, not here: it writes the entry\'s "web" (address, title, day read, passage) from what this conversation read, which addEntry and updateEntry do not take from you. A measurement the person gave is kept with propose_measurement.',
   'Only a person: a status (decided, in the model), superseding a decision, "checked against the model" (confirm), confirming an entry in the window, releasing a bundle. The assistant changes, points and relates an entry, and names a file on it, only while it is proposed. A call that tries is refused.'
 ]
 

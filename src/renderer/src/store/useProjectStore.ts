@@ -9,6 +9,7 @@ import { cleanMaterialGrade } from '../utils/materialGrades'
 import { cleanConsumables } from '../utils/consumables'
 import { notesWithout } from '../utils/findingNotes'
 import { cleanCompensation } from '../utils/compensation'
+import { cleanEstimatedMark, withConfirmed, withEstimated, type EstimatedKind, type EstimatedMark } from '../utils/estimatedValues'
 import { withHardwareReplaced, withMaterialReplaced } from '../utils/replaceItem'
 import { isPartFront } from '../utils/partFront'
 import { cleanStockForm, cleanStockOnHand } from '../utils/stockForms'
@@ -374,6 +375,13 @@ interface ProjectState {
   setMeasured: (boardId: string, sizes: MeasuredSizes | null | undefined) => void
   /** Exactly these assemblies count, the others not (the variant chosen, utils/variants); unknown ids are ignored */
   setCountingAssemblies: (ids: string[]) => void
+  /** Marks values of the model as estimated (decision 0364, utils/estimatedValues): an appliance's installation
+   *  requirements or a part's weight by the part's id, a hardware item of the project's own by its id; a source given
+   *  becomes the value's source line. A mark for a value that is not there is passed over. One undo step. */
+  markEstimated: (marks: EstimatedMark[]) => void
+  /** A person confirms an estimated value: its mark goes and it reads as known; its source line stays. Only a person
+   *  does this, in the window (store/projectActions personOnly). */
+  confirmEstimated: (kind: EstimatedKind, id: string) => void
   /** Every part of material `fromId` made of `toId`; `remove`: the project's own material deleted with what is kept by its id (utils/replaceItem) */
   replaceMaterial: (fromId: string, toId: string, remove?: boolean) => void
   /** Hardware item `fromId` replaced by `toId` on every part, or taken off (null); `remove`: the project's own item deleted */
@@ -1245,6 +1253,17 @@ const makeProjectStore = () => create<ProjectState>()(
           return clean ? { ...rest, compensation: clean } : rest
         }, new Set([boardId])))))
       },
+
+      markEstimated: (marks) => set((s) => {
+        const clean = (Array.isArray(marks) ? marks : []).flatMap((m) => cleanEstimatedMark(m) ?? [])
+        const next = withEstimated(s.project, clean)
+        return next === s.project ? s : { project: { ...next, updatedAt: now() } }
+      }),
+
+      confirmEstimated: (kind, id) => set((s) => {
+        const next = withConfirmed(s.project, kind, id)
+        return next === s.project ? s : { project: { ...next, updatedAt: now() } }
+      }),
 
       setCountingAssemblies: (ids) => set((s) => {
         const on = new Set(ids)

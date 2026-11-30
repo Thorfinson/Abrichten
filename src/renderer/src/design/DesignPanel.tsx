@@ -5,7 +5,7 @@ import { useDesignLocked } from '../hooks/useDesignLocked'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, NOT_OK_KINDS, filterEntries, type DesignFilter, type EntryReport } from './designChecks'
-import { checkText, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
+import { checkText, dayOf, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
 import { ENTRY_STATUSES, RELATION_KINDS, unconfirmedDoor, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { STATE_CLASSES, knownClass } from '../utils/stateColors'
@@ -17,6 +17,7 @@ import type { AttachmentReport } from '../../../shared/bundle'
 import { decisionsLogMarkdown } from './decisionsLog'
 import { exportFile } from '../services/exportFile'
 import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
+import { ExternalLink } from '../components/ai/ExternalLink'
 
 /**
  * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, reason, wording and date, the
@@ -33,6 +34,9 @@ import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
  * scripts/export-documents.mjs calls too; decision 0191), with or without who, when, source and wording.
  * Each entry is one line that opens to the rest; contradictions come first, and "not OK" can be filtered by its kind
  * (decision 0274).
+ * A project without entries gets its first one here (decision 0362): the panel then says that there are none yet and
+ * offers the form; writing the entry makes the entries file beside the project file. Without a project file it says
+ * that the entries lie beside one.
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -48,7 +52,9 @@ function DesignDialog() {
   const attachments = useAttachmentReport()
   useDesignLocked()   // read only in the assembly workspace: re-render when it changes
   const close = (): void => s.setShowPanel(false)
-  const why = notWritable()
+  // no entries file yet: the first entry makes it (designSync applyInWindow), so the panel may write
+  const first = s.status === 'none'
+  const why = notWritable(first)
   // contradictions first, else in the file's order; superseded ones stay last
   const contradicts = (r: EntryReport): boolean => !r.superseded && r.notOk.includes('contradictory')
   const filtered = report ? filterEntries(report, s.filter) : []
@@ -103,6 +109,20 @@ function DesignDialog() {
         </>}
       >
         <p className="text-xs text-chrome-muted" data-testid="design-limits">{t('design.panel.limits')}</p>
+        {/* no entries yet: the first one is written here and makes the entries file (decision 0362) */}
+        {(first || s.status === 'off') && (
+          <div className="mt-3" data-testid="design-first" data-status={s.status}>
+            <p className="text-xs text-chrome-secondary">{first ? t('design.panel.noneYet', { name: s.name ?? '' }) : t('design.panel.noFile')}</p>
+            {first && why && <p className={`mt-1 ${notice}`} data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
+            {first && !why && (
+              <div className="mt-2">
+                {editing === 'new'
+                  ? <DesignEntryForm entry={null} entries={[]} onDone={() => setEditing(null)} />
+                  : <Button size="sm" variant="primary" onClick={() => setEditing('new')} title={t('design.action.newTitle')} data-testid="design-new">{t('design.action.first')}</Button>}
+              </div>
+            )}
+          </div>
+        )}
         {why && s.status === 'loaded' && <p className={`mt-1 ${notice}`} data-testid="design-read-only">{t('design.panel.readOnly', { why })}</p>}
         {s.status === 'unavailable' && <p className={`mt-2 ${notice}`} data-testid="design-unavailable">{t('design.panel.unavailable', { name: s.name ?? '', reason: s.reason ?? '' })}</p>}
         {s.status === 'invalid' && (
@@ -286,6 +306,16 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
                 )}
               </span>
             ))}
+          </div>
+        )}
+        {/* the result from the web it rests on (decision 0363): where it was read, when, and the passage — as text */}
+        {e.web && (
+          <div className="mt-1" data-testid="design-web">
+            <span className="text-chrome-muted">{t('design.web.label')}: </span>
+            {e.web.title && <span className="mr-1.5 text-chrome-secondary">{e.web.title}</span>}
+            <ExternalLink href={e.web.url} />
+            <span className="ml-1.5 text-chrome-muted" data-testid="design-web-read">{e.web.readAt ? t('design.web.readAt', { date: dayOf(e.web.readAt) }) : t('design.web.readAtUnknown')}</span>
+            {e.web.passage && <div className="mt-0.5 whitespace-pre-wrap break-words border-l-2 border-chrome-divider pl-2 text-chrome-secondary" data-testid="design-web-passage">{e.web.passage}</div>}
           </div>
         )}
         {/* the files it rests on; a superseded entry keeps naming its own and takes no new one */}

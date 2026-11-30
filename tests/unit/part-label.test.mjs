@@ -181,9 +181,9 @@ test('DXF: the label in front of the name', async () => {
 })
 
 test('the AI assistant sees the part labels too', async () => {
-  const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+  const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
   ui().setAssemblyShortName('fach', 'Regal')
-  const ctx = serializeProjectContext(ui().project, 'de', 20)
+  const ctx = staticsInWords(ui().project, 'de', 20)
   assert.match(ctx, /Teilenummer \(Kurzwort der Baugruppe und Nummer/)
   // the label first, then the id a tool finds it by (E33)
   assert.match(ctx, /\n- Regal 1 Seitenwand Regalfach links \[id sw-l\]: 600x18x560mm/)
