@@ -76,8 +76,9 @@ test.describe('Layout chrome', () => {
     expect(box.top).toBeGreaterThan(rect.y)
     expect(box.bottom).toBeLessThan(rect.y + rect.height)
 
-    // Zoom far in, then load a project (new id): framed again
-    for (let i = 0; i < 20; i++) await wheelOverCanvas(page, rect.x + rect.width / 2, rect.y + rect.height / 2, -100)
+    // Zoom far in, then load a project (new id): framed again. Framing leaves room for the overlays now (decision
+    // 0288), so the model starts a little smaller: zoom in until it runs past the canvas' left edge (20 notches did)
+    for (let i = 0; i < 40 && (await modelScreenBox(page)).left >= rect.x; i++) await wheelOverCanvas(page, rect.x + rect.width / 2, rect.y + rect.height / 2, -100)
     expect((await modelScreenBox(page)).left).toBeLessThan(rect.x)
     await page.evaluate(() => {
       const st = window.__projectStore.getState()

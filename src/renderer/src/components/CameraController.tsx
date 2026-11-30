@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useUIStore, useCanvasView } from '../store/useUIStore'
 import { useProjectStore } from '../store/useProjectStore'
 import type { ViewMode } from '../types/measurement'
-import { fitBounds } from './layout/layoutRules'
+import { fitBounds, fitInsets, type Insets } from './layout/layoutRules'
 import { GESTURE_GAP_MS, WheelClassifier, cameraDragFor, installRightPress, wheelPixels, zoomFactor, type CameraDrag } from '../utils/canvasInput'
 import { isDragActive } from '../utils/transformLock'
 import { isHoveringGizmo } from '../utils/gizmoHover'
@@ -29,11 +29,15 @@ const INITIAL_ORTHO_ZOOM = 2
 /** Ortho zoom in screen px per mm: 0.01 shows 100 m across a 1000 px view, 300 shows 3 mm. */
 const ORTHO_ZOOM_MIN = 0.01
 const ORTHO_ZOOM_MAX = 300
-/** Fit view: room around the model for dimension lines (mm) … */
+/** Fit view: room around the model for dimension lines (mm); the overlays over the view are left free by insets
+ *  (fitInsets, decision 0288) */
 const FIT_PAD_MM = 60
-/** … and for the tool strip, HUD and cards floating over the canvas (px per side) */
-const FIT_MARGIN_X_PX = 72
-const FIT_MARGIN_Y_PX = 48
+/**
+ * What lies over a view and is left free by framing (decision 0288): the overlays the canvas marks `data-canvas-inset`
+ * (the HUD, the statics legend, the floating properties card), the tool strip, the assembly timeline and the right
+ * column where it lies over the canvas
+ */
+const OVERLAYS = '[data-canvas-inset], [role="toolbar"][aria-orientation="vertical"], [data-testid="assembly-timeline"], [data-testid="right-column"][data-mode="overlay"]'
 /** Ortho zoom per mouse wheel notch */
 const WHEEL_ZOOM_STEP = 1.08
 /** 3D: how much nearer one mouse wheel notch brings the camera (as OrbitControls had it: 0.95 of the distance) */
@@ -181,7 +185,17 @@ export function CameraController({ orbitRef, containerRef }: {
     return fitBounds(chosen.length ? chosen : boards)
   }
 
-  /** Frames the model with the orbit camera; false while OrbitControls don't drive it yet. */
+  /** How far framing keeps the model from each side of this view (px): the overlays over it, measured now */
+  const viewInsets = (): Insets => {
+    const canvas = gl.domElement
+    const r = canvas.getBoundingClientRect()
+    const area = canvas.closest('[data-canvas-area]')
+    const rects = area ? [...area.querySelectorAll(OVERLAYS)].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0) : []
+    return fitInsets({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }, rects)
+  }
+
+  /** Frames the model with the orbit camera; false while OrbitControls don't drive it yet. The model fits the view
+   *  less its insets, centred in what they leave free. */
   const fit3d = (): boolean => {
     const controls = orbitRef?.current
     if (!controls || controls.object !== perspCameraRef.current) return false
@@ -191,13 +205,21 @@ export function CameraController({ orbitRef, containerRef }: {
     const centerZ = (minZ + maxZ) / 2
     const spanMax = Math.max(maxX - minX, maxY - minY, maxZ - minZ)
     const radius = spanMax / 2 + FIT_PAD_MM
-    const camDist = Math.max(500, radius * 2.5)
-    controls.target.set(centerX, centerY, centerZ)
-    controls.object.position.set(
-      centerX + camDist * 0.6,
-      centerY + camDist * 0.5,
-      centerZ + camDist * 0.8
-    )
+    // as far as the whole view would need, farther by what the insets take of its height (or width, when narrower)
+    const { width: w, height: h } = sizeRef.current
+    const inset = viewInsets()
+    const usableW = Math.max(1, w - inset.left - inset.right), usableH = Math.max(1, h - inset.top - inset.bottom)
+    const camDist = Math.max(500, radius * 2.5) * (w > 0 && h > 0 ? Math.max(1, h / Math.min(usableH, usableW)) : 1)
+    const offset = new THREE.Vector3(0.6, 0.5, 0.8).multiplyScalar(camDist)
+    // the middle of the model lies in the middle of what the insets leave free
+    const cam = controls.object as THREE.PerspectiveCamera
+    const perPx = h > 0 ? (2 * offset.length() * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h : 0
+    const forward = offset.clone().negate().normalize()
+    const right = new THREE.Vector3().crossVectors(forward, Y_UP).normalize()
+    const up = new THREE.Vector3().crossVectors(right, forward)
+    const shift = right.multiplyScalar(-((inset.left - inset.right) / 2) * perPx).addScaledVector(up, ((inset.top - inset.bottom) / 2) * perPx)
+    controls.target.set(centerX, centerY, centerZ).add(shift)
+    controls.object.position.copy(controls.target).add(offset)
     controls.update()
     return true
   }
@@ -253,9 +275,11 @@ export function CameraController({ orbitRef, containerRef }: {
       spanA = maxX - minX + pad * 2; spanB = maxZ - minZ + pad * 2
       tX = centerX; tY = 0; tZ = centerZ
     }
+    // the view less what lies over it (decision 0288): the model fits what the insets leave free, in its middle
     const currentSize = sizeRef.current
-    const usableW = Math.max(currentSize.width - 2 * FIT_MARGIN_X_PX, currentSize.width * 0.5)
-    const usableH = Math.max(currentSize.height - 2 * FIT_MARGIN_Y_PX, currentSize.height * 0.5)
+    const inset = viewInsets()
+    const usableW = Math.max(1, currentSize.width - inset.left - inset.right)
+    const usableH = Math.max(1, currentSize.height - inset.top - inset.bottom)
     const newZoom = Math.max(ORTHO_ZOOM_MIN, Math.min(ORTHO_ZOOM_MAX,
       Math.min(usableW / spanA, usableH / spanB)
     ))
@@ -266,6 +290,8 @@ export function CameraController({ orbitRef, containerRef }: {
     if (cam) {
       cam.zoom = newZoom
       cam.updateProjectionMatrix()
+      syncOrtho(activeView)
+      panOrthoBy(activeView, (inset.left - inset.right) / 2, (inset.top - inset.bottom) / 2)
     }
   }
 
