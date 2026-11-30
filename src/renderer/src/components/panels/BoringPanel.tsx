@@ -240,9 +240,10 @@ export function BoringPanel() {
                 <th className={TH_CLASS}>{t('drilling.col.source')}</th>
               </tr>
             </thead>
-            {/* grouped by part: a head row with the part, its assembly and its number of holes, then its holes */}
+            {/* grouped by part: a head row with the part, its assembly and its number of holes, then its holes; a group
+                names its part for the row-to-part link of the docked list (data-part-id, decision 0328) */}
             {groups.map(({ part, holes: partHoles }) => (
-            <tbody key={part.id} data-part={part.label} data-part-name={part.name}>
+            <tbody key={part.id} data-part={part.label} data-part-name={part.name} data-part-id={part.id}>
               <tr data-part-head className="bg-chrome-surface/60">
                 <th colSpan={9} scope="rowgroup" className="border-b border-chrome-border px-2 py-1 text-left font-semibold text-chrome-text">
                   <PartName label={part.label} name={part.name} labelClassName="font-mono" />

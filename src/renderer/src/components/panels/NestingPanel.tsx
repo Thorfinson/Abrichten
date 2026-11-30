@@ -9,6 +9,9 @@ import { exportFile } from '../../services/exportFile'
 import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
 import { Button } from '../ui/Dialog'
 import { OutputFrame } from '../manufacturing/OutputFrame'
+import { useLinkedPart } from '../manufacturing/partRowLink'
+import { sheetOfPart } from '../manufacturing/partRows'
+import { SheetPieceLinks } from '../manufacturing/SheetPieceLinks'
 import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -61,6 +64,14 @@ export function NestingPanel() {
     }, delay)
     return () => clearTimeout(timer)
   }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project])
+
+  // a piece and its part are linked where the layout is docked (decision 0328): the sheet shown is the one of the part
+  // chosen in the model
+  const linked = useLinkedPart()
+  useEffect(() => {
+    const at = sheetOfPart(result, linked)
+    if (at) { setActiveGroup(at.group); setActiveSheet(at.sheet) }
+  }, [linked, result])
 
   if (!showNestingPanel) return null
 
@@ -173,12 +184,16 @@ export function NestingPanel() {
               {' · '}{t('nesting.waste')} <span className="text-chrome-text">{percentText(group.wastePercent / 100, lang, 1)}</span>
             </p>
           )}
-          {preview ? (
-            <div
-              className="min-h-0 flex-1 [&>svg]:h-full [&>svg]:w-full"
-              data-testid="nesting-preview"
-              dangerouslySetInnerHTML={{ __html: preview }}
-            />
+          {preview && currentSheet ? (
+            <div className="relative min-h-0 flex-1">
+              <div
+                className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full"
+                data-testid="nesting-preview"
+                dangerouslySetInnerHTML={{ __html: preview }}
+              />
+              {/* docked: a piece chooses its part, and the part chosen in the model is outlined (data-part-id) */}
+              <SheetPieceLinks sheet={currentSheet} picture={preview} labels={labels} />
+            </div>
           ) : (
             <p className="m-auto text-xs italic text-chrome-hint">
               {allBoards.length === 0 || result?.groups.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
