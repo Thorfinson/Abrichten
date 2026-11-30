@@ -6,7 +6,7 @@
 
 ## Context
 
-Every part was solved alone on rigid supports (decision 0166). Two battens glued and screwed together along their length, beside each other or one on the other, were two beams: the one the load rests on, or the one that reaches the supports, carried it all, the other carried its own weight. A doubled front beam of a kitchen frame read three times its allowed sag where the pair, by hand, is well within it; with the stone limit set on each batten, both members of every doubled beam read critical (S47). Declaring the battens one piece (`Board.pieceOf`, decision 0223) did not help: a piece holds its plates together but computes each alone.
+Every part was solved alone on rigid supports (decision 0166). Two battens glued and screwed together along their length, beside each other or one on the other, were two beams: the one the load rests on, or the one that reaches the supports, carried it all, the other carried its own weight. Invented: a batten 1120 × 56 × 36 on edge between two posts with 60 kg on its middle sagged 3.5 mm, critical; a second batten glued along it sagged 0.03 mm under its own weight, and the first was unchanged. With the stone limit set on each batten, both members of a doubled beam read critical where the pair holds by hand (S47). Declaring the battens one piece (`Board.pieceOf`, decision 0223) did not help: a piece holds its plates together but computes each alone.
 
 ## Decision
 
