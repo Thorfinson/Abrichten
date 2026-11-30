@@ -3721,6 +3721,13 @@
       "supersededBy": "{{id}} (abgelöst durch {{by}})",
       "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
     },
+    "web": {
+      "label": "Aus dem Web",
+      "titled": "„{{title}}“",
+      "readAt": "gelesen am {{date}}",
+      "readAtUnknown": "wann gelesen, ist nicht bekannt",
+      "passage": "Textstelle"
+    },
     "attachment": {
       "label": "Anhänge",
       "add": "Datei anhängen …",
