@@ -4,6 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { OutputFrame } from '../manufacturing/OutputFrame'
+import { usePartIdsOf } from '../manufacturing/partRowLink'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
 import { workshopOf } from '../../utils/workshopSettings'
@@ -94,6 +95,8 @@ export function CuttingList() {
   const release = useReleaseMark(showCuttingList)
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
   const notes = usePartNotes()
+  // a row and its part are linked where the list is docked (decision 0328): a row names its part(s) in data-part-id
+  const partIds = usePartIdsOf()
 
   const showToast = (msg: string) => {
     setExportToast(msg)
@@ -300,7 +303,7 @@ export function CuttingList() {
                   </tr>
                 )}
                 {g.items.map((r, i) => (
-                  <tr key={i} className="hover:bg-chrome-surface/40">
+                  <tr key={i} className="hover:bg-chrome-surface/40" data-part-id={partIds(r)}>
                     <td className={`${TD_CLASS} whitespace-nowrap font-mono text-chrome-text`} data-testid="cut-label">{joinLabels(r.labels)}</td>
                     <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
                     <td className={TD_CLASS}>{r.name}</td>
@@ -373,7 +376,7 @@ export function CuttingList() {
               </thead>
               <tbody>
                 {itemRows.map((r, i) => (
-                  <tr key={i}>
+                  <tr key={i} data-part-id={partIds(r)}>
                     <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
                     <td className={`${TD_CLASS} text-chrome-secondary`}>{r.assemblyName}</td>
                     {/* part-name-ok: the label has the first column */}

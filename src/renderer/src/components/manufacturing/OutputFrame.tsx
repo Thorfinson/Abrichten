@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, CloseButton, Dialog, IconButton, type DialogProps } from '../ui/Dialog'
 import { Icon } from '../layout/Icon'
 import { useOutputModelShown, useOutputSlot } from './OutputDock'
+import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
 
 /*
  * The outer frame of a workshop output's panel (decision 0328): the cut list, the sheet layout, the drilling list, the
@@ -37,15 +38,21 @@ function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, 
   const slot = useOutputSlot((s) => s.slot)
   const generatedId = useId()
   const labelId = titleId ?? `output-title-${generatedId}`
+  const [pane, setPane] = useState<HTMLElement | null>(null)
+  // a row and its part are linked (partRowLink): the rows that name their part choose it, and follow the model's selection
+  const link = usePartRowLink(pane)
   const modelShown = useOutputModelShown()
   const setModelShown = useUIStore((s) => s.setOutputModelShown)
   if (!slot) return null
   return createPortal(
     <section
+      ref={setPane}
       role="region"
       aria-labelledby={labelId}
       data-testid="output-pane"
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-chrome-bg text-chrome-text select-text [color-scheme:dark]"
+      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-chrome-bg text-chrome-text select-text [color-scheme:dark] ${PART_ROW_CLASSES}`}
+      onClick={link.onClick}
+      onKeyDown={link.onKeyDown}
     >
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-chrome-border px-3">
         <h2 id={labelId} className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
