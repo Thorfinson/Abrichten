@@ -90,11 +90,22 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
  * decision 0260): until those of the model as it is are there, no arrow and no mark is drawn — a way is never shown
  * that the check did not find. A view only, like the outline of the finished piece (decision 0327): it changes nothing
  * of what is selected, hidden or framed, and no printed or drawn picture reads it.
+ *
+ * The step first, its picture a moment later: the picture is mounted in a task of its own after the step view has
+ * shown, so entering the workspace does not wait for it (as for the outline). Stepping through does not wait either:
+ * once mounted, the picture follows the shown step in the same render.
  */
 export function StepPicture3D() {
   const current = useUIStore(shownStep)
   const planned = useProjectStore((s) => (s.project.assemblySteps?.length ?? 0) > 0)
-  return current >= 0 && planned ? <ShownStep index={current} /> : null
+  const on = current >= 0 && planned
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    if (!on) { setMounted(false); return }
+    const id = setTimeout(() => setMounted(true), 0)
+    return () => clearTimeout(id)
+  }, [on])
+  return on && mounted ? <ShownStep index={current} /> : null
 }
 
 function ShownStep({ index }: { index: number }) {
