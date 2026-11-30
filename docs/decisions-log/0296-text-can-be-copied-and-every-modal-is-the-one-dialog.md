@@ -1,6 +1,6 @@
 # 0296. Text can be copied where it is read, and every modal is the one dialog in one of four widths
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0328](0328-an-output-docks-in-the-manufacturing-workspace-beside-a-linked-model.md): a workshop output is the one dialog in the design and assembly workspaces, and a docked pane, no modal, in the manufacturing workspace.
 - **Code:** `App.tsx` (the root), `components/ui/Dialog.tsx` (`Dialog` `size`, `tall`, `placement`, `DIALOG_SIZE_CLASS`, `CloseButton` `label`, `size`), `components/ui/ContextMenu.tsx` (`PopupMenu`, `MENU_ITEM_CLASS`), `components/panels/DrawerCalcPanel.tsx`, `components/panels/HingeCalcPanel.tsx`, `components/panels/JointDialog.tsx`, `components/layout/AssemblyDrawer.tsx`, `components/layout/PanelHub.tsx`
 - **Guard:** `tests/unit/copyable-text.test.mjs`, `tests/unit/dialogs.test.mjs`, `tests/e2e/236-design-system.spec.ts`
 
