@@ -66,11 +66,12 @@ test('a dialog has one of four widths and no class of its own', async () => {
   assert.ok(props, 'DialogProps is found')
   assert.doesNotMatch(props[1], /\bclassName\b/, 'a dialog takes no className: its width is a size')
   assert.match(dialog, /sm: 'w-\[480px\]', md: 'w-\[640px\]', lg: 'w-\[900px\]', xl: 'w-\[1180px\]'/)
-  // no caller passes a width of its own (the type forbids it; the scan says where)
+  // no caller passes a width of its own (the type forbids it; the scan says where); a workshop output's frame is the
+  // dialog in the design and assembly workspaces (components/manufacturing/OutputFrame, decision 0328)
   let seen = 0
   for (const file of await sources(ROOT)) {
     const rel = relative(ROOT, file)
-    for (const attrs of openingTags(await readFile(file, 'utf8'), /<(?:Dialog|ToolDialog)\b/g)) {
+    for (const attrs of openingTags(await readFile(file, 'utf8'), /<(?:Dialog|ToolDialog|OutputFrame)\b/g)) {
       seen++
       assert.doesNotMatch(attrs, /\bclassName=/, `${rel}: a dialog with a class of its own`)
     }

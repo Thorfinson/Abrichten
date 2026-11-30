@@ -3,13 +3,16 @@ import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, type De
 import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 import { modelIndex, partTitleOf } from './designRefs'
 import { findingKeyParts, findingKindOfKey } from '../utils/findings'
+import { attachmentFileName } from '../../../shared/bundle'
+import { typeWord } from './attachmentText'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
  * written, with its id, kind, status, statement and reason, who decided it and when, who entered it and from which source,
  * how it is known, what it points at in the model (by the parts' labels, no values), the variants considered, what it
  * supersedes and what superseded it, through which door it came (the window, a script, confirmed in the window, or
- * not known), and what is not OK yet about it. A superseded entry stays in the log, marked and
+ * not known), the files it rests on (by the name each was added under, with its file in attachments/; left out
+ * without provenance, as the files are), and what is not OK yet about it. A superseded entry stays in the log, marked and
  * struck through, and never reads as valid. One builder for the window (DesignPanel) and scripts/export-documents.mjs,
  * so both write the same bytes; no time of the run is in it. Markdown, named DECISIONS_LOG_FILE (src/shared/designFile).
  * "Without provenance" is the same page of the entries without it (designModel.ts withoutProvenance, the one rule of
@@ -93,6 +96,8 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
   item(t('design.panel.points'), r.links.map((l) => (l.link.kind === 'finding' ? findingText(l.link.id, w) : md(linkTitle(l.link, w))) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
+  // the files it rests on: the name each was added under, its kind, and where it lies in the project's folder
+  item(t('design.attachment.label'), (e.attachments ?? []).map((a) => `${md(a.name ?? typeWord(a.type))} (${typeWord(a.type)}, attachments/${attachmentFileName(a.hash, a.type)})`).join('; '))
   item(t('design.panel.variants'), (e.variants ?? []).map((v) =>
     `${md(v.text)} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(v.reason) })}` : ''})`).join('; '))
   const relations = e.relations ?? []

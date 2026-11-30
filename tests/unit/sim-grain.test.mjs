@@ -41,15 +41,18 @@ const cabinet = (shelf = {}, options = {}, more = []) => simulateStatics([
 ], { payloadKg: 20, joints: [screw('shelf', 'left'), screw('shelf', 'right')], ...options })
 
 test('regression: solid wood with one value gives the numbers it gave before the values across the grain', () => {
-  // recorded with the code before spec 03 (the fixed EN 338 ratios across the grain); unchanged to the last digit
+  // recorded with the code before spec 03 (the fixed EN 338 ratios across the grain); unchanged to the last digit. The
+  // utilisation of the two posts and the rail on edge was recorded again with decision 0314: a slender standing part is
+  // rated by the forces in its sections, not by the stresses of its grid (before: 0.030407963320612907,
+  // 0.029120376333594322 and 0.015996262431144714)
   const before = {
     'shelf-width:left': { status: 'ok', uMax: 0.0017398268853012805, deflectionMm: 0, totalLoadN: 136.91510927999803 },
     'shelf-width:shelf': { status: 'ok', uMax: 0.04922230914235115, deflectionMm: 0.34788353519753085, totalLoadN: 218.90677536 },
     'shelf-depth:left': { status: 'ok', uMax: 0.001994454301893711, deflectionMm: 0, totalLoadN: 136.91510928429759 },
     'shelf-depth:shelf': { status: 'critical', uMax: 2.4524269104003906, deflectionMm: 10.250343243777374, totalLoadN: 218.90677536 },
-    'rail:pL': { status: 'ok', uMax: 0.030407963320612907, deflectionMm: 0, totalLoadN: 156.8407103999936 },
-    'rail:rail': { status: 'ok', uMax: 0.029120376333594322, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
-    'oaktop:p1': { status: 'ok', uMax: 0.015996262431144714, deflectionMm: 0, totalLoadN: 145.76090399975055 },
+    'rail:pL': { status: 'ok', uMax: 0.030412867665290833, deflectionMm: 0, totalLoadN: 156.8407103999936 },
+    'rail:rail': { status: 'ok', uMax: 0.027159685268998146, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
+    'oaktop:p1': { status: 'ok', uMax: 0.016003629192709923, deflectionMm: 0, totalLoadN: 145.76090399975055 },
     'oaktop:top': { status: 'warning', uMax: 0.9421864151954651, deflectionMm: 0.5881578939115237, totalLoadN: 276.79896 }
   }
   const now = {}

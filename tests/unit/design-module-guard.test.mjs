@@ -33,6 +33,9 @@ const MOUNTS = {
   'components/panels/ShopDrawingsPanel.tsx': 'the same notes, handed to the drawings\' builder (utils/binderDrawings DrawingContext.notes)',
   'components/panels/OrderListPanel.tsx': 'the same notes, handed to the order list: a line whose part has an entry not OK yet is not ready to order (decision 0204)',
   'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print',
+  // the documents of a bundle (decision 0357): the set the export command writes, with what the entries say, read as the
+  // command reads them
+  'components/bundle/bundleDocuments.ts': 'what the entries say in the documents generated for a bundle: the check lists, the step lines, the entries not OK yet and the decisions log, handed to the one builder of the set',
   // the one list of findings reads the entries not OK yet as its own type (utils/findings DesignFinding, decision 0180)
   // and the entries that accept a finding, the same way (utils/findings FindingAcceptance, decision 0233); the findings
   // as they are now go the other way, and accepting a finding writes an entry through the module's own action
