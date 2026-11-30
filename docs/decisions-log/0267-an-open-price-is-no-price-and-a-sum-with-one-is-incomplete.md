@@ -1,6 +1,6 @@
 # 0267. An open price is no price, and a sum with one is at least that and incomplete
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0331](0331-a-list-row-is-one-line-what-every-row-shares-is-said-once-and-a-flag-stands-for-a-column-of-dashes.md): on the screen a line says "Kein Preis" once, in the unit price, and its state is a dot with a number.
 - **Code:** `utils/orderList.ts` (`givenPrice`, `orderTotalIncomplete`, `orderTotalText`, `OrderText.atLeast`), `utils/orderListDocument.ts` (`orderText`, the print's foot), `components/panels/OrderListPanel.tsx`
 - **Guard:** `tests/unit/order-list-honest.test.mjs`, `tests/e2e/207-order-list-honest.spec.ts`, `tests/e2e/153-order-stock-and-state.spec.ts`
 

@@ -1,6 +1,6 @@
 # 0268. The sheet layout prints every sheet at once, and its yield is a figure, not a state
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0333](0333-the-sheets-label-is-the-parts-number-the-waste-is-the-one-measure-and-the-shop-drawing-is-read-on-the-screen-one-sheet-at-a-time.md): the waste is the one measure; the yield is no longer said beside it.
 - **Code:** `utils/documentSet.ts` (`nestingPrintHtml`, `nestingPrintFileName`, the set's nesting document), `utils/nestingDocument.ts` (`nestingSheetSvg` with `withMark`, `percentText`), `components/panels/NestingPanel.tsx`
 - **Guard:** `tests/unit/nesting-print.test.mjs`, `tests/unit/state-colors.test.mjs` (the panel off the exception list), `tests/e2e/208-sheet-layout.spec.ts`, `tests/e2e/100-documents-headless.spec.ts`
 

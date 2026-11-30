@@ -1,6 +1,6 @@
 # 0270. The drilling list is grouped by part, prints, and folds the row settings no shelf pin needs
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0332](0332-the-drilling-list-has-three-levels-parts-like-holes-coordinates.md): on the screen a part's holes are groups of like holes that unfold to their coordinates, its diagram stands beside them, what is not drilled stands with it, and the row settings are one quiet line while no rows are to be expected.
 - **Code:** `components/panels/BoringPanel.tsx` (`RowSettings`, the part filter, the groups), `utils/drillingDocument.ts` (`drillingGroups`, `drillingListPrintHtml`, `drillingListPrintFileName`, `diagramScale` with `DIAGRAM_WIDTH_PX`), `utils/documentSet.ts` (the drilling list's print in the set)
 - **Guard:** `tests/unit/drilling-list-print.test.mjs`, `tests/e2e/210-drilling-list.spec.ts`, `tests/e2e/60-drillings.spec.ts`, `tests/e2e/100-documents-headless.spec.ts`
 

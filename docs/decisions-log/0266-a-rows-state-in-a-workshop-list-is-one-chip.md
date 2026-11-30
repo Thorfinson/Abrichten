@@ -1,6 +1,6 @@
 # 0266. A row's state in a workshop list is one chip; what every row has is said once; a property is no state
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0331](0331-a-list-row-is-one-line-what-every-row-shares-is-said-once-and-a-flag-stands-for-a-column-of-dashes.md): a row's state is a dot with a number, the open entries are said once above the table whenever a row has one, cut-outs and machining are flags, and the part role is no column of the screen.
 - **Code:** `components/ui/StateChip.tsx` (`StateChip`, `useChipLines`), `utils/stateChipItems.ts` (`chipLines`, `chipState`, `sharedKeys`, `partNoteChipItems`, `NOT_OK_STATE`), `utils/partNotes.ts` (`PartNote.notOk[].ids`), `design/designOutputs.ts`, `design/DesignMarks.tsx` (`useEntryTitle`), `utils/cutListDocument.ts` (`CutRow.designItems`, `edgeBandingMetres`), `components/panels/CuttingList.tsx`, `components/panels/OrderListPanel.tsx`
 - **Guard:** `tests/unit/state-chip.test.mjs`, `tests/unit/state-colors.test.mjs` (the cut list off the exception list), `tests/e2e/118-design-outputs.spec.ts`, `tests/e2e/75-grain.spec.ts`, `tests/e2e/206-cut-list-rows.spec.ts`
 
