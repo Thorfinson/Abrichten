@@ -32,6 +32,7 @@ import { ApplianceInstallationFields } from './ApplianceInstallationFields'
 import { PartModellingFields } from '../modelling/PartModellingFields'
 import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
+import { EndCutEditor } from './EndCutEditor'
 import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
 import { CARD_FIELDS, askedFields, cardFieldFacts, fieldIsSet, fieldWaits, waitingFields, type CardFieldId, type CardSection } from '../../utils/cardFields'
@@ -48,13 +49,13 @@ const OPTGROUP_DARK = 'bg-gray-800 text-white/50'
 
 // ── Collapsible sections (open state remembered per viewer) ─────────────────
 
-type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'joints' | 'installation'
+type SectionId = 'geometry' | 'transform' | 'material' | 'edges' | 'cutouts' | 'machining' | 'endCuts' | 'joints' | 'installation'
 /** A section, or "more": the fields that wait at their default, shown in every section (utils/cardFields, decision 0251) */
 type FoldId = SectionId | 'more'
 
 const SECTIONS_KEY = 'abrichten-card-sections'
 const DEFAULT_OPEN: Record<FoldId, boolean> = {
-  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, joints: true, installation: true,
+  geometry: true, transform: false, material: true, edges: true, cutouts: false, machining: false, endCuts: false, joints: true, installation: true,
   // calm by default: a field that is not set waits under "+ N more"
   more: false
 }
@@ -732,6 +733,17 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
               label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
               onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
             />
+          </CardField>
+        </Section>
+
+        {/* End cuts: the ends sawn at an angle, in the workpiece's own terms (decision 0378) */}
+        <Section
+          {...sectionProps('endCuts')}
+          title={t('endCut.title')}
+          summary={board.endCuts?.length ? String(board.endCuts.length) : undefined}
+        >
+          <CardField id="endCuts" show={show}>
+            <EndCutEditor board={shown} onChange={(endCuts) => handleUpdate({ endCuts })} />
           </CardField>
         </Section>
 

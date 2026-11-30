@@ -58,8 +58,8 @@ const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
     clears: 'Tipping: a deeper or wider footprint, weight lower down, or a wall fixing whose capacity is known. Not known: the parts it cannot rate are rated, or a fixing gets its capacity. Racking: a back panel or a diagonal in that plane, held by joints that hold.'
   },
   collision: {
-    looks: 'Two parts that count take the same space: their boxes overlap by the depth given. A joint whose groove takes one part into the other explains an overlap up to its depth; an overlap whose groove is not known is neither a collision nor clear.',
-    clears: 'The parts no longer overlap (one is moved or made shorter), or the overlap is what a joint of theirs says: a groove or housing of that depth.'
+    looks: 'Two parts that count take the same space: their boxes overlap by the depth given. A part whose ends are sawn at an angle (its end cuts) is taken with its real body: a cut face lying on a neighbour is no collision. A joint whose groove takes one part into the other explains an overlap up to its depth; an overlap whose groove is not known is neither a collision nor clear.',
+    clears: 'The parts no longer overlap (one is moved or made shorter), or the overlap is what a joint of theirs says: a groove or housing of that depth. An end that meets the other part at an angle is cut at that angle (the part\'s end cuts, set with updateBoard).'
   },
   room: {
     looks: 'The parts against the room as it was measured: a part that reaches into an element or into the space that must stay free in front of one, a part closer to an element than its tolerance, and a cut-out that no longer meets what it was made for. A value of the room that is open gives "not known", never "clear".',
@@ -74,8 +74,8 @@ const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
     clears: 'Another side for the bracket in its joint (the fastener\'s seat: a direction of the room such as "-y", under the part that meets with its end), a narrower or shorter bracket, or another kind of fastener. The finding names the corner that would be free where one is.'
   },
   machining: {
-    looks: 'Machining that cannot be built as entered, and cut edges of a coated board that are neither banded nor sealed.',
-    clears: 'The machining step is changed to what the part can take; an edge gets its banding or the part\'s finish says it is sealed.'
+    looks: 'Machining that cannot be built as entered — a step, or an end cut whose ridge lies outside the section or that leaves nothing of the part (it is then not cut, and the end is square) — and cut edges of a coated board that are neither banded nor sealed.',
+    clears: 'The machining step or the end cut is changed to what the part can take; an edge gets its banding or the part\'s finish says it is sealed.'
   },
   cutout: {
     looks: 'A cut-out that is not built as entered: it leaves the part, splits it, or meets another cut-out.',
