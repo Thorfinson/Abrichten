@@ -72,6 +72,11 @@ const firstFrameAfter = (page: Page, act: string, ids: string[], gone: string[] 
 const showStep = (i: number): string => `window.__uiStore.getState().setAssemblyStep(${i});`
 const ended = (page: Page) => expect(page.locator('canvas').first()).not.toHaveAttribute('data-step-motion', 'running', { timeout: 6_000 })
 const selected = (page: Page) => page.evaluate(() => [...window.__uiStore.getState().selectedBoardIds].sort())
+/** The canvas has drawn a step without these parts. It can show a step a frame after the store has it, and a step
+ *  taken back and forward again before the canvas drew the one between is no change for it: no motion starts. So a
+ *  test that steps back and then forward waits here in between (in the full suite, under load, it did not always). */
+const drawnWithout = (page: Page, ids: string[]) => expect.poll(() => page.evaluate((list) =>
+  list.every((id) => !(window as unknown as { __r3f: { scene: { getObjectByName(n: string): unknown } } }).__r3f.scene.getObjectByName(id)), ids)).toBe(true)
 
 const SIDES = [board('links', [18, 720, 300], [0, 0, 0]), board('rechts', [18, 720, 300], [582, 0, 0])]
 const SHELVES = Array.from({ length: 5 }, (_, k) => board(`f${k}`, [564, 18, 280], [18, 100 + 100 * k, 0]))
@@ -146,6 +151,7 @@ test('a click or a key ends the motion at once with everything in place; what is
   // a key: Ctrl+A ends it and selects what the step shows, as it does without a motion
   await page.evaluate(() => { window.__uiStore.getState().deselectAll(); window.__uiStore.getState().setAssemblyStep(0) })
   await page.evaluate(() => window.__uiStore.getState().selectBoard('a', 'links'))
+  await drawnWithout(page, SHELF_IDS)
   expect((await firstFrameAfter(page, showStep(1), SHELF_IDS)).running).toBe(true)
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('Control+a')
@@ -156,11 +162,13 @@ test('a click or a key ends the motion at once with everything in place; what is
 
   // the stepping key ends a running motion and shows the step before; nothing is left out of place
   await page.evaluate(() => { window.__uiStore.getState().deselectAll(); window.__uiStore.getState().setAssemblyStep(0) })
+  await drawnWithout(page, SHELF_IDS)
   expect((await firstFrameAfter(page, showStep(1), SHELF_IDS)).running).toBe(true)
   await page.keyboard.press('ArrowLeft')
   await expect.poll(() => page.evaluate(() => window.__uiStore.getState().assemblyStep)).toBe(0)
   expect((await seen(page, ['links'])).running).toBe(false)
   // leaving the workspace in the middle of a motion leaves every part where the model has it
+  await drawnWithout(page, SHELF_IDS)
   expect((await firstFrameAfter(page, showStep(1), SHELF_IDS)).running).toBe(true)
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('design'))
   await ended(page)
