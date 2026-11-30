@@ -141,10 +141,17 @@ export function AssemblyBand() {
       {total > 0 && (
         <div className="ml-auto shrink-0 flex items-center gap-3" data-testid="assembly-view-switches">
           <BandSwitch label={t('montage.finishedOutline')} title={t('montage.finishedOutlineTitle')} checked={outline} onChange={setOutline} testId="assembly-finished-outline" />
-          <BandSwitch label={t('montage.stepNumbers')} title={t('montage.stepNumbersTitle', { max: CALLOUTS_MAX, tags: FASTENER_TAGS_MAX })} checked={numbers} onChange={setNumbers} testId="assembly-step-numbers" />
-          {/* a step of many parts shows a number only where it is asked for: the band says how many parts it has */}
+          {/* a step of many parts shows a number only where it is asked for: the band says how many parts it has — in a
+              narrow window, where the note has no room, the switch's own tooltip says it */}
+          <BandSwitch
+            label={t('montage.stepNumbers')}
+            title={parts > CALLOUTS_MAX ? t('montage.stepNumbersManyTitle', { parts, max: CALLOUTS_MAX }) : t('montage.stepNumbersTitle', { max: CALLOUTS_MAX, tags: FASTENER_TAGS_MAX })}
+            checked={numbers}
+            onChange={setNumbers}
+            testId="assembly-step-numbers"
+          />
           {numbers && parts > CALLOUTS_MAX && (
-            <span className="opacity-80 hidden lg:inline" title={t('montage.stepNumbersManyTitle', { max: CALLOUTS_MAX })} data-testid="assembly-step-many-parts">
+            <span className="opacity-80 hidden lg:inline" title={t('montage.stepNumbersManyTitle', { parts, max: CALLOUTS_MAX })} data-testid="assembly-step-many-parts">
               {t('montage.stepNumbersMany', { count: parts })}
             </span>
           )}
