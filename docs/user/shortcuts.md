@@ -54,6 +54,18 @@ Shortcuts do nothing while you type in a text field, except `Ctrl+S`: it hands o
 
 In the assembly workspace the arrow keys step instead of moving boards. `D`, `Delete` and `J` do nothing but say "Belongs to the design – change it there (Ctrl+1)". Undo and redo take back changes to the plan only (`store/designLock.ts`).
 
+The step list is one tab stop. While the focus is on one of its rows, the keys are the list's:
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | The row above / below (shows no step) |
+| `Home` / `End` | The first / last row |
+| `→` | Unfold a folded run; on an open run, to its first step |
+| `←` | Fold an open run; on a step of a run, to the run's header |
+| `Enter` or `Space` | Show the row's step; on a run's header, fold or unfold it |
+
+A click with the pointer on a row leaves the keys with the workspace: the arrow keys go on stepping.
+
 ## The list of findings
 
 | Key | Action |

@@ -1,6 +1,6 @@
 # 0291. The step timeline numbers its steps, marks the shown one and colours a step by its worst mark; a step's name keeps its end
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0326](0326-the-step-list-says-a-runs-shared-words-once-and-never-cuts-a-name.md): the step list cuts no name; a name keeps its end only where it has one line, in the band and the overview.
 - **Code:** `utils/assemblyFrame.ts` (`stepNameParts`, `timelineLabelEvery`, `timelineNumbered`), `components/panels/AssemblyWorkspace.tsx` (`AssemblyTimeline`, `StepName`, `AssemblyStepList`, `AssemblyBand`), `components/panels/AssemblyLevels.tsx` (`AssemblyOverview`)
 - **Guard:** `tests/unit/assembly-frame.test.mjs`, `tests/e2e/230-assembly-timeline.spec.ts`
 
