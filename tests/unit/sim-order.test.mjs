@@ -81,6 +81,20 @@ test('S52: no part is critical in one processing order of the loop and far below
   }
 })
 
+test('every batten of the frame keeps what it stands on: none is without support, and all of the load reaches the floor', () => {
+  // the two battens that meet at the corner without a shim (the back batten and the short side) hold each other end to
+  // side at one level: the short one carries the long one's end, as before. Carrying every end that needs the part it
+  // meets (tried with decision 0312) made the back batten a cantilever of two metres, whose clamping couple on the left
+  // batten read that batten off its shims: "no adequate support", 13 kg stuck
+  for (const { boards, joints } of [plinthFrame(), claddedFrame({ mark: true }), claddedFrame({ mark: false })]) {
+    const s = run(boards, joints)
+    assert.equal(s.unsupported, 0, [...s.results.values()].filter((r) => r.status === 'unsupported').map((r) => r.boardId).join(', '))
+    assert.ok(Math.abs(s.balance.stuckN) < 0.05 && Math.abs(s.balance.floorN - s.balance.inN) < 0.05, JSON.stringify(s.balance))
+    assert.equal(s.results.get('ringBack').cantilever, false)
+    assert.equal(s.results.get('ringLeft').status, 'ok')
+  }
+})
+
 test('the same parts stored in another order give the same ratings, numbers and loads', () => {
   const { boards, joints } = plinthFrame()
   const ids = boards.map((b) => b.id)
