@@ -60,8 +60,11 @@ export interface FindingTreeProps {
   groupOpen?: (group: TreeGroup, index: number) => boolean
   /** Whether a part with several findings is unfolded while nobody folded or unfolded it */
   partsOpen?: boolean
-  /** How many lines a finding's sentence takes before it is cut: two in the 320 px list, one in a narrower place */
+  /** How many lines a finding's sentence takes before it is cut: two in the 320 px list and in the card, one in the
+   *  manufacturing workspace's column */
   lines: 1 | 2
+  /** A finding's line says its step and that its check is unsure of it (the list of findings) */
+  hints?: boolean
   /** A part every finding of the tree is about, named where the tree stands (the properties card): no row names it again */
   about?: string
   /** A finding's row says its check (a tree without groups by check) */
@@ -131,7 +134,7 @@ function onTreeKey(e: KeyboardEvent): void {
 if (typeof window !== 'undefined') window.addEventListener('keydown', onTreeKey, true)
 
 export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(function FindingTree(
-  { label, groups = [], nodes = [], groupOpen, partsOpen = false, lines, about, showCheck = false, onShow = showFindingPart, present, testId, groupTestId = 'findings-group', findingTestId, className = '', onEscape }, ref
+  { label, groups = [], nodes = [], groupOpen, partsOpen = false, lines, hints = false, about, showCheck = false, onShow = showFindingPart, present, testId, groupTestId = 'findings-group', findingTestId, className = '', onEscape }, ref
 ) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
@@ -251,7 +254,7 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
     <ul role="tree" aria-label={label} ref={treeRef} data-finding-tree="" data-testid={testId} className={className} onFocus={onFocus}>
       {rows.map((row) => {
         if (row.type === 'finding') {
-          return <FindingRow key={row.id} finding={row.finding} rowId={row.id} level={row.level} opened={row.id === picked} under={row.under} lines={lines}
+          return <FindingRow key={row.id} finding={row.finding} rowId={row.id} level={row.level} opened={row.id === picked} under={row.under} lines={lines} hints={hints}
             showCheck={showCheck} testId={findingTestId} present={present} onPick={() => pick(row)} />
         }
         if (row.type === 'part') {

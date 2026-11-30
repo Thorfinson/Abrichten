@@ -244,7 +244,7 @@ export function FindingsPanel() {
           </ul>
         )}
         {/* always there, also while the list is worked out anew after a change: what was unfolded stays unfolded */}
-        <FindingTree ref={tree} label={t('findings.title')} groups={groups} groupOpen={groupOpen} partsOpen={unfolded} lines={2} present={present}
+        <FindingTree ref={tree} label={t('findings.title')} groups={groups} groupOpen={groupOpen} partsOpen={unfolded} lines={2} hints present={present}
           testId="findings-list" groupTestId="findings-check" findingTestId="finding" onEscape={() => setShow(false)} />
       </div>
 
