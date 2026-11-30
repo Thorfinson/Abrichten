@@ -73,7 +73,7 @@ export const FUNCTIONS = Object.freeze([
   { id: 'check.room', area: 'checks', name: 'The room as reference', modules: ['utils/roomModel.ts', 'utils/roomChecks.ts'],
     tests: ['room-checks', 'room-model', 'room-never-counts'], defects: [], decisions: ['0040', '0041', '0042', '0043', '0133'] },
   { id: 'check.assembly', area: 'checks', name: 'Assembly order, insertion and reach', modules: ['utils/assemblySteps.ts', 'utils/insertionPaths.ts', 'utils/drillingReach.ts', 'utils/insertionWays.ts', 'utils/insertionSuggested.ts'],
-    tests: ['assembly-order', 'insertion-paths', 'drilling-reach', 'assembly-order-reach', 'assembly-order-insertion', 'insertion-without-steps', 'closed-cutout-insertion', 'step-picture-marks'], defects: ['E30'], decisions: ['0031', '0140', '0141', '0206', '0210', '0214', '0217', '0231'] },
+    tests: ['assembly-order', 'insertion-paths', 'drilling-reach', 'assembly-order-reach', 'assembly-order-insertion', 'insertion-without-steps', 'closed-cutout-insertion', 'step-picture-marks', 'step-order-shut-out'], defects: ['E30', 'E51', 'E52'], decisions: ['0031', '0140', '0141', '0206', '0210', '0214', '0217', '0231', '0378'] },
   { id: 'check.fastenerBodies', area: 'checks', name: 'The bodies of brackets and plates: their faces, other parts, other brackets', modules: ['utils/fastenerBodyCheck.ts', 'utils/fastenerSeat.ts', 'utils/drillingBodies.ts'],
     tests: ['fastener-seat', 'drilling-bodies'], defects: ['W36'], decisions: ['0376', '0377'] },
   { id: 'check.outputs', area: 'checks', name: 'The outputs against each other; impact of a change', modules: ['utils/outputCrossCheck.ts', 'utils/impactReport.ts'],
