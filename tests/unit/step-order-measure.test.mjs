@@ -1,7 +1,7 @@
 // Guards the measure of a plan (utils/assemblySteps measureOf, utils/planMeasure measurePlan): how many steps, how many
 // times the kind of work changes along them, and how many steps need a temporary support, have a fastener the tool
 // cannot reach, or have a part that cannot be put in — counted from the checks the app already has, as the step list
-// marks them. The model is "Musterregal" (tests/unit/step-order-fixture.mjs). What the suggested order of that model
+// marks them. The model is "Musterregal" (tests/e2e/step-order-fixture.ts). What the suggested order of that model
 // measures is held in tests/unit/step-order.test.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -22,7 +22,7 @@ const { buildStates } = await import('../../src/renderer/src/utils/buildStates.t
 const { reachProblems } = await import('../../src/renderer/src/utils/drillingReach.ts')
 const { insertionPaths } = await import('../../src/renderer/src/utils/insertionPaths.ts')
 const { stepMarksOf } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
-const { musterregal, KINDS } = await import('./step-order-fixture.mjs')
+const { musterregal, KINDS } = await import('../e2e/step-order-fixture.ts')
 
 const boardsOf = (p) => new Map(p.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b])))
 /** The kind of work of each step of a plan, by its parts */

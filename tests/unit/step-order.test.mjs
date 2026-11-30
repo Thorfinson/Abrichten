@@ -1,7 +1,7 @@
 // Guards how the suggested order is put together (utils/assemblySteps suggestSteps, supportGraph, carrierLoops;
 // decision 0336): it follows what carries what as geometry and joints give it, whatever the statics can rate, and it
 // keeps a kind of work together, coming back to an earlier kind only for a part that could not go in before. Before,
-// the order of the invented frame "Musterregal" (tests/unit/step-order-fixture.mjs) changed its kind of work 12 times
+// the order of the invented frame "Musterregal" (tests/e2e/step-order-fixture.ts) changed its kind of work 12 times
 // where 6 would do, went to the plinth four times and to the substructure three times, and was another order once
 // the frame's timber had a strength class.
 import { test } from 'node:test'
@@ -19,7 +19,7 @@ registerHooks({
 globalThis.performance ??= { now: () => Date.now() }
 const { suggestSteps, supportGraph, supportStatics, carrierLoops, stepWorkKind } = await import('../../src/renderer/src/utils/assemblySteps.ts')
 const { measurePlan } = await import('../../src/renderer/src/utils/planMeasure.ts')
-const { musterregal } = await import('./step-order-fixture.mjs')
+const { musterregal } = await import('../e2e/step-order-fixture.ts')
 
 const title = (kind, path, bay) => [kind, path, bay].filter((x) => x !== undefined).join(' ')
 const suggested = (p, options) => { let n = 0; return suggestSteps(p, title, () => `s${++n}`, options) }

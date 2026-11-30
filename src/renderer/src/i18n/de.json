@@ -393,6 +393,8 @@
       "after": "Danach"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "titleWhich": "{{what}}: {{which}}",
+    "titleWhichIn": "{{what}} › {{which}}",
     "stepMap": "Was nach Schritt {{n}} steht: seine Teile farbig, die davor grau, der Rest des Stücks als Umriss",
     "reachMarked": "Im Bild mit „!“ markiert, wo das Verbindungsmittel angesetzt wird.",
     "joinAnd": " und ",
