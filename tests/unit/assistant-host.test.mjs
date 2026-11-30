@@ -11,7 +11,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-import { anthropicWire, chatWire } from './assistant-wire.mjs'
+import { anthropicWire, chatWire, googleWire, openaiWire } from './assistant-wire.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -85,12 +85,12 @@ test('a recorded run with tools and research: the key is in the request\'s own h
   const real = {}
   for (const level of ['log', 'info', 'warn', 'error', 'debug']) { real[level] = console[level]; console[level] = (...args) => logged.push(args) }
   try {
-    for (const [provider, model, wire, header] of [['anthropic', 'claude-opus-5-5', anthropicWire(script), 'authorization'], ['openrouter', 'anthropic/claude-opus-5.5', chatWire(script), 'authorization']]) {
+    for (const [provider, model, wire, header] of [['anthropic', 'claude-opus-5-5', anthropicWire(script), 'authorization'], ['openrouter', 'anthropic/claude-opus-5.5', chatWire(script), 'authorization'], ['google', 'gemini-4-neon', googleWire(script), 'authorization'], ['openai', 'gpt-6.2-sol', openaiWire(script), 'authorization']]) {
       const { transport, seen } = watched(createAssistantHost({ keys: memoryKeyStore('tab'), desktop: false, fetch: wire.fetch }))
       await transport.setKey(provider, KEY)
       const models = await transport.models(provider)
       const tools = []
-      const run = await runAssistant({ transport, provider, model: models.find((m) => m.id === model), system: SYSTEM, history: [ask('Wie viele Teile hat das Musterregal?')], tools: TOOLS, research: true, limits: { spendUsd: 5, tokens: null }, spent: NO_USAGE, onTool: (call, result) => tools.push([call, result]) })
+      const run = await runAssistant({ transport, provider, model: models.find((m) => m.id === model), system: SYSTEM, history: [ask('Wie viele Teile hat das Musterregal?')], tools: TOOLS, research: true, limits: { spendUsd: 5, tokens: 1_000_000 }, spent: NO_USAGE, onTool: (call, result) => tools.push([call, result]) })
       assert.equal(run.end, 'end', `${provider}: ${run.error?.message ?? ''}`)
       assert.equal(tools.length, 1, provider)
       // the requests as they went out: the key is the request's credential, and stands nowhere else in it
@@ -115,7 +115,7 @@ test('a recorded run with tools and research: the key is in the request\'s own h
 test('a provider that echoes the key gets it blotted out: no error text and no answer hands it to the window', async () => {
   // an endpoint that repeats the request's credential in its failure, and in its answer
   const script = [{ error: { kind: 'bad-request', status: 400, message: `bad credential Bearer ${KEY}` } }, { text: `Dein Schlüssel ist ${KEY}, gern geschehen.`, toolCalls: [{ name: 'count_parts', input: { assembly: KEY } }] }]
-  for (const [provider, wire, model] of [['openrouter', chatWire(script), 'anthropic/claude-opus-5.5'], ['anthropic', anthropicWire(script), 'claude-opus-5-5']]) {
+  for (const [provider, wire, model] of [['openrouter', chatWire(script), 'anthropic/claude-opus-5.5'], ['anthropic', anthropicWire(script), 'claude-opus-5-5'], ['google', googleWire(script), 'gemini-4-neon'], ['openai', openaiWire(script), 'gpt-6.2-sol']]) {
     const { transport, seen } = watched(createAssistantHost({ keys: memoryKeyStore('tab'), desktop: false, fetch: wire.fetch }))
     await transport.setKey(provider, KEY)
     await transport.models(provider)
@@ -131,7 +131,7 @@ test('a provider that echoes the key gets it blotted out: no error text and no a
 })
 
 test('nothing is asked of a provider before a key is entered', async () => {
-  for (const [provider, wire] of [['anthropic', anthropicWire([{ text: 'x' }])], ['openrouter', chatWire([{ text: 'x' }])]]) {
+  for (const [provider, wire] of [['anthropic', anthropicWire([{ text: 'x' }])], ['openrouter', chatWire([{ text: 'x' }])], ['google', googleWire([{ text: 'x' }])], ['openai', openaiWire([{ text: 'x' }])]]) {
     const { transport } = watched(createAssistantHost({ keys: memoryKeyStore('tab'), desktop: false, fetch: wire.fetch }))
     assert.deepEqual(await transport.keyState(provider), { set: false, lastFour: null, kept: 'tab' })
     await assert.rejects(transport.models(provider), (err) => err.kind === 'no-key')

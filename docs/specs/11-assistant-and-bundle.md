@@ -307,6 +307,17 @@ Questions that came up while parts 1 and 10 were built, each with the default th
 - **A model the provider's list does not name, or one that does not say what it can do?** The first is refused for the assistant, in words; the second (a custom endpoint) is used, and the settings say that it is not known ([0349](../decisions-log/0349-what-a-providers-answer-can-make-the-app-do-is-decided-by-the-conversation-loop.md)).
 - **A request Anthropic's classifiers decline?** It is first run again on the model Anthropic names for it, in the same call; what still ends declined is said as declined and is no answer (0349).
 
+Questions that came up while Google and OpenAI were built (part 1), each with the default the build took:
+
+- **Which interface of each?** The chat-completions form for both: OpenAI's own API, and the Gemini API's interface in that form. One wire format has one place, and the key is the request's credential in both, never in an address ([0367](../decisions-log/0367-google-and-openai-are-behind-the-seam-in-the-chat-completions-format-and-on-the-web-page.md)).
+- **Are they offered on the web page?** Yes. Both hosts were tried from a browser with an invalid key and answer readably (0367).
+- **What can their models do?** Their lists do not say: tool calls, images and a PDF are "not known", never "can". The assistant is used with such a model, and the settings say that it is not known (0367, 0349).
+- **Research through them?** Not built: neither documented interface gives a statement from the web with its address, title and passage. The settings say that research is not available with these models (0367).
+- **Their prices?** Not known: neither answer says a cost, neither list a price, and the app copies none from memory. A conversation is held to a limit in tokens (0367, 0348).
+- **The start model's id?** None is written in the app. "Gemini Neon" and "Sol 6.2" are found in the provider's list by the words of the name, case and separators ignored, the plainest match first ([0368](../decisions-log/0368-a-providers-start-model-is-found-in-its-list-by-the-words-of-its-name.md)).
+- **What starts when the list does not name that model?** The first listed model that can call tools, and the settings say so. Where the list does not say which models can, none: the settings say that the start model was not found, and the person chooses. Anthropic and OpenRouter keep their rule, and nothing stands in there (0368).
+- **No key of either was at hand.** Both modules are written from the public documentation and held by tests against answers written from it. Neither has been tried with a real key (0367).
+
 ## Built
 
 ### Parts 1 and 10: providers, keys, cost (s11/providers)
@@ -316,7 +327,7 @@ The seam and everything that asks a provider live in `src/shared/assistant/`; th
 | Part | Built | Not built |
 |---|---|---|
 | 1 One seam | `seam.ts`: a conversation with tools, text, images and PDFs in; text, tool calls, sources (address, title, passage) and usage out, streamed; abort. One module per provider; nothing else knows a wire format. A stand-in provider for every test | |
-| 1 Providers | Anthropic (the official SDK, Messages API, streamed; its web search and web fetch, the reuse of an unchanged start, its own fallback for a declined request, PDF and image input), OpenRouter (the chat-completions format with tool calls, its prices and the cost it reports, its web search), a custom OpenAI-compatible endpoint in the desktop app | Google and OpenAI: each a module behind the seam, a line in `providers.ts` and `host.ts`, and its host in `scripts/build-pages.mjs` once it is tried from a browser |
+| 1 Providers | Anthropic (the official SDK, Messages API, streamed; its web search and web fetch, the reuse of an unchanged start, its own fallback for a declined request, PDF and image input), OpenRouter (the chat-completions format with tool calls, its prices and the cost it reports, its web search), a custom OpenAI-compatible endpoint in the desktop app | Google and OpenAI in this part; they are built after it ([below](#part-1-continued-google-and-openai-s11more-providers)) |
 | 1 What a model can do | per model from the provider's list: tools, images, PDF, web research, reuse of an unchanged start, reported cost; "not known" where the provider does not say; said in words in the settings; a model without tool calls refused for the assistant | the kinds of work themselves (research, check, see) are parts 4 to 6: the abilities are read, and nothing is offered yet that a model could lack except the assistant itself and attachments |
 | 1 The key | desktop app: the system's key store, never plain text, the main process asks the provider; a key of before moved once. Web page and browser: from its field into a worker of the page, held for the tab, nowhere on the page. In no message, tool answer, log or error text; blotted out of whatever a provider echoes. The two lines at the field, with a link per provider to where a limit is set | |
 | 1 The web page | the assistant offered there; the policy names the providers' hosts, the build script holds the list and refuses any other; no request before a key; the band says what leaves the page | |
@@ -326,3 +337,21 @@ The seam and everything that asks a provider live in `src/shared/assistant/`; th
 Switched off, ready behind the seam: **research** (`research: false` where the loop is called in `components/ai/ChatPanel.tsx`; a provider's sources arrive as events and are shown with address, title and passage).
 
 Acceptance criteria held by tests: 1 (`assistant-seam.test.mjs`, `285`), 2 (`assistant-host.test.mjs`, `assistant-key-store.test.mjs`, `286`, `180`, `tests/integration/assistant-key.spec.ts`), 3 (`build-pages.test.mjs`, `180`), 14 (`assistant-loop.test.mjs`, `285`), 15 for settings and conversations (`assistant-settings.test.mjs`, `286`, `285`).
+
+### Part 1, continued: Google and OpenAI (s11/more-providers)
+
+Built on the branch `s11/more-providers` (decisions [0367](../decisions-log/0367-google-and-openai-are-behind-the-seam-in-the-chat-completions-format-and-on-the-web-page.md), [0368](../decisions-log/0368-a-providers-start-model-is-found-in-its-list-by-the-words-of-its-name.md)). The modules are `src/shared/assistant/google.ts` and `openai.ts`, each a dialect of `openaiCompatible.ts`; the start model's rule is `providers.ts` `startChoice` with `startModel.ts`.
+
+**Neither module has been tried with a real key.** No key of either provider was at hand, and none may be asked for. Both are written from the providers' public documentation as read on 2026-11-30, and their tests play answers written from it. The only answers of the real hosts are those to an obviously invalid key.
+
+| Part 1 says | Built | Not built |
+|---|---|---|
+| Four providers behind one seam | Google (the Gemini API through its interface in OpenAI's form) and OpenAI (its Chat Completions API), each one module and one line in `providers.ts` and `host.ts`. Tool calls, pictures and a PDF go as that format has them; what Google puts beside a tool call (the signature of the thinking that led to it) goes back with that call | Each provider's own form of its API (the Gemini API's, OpenAI's other API): not needed for a conversation with tools |
+| A provider says what it can do | Their lists say nothing of it: tool calls, images and a PDF are "not known", never "can", and the settings say so in words; the assistant is used with such a model | |
+| Research where the model has it | | Not through these two: neither documented interface gives a statement from the web with its address, title and passage. No model of theirs is said to search the web, and the settings read "This model cannot search the web. Research is not available with it." |
+| The model each provider starts with | "Gemini Neon" and "Sol 6.2", found in the provider's list by the words of the name; no id of them stands in the app. The settings name the start model before a key is set. Where the list does not name it they say so; the first listed model that can call tools stands in, and where the list does not say which can, the person chooses | With the lists as documented, which say nothing of what a model can do, no model ever stands in: the rule is held by tests on invented lists |
+| The key, and where a limit is set | As for every provider: held by the host, in the request's own header, never in an address. The key's field links to Google AI Studio's spend cap and to OpenAI's spend limit. The part of a key that OpenAI repeats when it does not take it is blotted out | |
+| The web page connects to the providers and to nothing else | Both hosts were tried from a browser with an invalid key and take such a request; both are offered on the page, and the policy names four hosts and no other | |
+| Cost in view (part 10) | The tokens of every answer, those reused among them. No price is known for a model of either, so the app asks for a limit in tokens before the first request | A price for these models: neither the answers nor the lists give one, and none is copied from memory |
+
+Acceptance criteria held by tests for these two: 1 (`assistant-seam.test.mjs`: the stand-in conversation through each new module; `assistant-google.test.mjs`, `assistant-openai.test.mjs`: each module's contract), 2 for the key in the request's own header (`assistant-host.test.mjs`, the two contract tests, `304`), 3 (`build-pages.test.mjs`, `assistant-providers.test.mjs`, `180`), 14 (`304`: the limit in tokens before the first request), 15 (`assistant-settings.test.mjs`: settings and conversations of before unchanged). The start model: `assistant-start-model.test.mjs`, `304`.

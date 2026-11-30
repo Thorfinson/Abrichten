@@ -69,7 +69,7 @@ export async function say(page: Page, text: string): Promise<void> {
   await chat.getByRole('textbox').press('Enter')
 }
 
-export const PROVIDER_HOSTS = /^https:\/\/(api\.anthropic\.com|openrouter\.ai)\//
+export const PROVIDER_HOSTS = /^https:\/\/(api\.anthropic\.com|openrouter\.ai|generativelanguage\.googleapis\.com|api\.openai\.com)\//
 
 export interface ProviderRequest { url: string; method: string; headers: Record<string, string>; body: string | null }
 
@@ -121,6 +121,35 @@ export async function anthropicAnswers(script: Step[]): Promise<(request: Provid
     if (!step) return { status: 400, body: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'the recorded answers are used up' } }) }
     const model = JSON.parse(request.body ?? '{}').model
     return { status: 200, contentType: 'text/event-stream', body: wire.anthropicEvents(step, model, ++n).join('') }
+  }
+}
+
+/**
+ * What a host of the chat-completions format answers, for `noProviders` (OpenAI's, or Google's OpenAI-compatible
+ * interface): its list of models, and for each request for an answer the next step of a script as that format
+ * streams it — the answers of the unit tests (tests/unit/assistant-wire.mjs, written from the providers'
+ * documentation), so the real module runs in the page's worker as against the real host. `refuses`: while it returns
+ * an answer, the host does not take the key and gives that answer to every request.
+ */
+export async function chatAnswers(
+  host: 'api.openai.com' | 'generativelanguage.googleapis.com', models: unknown, script: Step[],
+  refuses?: (request: ProviderRequest) => { status: number; body: unknown } | null
+): Promise<(request: ProviderRequest) => { status: number; body: string; contentType?: string } | null> {
+  // @ts-expect-error a plain module of the unit tests, without types
+  const wire = await import('../unit/assistant-wire.mjs')
+  const steps = [...script]
+  let n = 0
+  return (request) => {
+    const url = new URL(request.url)
+    if (url.hostname !== host) return null
+    const no = refuses?.(request)
+    if (no) return { status: no.status, body: JSON.stringify(no.body) }
+    if (url.pathname.endsWith('/models')) return { status: 200, body: JSON.stringify(models) }
+    if (!url.pathname.endsWith('/chat/completions')) return { status: 404, body: JSON.stringify({ error: { message: 'no such address' } }) }
+    const step = steps.shift()
+    if (!step) return { status: 400, body: JSON.stringify({ error: { message: 'the recorded answers are used up' } }) }
+    const model = JSON.parse(request.body ?? '{}').model
+    return { status: 200, contentType: 'text/event-stream', body: wire.chatEvents(step, model, ++n, { cost: false, signatures: host !== 'api.openai.com' }).join('') }
   }
 }
 

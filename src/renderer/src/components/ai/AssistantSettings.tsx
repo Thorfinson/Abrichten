@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { desktopOnlyProviders, endpointAddress, providerInfo, providersOffered, startModelInfo, type ProviderId } from '../../../../shared/assistant/providers'
+import { desktopOnlyProviders, endpointAddress, providerInfo, providersOffered, startChoice, startModelInfo, type ProviderId } from '../../../../shared/assistant/providers'
 import type { ModelInfo } from '../../../../shared/assistant/seam'
 import { useAppSettings } from '../../assistant/assistantSettings'
 import { enterEndpoint, providerReady, refreshEndpoint, startAssistant, useAssistantKeys } from '../../assistant/keyStates'
@@ -70,6 +70,10 @@ export function AssistantSettings() {
   const model = chosenModel(settings, models)
   const refusal = models && modelId ? assistantRefusal(model) : null
   const tokenLimit = modelId ? settings.tokenLimits[tokenLimitKey(provider, modelId)] ?? null : null
+  // the start model the owner named, where the provider's list does not name it and the person has chosen none:
+  // said in words, with what stands in for it, if anything does (decision 0368)
+  const start = models && !settings.models[provider] && info.start.label ? startChoice(provider, models) : null
+  const startMissing = start && (start.found === 'instead' || start.found === 'none') ? start.found : null
 
   const saveEndpoint = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
@@ -142,7 +146,15 @@ export function AssistantSettings() {
           </select>
         ) : (
           <p className="text-sm text-chrome-text" data-testid="assistant-model-start">
-            {modelId ? t('ai.model.start', { name: startModelInfo(provider)?.id === modelId ? startModelInfo(provider)!.name : modelId }) : t('ai.model.afterKey')}
+            {modelId ? t('ai.model.start', { name: startModelInfo(provider)?.id === modelId ? startModelInfo(provider)!.name : modelId })
+              : info.start.label ? t('ai.model.startNamed', { name: info.start.label }) : t('ai.model.afterKey')}
+          </p>
+        )}
+        {startMissing && (
+          <p className={hint} data-testid="assistant-model-start-missing">
+            {startMissing === 'instead'
+              ? t('ai.model.startInstead', { name: info.start.label, provider: info.name, model: model?.name ?? modelId ?? '' })
+              : t('ai.model.startMissing', { name: info.start.label, provider: info.name })}
           </p>
         )}
         {refusal && <p role="alert" className="mt-1.5 text-xs text-danger" data-testid="assistant-model-refused">{t(refusal)}</p>}

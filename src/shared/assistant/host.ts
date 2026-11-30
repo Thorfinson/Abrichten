@@ -103,6 +103,8 @@ const BLOT = '[key]'
 const MODULES: Record<Exclude<ProviderId, 'stand-in'>, () => Promise<ProviderModule>> = {
   anthropic: () => import('./anthropic').then((m) => m.anthropic),
   openrouter: () => import('./openrouter').then((m) => m.openrouter),
+  google: () => import('./google').then((m) => m.google),
+  openai: () => import('./openai').then((m) => m.openai),
   custom: () => import('./custom').then((m) => m.custom)
 }
 

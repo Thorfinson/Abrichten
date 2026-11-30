@@ -141,15 +141,18 @@ const CHAT_MODELS = {
 
 const data = (body) => `data: ${JSON.stringify(body)}\n\n`
 
-/** One step of the script as the chunks of a streamed chat completion */
-export function chatEvents(step, model, n, { cost = true } = {}) {
+/**
+ * One step of the script as the chunks of a streamed chat completion. `signatures`: the first tool call of an answer
+ * carries what Google puts beside it, the signature of the thinking that led to it (`extra_content`).
+ */
+export function chatEvents(step, model, n, { cost = true, signatures = false } = {}) {
   const used = { inputTokens: 1000, outputTokens: 100, cachedInputTokens: 0, cacheWriteTokens: 0, webSearches: 0, ...step.usage }
   const chunk = (delta, finish_reason = null) => data({ id: `gen-${n}`, model: step.model ?? model, choices: [{ index: 0, delta, finish_reason }] })
   const out = [': OPENROUTER PROCESSING\n\n']
   for (const text of pieces(step.text ?? '')) out.push(chunk({ role: 'assistant', content: text }))
   if (step.sources?.length) out.push(chunk({ annotations: step.sources.map((s) => ({ type: 'url_citation', url_citation: { url: s.url, title: s.title, content: s.passage, start_index: 0, end_index: 1 } })) }))
   ;(step.toolCalls ?? []).forEach((c, index) => {
-    out.push(chunk({ tool_calls: [{ index, id: c.id ?? `call_${n}_${index}`, type: 'function', function: { name: c.name, arguments: '' } }] }))
+    out.push(chunk({ tool_calls: [{ index, id: c.id ?? `call_${n}_${index}`, type: 'function', function: { name: c.name, arguments: '' }, ...(signatures && index === 0 ? { extra_content: { google: { thought_signature: `signature-${n}` } } } : {}) }] }))
     for (const part of pieces(c.invalid ?? JSON.stringify(c.input), 9)) out.push(chunk({ tool_calls: [{ index, function: { arguments: part } }] }))
   })
   const finish = { end: 'stop', 'tool-calls': 'tool_calls', 'max-tokens': 'length', refusal: 'content_filter' }[step.stop ?? (step.toolCalls?.length ? 'tool-calls' : 'end')] ?? 'stop'
@@ -164,23 +167,89 @@ export function chatEvents(step, model, n, { cost = true } = {}) {
   return out
 }
 
-/** A fetch that plays the script as a chat-completions endpoint does (OpenRouter's addresses, or a custom endpoint's) */
-export function chatWire(script, { models = CHAT_MODELS, cost = true, keyStatus = 200 } = {}) {
+/**
+ * A fetch that plays the script as a chat-completions endpoint does (OpenRouter's addresses, or a custom endpoint's).
+ * `errorBody`: a failure as this host words it. `refused`: what the host answers every request while it does not take
+ * the key (the request's own headers and path are handed in); missing: the key is taken.
+ */
+export function chatWire(script, { models = CHAT_MODELS, cost = true, keyStatus = 200, signatures = false, errorBody = (error) => ({ error: { message: error.message, code: error.status ?? 400 } }), refused = null } = {}) {
   const steps = script.map((s) => structuredClone(s))
   const requests = []
   let n = 0
   const fetch = async (input, init) => {
-    const { url, body } = record(requests, input, init)
+    const { url, body, headers } = record(requests, input, init)
     const path = new URL(url).pathname
     if (path.endsWith('/key')) return keyStatus === 200 ? json(200, { data: { label: 'sk-or-…', limit: null, usage: 0 } }) : json(keyStatus, { error: { message: 'No auth credentials found', code: keyStatus } })
+    const no = refused?.({ path, headers })
+    if (no) return json(no.status, no.body)
     if (path.endsWith('/models')) return json(200, models)
     if (!path.endsWith('/chat/completions')) return json(404, { error: { message: `no such address: ${path}`, code: 404 } })
     const step = steps.shift()
     if (!step) return json(400, { error: { message: 'the recorded answers are used up', code: 400 } })
-    if (step.error) return json(step.error.status ?? 400, { error: { message: step.error.message, code: step.error.status ?? 400 } })
-    const events = chatEvents(step, body.model, ++n, { cost })
+    if (step.error) return json(step.error.status ?? 400, errorBody(step.error))
+    const events = chatEvents(step, body.model, ++n, { cost, signatures })
     const stream = step.hang ? hanging(events.slice(0, -3), init?.signal) : sse(events)
     return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } })
   }
   return { fetch, requests }
 }
+
+// ── OpenAI, and Google's Gemini API through its OpenAI-compatible interface ──
+//
+// Written from the two providers' public documentation as read on 2026-11-30, not recorded from a conversation:
+// neither module has been tried with a real key. The two answers to a key the host does not take are the hosts' own,
+// as they answered an obviously invalid key on that day (decision 0367).
+//
+// The ids are the documentation's where it names one ("gpt-6.2-sol", "gpt-5.6-sol", "gemini-4-neon",
+// "gemini-4-hydrogen", "gemini-embedding-2"); the dated one and the "muster" ones are invented.
+
+/** OpenAI's list of models: the id, when it was made, who owns it, a shutdown date where one is announced. Nothing else */
+export const OPENAI_MODELS = {
+  object: 'list',
+  data: [
+    { id: 'muster-embedding-1', object: 'model', created: 1760000000, owned_by: 'system', shutdown_date: null },
+    { id: 'gpt-6.2-sol-2026-10-06', object: 'model', created: 1791244800, owned_by: 'system', shutdown_date: null },
+    { id: 'gpt-6.2-sol', object: 'model', created: 1791244800, owned_by: 'system', shutdown_date: null },
+    { id: 'gpt-5.6-sol', object: 'model', created: 1780000000, owned_by: 'system', shutdown_date: '2027-06-30' }
+  ]
+}
+
+/**
+ * Google's list of models through the OpenAI-compatible interface. The documentation shows the request and that an
+ * entry has an `id`, and no answer: the form "models/<id>" is how the Gemini API names a model as a resource, so the
+ * module takes an id with or without it.
+ */
+export const GOOGLE_MODELS = {
+  object: 'list',
+  data: [
+    { id: 'models/gemini-embedding-2', object: 'model', owned_by: 'google' },
+    { id: 'models/gemini-4-hydrogen', object: 'model', owned_by: 'google' },
+    { id: 'models/gemini-4-neon', object: 'model', owned_by: 'google' },
+    { id: 'muster-flash-1', object: 'model', owned_by: 'google' }
+  ]
+}
+
+/** A failure as OpenAI words it: a sentence, a type, and a word of its own for the cause */
+export const openaiError = (error) => ({ error: { message: error.message, type: error.type ?? 'invalid_request_error', param: null, code: error.code ?? null } })
+
+/** A failure as Google words it for a request for an answer: a list of one, with the status as a number and as a word */
+export const googleError = (error) => [{ error: { code: error.status ?? 400, message: error.message, status: error.code ?? 'INVALID_ARGUMENT' } }]
+
+/** What OpenAI's host answers a key it does not take: 401, with the key's first eight and last four characters around a row of stars */
+export function openaiRefusesKey({ headers }) {
+  const key = (headers.authorization ?? '').replace(/^Bearer /, '')
+  const shown = key.length > 12 ? `${key.slice(0, 8)}${'*'.repeat(key.length - 12)}${key.slice(-4)}` : key
+  return { status: 401, body: { error: { message: `Incorrect API key provided: ${shown}. You can find your API key at https://platform.openai.com/account/api-keys.`, type: 'invalid_request_error', param: null, code: 'invalid_api_key' } } }
+}
+
+/** What Google's host answers a key it does not take: a bad request (400), for the list as one error and for an answer as a list of one */
+export function googleRefusesKey({ path }) {
+  const error = { error: { code: 400, message: 'Please pass a valid API key', status: 'INVALID_ARGUMENT' } }
+  return { status: 400, body: path.endsWith('/models') ? error : [error] }
+}
+
+/** A fetch that plays the script as OpenAI's API does: its list, its failures, usage in tokens and no cost */
+export const openaiWire = (script, options = {}) => chatWire(script, { models: OPENAI_MODELS, cost: false, errorBody: openaiError, ...options })
+
+/** A fetch that plays the script as Google's OpenAI-compatible interface does: its list, its failures, a signature beside the first tool call of an answer */
+export const googleWire = (script, options = {}) => chatWire(script, { models: GOOGLE_MODELS, cost: false, signatures: true, errorBody: googleError, ...options })
