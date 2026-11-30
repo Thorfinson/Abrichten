@@ -237,6 +237,38 @@ export function stepMapSvg(project: Project, plan: AssemblyPlan, index: number, 
   return picture(faces, (id) => boardStepState(steps, step.index, id), frameOf(faces), label, [], undefined, [], CHROME)
 }
 
+/** How much of the picture the parts of a hand move take: their own frame, this many times wider */
+const HAND_MOVE_ROOM = 3
+
+/**
+ * The picture of a hand move in the step panel (decision 0325): what stands after step `index`, the parts of the hand
+ * move (`focus`) in their colour with a light outline, everything else that stands grey, the rest of the piece as a
+ * faint outline, and the arrow of the way each of them comes in (utils/insertionArrows). Drawn like the step's own
+ * picture (stepMapSvg, decision 0290): on the chrome, from the fixed direction, from the model's geometry — no WebGL
+ * and no run, so the panel draws it the moment the hand move is shown. Framed on the parts of the hand move with what
+ * is around them, never wider than the whole piece. Undefined without the step or without a part of `focus` in the
+ * model.
+ */
+export function handMoveSvg(project: Project, plan: AssemblyPlan, index: number, focus: readonly string[]): string | undefined {
+  const step = plan.steps[index]
+  const boards = activeAssemblies(project).flatMap((a) => a.boards)
+  const only = new Set(focus)
+  if (!step || !boards.some((b) => only.has(b.id))) return undefined
+  const axes = axesOf(undefined)
+  const faces = boards.flatMap((b) => facesOf(b, axes))
+  const steps = project.assemblySteps
+  const stateOf = (id: string): StepState => {
+    const s = boardStepState(steps, step.index, id)
+    return s === 'hidden' || s === 'unplanned' ? 'hidden' : only.has(id) ? 'current' : 'earlier'
+  }
+  const whole = frameOf(faces)
+  const near = frameOf(faces.filter((f) => only.has(f.board.id)))
+  const scale = Math.max(whole.scale, near.scale / HAND_MOVE_ROOM)
+  const w = WIDTH - 2 * MARGIN, h = HEIGHT - 2 * MARGIN - LABEL_PX
+  const frame = scale === whole.scale ? whole : { x0: near.x0 + w / near.scale / 2 - w / scale / 2, y0: near.y0 + h / near.scale / 2 - h / scale / 2, scale }
+  return picture(faces, stateOf, frame, '', insertionArrows(project, plan, index, focus), axes, [], CHROME)
+}
+
 /** The line pictures as the instruction takes its pictures: SVG data URLs (utils/assemblyInstructions InstructionImages) */
 export function assemblyLinePictures(project: Project, plan: AssemblyPlan, label: string): InstructionImages {
   const svgs = assemblyLinePictureSvgs(project, plan, label)

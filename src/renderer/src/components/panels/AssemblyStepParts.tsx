@@ -122,7 +122,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
           )}
         </>
       ) : (
-        <ul className="space-y-0.5" data-testid="assembly-step-parts">
+        <ul data-testid="assembly-step-parts">
           {current.boards.map((p) => {
             const id = p.board.id
             const title = refs.get(id)?.title ?? id
@@ -132,7 +132,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
             const open = menu === id
             return (
               <li key={id} className="text-meta" data-checked={isChecked.has(id) || undefined} data-part={id}>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 h-5">
                   <input type="checkbox" className={CHECK_CLASS} checked={isChecked.has(id)}
                     onChange={() => setChecked(isChecked.has(id) ? checked.filter((x) => x !== id) : [...checked, id])}
                     aria-label={t('montage.checkPart', { part: title })} data-testid="assembly-part-check" />

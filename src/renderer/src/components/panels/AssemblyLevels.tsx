@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { SECTION_LABEL_CLASS, buttonClass } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
@@ -7,14 +7,16 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
-import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, lineSummary, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, keyDimensionStepLines, lineSummary, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { fastenersOfPart, jointsOfLine, overviewCounts, overviewSteps, partsOfLine, stepFacts, OVERVIEW_FILTERS, type OverviewFilter, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor, type WorkshopTip } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { collectDrillings } from '../../utils/drillings'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { drillingNoteText } from '../../utils/drillingText'
-import type { PartInsertion } from '../../utils/insertionPaths'
+import { wayIn, type PartInsertion } from '../../utils/insertionPaths'
+import { handMoveSvg } from '../../utils/assemblyLinePictures'
+import { PartRef } from '../ui/PartRef'
 import type { ReachProblem } from '../../utils/drillingReach'
 import type { KeyDimCheck } from '../../utils/keyDims'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -22,7 +24,7 @@ import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { WorkshopTips } from './WorkshopTips'
 import { StepName } from './AssemblyWorkspace'
-import { LineBody, StateDot, StateMark, StepLineList, leadClass } from './StepLines'
+import { LineBody, StateDot, StateMark, StepLineList, StepLineView, leadClass } from './StepLines'
 
 /*
  * The three levels of the assembly workspace's step panel (decision 0183): the overview — the plan's summary as chips
@@ -155,7 +157,9 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
 /** The hold point of a step that cannot be undone (it glues, sets a slab of stone or glass, or installs a part cut to
  *  measure): why, what to do before, who, what to check, what if it does not fit — the lines of the print
  *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step (`tips`). Its box keeps its
- *  rule; its title is the warning's lead, its sentences the body colour, its parts chips (decisions 0322, 0323). */
+ *  rule; its title is the warning's lead, its sentences the body colour, its parts chips (decisions 0322, 0323). What
+ *  to do and check before is the tick list; what if it does not fit, and the tips, are one disclosure each, closed as
+ *  they start: wanted when it does not fit, and found by their own words. */
 export function HoldPoint({ checks, tips }: { checks: StepChecks; tips: readonly WorkshopTip[] }) {
   const { t } = useTranslation()
   const hold = holdPoint(checks, t as unknown as Translate)
@@ -165,12 +169,30 @@ export function HoldPoint({ checks, tips }: { checks: StepChecks; tips: readonly
       <h3 className={`text-meta ${leadClass('warning')}`}>{hold.title}</h3>
       {hold.intro.map((x, i) => <p key={i} className="text-meta text-chrome-secondary"><LineBody line={x} /></p>)}
       <StepLineList lines={hold.items} box />
-      <WorkshopTips tips={tips} tier="hint" testId="assembly-hold-tips" />
+      <details className="text-meta" data-testid="assembly-hold-if-not">
+        <summary className="cursor-pointer w-fit text-chrome-secondary hover:text-chrome-text">{t('montage.hold.ifNotLead')}</summary>
+        <StepLineList lines={hold.ifNot} className="mt-1" />
+      </details>
+      {tips.length > 0 && (
+        <details className="text-meta" data-testid="assembly-hold-tips-fold">
+          <summary className="cursor-pointer w-fit text-chrome-secondary hover:text-chrome-text">{t('tips.title')} <span className="font-mono tabular-nums text-chrome-muted">{tips.length}</span></summary>
+          <div className="mt-1"><WorkshopTips tips={tips} tier="hint" testId="assembly-hold-tips" /></div>
+        </details>
+      )}
     </section>
   )
 }
 
-/** Level 3: one part or one line of fasteners of the step — what it is, its picture, its check, its tips */
+/**
+ * Level 3, the hand move (decisions 0183, 0325): one part or one line of fasteners of the step. A part with its number
+ * as a chip, its name, its cut size and the way it comes in; a line of fasteners with what it joins, as chips. Its
+ * pictures are drawn without asking — they are the point of the level: at once the close-up from the model's geometry
+ * (utils/assemblyLinePictures handMoveSvg: what stands after the step around the parts of the hand move, these in
+ * colour, the arrow of the way in), and, once the window is idle, the picture as the print draws it (WebGL,
+ * utils/assemblySnapshots renderStepPicture: one task of well under 400 ms on a model of the size the app is made for,
+ * held by tests/e2e/265-hand-move.spec.ts). Its checks are lines with chips; the workshop tips that belong to it
+ * follow.
+ */
 export function AssemblyHandgrip({ project, plan, index, focus, state, insertion, reach, keyChecks, labelOf }: {
   project: Project; plan: AssemblyPlan; index: number; focus: AssemblyFocus; state: BuildState | null
   insertion: PartInsertion[]; reach: ReachProblem[]; keyChecks: KeyDimCheck[]; labelOf: (id: string) => string
@@ -189,19 +211,31 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
     const ids = new Set(joints.map((j) => j.id))
     return collectDrillings(project, currentRowSettings()).notes.filter((n) => n.jointId && ids.has(n.jointId))
   }, [project, joints])
-  if (!step) return null
-  const board = focus.kind === 'part' ? step.boards.find((p) => p.board.id === focus.id)?.board : undefined
-  if (!board && !line) return null
+  const board = step && focus.kind === 'part' ? step.boards.find((p) => p.board.id === focus.id)?.board : undefined
+  const ids = useMemo(() => (!step ? [] : board ? [board.id] : line ? partsOfLine(step, step.joints, line) : []), [step, board, line])
+  // the picture of the hand move, drawn with it (no WebGL): once per hand move and version of the plan
+  const map = useMemo(() => (ids.length ? handMoveSvg(project, plan, index, ids) : undefined), [project.assemblies, plan, index, ids]) // eslint-disable-line react-hooks/exhaustive-deps
+  const key = step && ids.length ? `${index}|${ids.join(',')}|${project.updatedAt}|${JSON.stringify(step.step.view ?? null)}` : ''
+  // the picture as the print draws it, drawn when the window is idle after the hand move is shown: never in the way of
+  // the click that opened it; again when the plan or the model changed
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    const draw = (): void => { if (live) setPicture({ key, src: renderStepPicture(project, plan, index, ids) ?? null }) }
+    const idle = typeof window.requestIdleCallback === 'function'
+    const id = idle ? window.requestIdleCallback(draw, { timeout: 600 }) : window.setTimeout(draw, 60)
+    return () => { live = false; if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id) }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!step || (!board && !line)) return null
 
-  const ids = board ? [board.id] : partsOfLine(step, step.joints, line!)
-  const key = `${index}|${ids.join(',')}|${project.updatedAt}|${JSON.stringify(step.step.view ?? null)}`
+  const own = board ? insertion.filter((p) => p.id === board.id && p.step === index) : []
+  // the way it comes in: said with the part, and the arrow of its picture
+  const way = own[0] ? wayIn(own[0]) : undefined
   const checks: StepLine[] = []
   if (board) {
-    const own = insertion.filter((p) => p.id === board.id)
     checks.push(...insertionProblemLines(own, index, tr))
-    // its place in the order within the step, and the way it comes in: the arrow of its picture
-    checks.push(...own.flatMap((p) => { const l = p.step === index ? goesInBeforeLine(p, tr) : null; return l ? [l] : [] }))
-    checks.push(...insertionWayLines(own, index, tr))
+    // its place in the order within the step
+    checks.push(...own.flatMap((p) => { const l = goesInBeforeLine(p, tr); return l ? [l] : [] }))
     const support = state?.needSupport.find((n) => n.id === board.id)
     if (support) checks.push(needSupportLine([board.id], support.until, tr))
     const two = stepChecks(project, plan, index, state ?? undefined)
@@ -219,22 +253,44 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
     ? tipsFor({ roles: [board.role], fasteners: fastenersOfPart(step.joints, board) })
     : tipsFor({ fasteners: line!.kind === 'fastener' ? [line!.type] : [], traits: glued ? ['glue'] : [] })
   const dims = board ? (() => { const d = cuttingDims(board); return [d.length, d.width, d.thickness].map((v) => formatNumber(v, project.displayUnit, lang)).join(' × ') })() : ''
+  // part-name-ok: the chip with the part's label stands right before its name
+  const name = board?.name
 
   return (
     <div className="space-y-3" data-testid="assembly-handgrip" data-kind={focus.kind}>
       <section>
         <h3 className={`${LABEL} mb-1`}>{board ? t('montage.grip.part') : t('montage.grip.fastener')}</h3>
-        {board
-          ? <p className="text-[11px]"><span className="font-mono text-white/70">{labelOf(board.id)}</span> <span className="text-chrome-hint font-mono">{dims}</span></p>
-          : <p className="text-[11px]"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.note ? <span className="text-chrome-hint">, {line!.note}</span> : null}</p>}
-        {!board && <p className="text-meta text-white/60" data-testid="assembly-handgrip-joins">{t('montage.grip.joins', { parts: ids.map(labelOf).join(', ') })}</p>}
+        {board ? (
+          <div className="space-y-1" data-testid="assembly-handgrip-part">
+            <h2 className="text-body font-semibold text-chrome-text break-words" title={labelOf(board.id)}><PartRef id={board.id} className="mr-1.5 font-normal" />{name}</h2>
+            <p className="text-meta text-chrome-secondary">
+              <span className="font-mono" data-testid="assembly-handgrip-size">{dims} {project.displayUnit}</span>
+              {way && <> · <span data-testid="assembly-handgrip-way" data-way={way}>{t(`montage.insert.from.${way}`)}</span></>}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <p className="text-body text-chrome-text break-words"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.note ? <span className="text-chrome-muted font-normal">, {line!.note}</span> : null}</p>
+            <ul data-testid="assembly-handgrip-joins"><StepLineView line={stepLine(undefined, undefined, t('montage.grip.joins'), partsMark(ids))} /></ul>
+          </div>
+        )}
       </section>
       <section>
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.picture')}</h3>
-        <button type="button" className={BTN} onClick={() => setPicture({ key, src: renderStepPicture(project, plan, index, ids) ?? null })} data-testid="assembly-handgrip-draw">{t('montage.grip.pictureShow')}</button>
-        {picture?.key === key && (picture.src
-          ? <img src={picture.src} alt={t('montage.grip.picture')} className="mt-1 w-full rounded border border-white/10 bg-white" data-testid="assembly-handgrip-picture" />
-          : <p className="mt-1 text-meta text-chrome-hint">{t('montage.grip.pictureNone')}</p>)}
+        {map && (
+          <img src={`data:image/svg+xml;utf8,${encodeURIComponent(map)}`} alt={t('montage.grip.mapAlt')} title={t('montage.grip.mapAlt')}
+            className="w-full rounded border border-chrome-border bg-canvas" data-testid="assembly-handgrip-map" />
+        )}
+        {/* the picture as the print draws it (WebGL), drawn by itself; its room is kept, so nothing jumps when it comes */}
+        {picture?.key === key && !picture.src
+          ? <p className="mt-1 text-meta text-chrome-hint" data-testid="assembly-handgrip-3d">{t('montage.grip.pictureNone')}</p>
+          : (
+            <div className="mt-1.5 aspect-[3/2] w-full rounded border border-white/10 bg-white/5 grid place-items-center overflow-hidden" data-testid="assembly-handgrip-3d" data-computing={picture?.key !== key || undefined}>
+              {picture?.key === key && picture.src
+                ? <img src={picture.src} alt={t('montage.grip.pictureAlt')} title={t('montage.grip.pictureAlt')} className="w-full h-full object-contain bg-white" data-testid="assembly-handgrip-picture" />
+                : <span className={`text-meta text-chrome-muted ${COMPUTING_DOT}`}>{t('montage.grip.pictureDrawing')}</span>}
+            </div>
+          )}
       </section>
       <section data-testid="assembly-handgrip-checks">
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.check')}</h3>

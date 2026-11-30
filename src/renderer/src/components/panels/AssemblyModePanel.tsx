@@ -326,7 +326,7 @@ export function AssemblyModePanel() {
             </div>
           </div>
         ) : (
-          <div className="space-y-3" data-testid="assembly-panel-form">
+          <div className="space-y-2.5" data-testid="assembly-panel-form">
             {/* The step: its number and title as a heading, its note as text. Reading comes first; "Edit" shows the
                 planning tools — title and note as fields, order, add, split, merge, delete, suggest from here — and
                 they are open as a step without parts starts (decision 0324) */}
