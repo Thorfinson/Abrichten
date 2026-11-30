@@ -51,9 +51,9 @@ test('what would be added, where a part was, and what would go are drawn apart b
 test('the card and the preview are mounted once each beside the other overlays, apart from the findings and the chat', async () => {
   const app = await source('App.tsx')
   const canvas = await source('components/UnifiedCanvas.tsx')
-  assert.equal(app.match(/<ProposalCard \/>/g)?.length, 1)
+  assert.equal(app.match(/<ProposalCard [^>]*\/>/g)?.length, 1)
   assert.equal(canvas.match(/<ProposalPreview3D \/>/g)?.length, 1)
-  assert.match(app, /<SaveToast \/>[\s\S]{0,300}<ProposalCard \/>/)
+  assert.match(app, /<SaveToast \/>[\s\S]{0,300}<ProposalCard columnOver=\{layout\.column === 'overlay'\} \/>/)
   assert.match(canvas, /<FindingHover3D \/>\s*<ProposalPreview3D \/>/)
   for (const file of await readdir(join(ROOT, 'components/findings'))) assert.doesNotMatch(await source(`components/findings/${file}`), /assistant\//, `components/findings/${file}`)
   assert.doesNotMatch(await source('components/ai/ChatPanel.tsx'), /ProposalCard|ProposalPreview3D/)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
@@ -11,6 +11,8 @@ import { acceptProposal, discardProposal } from '../../assistant/run'
 import { handFindings } from '../../assistant/window'
 import { useFindings } from '../findings/useFindings'
 import { Button, IconButton } from '../ui/Dialog'
+import { RIGHT_COLUMN_PX } from '../layout/layoutRules'
+import { proposalCardPlace, type CardPlace } from './proposalCardPlace'
 
 /*
  * The assistant's proposal, for the person (spec 11 part 3, decision 0343): a card over the canvas while one waits. It
@@ -21,6 +23,10 @@ import { Button, IconButton } from '../ui/Dialog'
  * A proposal made for another state of the model says so and cannot be accepted; in a workspace that reads the design
  * none can. The effect on the checks is in the checks' own colours (utils/stateColors): a finding that would come is
  * shown as bad as it is. The proposal itself is no state of a check and has none of those colours.
+ *
+ * It sits in the canvas' top right corner, where no other card of the canvas is anchored, and keeps clear of the
+ * cards there are (./proposalCardPlace). The realistic look of the 3D view draws no proposal: while a change waits,
+ * the view goes back to the working look, and the card says so.
  */
 
 /** How many lines of a list the card shows before it folds the rest into "and N more" */
@@ -36,6 +42,38 @@ function useHandFindings(): void {
   const list = useFindings()
   const project = useProjectStore((s) => s.project)
   useEffect(() => { handFindings(list, project) }, [list, project])
+}
+
+/**
+ * Where the card sits in its canvas area (./proposalCardPlace): measured from the area and from the floating
+ * properties card, again whenever either changes its size or the properties card comes or goes.
+ */
+function useCardPlace(ref: React.RefObject<HTMLElement | null>, columnOver: boolean, shown: boolean): CardPlace | null {
+  const [place, setPlace] = useState<CardPlace | null>(null)
+  useLayoutEffect(() => {
+    const area = ref.current?.closest<HTMLElement>('[data-canvas-area]')
+    if (!shown || !area) return
+    const floatingCard = (): HTMLElement | null => area.querySelector<HTMLElement>('[data-testid="properties-card"][data-docked="false"]')
+    const measure = (): void => {
+      const floating = floatingCard()
+      const next = proposalCardPlace({ width: area.clientWidth, height: area.clientHeight }, columnOver ? RIGHT_COLUMN_PX : 0, floating ? { width: floating.offsetWidth, height: floating.offsetHeight } : null)
+      setPlace((p) => (p && p.right === next.right && p.width === next.width && p.maxHeight === next.maxHeight ? p : next))
+    }
+    const sizes = new ResizeObserver(measure)
+    const watch = (): void => {
+      sizes.disconnect()
+      sizes.observe(area)
+      const floating = floatingCard()
+      if (floating) sizes.observe(floating)
+      measure()
+    }
+    // the properties card comes and goes with the selection
+    const children = new MutationObserver(watch)
+    children.observe(area, { childList: true })
+    watch()
+    return () => { sizes.disconnect(); children.disconnect() }
+  }, [ref, columnOver, shown])
+  return place
 }
 
 function More({ count }: { count: number }) {
@@ -163,7 +201,10 @@ function EntriesBody({ p }: { p: EntriesProposal }) {
   )
 }
 
-export function ProposalCard() {
+export function ProposalCard({ columnOver = false }: {
+  /** The right column lies over the canvas' right edge (App: the layout's column is 'overlay'): the card keeps left of it */
+  columnOver?: boolean
+} = {}) {
   useHandFindings()
   const { t } = useTranslation()
   const proposal = useProposals(shownProposal)
@@ -174,10 +215,26 @@ export function ProposalCard() {
   const locked = useDesignLocked()
   const lockHint = useDesignHint().readOnly
   const [busy, setBusy] = useState(false)
+  const ref = useRef<HTMLElement | null>(null)
+  const place = useCardPlace(ref, columnOver, !!proposal)
   // another project was opened: what was proposed for the one before goes with it (it could never be accepted here)
   useEffect(() => {
     for (const p of pending) if (p.basis.id !== project.id) useProposals.getState().settle(p.id, 'discarded')
   }, [pending, project.id])
+  // the realistic look draws no proposal (it shows the piece as it will look, no state and no preview): while a change
+  // to the design waits for the model as it is, the 3D view goes back to the working look, and that is said — here
+  // and in the line under the view tabs. It is the person's look again once the proposal is accepted or discarded.
+  const look = useUIStore((s) => s.viewLook)
+  const previewed = !!proposal && proposal.kind === 'design' && project === proposal.basis
+  const [lookFor, setLookFor] = useState<string | null>(null)
+  const shownId = proposal?.id ?? null
+  useEffect(() => {
+    if (!previewed || look !== 'realistic' || !shownId) return
+    useUIStore.getState().setViewLook('working')
+    if (useUIStore.getState().viewLook !== 'working') return
+    setLookFor(shownId)
+    useUIStore.getState().setExportStatus(t('proposal.workingLook'))
+  }, [previewed, look, shownId, t])
   if (!proposal) return null
 
   // made for another state: never applied, and said (a proposal of entries is bound to the entries file too)
@@ -194,6 +251,7 @@ export function ProposalCard() {
   }
   return (
     <aside
+      ref={ref}
       data-testid="proposal-card"
       data-id={proposal.id}
       data-kind={proposal.kind}
@@ -201,7 +259,9 @@ export function ProposalCard() {
       // framing keeps the model clear of it (CameraController, decision 0288)
       data-canvas-inset=""
       aria-label={t('proposal.title')}
-      className="absolute left-16 top-3 z-hud flex max-h-[calc(100%-7rem)] w-80 max-w-[calc(100%-5rem)] flex-col rounded-lg border border-ai/60 bg-chrome-bg/95 text-xs text-chrome-text shadow-2xl"
+      className="absolute z-hud flex flex-col rounded-lg border border-ai/60 bg-chrome-bg/95 text-xs text-chrome-text shadow-2xl"
+      // the top right corner, clear of the canvas' other cards (./proposalCardPlace); before it is measured, as in the least model area
+      style={place ? { top: place.top, right: place.right, width: place.width, maxHeight: place.maxHeight } : { top: 12, right: 12, width: 272, maxHeight: 'calc(100% - 68px)' }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-chrome-border px-2.5 py-1.5">
@@ -218,6 +278,7 @@ export function ProposalCard() {
       <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
         <div className="mb-1.5 font-medium" data-testid="proposal-title">{proposal.title}</div>
         {stale && <div className={`mb-1.5 rounded border px-1.5 py-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`} data-testid="proposal-stale">{t(proposal.kind === 'design' ? 'proposal.stale' : 'proposal.staleEntries')}</div>}
+        {lookFor === proposal.id && <div className="mb-1.5 text-chrome-hint" data-testid="proposal-working-look">{t('proposal.workingLook')}</div>}
         {proposal.kind === 'design' ? <DesignBody p={proposal} /> : <EntriesBody p={proposal} />}
         <div className="mt-2 text-chrome-hint" data-testid="proposal-not-yet">{t(proposal.kind === 'design' ? 'proposal.notYet' : 'proposal.notYetEntries')}</div>
         {proposal.kind === 'design' && proposal.parts.some((c) => c.counts) && <div className="mt-1 text-chrome-hint">{t('proposal.legend')}</div>}
