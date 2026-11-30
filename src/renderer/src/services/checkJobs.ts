@@ -43,7 +43,15 @@ export interface SuggestJob { kind: 'suggest'; project: StepsProject; keep: numb
  *  (utils/assemblySteps finishedStatics); the steps play no part */
 export interface FinishedJob { kind: 'finished'; project: StepsProject }
 
-export type CheckJob = StaticsJob | StepsJob | SuggestJob | FinishedJob
+/**
+ * The statics of a model beside the window's own: the model a proposal of the assistant would make, or the window's
+ * model where the assistant asks before the window's run of it is there (assistant/window.ts staticsOf). The same
+ * reading and the same run as the statics job; a kind of its own, so that it never takes the place of the window's
+ * waiting run in its lane, nor the window's run its place.
+ */
+export interface ProposalJob extends Omit<StaticsJob, 'kind'> { kind: 'proposal' }
+
+export type CheckJob = StaticsJob | StepsJob | SuggestJob | FinishedJob | ProposalJob
 
 export interface StepsResult {
   /** With planned steps: the checks of every step; null without */
@@ -52,7 +60,7 @@ export interface StepsResult {
   suggested: PartInsertion[] | null
 }
 
-export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedDraft[]; finished: StaticSimulation }
+export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedDraft[]; finished: StaticSimulation; proposal: StaticSimulation }
 export type ResultOf<J extends CheckJob> = CheckResults[J['kind']]
 
 /** What the finished piece's statics read of a project (FinishedJob): as stepsProject, without the steps */
@@ -81,7 +89,8 @@ const asProject = (p: StepsProject): Project => p as Project
 
 function run(job: CheckJob): unknown {
   switch (job.kind) {
-    case 'statics': {
+    case 'statics':
+    case 'proposal': {
       // the one reading of what the statics see (utils/activeParts staticInputs), as store/useStaticStore staticSimulation
       const { boards, options } = staticInputs({ assemblies: job.assemblies, customMaterials: job.customMaterials, customHardware: job.customHardware, hardwareBridges: job.hardwareBridges })
       return simulateStatics(boards, { payloadKg: job.payloadKg, ...options, ...(job.outsideLoad ? { outsideLoad: job.outsideLoad } : {}) })
