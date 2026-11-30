@@ -52,6 +52,7 @@ import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
 import { useUnsaved, useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { WebPageNotice } from './components/web/WebPageNotice'
+import { ProposalCard } from './components/assistant/ProposalCard'
 import { CanvasBottomBar } from './components/layout/CanvasBottomBar'
 import { RightColumn, useCanvasLayout } from './components/layout/RightColumn'
 import { lockedNoticeText, setDesignLockedNotice } from './store/designLock'
@@ -115,6 +116,8 @@ export default function App() {
             <ToolStrip />
             {/* Messages sit at the top of the canvas, under the view tabs: they never cover a control */}
             <SaveToast />
+            {/* a proposal of the assistant, while one waits for the person: what would change, accept or discard (decision 0343) */}
+            <ProposalCard />
             {/* the properties card floats while no right column is open, or in a wide window (decision 0287) */}
             {layout.cardFloats && <FloatingPropertiesCard />}
             {/* one bar along the bottom: the HUD, the statics legend; it leaves the card and the timeline their places */}

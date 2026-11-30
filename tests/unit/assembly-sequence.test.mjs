@@ -80,7 +80,8 @@ test('the printed instruction says per step whether it stands, what to check, wh
   const html = assemblyInstructionHtml(p, plan, { steps: [] }, (k, o) => t(k, o), 'de', [], { states, lists })
   // the page has the fixed form of a step (decision 0215): before, do, check, after, in that order
   assert.match(html, /data-phase="before">Vorher<.*data-phase="do">Tun<.*data-phase="check">Prüfen<.*data-phase="after">Danach</s)
-  assert.match(html, /Kippt für sich, abstützen: Regal 1 links, Regal 2 boden \(nach rechts\)/)
+  // a line that asks for attention prints its lead in the warning's print colour, its sentence in black (decision 0323)
+  assert.match(html, /<li data-state="warning"><b style="color:#b45309">Kippt für sich, abstützen:<\/b> Regal 1 links, Regal 2 boden \(nach rechts\)<\/li>/)
   assert.match(html, /Gegen Kippen abstützen/)
   assert.match(html, /Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2/)
   assert.match(html, /Wandbefestigungen/)

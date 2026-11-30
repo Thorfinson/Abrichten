@@ -43,164 +43,33 @@ import { app, packageVersion, translator } from './lib/app.mjs'
 import { appHolding, appStateDir as defaultAppStateDir } from './lib/appState.mjs'
 
 const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
-const { lockedNoticeText, setDesignLockSource, setDesignLockedNotice } = await app('renderer/src/store/designLock.ts')
-const { validateProject } = await app('renderer/src/utils/validateProject.ts')
-const { describeDifferences, describeEdit, describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
+const { setDesignLockSource } = await app('renderer/src/store/designLock.ts')
+// the list of actions, their argument kinds, the window's checks, what only a person may do, the ids a request names
+// and the run itself: the app's own door, which the assistant in the window comes through too (spec 11 part 2)
+const { PROJECT_ACTIONS, ActionRefusal, checkActionCalls, runActions, orderAfterRun, editOutcome } = await app('renderer/src/store/projectActions.ts')
+const { formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, refusalOf, conflictOf, isRepair } = await app('renderer/src/utils/changedFile.ts')
-const { isParamName } = await app('renderer/src/utils/formulaEval.ts')
 const { FORMULA_FIELDS } = await app('renderer/src/utils/boardFormulas.ts')
 const { partLabels } = await app('renderer/src/utils/partLabel.ts')
-const { roomReadingChanges } = await app('renderer/src/utils/roomImport.ts')
-const { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent } = await app('shared/projectFile.ts')
+const { FORMAT_VERSION, formatState, isReadOnlyFormat } = await app('shared/projectFile.ts')
 const { contentHash, writeProjectFile, writeTarget } = await app('main/safeWrite.ts')
 const { setClock, setIdSource } = await app('renderer/src/store/idSource.ts')
 
 const store = () => useProjectStore.getState()
 
 // ── The fixed list of actions a script may call ─────────────────────────────
-// The project store's editing actions (store/useProjectStore.ts), with the kinds of their arguments.
-// Not on the list: loading, resetting and marking as saved, which are about the file, not the design.
-// Kinds: 'asm' an assembly of the project, 'board' a board of the assembly before it (or of the project),
-// 'id' any id, 'str', 'num', 'obj', 'objs', 'ids', 'vec', 'range', a list of words; '?' optional, '|null'.
-export const ACTIONS = Object.freeze({
-  setProjectName: ['str'],
-  setDisplayUnit: [['mm', 'cm', 'm']],
-  setLanguage: [['de', 'en']],
-  addAssembly: ['str', 'asm?'],
-  removeAssembly: ['asm'],
-  renameAssembly: ['asm', 'str'],
-  setAssemblyShortName: ['asm', 'str'],
-  // where the front of the assembly's parts faces (decision 0131); null: as its parent says
-  setAssemblyFront: ['asm', ['+z', '-z', '+x', '-x', null]],
-  renumberParts: [],
-  moveAssembly: ['asm', 'asm|null', ['before', 'after', 'inside']],
-  toggleAssemblyVisibility: ['asm'],
-  addBoard: ['asm', 'obj'],
-  updateBoard: ['asm', 'board', 'obj'],
-  removeBoard: ['asm', 'board'],
-  duplicateBoard: ['asm', 'board'],
-  removeBoards: ['asm', 'ids'],
-  duplicateBoards: ['asm', 'ids'],
-  nudgeBoards: ['asm', 'ids', 'vec'],
-  setBoardsRole: ['asm', 'ids', 'str?'],
-  moveBoardToAssembly: ['asm', 'board', 'asm'],
-  moveBoardsToAssembly: ['asm', 'ids', 'asm'],
-  addJoint: ['asm', 'obj'],
-  updateJoint: ['asm', 'id', 'obj'],
-  removeJoint: ['asm', 'id'],
-  addBoardsBatch: ['asm', 'objs'],
-  addAssemblyWithBoards: ['str', 'objs'],
-  setParameter: ['str', 'num'],
-  removeParameter: ['str'],
-  renameParameter: ['str', 'str'],
-  setMaterialPrice: ['str', 'num'],
-  // how a material is bought (decision 0134): [{ kind: 'sheet' | 'bar' | 'piece' | 'area' | 'supplierCut', lengthMm, widthMm, supplier }]; null: by category
-  setMaterialStock: ['str', 'objs|null'],
-  // what of the materials is on hand (decision 0203): [{ kind: 'sheet' | 'bar' | 'area', materialId, thicknessMm, widthMm?, qty }]; null: nothing stated
-  setStockOnHand: ['objs|null'],
-  // the surface finish of every part of a role (decision 0136): { kind, sealedEdges?, note? }; null: none
-  setRoleFinish: [['visible', 'carcass', 'back', 'substructure', 'drawer', 'worktop', 'plinth', 'appliance', 'bought'], 'obj|null'],
-  addCustomMaterial: ['obj'],
-  removeCustomMaterial: ['id'],
-  updateCustomMaterial: ['id', 'obj'],
-  addCustomHardware: ['obj'],
-  removeCustomHardware: ['id'],
-  updateCustomHardware: ['id', 'obj'],
-  setHardwareBridges: ['str', 'range?'],
-  setLaborDetails: ['num', 'num', 'num'],
-  addHardwareToBoard: ['asm', 'board', 'str', 'num'],
-  setAssemblySteps: ['objs'],
-  addAssemblyStep: ['str', 'num?'],
-  updateAssemblyStep: ['id', 'obj'],
-  // a step's own picture view (utils/stepView, decision 0184): { from: { x, y, z }, frame?: 'model' | 'step' }, null: the fixed view
-  setAssemblyStepView: ['id', 'obj|null'],
-  removeAssemblyStep: ['id'],
-  moveAssemblyStep: ['id', 'num'],
-  assignBoardsToStep: ['ids', 'id|null'],
-  // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
-  setRoom: ['obj|null'],
-  setRoomElement: ['obj'],
-  removeRoomElement: ['id'],
-  // the release for cutting (decision 0080): true releases the parts as they are, false takes it back
-  setReleased: [[true, false]],
-  // key dimensions between faces of parts (utils/keyDims): { name, a: { boardId, face }, b, target, minus, plus, … }
-  setKeyDimension: ['obj'],
-  removeKeyDimension: ['id'],
-  // a printed plan set: a new revision in the change list (utils/planSetLog), about the documents, not the design
-  recordPlanSet: [],
-  // a note on a finding that an earlier version kept in the project file, by the finding's key (utils/findingNotes,
-  // decisions 0211, 0234): null takes it away, and nothing else is written — an accepted finding is an entry of the
-  // design module (scripts/edit-design.mjs), seen is the window's (decision 0233; personOnly below)
-  setFindingNote: ['str', 'obj|null'],
-  // modelling tools (decisions 0150–0158), each one change:
-  // a bulk edit by a plane { axis: 'x' | 'y' | 'z', at, by, side?: '+' | '-', boardIds? } (utils/bulkEdit)
-  editByPlane: ['obj'],
-  // a part split across an axis { axis, at, gap?, joinWith? } (utils/splitPart); "id" names the new piece
-  splitBoard: ['asm', 'board', 'obj'],
-  // a notch in a part around another one { clearance, openTo?: 'e1'…'e4' | 'nearest' | 'closed', purpose? }; "id" names the cutout
-  notchAround: ['asm', 'board', 'id', 'obj'],
-  // several joints at once (joints from contacts), each as addJoint takes it, its "id" named in it
-  addJoints: ['objs'],
-  // why parts differ from the material of their role (utils/sameMaterial); null removes it
-  setMaterialReason: ['asm', 'ids', 'str|null'],
-  // a material's grade { strengthClass: 'C24' | … | 'unknown', source? } (utils/materialGrades); null removes it
-  setMaterialGrade: ['str', 'obj|null'],
-  // how consumables are estimated { glueKgPerSqm?, finishLPerSqm?, finishCoats?, beadMlPerM?, piecesPerBox? }; null: guide values
-  setConsumables: ['obj|null'],
-  // the tolerance a part takes up { kind: 'shim' | 'foot' | 'strip' | 'other', axis, minusMm?, plusMm?, note? }; null removes it
-  setCompensation: ['asm', 'board', 'obj|null'],
-  // how exactly the workshop holds a size { cutMm?, thicknessMm?, positionMm? } (utils/toleranceChains); null: not stated
-  setTolerances: ['obj|null'],
-  // the sheet layout's and the bar plan's settings for every output { sheetWidthMm?, sheetHeightMm?, sheetKerfMm?, allowRotation?,
-  // sheetGrain?: 'width' | 'height', barStockMm?, barKerfMm?, barTrimMm? } (utils/workshopSettings, decision 0265); null: the start values
-  setWorkshopSettings: ['obj|null'],
-  // a part's sizes as measured after machining { width?, height?, depth? }; null removes its record
-  setMeasured: ['board', 'obj|null'],
-  // exactly these assemblies count (the design variant chosen)
-  setCountingAssemblies: ['ids'],
-  // every user of a material or hardware item moved to another (null: hardware taken off); true: the project's own item deleted
-  replaceMaterial: ['str', 'str', [true, false]],
-  replaceHardware: ['str', 'str|null', [true, false]],
-  // a cutout's place, size or reference edges { x?, z?, width?, depth?, uFrom?, vFrom? }
-  updateCutout: ['asm', 'board', 'id', 'obj']
-})
+// The project store's editing actions with the kinds of their arguments: the app's own list
+// (src/renderer/src/store/projectActions.ts PROJECT_ACTIONS), which the assistant's proposals take too.
+export const ACTIONS = PROJECT_ACTIONS
 
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStr = (v) => typeof v === 'string'
-const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
 
 /** A refused run: `code` says which rule, `message` says it in the app's words, `details` lists lines */
-class Refusal extends Error {
-  constructor(code, message, details = []) {
-    super(message)
-    this.code = code
-    this.details = details
-  }
-}
+const Refusal = ActionRefusal
 
-/** The kind of one argument, or a sentence why not */
-function checkArg(kind, value, project, previousAsm) {
-  if (Array.isArray(kind)) return kind.includes(value) ? null : `one of ${kind.join(', ')}`
-  let k = kind
-  if (k.endsWith('?')) { if (value === undefined) return null; k = k.slice(0, -1) }
-  if (k.endsWith('|null')) { if (value === null) return null; k = k.slice(0, -5) }
-  switch (k) {
-    case 'str': return isStr(value) ? null : 'a text'
-    case 'id': return isStr(value) && value !== '' ? null : 'an id'
-    case 'num': return isNum(value) ? null : 'a finite number'
-    case 'obj': return isObj(value) ? null : 'an object'
-    case 'objs': return Array.isArray(value) && value.every(isObj) ? null : 'a list of objects'
-    case 'ids': return Array.isArray(value) && value.length > 0 && value.every((v) => isStr(v) && v) ? null : 'a list of ids'
-    case 'vec': return isObj(value) && ['x', 'y', 'z'].every((a) => isNum(value[a])) ? null : 'a vector {x, y, z}'
-    case 'range': return Array.isArray(value) && value.length === 2 && value.every(isNum) ? null : 'a range [from, to]'
-    case 'asm': return isStr(value) && project.assemblies.some((a) => a.id === value) ? null : `an assembly of the project (not „${value}“)`
-    case 'board': {
-      const where = previousAsm ? project.assemblies.filter((a) => a.id === previousAsm) : project.assemblies
-      return isStr(value) && where.some((a) => a.boards.some((b) => b.id === value)) ? null : `a board of the assembly (not „${value}“)`
-    }
-  }
-  return 'unknown kind'
-}
+/** A time as the file holds it, in UTC */
+const AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
 
 /** The request as the fixed list allows it, or a refusal */
 function checkRequest(request) {
@@ -216,222 +85,8 @@ function checkRequest(request) {
   if (request.at !== undefined && !(isStr(request.at) && AT_RE.test(request.at) && Number.isFinite(Date.parse(request.at)))) {
     throw new Refusal('invalid-request', 'at is a time in UTC, as the file holds it ("2026-01-01T12:00:00.000Z").')
   }
-  if (!Array.isArray(request.actions) || request.actions.length === 0) throw new Refusal('invalid-request', 'The request needs a non-empty list of actions.')
-  request.actions.forEach((a, i) => {
-    if (!isObj(a) || !isStr(a.action)) throw new Refusal('invalid-request', `Action ${i + 1}: { "action": name, "args": [...] } expected.`)
-    if (!Object.hasOwn(ACTIONS, a.action)) throw new Refusal('unknown-action', `Action ${i + 1}: „${a.action}“ is not on the list of actions a script may call.`, Object.keys(ACTIONS))
-    const named = ACTION_ID.has(a.action) ? 'id' : ACTION_IDS.has(a.action) ? 'ids' : null
-    const extraKeys = Object.keys(a).filter((k) => k !== 'action' && k !== 'args' && k !== named)
-    if (extraKeys.length) throw new Refusal('invalid-request', `Action ${i + 1} (${a.action}): unknown fields ${extraKeys.join(', ')}.`)
-    if (named === 'id' && a.id !== undefined && !isStr(a.id)) throw new Refusal('invalid-request', `Action ${i + 1} (${a.action}): id is a text.`)
-    if (named === 'ids' && a.ids !== undefined && !(Array.isArray(a.ids) && a.ids.every(isStr) && a.ids.length === (Array.isArray(a.args?.[1]) ? a.args[1].length : -1))) {
-      throw new Refusal('invalid-request', `Action ${i + 1} (${a.action}): ids is a list of texts, one for each part to duplicate.`)
-    }
-    const args = a.args ?? []
-    const kinds = ACTIONS[a.action]
-    const required = kinds.filter((k) => !(typeof k === 'string' && k.endsWith('?'))).length
-    if (!Array.isArray(args) || args.length < required || args.length > kinds.length) {
-      throw new Refusal('invalid-request', `Action ${i + 1} (${a.action}): ${kinds.length === required ? required : `${required} to ${kinds.length}`} arguments expected.`)
-    }
-  })
-}
-
-// ── Ids a request names ─────────────────────────────────────────────────────
-/** A time as the file holds it, in UTC */
-const AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
-/** What a script may name an id: letters, digits, "-" and "_", 1 to 64 of them (safe in every output and file name) */
-const ID_RE = /^[A-Za-z0-9_-]{1,64}$/
-/** Actions whose new thing has no object of its own in the request: its id is named on the action ("id") */
-const ACTION_ID = new Set(['addAssembly', 'addAssemblyWithBoards', 'addAssemblyStep', 'duplicateBoard', 'splitBoard', 'notchAround'])
-/** duplicateBoards: one id per part to duplicate ("ids"), in the order the request lists the parts */
-const ACTION_IDS = new Set(['duplicateBoards'])
-
-/** Every id the project holds, of any kind (assemblies, parts, joints, fasteners, cutouts, steps, room, …) */
-function allIds(project) {
-  const ids = new Set()
-  const walk = (v) => {
-    if (Array.isArray(v)) { v.forEach(walk); return }
-    if (!isObj(v)) return
-    if (isStr(v.id)) ids.add(v.id)
-    for (const x of Object.values(v)) if (typeof x === 'object' && x !== null) walk(x)
-  }
-  walk(project)
-  return ids
-}
-
-const idOf = (o) => (isObj(o) ? o.id : undefined)
-const cutoutIds = (board) => (Array.isArray(board?.cutouts) ? board.cutouts.map(idOf).filter((id) => id !== undefined) : [])
-
-/**
- * The ids an action names for new things: `queue` the ids the store asks for, in its order (store/idSource;
- * undefined: a random one), `named` those given with their kind, to check first, and `check(returned, project)`
- * whether the store made them so (a sentence why not, else null).
- */
-function namedIds(a, project) {
-  const { action, args = [] } = a
-  const named = []
-  const name = (kind, id) => { if (id !== undefined) named.push({ kind, id }) }
-  const parts = (list) => (Array.isArray(list) ? list : []).forEach((b) => { name('part', idOf(b)); cutoutIds(b).forEach((c) => name('cutout', c)) })
-  const same = (want, got) => (want === undefined || want === got ? null : `made ${got}`)
-  const each = (want, got) => want.map((id, i) => same(id, Array.isArray(got) ? got[i] : undefined)).find(Boolean) ?? null
-  let queue = []
-  let check = () => null
-  switch (action) {
-    case 'addAssembly':
-    case 'addAssemblyStep':
-    case 'duplicateBoard':
-    case 'splitBoard':
-    case 'notchAround':
-      name(action === 'addAssemblyStep' ? 'step' : action === 'duplicateBoard' || action === 'splitBoard' ? 'part' : action === 'notchAround' ? 'cutout' : 'assembly', a.id)
-      queue = [a.id]
-      check = (got) => same(a.id, got)
-      break
-    case 'addJoints': {
-      // each joint's id, in the order of the list
-      const list = Array.isArray(args[0]) ? args[0] : []
-      list.forEach((j) => name('joint', idOf(j)))
-      queue = list.map(idOf)
-      check = (got) => each(queue, got)
-      break
-    }
-    case 'addAssemblyWithBoards': {
-      name('assembly', a.id)
-      parts(args[1])
-      const boards = Array.isArray(args[1]) ? args[1].map(idOf) : []
-      queue = [a.id, ...boards]
-      check = (got, p) => same(a.id, got) ?? boards.map((id) =>
-        id === undefined || p.assemblies.find((x) => x.id === got)?.boards.some((b) => b.id === id) ? null : `no part ${id}`).find(Boolean) ?? null
-      break
-    }
-    case 'duplicateBoards': {
-      const asm = project.assemblies.find((x) => x.id === args[0])
-      const list = Array.isArray(args[1]) ? args[1] : []
-      ;(a.ids ?? []).forEach((id) => name('part', id))
-      // the store duplicates in the order the parts stand in the assembly
-      queue = (asm?.boards ?? []).filter((b) => list.includes(b.id)).map((b) => a.ids?.[list.indexOf(b.id)])
-      check = (got) => each(queue, got)
-      break
-    }
-    case 'addBoard':
-      parts([args[1]])
-      queue = [idOf(args[1])]
-      check = (got) => same(queue[0], got)
-      break
-    case 'addBoardsBatch':
-      parts(args[1])
-      queue = Array.isArray(args[1]) ? args[1].map(idOf) : []
-      check = (got) => each(queue, got)
-      break
-    case 'addJoint':
-    case 'addCustomMaterial':
-    case 'addCustomHardware': {
-      const obj = action === 'addJoint' ? args[1] : args[0]
-      name(action === 'addJoint' ? 'joint' : action === 'addCustomMaterial' ? 'material' : 'hardware', idOf(obj))
-      queue = [idOf(obj)]
-      check = (got) => same(queue[0], got)
-      break
-    }
-    case 'updateBoard': {
-      // a cutout new to the part: one with an id the part has not yet
-      const board = project.assemblies.find((x) => x.id === args[0])?.boards.find((b) => b.id === args[1])
-      const old = new Set(cutoutIds(board))
-      if (isObj(args[2])) cutoutIds(args[2]).filter((id) => !old.has(id)).forEach((id) => name('cutout', id))
-      break
-    }
-    case 'setRoomElement': {
-      const old = new Set((project.room?.elements ?? []).map(idOf))
-      if (!old.has(idOf(args[0]))) name('room element', idOf(args[0]))
-      break
-    }
-    case 'setRoom': {
-      const old = new Set((project.room?.elements ?? []).map(idOf))
-      for (const e of Array.isArray(args[0]?.elements) ? args[0].elements : []) if (!old.has(idOf(e))) name('room element', idOf(e))
-      break
-    }
-    case 'setKeyDimension': {
-      const old = new Set((project.keyDimensions ?? []).map(idOf))
-      if (!old.has(idOf(args[0]))) name('key dimension', idOf(args[0]))
-      break
-    }
-  }
-  return { queue, named, check }
-}
-
-/** The named ids as allowed: letters, digits, "-" and "_", used by nothing in the project, none twice */
-function checkNamedIds(named, project, i, action, lang) {
-  const taken = allIds(project)
-  const seen = new Set()
-  const de = lang === 'de'
-  for (const { kind, id } of named) {
-    const where = `${de ? 'Aktion' : 'Action'} ${i + 1} (${action}), ${kind}`
-    if (!isStr(id) || !ID_RE.test(id)) {
-      throw new Refusal('id', de
-        ? `${where}: „${id}“ ist keine Kennung; erlaubt sind 1 bis 64 Buchstaben, Ziffern, - und _.`
-        : `${where}: „${id}“ is no id; 1 to 64 letters, digits, - and _ are allowed.`)
-    }
-    if (taken.has(id) || seen.has(id)) {
-      throw new Refusal('id', de ? `${where}: die Kennung „${id}“ ist schon vergeben.` : `${where}: the id „${id}“ is taken.`)
-    }
-    seen.add(id)
-  }
-}
-
-/** The project's file content but for the time of the change: what decides whether anything changed */
-const contentBesidesTime = (project, updatedAt) => projectFileContent({ ...project, updatedAt })
-
-/**
- * The checks the window makes before it calls the store, with the window's own messages (the store
- * itself then refuses silently): parameter names (components/panels/ParametersPanel.tsx), a short word
- * that another assembly already uses (components/layout/AssemblyDrawer.tsx). What the store refuses and
- * says itself (the design lock, a part beyond the bounds a file may hold) comes through its notice, in
- * the window's sentence (store/designLock.ts lockedNoticeText), and is not checked here a second time.
- */
-function uiCheck(name, args, t) {
-  const params = store().project.parameters ?? {}
-  if (name === 'setParameter' && !isParamName(args[0])) return t('store.paramInvalidName')
-  if (name === 'renameParameter') {
-    if (!isParamName(args[1])) return t('store.paramInvalidName')
-    if (Object.hasOwn(params, args[1])) return t('store.paramExists', { name: args[1] })
-  }
-  return null
-}
-
-/**
- * No note on a finding is written into the project file (decisions 0213, 0233). "Accepted, because …" is a decision
- * about the piece with its reason: it is an entry of the design module beside the project file, and a person decides
- * (docs/intent.md) — a script writes such an entry with scripts/edit-design.mjs, where it reads "entered by a script,
- * not confirmed in the window" until a person confirms it there. "Seen" is a mark of the window and is kept in no
- * file. What is left for a script here is to take a note of an earlier version away (null).
- */
-function personOnly(name, args, lang) {
-  if (name !== 'setFindingNote' || args[1] == null) return null
-  if (args[1]?.state === 'accepted') {
-    return lang === 'de'
-      ? 'Ein Skript kann einen Befund nicht in der Projektdatei als akzeptiert markieren: Eine Annahme ist eine Entscheidung mit Begründung, und eine Person entscheidet. Sie steht als Eintrag in der Eintragsdatei neben der Projektdatei. Ein Skript schreibt so einen Eintrag mit scripts/edit-design.mjs (addEntry, Art „decision“, mit „reason“ und einem Bezug { "kind": "finding", "id": <Kennung des Befunds> }); er liest sich als „per Skript eingetragen, im Fenster nicht bestätigt“, bis ihn eine Person im Fenster bestätigt.'
-      : 'A script cannot mark a finding as accepted in the project file: an acceptance is a decision with its reason, and a person decides. It is an entry in the entries file beside the project file. A script writes such an entry with scripts/edit-design.mjs (addEntry, kind "decision", with "reason" and a link { "kind": "finding", "id": <the finding\'s key> }); it reads "entered by a script, not confirmed in the window" until a person confirms it in the window.'
-  }
-  return lang === 'de'
-    ? 'In die Projektdatei wird kein Vermerk zu einem Befund mehr geschrieben: „gesehen“ merkt sich das Fenster, und angenommen wird ein Befund von einer Person, mit einem Eintrag in der Eintragsdatei. Ein Skript kann hier nur einen Vermerk einer früheren Version entfernen (null).'
-    : 'No note on a finding is written into the project file any more: "seen" is remembered by the window, and a finding is accepted by a person, with an entry in the entries file. A script can only take a note of an earlier version away here (null).'
-}
-
-/**
- * A room description (setRoom, setRoomElement) that reading would change is refused, with each change in the
- * load report's words: a value without a known status or with an unusable number would become open, an
- * unknown kind a box. The store reads it as a file is read (utils/roomModel), so nothing would be said there.
- * An element without an id gets one (and the result lists it among `added`); unknown fields are kept.
- */
-function roomRepairs(name, args, lang) {
-  if (name !== 'setRoom' && name !== 'setRoomElement') return []
-  if (name === 'setRoom' && args[0] === null) return []
-  // the one rule, shared with the window's room import (utils/roomImport)
-  return roomReadingChanges(name === 'setRoom' ? args[0] : { elements: [args[0]] }, lang)
-}
-
-/** After the action: a refusal the store signals by its return value, in the window's words */
-function uiResult(name, args, returned, t) {
-  if (name === 'setAssemblyShortName' && returned === false) return t('partLabel.taken', { word: args[1].trim() })
-  return null
+  // the actions themselves: names of the list, their arguments in number, the ids they may name
+  checkActionCalls(request.actions)
 }
 
 /** Parts without an id, or one id twice, are refused before anything is edited (E16, E17) */
@@ -482,10 +137,8 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
   // the workspace the lock reads (store/designLock.ts): "assembly" when the request names it, else the design
   const workspace = request?.workspace === 'assembly' ? 'assembly' : 'design'
   // what the store refuses and says (the assembly workspace's lock; a part beyond 100 m in size or from
-  // the origin, or not above 0): the window's own sentence, as App.tsx shows it
-  const notices = []
+  // the origin, or not above 0) comes back in the window's own sentence, as App.tsx shows it (runActions)
   setDesignLockSource(() => workspace)
-  setDesignLockedNotice((kind) => notices.push(lockedNoticeText(t, kind, process.platform === 'darwin')))
   try {
     checkRequest(request)
     // the time of the change, when the request names it: updatedAt, a release's time, a plan set's date
@@ -551,74 +204,24 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
     result.partNumbersAssigned = loaded.assemblies.flatMap((a, i) => a.boards.flatMap((b, j) =>
       raw.assemblies[i]?.boards?.[j]?.partNo == null && b.partNo != null ? [{ assemblyId: a.id, boardId: b.id, partNo: b.partNo, label: labels.get(b.id) }] : []))
 
-    // the actions, one after the other, each through the store, each one a change
+    // the actions, one after the other, each through the store, each one a change: the app's own run, with the
+    // window's checks, what only a person may do and the ids the request names (store/projectActions.ts)
     result.actions = []
-    for (const [i, a] of request.actions.entries()) {
-      const { action, args = [] } = a
-      const kinds = ACTIONS[action]
-      const project = store().project
-      kinds.forEach((kind, k) => {
-        const why = checkArg(kind, args[k], project, kind === 'board' ? args[k - 1] : undefined)
-        if (why) throw new Refusal('invalid-request', `Action ${i + 1} (${action}), argument ${k + 1}: ${why} expected.`)
-      })
-      const before = store().project
-      const ui = uiCheck(action, args, t) ?? personOnly(action, args, lang)
-      if (ui) throw new Refusal('rule', ui, [`${i + 1}: ${action}`])
-      const roomLines = roomRepairs(action, args, lang)
-      if (roomLines.length) {
-        throw new Refusal('rule', lang === 'de' ? `Aktion ${i + 1} (${action}): der Raum würde beim Lesen geändert:` : `Action ${i + 1} (${action}): reading the room would change it:`, roomLines)
-      }
-      // the ids it names for what it makes: checked, then handed to the store in the order it asks for them
-      const ids = namedIds(a, before)
-      checkNamedIds(ids.named, before, i, action, lang)
-      const queue = [...ids.queue]
-      setIdSource(() => queue.shift())
-      notices.length = 0
-      let returned
-      try {
-        returned = store()[action](...args)
-      } finally {
-        setIdSource(null)
-      }
-      const refused = notices[0] ?? uiResult(action, args, returned, t)
-      if (refused) throw new Refusal('rule', refused, [`${i + 1}: ${action}`])
-      // a new time alone is no change (some of the store's actions stamp a call that changes nothing)
-      if (store().project === before || contentBesidesTime(store().project, before.updatedAt) === projectFileContent(before)) {
-        throw new Refusal('no-op', lang === 'de' ? `Aktion ${i + 1} (${action}) ändert nichts.` : `Action ${i + 1} (${action}) changes nothing.`)
-      }
-      const unmade = ids.named.length ? ids.check(returned, store().project) : null
-      if (unmade) throw new Refusal('internal', `Action ${i + 1} (${action}): the store did not make the ids named (${unmade}).`)
-      result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) })
-    }
+    runActions(useProjectStore, request.actions, {
+      t, lang, door: 'script', mac: process.platform === 'darwin',
+      onRun: ({ action, returned }) => { result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) }) }
+    })
 
-    // the file content, by the window's own serialisation; it must open as it is: the same check as
-    // opening it in the window (a size out of range, a joint to a board that is gone)
-    const edited = store().project
-    const content = projectFileContent(edited)
-    // actions that together change nothing (changed and changed back) would write the file for its time alone
-    if (contentBesidesTime(edited, loaded.updatedAt) === projectFileContent(loaded)) {
-      throw new Refusal('no-op', lang === 'de' ? 'Die Aktionen ändern zusammen nichts an der Datei.' : 'Together the actions change nothing in the file.')
-    }
-    let check
-    try {
-      const written = JSON.parse(content)
-      check = describeLoadChanges(written, validateProject(structuredClone(written))).filter(isRepair)
-    } catch (err) {
-      throw new Refusal('rule', t('actions.invalidProjectFile', { reason: err.message }))
-    }
-    if (check.length) throw new Refusal('rule', lang === 'de' ? 'Das Ergebnis würde beim Öffnen geändert:' : 'Opening the result would change it:', check.map((c) => formatLoadChange(c, lang)))
-    // what changed, in the words of the load report (entries by id, as an edit may add and remove them): changed,
-    // removed and added — a field set for the first time is a change like any other (utils/loadChanges describeEdit);
-    // the time of the last change is left out. The file is written with a change here (a run that changes nothing was
-    // refused above), so the list is never empty: what the report cannot describe is said as such, never as nothing
-    result.changes = describeEdit(loaded, edited).filter((c) => c.field !== 'updatedAt')
-      .map((c) => ({ ...c, text: formatLoadChange(c, lang) }))
-    if (result.changes.length === 0) {
-      result.changes.push({ kind: 'changed', where: lang === 'de' ? 'Projekt' : 'project', field: '',
-        text: lang === 'de' ? 'Projekt: geändert; die Änderung ist hier nicht beschrieben' : 'project: changed; the change is not described here' })
-    }
-    // the additions on their own, as before: the entries and fields of `changes` that are of kind "added"
-    result.added = describeDifferences(edited, loaded).filter((c) => c.kind === 'removed').map(({ where, field, before }) => ({ where, field, value: before }))
+    // an order a person confirmed that this run changed is a suggestion again (decision 0338): what a script put in
+    // order was not checked by anyone. The rule is the door's, for a script and for a proposal of the assistant
+    const order = orderAfterRun(useProjectStore, loaded, t, 'script')
+    if (order) result.assemblyOrder = order
+
+    // the file content, by the window's own serialisation; it must open as it is, and the actions together must
+    // change something. What changed is said in the words of the load report, by id
+    const { content, changes, added } = editOutcome(loaded, store().project, t, lang)
+    result.changes = changes
+    result.added = added
     result.sha256After = contentHash(Buffer.from(content, 'utf8'))
 
     if (dryRun) {
@@ -646,7 +249,6 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
     return result
   } finally {
     setDesignLockSource(() => 'design')
-    setDesignLockedNotice(() => {})
     setIdSource(null)
     setClock(null)
   }

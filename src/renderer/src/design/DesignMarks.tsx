@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { PartNotesInput } from '../utils/partNotes'
 import type { StepLine } from '../utils/assemblyInstructions'
 import { designStepLines, partNotesInput, resultAtStep } from './designOutputs'
-import { NotOkMarks, StatusChip, notOkTone, resultTone, worstNotOk, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { NotOkMarks, StatusChip, resultTone, worstNotOk, NOT_OK_STATE, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
+import { STATE_CLASSES } from '../utils/stateColors'
 import { checkText, reasonText } from './designText'
 import { designShown, useDesignStore } from './useDesignStore'
 
@@ -70,11 +71,17 @@ export function DesignStepSection({ stepId }: { stepId: string }) {
             <NotOkMarks kinds={r.notOk} t={words.t} />
           </span>
           {r.entry.check && r.results.filter((p) => p.step === stepId).map((p, i) => (
-            <span key={i} className={`block text-meta pl-1 ${resultTone(p.result)}`} data-testid="assembly-step-design-result" data-result={p.result}>
-              {RESULT_SIGN[p.result]} {checkText(r.entry.check!, words)} · {resultAtStep(p, words)}
+            <span key={i} className="block text-meta pl-1 text-chrome-secondary" data-testid="assembly-step-design-result" data-result={p.result}>
+              {/* state-marker-ok: the result's sign, one character; the sentence stays in the body colour (decision 0323) */}
+              <span className={resultTone(p.result)}>{RESULT_SIGN[p.result]}</span> {checkText(r.entry.check!, words)} · {resultAtStep(p, words)}
             </span>
           ))}
-          {r.reasons.length > 0 && <span className={`block text-meta pl-1 break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
+          {r.reasons.length > 0 && (
+            <span className="block text-meta pl-1 break-words text-chrome-secondary">
+              <span aria-hidden="true" className={`inline-block w-1.5 h-1.5 mr-1 rounded-full align-middle ${STATE_CLASSES[NOT_OK_STATE[worstNotOk(r.notOk) ?? 'unchecked']].dot}`} />
+              {r.reasons.map((x) => reasonText(x, words)).join(' · ')}
+            </span>
+          )}
         </button>
       ))}
     </section>

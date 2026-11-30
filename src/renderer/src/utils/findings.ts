@@ -10,7 +10,7 @@ import type { DrillingPlan, DrillingNote } from './drillings'
 import { describeMachining, jointMachining, machiningRefs } from './machining'
 import { cutoutWarnings } from './geometry'
 import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
-import { insertionLines } from './assemblyInstructions'
+import { heldLine, insertionProblemLines, lineText, needSupportLine, notCheckedLine, pathBrokenLine, tipsLine } from './assemblyInstructions'
 import { INSERT_WAYS, type PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
@@ -433,8 +433,8 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   else if (hasSteps && steps) {
     for (const p of steps.insertion) {
       if (p.state === 'free') continue
-      for (const line of insertionLines([p], p.step, t, w.part)) {
-        add({ key: `insertion:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'critical' : 'unknown', partIds: [p.id], text: line.text, step: p.step, detail: { view: 'step', step: p.step } })
+      for (const line of insertionProblemLines([p], p.step, t)) {
+        add({ key: `insertion:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'critical' : 'unknown', partIds: [p.id], text: lineText(line, w.part), step: p.step, detail: { view: 'step', step: p.step } })
       }
     }
     for (const r of steps.reach) {
@@ -443,20 +443,19 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
         text: t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', { fastener: t(`joints.f_${r.fastenerType}`), part: w.part(r.throughId), blocker: w.part(r.blockerId), step: r.blockerStep + 1, count: r.count }),
         value: r.count, step: r.step, detail: { view: 'step', step: r.step } })
     }
-    const names = (ids: string[]): string => ids.map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
     for (const s of steps.states) {
       const at = { step: s.step, detail: { view: 'step' as const, step: s.step } }
       // the step by its id: its place in the order moves when a step is put in before it
       const sid = project.assemblySteps?.[s.step]?.id || String(s.step)
       for (const n of s.needSupport) {
         add({ key: `build:${sid}:support:${n.id}`, kind: 'buildState', severity: 'warning', partIds: [n.id], ...at,
-          text: t('montage.state.needSupport', { parts: w.part(n.id) }) + (n.until !== undefined ? t('montage.state.until', { step: n.until + 1 }) : '') })
+          text: lineText(needSupportLine([n.id], n.until, t), w.part) })
       }
-      if (s.pathBroken.length) add({ key: `build:${sid}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
+      if (s.pathBroken.length) add({ key: `build:${sid}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: lineText(pathBrokenLine(s.pathBroken, t), w.part) })
       s.tips.forEach((x) => add({ key: `build:${sid}:tips:${joined(x.ids)}`, kind: 'buildState', severity: 'warning', partIds: x.ids, ...at,
-        text: t('montage.state.tips', { parts: names(x.ids), dirs: x.dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }) }))
-      s.held.forEach((ids) => add({ key: `build:${sid}:held:${joined(ids)}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: t('montage.state.held', { parts: names(ids) }) }))
-      if (s.notChecked.length) add({ key: `build:${sid}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
+        text: lineText(tipsLine(x.ids, x.dirs, t), w.part) }))
+      s.held.forEach((ids) => add({ key: `build:${sid}:held:${joined(ids)}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: lineText(heldLine(ids, t), w.part) }))
+      if (s.notChecked.length) add({ key: `build:${sid}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: lineText(notCheckedLine(s.notChecked, t), w.part) })
     }
   }
 

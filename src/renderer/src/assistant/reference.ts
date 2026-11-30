@@ -1,0 +1,49 @@
+import { PROJECT_ACTIONS, type ArgKind } from '../store/projectActions'
+import { BOARD_ROLES } from '../types/furniture'
+import type { AssistantToolResult } from './toolTypes'
+
+/*
+ * The actions a proposal may hold, as text for the assistant: read off the one list a script has too
+ * (store/projectActions.ts PROJECT_ACTIONS), so a new action of the store is named here without a second list. The
+ * actions on entries are the design module's (design/designModel DESIGN_ACTIONS), named in the proposing tool's own
+ * words (./entries is the one place of the assistant that reads the module).
+ */
+
+const kindText = (k: ArgKind): string => (typeof k === 'string' ? k : (k as readonly unknown[]).map((v) => JSON.stringify(v)).join(' | '))
+
+// design-lock-ok: names actions for the assistant to read; a proposal is made and accepted in ./propose, which reads the lock
+const DESIGN_HINTS = [
+  'Kinds: asm an assembly\'s id · board a part\'s id of that assembly · id any id · str a text · num a number · obj an object · objs a list of objects · ids a list of ids · vec {x, y, z} in mm · range [from, to]; "?" optional, "|null" null allowed.',
+  'A part (addBoard, addBoardsBatch, addAssemblyWithBoards): { name, width, height, depth, position: {x, y, z}, rotation?: {x, y, z} in degrees, materialId, role?, grainDirection?: "width" | "height" | "depth", id? } — sizes and positions in mm; x to the right, y up, z to the front; a part\'s position is its corner at the smallest x, y, z while it is not turned (find_parts gives the box around a turned part). updateBoard takes the fields to change.',
+  `Roles: ${BOARD_ROLES.join(', ')}. Material ids are those of the parts already in the project (find_parts shows them in square brackets).`,
+  'A new assembly, step, duplicate, split piece or notch names its id on the action: { "action": "addAssembly", "id": "regal", "args": ["Regal"] }.',
+  'A variant is an assembly that does not count: add it, then setCountingAssemblies with the ids that count.',
+  'Only a person: releasing for cutting or taking a release back (setReleased), recording a printed plan set (recordPlanSet), a note that accepts a finding (setFindingNote), confirming the assembly order (setAssemblyOrderState with "confirmed"). A call that tries is refused.',
+  'A proposal that changes the order of the steps of a plan a person confirmed makes that order a suggestion again; the proposal says so.',
+  'Each action must change something, and the actions together too; an action the store refuses (a size out of range, a name that is taken) refuses the whole proposal.'
+]
+
+const ENTRY_LINES = [
+  'Actions on entries (propose_entries), each { "action": name, "args": [...] }:',
+  '- addEntry(obj): { kind: "decision" | "requirement" | "question" | "finding" | "measurement" | "source", statement, reason?, wording?, date?: "YYYY-MM-DD", known?: "measured" | "readOff" | "computed" | "assumed" | "decided" | "open", variants?: [{ text, rejected?, reason? }], provenance?: { source?, sourceKind?: "model" | "decisionLog" | "review" | "expert" | "manufacturer" | "site" | "other", version?, by? }, links?: [{ kind: "part" | "joint" | "cutout" | "roomElement" | "step" | "finding", id, field? }], relations?: [{ kind: "concerns" | "reads" | "dependsOn" | "raises", to }], check?, groups? } — returns the new entry\'s id (E…). Its status is "proposed": the assistant gives none.',
+  '- A criterion the app then checks by rule (check): { kind: "dimension", field: "width" | "height" | "depth" | "thickness", min?, max? } · { kind: "jointType", type } · { kind: "machining", machining, face?, edge? } · { kind: "role", role } · { kind: "stands" }.',
+  '- updateEntry(entry, obj): statement, reason, wording, date, known, variants, provenance, check, groups; null removes a field.',
+  '- link(entry, obj) · unlink(entry, kind, id) · relate(entry, kind, entry) · unrelate(entry, kind, entry).',
+  '- attach(entry, obj) · detach(entry, hash): names a file the entry rests on, { hash, type, name? }, or takes it off. The file must be among the project\'s attachments already: only the person adds a file.',
+  '- markToCheck(entry, str): marks any entry to be looked at again, with the reason.',
+  '- addBundle(obj): { title, entries: [ids] }.',
+  'An entry points by id and copies no values: what it shows of the model is read from the model. A link to a finding uses the finding\'s key (the findings tool gives it in braces).',
+  'Only a person: a status (decided, in the model), superseding a decision, "checked against the model" (confirm), confirming an entry in the window, releasing a bundle. The assistant changes, points and relates an entry, and names a file on it, only while it is proposed. A call that tries is refused.'
+]
+
+/** The names and argument kinds of the actions a proposal may hold */
+export function actionsReference(input: unknown): AssistantToolResult {
+  const about = typeof input === 'object' && input !== null ? (input as { about?: unknown }).about : undefined
+  const design = [
+    'Actions on the design (propose_changes), each { "action": name, "args": [...] }:',
+    ...Object.entries(PROJECT_ACTIONS).map(([name, kinds]) => `- ${name}(${kinds.map(kindText).join(', ')})`),
+    ...DESIGN_HINTS
+  ]
+  const lines = about === 'design' ? design : about === 'entries' ? ENTRY_LINES : [...design, '', ...ENTRY_LINES]
+  return { ok: true, text: lines.join('\n') }
+}

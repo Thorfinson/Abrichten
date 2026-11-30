@@ -52,7 +52,7 @@ test.describe('Assembly in three levels', () => {
     await expect(grip).toHaveAttribute('data-kind', 'fastener')
     await expect(grip.getByTestId('assembly-handgrip-joins')).toContainText('Wandschrank')
     await expect(grip.getByTestId('assembly-handgrip-checks')).toBeVisible()
-    await grip.getByTestId('assembly-handgrip-draw').click()
+    // its picture is drawn without asking (decision 0325)
     await expect(grip.getByTestId('assembly-handgrip-picture').or(grip.getByText(/WebGL/))).toBeVisible()
 
     // Esc: back to the step, and with nothing selected on to the overview
@@ -62,7 +62,9 @@ test.describe('Assembly in three levels', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('assembly-levels')).toHaveAttribute('data-level', '1')
 
-    // the overview: every step with its marks; the glued one says it cannot be undone
+    // the overview, with all steps chosen (it starts on those that need attention, decision 0324): every step with its
+    // marks; the glued one says it cannot be undone
+    await panel.locator('[data-testid="assembly-overview-filter"][data-filter="all"]').click()
     const rows = panel.getByTestId('assembly-overview-step')
     await expect(rows).toHaveCount(3)
     await expect(rows.nth(2).locator('[data-mark="glue"]')).toHaveCount(1)
@@ -85,6 +87,9 @@ test.describe('Assembly in three levels', () => {
     const hold = page.getByTestId('assembly-hold-point')
     await expect(hold).toBeVisible()
     await expect(hold).toContainText(/nicht rückgängig|cannot be undone/)
+    // the tips of the hold point are one disclosure with their count, closed as it starts
+    await expect(hold.getByTestId('assembly-hold-tips-fold').locator('summary')).toHaveText(/^(Werkstatt-Hinweise|Workshop tips)\s*\d$/)
+    await hold.getByTestId('assembly-hold-tips-fold').locator('summary').click()
     const tips = hold.getByTestId('assembly-hold-tips')
     // the glue tips, and the screws' one (the back is screwed in its rabbets too)
     await expect(tips.locator('[data-tip="glueAssemblyTime"]')).toHaveCount(1)

@@ -43,7 +43,11 @@ const MOUNTS = {
   'components/findings/designFindingList.ts': 'the rules of that hand-over without the window, so the export command reads them for the findings document',
   // the statics a criterion "stands" reads, from the window's background runs, so a report never runs them on the
   // window's thread (decision 0260)
-  'components/findings/designStatics.ts': 'hands the module the statics of the finished piece and the build states the window works out in the background'
+  'components/findings/designStatics.ts': 'hands the module the statics of the finished piece and the build states the window works out in the background',
+  // the assistant's tools (spec 11 parts 2 and 3): the one file of the assistant that reads the module — the view an AI
+  // gets, the entries not OK yet for the reading interface — and that tries and writes a proposal of entries through the
+  // module's own write path (design/designSync tryInWindow, writeInWindowTold)
+  'assistant/entries.ts': 'the entries in what the assistant\'s tools read, and a proposal of entries tried and written through the module\'s own write path'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {

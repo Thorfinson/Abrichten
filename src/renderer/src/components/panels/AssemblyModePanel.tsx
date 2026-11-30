@@ -1,28 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
-import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type PlacedBoard, type StepTitle } from '../../utils/assemblySteps'
-import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type StepTitle } from '../../utils/assemblySteps'
+import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, reachLines, stepLine, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
-import { insertionPaths } from '../../utils/insertionPaths'
+import { insertionPaths, wayIn } from '../../utils/insertionPaths'
 import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
+import { stepTitleWith } from '../../utils/assemblySteps'
+import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
 import { assemblyPath } from '../../utils/assemblyTree'
-import { cuttingDims } from '../../utils/cuttingDims'
-import { partTitle } from '../../utils/partLabel'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { formatNumber, formatPlain } from '../../utils/units'
+import { partRefs, shortPartName } from '../../utils/partRef'
+import { formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
-import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from '../../utils/drillingReach'
+import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from '../../utils/drillingReach'
 import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
@@ -31,14 +30,15 @@ import { runInBackground } from '../../services/checkWorker'
 import { stepsProject } from '../../services/checkJobs'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import { AssemblyHandgrip, AssemblyOverview, BTN, HoldPoint, LABEL, LevelCrumbs } from './AssemblyLevels'
-import { AssemblyStepParts } from './AssemblyStepParts'
+import { AssemblyStepParts, type PartRowFacts } from './AssemblyStepParts'
+import { HeadWithMethod, StateDot, StepLineList, StepLineView, leadClass } from './StepLines'
+import { StepFasteners } from './StepFasteners'
+import { PartRef } from '../ui/PartRef'
 import { StepViewPicker } from './StepViewPicker'
 import { WorkshopTips } from './WorkshopTips'
 
 /** The heading of a phase of the step's fixed form (before, do, check, after): above the labels of its blocks */
 const PHASE = 'text-[11px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
-/** What a check says it does not cover, under its lines: 11 px, readable on the chrome (9 px at white/35 before, 3.2:1) */
-const LIMITS = 'text-[11px] text-chrome-muted'
 
 /** Text field that commits once, on blur or Enter (Esc puts the stored value back): one undo step per edit. */
 function CommitField({ value, onCommit, multiline = false, ...rest }: {
@@ -99,7 +99,6 @@ export function AssemblyModePanel() {
   const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
   // what the optional design module says at each step (design/DesignMarks): null without an entries file
   const designLines = useDesignStepLines()
-  const labels = usePartLabels()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
   // the build state of every step against the finished piece (utils/buildStates, decision 0093): the statics of the
@@ -115,6 +114,13 @@ export function AssemblyModePanel() {
   const [suggesting, setSuggesting] = useState(false)
   // the checked rows of the step's parts (AssemblyStepParts), of the step they were checked in
   const [checkedIn, setCheckedIn] = useState<{ step: string; ids: string[] }>({ step: '', ids: [] })
+  // the planning tools of a step are shown on request (decision 0324); a step without parts starts with them, until
+  // they are closed for it
+  const edit = useUIStore((s) => s.assemblyEdit)
+  const setEdit = useUIStore((s) => s.setAssemblyEdit)
+  const [closedEmpty, setClosedEmpty] = useState<string | null>(null)
+  // the step shown that had no parts when it was shown: its tools stay while it is shown, also once parts are added
+  const [openedEmpty, setOpenedEmpty] = useState<string | null>(null)
   // "delete step" asks twice (decision 0292): the step whose delete waits for its confirmation
   const [removing, setRemoving] = useState<string | null>(null)
 
@@ -124,6 +130,10 @@ export function AssemblyModePanel() {
     [on, level, plan, index, total])
   // the marks of every step, a moment after the last change (shared with the step list on the left)
   const marks = useStepMarks(on)
+
+  const shownId = plan.steps[index]?.step.id ?? null
+  const shownEmpty = !!plan.steps[index] && plan.steps[index].boards.length === 0
+  useEffect(() => { setOpenedEmpty((was) => (shownEmpty ? shownId : was === shownId ? was : null)) }, [shownId, shownEmpty])
 
   // keep the shown step inside the list (after deleting the last one, loading another project …)
   useEffect(() => { if (on && stepIndex !== index) setAssemblyStep(index) }, [on, stepIndex, index, setAssemblyStep])
@@ -162,19 +172,14 @@ export function AssemblyModePanel() {
 
   if (!on) return null
 
-  const unit = project.displayUnit
-  const dims = (p: PlacedBoard): string => {
-    const d = cuttingDims(p.board)
-    return [d.length, d.width, d.thickness].map((v) => formatNumber(v, unit, lang)).join(' × ')
-  }
   const current = plan.steps[index]
+  // every part by id, with its label and name (utils/partRef)
+  const refs = partRefs(project.assemblies)
 
   // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
   // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
-  const stepTitle: StepTitle = (kind, path?: string, bay?: number, joining: Joining[] = []): string => {
-    const what = t(`montage.s_${kind}`, { path, bay })
-    return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
-  }
+  // and which of its group's parts it installs where the group comes in parts (stepTitleWith, decision 0337)
+  const stepTitle: StepTitle = stepTitleWith(tr)
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
   // (utils/assemblySteps suggestOrder in the background, named here as suggestSteps names it); taken only when the parts
@@ -189,9 +194,13 @@ export function AssemblyModePanel() {
       const now = useProjectStore.getState().project
       if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
       const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
-      const steps = [...kept, ...stepsOfOrder(o.result, stepTitle, () => crypto.randomUUID())]
-      store().setAssemblySteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
+      const steps = [...kept, ...stepsOfOrder(o.result.order, stepTitle, () => crypto.randomUUID())]
+      // the order is a suggestion until a person confirms it (decision 0338); what the suggestion did is said in one
+      // line, against the plan it replaced (decision 0337). It never blocks, and one undo takes it back
+      store().applySuggestedSteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
       setAssemblyStep(keep)
+      const told = suggestionCounts(asked.assemblySteps?.length ?? 0, keep, o.result, { states, insertion })
+      useUIStore.getState().setExportStatus(suggestionLine(tr, told.now, told.before))
     })
   }
   // the checked rows of the shown step, those still in it
@@ -231,40 +240,54 @@ export function AssemblyModePanel() {
   const fasteners = current ? fastenerLines(current.joints) : []
   // the hardware the step fits: what is on its parts (a drawer's runner), with its accessories
   const hardware = current ? hardwareLines(current.boards.map((p) => p.board), project.customHardware) : []
-  const blocked = current ? reach.filter((r) => r.step === current.index) : []
-  const partName = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
-  const stateLines: StepLine[] = state ? buildStateLines(state, tr, partName) : []
-  const checks: StepLine[] = current ? checkLines(stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined), tr, partName, lang) : []
-  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, partName, lang) : []
-  // the key dimensions checked at this step (utils/keyDims, decision 0102), in the words the print and the binder use
-  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang, partName) : []
+  const partName = (id: string): string => refs.get(id)?.title ?? id
+  // the step's check list and crew (utils/buildStates stepChecks), worked out once for its lines, its hold point, its
+  // tips and the marks of its parts
+  const list = current ? stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined) : null
+  const stateLines: StepLine[] = state ? buildStateLines(state, tr) : []
+  const checks: StepLine[] = list ? checkLines(list, tr, lang) : []
+  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, lang) : []
+  // the key dimensions checked at this step (utils/keyDims, decision 0102), the lines the print and the binder have
+  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang) : []
   // key dimensions whose check step is gone (a step deleted, merged away, or a suggestion that could not keep it)
   const stepIds = new Set(plan.steps.map((s) => s.step.id))
   const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
-  // how the parts of this step can be put in (utils/insertionPaths), in the words the print uses
-  const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr, partName) : []
-  // the way each part comes in, the one the arrow in the step's picture shows (decision 0212)
-  const wayLines: StepLine[] = current ? insertionWayLines(insertion, current.index, tr, partName) : []
-  const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
+  // how the parts of this step can be put in (utils/insertionPaths): what is wrong, the order within the step, and the
+  // way each part comes in, the one the arrow in the step's picture shows (decision 0212)
+  const insertLines: StepLine[] = current ? insertionLines(insertion, current.index, tr) : []
+  const wayLines: StepLine[] = current ? insertionWayLines(insertion, current.index, tr) : []
+  // the fasteners of this step the tool cannot reach (utils/assemblyInstructions reachLines)
+  const blockedLines = current ? reachLines(reach, current.index, tr) : []
   // what the step does, for its hold point and the workshop tips that belong to it (utils/assemblyLevels, utils/workshopTips)
-  const traits = current ? stepTraits(stepChecks(project, plan, current.index, state ?? undefined), fasteners, state ?? undefined) : []
-  const stepTips = tipsFor({ traits, roles: current?.boards.map((p) => p.board.role) ?? [] })
+  const traits = list ? stepTraits(list, fasteners, state ?? undefined) : []
+  const irreversible = cannotBeUndone(traits)
+  // a tip stands once: in the hold point where the step has one, else in the step's own list
+  const holdTips = irreversible ? tipsFor({ traits }) : []
+  const stepTips = tipsFor({ traits, roles: current?.boards.map((p) => p.board.role) ?? [] }).filter((tip) => !holdTips.includes(tip))
   // the check list in the step's fixed form (utils/assemblyInstructions phaseLines, decision 0215), as the print has it;
   // the compensating parts are the section below the checks (components/modelling CompensationStepSection)
   const beforeLines = phaseLines(checks, 'before'), doLines = phaseLines(checks, 'do'), afterLines = phaseLines(checks, 'after')
   const checkLinesShown = phaseLines(checks, 'check').filter((l) => l.kind !== 'adjust')
-  const irreversible = cannotBeUndone(traits)
+  // what each row of the parts list says about its part: the way it comes in, and what the check list names it for
+  const facts = new Map<string, PartRowFacts>()
+  if (current && list) {
+    const fact = (id: string): PartRowFacts => { const f = facts.get(id) ?? {}; facts.set(id, f); return f }
+    for (const p of insertion) if (p.step === current.index) { const f = fact(p.id); f.way = wayIn(p); if (p.state !== 'free') f.insert = p.state }
+    if (list.twoPeople) fact(list.twoPeople.id).twoPeople = true
+    for (const i of list.items) {
+      if (i.kind === 'toMeasure') for (const id of i.ids) fact(id).toMeasure = true
+      if (i.kind === 'adjust') for (const p of i.parts) fact(p.id).compensates = true
+    }
+  }
   // the name of the hand move shown (level 3), for the breadcrumbs
   const gripName = level === 3 && focus && current
-    ? focus.kind === 'part' ? partName(focus.id) : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
+    ? focus.kind === 'part' ? refs.get(focus.id)?.label ?? focus.id : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
     : undefined
   const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
-  const GRIP = 'shrink-0 text-chrome-hint hover:text-white w-4 text-center'
-  const reachText = (r: ReachProblem): string => {
-    const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
-    return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
-      fastener: t(`joints.f_${r.fastenerType}`), part: name(r.throughId), blocker: name(r.blockerId), step: r.blockerStep + 1, count: r.count
-    })
+  const editing = !!current && (edit || ((current.boards.length === 0 || openedEmpty === current.step.id) && closedEmpty !== current.step.id))
+  const toggleEdit = (): void => {
+    if (!current) return
+    if (editing) { setEdit(false); setClosedEmpty(current.step.id) } else { setEdit(true); setClosedEmpty(null) }
   }
 
   return (
@@ -275,16 +298,14 @@ export function AssemblyModePanel() {
       aria-label={t('montage.modeTitle')}
       data-testid="assembly-panel"
     >
-      {/* Header: title, step navigation, close */}
+      {/* Header: where you are, paging, close. The step's number and the count stand once, in the step's heading
+          (decision 0324); the band above the canvas keeps its own line */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/8 shrink-0">
         <div className="flex-1 min-w-0"><LevelCrumbs index={index} total={total} grip={gripName} /></div>
         {total > 0 && (
           <>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0}
               title={t('montage.prev')} aria-label={t('montage.prev')}>‹</button>
-            <span className="text-meta text-white/70 tabular-nums" data-testid="assembly-step-label">
-              {t('montage.stepOf', { n: index + 1, total })}
-            </span>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1}
               title={t('montage.next')} aria-label={t('montage.next')}>›</button>
           </>
@@ -295,7 +316,7 @@ export function AssemblyModePanel() {
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
         {level === 1 && total > 0 ? (
-          <AssemblyOverview project={project} plan={plan} marks={marks} index={index} />
+          <AssemblyOverview project={project} plan={plan} marks={marks} checks={stepRun.fresh ? stepRun.result?.steps ?? null : null} index={index} />
         ) : level === 3 && current && focus ? (
           <AssemblyHandgrip project={project} plan={plan} index={index} focus={focus} state={state} insertion={insertion} reach={reach} keyChecks={keyChecks} labelOf={partName} />
         ) : !current ? (
@@ -309,53 +330,78 @@ export function AssemblyModePanel() {
             </div>
           </div>
         ) : (
-          <div className="space-y-3" data-testid="assembly-panel-form">
-            {/* Title, note, order */}
+          <div className="space-y-2" data-testid="assembly-panel-form">
+            {/* The step: its number and title as a heading, its note as text. Reading comes first; "Edit" shows the
+                planning tools — title and note as fields, order, add, split, merge, delete, suggest from here — and
+                they are open as a step without parts starts (decision 0324) */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <span className="w-6 h-6 shrink-0 rounded-full bg-white text-gray-900 text-[11px] font-bold flex items-center justify-center">{index + 1}</span>
-                <CommitField
-                  key={`t-${current.step.id}`}
-                  value={current.step.title}
-                  onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
-                  aria-label={t('montage.stepTitle')}
-                  className={`${FIELD_SM_CLASS} flex-1 min-w-0 font-medium`}
-                />
+              <div className="flow-root">
+                <button type="button" className={`${BTN} float-right ml-2 ${editing ? 'bg-white/15! text-chrome-text!' : ''}`} onClick={toggleEdit}
+                  aria-expanded={editing} aria-controls="assembly-edit-row" title={t('montage.editTitle')} data-testid="assembly-edit">{t('montage.edit')}</button>
+                <h2 className="text-title font-semibold leading-snug break-words" data-testid="assembly-step-title">
+                  <span className="mr-1.5 inline-block align-middle font-mono text-meta font-normal leading-4 px-1.5 rounded bg-white/10 text-chrome-text tabular-nums whitespace-nowrap"
+                    title={t('montage.stepOf', { n: index + 1, total })} data-testid="assembly-step-label">{index + 1} / {total}</span>
+                  {' '}{!editing && current.step.title}
+                </h2>
               </div>
-              <CommitField
-                key={`n-${current.step.id}`}
-                multiline
-                value={current.step.note ?? ''}
-                onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
-                placeholder={t('montage.notePlaceholder')}
-                aria-label={t('montage.stepNote')}
-                className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
-              />
-              <div className="flex flex-wrap gap-1">
-                <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
-                <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
-                <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
-                <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
-                  {t('montage.split')}
-                </button>
-                <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
-                  {t('montage.merge')}
-                </button>
-                {/* deleting a step is the last of the row and asks twice (decision 0292); its parts become "not planned" */}
-                {removing === current.step.id
-                  ? <button type="button" autoFocus className={`${BTN} ml-auto bg-danger! text-white! hover:brightness-110`} data-escape-own
-                      onClick={() => { setRemoving(null); store().removeAssemblyStep(current.step.id) }}
-                      onBlur={() => setRemoving(null)}
-                      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRemoving(null) } }}
-                      title={t('montage.removeStepTitle')} data-testid="assembly-remove-step-confirm">
-                      {t('montage.removeStepConfirm')}
+              {!editing && current.step.note && (
+                <p className="text-meta text-chrome-secondary whitespace-pre-line break-words" data-testid="assembly-step-note">{current.step.note}</p>
+              )}
+              {editing && (
+                <div className="space-y-1.5" id="assembly-edit-row" data-testid="assembly-edit-row">
+                  <CommitField
+                    key={`t-${current.step.id}`}
+                    value={current.step.title}
+                    onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
+                    aria-label={t('montage.stepTitle')}
+                    className={`${FIELD_SM_CLASS} w-full font-medium`}
+                  />
+                  <CommitField
+                    key={`n-${current.step.id}`}
+                    multiline
+                    value={current.step.note ?? ''}
+                    onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
+                    placeholder={t('montage.notePlaceholder')}
+                    aria-label={t('montage.stepNote')}
+                    className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
+                  />
+                  {/* two rows that never wrap, also in German at 1280 × 720: the step's place and shape, then what
+                      reaches further */}
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
+                    <button type="button" className={BTN} onClick={() => move(index + 1)} disabled={index >= total - 1} title={t('montage.moveLater')} aria-label={t('montage.moveLater')}>↓</button>
+                    <button type="button" className={BTN} onClick={addStep} title={t('montage.addStepTitle')}>{t('montage.addStep')}</button>
+                    <button type="button" className={BTN} onClick={split} disabled={!canSplit} title={canSplit ? t('montage.splitTitle') : t('montage.splitNone')} data-testid="assembly-split">
+                      {t('montage.split')}
                     </button>
-                  : <button type="button" className={`${BTN} ml-auto`} onClick={() => setRemoving(current.step.id)} title={t('montage.removeStepTitle')} data-testid="assembly-remove-step">
-                      {t('montage.removeStep')}
-                    </button>}
-              </div>
+                    <button type="button" className={BTN} onClick={merge} disabled={index >= total - 1} title={t('montage.mergeTitle')} data-testid="assembly-merge">
+                      {t('montage.merge')}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    {/* the steps before stay, the rest is suggested anew: it belongs to this step, not to the whole plan */}
+                    {index > 0 && (
+                      <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} data-computing={suggesting || undefined}
+                        title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
+                    )}
+                    {/* deleting a step is the last of the row and asks twice (decision 0292); its parts become "not planned" */}
+                    {removing === current.step.id
+                      ? <button type="button" autoFocus className={`${BTN} ml-auto bg-danger! text-white! hover:brightness-110`} data-escape-own
+                          onClick={() => { setRemoving(null); store().removeAssemblyStep(current.step.id) }}
+                          onBlur={() => setRemoving(null)}
+                          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRemoving(null) } }}
+                          title={t('montage.removeStepTitle')} data-testid="assembly-remove-step-confirm">
+                          {t('montage.removeStepConfirm')}
+                        </button>
+                      : <button type="button" className={`${BTN} ml-auto`} onClick={() => setRemoving(current.step.id)} title={t('montage.removeStepTitle')} data-testid="assembly-remove-step">
+                          {t('montage.removeStep')}
+                        </button>}
+                  </div>
+                </div>
+              )}
+              {/* a key dimension whose check step is gone: a marker and its number, the sentence in the body colour */}
               {keysGone.length > 0 && (
-                <p className={`text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="assembly-keydims-gone">{t('montage.keyDimsGone', { list: keysGone.join(', ') })}</p>
+                <ul data-testid="assembly-keydims-gone"><StepLineView line={stepLine('keyDim', 'warning', keysGone.join(', '), t('montage.keyDimsGone'))} /></ul>
               )}
             </div>
 
@@ -366,68 +412,44 @@ export function AssemblyModePanel() {
                 className="w-full h-28 object-contain rounded border border-chrome-border bg-canvas" data-testid="assembly-step-map" data-step={index} />
             )}
 
-            {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after */}
+            {/* The fixed form of a step (decision 0215): what must hold before, what to do, what to check, the state after.
+                Every line is a marker, a lead and a sentence with its parts as chips (StepLines, decisions 0322, 0323) */}
             {(beforeLines.length > 0 || irreversible) && (
               <>
                 <h3 className={PHASE} data-testid="assembly-phase" data-phase="before">{t('montage.phase.before')}</h3>
-                {beforeLines.length > 0 && (
-                  <ul className="space-y-0.5 text-meta" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
-                )}
+                <StepLineList lines={beforeLines} testId="assembly-step-before" />
                 {/* A step that cannot be undone gets a hold point with more help (decisions 0183, 0215) */}
-                <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
+                {list && <HoldPoint checks={list} tips={holdTips} />}
               </>
             )}
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="do">{t('montage.phase.do')}</h3>
-            {/* Parts of this step: checked rows move with one action, a row's menu moves its part (decision 0292) */}
+            {/* The parts of this step, once: every other line names a part by its chip (decisions 0292, 0322) */}
             <AssemblyStepParts project={project} plan={plan} index={index} checked={checked} setChecked={setChecked} toAdd={toAdd}
-              labels={labels} titleOf={(p) => partTitle(labels.get(p.board.id), p.board.name)} dims={dims}
-              onOpen={(id) => open({ kind: 'part', id })} />
+              facts={facts} editing={editing} onOpen={(id) => open({ kind: 'part', id })} />
 
             {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
             {current.boards.length > 0 && (
-              <section data-testid="assembly-step-insert">
-                <h4 className={`${LABEL} mb-1`}>{t('montage.insert.title')}</h4>
-                <ul className="space-y-0.5 text-meta">
-                  {insertLines.length === 0
-                    ? <li className="text-white/70">{t('montage.insert.free')}</li>
-                    : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
-                  {wayLines.map((l, i) => <li key={`w${i}`} className="text-white/70" data-testid="assembly-step-way">{l.text}</li>)}
-                </ul>
-                <p className={`mt-1 ${LIMITS}`}>{t('montage.insert.limits')}</p>
+              <section className="space-y-1" data-testid="assembly-step-insert">
+                <HeadWithMethod method={t('montage.insert.limits')}><h4 className={LABEL}>{t('montage.insert.title')}</h4></HeadWithMethod>
+                {insertLines.length === 0 && <p className="text-meta text-chrome-secondary pl-4">{t('montage.insert.free')}</p>}
+                <StepLineList lines={insertLines} />
+                <StepLineList lines={wayLines} lineTestId="assembly-step-way" />
               </section>
             )}
 
             {/* Fixings of this step, from its joints */}
-            <section>
-              <h4 className={`${LABEL} mb-1`}>{t('montage.fasteners')}</h4>
-              {fasteners.length === 0 ? (
-                <p className="text-meta italic text-chrome-hint">{t('montage.noFasteners')}</p>
-              ) : (
-                <ul className="space-y-0.5 text-meta" data-testid="assembly-step-fasteners">
-                  {fasteners.map((l, i) => (
-                    <li key={i} className="flex items-start gap-1">
-                      <span className="flex-1 min-w-0">
-                        <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {fastenerLabel(l, tr, lang)}
-                        {l.note && <span className="text-chrome-hint">, {l.note}</span>}
-                      </span>
-                      <button type="button" className={GRIP} onClick={() => open({ kind: 'fastener', index: i })}
-                        title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${fastenerLabel(l, tr, lang)}`} data-testid="assembly-open-fastener">›</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <section className="space-y-1">
+              <HeadWithMethod method={fasteners.length > 0 && t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}><h4 className={LABEL}>{t('montage.fasteners')}</h4></HeadWithMethod>
+              {fasteners.length === 0
+                ? <p className="text-meta italic text-chrome-hint">{t('montage.noFasteners')}</p>
+                : <StepFasteners lines={fasteners} onOpen={(i) => open({ kind: 'fastener', index: i })} />}
               {/* what the tool cannot reach at this step: a part installed before is in its path */}
-              {blocked.length > 0 && (
-                <div className="mt-1.5" data-testid="assembly-step-reach">
-                  <h4 className={`text-meta font-semibold ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
-                  <ul className="space-y-0.5 text-[11px]">
-                    {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
-                  </ul>
+              {blockedLines.length > 0 && (
+                <div className="space-y-1" data-testid="assembly-step-reach">
+                  <h4 className={`text-meta ${leadClass('critical')}`}>{t('montage.reachTitle')}</h4>
+                  <StepLineList lines={blockedLines} />
                 </div>
-              )}
-              {fasteners.length > 0 && (
-                <p className={`mt-1 ${LIMITS}`}>{t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}</p>
               )}
             </section>
 
@@ -437,12 +459,12 @@ export function AssemblyModePanel() {
               {hardware.length === 0 ? (
                 <p className="text-meta italic text-chrome-hint">{t('montage.noHardware')}</p>
               ) : (
-                <ul className="space-y-0.5 text-meta" data-testid="assembly-step-hardware">
+                <ul className="space-y-0.5 text-meta text-chrome-secondary" data-testid="assembly-step-hardware">
                   {hardware.map((l) => (
                     <li key={l.hardwareId}>
-                      <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
+                      <span className="font-mono font-bold tabular-nums text-chrome-text">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
                       {l.accessories.map((a, i) => (
-                        <div key={i} className="pl-4 text-white/60">+ <span className="font-mono tabular-nums">{formatPlain(a.qty, lang, { digits: 3 })} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
+                        <div key={i} className="pl-4 text-chrome-muted">+ <span className="font-mono tabular-nums">{formatPlain(a.qty, lang, { digits: 3 })} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
                       ))}
                     </li>
                   ))}
@@ -452,28 +474,23 @@ export function AssemblyModePanel() {
 
             {/* Wall fixings made with the parts of this step (decision 0091) */}
             {fixings.length > 0 && (
-              <section data-testid="assembly-step-wall">
-                <h4 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h4>
-                <ul className="space-y-0.5 text-meta">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+              <section className="space-y-1" data-testid="assembly-step-wall">
+                <h4 className={LABEL}>{t('montage.wallFixings')}</h4>
+                <StepLineList lines={fixings} />
               </section>
             )}
 
-            {doLines.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
-            )}
+            <StepLineList lines={doLines} testId="assembly-step-do" />
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="check">{t('montage.phase.check')}</h3>
             {/* What must be right at this step: the joints, plumb, level, square, the wall, where there is play */}
-            {checkLinesShown.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
-            )}
-
+            <StepLineList lines={checkLinesShown} testId="assembly-step-checks" />
 
             {/* The key dimensions to check at this step: measured here, against their limits */}
             {keyDims.length > 0 && (
-              <section data-testid="assembly-step-keydims">
-                <h4 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h4>
-                <ul className="space-y-0.5 text-meta">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+              <section className="space-y-1" data-testid="assembly-step-keydims">
+                <h4 className={LABEL}>{t('keyDims.stepChecks')}</h4>
+                <StepLineList lines={keyDims} />
               </section>
             )}
 
@@ -483,38 +500,36 @@ export function AssemblyModePanel() {
             {/* The design entries that name this step, checked as built after it (only with an entries file) */}
             <DesignStepSection stepId={current.step.id} />
 
-            <h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3>
+            <HeadWithMethod method={t('montage.state.limits')} top="top-2"><h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3></HeadWithMethod>
             {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
             <section data-testid="assembly-step-state" data-computing={statesComputing || undefined}>
               {statesComputing
-                ? <p className={`text-meta text-white/55 ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
-                : <ul className="space-y-0.5 text-meta">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>}
+                ? <p className={`text-meta text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
+                : <StepLineList lines={stateLines} />}
             </section>
-            {afterLines.length > 0 && (
-              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
-            )}
-            <p className={LIMITS}>{t('montage.state.limits')}</p>
+            <StepLineList lines={afterLines} testId="assembly-step-after" />
 
-
-            <div className="border-t border-white/10" />
-            {/* Workshop tips that belong to this step, each with its source (utils/workshopTips, decision 0185) */}
+            {/* Workshop tips that belong to this step and are not said in its hold point, each with its source
+                (utils/workshopTips, decision 0185) */}
             {stepTips.length > 0 && (
-              <section>
+              <section className="border-t border-white/10 pt-2">
                 <h3 className={`${LABEL} mb-1`}>{t('tips.title')}</h3>
                 <WorkshopTips tips={stepTips} tier="short" />
               </section>
             )}
 
-            {/* Where the picture of this step in the instruction and the binder looks from (decision 0184) */}
-            <StepViewPicker project={project} plan={plan} index={index} />
+            {/* Where the picture of this step in the instruction and the binder looks from (decision 0184): a planning
+                tool, shown with the others */}
+            {editing && <StepViewPicker project={project} plan={plan} index={index} />}
           </div>
         )}
 
-        {/* Parts in no step */}
+        {/* Parts in no step: a marker and their count; each by its chip and its name in short */}
         {plan.unplanned.length > 0 && (
           <details className="text-meta" data-testid="assembly-unplanned">
-            <summary className={`cursor-pointer select-none ${STATE_CLASSES.warning.soft}`}>
-              {t('montage.unplannedCount', { count: plan.unplanned.length })}
+            <summary className="cursor-pointer">
+              <StateDot state="warning" className="align-middle mr-1.5" />
+              <span className={leadClass('warning')}>{t('montage.unplannedCount', { count: plan.unplanned.length })}</span>
             </summary>
             {current && (
               <button type="button" className={`${BTN} mt-1`} onClick={() => store().assignBoardsToStep(plan.unplanned.map((p) => p.board.id), current.step.id)}>
@@ -524,9 +539,9 @@ export function AssemblyModePanel() {
             <ul className="mt-1 space-y-0.5">
               {plan.unplanned.map((p) => (
                 <li key={p.board.id} className="flex items-center gap-1.5">
-                  <span className="flex-1 min-w-0 truncate" title={assemblyPath(project.assemblies, p.assemblyId)}>
-                    <span className="font-mono text-white/70">{labels.get(p.board.id)}</span> {p.board.name} <span className="text-chrome-hint font-mono">{dims(p)}</span>
-                  </span>
+                  <PartRef id={p.board.id} className="shrink-0" />
+                  {/* part-name-ok: the chip with the part's label stands right before the name */}
+                  <span className="flex-1 min-w-0 truncate text-chrome-secondary" title={`${partName(p.board.id)} · ${assemblyPath(project.assemblies, p.assemblyId)}`}>{shortPartName(p.board.name)}</span>
                   {current && (
                     <button type="button" className={BTN} onClick={() => store().assignBoardsToStep([p.board.id], current.step.id)}>
                       {t('montage.addHere')}
@@ -539,15 +554,12 @@ export function AssemblyModePanel() {
         )}
       </div>
 
-      {/* Footer: re-suggest, print */}
+      {/* Footer: the instruction. "Suggest an order" replaces the whole plan, so it stands with the overview (level 1);
+          "suggest from here" is in the step's edit row (decision 0324) */}
       <div className="flex items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
-        {total > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })}>{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
+        {total > 0 && level === 1 && (
+          <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest">{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
         )}
-        {total > 0 && index > 0 && (
-          <button type="button" className={BTN} onClick={() => suggest(index)} disabled={suggesting} title={t('montage.suggestHereTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest-here">{t('montage.suggestHere')}</button>
-        )}
-        {/* the paging hint stands once, in the band (decision 0292) */}
         <span className="flex-1" />
         <button
           type="button"
@@ -555,6 +567,7 @@ export function AssemblyModePanel() {
           onClick={print}
           disabled={total === 0}
           title={t('montage.printTitle')}
+          data-testid="assembly-print"
         >
           {t('montage.print')}
         </button>

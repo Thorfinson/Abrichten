@@ -24,6 +24,7 @@ const model = await import('../../src/renderer/src/design/designModel.ts')
 const { designReport } = await import('../../src/renderer/src/design/designChecks.ts')
 const { modelIndex } = await import('../../src/renderer/src/design/designRefs.ts')
 const { partNotes, stepNoteLines } = await import('../../src/renderer/src/design/designOutputs.ts')
+const { lineText } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
 const { partNoteLines } = await import('../../src/renderer/src/utils/partNotes.ts')
 const { shopDrawingsHtml } = await import('../../src/renderer/src/utils/binderDrawings.ts')
 const { workshopOutput } = await import('../../src/renderer/src/utils/machiningOutput.ts')
@@ -107,11 +108,12 @@ test('an entry that names a step is checked as built after it', () => {
   assert.deepEqual(r('E4'), [['de', undefined, 'met', undefined]], 'without a step: the finished piece')
   assert.deepEqual([...report.byStep.keys()].sort(), ['s1', 's2'])
   // in words, at the step: the entry, what it asks, the result on each part as built then
-  const lines = stepNoteLines(report, 's1', words(p)).map((l) => [l.warn, l.text])
+  // each a line with its state (utils/assemblyInstructions StepLine): not met is critical, the entry asks for attention
+  const lines = stepNoteLines(report, 's1', words(p)).map((l) => [l.state, lineText(l, (id) => id)])
   assert.deepEqual(lines.slice(0, 3), [
-    [true, 'E1 Boden steht nach Schritt 1 (Anforderung, entschieden)'],
-    [true, 'steht ohne Hilfsstütze: Regal 3 Boden – nicht erfüllt (braucht eine Hilfsstütze oder ist nicht getragen)'],
-    [true, 'steht ohne Hilfsstütze: Regal 2 Seite rechts – nicht erfüllt (dann noch nicht eingebaut)']
+    ['warning', 'E1 Boden steht nach Schritt 1 (Anforderung, entschieden)'],
+    ['critical', 'steht ohne Hilfsstütze: Regal 3 Boden – nicht erfüllt (braucht eine Hilfsstütze oder ist nicht getragen)'],
+    ['critical', 'steht ohne Hilfsstütze: Regal 2 Seite rechts – nicht erfüllt (dann noch nicht eingebaut)']
   ])
   // a step that is gone: the link is reported, the result unknown
   const gone = { ...p, assemblySteps: [p.assemblySteps[1]] }
