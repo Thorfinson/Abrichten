@@ -13,8 +13,8 @@ const valve = (id: string, name: string) =>
 const ELEMENTS = [
   { id: 'wall-back', kind: 'wall', name: 'Wand hinten', facing: '+z', position: { x: m(0, 'assumed'), y: m(0), z: { ...m(0, 'assumed'), at: 'max' } }, width: OPEN, height: OPEN, depth: OPEN },
   // two connections at one spot, with long names
-  valve('valve-a', 'Eckventil links unter der Musterspüle (Kaltwasser)'),
-  valve('valve-b', 'Eckventil rechts unter der Musterspüle (Warmwasser)')
+  valve('valve-a', 'Musterhahn links unter dem Musterbecken (Kaltwasser)'),
+  valve('valve-b', 'Musterhahn rechts unter dem Musterbecken (Warmwasser)')
 ]
 
 /** The visible labels' boxes on the page */
@@ -33,7 +33,7 @@ test('two room labels at one spot do not overlap; each is short, its sentence on
   // short: the name without its remark, cut, and the open mark
   await expect(label('valve-a')).toHaveAttribute('data-full', 'false')
   const short = (await label('valve-a').innerText()).trim()
-  expect(short).toMatch(/^Eckventil links.*…\s*offen$/)
+  expect(short).toMatch(/^Musterhahn links.*…\s*offen$/)
   expect(short).not.toContain('Kaltwasser')
   await expect(label('valve-a').getByTestId('room-open-mark')).toHaveText('offen')
 
@@ -50,7 +50,7 @@ test('two room labels at one spot do not overlap; each is short, its sentence on
   // the pointer on a label opens its sentence
   await label('valve-a').hover()
   await expect(label('valve-a')).toHaveAttribute('data-full', 'true')
-  await expect(label('valve-a')).toContainText('Eckventil links unter der Musterspüle (Kaltwasser) – offen: Tiefe · flach gezeichnet')
+  await expect(label('valve-a')).toContainText('Musterhahn links unter dem Musterbecken (Kaltwasser) – offen: Tiefe · flach gezeichnet')
   await page.mouse.move(5, 5)
   await expect(label('valve-a')).toHaveAttribute('data-full', 'false')
 })

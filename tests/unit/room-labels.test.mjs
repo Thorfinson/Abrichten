@@ -23,9 +23,9 @@ test('a short label is the element\'s name without its remark in brackets, cut a
   assert.equal(roomShortName('Wand hinten'), 'Wand hinten')
   assert.equal(roomShortName('  Wand   hinten '), 'Wand hinten')
   assert.equal(roomShortName('Abfluss Ø 50 (Wanddurchführung)'), 'Abfluss Ø 50')
-  const cut = roomShortName('Spülenwand, gefliester Bereich (Musterfliese)')
+  const cut = roomShortName('Musterwand, gefliester Bereich (Musterfliese)')
   assert.ok(cut.length <= ROOM_LABEL_MAX_CHARS, cut)
-  assert.match(cut, /^Spülenwand\b.*…$/)
+  assert.match(cut, /^Musterwand\b.*…$/)
   assert.doesNotMatch(cut, /[\s,]…$/, 'no space or comma before the ellipsis')
   // one long word is cut inside it
   const word = roomShortName('Musterregalrückwandverkleidung')
@@ -38,9 +38,9 @@ test('a short label is the element\'s name without its remark in brackets, cut a
 test('the labels take their places in a fixed order: the open row, then the connections, then walls and floor', () => {
   const entries = [
     { id: 'w1', shape: 'surface', name: 'Wand hinten' },
-    { id: 'v2', shape: 'marker', name: 'Eckventil rechts' },
+    { id: 'v2', shape: 'marker', name: 'Musterhahn rechts' },
     { id: 'f', shape: 'surface', name: 'Boden' },
-    { id: 'v1', shape: 'marker', name: 'Eckventil links' }
+    { id: 'v1', shape: 'marker', name: 'Musterhahn links' }
   ]
   assert.deepEqual(roomLabelOrder(entries, null).map((e) => e.id), ['v1', 'v2', 'f', 'w1'])
   assert.deepEqual(roomLabelOrder(entries, 'w1').map((e) => e.id), ['w1', 'v1', 'v2', 'f'])
