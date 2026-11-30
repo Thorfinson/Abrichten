@@ -20,7 +20,7 @@ import { subtreeIds } from '../utils/assemblyTree'
 import { cleanShortName, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
 import { isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
 import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormulas'
-import { designChanged, isDesignLocked, tellDesignLocked } from './designLock'
+import { refusesChange, tellDesignLocked } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, isStandingNote, type LoadChange } from '../utils/loadChanges'
@@ -399,7 +399,8 @@ export const useProjectStore = create<ProjectState>()(
   temporal(
     (rawSet, get) => {
       // Every change goes through here. In the assembly workspace only the assembly plan
-      // may change (store/designLock.ts): any other change is refused, whichever button,
+      // may change, in the manufacturing workspace the plan and the workshop settings
+      // (store/designLock.ts): any other change is refused, whichever button,
       // key, panel or AI answer asked for it, and the user is told where it belongs.
       // Loading or starting a project (`load`) is not a change of the design.
       // Every change that touches the parts numbers new ones (Board.partNo): the next
@@ -413,7 +414,7 @@ export const useProjectStore = create<ProjectState>()(
       const set = (partial: Partial<ProjectState> | ((s: ProjectState) => Partial<ProjectState>), load = false): void => rawSet((s) => {
         refused = false
         const next = typeof partial === 'function' ? partial(s) : partial
-        if (!load && next.project && next.project !== s.project && isDesignLocked() && designChanged(s.project, next.project)) {
+        if (!load && next.project && next.project !== s.project && refusesChange(s.project, next.project)) {
           refused = true
           tellDesignLocked('change')
           return s

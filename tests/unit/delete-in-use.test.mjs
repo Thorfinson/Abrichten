@@ -119,7 +119,7 @@ test('in the assembly workspace nothing is asked and nothing is deleted, materia
   const lock = await import('../../src/renderer/src/store/designLock.ts')
   const told = []
   useModellingStore.getState().close()
-  lock.setDesignLockSource(() => true)
+  lock.setDesignLockSource(() => 'assembly')
   lock.setDesignLockedNotice((kind) => told.push(kind))
   try {
     assert.equal(askRemoval('material', 'eigen', 'Eigen'), false)
@@ -129,7 +129,7 @@ test('in the assembly workspace nothing is asked and nothing is deleted, materia
     assert.equal(useModellingStore.getState().tool, null)
     assert.deepEqual(told, ['change', 'change', 'change'])
   } finally {
-    lock.setDesignLockSource(() => false)
+    lock.setDesignLockSource(() => 'design')
     lock.setDesignLockedNotice(() => {})
   }
 })
