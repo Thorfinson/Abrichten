@@ -19,7 +19,7 @@ registerHooks({
 const { simulateStatics } = await import('../../src/renderer/src/services/static-sim.ts')
 const { GRAVITY } = await import('../../src/renderer/src/services/static-calc.ts')
 const { getMaterialById, permanentMaterial } = await import('../../src/renderer/src/data/materials.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
 const { validateBoard, MAX_LOAD_KG } = await import('../../src/renderer/src/utils/validateProject.ts')
 
 const board = (id, w, h, d, pos, extra = {}) => ({
@@ -172,7 +172,7 @@ test('a part whose material is missing is not checked, with the reason, and neve
   assert.equal(r.status, 'notChecked')
   assert.deepEqual(r.notChecked, { reason: 'materialValues', missing: ['bendingStrength'] })
   // the AI is told, in the summary's words
-  const ctx = serializeProjectContext({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+  const ctx = staticsInWords({ id: 'p', name: 'p', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'a', visible: true, joints: carcassJoints(boards), boards }] }, 'de')
   assert.match(ctx, /"shelf0": nicht geprüft: Werkstoff „gone“ fehlt im Projekt/)
   assert.match(ctx, /das Gewicht von 1 Teil\(en\) ist unbekannt/)
@@ -300,15 +300,15 @@ test('the AI context describes critical and unsupported boards with utilisation 
     assemblies: [{ id: 'a', name: 'a', visible: true, joints: carcassJoints(boards), boards }]
   })
   const weak = cabinet(0, { width: 564, height: 8, materialId: 'mdf' })
-  const ctx = serializeProjectContext(project([...weak, board('floating', 400, 19, 300, [1000, 900, 0])]), 'de')
+  const ctx = staticsInWords(project([...weak, board('floating', 400, 19, 300, [1000, 900, 0])]), 'de')
   assert.match(ctx, /Statik-Warnungen \(Lastsimulation, 20 kg/)
   assert.match(ctx, /"shelf0": Auslastung \d+ % \(bricht\) bei 282 mm von links \/ 300 mm von hinten, Durchbiegung [\d.]+ mm \(zulässig 1\.9 mm, Spannweite 564 mm\)/)
   assert.match(ctx, /Mindestdicke \d+ mm \(aktuell 8 mm\)/)
   assert.match(ctx, /"floating": kein ausreichendes Auflager/)
   assert.doesNotMatch(ctx, /"left0":/)
   // a sound cabinet produces no warnings; the payload argument is used
-  assert.doesNotMatch(serializeProjectContext(project(cabinet(0, { materialId: 'multiplex-birke' })), 'de'), /Statik-Warnungen/)
-  assert.match(serializeProjectContext(project(weak), 'en', 5), /5 kg payload per shelf/)
+  assert.doesNotMatch(staticsInWords(project(cabinet(0, { materialId: 'multiplex-birke' })), 'de'), /Statik-Warnungen/)
+  assert.match(staticsInWords(project(weak), 'en', 5), /5 kg payload per shelf/)
 })
 
 test('Board.loadKg is validated at the trust boundary', () => {

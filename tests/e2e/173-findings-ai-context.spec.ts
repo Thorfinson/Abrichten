@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test'
 import { startWithEntries } from './design-fixture'
 import { standIn, standInLog, systemOf } from './assistant-fixture'
-import { openFinding, unfoldCheck } from './findings-helpers'
+import { openFinding, unfoldAllChecks, unfoldCheck } from './findings-helpers'
 
 /**
  * What the assistant is sent about the findings (decision 0236): the list the window shows, in the checks' own words,
  * with where the person stands with each finding. A finding an entry accepts stands apart with the entry and its
- * reason, never among the open ones; what the statics sections of the context say already is counted, not repeated.
+ * reason, never among the open ones. The list is whole: the statics' findings stand in it like every other check's
+ * (spec 11 part 2: the statics sections that said them before are no longer sent; the assistant asks its tools).
  * The provider is the stand-in (spec 11): it answers from a script and keeps what it was asked; nothing leaves the
  * machine. Invented data: the shelf unit "Musterregal" of the design fixture, its shelf pushed 8 mm into the left side.
  */
@@ -50,9 +51,15 @@ test('a message to the assistant carries the list of findings; an accepted findi
   expect(words).toContain('8 mm')
   expect(open).toContain(`\n- [kritisch · Kollisionen] ${words}\n`)
   expect(open).not.toContain('Angenommen (')
-  // what the statics sections say is not said a second time, and the text says so
-  expect(open).toMatch(/\n\d+ weiterer? Befunde? der Statik und der Standsicherheit steh(t|en) oben in den Abschnitten zur Statik, ausführlicher/)
-  expect(open.indexOf('Statik-Warnungen')).toBeLessThan(open.indexOf('## Befunde der Prüfungen'))
+  // the statics' findings stand in the list too: no section before it says them, and nothing refers to one
+  expect(open).not.toContain('Abschnitten zur Statik')
+  expect(open).not.toContain('Statik-Warnungen')
+  // (every check unfolded: a row's line carries its finding's whole sentence as its tooltip)
+  await unfoldAllChecks(page.getByTestId('findings-panel'))
+  const statics = page.getByTestId('findings-panel').locator('[data-testid="finding"][data-kind="statics"], [data-testid="finding"][data-kind="stability"]')
+  for (const text of await statics.getByTestId('finding-line').evaluateAll((lines) => lines.map((el) => el.getAttribute('title') ?? ''))) expect(open).toContain(text)
+  // the project comes before the findings, in outline
+  expect(open.indexOf('## The project in outline')).toBeLessThan(open.indexOf('## Befunde der Prüfungen'))
 
   // the person accepts it, with a reason: an entry in the entries file
   await openFinding(row)

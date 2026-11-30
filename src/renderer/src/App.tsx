@@ -117,7 +117,7 @@ export default function App() {
             {/* Messages sit at the top of the canvas, under the view tabs: they never cover a control */}
             <SaveToast />
             {/* a proposal of the assistant, while one waits for the person: what would change, accept or discard (decision 0343) */}
-            <ProposalCard />
+            <ProposalCard columnOver={layout.column === 'overlay'} />
             {/* the properties card floats while no right column is open, or in a wide window (decision 0287) */}
             {layout.cardFloats && <FloatingPropertiesCard />}
             {/* one bar along the bottom: the HUD, the statics legend; it leaves the card and the timeline their places */}

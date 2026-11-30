@@ -18,7 +18,7 @@ What it is for, and what it is not: [docs/intent.md](docs/intent.md).
 - **Workshop output**: part numbers on every part ("Herd 2"), cutting list, bar cut plan, sheet nesting, 32 mm boring list, shop drawings and cost; CSV, DXF and SVG export, and printing.
 - **Assembly workspace (Montage)**: assembly steps with their fixings and a printable instruction, on the same model, without touching the design.
 - **Hardware**: Blum, Grass and Hettich catalogue; drawer and hinge calculators that act on the model.
-- **AI assistant**: turns a sketch or a description into boards, with your own key at Anthropic, OpenRouter, Google or OpenAI, or at an OpenAI-compatible endpoint of your own. The key is kept in the system's key store, and every answer says what it cost.
+- **AI assistant**: reads the plan through the app's own checks, researches on the web where the model can, explains a finding with the numbers its check used, looks at pictures of the model, and proposes changes and entries, each of which you accept or discard; a piece from a sketch or a description is such a proposal. It is never the source of a result. It works with your own key at Anthropic, OpenRouter, Google or OpenAI, or at an OpenAI-compatible endpoint of your own. The key is kept in the system's key store, and every answer says what it cost.
 - German and English.
 
 The full list is in [docs/user/features.md](docs/user/features.md).

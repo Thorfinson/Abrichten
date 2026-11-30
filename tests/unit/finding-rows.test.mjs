@@ -6,8 +6,8 @@
 //    one row (FindingRow); none writes a finding's sentence itself;
 //  - a row of the tree builds what stands under it only while it is unfolded;
 //  - a row has one "Open" at most: on its line while it is not opened, in its action row once it is;
-//  - where a person stands with a finding — seen, accept, reopen, its entry — is offered by FindingActions alone, a
-//    component that takes the finding as its prop;
+//  - where a person stands with a finding — seen, accept, reopen, its entry — and "Ask the assistant" are offered by
+//    FindingActions alone, a component that takes the finding as its prop;
 //  - a state colours a marker, never a sentence (decision 0323): none of these files writes a state's text colour.
 // How it behaves in the window: tests/e2e/274-findings-summary.spec.ts, 275-findings-column-and-card.spec.ts.
 import { test } from 'node:test'
@@ -82,6 +82,9 @@ test('one "Open" per row at most, and one place for what else can be done with a
     for (const rel of [ROW, TREE, ...PLACES]) assert.doesNotMatch(await read(rel), new RegExp(`data-testid="${id}"`), `${rel} offers ${id} itself`)
   }
   assert.equal((row.match(/<button\b/g) ?? []).length, 1, 'a row has no button of its own but "Open"')
+  // "Ask the assistant" (decision 0361) is one more action of a finding: mounted there, once, for all three places
+  assert.match(actions, /<AskAssistant finding=\{f\} className=\{FINDING_ACTION_CLASS\} \/>/)
+  for (const rel of [ROW, TREE, ...PLACES]) assert.doesNotMatch(await read(rel), /AskAssistant/, `${rel} mounts it itself`)
 })
 
 test('a state colours a marker, never a sentence, in everything that shows findings', async () => {

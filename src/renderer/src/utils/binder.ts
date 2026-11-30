@@ -20,7 +20,7 @@ import { barRawText } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
-import { checksCoverHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
+import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
@@ -280,7 +280,8 @@ ${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.la
       }).join('')
       const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board)))}</div>` : ''
       // what the checks of the steps cover, once for all the pages
-      return `${picture(opts.images?.overview, project.name)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
+      // where the plan's order comes from, once, as on the instruction's cover (decision 0338)
+      return `${orderStateHtml(project, t)}${picture(opts.images?.overview, project.name)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
     },
 
     planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision }),

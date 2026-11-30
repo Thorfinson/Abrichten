@@ -8,18 +8,16 @@ import { needsAttention, type StatedList } from './findingStates'
  * its entry and reason and never among the open ones, and a check that was not worked out is said, never read as
  * "nothing found".
  *
- * Two things keep it short, and both are said in the text: a finding another section of the context says already (the
- * caller's rule, `said`: the statics notes of services/chat) is not repeated but counted; and the findings' lines may
- * take a stated number of characters — what does not fit is counted, by open and accepted, never cut silently.
+ * One thing keeps it short, and it is said in the text: the findings' lines may take a stated number of characters —
+ * what does not fit is counted, by open and accepted, never cut silently. Since spec 11 part 2 the list is whole: the
+ * statics' findings stand in it like every other check's (before, the statics sections of the context said them and
+ * the list counted them; those sections are no longer sent, and the assistant asks its tools for their detail).
  */
 
 /** How much the findings' lines may take, in characters; said in the text */
 export const FINDINGS_CONTEXT_BUDGET = 6000
 
 export interface FindingsContextOptions {
-  /** A finding another section of the same context says already: counted here, not repeated — unless it is accepted,
-   *  because that section does not say so */
-  said?: (f: Finding) => boolean
   /** The budget of the findings' lines, in characters; missing: FINDINGS_CONTEXT_BUDGET */
   budget?: number
 }
@@ -32,10 +30,7 @@ export function findingsContextText(list: StatedList | null, t: T, o: FindingsCo
   const lines = [t('findings.ai.head', { budget })]
   // nothing worked out yet is not "nothing found"
   if (!list) return [...lines, t('findings.ai.notWorkedOut')].join('\n')
-  const said = o.said ?? (() => false)
-  const asking = list.findings.filter(needsAttention)
-  const open = asking.filter((f) => !said(f))
-  const elsewhere = asking.length - open.length
+  const open = list.findings.filter(needsAttention)
   const accepted = list.findings.filter((f) => f.state === 'accepted' && f.acceptance)
   const info = list.findings.filter((f) => f.severity === 'info' && f.state !== 'accepted').length
 
@@ -61,7 +56,6 @@ export function findingsContextText(list: StatedList | null, t: T, o: FindingsCo
   lines.push(...openLines)
   if (accepted.length) lines.push(t('findings.ai.accepted', { count: accepted.length }), ...acceptedLines)
   if (cut.open || cut.accepted) lines.push(t('findings.ai.cut', { open: cut.open, accepted: cut.accepted }))
-  if (elsewhere) lines.push(t('findings.ai.said', { count: elsewhere }))
   if (info) lines.push(t('findings.ai.info', { count: info }))
   if (list.pending.length) lines.push(t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') }))
   if (list.absent.length) lines.push(t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') }))

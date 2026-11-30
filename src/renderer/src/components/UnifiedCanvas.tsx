@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { useProjectStore } from '../store/useProjectStore'
@@ -7,12 +7,14 @@ import { useUIStore, CanvasViewContext } from '../store/useUIStore'
 import { activeJoints, assemblyCounts } from '../utils/activeParts'
 import { Board3D } from './views3d/Board3D'
 import { StepOutline3D } from './views3d/StepOutline3D'
+import { StepPicture3D } from './views3d/StepPicture3D'
 import { CameraController } from './CameraController'
 import { OrthoGrid } from './OrthoGrid'
 import { StaticOverlay3D } from './overlays/StaticOverlay3D'
 import { CollisionOverlay3D } from './overlays/CollisionOverlay3D'
 import { FindingHover3D } from './findings/FindingHover3D'
 import { ProposalPreview3D } from './assistant/ProposalPreview3D'
+import { dropPictureSource, setPictureSource } from '../assistant/pictureSource'
 import { DimensionOverlay } from './overlays/DimensionOverlay'
 import { KeyDimensions3D } from './overlays/KeyDimensions3D'
 import { ResizeHandles3D } from './overlays/ResizeHandles3D'
@@ -36,6 +38,9 @@ import { CANVAS } from './canvasTheme'
 function CameraSync({ cameraRef, view }: { cameraRef: React.RefObject<THREE.Camera | null>; view?: ViewMode }) {
   const { camera, scene, size, gl, controls } = useThree()
   ;(cameraRef as React.MutableRefObject<THREE.Camera | null>).current = camera
+  // what a picture of the model is drawn with (spec 11 part 4, assistant/pictureSource.ts)
+  setPictureSource({ view: view ?? null, gl, scene, camera })
+  useEffect(() => () => dropPictureSource(view ?? null, gl), [view, gl])
   // Test/debug: expose R3F state on window so Playwright (etc.) can compute
   // projected screen positions of any mesh in the scene. In quad layout each
   // quadrant is also reachable by its view via __r3fViews. `controls`: the
@@ -136,6 +141,8 @@ export function UnifiedCanvas({ forceView }: { forceView?: ViewMode } = {}) {
 
         {/* In the step view: what the shown step does not show yet, as a faint outline (decision 0327) */}
         <StepOutline3D />
+        {/* the step's picture on the live model, as a printed instruction draws a step (decision 0350) */}
+        <StepPicture3D />
 
         {/* The room as reference geometry (spec 07): shown and checked, never a part */}
         <RoomLayer3D />

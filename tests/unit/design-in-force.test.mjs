@@ -21,7 +21,7 @@ const { projectFileContent } = await import('../../src/shared/projectFile.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const model = await import('../../src/renderer/src/design/designModel.ts')
 const { designView, designViewText, IN_FORCE_BUDGET } = await import('../../src/renderer/src/design/designView.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { assistantRules } = await import('../../src/renderer/src/services/chat.ts')
 
 const de = await translator('de')
 const en = await translator('en')
@@ -151,19 +151,23 @@ test('the assistant\'s context holds a decision in force that no selected part i
 })
 
 test('the system prompt says that a change against a decision in force is named, and that the assistant does not decide', () => {
+  // the rules are written once, in English, for the model (spec 11 part 2, decision 0359): the same for a German and
+  // an English project but for the language the person is answered in
   const project = shelf()
-  const german = serializeProjectContext(project, 'de', 20)
-  assert.match(german, /5\. \*\*Entscheidungen trifft die Person\*\*: Du entscheidest nichts\./)
-  assert.match(german, /Stehen unten "Geltende Entscheidungen", gelten sie fuer das ganze Moebel/)
-  assert.match(german, /Widerspricht ein Vorschlag von dir einer davon, sage das ausdruecklich und nenne ihre Kennung/)
-  const english = serializeProjectContext(project, 'en', 20)
-  assert.match(english, /5\. \*\*Decisions are the person's\*\*: You decide nothing\./)
-  assert.match(english, /If a suggestion of yours goes against one of them, say so explicitly and name its id/)
-  // the rule names the heading the view uses, in both languages
+  for (const lang of ['de', 'en']) {
+    const rules = assistantRules(project, lang)
+    assert.match(rules, /1\. \*\*You decide nothing\.\*\* The person decides, confirms, accepts and releases/)
+    assert.match(rules, /6\. \*\*Decisions in force\*\* \(listed below when the project has entries\) hold for the whole piece, also for parts that are not selected\./)
+    assert.match(rules, /If a suggestion of yours goes against one of them, say so first and name its id \(for example "this goes against E7"\), before you propose anything\./)
+    assert.match(rules, /Only the person changes a decision, by superseding it with a new one\./)
+  }
+  assert.match(assistantRules(project, 'de'), /Answer in German, unless the person writes in another language\.$/)
+  assert.match(assistantRules(project, 'en'), /Answer in English, unless the person writes in another language\.$/)
+  // the view names its heading in the window's language; the rule says "decisions in force", which is what both mean
   assert.ok(de('design.ai.inForceHead', { budget: 1 }).startsWith('Geltende Entscheidungen'))
   assert.ok(en('design.ai.inForceHead', { budget: 1 }).startsWith('Decisions in force'))
   // an empty project gets the rule too
-  assert.match(serializeProjectContext(validateProject({ id: 'leer', name: 'Leer', assemblies: [] }), 'en', 20), /Decisions are the person's/)
+  assert.match(assistantRules(validateProject({ id: 'leer', name: 'Leer', assemblies: [] }), 'en'), /You decide nothing/)
 })
 
 test('the script\'s --show prints the decisions in force too', async (t) => {

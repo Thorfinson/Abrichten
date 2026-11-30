@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
+import { assemblyOrderStateOf } from '../../utils/assemblyOrderState'
 import { useUIStore } from '../../store/useUIStore'
 import { planAssembly } from '../../utils/assemblySteps'
 import { stepChecks } from '../../utils/buildStates'
@@ -12,6 +13,8 @@ import { COMPUTING_DOT } from '../overlays/hudLight'
 import { SEVERITY_STATE } from '../../utils/findings'
 import { leadLabel, rowName, runOf, stepRuns, titleKind } from '../../utils/stepNames'
 import { treeStep } from '../../utils/treeKeys'
+import { CALLOUTS_MAX } from '../../utils/stepCallouts'
+import { FASTENER_TAGS_MAX } from '../../utils/stepFasteners'
 import { Icon } from '../layout/Icon'
 
 /*
@@ -83,6 +86,27 @@ export function StepName({ title, className = '' }: { title: string; className?:
 }
 
 /**
+ * A switch of the step view in the band: a preference of the view, remembered, that changes nothing of the plan. On the
+ * band's light hue the box is the light scheme's: empty when off, the band's dark with a tick when on. A click with the
+ * pointer gives the keys back to the workspace, so ← → go on stepping (a field would keep them).
+ */
+function BandSwitch({ label, title, checked, onChange, testId }: { label: string; title: string; checked: boolean; onChange: (on: boolean) => void; testId: string }) {
+  return (
+    <label className="flex items-center gap-1.5 cursor-pointer" title={title}>
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5 accent-ws-assembly-text [color-scheme:light]"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        onClick={(e) => { if (e.detail > 0) e.currentTarget.blur() }}
+        data-testid={testId}
+      />
+      {label}
+    </label>
+  )
+}
+
+/**
  * Band under the toolbar, in the workspace's own hue: the assembly workspace is on, which step is shown, what the step
  * view draws beside it (its switches, each a view preference), how to step through, how to leave
  */
@@ -93,10 +117,20 @@ export function AssemblyBand() {
   const setWorkspace = useUIStore((s) => s.setWorkspace)
   const outline = useUIStore((s) => s.showFinishedOutline)
   const setOutline = useUIStore((s) => s.setShowFinishedOutline)
+  const numbers = useUIStore((s) => s.showStepNumbers)
+  const setNumbers = useUIStore((s) => s.setShowStepNumbers)
+  const ways = useUIStore((s) => s.showStepWays)
+  const setWays = useUIStore((s) => s.setShowStepWays)
+  const motion = useUIStore((s) => s.showStepMotion)
+  const setMotion = useUIStore((s) => s.setShowStepMotion)
   const plan = usePlan()
+  // the plan's order is a suggestion nobody has confirmed (decision 0338): said in two words after the step's title,
+  // only while that is so; the whole line and the button to confirm it are in the overview
+  const suggested = useProjectStore((s) => assemblyOrderStateOf(s.project) === 'suggested')
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
+  const parts = plan.steps[index]?.boards.length ?? 0
   return (
     <div
       className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-assembly text-ws-assembly-text text-xs select-none"
@@ -107,22 +141,27 @@ export function AssemblyBand() {
       {total > 0
         ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={plan.steps[index].step.title} /></span>
         : <span className="truncate">{t('montage.noSteps')}</span>}
+      {total > 0 && suggested && <span className="shrink-0" title={t('montage.order.suggested')} data-testid="assembly-band-order">· {t('montage.order.suggestedShort')}</span>}
       {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
       {total > 0 && (
         <div className="ml-auto shrink-0 flex items-center gap-3" data-testid="assembly-view-switches">
-          <label className="flex items-center gap-1.5 cursor-pointer" title={t('montage.finishedOutlineTitle')}>
-            <input
-              type="checkbox"
-              // on the band's light hue the box is the light scheme's: empty when off, the band's dark with a tick when on
-              className="h-3.5 w-3.5 accent-ws-assembly-text [color-scheme:light]"
-              checked={outline}
-              onChange={(e) => setOutline(e.target.checked)}
-              // a click with the pointer gives the keys back to the workspace: ← → go on stepping (a field keeps them)
-              onClick={(e) => { if (e.detail > 0) e.currentTarget.blur() }}
-              data-testid="assembly-finished-outline"
-            />
-            {t('montage.finishedOutline')}
-          </label>
+          <BandSwitch label={t('montage.finishedOutline')} title={t('montage.finishedOutlineTitle')} checked={outline} onChange={setOutline} testId="assembly-finished-outline" />
+          {/* a step of many parts shows a number only where it is asked for: the band says how many parts it has — in a
+              narrow window, where the note has no room, the switch's own tooltip says it */}
+          <BandSwitch
+            label={t('montage.stepNumbers')}
+            title={parts > CALLOUTS_MAX ? t('montage.stepNumbersManyTitle', { parts, max: CALLOUTS_MAX }) : t('montage.stepNumbersTitle', { max: CALLOUTS_MAX, tags: FASTENER_TAGS_MAX })}
+            checked={numbers}
+            onChange={setNumbers}
+            testId="assembly-step-numbers"
+          />
+          {numbers && parts > CALLOUTS_MAX && (
+            <span className="opacity-80 hidden lg:inline" title={t('montage.stepNumbersManyTitle', { parts, max: CALLOUTS_MAX })} data-testid="assembly-step-many-parts">
+              {t('montage.stepNumbersMany', { count: parts })}
+            </span>
+          )}
+          <BandSwitch label={t('montage.stepWays')} title={t('montage.stepWaysTitle')} checked={ways} onChange={setWays} testId="assembly-step-ways" />
+          <BandSwitch label={t('montage.stepMotion')} title={t('montage.stepMotionTitle')} checked={motion} onChange={setMotion} testId="assembly-step-motion" />
         </div>
       )}
       {/* the one paging hint of the workspace (decision 0292): the step panel's arrows say their key in their tooltip */}
@@ -434,6 +473,7 @@ export function AssemblyTimeline() {
   const on = useUIStore((s) => s.workspace === 'assembly')
   const stepIndex = useUIStore((s) => s.assemblyStep)
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
+  const replayStep = useUIStore((s) => s.replayStep)
   const plan = usePlan()
   const { marks, computing } = useStepMarksRun(on)
   const strip = useRef<HTMLOListElement>(null)
@@ -494,6 +534,19 @@ export function AssemblyTimeline() {
         })}
       </ol>
       <button type="button" className={nav} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1} aria-label={t('montage.next')} title={t('montage.next')} data-testid="assembly-timeline-next">›</button>
+      {/* plays the shown step's parts into place once more (decision 0351), whatever the band's switch says; a click
+          with the pointer gives the keys back to the workspace */}
+      <button
+        type="button"
+        className={`${nav} grid place-items-center`}
+        onClick={(e) => { replayStep(); if (e.detail > 0) e.currentTarget.blur() }}
+        disabled={(plan.steps[index]?.boards.length ?? 0) === 0}
+        aria-label={t('montage.stepReplay')}
+        title={t('montage.stepReplay')}
+        data-testid="assembly-step-replay"
+      >
+        <Icon name="rotate" className="w-3.5 h-3.5" strokeWidth={2.25} />
+      </button>
       {computing && <span className={`shrink-0 text-[11px] text-chrome-muted ${COMPUTING_DOT}`} title={t('montage.marksComputing')} data-testid="assembly-timeline-computing">…</span>}
     </div>
   )

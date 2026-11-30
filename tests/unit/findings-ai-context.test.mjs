@@ -20,7 +20,7 @@ import { srcPath } from './src-paths.mjs'
 const { collectFindings } = await app('renderer/src/utils/findings.ts')
 const { applyStates, boardsById, findingMark } = await app('renderer/src/utils/findingStates.ts')
 const { findingsContextText, FINDINGS_CONTEXT_BUDGET } = await app('renderer/src/utils/findingsContext.ts')
-const { saidByStaticsSections, serializeProjectContext } = await app('renderer/src/services/chat.ts')
+const { staticsInWords } = await app('renderer/src/services/chat.ts')
 const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { translateFrom } = await app('renderer/src/services/contactText.ts')
@@ -87,39 +87,37 @@ test('open findings stand with severity, check and the check\'s sentence, worst 
   assert.match(english, / – accepted by E3: Nut wird vor Ort gefräst\n/)
 })
 
-test('what the statics sections say already is counted, not repeated, unless it is accepted; what they do not say is listed', () => {
-  // the whole list, every check worked out, as the window has it after its second stage
+test('the statics\' findings stand in the list like every other check\'s; their detail is asked for by part', () => {
+  // the whole list, every check worked out, as the window has it after its second stage. Until spec 11 part 2 the
+  // statics sections of the context said a part's rating, the stability and the balance, and the list counted them
+  // instead of repeating them; those sections are no longer sent, so the list is whole (decision 0359)
   const list = findingsOfProject(project, de, 'de', DEFAULT_FINDINGS_SETTINGS, null)
-  const fromStatics = list.findings.filter((f) => saidByStaticsSections(f) && f.severity !== 'info')
+  const fromStatics = list.findings.filter((f) => (f.kind === 'statics' || f.kind === 'stability') && f.severity !== 'info')
   assert.ok(fromStatics.length > 0, 'the shelf pushed aside gives the statics something to say')
-  const text = findingsContextText(stated(list), de, { said: saidByStaticsSections })
-  for (const f of fromStatics) assert.ok(!text.includes(f.text), `repeated: ${f.text}`)
-  assert.ok(text.includes(`${fromStatics.length} weitere${fromStatics.length === 1 ? 'r Befund der Statik und der Standsicherheit steht' : ' Befunde der Statik und der Standsicherheit stehen'} oben in den Abschnitten zur Statik`), text)
+  const text = findingsContextText(stated(list), de)
+  for (const f of fromStatics) assert.ok(text.includes(f.text), `left out: ${f.text}`)
   assert.ok(text.includes(of(list, KEY).text), 'a finding of another check is listed')
-  // without the rule every finding that asks for attention is listed
-  const all = findingsContextText(stated(list), de)
-  for (const f of fromStatics) assert.ok(all.includes(f.text))
-  assert.doesNotMatch(all, /oben in den Abschnitten zur Statik/)
-  // the statics sections of the same context do say them: the part is named there
-  const sections = serializeProjectContext(project, 'de', DEFAULT_FINDINGS_SETTINGS.payloadKg)
-  for (const f of fromStatics.filter((x) => x.detail.view === 'statics')) assert.ok(sections.split('Statik-Warnungen')[1]?.includes(f.partIds[0]), f.key)
+  assert.doesNotMatch(text, /Abschnitten zur Statik/)
+  // the detail behind them — where a part is used most, by how much, what it rests on — is what the assistant asks for
+  // by part (services/chat.ts staticsInWords, the tool explain_finding): the part is named there
+  const sections = staticsInWords(project, 'de', DEFAULT_FINDINGS_SETTINGS.payloadKg)
+  for (const f of fromStatics.filter((x) => x.detail.view === 'statics' && x.key === `statics:${x.detail.boardId}`)) assert.ok(sections.split('Statik-Warnungen')[1]?.includes(f.partIds[0]), f.key)
   if (fromStatics.some((x) => x.key === 'statics:balance')) assert.match(sections, /Lastbilanz: /)
   if (fromStatics.some((x) => x.kind === 'stability')) assert.ok(sections.includes(de('sim.stability.title')))
-  // an accepted finding of the statics is named as accepted: the statics sections do not know that
+  // narrowed to one part, it holds that part and leaves the others out
+  const part = fromStatics.find((x) => x.detail.view === 'statics' && x.key === `statics:${x.detail.boardId}`)
+  if (part) {
+    const only = staticsInWords(project, 'de', DEFAULT_FINDINGS_SETTINGS.payloadKg, undefined, { only: new Set(part.partIds) })
+    assert.ok(only.includes(`[id ${part.partIds[0]}]`))
+    const others = project.assemblies.flatMap((a) => a.boards).filter((b) => !part.partIds.includes(b.id))
+    assert.ok(others.length > 0)
+    for (const b of others) assert.ok(!only.includes(`[id ${b.id}]:`), `${b.id} is listed though it was not asked for`)
+    assert.ok(only.length < sections.length)
+  }
+  // an accepted finding of the statics is named as accepted, with its entry and reason
   const one = fromStatics[0]
-  const accepted = findingsContextText(stated(list, { acceptances: [{ key: one.key, entryId: 'E7', reason: 'wird verstärkt', mark: findingMark(one, boards) }] }), de, { said: saidByStaticsSections })
+  const accepted = findingsContextText(stated(list, { acceptances: [{ key: one.key, entryId: 'E7', reason: 'wird verstärkt', mark: findingMark(one, boards) }] }), de)
   assert.ok(accepted.includes(`${one.text} – angenommen mit E7: wird verstärkt`))
-
-  // the rule itself: a part's rating, the stability and the balance are said by the statics sections; these are not
-  const f = (key, kind, detail) => ({ key, kind, detail })
-  assert.equal(saidByStaticsSections(f('statics:fb', 'statics', { view: 'statics', boardId: 'fb' })), true)
-  assert.equal(saidByStaticsSections(f('statics:balance', 'statics', { view: 'stability' })), true)
-  assert.equal(saidByStaticsSections(f('stability:fb,sl', 'stability', { view: 'stability' })), true)
-  assert.equal(saidByStaticsSections(f('racking:fb,sl', 'stability', { view: 'stability' })), true)
-  assert.equal(saidByStaticsSections(f('statics:onIdle:blende', 'statics', { view: 'statics', boardId: 'blende' })), false, 'what lies on a part that carries nothing')
-  assert.equal(saidByStaticsSections(f('statics:facing:blende', 'statics', { view: 'card' })), false, 'a facing counted as a support')
-  assert.equal(saidByStaticsSections(f('piece:a,b', 'statics', { view: 'card' })), false, 'a piece of several plates')
-  assert.equal(saidByStaticsSections(f(KEY, 'collision', { view: 'collision' })), false)
 })
 
 test('not worked out is said and never reads as "none"; the lines keep their budget and what does not fit is counted', () => {
@@ -165,15 +163,15 @@ test('the words are the window\'s: a translation without plural forms would give
 test('one place builds it: the chat asks the one function, and nothing else in the assistant\'s context collects findings', async () => {
   const read = (path) => readFile(srcPath(`../../src/renderer/src/${path}`, import.meta.url), 'utf8')
   const chat = await read('components/ai/ChatPanel.tsx')
-  // the list comes from the one hook, with the rule of what the statics sections say, and goes into the prompt once
-  assert.match(chat, /const findingsContext = useFindingsContext\(saidByStaticsSections\)/)
+  // the list comes from the one hook, whole, and goes into the prompt once
+  assert.match(chat, /const findingsContext = useFindingsContext\(\)/)
   assert.equal(chat.match(/findingsRef\.current\(\)/g).length, 1)
   // what the assistant is told has one place since spec 11 (assistant/context.ts): the chat hands it the list of
-  // findings and the entries, and there the project comes first, then the findings, then the entries, as before
+  // findings and the entries, and there the project comes first — in outline —, then the findings, then the entries
   assert.match(chat, /assistantContext\(\{[^}]*findings: findingsRef\.current\(\),\s*entries: designAiContext\(/)
   const context = await read('assistant/context.ts')
-  assert.match(context, /projectStateContext\([^\n]*\) \+\s*`\\n\$\{input\.findings\}\\n` \+\s*input\.entries/)
-  assert.match(context, /stable: assistantRules\(project, language\)/)
+  assert.match(context, /changing: `\\n\\n\$\{outlineText\(input\)\}\\n\\n\$\{input\.findings\}\\n\$\{input\.entries\}`/)
+  assert.match(context, /stable: assistantRules\(input\.project, input\.language, input\.model\)/)
   // the hook: the window's list (useFindings), the i18n runtime's t, the one text function; no check of its own
   const hook = await read('components/findings/useFindingsContext.ts')
   assert.match(hook, /const \{ t \} = useTranslation\(\)/)
