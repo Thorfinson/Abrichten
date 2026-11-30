@@ -2213,7 +2213,8 @@
       "grainWay": "Faser längs {{mm}} mm: {{status}}",
       "loop": "nicht bekannt: es trägt und wird getragen in einem Kreis von Teilen, und seine Bewertung hängt davon ab, wo der Kreis aufgebrochen wird ({{ways}}). Keine der beiden gilt als seine Bewertung; die gezeigten Zahlen sind die des ungünstigeren Wegs",
       "loopWay": "{{status}} bei {{u}} %",
-      "loopWayUnsupported": "{{status}}"
+      "loopWayUnsupported": "{{status}}",
+      "onItsLoad": "nicht bekannt: es hat nur an einer Stelle ein eigenes Auflager und wird sonst von dem Teil gehalten, das auf ihm liegt. Ob es dieses Teil trägt oder an ihm hängt, hängt davon ab, wie steif die beiden sind, und das rechnet die Prüfung nicht. Gerechnet ist es hängend, nur mit seinem Eigengewicht. Mit einem Auflager am anderen Ende (ein Teil darunter oder eine Verbindung, die dort hält) trägt es, was auf ihm liegt"
     },
     "materialValue": { "density": "die Dichte", "eModul": "der E-Modul", "bendingStrength": "die Biegefestigkeit" },
     "notChecked": "nicht geprüft",
