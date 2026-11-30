@@ -14,6 +14,7 @@ import { materialList, type MaterialEntry } from '../../utils/materialList'
 import { StockFormFields } from './StockFormFields'
 import { MaterialGradeFields } from '../modelling/MaterialGradeFields'
 import { localName } from '../../utils/localName'
+import { CATEGORY_LOOKS, LOOK_NAMES, isLookName } from '../../utils/realisticLooks'
 
 const CATEGORIES: MaterialCategory[] = ['solid_wood', 'panel', 'stone', 'glass', 'metal']
 
@@ -30,6 +31,8 @@ interface FormState {
   thicknesses: string
   color: string
   grain: boolean
+  /** The look it names for the realistic view (Material.look); empty: the look of its category */
+  look: string
 }
 
 /** Thicknesses as the panel shows them everywhere: the language's decimals, ";" between them ("6,5; 9; 12") */
@@ -54,7 +57,8 @@ function formDefaults(lang: 'de' | 'en', mat?: Partial<Material>): FormState {
     // thicknesses with ";" between them and the decimal comma of the language: "18,5; 22"
     thicknesses:     thicknessList(mat?.defaultThickness ?? [18, 22, 25], lang),
     color:           mat?.color ?? '#C8A882',
-    grain:           mat?.grain ?? false
+    grain:           mat?.grain ?? false,
+    look:            mat?.look ?? ''
   }
 }
 
@@ -148,7 +152,9 @@ export function MaterialsPanel() {
     bendingStrengthAcross: positive(form.bendingStrengthAcross) ?? undefined,
     defaultThickness: parseThicknesses(form.thicknesses).values,
     color:           form.color,
-    grain:           form.grain
+    grain:           form.grain,
+    // empty: the look of its category (an edit that clears it removes the field)
+    look:            form.look || undefined
   })
 
   const handleCreate = () => {
@@ -265,6 +271,16 @@ export function MaterialsPanel() {
         </label>
       </div>
       <p className="text-[11px] text-chrome-muted">{t('materials.acrossHint')}</p>
+
+      {/* the look of the realistic view (spec 12): by category, or a named one; a name this build does not know stays */}
+      <label>
+        <span className={LABEL_CLASS}>{t('materials.form.look')}</span>
+        <select className={field} value={form.look} data-testid="material-look" onChange={(e) => setF('look', e.target.value)}>
+          <option value="">{t('materials.form.lookByCategory', { name: t(`look.name.${CATEGORY_LOOKS[form.category](form.grain)}`) })}</option>
+          {LOOK_NAMES.map((name) => <option key={name} value={name}>{t(`look.name.${name}`)}</option>)}
+          {form.look && !isLookName(form.look) && <option value={form.look}>{t('materials.form.lookUnknown', { name: form.look })}</option>}
+        </select>
+      </label>
 
       <label>
         <span className={LABEL_CLASS}>{t('materials.thicknesses')}</span>

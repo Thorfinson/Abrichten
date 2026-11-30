@@ -31,6 +31,7 @@ import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { evaluateFormulas } from './boardFormulas'
 import { cleanMaterialValues } from '../data/materials'
+import { cleanLookName } from './realisticLooks'
 import { isDeflectionLimit } from '../services/static-calc'
 import { isReadOnlyFormat } from '../../../shared/projectFile'
 
@@ -110,7 +111,7 @@ export const KNOWN_FIELDS = {
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
   fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom', 'intoA']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
-    'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain']),
+    'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain', 'look']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
     'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'accessories', 'drawerBox']),
   accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
@@ -504,8 +505,10 @@ function validateMaterial(m: unknown): Material[] {
   if (!isRecord(m) || typeof m.id !== 'string') return []
   const de = cleanName(m.name, m.id)
   const thickness = Array.isArray(m.defaultThickness) ? m.defaultThickness.filter(isDimension) : []
+  const { look: namedLook, ...kept } = m
+  const look = cleanLookName(namedLook)
   return [{
-    ...m,
+    ...kept,
     id: m.id,
     name: de,
     nameEn: cleanName(m.nameEn, de),
@@ -514,7 +517,9 @@ function validateMaterial(m: unknown): Material[] {
     ...cleanMaterialValues(m),
     defaultThickness: thickness.length ? thickness : [18],
     color: color(m.color, '#C8A882'),
-    grain: m.grain === true
+    grain: m.grain === true,
+    // the look it names for the realistic view (decision 0371): one line, kept as written; anything else is dropped
+    ...(look ? { look } : {})
   }]
 }
 

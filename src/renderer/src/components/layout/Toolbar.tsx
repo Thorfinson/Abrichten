@@ -4,14 +4,13 @@ import { openProjectFile, saveProjectFile, confirmDiscardChanges } from '../../s
 import { useStore } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { getApiKey } from './SettingsDialog'
+import { useAssistantReady } from '../../assistant/keyStates'
 import { Icon } from './Icon'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import { IS_MAC } from '../../utils/canvasInput'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { undo, redo } from '../../services/history'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { IS_WEB_PAGE } from '../../services/webPage'
 
 function Sep() {
   return <div className="w-px h-4 bg-chrome-divider shrink-0" />
@@ -73,7 +72,7 @@ export function Toolbar() {
 
   const handleSave = () => { void saveProjectFile() }
 
-  const apiKeyConfigured = !!getApiKey()
+  const apiKeyConfigured = useAssistantReady()
 
   return (
     <div data-testid="toolbar" className="h-9 bg-chrome-bg border-b border-chrome-border text-chrome-text flex items-center px-3 gap-1.5 shrink-0 select-none">
@@ -225,8 +224,8 @@ export function Toolbar() {
 
       <Sep />
 
-      {/* AI: the desktop app's (decision 0240); the web page has no assistant, so no button (decision 0279) */}
-      {!IS_WEB_PAGE && (
+      {/* AI: in the desktop app and on the web page, with a person's own key (spec 11, decision 0347) */}
+      {(
         <Btn
           onClick={() => setShowChatPanel(!showChatPanel)}
           disabled={locked}
