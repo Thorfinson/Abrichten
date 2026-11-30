@@ -243,6 +243,8 @@
     "prev": "Voriger Schritt (←)",
     "next": "Nächster Schritt (→)",
     "keysHint": "← → blättern",
+    "finishedOutline": "Fertiges Stück andeuten",
+    "finishedOutlineTitle": "Zeichnet die Teile, die dieser Schritt noch nicht zeigt, als blassen Umriss: so ist zu sehen, wo im Stück der Schritt arbeitet. Nur eine Ansicht: vom Umriss lässt sich nichts anklicken.",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
     "suggesting": "Reihenfolge wird berechnet …",

@@ -243,6 +243,8 @@
     "prev": "Previous step (←)",
     "next": "Next step (→)",
     "keysHint": "← → to step",
+    "finishedOutline": "Outline of the finished piece",
+    "finishedOutlineTitle": "Draws the parts this step does not show yet as a faint outline, so the step is seen where in the piece it works. A view only: nothing of the outline can be picked.",
     "noSteps": "No assembly steps yet.",
     "suggest": "Suggest an order",
     "suggesting": "Working out the order …",

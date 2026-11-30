@@ -233,6 +233,11 @@ export interface UIState {
    *  the id of its first step: a view preference of this session, not saved in the project */
   foldedStepRuns: string[]
   setStepRunFolded: (firstStepId: string, folded: boolean) => void
+  /** The step view draws what the shown step does not show yet — the parts of later steps and those in no step — as a
+   *  faint outline of the finished piece (components/views3d/StepOutline3D.tsx, decision 0327): a view only, these
+   *  parts stay hidden (viewHiddenIds). Remembered like hudCollapsed; on until the person chooses */
+  showFinishedOutline: boolean
+  setShowFinishedOutline: (show: boolean) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -324,6 +329,7 @@ const HUD_COLLAPSED_KEY = 'abrichten-hud-collapsed'
 const LEGEND_COLLAPSED_KEY = 'abrichten-static-legend-collapsed'
 const INPUT_DEVICE_KEY = 'abrichten-input-device'
 const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
+const FINISHED_OUTLINE_KEY = 'abrichten-finished-outline'
 
 function storedInputDevice(): InputDevice {
   try {
@@ -488,6 +494,11 @@ export const useUIStore = create<UIState>((set, get) => ({
     if (s.foldedStepRuns.includes(firstStepId) === folded) return {}
     return { foldedStepRuns: folded ? [...s.foldedStepRuns, firstStepId] : s.foldedStepRuns.filter((id) => id !== firstStepId) }
   }),
+  showFinishedOutline: storedFlag(FINISHED_OUTLINE_KEY, true),
+  setShowFinishedOutline: (show) => {
+    try { localStorage.setItem(FINISHED_OUTLINE_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showFinishedOutline: show })
+  },
 
   setActiveView: (view) => set({ activeView: view }),
   setActiveTool: (tool) => set({ activeTool: tool }),
