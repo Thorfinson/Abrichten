@@ -14,14 +14,14 @@ const load = async (page: Page, model: 'block' | 'loop' | 'plinth'): Promise<voi
   await page.evaluate((which) => {
     const board = (id: string, w: number, h: number, d: number, pos: number[], extra: Record<string, unknown> = {}) => ({ id, name: id, width: w, height: h, depth: d,
       position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#f5deb3', role: 'substructure', ...extra })
-    const screws = (quantity: number) => [{ id: 's', type: 'wood_screw', diameter: 5, length: 90, quantity, headType: 'countersunk', material: 'steel' }]
+    const screws = (quantity: number) => [{ id: 's', type: 'wood_screw', diameter: 5, length: 80, quantity, headType: 'countersunk', material: 'steel' }]
     const joint = (a: string, b: string, quantity = 2) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: screws(quantity) })
     const models = {
       // two posts, a seat block on the side of the first, a rail lying on the block and screwed to it and to the second post
       block: {
         boards: [
           board('post1', 40, 800, 60, [0, 0, 0], { grainDirection: 'height' }), board('post2', 40, 800, 60, [0, 0, 1060], { grainDirection: 'height' }),
-          board('block', 40, 120, 50, [0, 400, 60], { grainDirection: 'height' }),
+          board('block', 40, 100, 50, [0, 420, 60], { grainDirection: 'height' }),
           board('rail', 40, 60, 1000, [0, 520, 60], { grainDirection: 'depth', loadKg: 60 })
         ],
         joints: [joint('block', 'post1'), joint('rail', 'post2'), joint('rail', 'block', 1)]

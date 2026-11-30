@@ -17,7 +17,7 @@ In a frame both rules meet at one sill. Invented: two rails on the floor, a sill
 
 ## Consequences
 
-- Such a frame has no loop any more: the panel hands its load to the sill along its foot, the sill to the rails, and both processing orders give the same numbers (the bay above: the sill 36 %, the posts 1 % and 7 %, the panel 1 %). It also costs fewer passes: a frame of 160 parts with two such bays was solved in 164 part solutions instead of 448.
+- Such a frame has no loop any more: the panel hands its load to the sill along its foot, the sill to the rails, and both processing orders give the same numbers (the bay above: the sill 36 %, the posts 1 % and 7 %, the panel 1 %). It also costs fewer passes: no loop has to be closed.
 - Files are read as they are. A model in which a lying part is screwed to the side of a panel that stands on one end only shows other numbers: the panel's load now goes into the lying part.
 - The strength of the screws that carry the panel is not checked, as for every joint: the support reads "assumed: the joint's strength is not checked" ([decision 0162](0162-each-support-says-how-its-capacity-is-known.md)).
 - A loop that is left (a part that does not stand without the other) is rated by [decision 0311](0311-a-part-the-two-orders-of-a-loop-rate-differently-is-not-known.md).
