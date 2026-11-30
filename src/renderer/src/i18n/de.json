@@ -313,7 +313,7 @@
     "stepFasteners_other": "{{qty}} × {{fastener}} {{size}} an {{count}} Verbindungen dieses Schritts",
     "stepNumbersMany_one": "{{count}} Teil: aufs Teil zeigen für die Nummer",
     "stepNumbersMany_other": "{{count}} Teile: aufs Teil zeigen für die Nummer",
-    "stepNumbersManyTitle": "Dieser Schritt hat mehr als {{max}} Teile. Die Nummer steht am Teil unter dem Zeiger und an den ausgewählten Teilen; die Liste der Teile steht im Schritt rechts.",
+    "stepNumbersManyTitle": "Dieser Schritt hat {{parts}} Teile, mehr als {{max}}: die Nummer steht am Teil unter dem Zeiger und an den ausgewählten Teilen; die Liste der Teile steht im Schritt rechts.",
     "stepWays": "Wege",
     "stepWaysTitle": "Zeichnet, wie jedes Teil des gezeigten Schritts hineinkommt: ein Pfeil von außen zum Teil, wie im Bild der Anleitung. Gestrichelt: nicht bekannt, ob der Weg frei ist. Ein Zeichen statt eines Pfeils, wo ein Teil keinen freien Weg hat, und wo das Werkzeug ein Verbindungsmittel nicht erreicht. Nur eine Ansicht.",
     "stepMarkReach": "Hier kommt das Werkzeug nicht hin: ein Teil eines früheren Schritts ist im Weg.",

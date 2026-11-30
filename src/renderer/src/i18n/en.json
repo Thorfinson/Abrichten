@@ -313,7 +313,7 @@
     "stepFasteners_other": "{{qty}} × {{fastener}} {{size}} at {{count}} joints of this step",
     "stepNumbersMany_one": "{{count}} part: point at it for its number",
     "stepNumbersMany_other": "{{count}} parts: point at one for its number",
-    "stepNumbersManyTitle": "This step has more than {{max}} parts. The number stands on the part under the pointer and on the selected parts; the step on the right lists the parts.",
+    "stepNumbersManyTitle": "This step has {{parts}} parts, more than {{max}}: the number stands on the part under the pointer and on the selected parts; the step on the right lists the parts.",
     "stepWays": "Ways in",
     "stepWaysTitle": "Draws how each part of the shown step comes in: an arrow from outside to the part, as in the instruction's picture. Dashed: not known whether the way is free. A mark instead of an arrow where a part has no free way, and where the tool cannot reach a fastener. A view only.",
     "stepMarkReach": "The tool cannot get here: a part of an earlier step is in the way.",
