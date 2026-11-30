@@ -93,6 +93,10 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
   assert.match(picture, /partTitle\(label, board\.name\)/)
   // only the shown step: the parts come from the plan's step, not from every part the view shows
   assert.match(picture, /plan\.steps\[index\]\?\.boards/)
+  // the part under the pointer keeps its number while the pointer is on the number: the view's labels lie in the box
+  // the view's events are connected to (where drei's Html goes), and only leaving that box is leaving the view
+  assert.match(picture, /const connected = useThree\(\(s\) => s\.events\.connected\)/)
+  assert.match(picture, /const box = connected \?\? el\.parentElement/)
   // the canvas mounts it with one line
   const canvas = await readFile(`${root}/components/UnifiedCanvas.tsx`, 'utf8')
   assert.equal((canvas.match(/<StepPicture3D \/>/g) ?? []).length, 1)

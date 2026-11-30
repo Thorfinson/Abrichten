@@ -47,6 +47,9 @@ const LEAD_LOOK: Record<StepLabelKind, { line: string; dot: string }> = {
   mark: { line: '', dot: '' },
   tag: { line: 'stroke-chrome-muted', dot: 'bg-chrome-secondary' }
 }
+/** How many rows up or down a label may move to find a free place: more than a label without a leader could (the key
+ *  dimensions take two), because the leader still says which part it names */
+const ROWS = 4
 /** The overlays over the view are measured again this often while the labels are placed (ms) */
 const INSETS_EVERY_MS = 500
 
@@ -143,7 +146,7 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
       const lift = LIFT[l.kind]
       return { id: l.id, size: box, point, anchor: point && box.width > 0 ? { x: point.x + lift.x - inset.left, y: point.y + lift.y - inset.top } : null }
     })
-    const places = placeLabels(items, room, { margin: 0 })
+    const places = placeLabels(items, room, { margin: 0, rows: ROWS })
     let hintAt: ScreenPoint | null = null
     for (const { id, size: box, point } of items) {
       const place = places.get(id) ?? null
