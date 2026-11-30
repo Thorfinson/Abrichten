@@ -88,8 +88,8 @@ export interface ElectronAPI extends DesignAPI {
   fileSave: (data: string, defaultName: string) => Promise<SaveResult | null>
   /** Open dialog and the chosen file as read. Nothing is held until acceptFile */
   fileOpen: () => Promise<FileObservation | null>
-  /** Save dialog for exports (CSV, DXF, …); the file filter follows defaultName's extension */
-  fileExport: (content: string, defaultName: string) => Promise<string | null>
+  /** Save dialog for exports (CSV, DXF, … as text; a picture as bytes); the file filter follows defaultName's extension */
+  fileExport: (content: string | Uint8Array, defaultName: string) => Promise<string | null>
   /** Startup: the remembered file and what it holds now */
   restoreFile: () => Promise<RestoreResult>
   /** The file the app was started with (a command-line argument, a double click), as read, once; null: none. Nothing

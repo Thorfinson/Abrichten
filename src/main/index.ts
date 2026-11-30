@@ -275,8 +275,8 @@ app.whenReady().then(() => {
     return writeDesignFile(held.path, content, expectedHash)
   })
 
-  // IPC: Export (CSV, DXF)
-  ipcMain.handle('file:export', async (event, content: string, defaultName: string) => {
+  // IPC: Export (CSV, DXF as text; a picture of the realistic look as bytes)
+  ipcMain.handle('file:export', async (event, content: string | Uint8Array, defaultName: string) => {
     const session = filesFor(event)
     // CSV, DXF, …: the file type filter follows the suggested name's extension
     const ext = extname(defaultName).slice(1).toLowerCase() || 'txt'
