@@ -8,9 +8,10 @@ import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { promisify } from 'node:util'
 import './helpers'
+import { anthropicAnswers, findOnPage, noProviders, PROVIDER_HOSTS, type ProviderRequest } from './assistant-fixture'
 
 /**
- * The web page (decisions 0240, 0241): the built window part as plain files in a browser, under a sub-path of a
+ * The web page (decisions 0240, 0241, 0347): the built window part as plain files in a browser, under a sub-path of a
  * host, as a project page is served. The folder is the one the scripts make, for real: an invented private project
  * (tests/example-shelf.mjs) goes through scripts/publish-example.mjs, and scripts/build-pages.mjs assembles the folder
  * from this worktree's build. A small server in this file serves it as a static host does: no fallback page, a
@@ -22,7 +23,12 @@ import './helpers'
  *  - that the entries cannot be written is said before anything is typed: the entries panel is read only in words,
  *    and a finding cannot be accepted (an acceptance is an entry, decision 0233), with the same sentence;
  *  - without a published example there is no such entry;
- *  - "Open" reads a file the person chooses, "Save" is a download.
+ *  - "Open" reads a file the person chooses, "Save" is a download;
+ *  - the assistant works on the page with a person's own key (spec 11, acceptance criteria 2 and 3): the page's
+ *    policy names the providers' hosts and no other; without a key the page asks none of them; a key goes from its
+ *    field to a worker of the page and is nowhere the page's own code could find it, nor in the browser's storage,
+ *    the cookies or the address; the band says what leaves the page; a reload asks for the key again. The provider's
+ *    host is answered for inside the browser: no request leaves the machine.
  * The pieces without a browser: tests/unit/web-page.test.mjs, web-page-entries.test.mjs, published-example.test.mjs,
  * build-pages.test.mjs.
  */
@@ -120,7 +126,7 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await expect(page.getByTestId('web-page-desktop-list').locator('li')).toHaveText([
     /^It works on a project file on your disk: it saves into the file, keeps an auto-save and notices changes made outside the app\./,
     /^It reads and writes the entries beside a project file/,
-    /^It has the assistant, which needs a key of yours and sends the design to an AI service\. This page sends nothing\.$/,
+    /^It keeps the assistant’s key in the computer’s key store and the conversation between starts, and it can talk to an endpoint of your own\. Here the key is held for the open tab only, and the conversation ends with it\.$/,
     /^It comes with the scripts/
   ])
   // closed, it stays closed; the status bar keeps one line, where the app says "auto-saved", and brings it back
@@ -130,23 +136,120 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await page.getByTestId('web-page-status').click()
   await expect(notice(page)).toBeVisible()
 
-  // the assistant is the desktop app's: no button for it here (decision 0279), and no key to enter
-  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export'])
-  await page.keyboard.press('Escape')
-  // asked for all the same, through the store's switch (as spec 173 opens it in the app): the panel is not mounted
-  // here, so nothing of the assistant runs — its context, with the list of findings (decision 0236), is never made
-  await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(true))
-  await expect(notice(page)).toBeVisible()
-  await expect(page.getByRole('dialog', { name: 'AI Assistant' })).toHaveCount(0)
-  await page.evaluate(() => window.__uiStore.getState().setShowChatPanel(false))
+  // the assistant is here too (spec 11, decision 0347): its button, and its settings with the key's field. Without a
+  // key it says so; opening it and its settings asks no one
+  await expect(page.getByRole('button', { name: 'AI Assistant' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'AI Assistant' }).click()
+  const chat = page.getByRole('dialog', { name: 'AI Assistant' })
+  await expect(chat.getByTestId('chat-no-key')).toContainText('No key is set.')
+  await expect(chat.getByTestId('chat-no-key')).toContainText('Enter a key of your own for Anthropic in the settings. The app talks to the provider directly with it; no server of this project is in between.')
+  await chat.getByRole('button', { name: 'Open Settings' }).click()
+  await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('button')).toHaveText(['General', 'Export', 'AI / API'])
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'AI / API' }).click()
+  const section = page.getByTestId('assistant-settings')
+  // the providers whose hosts take a request from a browser; an endpoint of one's own is the desktop app's, in words
+  await expect(section.getByRole('group', { name: 'Provider' }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter'])
+  await expect(section.getByTestId('assistant-desktop-only')).toHaveText('An own OpenAI-compatible endpoint is offered in the desktop app only.')
+  await expect(section.getByTestId('assistant-key')).toHaveAttribute('data-set', 'no')
+  await expect(section.getByTestId('assistant-model-start')).toContainText('Claude Opus 5.5')
+  await section.getByTestId('assistant-provider-openrouter').click()
+  await expect(section.getByTestId('assistant-model-start')).toHaveText('The provider’s models are listed once a key is set.')
+  await section.getByTestId('assistant-provider-anthropic').click()
+  await page.getByRole('button', { name: 'Close' }).last().click()
+  // the band reads as before while no key is entered
+  await expect(page.getByTestId('web-page-line')).toHaveText('Web page – nothing is kept. “Save” downloads the project.')
 
-  // every request went to the page's own folder, and the policy lets it connect nowhere else
+  // the page's policy names the providers' hosts and no other (acceptance criterion 3)
+  const policy = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')!.getAttribute('content')!)
+  expect(policy).toBe("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai; object-src 'none'; base-uri 'none'")
+  // without a key the page asked none of them: every request went to the page's own folder
   expect(requests.length).toBeGreaterThanOrEqual(3)
   expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}`))).toEqual([])
+  expect(requests.filter((u) => PROVIDER_HOSTS.test(u))).toEqual([])
+  // and the policy lets the page's own code connect nowhere else
   expect(await page.evaluate(() => fetch('https://example.com/', { mode: 'no-cors' }).then(() => 'sent', () => 'refused'))).toBe('refused')
   expect(errors.filter((e) => !/Content Security Policy|example\.com/.test(e))).toEqual([])
+})
+
+test('with a key entered: it is in the page\'s worker and nowhere the page could find it, the band says what leaves, a reload asks again', async ({ page, context }) => {
+  const KEY = 'sk-ant-test-KEY-0123456789-invented-UVWX'
+  // Anthropic's host, answered for inside the browser with recorded answers: the real module and its SDK run in the
+  // page's worker, under the page's policy
+  const answers = await anthropicAnswers([
+    { text: 'Ein Hängeschrank mit sechs Teilen.', usage: { inputTokens: 2100, outputTokens: 40 } }
+  ])
+  const asked: ProviderRequest[] = await noProviders(page, answers)
+  const { requests, errors } = await open(page, `${SITE}/`)
+  await welcome(page).getByRole('button', { name: /^Small sample/ }).click()
+  await expect(welcome(page)).toHaveCount(0)
+
+  // the key is entered in its field, in the settings
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'AI / API' }).click()
+  const section = page.getByTestId('assistant-settings')
+  expect(asked).toEqual([])
+  await section.getByTestId('assistant-key-field').fill(KEY)
+  await section.getByTestId('assistant-key-save').click()
+  await expect(section.getByTestId('assistant-key')).toHaveAttribute('data-set', 'yes')
+  await expect(section.getByTestId('assistant-key-field')).toHaveValue('')
+  await expect(section.getByTestId('assistant-key-state')).toHaveText(/^A key is set \(it ends with UVWX\)\. It is held for this tab only and kept nowhere: a reload asks for it again\./)
+  // with the key the provider's models are listed, and the start model is the chosen one, with its published price
+  await expect(section.getByTestId('assistant-model')).toHaveValue('claude-opus-5-5')
+  await expect(section.getByTestId('assistant-model-price')).toHaveText('Price: $4.00 per million tokens in, $20.00 out. Published prices, read on 2026-11-30: source')
+  await page.getByRole('button', { name: 'Close' }).last().click()
+
+  // the band says what leaves the page, to whom, and its tooltip that the page itself still keeps nothing
+  const line = page.getByTestId('web-page-line')
+  await expect(line).toHaveText('Web page – nothing is kept here. With your key, what you type, the parts of the project the assistant asks for and the pictures it is shown go to Anthropic.')
+  await expect(line).toHaveAttribute('title', /^Abrichten runs here in your browser only\. A key for Anthropic is entered: .* The page itself still keeps nothing, on a server or in this browser, and this project runs no server: your work ends with the tab, and so does the key\.$/)
+
+  // a conversation: the answer comes through the worker, and says what it used at Opus 5.5's published price
+  await page.getByRole('button', { name: 'AI Assistant' }).click()
+  const chat = page.getByRole('dialog', { name: 'AI Assistant' })
+  await chat.getByRole('textbox').fill('Was ist das für ein Schrank?')
+  await chat.getByRole('textbox').press('Enter')
+  const answer = chat.getByTestId('chat-answer')
+  await expect(answer.getByTestId('chat-text')).toHaveText('Ein Hängeschrank mit sechs Teilen.')
+  await expect(answer.getByTestId('chat-usage')).toHaveText('2,100 tokens in · 40 out · $0.0092')
+
+  // what went to the provider's host: from the worker, with the key in the request's own header and nowhere else
+  expect(asked.map((r) => `${r.method} ${new URL(r.url).pathname}`)).toEqual(['GET /v1/models', 'POST /v1/messages'])
+  for (const request of asked) {
+    expect(request.headers.authorization).toBe(`Bearer ${KEY}`)
+    expect(request.headers['anthropic-dangerous-direct-browser-access']).toBe('true')
+    const { authorization: _key, ...others } = request.headers
+    expect(JSON.stringify([others, request.url, request.body])).not.toContain(KEY)
+  }
+  const sent = JSON.parse(asked[1].body!)
+  expect(sent.model).toBe('claude-opus-5-5')
+  expect(sent.stream).toBe(true)
+  expect(sent.messages.at(-1).content).toEqual([{ type: 'text', text: 'Was ist das für ein Schrank?' }])
+  // every other request of the page went to its own folder
+  expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}`) && !PROVIDER_HOSTS.test(u))).toEqual([])
+
+  // the key is nowhere the page's own code could find it: its stores, its global names, its elements
+  expect(await findOnPage(page, KEY)).toEqual([])
+  expect(await findOnPage(page, KEY.slice(-8))).toEqual([])
+  // not in the address, not in a cookie, not in the browser's storage — seen from a page that is not the app, too
+  expect(page.url()).not.toContain(KEY)
+  expect(await context.cookies()).toEqual([])
+  const probe = await context.newPage()
+  await probe.goto(`${origin}/probe.html`)
+  expect(await probe.evaluate(async () => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage), databases: (await indexedDB.databases()).map((d) => d.name), caches: await caches.keys() }))).toEqual({ local: [], session: [], databases: [], caches: [] })
+  await probe.close()
+  expect(errors).toEqual([])
+
+  // a reload asks for the key again, and the band reads as before
+  page.on('dialog', (d) => { void d.accept() })
+  await page.reload()
+  await page.waitForFunction(() => !!window.__projectStore && !!window.__uiStore)
+  await welcome(page).getByRole('button', { name: 'Empty project' }).click()
+  await expect(page.getByTestId('web-page-line')).toHaveText('Web page – nothing is kept. “Save” downloads the project.')
+  await page.getByRole('button', { name: 'AI Assistant' }).click()
+  await expect(page.getByRole('dialog', { name: 'AI Assistant' }).getByTestId('chat-no-key')).toContainText('No key is set.')
+  // the conversation ended with the tab's page, as everything on the web page does
+  await expect(page.getByRole('dialog', { name: 'AI Assistant' }).getByTestId('chat-answer')).toHaveCount(0)
+  expect(asked).toHaveLength(2)
 })
 
 test.describe('in German', () => {

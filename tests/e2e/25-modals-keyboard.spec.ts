@@ -117,8 +117,8 @@ test.describe('Modals and keyboard', () => {
 
   test('command palette: dialog roles, AI command once a key is set, backdrop click keeps the selection', async ({ page }) => {
     const { assemblyId } = await bootWithSample(page)
-    // the key is configured after the app started
-    await page.evaluate(() => localStorage.setItem('abrichten-settings', JSON.stringify({ apiKey: 'k', modelId: 'm' })))
+    // a provider is ready after the app started (the stand-in provider of the tests, spec 11: it needs no key)
+    await page.evaluate(() => (window as any).__assistantStandIn([]))
     await selectBoard(page, assemblyId, 'b-links')
 
     await page.keyboard.press('Control+k')

@@ -168,14 +168,19 @@ test('one place builds it: the chat asks the one function, and nothing else in t
   // the list comes from the one hook, with the rule of what the statics sections say, and goes into the prompt once
   assert.match(chat, /const findingsContext = useFindingsContext\(saidByStaticsSections\)/)
   assert.equal(chat.match(/findingsRef\.current\(\)/g).length, 1)
-  assert.match(chat, /serializeProjectContext\([^\n]*\) \+\s*`\\n\$\{findingsRef\.current\(\)\}\\n` \+\s*designAiContext\(/)
+  // what the assistant is told has one place since spec 11 (assistant/context.ts): the chat hands it the list of
+  // findings and the entries, and there the project comes first, then the findings, then the entries, as before
+  assert.match(chat, /assistantContext\(\{[^}]*findings: findingsRef\.current\(\),\s*entries: designAiContext\(/)
+  const context = await read('assistant/context.ts')
+  assert.match(context, /projectStateContext\([^\n]*\) \+\s*`\\n\$\{input\.findings\}\\n` \+\s*input\.entries/)
+  assert.match(context, /stable: assistantRules\(project, language\)/)
   // the hook: the window's list (useFindings), the i18n runtime's t, the one text function; no check of its own
   const hook = await read('components/findings/useFindingsContext.ts')
   assert.match(hook, /const \{ t \} = useTranslation\(\)/)
   assert.match(hook, /const list = useFindings\(\)/)
   assert.match(hook, /findingsContextText\(list, /)
   // nothing else of the assistant's context collects findings, and the text function runs no check
-  for (const file of ['components/ai/ChatPanel.tsx', 'services/chat.ts', 'design/designAi.ts', 'design/designView.ts', 'components/findings/useFindingsContext.ts', 'utils/findingsContext.ts']) {
+  for (const file of ['components/ai/ChatPanel.tsx', 'assistant/context.ts', 'assistant/loop.ts', 'services/chat.ts', 'design/designAi.ts', 'design/designView.ts', 'components/findings/useFindingsContext.ts', 'utils/findingsContext.ts']) {
     assert.doesNotMatch(await read(file), /collectFindings|findingsOfProject|applyStates\(/, `${file} builds findings of its own`)
   }
   for (const file of ['utils/findingsContext.ts', 'components/findings/useFindingsContext.ts']) assert.doesNotMatch(await read(file), /from '[^']*\/design\//, `${file} imports the design module`)

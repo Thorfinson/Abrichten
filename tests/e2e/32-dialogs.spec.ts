@@ -205,7 +205,10 @@ test.describe('Dialogs', () => {
     const settings = page.getByRole('dialog', { name: /Einstellungen|Settings/ })
     await expect(settings).not.toContainText(/Farbschema|Theme/)
     await settings.getByRole('button', { name: /KI \/ API|AI \/ API/ }).click()
-    await expect(settings.locator('input[type="password"]')).toHaveValue('sk-old')
+    // a key is never shown, also not one of before spec 11: its field is empty. Until the next start moves it to
+    // where keys are held, it stays where it was (286-assistant-key.spec.ts)
+    await expect(settings.locator('input[type="password"]')).toHaveValue('')
+    await expect(settings).not.toContainText('sk-old')
     // a setting applies at once (decision 0280): choosing the delimiter writes the settings, without the old fields
     await settings.getByRole('button', { name: /^Export$/ }).click()
     await settings.getByRole('button', { name: /Komma ,|Comma ,/ }).click()
