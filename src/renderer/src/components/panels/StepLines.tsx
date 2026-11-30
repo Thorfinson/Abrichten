@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { lineWarns, type LineState, type StepLine } from '../../utils/assemblyInstructions'
@@ -65,16 +66,25 @@ export function StepLineList({ lines, box = false, testId, lineTestId, className
 }
 
 /**
- * What a check covers and what it does not, behind one disclosure per section, closed as it starts: said once where
- * the check's lines stand, not under every section of every step in full. The summary says that something is not
- * checked, so it stays findable without opening it (never a false OK).
+ * A heading of the step panel with what its check covers and what it does not, behind one disclosure, closed as it
+ * starts: "What is checked" stands at the right end of the heading's row and opens the sentence under the heading —
+ * said once where the check's lines stand, not as a paragraph under every section of every step. What is not checked
+ * stays in the window, one click away (never a false OK). `top`: the class that sets the disclosure on the heading's
+ * line where the heading has room above it.
  */
-export function CheckMethod({ text, testId = 'assembly-method' }: { text: string; testId?: string }) {
+export function HeadWithMethod({ children, method, top = '-top-px', testId = 'assembly-method' }: { children: ReactNode; method?: string | false; top?: string; testId?: string }) {
   const { t } = useTranslation()
   return (
-    <details className="text-meta" data-testid={testId}>
-      <summary className="cursor-pointer text-chrome-hint hover:text-chrome-text w-fit">{t('montage.method')}</summary>
-      <p className="mt-0.5 text-chrome-muted">{text}</p>
-    </details>
+    <div className="relative">
+      {children}
+      {method && (
+        <details className="group text-meta" data-testid={testId}>
+          <summary className={`absolute right-0 ${top} list-none cursor-pointer whitespace-nowrap text-chrome-hint hover:text-chrome-text`}>
+            {t('montage.method')} <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <p className="mt-1 text-chrome-muted">{method}</p>
+        </details>
+      )}
+    </div>
   )
 }

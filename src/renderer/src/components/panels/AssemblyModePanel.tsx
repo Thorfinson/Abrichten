@@ -29,7 +29,7 @@ import { stepsProject } from '../../services/checkJobs'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import { AssemblyHandgrip, AssemblyOverview, BTN, HoldPoint, LABEL, LevelCrumbs } from './AssemblyLevels'
 import { AssemblyStepParts, type PartRowFacts } from './AssemblyStepParts'
-import { CheckMethod, StateDot, StepLineList, StepLineView, leadClass } from './StepLines'
+import { HeadWithMethod, StateDot, StepLineList, StepLineView, leadClass } from './StepLines'
 import { StepFasteners } from './StepFasteners'
 import { PartRef } from '../ui/PartRef'
 import { StepViewPicker } from './StepViewPicker'
@@ -326,7 +326,7 @@ export function AssemblyModePanel() {
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5" data-testid="assembly-panel-form">
+          <div className="space-y-2" data-testid="assembly-panel-form">
             {/* The step: its number and title as a heading, its note as text. Reading comes first; "Edit" shows the
                 planning tools — title and note as fields, order, add, split, merge, delete, suggest from here — and
                 they are open as a step without parts starts (decision 0324) */}
@@ -427,17 +427,16 @@ export function AssemblyModePanel() {
             {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
             {current.boards.length > 0 && (
               <section className="space-y-1" data-testid="assembly-step-insert">
-                <h4 className={LABEL}>{t('montage.insert.title')}</h4>
+                <HeadWithMethod method={t('montage.insert.limits')}><h4 className={LABEL}>{t('montage.insert.title')}</h4></HeadWithMethod>
                 {insertLines.length === 0 && <p className="text-meta text-chrome-secondary pl-4">{t('montage.insert.free')}</p>}
                 <StepLineList lines={insertLines} />
                 <StepLineList lines={wayLines} lineTestId="assembly-step-way" />
-                <CheckMethod text={t('montage.insert.limits')} />
               </section>
             )}
 
             {/* Fixings of this step, from its joints */}
             <section className="space-y-1">
-              <h4 className={LABEL}>{t('montage.fasteners')}</h4>
+              <HeadWithMethod method={fasteners.length > 0 && t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}><h4 className={LABEL}>{t('montage.fasteners')}</h4></HeadWithMethod>
               {fasteners.length === 0
                 ? <p className="text-meta italic text-chrome-hint">{t('montage.noFasteners')}</p>
                 : <StepFasteners lines={fasteners} onOpen={(i) => open({ kind: 'fastener', index: i })} />}
@@ -448,7 +447,6 @@ export function AssemblyModePanel() {
                   <StepLineList lines={blockedLines} />
                 </div>
               )}
-              {fasteners.length > 0 && <CheckMethod text={t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })} />}
             </section>
 
             {/* Hardware of this step, from its parts (utils/assemblySteps hardwareLines) */}
@@ -498,7 +496,7 @@ export function AssemblyModePanel() {
             {/* The design entries that name this step, checked as built after it (only with an entries file) */}
             <DesignStepSection stepId={current.step.id} />
 
-            <h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3>
+            <HeadWithMethod method={t('montage.state.limits')} top="top-2"><h3 className={PHASE} data-testid="assembly-phase" data-phase="after">{t('montage.phase.after')}</h3></HeadWithMethod>
             {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
             <section data-testid="assembly-step-state" data-computing={statesComputing || undefined}>
               {statesComputing
@@ -506,7 +504,6 @@ export function AssemblyModePanel() {
                 : <StepLineList lines={stateLines} />}
             </section>
             <StepLineList lines={afterLines} testId="assembly-step-after" />
-            <CheckMethod text={t('montage.state.limits')} />
 
             {/* Workshop tips that belong to this step and are not said in its hold point, each with its source
                 (utils/workshopTips, decision 0185) */}
