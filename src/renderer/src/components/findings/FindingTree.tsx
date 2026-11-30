@@ -8,17 +8,22 @@ import { treeStep } from '../../utils/treeKeys'
 import { PartRef } from '../ui/PartRef'
 import { SeverityCountsView } from './FindingMarks'
 import { FindingRow, ROW_INSET } from './FindingRow'
-import { showFindingPart } from './findingJump'
+import { openFindingDetail, showFindingPart } from './findingJump'
 
 /*
  * Findings as a tree (decision 0334): groups with their counts — the checks in the list of findings, the outputs in the
- * manufacturing workspace's column —, under a group the parts that have several findings of it, and the findings. A
- * group and a part are folded until they are opened, and only what is unfolded is in the page: a list of 690 findings
- * that shows 15 rows builds 15.
+ * manufacturing workspace's column —, under a group the parts that have several findings of it, and the findings, each
+ * one line (FindingRow). A group and a part are folded until they are opened, and only what is unfolded is in the page:
+ * a list of 690 findings that shows 15 rows builds 15. The properties card uses it without groups, for a part's few
+ * findings. So a finding is the same row, with the same keys, in all three places.
+ *
+ * The list is on one finding at a time: the one last clicked or walked onto. Its part is shown in the model and its row
+ * is opened — the whole sentence, and what can be done with the finding. A click on that row, or Enter on any finding,
+ * goes to the view of its check.
  *
  * The keyboard has it as the parts tree and the step list have theirs (utils/treeKeys, decision 0297): one tab stop,
  * ↑ ↓ Home End move, → ← unfold and fold or move in and out, Enter opens the view of a finding's check, Space does
- * what a click on the row does. Moving onto a finding shows its part in the model, as a click does.
+ * what a click on the row does. Moving onto a finding shows its part and opens its row, as a click does.
  */
 
 /** A group of the tree: a check, or an output of the workshop */
@@ -43,7 +48,7 @@ export interface FindingTreeHandle {
 type Row =
   | { id: string; type: 'group'; level: number; group: TreeGroup; open: boolean }
   | { id: string; type: 'part'; level: number; node: Extract<FindingNode, { type: 'part' }>; open: boolean }
-  | { id: string; type: 'finding'; level: number; finding: Finding }
+  | { id: string; type: 'finding'; level: number; finding: Finding; under?: string }
 
 export interface FindingTreeProps {
   /** What the tree is, for a screen reader */
@@ -55,10 +60,18 @@ export interface FindingTreeProps {
   groupOpen?: (group: TreeGroup, index: number) => boolean
   /** Whether a part with several findings is unfolded while nobody folded or unfolded it */
   partsOpen?: boolean
+  /** How many lines a finding's sentence takes before it is cut: two in the 320 px list, one in a narrower place */
+  lines: 1 | 2
+  /** A part every finding of the tree is about, named where the tree stands (the properties card): no row names it again */
+  about?: string
+  /** A finding's row says its check (a tree without groups by check) */
+  showCheck?: boolean
+  /** Shows a finding's part in the model; default: selects and frames it (./findingJump showFindingPart) */
+  onShow?: (finding: Finding) => void
   /** The keys of every finding the list holds now (the window's seen marks drop the others) */
-  present: () => string[]
+  present?: () => string[]
   testId: string
-  groupTestId: string
+  groupTestId?: string
   findingTestId: string
   className?: string
   /** Esc with a row focused (the list of findings closes) */
@@ -69,6 +82,8 @@ const HEAD = 'flex items-center gap-1.5 min-h-6 pr-3 text-meta cursor-pointer ou
 
 /** What Esc does for a tree, by its element (the keys are taken on the window, see onTreeKey) */
 const escapes = new WeakMap<Element, () => void>()
+/** The event a row gets when the keyboard moves onto it */
+const WALK = 'findingwalk'
 
 /**
  * The keys of a tree of findings. Taken where the window's keys start, as the step list takes its own (components/
@@ -103,8 +118,8 @@ function onTreeKey(e: KeyboardEvent): void {
   const to = step.focus !== undefined && step.focus !== at ? rows[step.focus] : undefined
   if (to) {
     to.focus()
-    // moving onto a finding shows its part, as a click on it does
-    if (to.dataset.rowType === 'finding') main(to).click()
+    // moving onto a finding shows its part and opens its row; it never goes on to the view of its check
+    if (to.dataset.rowType === 'finding') to.dispatchEvent(new CustomEvent(WALK, { bubbles: true }))
   }
   if (step.toggle) main(row).click()
   if (step.choose) {
@@ -116,13 +131,13 @@ function onTreeKey(e: KeyboardEvent): void {
 if (typeof window !== 'undefined') window.addEventListener('keydown', onTreeKey, true)
 
 export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(function FindingTree(
-  { label, groups = [], nodes = [], groupOpen, partsOpen = false, present, testId, groupTestId, findingTestId, className = '', onEscape }, ref
+  { label, groups = [], nodes = [], groupOpen, partsOpen = false, lines, about, showCheck = false, onShow = showFindingPart, present, testId, groupTestId = 'findings-group', findingTestId, className = '', onEscape }, ref
 ) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   // what a person folded or unfolded, by row; a row not in here starts as `groupOpen` and `partsOpen` say
   const [opened, setOpened] = useState<Record<string, boolean>>({})
-  // the finding the list is on: the one last clicked or walked onto, whose part the model shows
+  // the finding the list is on: the one last clicked or walked onto, whose part the model shows and whose row is opened
   const [picked, setPicked] = useState<string | null>(null)
   const treeRef = useRef<HTMLUListElement>(null)
   // the row that had the focus last: the tree's one tab stop
@@ -134,11 +149,11 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
     const out: Row[] = []
     const under = (owner: string, list: readonly FindingNode[], level: number): void => {
       for (const c of list) {
-        if (c.type === 'finding') { out.push({ id: `f:${owner}:${c.finding.key}`, type: 'finding', level, finding: c.finding }); continue }
+        if (c.type === 'finding') { out.push({ id: `f:${owner}:${c.finding.key}`, type: 'finding', level, finding: c.finding, under: about }); continue }
         const id = `p:${owner}:${c.partId}`
         const open = opened[id] ?? partsOpen
         out.push({ id, type: 'part', level, node: c, open })
-        if (open) for (const f of c.findings) out.push({ id: `f:${owner}:${f.key}`, type: 'finding', level: level + 1, finding: f })
+        if (open) for (const f of c.findings) out.push({ id: `f:${owner}:${f.key}`, type: 'finding', level: level + 1, finding: f, under: c.partId })
       }
     }
     groups.forEach((g, i) => {
@@ -149,10 +164,26 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
     })
     under('', nodes, 1)
     return out
-  }, [groups, nodes, opened, groupOpen, partsOpen])
+  }, [groups, nodes, opened, groupOpen, partsOpen, about])
 
-  // one tab stop: the row the list is on, else the first; a button inside a row's line is reached with the pointer,
-  // and by the row's own keys
+  // the list goes onto a finding: its part is shown and its row opened
+  const goTo = (row: Extract<Row, { type: 'finding' }>): void => {
+    setPicked(row.id)
+    onShow(row.finding)
+  }
+  // a click on a finding's line: onto it — or, on the row the list is on already, to the view of its check. Not while
+  // words of the row are being selected: marking text is no click
+  const pick = (row: Extract<Row, { type: 'finding' }>): void => {
+    if (row.id !== picked) { goTo(row); return }
+    if (window.getSelection()?.toString()) return
+    openFindingDetail(row.finding)
+  }
+  // the keyboard moved onto a row (onTreeKey): a finding is gone to, never opened in its check's view
+  const walk = useRef<(id: string) => void>(() => {})
+  walk.current = (id) => { const row = rows.find((r) => r.id === id); if (row?.type === 'finding' && row.id !== picked) goTo(row) }
+
+  // one tab stop: the row that had the focus last, else the first; a button inside a row's line is reached with the
+  // pointer, and by the row's own keys
   useLayoutEffect(() => {
     const tree = treeRef.current
     if (!tree) return
@@ -166,6 +197,13 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
       if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }) }
     }
   })
+  useEffect(() => {
+    const tree = treeRef.current
+    if (!tree) return
+    const onWalk = (e: Event): void => { const id = (e.target as HTMLElement).dataset.rowId; if (id) walk.current(id) }
+    tree.addEventListener(WALK, onWalk)
+    return () => tree.removeEventListener(WALK, onWalk)
+  }, [])
   useEffect(() => {
     const tree = treeRef.current
     if (!tree || !onEscape) return
@@ -182,10 +220,6 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
   const toggle = (row: Extract<Row, { type: 'group' | 'part' }>): void => {
     if (row.type === 'group' && row.group.children.length === 0) return
     setOpened((o) => ({ ...o, [row.id]: !row.open }))
-  }
-  const pick = (row: Extract<Row, { type: 'finding' }>): void => {
-    setPicked(row.id)
-    showFindingPart(row.finding)
   }
 
   useImperativeHandle(ref, () => ({
@@ -206,9 +240,9 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
       setOpened((o) => ({ ...o, ...Object.fromEntries(to.open.map((id) => [id, true])) }))
       setPicked(to.id)
       wanted.current = to.id
-      showFindingPart(to.finding)
+      onShow(to.finding)
     }
-  }), [groups, nodes, picked])
+  }), [groups, nodes, picked, onShow])
 
   const refs = partRefs(assemblies)
   const fold = (open: boolean) => <span aria-hidden="true" className="w-2.5 shrink-0 text-center text-chrome-muted">{open ? '▾' : '▸'}</span>
@@ -217,7 +251,8 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
     <ul role="tree" aria-label={label} ref={treeRef} data-finding-tree="" data-testid={testId} className={className} onFocus={onFocus}>
       {rows.map((row) => {
         if (row.type === 'finding') {
-          return <FindingRow key={row.id} finding={row.finding} rowId={row.id} level={row.level} current={row.id === picked} testId={findingTestId} present={present} onPick={() => pick(row)} />
+          return <FindingRow key={row.id} finding={row.finding} rowId={row.id} level={row.level} opened={row.id === picked} under={row.under} lines={lines}
+            showCheck={showCheck} testId={findingTestId} present={present} onPick={() => pick(row)} />
         }
         if (row.type === 'part') {
           const info = refs.get(row.node.partId)
@@ -242,7 +277,7 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
             data-testid={groupTestId} data-group={g.id} data-count={g.findings.length} data-worst={g.worst ?? undefined} data-pending={g.pending || undefined}
             className={`${HEAD} ${ROW_INSET[row.level]}`} onClick={() => toggle(row)}>
             {foldable ? fold(row.open) : <span aria-hidden="true" className="w-2.5 shrink-0" />}
-            <span className="min-w-0 flex-1 truncate font-medium text-chrome-text">{g.label}</span>
+            <span className="min-w-0 flex-1 truncate font-medium text-chrome-text" title={g.label}>{g.label}</span>
             {/* a check not worked out yet says so, beside what is there of it: never a 0 */}
             {g.pending && <span className="shrink-0 text-chrome-muted" data-testid="findings-pending">{t('findings.group.pending')}</span>}
             <SeverityCountsView counts={g.counts} />

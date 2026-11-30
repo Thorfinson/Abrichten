@@ -4,7 +4,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { printHtml } from '../../utils/printHtml'
 import {
-  ATTENTION, FINDING_KINDS, SEVERITIES, SEVERITY_STATE, filterFindings, findingCounts,
+  ATTENTION, FINDING_KINDS, SEVERITIES, filterFindings, findingCounts,
   type Finding, type FindingKind, type FindingState, type Severity
 } from '../../utils/findings'
 import { FINDING_STATES, boardsById, needsAttention, stateCounts } from '../../utils/findingStates'
@@ -12,10 +12,11 @@ import { groupFindings } from '../../utils/findingGroups'
 import { oldNotes, type OldNote } from '../../utils/findingNotes'
 import { findingsHtml } from '../../utils/findingsDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
-import { STATE_CLASSES } from '../../utils/stateColors'
 import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
 import { useFindings } from './useFindings'
 import { acceptFinding, useAcceptBlocked } from './designFindings'
+import { StateDot } from '../panels/StepLines'
+import { SeverityDot } from './FindingMarks'
 import { FindingTree, type FindingTreeHandle, type TreeGroup } from './FindingTree'
 
 type SeverityChoice = 'attention' | 'all' | Severity
@@ -35,10 +36,14 @@ const SHORT_LIST = 8
  * It opens as a summary (decision 0334): one row per check with how many findings of each severity it has, the worst
  * check first, folded. A check unfolds to its findings, and to a row per part where a part has several of them
  * (utils/findingGroups); a filter that leaves one check unfolds it, and so does a list short enough to be read at once.
- * A check that is still being worked out says so in its row. Only what is unfolded is in the page (FindingTree). A
- * click on a finding shows its part in every view (the list stays open); "Open" goes to the view of its check. The
- * list is a tree for the keyboard: ↑/↓ walk, →/← unfold and fold, Enter opens, Esc closes. The views of the checks
- * stay as they are.
+ * A check that is still being worked out says so in its row. Only what is unfolded is in the page (FindingTree).
+ *
+ * A finding is one line — its dot, its parts as chips, its sentence cut at the end of the second line (FindingRow). A
+ * click on it shows its part in every view (the list stays open) and opens its row: the whole sentence and, in one
+ * place, what can be done with the finding (FindingActions). A click on the opened row, or "Open", goes to the view of
+ * its check. The list is a tree for the keyboard: ↑/↓ walk, →/← unfold and fold, Enter opens, Esc closes. A severity
+ * is a dot, in a row, in a check's counts and in the filters; no sentence is painted in a state's colour (decision
+ * 0323). The views of the checks stay as they are.
  *
  * Where the person stands with a finding (decision 0233): "Seen" marks one as looked at — it still counts, and the mark
  * is the window's, kept in no file —, "Accept …" asks for the reason and writes a decision into the entries file beside
@@ -130,8 +135,9 @@ export function FindingsPanel() {
   const attention = all.filter(needsAttention).length
   const chip = (c: SeverityChoice, label: string, n: number, sev?: Severity) => (
     <button key={c} type="button" onClick={() => { setSeverity(c); if (state === 'earlier') setState('any') }} aria-pressed={severity === c && state !== 'earlier'} data-testid={`findings-severity-${c}`}
-      className={`${segmentClass(severity === c && state !== 'earlier')} px-1.5! py-0.5! text-meta! ${sev ? STATE_CLASSES[SEVERITY_STATE[sev]].soft : ''}`}>
-      {label} <span className="font-mono tabular-nums">{n}</span>
+      className={`${segmentClass(severity === c && state !== 'earlier')} inline-flex items-center gap-1 px-1.5! py-0.5! text-meta!`}>
+      {/* the severity's dot, as a row and a check's counts have it; the words stay in the body colour */}
+      {sev && <SeverityDot severity={sev} />}{label} <span className="font-mono tabular-nums">{n}</span>
     </button>
   )
   // a state shows every finding in it, whatever its severity
@@ -152,7 +158,7 @@ export function FindingsPanel() {
       // it fills its pane of the right column, which gives it its width (components/layout/RightColumn, decision 0287)
       className="w-full flex-1 min-h-0 bg-chrome-bg text-chrome-text flex flex-col"
       onPointerDown={(e) => e.stopPropagation()}
-      // Esc anywhere in the pane closes the list (a reason being typed takes its own Esc, components/findings/FindingRow)
+      // Esc anywhere in the pane closes the list (a reason being typed takes its own Esc, components/findings/FindingActions)
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShow(false) } }}
     >
       <div className="flex items-center gap-1.5 h-9 px-3 border-b border-chrome-border shrink-0">
@@ -223,8 +229,9 @@ export function FindingsPanel() {
                     </span>
                     <span className="block text-chrome-secondary break-words">{o.finding?.text ?? n.text ?? n.key}</span>
                     {n.reason && <span className="block text-chrome-muted break-words">{t('findings.note.reason')}: {n.reason}</span>}
-                    <span className={`block break-words ${o.finding && o.same ? 'text-chrome-muted' : STATE_CLASSES.unknown.soft}`}>
-                      {t(o.finding ? (o.same ? 'findings.earlier.same' : 'findings.earlier.changed') : o.unknown ? 'findings.earlier.unknown' : 'findings.earlier.gone')}
+                    <span className="flex items-baseline gap-1.5 break-words text-chrome-muted">
+                      {!(o.finding && o.same) && <StateDot state="unknown" className="shrink-0 -translate-y-px" />}
+                      <span className="min-w-0">{t(o.finding ? (o.same ? 'findings.earlier.same' : 'findings.earlier.changed') : o.unknown ? 'findings.earlier.unknown' : 'findings.earlier.gone')}</span>
                     </span>
                   </span>
                   <span className="flex flex-col items-end gap-0.5 shrink-0">
@@ -237,13 +244,17 @@ export function FindingsPanel() {
           </ul>
         )}
         {/* always there, also while the list is worked out anew after a change: what was unfolded stays unfolded */}
-        <FindingTree ref={tree} label={t('findings.title')} groups={groups} groupOpen={groupOpen} partsOpen={unfolded} present={present}
+        <FindingTree ref={tree} label={t('findings.title')} groups={groups} groupOpen={groupOpen} partsOpen={unfolded} lines={2} present={present}
           testId="findings-list" groupTestId="findings-check" findingTestId="finding" onEscape={() => setShow(false)} />
       </div>
 
       <div className="px-3 py-2 border-t border-chrome-border space-y-1 shrink-0 text-meta text-chrome-hint">
         {list && list.absent.length > 0 && <p data-testid="findings-absent">{t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') })}</p>}
-        {waiting.length > 0 && <p className={STATE_CLASSES.unknown.soft} data-testid="findings-waiting">{t('findings.accept.waiting', { count: waiting.length })}</p>}
+        {waiting.length > 0 && (
+          <p className="flex items-baseline gap-1.5" data-testid="findings-waiting">
+            <StateDot state="unknown" className="shrink-0 -translate-y-px" /><span>{t('findings.accept.waiting', { count: waiting.length })}</span>
+          </p>
+        )}
         <p>{t('findings.limits')}</p>
         <div className="flex justify-end">
           <button type="button" onClick={print} disabled={!list} className="rounded px-2 py-1 bg-chrome-surface text-chrome-text hover:bg-chrome-hover disabled:opacity-40">{t('findings.print')}</button>

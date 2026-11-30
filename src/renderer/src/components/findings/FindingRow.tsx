@@ -1,119 +1,142 @@
-import { useState, type MouseEvent } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
+import { useStatics } from '../../store/useCheckRuns'
 import { SEVERITY_STATE, type Finding } from '../../utils/findings'
-import { boardsById, findingMark } from '../../utils/findingStates'
+import { findingLine } from '../../utils/findingLine'
+import { partRefs } from '../../utils/partRef'
+import { ratedText } from '../../utils/staticReason'
 import { STATE_CLASSES } from '../../utils/stateColors'
-import { FIELD_CLASS } from '../ui/Dialog'
+import type { Translate } from '../../services/contactText'
+import { PartRef, PartRefs } from '../ui/PartRef'
+import { StateDot, leadClass } from '../panels/StepLines'
+import { SeverityDot } from './FindingMarks'
+import { FINDING_ACTION_CLASS, FindingActions } from './FindingActions'
 import { openFindingDetail } from './findingJump'
-import { acceptFinding, openDesignEntry, useAcceptBlocked } from './designFindings'
-import { useSeenFindings } from './seenFindings'
 
-const NOTE_BTN = 'rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text'
-
-/** The left inset of a row by its level in the tree: a check, what stands under it, a part's findings */
+/** The left inset of a row by its level in the tree: a group, what stands under it, a part's findings */
 export const ROW_INSET = ['pl-3', 'pl-3', 'pl-6', 'pl-9'] as const
 
 export interface FindingRowProps {
   finding: Finding
-  /** The row's id in its tree, and its level there (1: it stands for itself) */
+  /** The row's id in its tree, and its level there (1: it stands in no group) */
   rowId: string
   level: number
-  /** The row the list is on: highlighted, with what can be said about the finding */
-  current: boolean
+  /** The list is on this row: it shows the whole sentence and what can be done with the finding */
+  opened: boolean
+  /** The part the row above names already (a part with several findings): the line does not name it again */
+  under?: string
+  /** How many lines the sentence takes before it is cut at its end */
+  lines: 1 | 2
+  /** The line says the finding's check: where no group above it does (the properties card) */
+  showCheck?: boolean
   testId: string
-  /** The keys of every finding the list holds now: a seen mark of a finding that is gone is dropped with the next one */
-  present: () => string[]
-  /** Makes it the row the list is on, and shows its part in the model */
+  /** The keys of every finding the list holds now (the window's seen marks drop the others) */
+  present?: () => string[]
+  /** A click on the row's line: the list goes onto it and shows its part; on the row it is on, the view of its check */
   onPick: () => void
 }
 
 /**
- * A finding as a row of the tree of findings (FindingTree): its severity, its check and step, the sentence its check
- * uses, "Open" for the view of its check, and — on the row the list is on — where the person stands with it: seen,
- * accept with a reason, the entry that accepts it (decision 0233). The row itself takes the click: it shows the
- * finding's part in the model.
+ * Why a part is rated as it is, in one line (utils/staticReason, decision 0317): for the statics' finding about a part
+ * rated warning or critical, from the window's one run of the statics. Nothing while that run is not the model's.
  */
-export function FindingRow({ finding: f, rowId, level, current: on, testId, present, onPick }: FindingRowProps) {
+function RatedWhy({ boardId }: { boardId: string }) {
+  const { t, i18n } = useTranslation()
+  const statics = useStatics()
+  const assemblies = useProjectStore((s) => s.project.assemblies)
+  const r = statics.fresh ? statics.result?.results.get(boardId) : undefined
+  const why = r ? ratedText(r, t as unknown as Translate, i18n.language === 'en' ? 'en' : 'de', (id) => partRefs(assemblies).get(id)?.title ?? id) : null
+  return why ? <p className="break-words text-chrome-muted" data-testid="finding-why">{why}</p> : null
+}
+
+/**
+ * A finding as one line (decision 0334), the same in the list of findings, in the manufacturing workspace's column and
+ * in the properties card: the dot of its severity, its parts as chips (components/ui/PartRef: the number, the full
+ * name on hover, a click shows the part) and its sentence, cut at the end of the line — of the second line in the list
+ * of findings. The sentence is the check's own, with the parts it names as chips (utils/findingLine); the whole of it
+ * is the row's tooltip.
+ *
+ * The row is the control. A click shows the finding's part in the model and opens the row: the whole sentence in the
+ * check's words, why a part is rated as it is, every part, the entry that accepts it — and, in one place, what can be
+ * done with it (FindingActions). A click on the opened row, or Enter, goes to the view of its check; a row that is not
+ * opened shows "Open" while the pointer or the keyboard is on it. No state paints a sentence: the severity is the dot,
+ * and its word in the opened row (decision 0323).
+ */
+export function FindingRow({ finding: f, rowId, level, opened, under, lines, showCheck = false, testId, present, onPick }: FindingRowProps) {
   const { t } = useTranslation()
-  const project = useProjectStore((s) => s.project)
-  // the reason being typed, while the finding is being accepted
-  const [reason, setReason] = useState<string | null>(null)
-  // why the window cannot accept a finding now (no project file held, entries it may not write, another workspace)
-  const blocked = useAcceptBlocked()
-  const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
+  const assemblies = useProjectStore((s) => s.project.assemblies)
   const st = f.state ?? 'open'
-  // why this finding cannot be accepted at all, or now; null: it can
-  const why = f.kind === 'design' ? t('findings.accept.notForEntry') : f.byPlace ? t('findings.accept.byPlace') : blocked
-  // the entry that accepts it, or accepted it before it changed
-  const entry = (f.acceptance ?? f.changed)?.entryId
-  // seen: the window's mark on the finding as it is now (./seenFindings), in no file; false takes it away
-  const see = (yes: boolean): void => {
-    const marks = useSeenFindings.getState()
-    if (yes) marks.mark(project.id, f.key, findingMark(f, boardsById(project)), present())
-    else marks.unmark(project.id, f.key)
-  }
-  // what an acceptance says, without a value: the finding's own words are read from the list, live
-  const accept = (): void => {
-    if (reason === null || !reason.trim()) return
-    void acceptFinding(f.key, t('findings.accept.statement', { kind: t(`findings.kind.${f.kind}`) }), reason).then((ok) => { if (ok) setReason(null) })
-  }
-  // the row takes the click; a button or a field in it keeps its own
-  const pick = (e: MouseEvent): void => { if (!(e.target as HTMLElement).closest('button, input')) onPick() }
+  const line = useMemo(() => {
+    const refs = partRefs(assemblies)
+    return findingLine(f, (id) => { const r = refs.get(id); return r ? { title: r.title, label: r.label } : undefined }, { under })
+  }, [f, assemblies, under])
+  // the parts of the finding the line shows no chip for (more than three, or names written as numbers): the opened
+  // row lists every part then
+  const parts = useMemo(() => {
+    const all = [...new Set(f.partIds)]
+    const chips = new Set([...line.lead, ...line.segments.flatMap((s) => (typeof s === 'string' ? [] : [s.part])), ...(under ? [under] : [])])
+    return all.some((id) => !chips.has(id)) ? all : []
+  }, [f.partIds, line, under])
+  // what the line says before the sentence, in the hint grey: its check where no group names it, where the person
+  // stands with it, that it changed since an entry accepted it — and, where the line has two lines (the list), its step
+  // and that its check is unsure of it (decision 0216). A place with one line says those two in the opened row.
+  const words = [
+    ...(showCheck ? [<span key="check">{t(`findings.kind.${f.kind}`)}</span>] : []),
+    ...(lines === 2 && f.step !== undefined ? [<span key="step">{t('findings.step', { n: f.step + 1 })}</span>] : []),
+    ...(lines === 2 && f.certainty === 'unsure' ? [<span key="unsure" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty">{t('findings.certainty.unsure')}</span>] : []),
+    ...(st !== 'open' ? [<span key="state" data-testid="finding-state">{t(`findings.state.${st}`)}</span>] : []),
+    ...(f.changed ? [<span key="changed" data-testid="finding-changed-mark">{t('findings.accept.changedMark', { entry: f.changed.entryId })}</span>] : [])
+  ]
+  const meta = words.length > 0 && <span className="text-chrome-muted" data-testid="finding-meta">{words.flatMap((w, i) => (i ? [' · ', w] : [w]))} · </span>
+  // the row takes the click; a chip or a button in it keeps its own
+  const click = (e: MouseEvent): void => { if (!(e.target as HTMLElement).closest('button, input, a')) onPick() }
+  const state = SEVERITY_STATE[f.severity]
   return (
-    <li role="treeitem" aria-level={level} aria-current={on || undefined} data-row-id={rowId} data-row-type="finding" data-opened={on || undefined}
+    <li role="treeitem" aria-level={level} aria-current={opened || undefined} data-row-id={rowId} data-row-type="finding" data-opened={opened || undefined}
       data-finding-key={f.key} data-testid={testId} data-kind={f.kind} data-severity={f.severity} data-certainty={f.certainty} data-state={st}
-      className={`group ${ROW_INSET[level] ?? 'pl-9'} pr-3 py-1.5 text-[11px] border-l-2 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-action ${on ? `bg-chrome-surface ${c.border}` : 'border-transparent hover:bg-chrome-surface/60'} ${st === 'accepted' ? 'opacity-70' : ''}`}>
-      <div className="flex items-start gap-2 cursor-pointer" data-row-main onClick={pick} title={f.partIds.length ? t('findings.toPart') : undefined}>
-        <span aria-hidden="true" className={`mt-1 w-2 h-2 shrink-0 rounded-full ${st === 'accepted' ? 'border border-chrome-muted' : c.dot}`} />
-        <span className="flex-1 min-w-0">
-          <span className={`block section-label ${c.soft}`}>
-            {t(`findings.severity.${f.severity}`)} · {t(`findings.kind.${f.kind}`)}{f.step !== undefined ? ` · ${t('findings.step', { n: f.step + 1 })}` : ''}
-            {f.certainty === 'unsure' ? <span className="text-chrome-muted" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty"> · {t('findings.certainty.unsure')}</span> : null}
-            {st !== 'open' ? <span className="text-chrome-muted" data-testid="finding-state"> · {t(`findings.state.${st}`)}</span> : null}
-          </span>
-          <span className="block text-chrome-secondary break-words" data-testid="finding-text">{f.text}</span>
+      className={`group ${ROW_INSET[level] ?? 'pl-9'} pr-3 py-1 text-meta leading-4 border-l-2 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-action ${
+        opened ? `bg-chrome-surface ${STATE_CLASSES[state].border}` : 'border-transparent hover:bg-chrome-surface/60'} ${st === 'accepted' ? 'opacity-70' : ''}`}>
+      <div className="relative flex cursor-pointer items-start gap-1.5" data-row-main onClick={click}>
+        <SeverityDot severity={f.severity} accepted={st === 'accepted'} className="mt-[5px]" />
+        <span className={`min-w-0 flex-1 text-chrome-secondary ${lines === 1 ? 'truncate' : 'line-clamp-2 break-words'}`} title={f.text} data-testid="finding-line">
+          {line.lead.map((id) => <span key={id}><PartRef id={id} />{' '}</span>)}
+          {line.more > 0 && <span className="font-mono text-chrome-muted" title={t('partRef.more', { count: line.more })}>+{line.more} </span>}
+          {meta}
+          {line.segments.map((s, i) => (typeof s === 'string' ? <span key={i}>{s}</span> : <PartRef key={i} id={s.part} />))}
         </span>
-        <button type="button" onClick={() => openFindingDetail(f)} data-testid="finding-open" data-row-open
-          title={t(`findings.detail.${f.detail.view}`)}
-          className="shrink-0 rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text">
-          {t('findings.toDetail')}
-        </button>
+        {/* one small "Open" per row at most: while the pointer or the keyboard is on a row that is not opened */}
+        {!opened && (
+          <button type="button" onClick={() => openFindingDetail(f)} data-testid="finding-open" data-row-open title={t(`findings.detail.${f.detail.view}`)}
+            className={`${FINDING_ACTION_CLASS} absolute right-0 -top-1 border border-chrome-border bg-chrome-surface! opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-visible:opacity-100 group-focus-visible:pointer-events-auto`}>
+            {t('findings.toDetail')}
+          </button>
+        )}
       </div>
-      {/* the entry that accepts it with its reason, and what can be said now */}
-      {f.acceptance && (
-        <p className="pl-4 mt-0.5 text-meta text-chrome-muted break-words" data-testid="finding-reason" data-entry={f.acceptance.entryId}>
-          <span className="font-mono">{f.acceptance.entryId}</span> · {t('findings.note.reason')}: {f.acceptance.reason}
-        </p>
-      )}
-      {f.changed && (
-        <p className={`pl-4 mt-0.5 text-meta break-words ${STATE_CLASSES.warning.soft}`} data-testid="finding-changed" data-entry={f.changed.entryId}>
-          {t('findings.accept.changed', { entry: f.changed.entryId })} · {t('findings.note.reason')}: {f.changed.reason}
-        </p>
-      )}
-      {reason !== null ? (
-        <div className="pl-4 mt-1 flex items-center gap-1" data-note-actions>
-          <input
-            type="text" autoFocus value={reason} placeholder={t('findings.note.reasonPlaceholder')} aria-label={t('findings.note.reason')}
-            onChange={(e) => setReason(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); accept() }
-              // Esc takes the reason back, and leaves the list open
-              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setReason(null) }
-            }}
-            className={`${FIELD_CLASS} flex-1 min-w-0 py-0.5! text-meta!`} data-testid="finding-reason-input" />
-          <button type="button" className={NOTE_BTN} disabled={!reason.trim()} onClick={accept} data-testid="finding-accept-ok">{t('findings.note.ok')}</button>
-          <button type="button" className={NOTE_BTN} onClick={() => setReason(null)}>{t('findings.note.cancel')}</button>
-        </div>
-      ) : (
-        <div data-note-actions className={`pl-4 mt-0.5 gap-1 ${on ? 'flex' : 'hidden group-hover:flex group-focus-within:flex'}`}>
-          {st === 'open' && <button type="button" className={NOTE_BTN} title={t('findings.note.seenTitle')} onClick={() => see(true)} data-testid="finding-seen">{t('findings.note.seen')}</button>}
-          {st !== 'accepted' && f.kind !== 'design' && (
-            <button type="button" className={`${NOTE_BTN} disabled:opacity-40`} disabled={!!why} title={why ?? t('findings.note.acceptTitle')}
-              onClick={() => { onPick(); setReason('') }} data-testid="finding-accept">{t('findings.note.accept')}</button>
+      {opened && (
+        <div className="mt-1 ml-3 space-y-1" data-row-detail>
+          <p className="section-label text-chrome-hint">
+            <span className={leadClass(f.severity === 'info' ? undefined : f.severity)}>{t(`findings.severity.${f.severity}`)}</span>
+            {' · '}{t(`findings.kind.${f.kind}`)}{f.step !== undefined ? ` · ${t('findings.step', { n: f.step + 1 })}` : ''}
+            {f.certainty === 'unsure' ? ` · ${t('findings.certainty.unsure')}` : ''}{st !== 'open' ? ` · ${t(`findings.state.${st}`)}` : ''}
+          </p>
+          {/* the whole sentence, in the words of its check */}
+          <p className="break-words text-chrome-secondary" data-testid="finding-text">{f.text}</p>
+          {f.detail.view === 'statics' && f.key === `statics:${f.detail.boardId}` && <RatedWhy boardId={f.detail.boardId} />}
+          {parts.length > 0 && <p data-testid="finding-parts"><PartRefs ids={parts} /></p>}
+          {/* the entry that accepts it with its reason, or accepted it before it changed */}
+          {f.acceptance && (
+            <p className="break-words text-chrome-muted" data-testid="finding-reason" data-entry={f.acceptance.entryId}>
+              <span className="font-mono">{f.acceptance.entryId}</span> · {t('findings.note.reason')}: {f.acceptance.reason}
+            </p>
           )}
-          {st === 'seen' && <button type="button" className={NOTE_BTN} title={t('findings.note.reopenTitle')} onClick={() => see(false)} data-testid="finding-reopen">{t('findings.note.reopen')}</button>}
-          {entry && <button type="button" className={NOTE_BTN} title={t('findings.accept.entryTitle', { entry })} onClick={() => openDesignEntry(entry)} data-testid="finding-entry">{t('findings.accept.entry', { entry })}</button>}
+          {f.changed && (
+            <p className="flex items-baseline gap-1.5 break-words text-chrome-secondary" data-testid="finding-changed" data-entry={f.changed.entryId}>
+              <StateDot state="warning" className="shrink-0 -translate-y-px" />
+              <span className="min-w-0">{t('findings.accept.changed', { entry: f.changed.entryId })} · {t('findings.note.reason')}: {f.changed.reason}</span>
+            </p>
+          )}
+          <FindingActions finding={f} present={present} />
         </div>
       )}
     </li>
