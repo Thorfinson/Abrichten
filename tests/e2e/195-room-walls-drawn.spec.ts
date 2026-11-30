@@ -50,10 +50,14 @@ test('walls and a floor whose lengths are open are drawn past the model, labelle
   expect(floor.max[1]).toBeCloseTo(0, 0)
   expect(floor.max[2]).toBeGreaterThan(300 + 400)
 
-  // the labels say what is open, in the room's words
+  // the labels say what is open, in the room's words: short on the model, the sentence on hover (decision 0295)
   const label = page.getByTestId('room-open-label').and(page.locator('[data-element="wall-back"]'))
+  await expect(label).toHaveAttribute('data-sentence', /^Wand hinten – offen: Breite, Höhe, Tiefe/)
+  await expect(page.getByTestId('room-open-label').and(page.locator('[data-element="valve"]'))).toHaveAttribute('data-sentence', /offen: Tiefe/)
+  await expect(label).toBeVisible()
+  await label.hover()
   await expect(label).toContainText('Wand hinten – offen: Breite, Höhe, Tiefe')
-  await expect(page.getByTestId('room-open-label').and(page.locator('[data-element="valve"]'))).toContainText('offen: Tiefe')
+  await page.mouse.move(5, 5)
 
   // the camera behind the back wall: it fades, the left wall and the floor do not
   await page.evaluate(() => {

@@ -73,7 +73,14 @@ function RoomDialog() {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [histories, setHistories] = useState<Set<string>>(() => new Set())
   const flip = (set: Set<string>, id: string): Set<string> => { const next = new Set(set); if (next.has(id)) next.delete(id); else next.add(id); return next }
-  const toggle = (id: string): void => setExpanded((s) => flip(s, id))
+  // the element whose row was unfolded last says its open values in full on the model (decision 0295)
+  const setRoomFocus = useUIStore((s) => s.setRoomFocus)
+  const toggle = (id: string): void => {
+    const unfolding = !expanded.has(id)
+    setExpanded((s) => flip(s, id))
+    if (unfolding) setRoomFocus(id)
+    else if (useUIStore.getState().roomFocus === id) setRoomFocus(null)
+  }
   const toggleHistory = (key: string): void => setHistories((s) => flip(s, key))
   const remove = (id: string): void => {
     setRemoving(null)
@@ -185,7 +192,7 @@ function RoomDialog() {
               {zoneOpen && open.length === 0 && <span className={knownClass('open')}>{t('room.panel.keepFree')}: {t('room.status.open')}</span>}
               <span className="ml-auto flex gap-1">
                 <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-edit"
-                  onClick={() => { setMessage(null); setMode({ kind: 'edit', element: e }) }}>{t('room.edit.edit')}</Button>
+                  onClick={() => { setMessage(null); setRoomFocus(e.id); setMode({ kind: 'edit', element: e }) }}>{t('room.edit.edit')}</Button>
                 {removing === e.id
                   ? <Button variant="danger" size="sm" data-testid="room-element-remove-confirm" onClick={() => remove(e.id)}>{t('room.edit.removeConfirm')}</Button>
                   : <Button variant="ghost" size="sm" disabled={locked} title={locked ? readOnly : undefined} data-testid="room-element-remove" onClick={() => setRemoving(e.id)}>{t('room.edit.remove')}</Button>}

@@ -94,6 +94,9 @@ export interface UIState {
   /** The room list: the room as measured, and what the check finds against it */
   showRoomPanel: boolean
   setShowRoomPanel: (show: boolean) => void
+  /** The room element whose row the room list has open: its label on the model says its open values in full (decision 0295) */
+  roomFocus: string | null
+  setRoomFocus: (id: string | null) => void
   /** The release gate of the workshop outputs (components/release/ReleasePanel.tsx, decision 0080) */
   showReleasePanel: boolean
   setShowReleasePanel: (show: boolean) => void
@@ -401,6 +404,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleRoom: () => set((s) => ({ showRoom: !s.showRoom })),
   showRoomPanel: false,
   setShowRoomPanel: (show) => set({ showRoomPanel: show }),
+  roomFocus: null,
+  setRoomFocus: (id) => set({ roomFocus: id }),
   showReleasePanel: false,
   setShowReleasePanel: (show) => set({ showReleasePanel: show }),
   snapIndicatorPos: null,
@@ -612,6 +617,7 @@ useProjectStore.subscribe((state, prev) => {
   if (state.project.id === prev.project.id) return
   const ui = useUIStore.getState()
   if (ui.hiddenParts.length || ui.highlightedParts.length) useUIStore.setState({ hiddenParts: [], highlightedParts: [] })
+  if (ui.roomFocus) useUIStore.setState({ roomFocus: null })
 })
 
 /**
