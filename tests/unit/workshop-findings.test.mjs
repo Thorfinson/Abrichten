@@ -112,3 +112,15 @@ test('the section is its own component; the column only places it, and counts pe
   assert.doesNotMatch(section, /manufacturing\.more|\.slice\(0,|const SHOWN/)
   for (const lang of ['de', 'en']) assert.equal(JSON.parse(await read(`i18n/${lang}.json`)).manufacturing.more, undefined, `${lang}: the words "and N more" are gone with it`)
 })
+
+test('every kind of finding the workshop acts on has a group; only a key dimension stands under two', () => {
+  const one = WORKSHOP_KINDS.map((kind, i) => finding(`w${i}`, kind, 'warning'))
+  const groups = workshopGroups(one)
+  for (const f of one) {
+    const holding = groups.filter((g) => g.findings.includes(f)).map((g) => g.id)
+    assert.ok(holding.length >= 1, `${f.kind} falls out of every group`)
+    assert.equal(holding.length, f.kind === 'keyDimension' ? 2 : 1, `${f.kind}: ${holding.join(', ')}`)
+  }
+  // a group is named by an output of the column or by a check: both have their words
+  for (const g of groups) assert.ok((g.output && OUTPUT_KINDS.some((o) => o.id === g.output)) || WORKSHOP_KINDS.includes(g.kind), g.id)
+})
