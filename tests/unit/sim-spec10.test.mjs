@@ -211,8 +211,9 @@ function battenPair(doubled) {
   return doubled ? run([...posts, a, b, load], [...joints, joint('battenB', 'pL'), joint('battenB', 'pR'), joint('battenA', 'battenB', 'glued')]) : run([...posts, a, load], joints)
 }
 
-// Today: a second batten glued along the first carries its own weight only; the first sags as if it were alone.
-test('S47: two battens glued along their length share the load that rests on one of them', { todo: 'open, S47 (spec 10): each member is computed alone' }, () => {
+// Fixed (decision 0305): a second batten glued along the first is one section with it; before, it carried its own weight
+// only and the first sagged as if it were alone. More cases in tests/unit/sim-sections.test.mjs.
+test('S47: two battens glued along their length share the load that rests on one of them', () => {
   const alone = battenPair(false).results.get('battenA'), pair = battenPair(true)
   assert.ok(pair.results.get('battenA').deflectionMm < 0.75 * alone.deflectionMm, `${pair.results.get('battenA').deflectionMm} mm in the pair, ${alone.deflectionMm} mm alone`)
   assert.ok(pair.results.get('battenB').totalLoadN / 9.81 > 10, 'the second batten takes a share of the 60 kg')

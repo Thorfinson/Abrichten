@@ -13,6 +13,7 @@ import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
+import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -275,6 +276,12 @@ interface Member {
   runner?: RunnerPair
   /** The parts under it that carry nothing (Board.carriesNothing, decision 0220): it lies on them, they are no support */
   idleUnder: { by: number; at: { x: number; y: number; z: number } }[]
+  /**
+   * Parts joined along their length into one section (services/static-composite, decision 0305), during a run: on the
+   * part it is computed with, the section; on each other part of it, that part's index (it hands on what reaches it)
+   */
+  section?: SectionOf
+  inSection?: number
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -538,6 +545,11 @@ export interface BoardStatic {
    * nothing else holds its foot ('footInAir', decision 0198): only its other joints hold it
    */
   unsupported?: UnsupportedWhy
+  /**
+   * The other parts it is computed with as one section, joined along its length (services/static-composite, decision
+   * 0305): its numbers are those of its own cells of that section, which shares the load by stiffness. Missing: alone.
+   */
+  section?: string[]
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -1439,6 +1451,8 @@ const limitsOf = (r: Pick<BoardStatic, 'deflectionLimit' | 'deflectionCritical'>
  * that is stone or carries it keeps at least stone's limit, whatever it names: stone cracks before its carrier looks bent.
  */
 function deflectionLimits(m: Member, members: Member[]): { limits: DeflectionLimits; case: DeflectionCase | 'own'; from: 'default' | 'stone' | 'part' } {
+  // a section (decision 0305) is held to the strictest limit of its parts
+  if (m.section) return m.section.parts.map((i) => deflectionLimits({ ...members[i], section: undefined }, members)).reduce((p, q) => (q.limits.warning > p.limits.warning ? q : p))
   const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
   const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
   const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
@@ -1560,7 +1574,9 @@ function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
-    own
+    own,
+    // a section's parts (decision 0305): the whole it is computed as
+    m.section ? [m.section.parts.map((i) => members[i].raw.id), m.section.shape, m.section.covers, m.section.own ?? null] : m.inSection ?? null
   ])
 }
 
@@ -1591,7 +1607,11 @@ function remember(key: string, outcome: Outcome): void {
   solutionCache.set(key, outcome)
 }
 
-function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
+function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome {
+  // a part of a section (decision 0305) hands on what reaches it to the part the section is computed with, where it
+  // reaches it; that part carries the section's own loads
+  if (m.inSection !== undefined) return sectionHandOn(m, ownLoads, members)
+  const own = m.section?.own ?? ownLoads
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
   // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
   if (m.supports.length === 0) return { result: { ...baseResult(m, 'unsupported', totalN, own, members), unsupported: 'nothing' }, transfers: [] }
@@ -1605,8 +1625,10 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   }
   if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
   const base = baseResult(m, 'ok', totalN, own, members)
+  // a section is computed over the box around its parts (decision 0305)
+  const box = m.section?.shape.box ?? m.box
   const loads = [
-    { rect: footprint(m.box), F: own.selfN + own.payloadN },
+    { rect: footprint(box), F: own.selfN + own.payloadN },
     ...own.placed,
     ...m.received.map((l) => ({ rect: l.rect, F: l.F }))
   ]
@@ -1637,17 +1659,18 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     return grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
         limits: limitsOf(base),
-        box: m.box,
+        box,
         material: m.longTerm!,
         grain,
-        cutouts,
+        cutouts: m.section?.shape.holes ? cutouts.concat(m.section.shape.holes) : cutouts,
         supports: m.supports,
         selfN: own.selfN,
         payloadN: own.payloadN,
-        covers: m.covers,
+        covers: m.section?.covers ?? m.covers,
         placed: own.placed,
         received: m.received,
-        layers
+        layers,
+        ...(m.section?.shape.across !== undefined ? { partsAcross: m.section.shape.across } : {})
       })
       return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
     })
@@ -1662,11 +1685,12 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
   // A payload set on a standing board (Board.loadKg) rests on its top edge
   const payload: EnteringLoad[] = own.payloadN > 0
-    ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
+    ? [{ rect: footprint(box), y: box.y1, F: own.payloadN, from: m.raw.id }]
     : []
   const input = {
     limits: limitsOf(base),
-    box: m.box,
+    box,
+    ...(m.section?.shape.plane ? { parts: m.section.shape.plane, bucklingT: m.section.shape.bucklingT } : {}),
     along,
     material: m.longTerm!,
     grain: m.grain as WorldAxis | undefined,
@@ -1775,6 +1799,35 @@ function layerOn(r: BoardStatic, k: Member, host: FeOutcome, lf: ReturnType<type
 function finite(r: BoardStatic): BoardStatic {
   if (Number.isFinite(r.uMax) && Number.isFinite(r.deflectionMm)) return r
   return { ...r, status: 'unsupported', unsupported: 'noState', uMax: 0, deflectionMm: 0, sagMax: 0, field: restingField(r.box, r.field.axes), minThicknessMm: null }
+}
+
+/**
+ * A part that may be one of a section (services/static-composite, decision 0305): rated by the finite-element model on
+ * its own, with nothing a section would not keep (shelf pins, a runner, a wall fixing, a cutout, the floor, a turn)
+ */
+function sectionFree(m: Member): boolean {
+  return !!m.material && missingValues(m.material).length === 0 && !m.body && !m.pins && !m.runner && m.carry.length === 0 && m.cuts.length === 0
+    && !m.raw.carriesNothing && !turnedOffGrid(m.raw) && !m.supports.some((s) => s.kind === 'floor' || s.by === WALL || s.pins || s.runner)
+}
+
+/**
+ * A part of a section that the section is not computed with (decision 0305): it hands on what reaches it, where it reaches
+ * it, to the part it is computed with. Its own loads are in the section's. Its result until the section's is there.
+ */
+function sectionHandOn(m: Member, own: OwnLoads, members: Member[]): Outcome {
+  const to = members[m.inSection!].raw.id
+  const transfers: Transfer[] = m.received.map(({ from: _from, ...load }) => ({ toId: to, load }))
+  const N = transfers.reduce((s, t) => s + t.load.F, 0)
+  return { result: { ...baseResult(m, 'ok', N, own, members), reactions: asReactions(transfers) }, transfers }
+}
+
+/** Each part's result from its section's (`whole`, the result of the part it is computed with; decision 0305) */
+function sectionResults(m: Member, whole: BoardStatic, members: Member[], owns: OwnLoads[]): BoardStatic[] {
+  const s = m.section!
+  const parts = s.parts.map((i) => members[i])
+  const mine = partReactions(whole.reactions, parts.map((q, k) => ({ id: q.raw.id, box: q.box, receivers: s.receivers[k] })))
+  return parts.map((q) => partResult(whole, baseResult(q, whole.status, whole.totalLoadN, owns[q.index], members), q.lying,
+    mine.get(q.raw.id) ?? [], parts.filter((x) => x !== q).map((x) => x.raw.id)))
 }
 
 /** Runs the load simulation over `boards` (normally those of the visible assemblies). */
@@ -2186,6 +2239,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
     .sort().map((by) => ({ id: m.raw.id, by })))
+  // parts joined along their length are computed as one section during the run (decision 0305)
+  const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
@@ -2195,6 +2250,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const order = processingOrder(members, desc)
   // a member's own loads and the shape of its cache key do not change from pass to pass (memberShape)
   const owns = members.map((m) => ownLoads(m, Math.max(0, options.payloadKg)))
+  for (const m of members) if (m.section) m.section.own = sectionOwn(m.section.parts.map((i) => owns[i]))
   let shapes: (string | undefined)[] = []
 
   /**
@@ -2288,6 +2344,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
     // what reached the floor includes what was fed in; what is lost is what went round less what came back
     p.balance.droppedN -= p.fedN
+    // each part of a section from the section's result (decision 0305)
+    for (const m of members) {
+      const whole = m.section ? p.results.get(m.raw.id) : undefined
+      if (whole) for (const r of sectionResults(m, whole, members, owns)) p.results.set(r.boardId, finite(r))
+    }
     return p
   }
   // two boards each resting on the other (ends overlapping a few millimetres): who carries whom is not defined,
@@ -2313,6 +2374,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     residual = again.residual
     fedLast = again.fed
   }
+  // what follows reads each part's own supports again
+  unbindSections()
   const pressOnly = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.pushOnly).map((s) => members[s.by].raw.id))].sort().map((by) => ({ id: m.raw.id, by })))
   const { results, balance } = final
   const solved = final.solved

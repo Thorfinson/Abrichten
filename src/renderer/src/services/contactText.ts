@@ -103,6 +103,14 @@ export function fittingsText(r: Pick<BoardStatic, 'fittingsNotRead'>, t: Transla
 }
 
 /**
+ * The parts a part is computed with as one section (services/static-sim BoardStatic.section, decision 0305), in words:
+ * the window, the AI context and a script's evaluation. Null when it is computed alone.
+ */
+export function sectionText(r: Pick<BoardStatic, 'section'>, t: Translate, titleOf: (id: string) => string): string | null {
+  return r.section?.length ? t('sim.sectionNote', { parts: r.section.map(titleOf).join(', ') }) : null
+}
+
+/**
  * Why a part has no adequate support (services/static-sim BoardStatic.unsupported, decision 0164), in words: the window and
  * the AI context. Null when it has one.
  */
