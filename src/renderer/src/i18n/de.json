@@ -891,6 +891,15 @@
     "positionsBad": "„{{entry}}“ ist kein Abstand in mm – nicht übernommen",
     "positionsField": "Abstände {{n}}",
     "positionsMode": "Lage {{n}}",
+    "seat": "Wo Winkel und Platten sitzen",
+    "seatMode": "Sitz von Verbindungsmittel {{n}}",
+    "seatAuto": "wählt die App: {{where}}",
+    "seatAutoUnknown": "wählt die App: nicht bekannt",
+    "seatTaken": "{{part}} im Weg",
+    "seatMisfit": "passt nicht auf die Flächen",
+    "seatGone": "{{side}} – dort ist kein Innenwinkel",
+    "seatMoved": "Der zuerst gewählte Innenwinkel ({{usual}}) ist nicht frei oder passt nicht.",
+    "seatHint": "Ein Winkel sitzt in einem Innenwinkel der beiden Teile: ein Schenkel auf der genannten Seite des einen, der andere auf der Fläche des anderen daneben. Ohne Angabe nimmt die App den Innenwinkel zur Mitte des Teils hin, das mit der Fläche anliegt – sonst den, dessen Fläche am weitesten reicht –, und weicht aus, wenn dort ein anderes Teil im Weg ist oder der Winkel nicht auf seine Flächen passt. Die Bohrungen seiner Schrauben und der Körper in 3D folgen dem Sitz.",
     "list": "Verbindungen",
     "delete": "Verbindung entfernen"
   },
@@ -3034,6 +3043,51 @@
     "estimated": "geschätzt, angenommen, vom Foto oder neu zu prüfen",
     "open": "offen oder ersetzt"
   },
+  "fastenerBody": {
+    "joint": "{{a}} – {{b}} ({{type}})",
+    "at": {
+      "bottom": "unter {{part}}",
+      "top": "über {{part}}",
+      "left": "links von {{part}}",
+      "right": "rechts von {{part}}",
+      "back": "hinter {{part}}",
+      "front": "vor {{part}}"
+    },
+    "on": {
+      "bottom": "unten",
+      "top": "oben",
+      "left": "links",
+      "right": "rechts",
+      "back": "hinten",
+      "front": "vorn"
+    },
+    "reason": {
+      "wider": "{{body}} mm breit auf einer {{face}} mm breiten Fläche von {{part}}: {{over}} mm zu breit",
+      "overEdge": "steht an seiner Stelle {{over}} mm über die Kante der Fläche von {{part}} (Fläche {{face}} mm breit, er {{body}} mm)",
+      "legLong": {
+        "bracket": "Schenkel {{body}} mm lang, die Fläche von {{part}} reicht dort {{face}} mm weit: {{over}} mm zu lang",
+        "plate": "liegt {{body}} mm weit auf {{part}}, das dort {{face}} mm lang ist: {{over}} mm zu lang"
+      },
+      "notFlush": "die Fläche von {{part}} liegt {{over}} mm zurück: er liegt nicht auf beiden Teilen auf",
+      "through": "geht durch {{part}}",
+      "throughFree": "frei wäre: {{free}}",
+      "throughNone": {
+        "bracket": "kein Innenwinkel dieser Verbindung ist frei",
+        "plate": "keine Seite dieser Verbindung ist frei"
+      },
+      "throughUnknown": "{{part}} ist schräg gedreht: ob er hindurchgeht, ist nicht bekannt",
+      "shared": "liegt auf dem Platz des Winkels oder der Platte von {{other}}",
+      "crowded": "{{count}} Stück dieser Verbindung liegen aufeinander",
+      "turned": "ein Teil ist schräg gedreht: wo er sitzt, ist nicht bekannt, sein Körper ist nicht geprüft",
+      "apart": "die Teile berühren sich nicht: wo er sitzt, ist nicht bekannt",
+      "noCorner": "die Teile schließen rundum bündig ab, es gibt keinen Innenwinkel: wo er sitzt, ist nicht bekannt",
+      "faceToFace": "Fläche an Fläche: auf welcher Seite er sitzt, ist nicht bekannt – die Seite in der Verbindung angeben",
+      "statedGone": {
+        "noCorner": "angegeben ist „{{stated}}“, dort bilden die Teile keinen Innenwinkel; er sitzt, wie die App wählt",
+        "acrossJoint": "angegeben ist „{{stated}}“, das liegt quer zur Verbindung und ist keine Seite von ihr; er sitzt, wie die App wählt"
+      }
+    }
+  },
   "findings": {
     "certainty": {
       "decided": "entschieden",
@@ -3045,7 +3099,8 @@
     "value": {
       "utilisation": "{{u}} % ausgelastet",
       "overlap": "{{depth}} tief ineinander",
-      "pieces": "{{count}} × nicht erreichbar"
+      "pieces": "{{count}} × nicht erreichbar",
+      "over": "{{mm}} mm zu groß"
     },
     "hover": {
       "more": "… und {{count}} weitere (in der Liste)"
@@ -3159,6 +3214,7 @@
       "collision": "Kollisionen",
       "room": "Raum",
       "drilling": "Bohrungen",
+      "fastenerBody": "Winkel und Platten",
       "machining": "Bearbeitung",
       "cutout": "Ausschnitte",
       "glue": "Leim",
@@ -3179,6 +3235,7 @@
       "collision": "Kollisionskästen",
       "room": "Raumliste",
       "drillings": "Bohrliste",
+      "joint": "Verbindung",
       "card": "Eigenschaften",
       "step": "Montageschritt",
       "keyDimensions": "Schlüsselmaße",

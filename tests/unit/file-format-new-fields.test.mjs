@@ -47,7 +47,9 @@ const NEW_IN_FORMAT_2 = [
   // the look a material names for the realistic view (decision 0371)
   ['material', 'look'],
   // a value the assistant filled in is estimated until a person confirms it (decision 0364)
-  ['board', 'weightBasis'], ['installation', 'status'], ['customHardware', 'basis']
+  ['board', 'weightBasis'], ['installation', 'status'], ['customHardware', 'basis'],
+  // the side of its joint a bracket or plate sits on (decision 0376)
+  ['fastener', 'seat']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis']

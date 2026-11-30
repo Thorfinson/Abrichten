@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { computeJointPosition } from '../../utils/geometry'
 import { MAX_MM, MAX_QUANTITY, cleanPositions } from '../../utils/validateProject'
-import { fastenerPlaces, jointContact } from '../../utils/drillings'
+import { fastenerPlaces, jointContact, jointDrillings } from '../../utils/drillings'
+import { isSeatSide, seatEnd, type SeatCandidate } from '../../utils/fastenerSeat'
+import { seatWhereText } from '../../utils/fastenerBodyText'
+import { activeAssemblies } from '../../utils/activeParts'
 import { fastenerRule } from '../../data/fasteners'
 import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
 import { parseNumberList, formatPlain } from '../../utils/units'
@@ -13,7 +16,7 @@ import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
-import type { Board, Fastener, FastenerType, Joint, JointType, WallFixing } from '../../types/furniture'
+import type { Board, Fastener, FastenerType, Joint, JointType, PartFace, WallFixing } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { WallFixingFields, cleanWallFixing } from './WallFixingForm'
 
@@ -65,7 +68,7 @@ function cleanFastener(f: Fastener): Fastener {
     Number.isFinite(v) && v > 0 ? Math.min(MAX_FASTENER_MM, v) : fallback   // as typed: 3.25 stays 3.25
   const d = FASTENER_DEFAULTS[f.type]
   // stated places along the joint: as many pieces as places (utils/drillings fastenerPlaces)
-  const { positions: _p, positionsFrom: _pf, intoA: _ia, ...rest } = f
+  const { positions: _p, positionsFrom: _pf, intoA: _ia, seat: _st, ...rest } = f
   const positions = cleanPositions(f.positions)
   const quantity = positions ? positions.length : Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1
   // how many of the pieces fixed into each part go into part A: 0 up to the quantity, only on such a fastener
@@ -76,7 +79,9 @@ function cleanFastener(f: Fastener): Fastener {
     length: size(f.length, d.length),
     quantity,
     ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' }),
-    ...(intoA !== undefined && { intoA })
+    ...(intoA !== undefined && { intoA }),
+    // the side a bracket or plate sits on: only on a fastener that has a body (utils/fastenerSeat)
+    ...(isSeatSide(f.seat) && fastenerRule(f)?.body && { seat: f.seat })
   }
 }
 
@@ -433,6 +438,17 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             />
           )}
 
+          {/* Where each bracket or plate sits: in which inner corner, on which face (utils/fastenerSeat) */}
+          {boardA && boardB && fasteners.some((f) => fastenerRule(f)?.body) && (
+            <JointSeats
+              fasteners={fasteners.map(cleanFastener)}
+              jointType={jointType}
+              boardA={boardA}
+              boardB={boardB}
+              onSeat={(id, seat) => updateFastener(id, { seat })}
+            />
+          )}
+
           {/* Note */}
           <label className="block">
             <span className="block text-xs text-chrome-secondary mb-1">{t('joints.note')}</span>
@@ -447,6 +463,80 @@ function JointForm({ ownerId, joint }: JointFormProps) {
           </label>
           </>}
     </Dialog>
+  )
+}
+
+/**
+ * Where each bracket or plate of the joint sits (decision 0376): the app's choice in words — "above A2 Boden" — or the
+ * side the person states, of the inner corners the two parts form as they lie (a plate: of the sides across the
+ * joint). A side another part is in, or where the body does not fit its faces, says so in its line, and stays
+ * selectable: the check of the body then names it (utils/fastenerBodyCheck). The drilling list, the 3D body and the
+ * reach of the tool read the same rule (utils/fastenerSeat), so what is chosen here is where they put it.
+ */
+function JointSeats({ fasteners, jointType, boardA, boardB, onSeat }: {
+  /** the rows as they would be saved */
+  fasteners: Fastener[]
+  jointType: JointType
+  boardA: Board
+  boardB: Board
+  onSeat: (fastenerId: string, seat: PartFace | undefined) => void
+}) {
+  const { t } = useTranslation()
+  const assemblies = useProjectStore((s) => s.project.assemblies)
+  const labels = usePartLabels()
+  // the parts as the outputs read them (with their assembly's front): the rule is asked as the drilling list asks it
+  const counting = useMemo(() => activeAssemblies({ assemblies }).flatMap((a) => a.boards), [assemblies])
+  const byId = useMemo(() => new Map(counting.map((b) => [b.id, b])), [counting])
+  const a = byId.get(boardA.id) ?? boardWithFront(assemblies, boardA), b = byId.get(boardB.id) ?? boardWithFront(assemblies, boardB)
+  const rows = JSON.stringify(fasteners)
+  // as stated, and as the app would choose with nothing stated
+  const { stated, chosen } = useMemo(() => {
+    const joint = (list: Fastener[]): Joint => ({ id: 'draft', type: jointType, boardA: a.id, boardB: b.id, position: { x: 0, y: 0, z: 0 }, fasteners: list })
+    const list: Fastener[] = JSON.parse(rows)
+    return {
+      stated: jointDrillings(joint(list), a, b, counting).seats,
+      chosen: jointDrillings(joint(list.map(({ seat: _s, ...f }) => f)), a, b, counting).seats
+    }
+  }, [rows, jointType, a, b, counting])
+  const part = (id: string): string => { const p = byId.get(id); return p ? partTitle(labels.get(id), p.name) : id }
+  const where = (c: SeatCandidate): string =>
+    seatWhereText(c.seat.kind === 'corner' ? { kind: 'corner', side: c.seat.side, partId: c.seat.stemId } : { kind: 'plate', side: c.seat.side }, byId, t, part, a)
+  const wrong = (c: SeatCandidate): string =>
+    c.blockedBy.length || c.maybeBlockedBy.length ? ` – ${t('joints.seatTaken', { part: part(c.blockedBy[0] ?? c.maybeBlockedBy[0]) })}` : c.misfits.length ? ` – ${t('joints.seatMisfit')}` : ''
+  return (
+    <div data-testid="joint-seats">
+      <span className="block text-xs text-chrome-secondary mb-1">{t('joints.seat')}</span>
+      <div className="flex flex-col gap-1">
+        {fasteners.map((f, i) => {
+          if (!fastenerRule(f)?.body) return null
+          const auto = chosen.get(f.id)
+          const now = stated.get(f.id)
+          const options = auto?.candidates ?? []
+          const lead = `${i + 1} ${t(`joints.f_${f.type}`)}: `
+          // a stated side that names no corner as the parts lie: shown as what it is, so it can be changed
+          const gone = f.seat && !options.some((c) => c.seat.side === f.seat) ? f.seat : null
+          const moved = !f.seat && auto?.how === 'moved' && auto.candidates[0] ? auto.candidates[0] : null
+          return (
+            <div key={f.id}>
+              <select
+                value={f.seat ?? ''}
+                onChange={(e) => onSeat(f.id, isSeatSide(e.target.value) ? e.target.value : undefined)}
+                className={`w-full ${INPUT} px-1`}
+                aria-label={t('joints.seatMode', { n: i + 1 })}
+                data-testid={`joint-seat-${i}`}
+                data-taken={now?.taken?.seat.side ?? ''}
+              >
+                <option value="">{lead}{auto?.taken ? t('joints.seatAuto', { where: `${where(auto.taken)}${wrong(auto.taken)}` }) : t('joints.seatAutoUnknown')}</option>
+                {options.map((c) => <option key={c.seat.side} value={c.seat.side}>{lead}{where(c)}{wrong(c)}</option>)}
+                {gone && <option value={gone}>{lead}{t('joints.seatGone', { side: t(`cutout.edge.${seatEnd(gone, a)}`) })}</option>}
+              </select>
+              {moved && <span className="block mt-0.5 text-[11px] text-chrome-muted" data-testid={`joint-seat-moved-${i}`}>{t('joints.seatMoved', { usual: `${where(moved)}${wrong(moved)}` })}</span>}
+            </div>
+          )
+        })}
+      </div>
+      <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.seatHint')}</span>
+    </div>
   )
 }
 
