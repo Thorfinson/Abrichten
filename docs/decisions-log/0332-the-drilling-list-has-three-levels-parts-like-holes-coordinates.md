@@ -22,7 +22,7 @@ The drilling list of the published example holds 1,150 holes. Decision 0270 grou
 
 ## Consequences
 
-- On the example the list is 3.8 screen heights as it starts, as a dialog at 1440 × 900 (74.9 before), with 25 parts in view (9 hole rows before); docked it is 4.6 (100.6 before) with 28 in view (3). A part of nine holes reads as two lines and its notes.
+- On the example the list is 3.8 screen heights as it starts, as a dialog at 1440 × 900 (74.9 before), with 25 parts in view (9 hole rows before); docked it is 3.6 (100.6 before) with 28 parts in view (3 hole rows). A part of nine holes reads as two lines and its notes.
 - A hole's diameter, depth, face and source are said in its group's line, not in its row; a test that read them from a hole's cells reads them from the group (`[data-col]` on the line's pieces).
 - The list's state — what is unfolded — is kept while the app runs, as the row settings' was.
 - Not built: a link from a hole to its place on the model; the same grouping in the printed list.
