@@ -132,6 +132,11 @@ test('the outline is the step view\'s alone: only the view, the band\'s switch a
   assert.doesNotMatch(view, /<mesh\b/)
   assert.match(view, /raycast=\{NO_RAY\}/)
   assert.match(view, /setDrawRange\(/)
+  // the buffer is built in a task of its own after the view has shown, never while the workspace renders: entering
+  // the workspace does not wait for the outline
+  assert.match(view, /useEffect\(\(\) => \{\s*if \(!on\) \{ setBuilt\(null\); return \}\s*const id = setTimeout\(\(\) => setBuilt\(\{ outline: buildStepOutline\(/)
+  assert.equal((view.match(/buildStepOutline\(/g) ?? []).length, 1, 'built in one place')
+  assert.doesNotMatch(view, /useMemo\(\s*\(\) => [^\n]*buildStepOutline/)
   // what the view hides keeps its one rule
   const store = (await readFile(`${root}/store/useUIStore.ts`, 'utf8')).replace(/\r\n/g, '\n')
   assert.match(store, /return s\.workspace === 'assembly' \? stepHiddenIds\(project, s\.assemblyStep\) : new Set\(s\.hiddenParts\)/)
