@@ -6,6 +6,7 @@ import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { subtreeIds } from '../../utils/assemblyTree'
 import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
+import { AskAssistant } from '../ai/AskAssistant'
 
 /** Gap kept between the menu and the window edge (px) */
 const EDGE_GAP = 4
@@ -365,6 +366,7 @@ export function ContextMenu() {
               <span>{t('modelling.contacts.menu')}</span>
             </button>
           )}
+          {!isMulti && <AskAssistant partId={contextMenu.boardId} menuItem className={itemClass} onAsked={() => setContextMenu(null)} />}
           <div role="separator" className="my-1 border-t border-chrome-border" />
         </>
       )}

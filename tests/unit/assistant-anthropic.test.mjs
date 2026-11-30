@@ -204,8 +204,11 @@ test('a declined request is a refusal and no answer; a paused turn is sent again
   assert.deepEqual(paused.wire.requests[1].body.messages[1].content.map((b) => b.type), ['server_tool_use', 'web_search_tool_result'])
   // every search is shown, and a statement from the web carries its address, title and passage
   assert.deepEqual(seen.find((e) => e.type === 'research'), { type: 'research', action: 'search', query: 'Nische Backofen' })
-  assert.deepEqual(seen.find((e) => e.type === 'source').source, { url: 'https://example.org/ofen', title: 'Backofen einbauen', passage: 'Die Nische ist 560 mm breit.' })
-  assert.deepEqual(run2.added[0].sources, [{ url: 'https://example.org/ofen', title: 'Backofen einbauen', passage: 'Die Nische ist 560 mm breit.' }])
+  // … and the day it was read, which the conversation loop adds where the provider gives none (spec 11 part 5)
+  const shown = seen.find((e) => e.type === 'source').source
+  assert.match(shown.readAt, /^\d{4}-\d{2}-\d{2}T/)
+  assert.deepEqual(shown, { url: 'https://example.org/ofen', title: 'Backofen einbauen', passage: 'Die Nische ist 560 mm breit.', readAt: shown.readAt })
+  assert.deepEqual(run2.added[0].sources, [shown], 'the conversation keeps the source as it was shown, with the same day')
 })
 
 test('a failure is said by its kind, with the provider\'s own words', async () => {

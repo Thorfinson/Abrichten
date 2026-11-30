@@ -9,5 +9,6 @@ export const bundleApi: Required<BundleAPI> = {
   attachmentRead: (projectTarget, file) => ipcRenderer.invoke('attachment:read', projectTarget, file),
   attachmentOpen: (projectTarget, file) => ipcRenderer.invoke('attachment:open', projectTarget, file),
   attachmentRemove: (projectTarget, file) => ipcRenderer.invoke('attachment:remove', projectTarget, file),
-  bundleSave: (projectTarget, documents) => ipcRenderer.invoke('bundle:save', projectTarget, documents)
+  bundleSave: (projectTarget, documents) => ipcRenderer.invoke('bundle:save', projectTarget, documents),
+  documentSave: (projectTarget, name, text) => ipcRenderer.invoke('document:save', projectTarget, name, text)
 }

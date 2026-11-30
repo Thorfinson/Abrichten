@@ -57,7 +57,8 @@ function fixture() {
   store().loadProject({
     parameters: { H: 720 },
     customMaterials: [{ ...materials[0], id: 'cm1', name: 'Eigen' }],
-    customHardware: [{ id: 'h1', name: 'Griff', nameEn: 'Handle', category: 'handle', unitPrice: 3 }],
+    // an item the assistant filled in: estimated until a person confirms it (decision 0364)
+    customHardware: [{ id: 'h1', name: 'Griff', nameEn: 'Handle', category: 'handle', unitPrice: 3, basis: { status: 'estimated' } }],
     assemblies: [
       { id: 'A', name: 'Korpus', boards: [board('a1', { heightFormula: 'H', partNo: 5 }), board('a2', { partNo: 7, cutouts: [{ id: 'c1', x: 100, z: 100, width: 50, depth: 50 }] })],
         joints: [{ id: 'j1', type: 'butt', boardA: 'a1', boardB: 'a2', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] },
@@ -139,6 +140,9 @@ const DESIGN_ACTIONS = {
   setWorkshopSettings: [{ sheetWidthMm: 2500, barStockMm: 3000 }],
   setMeasured: ['a1', { width: 601 }],
   setCountingAssemblies: [['A']],
+  // a value marked as estimated with its source, and one a person confirms (decision 0364)
+  markEstimated: [[{ kind: 'hardware', id: 'h1', source: 'Datenblatt' }]],
+  confirmEstimated: ['hardware', 'h1'],
   replaceMaterial: ['spanplatte', 'mdf'],
   replaceHardware: ['h1', null, true],
   updateCutout: ['A', 'a2', 'c1', { x: 120 }]

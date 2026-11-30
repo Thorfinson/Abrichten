@@ -72,10 +72,10 @@ test('a plan shows its state only while it has steps, in one line for the window
   const p = (extra) => validateProject(musterregal(extra))
   assert.equal(assemblyOrderStateOf(p({ assemblySteps: STEPS, assemblyOrderState: 'suggested' })), 'suggested')
   assert.equal(assemblyOrderStateOf(p({ assemblyOrderState: 'suggested' })), undefined, 'without steps there is no order to say it of')
-  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'suggested' }), de), 'Reihenfolge: Vorschlag, von niemandem bestätigt')
-  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'confirmed' }), de), 'Reihenfolge: von einer Person bestätigt')
-  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'suggested' }), en), 'Order: a suggestion, confirmed by no one')
-  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'confirmed' }), en), 'Order: confirmed by a person')
+  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'suggested' }), de), 'Reihenfolge vorgeschlagen, nicht bestätigt')
+  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'confirmed' }), de), 'Reihenfolge bestätigt')
+  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'suggested' }), en), 'Order suggested, not confirmed')
+  assert.equal(assemblyOrderLine(p({ assemblySteps: STEPS, assemblyOrderState: 'confirmed' }), en), 'Order confirmed')
   for (const t of [de, en]) for (const key of ['montage.order.confirm', 'montage.order.confirmTitle']) assert.notEqual(t(key, { shortcut: 'x' }), key)
 })
 
@@ -250,4 +250,73 @@ test('its numbers: the chosen order\'s own, the kept steps and the plan before f
   assert.deepEqual(suggestionCounts(4, 2, suggested, { insertion }), { now: { steps: 7, partsShutOut: 1 }, before: { steps: 4, partsShutOut: 2 } })
   // no plan before: nothing to compare with; the suggestion without the statics: no supports said
   assert.deepEqual(suggestionCounts(0, 0, { order: [1, 2], shutOut: 0 }, { insertion: [] }), { now: { steps: 2, partsShutOut: 0 } })
+})
+
+// ── Where the state shows: the print, and the one place that confirms ───────────
+
+const { assemblyInstructionDocument } = await app('renderer/src/utils/instructionDocument.ts')
+const { orderStateHtml } = await app('renderer/src/utils/assemblyInstructions.ts')
+const { binderHtml } = await app('renderer/src/utils/binder.ts')
+const { workshopOutput } = await app('renderer/src/utils/machiningOutput.ts')
+const { planSetSpecs } = await app('renderer/src/utils/planSet.ts')
+const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
+const { DEFAULT_BAR_SETTINGS } = await app('renderer/src/utils/barCutting.ts')
+const { personOnly, PROJECT_ACTIONS } = await app('renderer/src/store/projectActions.ts')
+const { readdir } = await import('node:fs/promises')
+
+test('the printed instruction and the binder say the state once, in the window\'s words, and nothing for a plan that says nothing', () => {
+  const occurrences = (html, words) => html.split(words).length - 1
+  for (const [t, lang, words] of [[de, 'de', { suggested: 'Reihenfolge vorgeschlagen, nicht bestätigt', confirmed: 'Reihenfolge bestätigt' }], [en, 'en', { suggested: 'Order suggested, not confirmed', confirmed: 'Order confirmed' }]]) {
+    for (const state of ['suggested', 'confirmed']) {
+      const p = validateProject(musterregal({ assemblySteps: STEPS, assemblyOrderState: state }))
+      assert.equal(assemblyOrderLine(p, t), words[state])
+      assert.equal(orderStateHtml(p, t), `<p data-order-state="${state}">${words[state]}</p>`)
+      const instruction = assemblyInstructionDocument(p, { t, lang, release: releaseMarkOf(p, t, lang) })
+      // on the cover, before the first step's page, and nowhere else: not on every step
+      assert.equal(occurrences(instruction, `data-order-state="${state}"`), 1, `${lang} ${state}`)
+      assert.ok(instruction.indexOf(`data-order-state="${state}"`) < instruction.indexOf('<section class="step"'), 'on the cover')
+      const binder = binderHtml(p, {
+        sections: ['assembly'], date: new Date('2026-11-30T12:00:00Z'), sheet: { widthMm: 2800, heightMm: 2070, kerfMm: 3 }, bars: DEFAULT_BAR_SETTINGS,
+        workshop: workshopOutput(p, t, lang), planSheets: planSetSpecs([]), planRevision: 'Rev. 1'
+      }, { t, lang, release: releaseMarkOf(p, t, lang) })
+      assert.equal(occurrences(binder, orderStateHtml(p, t)), 1, `the binder's assembly pages, ${lang} ${state}`)
+    }
+    // steps made by hand, a file of before: no line, in neither document
+    const plain = validateProject(musterregal({ assemblySteps: STEPS }))
+    assert.equal(orderStateHtml(plain, t), '')
+    assert.ok(!assemblyInstructionDocument(plain, { t, lang, release: releaseMarkOf(plain, t, lang) }).includes('data-order-state'))
+    // a state without steps is no state of an order
+    assert.equal(orderStateHtml(validateProject(musterregal({ assemblyOrderState: 'suggested' })), t), '')
+  }
+  // the band says it in two words
+  assert.deepEqual([de('montage.order.suggestedShort'), en('montage.order.suggestedShort')], ['Reihenfolge vorgeschlagen', 'Order suggested'])
+})
+
+test('only a person confirms: a script and the assistant are refused, and the window confirms in one place', async () => {
+  // the two doors that are not a person get the sentence, whatever else they may do
+  for (const door of ['script', 'assistant']) {
+    assert.equal(personOnly('setAssemblyOrderState', ['confirmed'], de, door), de('door.confirmOrderByPerson'))
+    assert.equal(personOnly('setAssemblyOrderState', ['suggested'], de, door), null)
+  }
+  assert.ok('setAssemblyOrderState' in PROJECT_ACTIONS)
+  // in the window the order is confirmed by the overview's button and by nothing else: no other component, no hook,
+  // no service calls the action with 'confirmed'
+  const root = new URL('../../src/renderer/src/', import.meta.url)
+  const callers = []
+  const walk = async (dir) => {
+    for (const entry of await readdir(new URL(dir, root), { withFileTypes: true })) {
+      if (entry.isDirectory()) await walk(`${dir}${entry.name}/`)
+      else if (/\.(ts|tsx)$/.test(entry.name) && /setAssemblyOrderState\(\s*'confirmed'\s*\)/.test(await readFile(new URL(`${dir}${entry.name}`, root), 'utf8'))) callers.push(`${dir}${entry.name}`)
+    }
+  }
+  await walk('')
+  assert.deepEqual(callers, ['components/panels/AssemblyLevels.tsx'])
+  const overview = await readFile(new URL('components/panels/AssemblyLevels.tsx', root), 'utf8')
+  // the button asks the design lock for the plan's own field, and shows the plan's line
+  assert.match(overview, /useDesignLocked\('assemblyOrderState'\)/)
+  assert.match(overview, /assemblyOrderLine\(project, /)
+  // the assistant's tools name no way to confirm
+  const tools = await readFile(new URL('assistant/reference.ts', root), 'utf8')
+  assert.match(tools, /Only a person:/)
+  assert.doesNotMatch(tools, /confirm_order|confirmOrder\b/)
 })

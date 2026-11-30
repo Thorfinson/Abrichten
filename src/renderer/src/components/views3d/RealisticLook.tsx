@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import i18n from '../../i18n'
 import { useUIStore } from '../../store/useUIStore'
 import type { ViewMode } from '../../types/measurement'
-import { realisticShown } from '../../utils/viewLook'
+import { realisticShown, type PictureSize } from '../../utils/viewLook'
 
 /**
  * The door to the realistic look of the 3D view (spec 12, decision 0369). The look's own code — its scene, its
@@ -49,4 +49,15 @@ export function useRealisticLook(view: ViewMode): RealisticLookParts | null {
     return () => { alive = false }
   }, [shown])
   return shown ? loaded : null
+}
+
+/**
+ * A still of the realistic look as the camera sees it now, with the line under it that says what it is: the bytes of
+ * a PNG of exactly `size`. Only where the look is loaded and its scene is drawn (it throws otherwise): for the
+ * assistant, which may be handed the realistic still on request (spec 11 part 4, assistant/picture.ts). The same
+ * picture "Save picture" makes, asked for through this door like everything of the look.
+ */
+export async function realisticStill(size: PictureSize): Promise<Uint8Array> {
+  if (!loaded) throw new Error('look')
+  return (await import('./realistic/picture')).makePicture(size).then((made) => made.bytes)
 }

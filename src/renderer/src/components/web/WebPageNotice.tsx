@@ -5,6 +5,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { WebLargeLine, WebSaveLine, useSaysWhenLarge } from './WebSaveLine'
 import { useAppSettings } from '../../assistant/assistantSettings'
 import { useAssistantKeys } from '../../assistant/keyStates'
+import { useLeaveGuard } from '../../assistant/leaveGuard'
 import { providerInfo } from '../../../../shared/assistant/providers'
 
 /*
@@ -31,6 +32,8 @@ export function WebPageNotice() {
   const example = useUIStore((s) => isExample(s.projectFile?.target))
   // what the tab holds passes 100 MB: said once, also while the band is closed (./WebSaveLine)
   useSaysWhenLarge()
+  // the tab is not left without a word while the assistant's outcomes are not saved (assistant/leaveGuard.ts, decision 0362)
+  useLeaveGuard()
   // a key is entered for the chosen provider: all the page knows of it is that it is set (assistant/keyStates.ts)
   const provider = useAppSettings((s) => s.assistant.provider)
   const keyed = useAssistantKeys((s) => !!s.states[provider]?.set)

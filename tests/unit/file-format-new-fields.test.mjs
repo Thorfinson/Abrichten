@@ -45,10 +45,12 @@ const NEW_IN_FORMAT_2 = [
   // the state of the assembly order (decision 0338)
   ['project', 'assemblyOrderState'],
   // the look a material names for the realistic view (decision 0371)
-  ['material', 'look']
+  ['material', 'look'],
+  // a value the assistant filled in is estimated until a person confirms it (decision 0364)
+  ['board', 'weightBasis'], ['installation', 'status'], ['customHardware', 'basis']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
-const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings']
+const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 const musterregal = () => validateProject({
@@ -60,6 +62,7 @@ const musterregal = () => validateProject({
   workshopSettings: { sheetWidthMm: 2500, barStockMm: 3000 },
   customMaterials: [{ id: 'nuss', name: 'Nussbaum furniert', nameEn: 'Walnut veneer', category: 'panel', density: 650, eModul: 9000, bendingStrength: 30, defaultThickness: [19], color: '#6b4a32', grain: true, look: 'oakVeneer' }],
   findingNotes: [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }],
+  customHardware: [{ id: 'auszug', name: 'Musterauszug', nameEn: 'Sample runner', category: 'slides', unitPrice: 12, basis: { status: 'estimated', source: 'Datenblatt Musterauszug' } }],
   // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
@@ -68,7 +71,10 @@ const musterregal = () => validateProject({
     board('boden', 'Fachboden', 562, 19, 400, [19, 400, 0], { deflectionLimit: 'shelf' }),
     board('blende', 'Sockelblende', 562, 100, 19, [19, 0, 381], { carriesNothing: true }),
     board('winkel', 'Winkel', 40, 4, 400, [19, 396, 0]),
-    board('schenkel', 'Winkel Schenkel', 4, 40, 400, [19, 356, 0], { pieceOf: 'winkel' })
+    board('schenkel', 'Winkel Schenkel', 4, 40, 400, [19, 356, 0], { pieceOf: 'winkel' }),
+    // an appliance whose requirements and weight the assistant filled in: estimated (decision 0364)
+    board('ofen', 'Musterofen', 560, 590, 550, [700, 0, 0], { weightKg: 34, weightBasis: { status: 'estimated', source: 'Datenblatt Musterofen' },
+      installation: { source: 'Datenblatt Musterofen', status: 'estimated', gaps: [{ side: '+y', mm: 5 }] } })
   ], joints: [{ id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite', position: { x: 19, y: 409, z: 200 },
     fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }] }] }],
   assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
@@ -99,6 +105,10 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.workshopSettings, { sheetWidthMm: 2500, barStockMm: 3000 })
   assert.equal(p.assemblyOrderState, 'suggested')
   assert.equal(p.customMaterials[0].look, 'oakVeneer')
+  const ofen = p.assemblies[0].boards[6]
+  assert.deepEqual(ofen.weightBasis, { status: 'estimated', source: 'Datenblatt Musterofen' })
+  assert.equal(ofen.installation.status, 'estimated')
+  assert.deepEqual(p.customHardware[0].basis, { status: 'estimated', source: 'Datenblatt Musterauszug' })
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
   // kept, and said: a file of this format that holds the notes reports them as kept and no longer applied (0234)
   const own = JSON.parse(projectForFormat(p, FORMAT_VERSION).content)
@@ -128,6 +138,11 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('limit' in file.keyDimensions[0], false)
   assert.equal('roomHash' in file.planSets, false)
   assert.equal('look' in file.customMaterials[0], false)
+  // an older app does not know "estimated": the values stay, their marks are left out and named
+  assert.deepEqual(file.assemblies[0].boards[6].installation, { source: 'Datenblatt Musterofen', gaps: [{ side: '+y', mm: 5 }] })
+  assert.equal(file.assemblies[0].boards[6].weightKg, 34)
+  assert.equal('weightBasis' in file.assemblies[0].boards[6], false)
+  assert.equal('basis' in file.customHardware[0], false)
   assert.equal(file.customMaterials[0].color, '#6b4a32', 'the material stays, without its look')
   // a stock form stays with what format 1 knows of it: bought at the finished section there, and said
   assert.deepEqual(file.materialStock, { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel' }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] })
@@ -139,10 +154,13 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Fachboden', 'assemblies[0].boards[2].deflectionLimit'],
     ['Sockelblende', 'assemblies[0].boards[3].carriesNothing'],
     ['Winkel Schenkel', 'assemblies[0].boards[5].pieceOf'],
+    ['Musterofen', 'assemblies[0].boards[6].installation.status'],
+    ['Musterofen', 'assemblies[0].boards[6].weightBasis'],
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
     ['Projekt', 'assemblyOrderState'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
+    ['Musterauszug', 'customHardware[0].basis'],
     ['Nussbaum furniert', 'customMaterials[0].look'],
     ['Projekt', 'findingNotes'],
     ['Fuge am Boden', 'keyDimensions[0].limit'],

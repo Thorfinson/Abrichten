@@ -259,6 +259,29 @@ export interface UIState {
    *  parts stay hidden (viewHiddenIds). Remembered like hudCollapsed; on until the person chooses */
   showFinishedOutline: boolean
   setShowFinishedOutline: (show: boolean) => void
+  /** The step view writes the number of each part of the shown step on the model (components/views3d/StepPicture3D.tsx,
+   *  decision 0350): a view only. Remembered like hudCollapsed; on until the person chooses */
+  showStepNumbers: boolean
+  setShowStepNumbers: (show: boolean) => void
+  /** The step view draws the way each part of the shown step comes in as an arrow, and marks a part without a free way
+   *  and a fastener out of the tool's reach (decision 0350): a view only. Remembered; on until the person chooses */
+  showStepWays: boolean
+  setShowStepWays: (show: boolean) => void
+  /** The fasteners of one kind and size the pointer is on, in the assembly workspace: their key (utils/stepFasteners
+   *  fastenerKey: type, diameter, length, head) and the joints of the shown step that take them. The step view lights
+   *  these joints (decision 0350); whatever lists the step's fasteners may set it for its own row and read it to mark
+   *  that row. Null: none. Not saved, and gone with the step. */
+  hoveredFasteners: HoveredFasteners | null
+  setHoveredFasteners: (group: HoveredFasteners | null) => void
+  /** When a step is shown after an earlier one, its parts move into place along the way they come in by
+   *  (components/views3d/StepMotion3D.tsx, decision 0351): a view only. Remembered once the person chooses; until
+   *  then on, or off where the system asks for less motion (prefers-reduced-motion) */
+  showStepMotion: boolean
+  setShowStepMotion: (show: boolean) => void
+  /** Counts the requests to play the shown step's motion again (the timeline's replay button): the step view plays
+   *  the step once per request, whatever showStepMotion says */
+  stepReplay: number
+  replayStep: () => void
   /** The share of the main area the docked output takes beside the model in the manufacturing workspace (0–1; the rule
    *  that bounds it is components/manufacturing/outputLayout, decision 0328) — a view preference, remembered like
    *  hudCollapsed, never in the project */
@@ -275,6 +298,8 @@ export type StaticLevel = 1 | 2 | 3
 export type AssemblyLevel = 1 | 2 | 3
 /** A hand move: a part of the shown step by id, or a line of its fasteners by its place in the step's list */
 export type AssemblyFocus = { kind: 'part'; id: string } | { kind: 'fastener'; index: number }
+/** Fasteners of one kind and size under the pointer, and the joints of the shown step that take them (hoveredFasteners) */
+export interface HoveredFasteners { key: string; jointIds: string[] }
 export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
 /** design changes the model; assembly plans the steps; manufacturing gathers the workshop outputs, the release and the
@@ -401,6 +426,9 @@ const LEGEND_COLLAPSED_KEY = 'abrichten-static-legend-collapsed'
 const INPUT_DEVICE_KEY = 'abrichten-input-device'
 const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
 const FINISHED_OUTLINE_KEY = 'abrichten-finished-outline'
+const STEP_NUMBERS_KEY = 'abrichten-step-numbers'
+const STEP_WAYS_KEY = 'abrichten-step-ways'
+const STEP_MOTION_KEY = 'abrichten-step-motion'
 const OUTPUT_SHARE_KEY = 'abrichten-output-share'
 const OUTPUT_MODEL_KEY = 'abrichten-output-model'
 /** The docked output's share of the main area until the person drags the divider: two thirds, the model a third */
@@ -434,6 +462,12 @@ function storedKeyDimsShown(): KeyDimsShown {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_DIMS_SHOWN_KEY) : null
     return isKeyDimsShown(v) ? v : DEFAULT_KEY_DIMS_SHOWN
   } catch { return DEFAULT_KEY_DIMS_SHOWN }
+}
+
+/** The system asks for less motion (the reduced-motion setting of the system or the browser), read when the window
+ *  starts */
+function prefersReducedMotion(): boolean {
+  try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
 }
 
 /** A remembered on/off ('1' / '0'); `fallback` until the person chose */
@@ -599,6 +633,25 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowFinishedOutline: (show) => {
     try { localStorage.setItem(FINISHED_OUTLINE_KEY, show ? '1' : '0') } catch { /* session only */ }
     set({ showFinishedOutline: show })
+  },
+  showStepNumbers: storedFlag(STEP_NUMBERS_KEY, true),
+  setShowStepNumbers: (show) => {
+    try { localStorage.setItem(STEP_NUMBERS_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showStepNumbers: show })
+  },
+  showStepMotion: storedChoice(STEP_MOTION_KEY) ?? !prefersReducedMotion(),
+  setShowStepMotion: (show) => {
+    try { localStorage.setItem(STEP_MOTION_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showStepMotion: show })
+  },
+  stepReplay: 0,
+  replayStep: () => set((s) => ({ stepReplay: s.stepReplay + 1 })),
+  hoveredFasteners: null,
+  setHoveredFasteners: (group) => set((s) => (s.hoveredFasteners === group || (!s.hoveredFasteners && !group) ? {} : { hoveredFasteners: group })),
+  showStepWays: storedFlag(STEP_WAYS_KEY, true),
+  setShowStepWays: (show) => {
+    try { localStorage.setItem(STEP_WAYS_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showStepWays: show })
   },
 
   setActiveView: (view) => set({ activeView: view }),

@@ -78,6 +78,8 @@ export interface InstallationCheck {
   fixings: FixingCheck[]
   /** the appliance is turned by other than 90° steps: nothing measured */
   turned?: boolean
+  /** the requirements are estimated: the assistant filled them in and no person has confirmed them (decision 0364) */
+  estimated?: true
 }
 
 const turnedOff90 = (b: Board): boolean => [b.rotation.x, b.rotation.y, b.rotation.z].some((a) => Math.abs(a % 90) > 1e-6)
@@ -119,7 +121,7 @@ function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: Par
 export function installationCheck(board: Board, others: Board[], joints: readonly Joint[] = []): InstallationCheck | null {
   const req = board.installation
   if (!req) return null
-  const base = { boardId: board.id, ...(req.source ? { source: req.source } : {}) }
+  const base = { boardId: board.id, ...(req.source ? { source: req.source } : {}), ...(req.status === 'estimated' ? { estimated: true as const } : {}) }
   if (turnedOff90(board)) return { ...base, niche: [], gaps: [], connections: [], fixings: [], turned: true }
   const box = boardBox(board)
   const parts = others.filter((o) => o.id !== board.id).map((o) => ({ id: o.id, box: boardBox(o), board: o }))
@@ -291,13 +293,14 @@ const size = (v: unknown): v is number => isNum(v) && v > 0 && v <= MAX
 const place = (v: unknown): v is number => isNum(v) && Math.abs(v) <= MAX
 
 /**
- * Installation requirements from a file or the store: a source one line; a niche range's limits 0 to 100 m; a gap a
+ * Installation requirements from a file or the store: a source one line; a status "estimated" or none (decision 0364;
+ * a status without a requirement is nothing); a niche range's limits 0 to 100 m; a gap a
  * side and a size; a connection zone a name and a box; a fixing a side. An entry that is not usable is dropped (loading
  * reports it); unknown fields stay. Nothing usable at all: undefined.
  */
 export function cleanInstallation(v: unknown): ApplianceInstallation | undefined {
   if (!isRecord(v)) return undefined
-  const { source, niche, gaps, connections, fixings, ...rest } = v
+  const { source, status, niche, gaps, connections, fixings, ...rest } = v
   const src = cleanName(source, '')
   const range = (r: unknown): SizeRange | undefined => {
     if (!isRecord(r)) return undefined
@@ -327,8 +330,10 @@ export function cleanInstallation(v: unknown): ApplianceInstallation | undefined
     return [{ ...more, side: x.side, ...(words ? { note: words } : {}) }]
   }) : undefined
   const out: ApplianceInstallation = {
-    ...rest, ...(src ? { source: src } : {}), ...(n ? { niche: n } : {}), ...(g?.length ? { gaps: g } : {}),
+    ...rest, ...(src ? { source: src } : {}), ...(status === 'estimated' ? { status: 'estimated' as const } : {}), ...(n ? { niche: n } : {}), ...(g?.length ? { gaps: g } : {}),
     ...(c?.length ? { connections: c } : {}), ...(f?.length ? { fixings: f } : {})
   }
+  // estimated says how requirements are known: without one there is nothing it could be said of
+  if (out.status && !out.niche && !out.gaps && !out.connections && !out.fixings) delete out.status
   return Object.keys(out).length ? out : undefined
 }

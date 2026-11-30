@@ -4,6 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import type { Finding } from '../../utils/findings'
 import { boardsById, findingMark } from '../../utils/findingStates'
 import { FIELD_SM_CLASS, buttonClass } from '../ui/Dialog'
+import { AskAssistant } from '../ai/AskAssistant'
 import { openFindingDetail } from './findingJump'
 import { acceptFinding, openDesignEntry, useAcceptBlocked } from './designFindings'
 import { useSeenFindings } from './seenFindings'
@@ -20,7 +21,9 @@ export const FINDING_ACTION_CLASS = `${buttonClass('ghost', 'xs')} px-1.5!`
  *  - "Seen": the window's mark that it was looked at, kept in no file; "Reopen" takes it back (./seenFindings);
  *  - "Accept …": asks for the reason and writes a decision into the entries file, which points at the finding; where
  *    the window cannot do that now, the button says why (decision 0233);
- *  - "Entry E3": the entry that accepts it, or accepted it before it changed.
+ *  - "Entry E3": the entry that accepts it, or accepted it before it changed;
+ *  - "Ask the assistant": opens the conversation with the request to explain this finding (components/ai/AskAssistant,
+ *    decision 0361); outside the design workspace the button is there and says why it cannot be used.
  *
  * A further action of a finding is one more button in the list below. `present`: the keys of every finding the list
  * holds now — a seen mark of a finding that is gone is dropped when the next one is set.
@@ -75,6 +78,7 @@ export function FindingActions({ finding: f, present }: { finding: Finding; pres
       )}
       {st === 'seen' && <button type="button" className={FINDING_ACTION_CLASS} title={t('findings.note.reopenTitle')} onClick={() => see(false)} data-testid="finding-reopen">{t('findings.note.reopen')}</button>}
       {entry && <button type="button" className={FINDING_ACTION_CLASS} title={t('findings.accept.entryTitle', { entry })} onClick={() => openDesignEntry(entry)} data-testid="finding-entry">{t('findings.accept.entry', { entry })}</button>}
+      <AskAssistant finding={f} className={FINDING_ACTION_CLASS} />
     </div>
   )
 }
