@@ -67,8 +67,8 @@ test('battens bought rough are ordered at their raw section; a stone top from st
   await expect(order).toContainText('Stangenware mit Hobelzugabe')
   await page.keyboard.press('Escape')
 
-  // the bar plan of the cut list says what the bars are bought and cut at
-  await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
-  const cut = page.getByRole('dialog', { name: 'Zuschnittliste' })
-  await expect(cut).toContainText('roh 50 × 50 mm (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt')
+  // the bar plan, an output of its own (decision 0383), says what the bars are bought and cut at
+  await page.evaluate(() => window.__uiStore.getState().setShowBarPlanPanel(true))
+  const bars = page.getByRole('dialog', { name: 'Stangenplan' })
+  await expect(bars).toContainText('roh 50 × 50 mm (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt')
 })
