@@ -2189,7 +2189,10 @@
       "bearing": "nicht geprüft: es liegt vollflächig auf den Teilen darunter und wird gedrückt, nicht gebogen; sein Werkstoff gibt keine Druckfestigkeit an, gegen die die Pressung von {{p}} N/mm² zu halten wäre",
       "grain": "nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
       "grainThickness": "nicht geprüft: die Faserrichtung ist entlang der Dicke eingetragen, wo sie nichts bedeutet, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
-      "grainWay": "Faser längs {{mm}} mm: {{status}}"
+      "grainWay": "Faser längs {{mm}} mm: {{status}}",
+      "loop": "nicht bekannt: es trägt und wird getragen in einem Kreis von Teilen, und seine Bewertung hängt davon ab, wo der Kreis aufgebrochen wird ({{ways}}). Keine der beiden gilt als seine Bewertung; die gezeigten Zahlen sind die des ungünstigeren Wegs",
+      "loopWay": "{{status}} bei {{u}} %",
+      "loopWayUnsupported": "{{status}}"
     },
     "materialValue": { "density": "die Dichte", "eModul": "der E-Modul", "bendingStrength": "die Biegefestigkeit" },
     "notChecked": "nicht geprüft",

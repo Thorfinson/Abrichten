@@ -473,11 +473,14 @@ export interface BoardStatic {
    * its material differs along and across the grain, it has no usable grain direction (none, or one along its
    * thickness: utils/grainUse), and computed with its grain one way and the other it gets two ratings (`ways`: the
    * part's own dimension the grain runs along, its length, and the rating then). Its numbers are those of the worse way.
+   * 'loop': it carries and is carried in a loop of parts, and the two orders the loop is broken in give it two ratings
+   * (`ways`, the worse first; decision 0311): neither is its rating. Its numbers are those of the worse.
    */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
     | { reason: 'bearing'; pressure: number }
     | { reason: 'turned' }
+    | { reason: 'loop'; ways: LoopWay[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -645,6 +648,12 @@ export interface CarriedBy {
   /** A runner pair (by 'runner'): the hardware item that carries, as on the part that has it (BoardStatic.runner) */
   hardwareId?: string
 }
+
+/**
+ * One of the two ratings of a part that carries and is carried in a loop (BoardStatic.notChecked, reason loop; decision
+ * 0311): its rating, its utilisation and what it carries with the loop broken one way, the worse first
+ */
+export interface LoopWay { status: StaticStatus; uMax: number; loadKg: number }
 
 /** Why a part has no adequate support (BoardStatic.unsupported) */
 export type UnsupportedWhy = 'nothing' | 'offCentre' | 'narrow' | 'noState' | 'footInAir'
@@ -1187,13 +1196,25 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
       area: Math.max(1, ext[0]) * Math.max(1, ext[1])
     }
   }
+  // a part held at its side by a part that would tip alone, while it stands steadily on what is under it without that
+  // part: it carries the other, not the other it (decision 0310). The contacts as they were found, before joints replace them
+  const found = members.map((m) => m.supports.slice())
+  const carriesBeside = (x: number, y: number): boolean => {
+    if (!standing[x] || !standing[y] || !steady[x] || steady[y]) return false
+    const at = found[x].filter((s) => s.by === y)
+    if (!at.length || at.some((s) => s.kind !== 'end') || found[y].some((s) => s.by === x)) return false
+    const on = found[x].filter((s) => s.by >= 0 && s.by !== y && standing[s.by])
+    return on.length > 0 && standsOn(members[x], on) && steadyInPlane(members[x], on)
+  }
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom
     const aOnB = members[a].supports.some((s) => s.by === b), bOnA = members[b].supports.some((s) => s.by === a)
     members[a].supports = members[a].supports.filter((s) => s.by !== b)
     members[b].supports = members[b].supports.filter((s) => s.by !== a)
     let carrier = -1, held = -1
-    if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
+    if (carriesBeside(a, b)) { carrier = a; held = b }
+    else if (carriesBeside(b, a)) { carrier = b; held = a }
+    else if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
     else if (bOnA && dist[a] <= dist[b]) { carrier = a; held = b }
     else if (standing[a] && standing[b] && steady[a] !== steady[b]) [carrier, held] = steady[a] ? [a, b] : [b, a]
     else if (dist[a] !== dist[b] && !(standing[a] && standing[b])) {
@@ -1918,8 +1939,9 @@ function canonicalLists(members: Member[]): void {
 /**
  * The load simulation. Loops (boards carrying each other) are closed by repeated passes (loopPasses); where one
  * does not settle it has to be broken somewhere, and which board of it is computed first is a choice. The run is
- * made both ways (ties by id up and down): a board whose result differs shows the worse of the two, marked unsure
- * ('wahl') with the other value, and the counts follow what is shown.
+ * made both ways (ties by id up and down). A board both ways rate alike shows the worse numbers of the two, marked
+ * unsure ('wahl') with the other value; one they rate differently is not known ('notChecked', reason loop, with both;
+ * decision 0311), never the worse as its rating. The counts follow what is shown.
  */
 export function simulateStatics(boards: Board[], options: SimulationOptions): StaticSimulation {
   const { stabilityInput, ...a } = simulateOnce(boards, options, false)
@@ -1935,6 +1957,12 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
     if (o.status === r.status && Math.abs(o.uMax - r.uMax) < 0.01 && Math.abs(dKg) < Math.max(0.5, 0.02 * r.totalLoadN / GRAVITY)) continue
     const [shown, other] = worse(r, o) ? [o, r] : [r, o]
     const kg = Math.round(((other.totalLoadN - shown.totalLoadN) / GRAVITY) * 10) / 10
+    // two ratings: which state the loop is in is not known, so neither is the part's rating (decision 0311)
+    if (shown.status !== other.status && LOOP_RATED.includes(shown.status) && LOOP_RATED.includes(other.status)) {
+      const way = (x: BoardStatic): LoopWay => ({ status: x.status, uMax: x.uMax, loadKg: Math.round((x.totalLoadN / GRAVITY) * 10) / 10 })
+      results.set(id, { ...shown, status: 'notChecked', notChecked: { reason: 'loop', ways: [way(shown), way(other)] } })
+      continue
+    }
     results.set(id, { ...shown, unsure: [...(shown.unsure ?? []), { reason: 'wahl', withId: '', kg, uOther: Math.round(other.uMax * 1000) / 1000 }] })
   }
   const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
@@ -1946,6 +1974,9 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
   }
   return options.contacts === false ? sim : withContacts(sim, boards, options)
 }
+
+/** The statuses the two orders of a loop can disagree on (decision 0311): a rating, or no adequate support */
+const LOOP_RATED: readonly StaticStatus[] = ['ok', 'warning', 'critical', 'unsupported']
 
 /** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
 const NOT_RATED_RANK = 3

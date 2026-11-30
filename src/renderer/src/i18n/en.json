@@ -2189,7 +2189,10 @@
       "bearing": "not checked: it lies on the parts below over its whole face and is pressed, not bent; its material gives no compressive strength to hold the pressure of {{p}} N/mm² against",
       "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
-      "grainWay": "grain along {{mm}} mm: {{status}}"
+      "grainWay": "grain along {{mm}} mm: {{status}}",
+      "loop": "not known: it carries and is carried in a loop of parts, and its rating depends on where the loop is broken ({{ways}}). Neither is taken as its rating; the numbers shown are those of the worse way",
+      "loopWay": "{{status}} at {{u}} %",
+      "loopWayUnsupported": "{{status}}"
     },
     "materialValue": { "density": "density", "eModul": "E-modulus", "bendingStrength": "bending strength" },
     "notChecked": "not checked",

@@ -153,6 +153,11 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
   if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
   if (n.reason === 'bearing') return t('sim.notCheckedWhy.bearing', { p: pressureText(n.pressure) })
   if (n.reason === 'turned') return t('sim.notCheckedWhy.turned')
+  if (n.reason === 'loop') {
+    // the rating with the loop broken one way and the other (services/static-sim simulateStatics): "critical at 328 %; ok at 3 %"
+    const ways = n.ways.map((w) => t(w.status === 'unsupported' ? 'sim.notCheckedWhy.loopWayUnsupported' : 'sim.notCheckedWhy.loopWay', { status: t(`sim.contact.status.${w.status}`), u: Math.round(w.uMax * 100) })).join('; ')
+    return t('sim.notCheckedWhy.loop', { ways })
+  }
   if (n.reason === 'grain') {
     // the rating one way and the other (services/static-sim grainWays): "grain along 564 mm: ok; along 300 mm: critical"
     const ways = n.ways.map((w) => t('sim.notCheckedWhy.grainWay', { mm: Math.round(w.mm * 10) / 10, status: t(`sim.contact.status.${w.status}`) })).join('; ')
