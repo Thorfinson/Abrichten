@@ -1,4 +1,5 @@
-// Invented model for the tests of the suggested assembly order (utils/assemblySteps suggestSteps, measurePlan):
+// Invented model for the tests of the suggested assembly order (utils/assemblySteps suggestSteps, measurePlan), for the
+// unit tests and the end-to-end specs alike:
 // "Musterregal", a timber frame of three bays on levelling pads, with a back panel, a bottom per bay, a drawer on a
 // runner pair in the first bay, a door on the second, and a top. Every name and size is made up for these tests.
 //
@@ -15,13 +16,13 @@
 export const LINES = [0, 640, 1280, 1920]
 const POST = 40
 
-const board = (id, name, [width, height, depth], [x, y, z], extra = {}) => ({
+const board = (id: string, name: string, [width, height, depth]: number[], [x, y, z]: number[], extra: object = {}) => ({
   id, name, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d8c8a0', ...extra
 })
 const screw = (quantity = 2, length = 70) => [{ id: 'f', type: 'wood_screw', diameter: 5, length, quantity, headType: 'countersunk', material: 'steel' }]
 const dowel = (quantity = 2) => [{ id: 'f', type: 'dowel_pin', diameter: 8, length: 40, quantity, headType: 'none', material: 'beech' }]
 /** A joint; `from`: the part its screws go in through ('a' or 'b'), where the parts do not say it by how they meet */
-const joint = (a, b, fasteners = screw(), from) => ({
+const joint = (a: string, b: string, fasteners: { type: string }[] = screw(), from?: 'a' | 'b') => ({
   id: `${a}~${b}`, type: fasteners[0].type === 'dowel_pin' ? 'dowel' : 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners, ...(from ? { fastenFrom: from } : {})
 })
 
@@ -34,11 +35,11 @@ const SHEET = { materialId: 'multiplex-birke' }
  * The project. `grade`: the strength class of the frame's timber ('C24'), 'unknown' (not graded: the statics does not
  * rate it), or undefined (the catalogue's values). Nothing else differs between the graded and the ungraded model.
  */
-export function musterregal({ grade } = {}) {
-  const frame = [], frameJoints = []
+export function musterregal({ grade }: { grade?: string } = {}) {
+  const frame: unknown[] = [], frameJoints: unknown[] = []
   for (const [k, x] of LINES.entries()) {
     // levelling pads on the floor: one under each post, and one under each sill near its back end
-    for (const [s, z] of [['h', 0], ['v', 520]]) frame.push(board(`fuss${k}${s}`, 'Stellfuß', [60, 10, 60], [x - 10, 0, z - 10], { role: 'plinth', ...SHEET }))
+    for (const [s, z] of [['h', 0], ['v', 520]] as const) frame.push(board(`fuss${k}${s}`, 'Stellfuß', [60, 10, 60], [x - 10, 0, z - 10], { role: 'plinth', ...SHEET }))
     frame.push(board(`fuss${k}m`, 'Stellfuß', [60, 10, 60], [x + 20, 0, 60], { role: 'plinth', ...SHEET }))
     // posts: the back ones reach the top, the front ones carry the doubled beam
     frame.push(board(`pfosten${k}h`, `Pfosten hinten ${k + 1}`, [POST, 820, POST], [x, 10, 0], { role: 'substructure' }))
@@ -50,7 +51,7 @@ export function musterregal({ grade } = {}) {
   for (let k = 0; k < 3; k++) {
     const x = LINES[k] + POST
     // bottom rails, front and back, dowelled between the posts
-    for (const [s, z, word] of [['h', 0, 'hinten'], ['v', 520, 'vorn']]) {
+    for (const [s, z, word] of [['h', 0, 'hinten'], ['v', 520, 'vorn']] as const) {
       const id = `riegelU${k}${s}`
       frame.push(board(id, `Riegel unten ${word} ${k + 1}`, [600, 40, 40], [x, 110, z], { role: 'substructure' }))
       frameJoints.push(joint(id, `pfosten${k}${s}`, dowel()), joint(id, `pfosten${k + 1}${s}`, dowel()))

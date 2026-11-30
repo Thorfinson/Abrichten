@@ -393,6 +393,8 @@
       "after": "After"
     },
     "titleJoined": "{{what}} – {{how}}",
+    "titleWhich": "{{what}}: {{which}}",
+    "titleWhichIn": "{{what}} › {{which}}",
     "stepMap": "What stands after step {{n}}: its parts in colour, those before grey, the rest of the piece as an outline",
     "reachMarked": "Marked with \"!\" in the picture where the fastener is put on.",
     "joinAnd": " and ",

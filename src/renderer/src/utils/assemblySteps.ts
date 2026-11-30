@@ -5,12 +5,13 @@ import { hardwareById } from '../data/hardware'
 import { simulateStatics, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { activeAssemblies, activeJoints, staticInputs } from './activeParts'
-import { assemblyPath } from './assemblyTree'
+import { assemblyPath, treeOrder } from './assemblyTree'
 import { boardFace } from './boardFace'
 import { cuttingDims } from './cuttingDims'
 import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
+import { partLabels, partTitle } from './partLabel'
 import type { TipDirection } from './stability'
 
 /**
@@ -281,27 +282,8 @@ export function partLines(boards: Board[]): PartLine[] {
   return [...lines.values()]
 }
 
-/** Assemblies depth-first in tree order (siblings in array order), as the assembly drawer lists them. */
-export function treeOrder(assemblies: Assembly[]): Assembly[] {
-  const ids = new Set(assemblies.map((a) => a.id))
-  const children = new Map<string | undefined, Assembly[]>()
-  for (const a of assemblies) {
-    const parent = a.parentId && ids.has(a.parentId) ? a.parentId : undefined
-    children.set(parent, [...(children.get(parent) ?? []), a])
-  }
-  const out: Assembly[] = []
-  const seen = new Set<string>()
-  const visit = (parent: string | undefined): void => {
-    for (const a of children.get(parent) ?? []) {
-      if (seen.has(a.id)) continue
-      seen.add(a.id)
-      out.push(a)
-      visit(a.id)
-    }
-  }
-  visit(undefined)
-  return [...out, ...assemblies.filter((a) => !seen.has(a.id))]   // a cycle would be cut off: keep those too
-}
+// the assemblies in tree order: a rule of the assembly tree (utils/assemblyTree), handed on for those who read it here
+export { treeOrder }
 
 /**
  * What a suggested step is about; the caller turns it into a title in the UI language. substructureOf: the substructure
@@ -716,8 +698,27 @@ export function suggestSteps(
   return [...kept, ...stepsOfOrder(suggestOrder(project, options), title, newId)]
 }
 
-/** The title of a suggested step: what it installs (its kind, the assembly's path, the bay) and how it joins it */
-export type StepTitle = (kind: SuggestedStepKind, assemblyPath?: string, bay?: number, joining?: Joining[]) => string
+/** The title of a suggested step: what it installs (its kind, the assembly's path, the bay), how it joins it, and —
+ *  for a step of a group that comes in parts — which of the group's parts it installs (SuggestedDraft.which) */
+export type StepTitle = (kind: SuggestedStepKind, assemblyPath?: string, bay?: number, joining?: Joining[], which?: string) => string
+
+/** The kinds whose title names an assembly: what tells a step apart follows its path, not a colon */
+const TITLED_BY_PATH: ReadonlySet<SuggestedStepKind> = new Set<SuggestedStepKind>(['substructureOf', 'substructureBay', 'carcass', 'other'])
+
+/**
+ * The title of a suggested step in the app's words (`t`: montage.s_*, montage.titleWhich*, montage.titleJoined), for
+ * the window and for a script alike: what the step installs — "Korpus: Musterregal" —, which of it where its group
+ * comes in parts — "Korpus: Musterregal › K3 Boden", "Sockel: Musterregal › Rahmen" —, and how it joins it where its
+ * joints say (at most two ways, the one most joints use first) — "… – verschrauben". The kind and the path lead, so
+ * steps that follow each other and share them read as one run in the step list.
+ */
+export function stepTitleWith(t: (key: string, values?: Record<string, unknown>) => string): StepTitle {
+  return (kind, path, bay, joining = [], which) => {
+    const base = t(`montage.s_${kind}`, { path, bay })
+    const what = which ? t(TITLED_BY_PATH.has(kind) ? 'montage.titleWhichIn' : 'montage.titleWhich', { what: base, which }) : base
+    return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
+  }
+}
 
 /** One step of a suggested order, before it is named (suggestOrder) */
 export interface SuggestedDraft {
@@ -726,16 +727,24 @@ export interface SuggestedDraft {
   bay?: number
   /** How it joins its parts (joiningOf) */
   joining: Joining[]
-  /** The how-manyth step of its group (a group that comes in parts counts them: "Carcass (2)") */
-  n: number
+  /** A step of a group that comes in parts: what tells it apart from the group's other steps — the assembly its parts
+   *  are of, else its part (label and name) when it has one, else what the names of its parts share. Missing: the group
+   *  comes in one step, or nothing tells this one apart (then its title is counted, stepsOfOrder) */
+  which?: string
   boardIds: string[]
 }
 
-/** The steps of a suggested order, named and given ids (`title` then `newId` for each, in order) */
+/**
+ * The steps of a suggested order, named and given ids (`title` then `newId` for each, in order). A title that another
+ * step before it has already is counted — "Sockel (2)" —: a counter only where nothing tells two steps apart.
+ */
 export function stepsOfOrder(order: readonly SuggestedDraft[], title: StepTitle, newId: () => string): AssemblyStep[] {
+  const given = new Map<string, number>()
   return order.map((d) => {
-    const name = title(d.kind, d.path, d.bay, d.joining)
-    return { id: newId(), title: d.n > 1 ? `${name} (${d.n})` : name, boardIds: d.boardIds }
+    const name = title(d.kind, d.path, d.bay, d.joining, d.which)
+    const n = (given.get(name) ?? 0) + 1
+    given.set(name, n)
+    return { id: newId(), title: n > 1 ? `${name} (${n})` : name, boardIds: d.boardIds }
   })
 }
 
@@ -827,7 +836,7 @@ function roleGroups(project: Project, assemblies: Assembly[], placed: ReadonlySe
  */
 export function plainRoleOrder(project: Project): SuggestedDraft[] {
   return roleGroups(project, treeOrder(activeAssemblies(project)), new Set()).map((g) => ({
-    kind: g.kind, ...(g.path !== undefined ? { path: g.path } : {}), ...(g.bay !== undefined ? { bay: g.bay } : {}), joining: [], n: 1, boardIds: g.ids
+    kind: g.kind, ...(g.path !== undefined ? { path: g.path } : {}), ...(g.bay !== undefined ? { bay: g.bay } : {}), joining: [], boardIds: g.ids
   }))
 }
 
@@ -1042,13 +1051,51 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       const a = placed.has(joint.boardA) ? -1 : at.get(joint.boardA), b = placed.has(joint.boardB) ? -1 : at.get(joint.boardB)
       if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
     }
-    // a group that comes in parts (it waited for a carrier or for a fastener to be driven) counts its steps: "Carcass (2)"
-    const nth = new Map<Group, number>()
-    return ds.map((d, i) => {
-      const n = (nth.get(d.group) ?? 0) + 1
-      nth.set(d.group, n)
-      return { kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}), joining: joiningOf(made[i]), n, boardIds: d.ids }
-    })
+    // a group that comes in parts (it waited for a carrier, for a fastener to be driven, for a part to be put in) says
+    // which of its parts each step installs (decision 0337)
+    const labels = partLabels(project.assemblies)
+    const homeOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, string] => [b.id, a.id])))
+    const parentOf = new Map(project.assemblies.map((a): [string, string | undefined] => [a.id, a.parentId]))
+    // the assembly that holds all of these parts, the innermost one: its path, or '' where there is none
+    const commonPath = (ids: readonly string[]): string => {
+      const chains = ids.flatMap((id) => {
+        const chain: string[] = []
+        for (let a = homeOf.get(id); a !== undefined && !chain.includes(a); a = parentOf.get(a)) chain.unshift(a)
+        return chain.length ? [chain] : []
+      })
+      if (!chains.length) return ''
+      let k = 0
+      while (chains.every((c) => k < c.length && c[k] === chains[0][k])) k++
+      return k ? assemblyPath(project.assemblies, chains[0][k - 1]) : ''
+    }
+    // one part: its label and name; several: what their names share, the whole name or its first words
+    const partsName = (ids: readonly string[]): string => {
+      const boards = ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))
+      if (boards.length === 1) return partTitle(labels.get(boards[0].id), boards[0].name)
+      // part-name-ok: what several parts share is said without their labels, which differ
+      const words = boards.map((b) => b.name.split(' ').filter(Boolean))
+      let k = 0
+      while (words.length && words.every((w) => k < w.length && w[k] === words[0][k])) k++
+      // without the comma or dash the shared words end in where the names go on ("Musterseite, links")
+      return words.length ? words[0].slice(0, k).join(' ').replace(/[\s,;:–-]+$/, '') : ''
+    }
+    const stepsOfGroup = new Map<Group, number[]>()
+    ds.forEach((d, i) => stepsOfGroup.set(d.group, [...(stepsOfGroup.get(d.group) ?? []), i]))
+    const which = new Map<number, string>()
+    for (const [g, its] of stepsOfGroup) {
+      if (its.length < 2) continue
+      const paths = its.map((i) => commonPath(ds[i].ids))
+      its.forEach((i, k) => {
+        // the assembly, where the group's own title names none and no other step of the group is of the same one
+        const byAssembly = g.path === undefined && paths[k] !== '' && paths.indexOf(paths[k]) === paths.lastIndexOf(paths[k])
+        const w = byAssembly ? paths[k] : partsName(ds[i].ids)
+        if (w) which.set(i, w)
+      })
+    }
+    return ds.map((d, i) => ({
+      kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}),
+      joining: joiningOf(made[i]), ...(which.has(i) ? { which: which.get(i)! } : {}), boardIds: d.ids
+    }))
   }
 
   // the two orders, each once, the one that keeps every part within its kind first

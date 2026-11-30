@@ -12,6 +12,7 @@ import { insertionPaths } from '../../utils/insertionPaths'
 import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
+import { stepTitleWith } from '../../utils/assemblySteps'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
@@ -171,10 +172,8 @@ export function AssemblyModePanel() {
 
   // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
   // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
-  const stepTitle: StepTitle = (kind, path?: string, bay?: number, joining: Joining[] = []): string => {
-    const what = t(`montage.s_${kind}`, { path, bay })
-    return joining.length ? t('montage.titleJoined', { what, how: joining.slice(0, 2).map((j) => t(`montage.join.${j}`)).join(t('montage.joinAnd')) }) : what
-  }
+  // and which of its group's parts it installs where the group comes in parts (stepTitleWith, decision 0337)
+  const stepTitle: StepTitle = stepTitleWith(tr)
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
   // (utils/assemblySteps suggestOrder in the background, named here as suggestSteps names it); taken only when the parts
