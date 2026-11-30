@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ElectronAPI, MenuCommand } from '../shared/projectFile'
+import { bundleApi } from './bundle'
 
 export type { ElectronAPI } from '../shared/projectFile'
 
@@ -25,6 +26,8 @@ const api: ElectronAPI = {
   // the design module's entries file beside the held project file (src/shared/designFile.ts DesignAPI)
   designRead: (projectTarget, knownHash) => ipcRenderer.invoke('design:read', projectTarget, knownHash),
   designWrite: (projectTarget, content, expectedHash) => ipcRenderer.invoke('design:write', projectTarget, content, expectedHash),
+  // the project as one bundle, and the attachments beside the held project file (./bundle.ts)
+  ...bundleApi,
   onFileNotice: (handler) => {
     const listener = (): void => handler()
     ipcRenderer.on('file:notice', listener)
