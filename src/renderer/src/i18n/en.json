@@ -2927,6 +2927,7 @@
       "statement": "Finding accepted, left as it is: {{kind}}",
       "by": "accepted by {{entry}}",
       "changed": "Accepted by {{entry}}, changed since: open again",
+      "changedMark": "changed since {{entry}}",
       "entry": "Entry {{entry}}",
       "entryTitle": "The acceptance is the entry {{entry}} of the entries file: there it is checked again, taken back (its status) or superseded",
       "noFile": "Save or open the project as a file first: an acceptance is an entry in the entries file, and that lies beside the project file",

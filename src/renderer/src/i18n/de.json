@@ -2925,6 +2925,7 @@
       "statement": "Befund angenommen, bleibt wie er ist: {{kind}}",
       "by": "angenommen mit {{entry}}",
       "changed": "Mit {{entry}} angenommen, seither geändert: wieder offen",
+      "changedMark": "seit {{entry}} geändert",
       "entry": "Eintrag {{entry}}",
       "entryTitle": "Die Annahme steht im Eintrag {{entry}} der Eintragsdatei: Dort wird sie neu geprüft, zurückgenommen (Status) oder abgelöst",
       "noFile": "Erst als Projektdatei speichern oder öffnen: Eine Annahme ist ein Eintrag in der Eintragsdatei, und die liegt neben der Projektdatei",

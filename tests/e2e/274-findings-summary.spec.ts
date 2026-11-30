@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { bootWithSample } from './helpers'
-import { bootLargeKitchen, checkRow, openFindingsWorkedOut, unfoldCheck } from './findings-helpers'
+import { bootLargeKitchen, checkRow, openFinding, openFindingsWorkedOut, unfoldCheck } from './findings-helpers'
 
 /**
  * The list of findings has a summary level (decision 0334). On a project of kitchen size it was one flat list: 690
@@ -262,4 +262,52 @@ test('Enter on a finding opens the view of its check; the ‹ › of the head wa
   await expect(page.locator('[data-testid="finding"]:focus')).not.toHaveAttribute('data-finding-key', firstKey!)
   await panel.getByRole('button', { name: 'Voriger Befund' }).click()
   await expect(page.locator('[data-testid="finding"]:focus')).toHaveAttribute('data-finding-key', firstKey!)
+})
+
+/** The height of a row's line, px */
+const lineHeights = (rows: import('@playwright/test').Locator) => rows.evaluateAll((els) => els.map((el) => Math.round(el.querySelector('[data-row-main]')!.getBoundingClientRect().height)))
+
+test('a finding is one line of two at most, its parts as chips, with one "Open"; what can be done with it shows where it is opened', async ({ page }) => {
+  const { assemblyId } = await bootWithSample(page)
+  await page.evaluate((a) => window.__projectStore.getState().updateBoard(a, 'b-einlegeboden', { position: { x: 10, y: 340, z: 10 } }), assemblyId)
+  await page.evaluate(() => window.__uiStore.getState().setShowFindingsPanel(true))
+  const panel = page.getByTestId('findings-panel')
+  const check = panel.locator('[data-testid="findings-check"][data-group="collision"]')
+  await expect(check).toBeVisible({ timeout: 15_000 })
+  if ((await check.getAttribute('aria-expanded')) !== 'true') await check.click()
+  const row = panel.locator('[data-testid="finding"][data-kind="collision"]')
+  await expect(row).toHaveCount(1)
+  // at most two lines of 16 px, and no button on the row but its chips and the one "Open"
+  expect((await lineHeights(row))[0]).toBeLessThanOrEqual(34)
+  await expect(row.locator('button:not([data-testid="part-ref"])')).toHaveCount(1)
+  await expect(row.getByTestId('finding-actions')).toHaveCount(0)
+  await expect(row.getByTestId('finding-line').getByTestId('part-ref')).toHaveCount(2)
+
+  // a chip shows its part; the row stays as it is
+  await row.getByTestId('part-ref').first().click()
+  expect((await page.evaluate(() => window.__uiStore.getState().selectedBoardIds)).length).toBe(1)
+  await expect(row).not.toHaveAttribute('data-opened', 'true')
+
+  // opened: the severity in words, the whole sentence, and the actions in one place — still one "Open"
+  await openFinding(row)
+  await expect(row.locator('[data-row-detail]')).toContainText('kritisch')
+  await expect(row.locator('[data-row-detail]')).toContainText('Kollisionen')
+  await expect(row.getByTestId('finding-text')).toContainText('8 mm')
+  await expect(row.getByTestId('finding-open')).toHaveCount(1)
+  await expect(row.getByTestId('finding-actions').getByTestId('finding-seen')).toBeVisible()
+  await expect(row.getByTestId('finding-actions').getByTestId('finding-accept')).toBeVisible()
+  // no sentence is painted in a state's colour: the row's text has the body colour of the list
+  const colours = await row.evaluate((el) => {
+    const line = getComputedStyle(el.querySelector('[data-testid="finding-line"]')!).color
+    const text = getComputedStyle(el.querySelector('[data-testid="finding-text"]')!).color
+    const dot = getComputedStyle(el.querySelector('[data-state-dot]')!).backgroundColor
+    return { line, text, dot }
+  })
+  expect(colours.line).toBe(colours.text)
+  expect(colours.dot).not.toBe(colours.line)
+
+  // a second click on the opened row goes to the view of its check
+  expect(await page.evaluate(() => window.__uiStore.getState().showCollisionOverlay)).toBe(false)
+  await row.locator('[data-row-main]').click({ position: { x: 3, y: 8 } })
+  expect(await page.evaluate(() => window.__uiStore.getState().showCollisionOverlay)).toBe(true)
 })
