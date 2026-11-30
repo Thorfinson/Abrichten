@@ -23,7 +23,11 @@ const plan = (page: Page): Promise<{ steps: Step[]; state: string | undefined }>
   const p = window.__projectStore.getState().project
   return { steps: (p.assemblySteps ?? []).map((s: Step) => ({ id: s.id, title: s.title, boardIds: s.boardIds })), state: p.assemblyOrderState }
 })
-const suggest = (page: Page) => page.getByTestId('assembly-panel').getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
+/** "Suggest an order" belongs to the whole plan, so it stands in the overview (level 1, decision 0324), not at a step */
+const suggest = async (page: Page): Promise<void> => {
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(1))
+  await page.getByTestId('assembly-panel').getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
+}
 
 test('the first suggestion says how many steps it has, and marks the order as a suggestion', async ({ page }) => {
   await load(page)
