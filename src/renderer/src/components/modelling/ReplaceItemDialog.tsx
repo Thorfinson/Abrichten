@@ -8,6 +8,7 @@ import { ToolDialog } from './ToolDialog'
 import { hardwareUsers, materialUsers } from '../../utils/replaceItem'
 import { getMaterialById, materials } from '../../data/materials'
 import { hardwareById, hardwareItems } from '../../data/hardware'
+import { localName } from '../../utils/localName'
 
 /**
  * Replace before delete (decision 0156): a material or hardware item that parts use is deleted only after every user is
@@ -44,7 +45,7 @@ export function ReplaceItemDialog() {
     else replaceHardware(request.id, to || null, true)
     close()
   }
-  const label = (x: { name: string; nameEn: string }): string => (lang === 'de' ? x.name : x.nameEn)
+  const label = (x: { name: string; nameEn: string }): string => localName(x, lang)
 
   return (
     <ToolDialog title={t(isMaterial ? 'modelling.replace.titleMaterial' : 'modelling.replace.titleHardware', { name: request.name })} testId="modelling-replace" size="md" footer={<>

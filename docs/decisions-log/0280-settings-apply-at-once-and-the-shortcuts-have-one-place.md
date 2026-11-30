@@ -1,6 +1,6 @@
 # 0280. Every setting applies at once, and the shortcuts have one place: the overview
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md): a shortcut is written in one table (utils/shortcuts.ts) that the overview, the HUD and the command palette read.
 - **Code:** `components/layout/SettingsDialog.tsx`, `components/overlays/ShortcutsOverlay.tsx`
 - **Guard:** `tests/e2e/222-settings-shortcuts.spec.ts`, `tests/e2e/32-dialogs.spec.ts`
 

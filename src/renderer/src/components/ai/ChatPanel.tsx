@@ -194,10 +194,7 @@ export function ChatPanel() {
 
       // 20c: If no board actions parsed, add a hint message
       if (!actions && fullText.length > 50) {
-        const lang = project.language ?? 'de'
-        const hint = lang === 'de'
-          ? 'Keine Bauteile erkannt. Frage mich: "Erstelle einen Schrank mit genauen Maßen als JSON"'
-          : 'No board definitions detected. Try: "Create a cabinet with exact dimensions as JSON"'
+        const hint = t('ai.chat.noBoardsHint')
         setMessages((prev) => [...prev, { role: 'system', content: hint }])
       }
 
@@ -479,8 +476,8 @@ function MessageBubble({
             className={`mt-2 w-full ${message.actionsApplied ? 'text-chrome-muted' : 'ring-1 ring-ai/50'}`}
           >
             {message.actionsApplied
-              ? `↻ ${t('ai.chat.apply')} (${message.actions.boards.length} Boards)`
-              : `${t('ai.chat.apply')} (${message.actions.boards.length} Boards)`
+              ? `↻ ${t('ai.chat.apply')} (${message.actions.boards.length} ${t('ai.chat.boards')})`
+              : `${t('ai.chat.apply')} (${message.actions.boards.length} ${t('ai.chat.boards')})`
             }
           </Button>
         )}

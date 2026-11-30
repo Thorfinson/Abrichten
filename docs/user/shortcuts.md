@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Press `?` in the app for the same list; it is the one place in the app that lists them, and Settings → General opens it ([decision 0280](../decisions-log/0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md)).
+Press `?` in the app for the same list; it is the one place in the app that lists them, and Settings → General opens it ([decision 0280](../decisions-log/0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md)). The overview, the HUD's lines, the command palette and the properties card read their keys from one table, so they always name a key the same way ([decision 0299](../decisions-log/0299-a-number-a-word-and-a-shortcut-each-have-one-place.md)).
 
 On macOS, use ⌘ where this page says Ctrl (Ctrl works there too) and ⌥ for Alt. Alt shortcuts go by the physical key, so ⌥1 and ⌥G work although Option types a special character. Elsewhere the Windows / Super key is no shortcut key (`utils/shortcutKeys.ts`).
 

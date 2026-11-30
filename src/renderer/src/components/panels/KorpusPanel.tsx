@@ -10,6 +10,7 @@ import { Dialog, Button, FIELD_CLASS, SECTION_LABEL_CLASS, TD_CLASS, CHECK_CLASS
 import type { Board, MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue, formatValue } from '../../utils/units'
+import { localName } from '../../utils/localName'
 
 type BackPanelType = 'none' | 'groove' | 'face'
 
@@ -129,7 +130,7 @@ export function KorpusPanel() {
   const selectBoard = useUIStore((s) => s.selectBoard)
 
   const [cfg, setCfg] = useState<KorpusConfig>({
-    assemblyName: lang === 'de' ? 'Korpus' : 'Cabinet',
+    assemblyName: t('korpus.defaultName'),
     outerWidth: 600,
     outerHeight: 720,
     outerDepth: 570,
@@ -232,7 +233,7 @@ export function KorpusPanel() {
 
         {/* Outer dimensions */}
         <section className="space-y-2">
-          <h3 className={SECTION_LABEL_CLASS}>{lang === 'de' ? 'Außenmaße' : 'Outer Dimensions'}</h3>
+          <h3 className={SECTION_LABEL_CLASS}>{t('korpus.outer')}</h3>
           {numInput(t('korpus.outerWidth'),  cfg.outerWidth,  (v) => set({ outerWidth: v }))}
           {numInput(t('korpus.outerHeight'), cfg.outerHeight, (v) => set({ outerHeight: v }))}
           {numInput(t('korpus.outerDepth'),  cfg.outerDepth,  (v) => set({ outerDepth: v }))}
@@ -253,7 +254,7 @@ export function KorpusPanel() {
                 <optgroup key={cat} label={t(`materials.${cat}`)}>
                   {materials.filter((m) => m.category === cat).map((mat) => (
                     <option key={mat.id} value={mat.id}>
-                      {lang === 'de' ? mat.name : mat.nameEn}
+                      {localName(mat, lang)}
                     </option>
                   ))}
                 </optgroup>
@@ -303,9 +304,9 @@ export function KorpusPanel() {
         </section>
 
         {/* Preview */}
-        <section aria-label={lang === 'de' ? 'Vorschau' : 'Preview'}>
+        <section aria-label={t('korpus.preview')}>
           <h3 className={`${SECTION_LABEL_CLASS} mb-1.5`}>
-            {lang === 'de' ? 'Vorschau' : 'Preview'}: {preview.length} {lang === 'de' ? 'Teile' : 'parts'}
+            {t('korpus.preview')}: {preview.length} {t('korpus.previewParts')}
             <span className="ml-2 font-normal normal-case tracking-normal">({t('dlg.length')} × {t('dlg.width')} × {t('dlg.thickness')})</span>
           </h3>
           <table className="w-full border-collapse text-xs">

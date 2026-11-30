@@ -16,6 +16,7 @@ import { useNumberField } from '../../hooks/useNumberField'
 import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES, knownClass } from '../../utils/stateColors'
 import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
+import { localName } from '../../utils/localName'
 
 /**
  * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
@@ -242,7 +243,7 @@ export function HingeCalcPanel() {
     const item = hardwareItems.find((h) => h.id === sys.hardwareId)
     const count = hardware.at(-1)?.quantity ?? hingeCount
     useUIStore.getState().setExportStatus(t('func.hingesApplied', {
-      count, hinge: item ? (lang === 'de' ? item.name : item.nameEn) : sys.name, board: partTitle(labels.get(door.board.id), door.board.name),
+      count, hinge: item ? localName(item, lang) : sys.name, board: partTitle(labels.get(door.board.id), door.board.name),
       side: sideNames[hingeSide]
     }))
     close()

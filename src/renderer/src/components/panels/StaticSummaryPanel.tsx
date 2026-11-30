@@ -19,6 +19,7 @@ import { assemblyCounts } from '../../utils/activeParts'
 import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type ProblemPlace, type StaticAnswer, type StaticCounts } from '../../utils/staticLevels'
 import { wallFixingLines } from '../../utils/assemblyInstructions'
 import { formatPlain } from '../../utils/units'
+import { uiLang } from '../../utils/localName'
 
 /**
  * A rating in the palette's colours (utils/stateColors, decision 0181): no support does not hold, so it is critical;
@@ -719,7 +720,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
   const advice = adviceFor(r, contacts)
   // its wall fixings as entered, in the assembly instruction's words (utils/assemblyInstructions wallFixingLines)
   const board = w.boards.get(r.boardId)?.board
-  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), title, lang === 'de' ? 'de' : 'en') : []
+  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), title, uiLang(lang)) : []
   const adviceText = (a: Advice): string => {
     switch (a.code) {
       case 'thicker': return t('sim.level.advice.thicker', { min: a.min, now: Math.round(a.now) })

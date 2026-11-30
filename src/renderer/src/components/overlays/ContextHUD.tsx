@@ -20,6 +20,7 @@ import { partTitle } from '../../utils/partLabel'
 import { COMPUTING_DOT, lightClass, lightDot } from './hudLight'
 import { LightCounts } from './LightCounts'
 import { FindingsHudPill } from '../findings/FindingsHudPill'
+import { HUD_SHORTCUTS, shortcutKeys, shortcutShort } from '../../utils/shortcuts'
 
 function LedPill({
   label, active, warn, count, unknown, unit, neutral, computing, title, testId, onClick
@@ -175,34 +176,8 @@ export function ContextHUD() {
                 : selectedBoardIds.length > 2    ? 'many'
                 : 'none'
 
-  const key = (k: string): string => t(`layout.hud.keys.${k}`)
-  const del = key('del')
-  const rows: [string, string][] = context === 'none' ? [
-    ['F',      key('fit')],
-    ['1–4',    key('tool')],
-    [IS_MAC ? '⌘K' : 'Ctrl K', key('allTools')],
-    ['B',      key('tree')],
-    ['?',      key('allKeys')],
-  ] : context === 'one' ? [
-    ['G',    key('move')],
-    ['R',    key('rotate')],
-    ['T',    key('scale')],
-    ['↑↓←→', key('nudge')],
-    ['D',    key('duplicate')],
-    [del,    key('delete')],
-  ] : context === 'two' ? [
-    ['J',    key('join')],
-    ['G',    key('move')],
-    ['T',    key('scale')],
-    ['D',    key('duplicate')],
-    [del,    key('delete')],
-  ] : [
-    ['G',    key('move')],
-    ['T',    key('scale')],
-    ['D',    key('duplicateAll')],
-    [del,    key('deleteAll')],
-    ['Esc',  key('deselect')],
-  ]
+  // the keys and their few words from the one table (utils/shortcuts, decision 0299)
+  const rows: [string, string][] = HUD_SHORTCUTS[context].map((id) => [shortcutKeys(id, t), shortcutShort(id, t)])
 
   return (
     <div
