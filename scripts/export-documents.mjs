@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * A project's workshop documents without the window, with one command, so the whole set can be regenerated the same
- * way every time: the cut list (CSV, print), the bar plan, the sheet layout (an SVG per sheet), the drilling list (CSV)
+ * way every time: the cut list (CSV, print), the bar plan (CSV, print), the sheet layout (an SVG per sheet), the drilling list (CSV)
  * and a drilling diagram per part (SVG), the shop drawings (all parts, and one sheet per part), the DXF, the order list
  * (CSV, print), the assembly instruction, the plan set, the workshop binder and the list of findings of every check
  * (HTML). Each comes from the builder the
