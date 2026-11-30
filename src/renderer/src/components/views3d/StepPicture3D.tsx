@@ -7,9 +7,9 @@ import { useSteps } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
-import { partLabel, partTitle } from '../../utils/partLabel'
+import { partRefs } from '../../utils/partRef'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
-import { fastenerGroups, fastenerTags } from '../../utils/stepFasteners'
+import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
 import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
 import { markRadius } from '../../utils/stepPictureMarks'
 import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
@@ -130,21 +130,19 @@ function ShownStep({ index }: { index: number }) {
 
   const callouts = useMemo((): StepLabel[] => {
     if (!numbers || !labelsHere || parts.length === 0) return NO_LABELS
-    const byId = new Map(parts.map((p) => [p.board.id, p]))
-    const assemblyOf = new Map(assemblies.map((a) => [a.id, a]))
+    // the label the cutting list and the print call the part by, from the one place a reference to a part takes it
+    // from (utils/partRef): the number on the model is the number of the step panel's chip
+    const refs = partRefs(assemblies)
     return calloutIds(ids, selected, pointed).flatMap((id) => {
-      const { board, assemblyId } = byId.get(id)!
-      const assembly = assemblyOf.get(assemblyId)
-      if (!assembly) return []
-      // the label the cutting list and the print call the part by (utils/partLabel)
-      const label = partLabel(assembly, board)
+      const ref = refs.get(id)
+      if (!ref) return []
       return [{
-        id: `part:${id}`, kind: 'callout' as const, at: partMiddle(board), text: label, hint: partTitle(label, board.name), chosen: selected.has(id),
-        // a click selects the part, as a click on the part does (views3d/Board3D)
+        id: `part:${id}`, kind: 'callout' as const, at: partMiddle(ref.board), text: ref.label, hint: ref.title, chosen: selected.has(id),
+        // a click selects the part, as a click on the part does (views3d/Board3D): the view stays where it is
         pick: (e: React.MouseEvent) => {
           const ui = useUIStore.getState()
-          if (e.ctrlKey || e.metaKey) ui.toggleBoardSelection(assemblyId, id)
-          else ui.selectBoard(assemblyId, id)
+          if (e.ctrlKey || e.metaKey) ui.toggleBoardSelection(ref.assemblyId, id)
+          else ui.selectBoard(ref.assemblyId, id)
         }
       }]
     })
@@ -160,27 +158,22 @@ function ShownStep({ index }: { index: number }) {
   const arrows = waysOn ? allArrows : NO_ARROWS
   const marks = useMemo((): StepLabel[] => {
     if (!waysOn || !labelsHere || !ways || !checks) return NO_LABELS
-    const byId = new Map(parts.map((p) => [p.board.id, p]))
-    const assemblyOf = new Map(assemblies.map((a) => [a.id, a]))
-    const named = (id: string | undefined): string => {
-      const p = id ? byId.get(id) : undefined
-      const assembly = p && assemblyOf.get(p.assemblyId)
-      return p && assembly ? partTitle(partLabel(assembly, p.board), p.board.name) : ''
-    }
+    const refs = partRefs(assemblies)
+    const named = (id: string | undefined): string => (id ? refs.get(id)?.title ?? '' : '')
     return stepMarks(plan, index, ways, checks.reach).map((m) => ({
       id: m.id, kind: 'mark' as const, at: m.at, state: m.state,
       text: m.kind === 'reach' ? MARK_SIGN.reach : m.state === 'critical' ? MARK_SIGN.blocked : MARK_SIGN.unknown,
       hint: m.kind === 'reach' ? t(m.state === 'critical' ? 'montage.stepMarkReach' : 'montage.stepMarkReachOrder')
         : t(m.state === 'critical' ? 'montage.stepMarkBlocked' : 'montage.stepMarkUnknown', { part: named(m.partId) })
     }))
-  }, [waysOn, labelsHere, ways, checks, plan, index, parts, assemblies, t])
+  }, [waysOn, labelsHere, ways, checks, plan, index, assemblies, t])
 
   // the fasteners the step drives, by kind and size (the step panel's own counts): a tag each while they are few
   const joints = plan.steps[index]?.joints
   const groups = useMemo(() => {
     if (!numbers || !joints?.length) return []
     const boards = new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-    return fastenerGroups(joints, (id) => boards.get(id))
+    return fastenersByKind(joints, (id) => boards.get(id))
   }, [numbers, joints, assemblies])
   const tags = useMemo((): StepLabel[] => {
     if (!labelsHere) return NO_LABELS
