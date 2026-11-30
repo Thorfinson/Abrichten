@@ -36,11 +36,11 @@ const SCREW = () => [fastener('wood_screw', 4, 40, 3)]
 test('per kind and size: how many, at which joints, and the tag at the joint in the middle of them', () => {
   const joints = [
     joint('boden', 'links', SCREW()), joint('boden', 'rechts', SCREW()), joint('deckel', 'links', SCREW()),
-    joint('fach', 'links', [fastener('dowel', 8, 35, 2, 'none')]), joint('fach', 'rechts', [fastener('dowel', 8, 35, 2, 'none')])
+    joint('fach', 'links', [fastener('dowel_pin', 8, 35, 2)]), joint('fach', 'rechts', [fastener('dowel_pin', 8, 35, 2)])
   ]
   const groups = fastenerGroups(joints, boardOf)
   assert.deepEqual(groups.map((g) => [g.key, g.qty, g.jointIds]), [
-    ['dowel|8|35|none', 4, ['fach~links', 'fach~rechts']],
+    ['dowel_pin|8|35|countersunk', 4, ['fach~links', 'fach~rechts']],
     ['wood_screw|4|40|countersunk', 9, ['boden~links', 'boden~rechts', 'deckel~links']]
   ])
   // the counts are the step panel's own lines, joint notes apart

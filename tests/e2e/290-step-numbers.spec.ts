@@ -203,7 +203,7 @@ const part = (id: string, size: Vec, at: Vec, no: number) => ({
   position: { x: at[0], y: at[1], z: at[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99'
 })
 const fixing = (a: string, b: string, type: string, diameter: number, length: number, quantity: number, headType = 'countersunk') => ({
-  id: `${a}~${b}`, type: type === 'dowel' ? 'dowel' : 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 },
+  id: `${a}~${b}`, type: type === 'dowel_pin' ? 'dowel' : 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 },
   fasteners: [{ id: 'f', type, diameter, length, quantity, headType, material: 'steel' }]
 })
 // two sides, then a bottom, a top and a shelf between them
@@ -240,7 +240,7 @@ test('each kind and size of fastener the step drives has its count at its joints
   const joints = [
     fixing('boden', 'links', 'wood_screw', 4, 40, 3), fixing('boden', 'rechts', 'wood_screw', 4, 40, 3),
     fixing('deckel', 'links', 'wood_screw', 4, 40, 3), fixing('deckel', 'rechts', 'wood_screw', 4, 40, 3),
-    fixing('fach', 'links', 'dowel', 8, 35, 2, 'none'), fixing('fach', 'rechts', 'dowel', 8, 35, 2, 'none')
+    fixing('fach', 'links', 'dowel_pin', 8, 35, 2), fixing('fach', 'rechts', 'dowel_pin', 8, 35, 2)
   ]
   await loadUnit(page, joints)
   // the sides are joined to nothing in their own step: a joint is made when its second part goes in
@@ -273,7 +273,7 @@ test('each kind and size of fastener the step drives has its count at its joints
   expect(await hovered(page)).toBeNull()
 
   // set from elsewhere — a list of the step's fasteners — the same joints light up; another step takes it away
-  await page.evaluate(() => window.__uiStore.getState().setHoveredFasteners({ key: 'dowel|8|35|none', jointIds: ['fach~links'] }))
+  await page.evaluate(() => window.__uiStore.getState().setHoveredFasteners({ key: 'dowel_pin|8|35|countersunk', jointIds: ['fach~links'] }))
   await expect.poll(() => lights(page)).toEqual(['fach~links'])
   await show(page, 0)
   await expect.poll(() => lights(page)).toEqual([])
@@ -291,7 +291,7 @@ test('a step with more than four kinds of fastener shows no count in the view', 
   // four kinds: a tag each
   const four = [
     fixing('boden', 'links', 'wood_screw', 4, 40, 2), fixing('boden', 'rechts', 'wood_screw', 4, 50, 2),
-    fixing('deckel', 'links', 'wood_screw', 5, 60, 2), fixing('deckel', 'rechts', 'dowel', 8, 35, 2, 'none')
+    fixing('deckel', 'links', 'wood_screw', 5, 60, 2), fixing('deckel', 'rechts', 'dowel_pin', 8, 35, 2)
   ]
   await loadUnit(page, four)
   await show(page, 1)
