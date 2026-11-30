@@ -24,9 +24,14 @@ test('a screw behind a part of an earlier step is reported; reordering the steps
   await expect(panel.getByTestId('assembly-step-label')).toContainText('2')
   const reach = panel.getByTestId('assembly-step-reach')
   // bottom and top are screwed through the left side (three Confirmat each), the back nailed through it (six nails)
-  await expect(reach.locator('li')).toHaveCount(3)
-  await expect(reach.locator('li').first()).toHaveText(/Confirmat durch Wandschrank 1 Seitenwand Links: Wandschrank 7 Nachbarwand \(Schritt 1\) ist im Weg \(3 Stück\)/)
-  await expect(reach.locator('li').last()).toHaveText(/Klammer\/Nagel durch Wandschrank 1 Seitenwand Links: .* \(6 Stück\)/)
+  // the two screwed joints through the one side are one line, their pieces summed; a part is its chip, named by its
+  // full name (decision 0322)
+  await expect(reach.locator('li')).toHaveCount(2)
+  await expect(reach.locator('li').first()).toHaveText(/Confirmat durch Wandschrank 1: Wandschrank 7 \(Schritt 1\) ist im Weg \(6 Stück\)/)
+  await expect(reach.locator('li').first().getByRole('button').nth(0)).toHaveAccessibleName('Wandschrank 1 Seitenwand Links')
+  await expect(reach.locator('li').first().getByRole('button').nth(1)).toHaveAccessibleName('Wandschrank 7 Nachbarwand')
+  await expect(reach.locator('li').first()).toHaveAttribute('data-state', 'critical')
+  await expect(reach.locator('li').last()).toHaveText(/Klammer\/Nagel durch Wandschrank 1: .* \(6 Stück\)/)
   await expect(panel).toContainText(/freier Werkzeugweg von 250 mm/)
 
   // the neighbour goes in after the carcass: nothing in the way any more

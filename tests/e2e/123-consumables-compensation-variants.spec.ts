@@ -62,7 +62,10 @@ test('a foot marked as compensating: the card names the key dimension, the step 
   // the model gives 849 against 851: 2 mm too low, the foot can give 15 more
   await expect(card.getByTestId('comp-note')).toContainText('kann sie aufnehmen')
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
-  await expect(page.getByTestId('assembly-step-compensation')).toContainText('Stellfuß gleicht aus: Stellfuß, Höhe +15 mm')
+  // one line per range with the count of its parts, each a chip (decision 0322)
+  const comp = page.getByTestId('assembly-step-compensation')
+  await expect(comp).toContainText(/1 Teil gleicht aus: .* – Stellfuß, Höhe \+15 mm/)
+  await expect(comp.getByRole('button', { name: /Stellfuß$/ })).toBeVisible()
 })
 
 test('two variants of the top side by side; "Use B" ticks exactly B', async ({ page }) => {

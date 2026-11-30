@@ -1,6 +1,6 @@
 # 0215. A step has a fixed form: before, do, check, after; more steps that cannot be undone get a hold point
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): a line carries its parts as ids and names them by their number; the hold point names what the step's lines list by its lead and does not list the parts again.
 - **Code:** `utils/assemblyInstructions.ts` (`stepForm`, `phaseLines`, `holdPoint`, `stepChecksHtml`, `StepLine.kind`), `utils/buildStates.ts` (`stepChecks`: `brittle`, `toMeasure`, `play`, `adjust`), `utils/assemblyLevels.ts` (`IRREVERSIBLE`, `cannotBeUndone`), `components/panels/AssemblyModePanel.tsx`, `components/panels/AssemblyLevels.tsx` (`HoldPoint`), words under `montage.phase`, `montage.check`, `montage.hold`
 - **Guard:** `tests/unit/assembly-fixed-form.test.mjs`, `tests/e2e/157-assembly-fixed-form.spec.ts`; the binder and the instruction still print one block (`tests/unit/assembly-binder-checks.test.mjs`, `tests/e2e/100-documents-headless.spec.ts`)
 

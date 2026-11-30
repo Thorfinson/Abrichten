@@ -25,6 +25,8 @@ async function loadShelf(page: Page): Promise<void> {
     })
     window.__uiStore.getState().setWorkspace('assembly')
     window.__uiStore.getState().setAssemblyLevel(2)
+    // a row's menu, split and delete are planning tools: shown with the step's "Edit" (decision 0324)
+    window.__uiStore.getState().setAssemblyEdit(true)
   })
 }
 const steps = (page: Page) => page.evaluate(() => (window.__projectStore.getState().project.assemblySteps ?? []).map((s: { id: string; boardIds: string[] }) => [s.id, s.boardIds]))
@@ -33,7 +35,7 @@ test('the parts of a step: checked rows move with one action, a row\'s menu move
   await loadShelf(page)
   const panel = page.getByTestId('assembly-panel')
   const parts = panel.getByTestId('assembly-step-parts')
-  await expect(parts.locator('li')).toHaveCount(5)
+  await expect(parts.locator('> li')).toHaveCount(5)
   // no picker in every row: nothing to move to a step until rows are checked
   await expect(panel.getByRole('combobox', { name: /In Schritt verschieben|Move .*to step/ })).toHaveCount(0)
   await expect(panel.getByTestId('assembly-parts-bulk')).toHaveCount(0)
@@ -45,13 +47,13 @@ test('the parts of a step: checked rows move with one action, a row\'s menu move
   await expect(panel.getByTestId('assembly-parts-check-all')).toHaveJSProperty('indeterminate', true)
   await panel.getByTestId('assembly-parts-move').selectOption('s2')
   expect(await steps(page)).toEqual([['s1', ['links', 'rechts', 'boden']], ['s2', ['rueck', 'deckel', 'fach']]])
-  await expect(parts.locator('li')).toHaveCount(3)
+  await expect(parts.locator('> li')).toHaveCount(3)
   await expect(panel.getByTestId('assembly-parts-bulk')).toHaveCount(0)
   // one undo step
   await page.evaluate(() => window.__projectStore.temporal.getState().undo())
   expect(await steps(page)).toEqual([['s1', ['links', 'rechts', 'boden', 'deckel', 'fach']], ['s2', ['rueck']]])
   await page.evaluate(() => window.__projectStore.temporal.getState().redo())
-  await expect(parts.locator('li')).toHaveCount(3)
+  await expect(parts.locator('> li')).toHaveCount(3)
 
   // one part through its row's menu: out of every step
   await parts.getByRole('button', { name: /(Mehr zu|More for) .* Boden$/ }).click()

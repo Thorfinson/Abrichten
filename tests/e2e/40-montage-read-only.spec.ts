@@ -86,6 +86,8 @@ test.describe('Assembly workspace: the design is read only on screen too', () =>
     await page.keyboard.press('ControlOrMeta+2')
     await page.getByRole('button', { name: '+ Schritt' }).first().click()
     page.once('dialog', (d) => d.accept())
+    // "Suggest an order" replaces the whole plan: it stands with the overview (decision 0324)
+    await page.getByTestId('assembly-level-1').click()
     await page.getByRole('button', { name: /^Reihenfolge vorschlagen$/ }).click()
     // the empty step is replaced: the first step holds parts again
     await expect.poll(() => page.evaluate(() => window.__projectStore.getState().project.assemblySteps[0].boardIds.length)).toBeGreaterThan(0)
@@ -98,6 +100,9 @@ test.describe('Assembly workspace: the design is read only on screen too', () =>
     const moved = await x()
     // Montage: rename the first step by typing
     await page.keyboard.press('ControlOrMeta+2')
+    // the step, and its planning tools: the title is a field behind "Edit" (decision 0324)
+    await page.getByTestId('assembly-level-2').click()
+    await page.getByTestId('assembly-edit').click()
     const field = page.getByRole('textbox', { name: 'Titel des Schritts' })
     const old = await field.inputValue()
     await field.fill('Test')

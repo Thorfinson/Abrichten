@@ -37,9 +37,12 @@ test('the suggestion puts the unit whose side would close the access after the s
   await expect(panel.getByTestId('assembly-step-reach')).toContainText(/ist im Weg|is in the way/)
 
   // the suggestion reads the same check: the right unit first, then the left one, and nothing is out of reach
+  // "Suggest an order" replaces the whole plan: it stands with the overview (decision 0324)
+  await panel.getByTestId('assembly-level-1').click()
   await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
   // worked out in the background (decision 0260): taken a moment later
   await expect.poll(() => steps(page)).toEqual([['side', 'bottom'], ['neighbour']])
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(2))
   for (const i of [0, 1]) {
     await page.evaluate((n) => window.__uiStore.getState().setAssemblyStep(n), i)
     await expect(panel.getByTestId('assembly-step-label')).toContainText(String(i + 1))
@@ -55,8 +58,11 @@ test('a step says how its parts come in, what it builds on and what is only plac
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
   // the side stands alone in its step: its only joint is made when the bottom goes in
   // (what follows a step stands under "after" since the step has its fixed form, decision 0215)
-  await expect(panel.getByTestId('assembly-step-after')).toContainText(/nur gestellt, noch nicht verbunden: Rechts 1 Seite .* Schritt 2|Only placed here, not joined yet: Rechts 1 Seite .* step 2/)
-  await expect(panel.getByTestId('assembly-step-way')).toContainText(/Von oben einsetzen \(Pfeil im Bild\): Rechts 1 Seite|Put in from above \(arrow in the picture\): Rechts 1 Seite/)
+  // a line names its part by its chip (decision 0322): the number in the text, the full name as the chip's name
+  const placed = panel.getByTestId('assembly-step-after').locator('[data-kind="placed"]')
+  await expect(placed).toContainText(/nur gestellt, noch nicht verbunden: Rechts 1 .* Schritt 2|Only placed here, not joined yet: Rechts 1 .* step 2/)
+  await expect(placed.getByRole('button', { name: 'Rechts 1 Seite' })).toBeVisible()
+  await expect(panel.getByTestId('assembly-step-way')).toHaveText(/^(Von oben|From above): Rechts 1$/)
 
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(1))
   await expect(panel.getByTestId('assembly-step-before')).toContainText(/Vorher fertig und geprüft: Schritt 1|Done and checked before: step 1/)
