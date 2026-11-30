@@ -9,6 +9,68 @@
     "top": "Top View",
     "3d": "3D View"
   },
+  "look": {
+    "label": "Look of the 3D view",
+    "working": "Working",
+    "realistic": "Realistic",
+    "workingHint": "The view to plan in: colours, selection, labels, grid",
+    "realisticHint": "The piece as it will look: materials, light and shadow, the room. A view only: nothing in it is checked.",
+    "loading": "Loading the realistic look …",
+    "controls": "Realistic look: light and picture",
+    "light": {
+      "label": "Light",
+      "dayLeft": "Daylight from the left",
+      "dayRight": "Daylight from the right",
+      "dayFront": "Daylight from the front",
+      "evening": "Evening light"
+    },
+    "picture": {
+      "save": "Save picture",
+      "saving": "Saving …",
+      "size": "Picture size",
+      "sizeOption": "{{width}} × {{height}} px",
+      "viewOnly": "View only, nothing checked",
+      "fileWord": "view",
+      "saved": "Picture saved: {{file}}",
+      "failed": "The picture could not be made: {{reason}}"
+    },
+    "quality": {
+      "lowered": "Drawn more simply, so the view stays smooth on this machine: {{what}}. A saved picture is drawn in full.",
+      "softShadows": "coarser shadows",
+      "noContact": "no darkening where parts meet",
+      "lowResolution": "a lower resolution",
+      "noShadows": "no shadows"
+    },
+    "noLook": "Without a look, drawn grey: {{names}}",
+    "noMaterial": "material “{{id}}” (not in the project)",
+    "roomNotDrawn_one": "{{count}} room element with an open value is not drawn",
+    "roomNotDrawn_other": "{{count}} room elements with open values are not drawn",
+    "failed": "The realistic look could not be loaded: {{reason}}",
+    "name": {
+      "beech": "Beech",
+      "oak": "Oak",
+      "spruce": "Spruce",
+      "birch": "Birch",
+      "pine": "Pine",
+      "plywood": "Plywood",
+      "veneer": "Veneer, fine-grained",
+      "oakVeneer": "Oak veneer",
+      "mdf": "MDF",
+      "chipboard": "Chipboard",
+      "hardboard": "Hardboard",
+      "osb": "OSB",
+      "lacquered": "Lacquered, smooth",
+      "laminate": "Laminate",
+      "glass": "Glass",
+      "aluminium": "Aluminium, brushed",
+      "steel": "Steel, brushed",
+      "stone": "Stone, fine-grained",
+      "slate": "Slate",
+      "granite": "Granite",
+      "marble": "Marble",
+      "ceramic": "Ceramic"
+    }
+  },
   "sidebar": {
     "addBoard": "Add Board",
     "addAssembly": "Create Assembly",
@@ -566,7 +628,7 @@
     "supplyTitle": "How it is bought and, for solid wood, its strength grade",
     "edit": "Edit",
     "delete": "Delete",
-    "form": {"name": "Name", "nameEn": "Name (EN)", "namePlaceholder": "e.g. Special Particleboard", "category": "Category", "color": "Color", "colorHex": "Color (hex)", "grain": "Grain", "density": "Density (kg/m³)", "eModul": "E-modulus (N/mm²)", "strength": "Bending Str. (N/mm²)", "cancel": "Cancel", "save": "Save", "add": "Add", "nameMissing": "Name required", "thicknessMissing": "At least one thickness"}
+    "form": {"name": "Name", "nameEn": "Name (EN)", "namePlaceholder": "e.g. Special Particleboard", "category": "Category", "color": "Color", "colorHex": "Color (hex)", "grain": "Grain", "density": "Density (kg/m³)", "eModul": "E-modulus (N/mm²)", "strength": "Bending Str. (N/mm²)", "cancel": "Cancel", "save": "Save", "add": "Add", "nameMissing": "Name required", "thicknessMissing": "At least one thickness", "look": "Look in the realistic view", "lookByCategory": "by category: {{name}}", "lookUnknown": "{{name}} (not known here: drawn grey)"}
   },
   "statusBar": {
     "collisionCount": "{{count}} collision(s)",
