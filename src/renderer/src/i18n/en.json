@@ -716,7 +716,6 @@
     "glass": "Glass",
     "metal": "Metal",
     "thicknesses": "Default thicknesses (mm, separated by \";\" or \", \")",
-    "title": "Materials",
     "new": "New Material",
     "category": {"solid_wood": "Solid Wood", "panel": "Panel", "stone": "Stone", "glass": "Glass", "metal": "Metal"},
     "own": "custom",
