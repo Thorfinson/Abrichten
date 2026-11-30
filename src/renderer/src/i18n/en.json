@@ -466,8 +466,34 @@
       "label": "Level of the assembly",
       "back": "Back (Esc)",
       "open": "Show the hand move",
-      "summary": "{{steps}} steps · {{support}} with a temporary support · {{blocked}} with a part or fastener that does not work · {{two}} for two people · {{glue}} cannot be undone",
       "glueMark": "cannot be undone (glue, a slab of stone or glass, a cut to measure)",
+      "filterLabel": "Which steps the overview shows",
+      "filter": {
+        "attention": "Needs attention",
+        "support": "Temporary support",
+        "twoPeople": "Two people",
+        "holdPoint": "Cannot be undone",
+        "all": "All steps"
+      },
+      "filterTitle": {
+        "attention": "Steps with a part that cannot be put in (or may not) or a fastener the tool cannot reach",
+        "support": "Steps after which something needs a temporary support or a prop",
+        "twoPeople": "Steps two people are needed for, by weight or size",
+        "holdPoint": "Steps that cannot be undone: glue, a slab of stone or glass, a cut to measure",
+        "all": "Every step of the plan"
+      },
+      "none": {
+        "attention": "The checks find no step with a part that cannot be put in or a fastener out of reach (no proof).",
+        "support": "No step needs a temporary support, each checked as built (no proof).",
+        "twoPeople": "No step needs two people, by weight or size.",
+        "holdPoint": "Every step can be undone: none glues, sets a slab of stone or glass or installs a part cut to measure.",
+        "all": "No steps."
+      },
+      "reason": {
+        "glue": "glues",
+        "brittle": "sets a slab of stone or glass",
+        "toMeasure": "installs a part cut to measure"
+      },
       "partsCount_one": "{{count}} part",
       "partsCount_other": "{{count}} parts",
       "fastenersCount_one": "{{count}} fastener",

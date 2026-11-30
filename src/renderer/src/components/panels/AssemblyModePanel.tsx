@@ -312,7 +312,7 @@ export function AssemblyModePanel() {
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-3">
         {level === 1 && total > 0 ? (
-          <AssemblyOverview project={project} plan={plan} marks={marks} index={index} />
+          <AssemblyOverview project={project} plan={plan} marks={marks} checks={stepRun.fresh ? stepRun.result?.steps ?? null : null} index={index} />
         ) : level === 3 && current && focus ? (
           <AssemblyHandgrip project={project} plan={plan} index={index} focus={focus} state={state} insertion={insertion} reach={reach} keyChecks={keyChecks} labelOf={partName} />
         ) : !current ? (
