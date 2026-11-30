@@ -201,6 +201,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0297](0297-one-type-scale-one-label-and-text-that-reads.md) | One type scale — label 10 px (capitals, keys, badges), meta 11 px, body 12, title 14 — and one uppercase label; nothing that is read is under 11 px; the hint grey at 4.6:1, the glass card's faint white gone | UI |
 | [0298](0298-amber-is-only-the-warning-the-accent-and-the-assembly-have-hues-of-their-own.md) | Amber is only the warning: the accent is a desaturated wood tone, the assembly workspace pink; a switch that is on is the action blue; the measuring tools and the joint types take no state's colour | UI |
 | [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md) | A number is shown one way — the UI language's numbers, a space before its unit, money in the locale's currency format —, no component formats one by hand; a word and a shortcut each have one place | UI |
+| [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md) | A line of an assembly step carries its parts as ids; the parts of a step stand once, as rows, and every other line names a part by its number — a chip in the window, number and short name in print; lines that say the same are one line; what a check covers stands once | UI |
+| [0323](0323-a-state-colours-a-marker-never-a-paragraph.md) | A state colours a marker — a dot, a mark, a few words of lead — never a sentence: no amber, red or violet paragraph in the step panel or on the printed step page; "not checked" is its own state, not a warning | UI |
+| [0324](0324-a-step-is-read-first-planning-is-one-click-away-and-the-overview-is-a-filter.md) | A step is read first — a heading with its number, its note as text — and its planning tools are behind "Edit"; the overview is a row of chips that filter the steps, starting on those that need attention | UI |
+| [0325](0325-a-hand-move-draws-its-pictures-without-asking.md) | A hand move shows its part by number, name, size and way in, and draws its pictures without asking: a close-up from the geometry at once, the print's picture once the window is idle | UI |
 
 ## When to write one
 

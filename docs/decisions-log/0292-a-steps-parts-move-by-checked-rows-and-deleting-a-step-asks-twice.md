@@ -1,6 +1,6 @@
 # 0292. A step's parts move to another step by checked rows and one action; deleting a step asks twice; one paging hint; one word for leaving a workspace
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0324](0324-a-step-is-read-first-planning-is-one-click-away-and-the-overview-is-a-filter.md): a row's menu, split, merge and delete are shown with the step's "Edit"; the bottom bar keeps "Print instructions".
 - **Code:** `components/panels/AssemblyStepParts.tsx` (`AssemblyStepParts`), `components/panels/AssemblyModePanel.tsx` (split, delete, footer), `components/panels/AssemblyWorkspace.tsx` (`AssemblyBand`), `components/manufacturing/ManufacturingWorkspace.tsx` (`ManufacturingBand`); i18n `workspace.leave`, `montage.close`, `montage.removeStepConfirm`, `montage.moveToPick`, `montage.moveCheckedTo`, `montage.partsChecked`, `montage.checkPart`, `montage.checkAllParts`, `montage.uncheckParts`, `montage.partMenu`
 - **Guard:** `tests/e2e/231-assembly-step-parts.spec.ts`, `tests/e2e/230-assembly-timeline.spec.ts` (the leave word), `tests/e2e/33-assembly-mode.spec.ts`
 
