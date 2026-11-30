@@ -54,7 +54,7 @@ test.describe('The room in the views', () => {
     await page.evaluate((p) => window.__projectStore.getState().loadProject(p), roomProject({ elements: [...WALLS, { ...SOCKET, depth: { status: 'open' } }] }))
     const light = page.getByTestId('hud-room')
     await expect(light).toHaveAttribute('data-unknown', '2')
-    await expect(page.getByTestId('hud-room-unknown')).toHaveText('?2')
+    await expect(page.getByTestId('hud-room-unknown')).toHaveText('2 offen')
     await expect(light).not.toHaveAttribute('data-warn', 'true')
     await expect(light).toHaveAttribute('title', /Regal 2 Rückwand gegen Steckdose: unbekannt – offen: Tiefe/)
     // its box is not known, so it is not drawn at a stand-in size

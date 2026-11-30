@@ -9,7 +9,7 @@ import { JOINT_COLORS } from './jointColors'
 import type { JointType } from '../../types/furniture'
 import { formatValue } from '../../utils/units'
 import { Icon } from '../layout/Icon'
-import { isHudAutoCompact } from '../layout/layoutRules'
+import { hudExpanded, isHudAutoCompact } from '../layout/layoutRules'
 import { IS_MAC } from '../../utils/canvasInput'
 import { RoomHudPill } from './RoomHudPill'
 import { KeyDimsHudPill } from './KeyDimsHudPill'
@@ -17,11 +17,12 @@ import { DesignHudPill } from '../../design/DesignHudPill'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
 import { partTitle } from '../../utils/partLabel'
-import { COMPUTING_DOT, lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
+import { COMPUTING_DOT, lightClass, lightDot } from './hudLight'
+import { LightCounts } from './LightCounts'
 import { FindingsHudPill } from '../findings/FindingsHudPill'
 
 function LedPill({
-  label, active, warn, count, unknown, computing, title, testId, onClick
+  label, active, warn, count, unknown, unit, neutral, computing, title, testId, onClick
 }: {
   label: string
   active: boolean
@@ -29,8 +30,12 @@ function LedPill({
   warn?: boolean
   /** How many, shown next to the label when there are any */
   count?: number
-  /** How many are not known (not checked, unsure): amber "?N" beside the count, never green for those */
+  /** How many are not known (not checked, unsure): "N offen" in the unknown colour beside the count, never green */
   unknown?: number
+  /** The word that says what the count counts, where the label does not ("Teile") */
+  unit?: (count: number) => string
+  /** A count that is no alarm (the joints): it stays grey */
+  neutral?: boolean
   /** A result for the model now is being worked out: the counts shown are the last ones (decision 0260) */
   computing?: boolean
   title?: string
@@ -54,8 +59,7 @@ function LedPill({
     >
       <span aria-hidden="true" className={`${lightDot(warn ? 'critical' : null, active)}${computing ? ` ${COMPUTING_DOT}` : ''}`} />
       {label}
-      {count ? <span className="font-mono tabular-nums" data-testid={testId && `${testId}-count`}>{count}</span> : null}
-      {unknown ? <span className={UNKNOWN_COUNT} data-testid={testId && `${testId}-unknown`}>?{unknown}</span> : null}
+      <LightCounts count={count} unknown={unknown} unit={unit} neutral={neutral} testId={testId} />
     </button>
   )
 }
@@ -82,10 +86,11 @@ function ShortcutRow({ keys, label }: { keys: string; label: string }) {
 }
 
 /**
- * HUD card anchored to the bottom-left of the canvas: overlay toggle LEDs and
- * context-sensitive keyboard shortcut hints. The shortcut list folds away —
- * the user's choice is remembered; in the quad layout and on narrow canvases
- * it starts folded (expandable until the layout changes again).
+ * The HUD at the left of the canvas' bottom bar (App): the lights of the checks and overlays, and the keyboard
+ * shortcuts that fit what is selected. It starts folded to its row of lights (decision 0284): the shortcut lines show
+ * while the project is empty and when the person unfolds them, a choice that is remembered; in the quad layout and on
+ * a narrow canvas they show only while the person peeks. Each light says what it counts; the row wraps between lights,
+ * never inside one.
  */
 export function ContextHUD() {
   const { t, i18n } = useTranslation()
@@ -137,12 +142,14 @@ export function ContextHUD() {
   const viewLayout             = useUIStore((s) => s.viewLayout)
   const hudCollapsed           = useUIStore((s) => s.hudCollapsed)
   const setHudCollapsed        = useUIStore((s) => s.setHudCollapsed)
+  // an empty project shows how to start: its shortcut lines are unfolded until the person folds them
+  const empty                  = useProjectStore((s) => s.project.assemblies.every((a) => a.boards.length === 0))
 
-  // Width of the canvas area the HUD floats in
+  // Width of the canvas area the HUD lies on (App marks it data-canvas-area)
   const rootRef = useRef<HTMLDivElement>(null)
   const [areaWidth, setAreaWidth] = useState(Number.POSITIVE_INFINITY)
   useEffect(() => {
-    const area = rootRef.current?.parentElement
+    const area = rootRef.current?.closest('[data-canvas-area]') ?? rootRef.current?.parentElement
     if (!area) return
     const observer = new ResizeObserver(([entry]) => setAreaWidth(entry.contentRect.width))
     observer.observe(area)
@@ -153,40 +160,48 @@ export function ContextHUD() {
   // While auto-compact, "expand" only peeks; it folds again when the layout changes
   const [peek, setPeek] = useState(false)
   useEffect(() => setPeek(false), [autoCompact])
-  const expanded = autoCompact ? peek : !hudCollapsed
-  const toggleExpanded = () => (autoCompact ? setPeek(!peek) : setHudCollapsed(!hudCollapsed))
+  // folded by the person while the project is empty (the remembered choice is folded already)
+  const [emptyFolded, setEmptyFolded] = useState(false)
+  const expanded = hudExpanded({ autoCompact, peek, collapsed: hudCollapsed, empty, emptyFolded })
+  const toggleExpanded = (): void => {
+    if (autoCompact) setPeek(!peek)
+    else if (!expanded) { setEmptyFolded(false); setHudCollapsed(false) }
+    else if (hudCollapsed) setEmptyFolded(true)
+    else setHudCollapsed(true)
+  }
 
   const context = selectedBoardIds.length === 2 ? 'two'
                 : selectedBoardIds.length === 1  ? 'one'
                 : selectedBoardIds.length > 2    ? 'many'
                 : 'none'
 
-  const del = lang === 'de' ? 'Entf' : 'Del'
+  const key = (k: string): string => t(`layout.hud.keys.${k}`)
+  const del = key('del')
   const rows: [string, string][] = context === 'none' ? [
-    ['F',      lang === 'de' ? 'Ansicht einpassen' : 'Fit view'],
-    ['1–4',    lang === 'de' ? 'Werkzeug wählen'   : 'Pick a tool'],
-    [IS_MAC ? '⌘K' : 'Ctrl K', lang === 'de' ? 'Alle Werkzeuge'    : 'All tools'],
-    ['B',      lang === 'de' ? 'Baugruppen'        : 'Assembly tree'],
-    ['?',      lang === 'de' ? 'Alle Kürzel'       : 'All shortcuts'],
+    ['F',      key('fit')],
+    ['1–4',    key('tool')],
+    [IS_MAC ? '⌘K' : 'Ctrl K', key('allTools')],
+    ['B',      key('tree')],
+    ['?',      key('allKeys')],
   ] : context === 'one' ? [
-    ['G',    lang === 'de' ? 'Verschieben'      : 'Move'],
-    ['R',    lang === 'de' ? 'Drehen'           : 'Rotate'],
-    ['T',    lang === 'de' ? 'Skalieren'        : 'Scale'],
-    ['↑↓←→', lang === 'de' ? 'Pfeile: 1 mm (⇧ 10 mm)' : 'Arrows: 1 mm (⇧ 10 mm)'],
-    ['D',    lang === 'de' ? 'Duplizieren'      : 'Duplicate'],
-    [del,    lang === 'de' ? 'Löschen'          : 'Delete'],
+    ['G',    key('move')],
+    ['R',    key('rotate')],
+    ['T',    key('scale')],
+    ['↑↓←→', key('nudge')],
+    ['D',    key('duplicate')],
+    [del,    key('delete')],
   ] : context === 'two' ? [
-    ['J',    lang === 'de' ? 'Verbinden'        : 'Join boards'],
-    ['G',    lang === 'de' ? 'Verschieben'      : 'Move'],
-    ['T',    lang === 'de' ? 'Skalieren'        : 'Scale'],
-    ['D',    lang === 'de' ? 'Duplizieren'      : 'Duplicate'],
-    [del,    lang === 'de' ? 'Löschen'          : 'Delete'],
+    ['J',    key('join')],
+    ['G',    key('move')],
+    ['T',    key('scale')],
+    ['D',    key('duplicate')],
+    [del,    key('delete')],
   ] : [
-    ['G',    lang === 'de' ? 'Verschieben'      : 'Move'],
-    ['T',    lang === 'de' ? 'Skalieren'        : 'Scale'],
-    ['D',    lang === 'de' ? 'Alle duplizieren' : 'Duplicate all'],
-    [del,    lang === 'de' ? 'Alle löschen'     : 'Delete all'],
-    ['Esc',  lang === 'de' ? 'Aufheben'         : 'Deselect'],
+    ['G',    key('move')],
+    ['T',    key('scale')],
+    ['D',    key('duplicateAll')],
+    [del,    key('deleteAll')],
+    ['Esc',  key('deselect')],
   ]
 
   return (
@@ -194,19 +209,22 @@ export function ContextHUD() {
       ref={rootRef}
       data-testid="context-hud"
       data-expanded={expanded}
-      className="absolute bottom-3 left-3 z-30 select-none pointer-events-auto rounded-lg border border-chrome-border shadow-lg bg-chrome-bg/95 text-chrome-text overflow-hidden"
+      // framing keeps the model clear of it (CameraController, decision 0288)
+      data-canvas-inset=""
+      className="min-w-0 max-w-full select-none pointer-events-auto rounded-lg border border-chrome-border shadow-lg bg-chrome-bg/95 text-chrome-text overflow-hidden"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {/* Overlay toggles + fold button */}
-      <div className="flex items-center gap-0.5 px-1.5 py-1.5">
+      {/* Overlay toggles + fold button: the row wraps between lights, never inside one */}
+      <div className="flex flex-wrap items-center gap-0.5 px-1.5 py-1.5" data-testid="hud-lights">
         {/* every check in one light, before the lights of the single checks (decision 0180) */}
         <FindingsHudPill />
         <span aria-hidden="true" className="w-px h-3.5 bg-chrome-border mx-0.5" />
         <LedPill
-          label={lang === 'de' ? 'Statik' : 'Static'}
+          label={t('layout.hud.statics')}
           active={showStaticOverlay}
           warn={!!statics?.problems.length}
           count={statics?.problems.length}
+          unit={(count) => t('layout.hud.partUnit', { count })}
           unknown={statics?.unknown.length}
           computing={run.computing}
           testId="hud-statics"
@@ -214,7 +232,7 @@ export function ContextHUD() {
           onClick={toggleStaticOverlay}
         />
         <LedPill
-          label={lang === 'de' ? 'Kollision' : 'Collision'}
+          label={t('layout.hud.collision')}
           active={showCollisionOverlay}
           warn={collisions.length > 0}
           count={collisions.length}
@@ -239,9 +257,10 @@ export function ContextHUD() {
           onClick={toggleCollisionOverlay}
         />
         <LedPill
-          label={lang === 'de' ? 'Verbindungen' : 'Joints'}
+          label={t('layout.hud.joints')}
           active={showJointMarkers}
           count={joints.length}
+          neutral
           testId="hud-joints"
           title={jointTitle}
           onClick={toggleJointMarkers}
@@ -257,7 +276,7 @@ export function ContextHUD() {
           aria-expanded={expanded}
           aria-label={expanded ? t('layout.hud.collapse') : t('layout.hud.expand')}
           title={expanded ? t('layout.hud.collapse') : t('layout.hud.expand')}
-          className="ml-0.5 w-5 h-5 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface transition-colors"
+          className="ml-0.5 w-5 h-5 shrink-0 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-surface transition-colors"
         >
           <Icon name={expanded ? 'chevronDown' : 'chevronUp'} className="w-3.5 h-3.5" />
         </button>
@@ -277,7 +296,7 @@ export function ContextHUD() {
 
       {/* Contextual shortcuts */}
       {expanded && (
-        <div className="py-1.5 border-t border-chrome-border">
+        <div className="py-1.5 border-t border-chrome-border" data-testid="hud-shortcuts">
           {rows.map(([keys, label]) => (
             <ShortcutRow key={keys} keys={keys} label={label} />
           ))}

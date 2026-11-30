@@ -69,12 +69,12 @@ test('spruce whose grade is not known: the statics light counts its part as not 
   await expect(page.getByTestId('hud-statics-unknown')).toHaveCount(0)
   // old stock, its class not known: the part is not checked, and the light says so with its overlay off
   await page.evaluate(() => window.__projectStore.getState().setMaterialGrade('fichte', { strengthClass: 'unknown' }))
-  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('?1')
-  await expect(light).toHaveAttribute('title', /\?1: 1 Teil nicht geprüft oder unsicher/)
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('1 offen')
+  await expect(light).toHaveAttribute('title', /1 offen: 1 Teil nicht geprüft oder unsicher/)
   // the statics view counts the same part
   await light.click()
   await expect(page.getByTestId('static-legend')).toContainText('1 nicht geprüft')
-  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('?1')
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveText('1 offen')
 })
 
 test('deleting a material two parts use: replaced first, then deleted; without a replacement it stays', async ({ page }) => {

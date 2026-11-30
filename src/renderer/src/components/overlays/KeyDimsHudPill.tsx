@@ -4,12 +4,13 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { keyDimensionChecks, type KeyDimCheck } from '../../utils/keyDims'
 import { keyDimCounts, keyDimShortText, nextKeyDimsShown } from '../../utils/keyDimView'
-import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
+import { lightClass, lightDot } from './hudLight'
+import { LightCounts } from './LightCounts'
 
 /**
  * The key dimensions' light in the HUD (decision 0250): a click steps through what the views draw — only those not
  * within their limits (the default), all, none — and the light counts, whatever it shows, those out of their limits
- * (red) and, in violet "?N", those not checked; its tooltip names the setting and lists them, with those to mark.
+ * (red) and, in violet "N offen", those not checked (decision 0284); its tooltip names the setting and lists them, with those to mark.
  * In the assembly workspace the views keep their own rule: those checked at the shown step. Only with key dimensions.
  */
 export function KeyDimsHudPill() {
@@ -53,8 +54,7 @@ export function KeyDimsHudPill() {
       <span aria-hidden="true" className={lightDot(warn ? 'critical' : null, on)} />
       {t('keyDims.view.short')}
       {shown === 'all' ? <span className="font-normal normal-case opacity-80" data-testid="hud-key-dims-all">{t('keyDims.view.allShort')}</span> : null}
-      {out.length ? <span className="font-mono tabular-nums" data-testid="hud-key-dims-count">{out.length}</span> : null}
-      {unknown.length ? <span className={UNKNOWN_COUNT} data-testid="hud-key-dims-unknown">?{unknown.length}</span> : null}
+      <LightCounts count={out.length} unknown={unknown.length} testId="hud-key-dims" />
     </button>
   )
 }

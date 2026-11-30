@@ -8,6 +8,79 @@ export function isHudAutoCompact(canvasWidth: number, layout: 'single' | 'quad')
   return layout === 'quad' || canvasWidth < HUD_COMPACT_BELOW_PX
 }
 
+/**
+ * The shortcut lines of the HUD (decision 0284): folded to the light row unless the person unfolded them (the choice is
+ * remembered) or the project is still empty, where they say how to start; in the quad layout and on a narrow canvas
+ * only while the person peeks.
+ */
+export function hudExpanded({ autoCompact, peek, collapsed, empty, emptyFolded }: {
+  autoCompact: boolean; peek: boolean; collapsed: boolean; empty: boolean; emptyFolded: boolean
+}): boolean {
+  if (autoCompact) return peek
+  return !collapsed || (empty && !emptyFolded)
+}
+
+// ── The bottom bar (decision 0286) ──────────────────────────────────────────────────────────────────────────────────
+
+/** How far the bottom bar keeps from the canvas' edges (px) */
+export const BAR_INSET_PX = 12
+/**
+ * The assembly timeline's band at the bottom of the canvas (components/panels/AssemblyWorkspace AssemblyTimeline: it
+ * places itself 56 px from the bottom, about 46 px high, centred), with room above it (px): in the assembly workspace
+ * the bottom bar stands above this band, so the timeline keeps its place whatever the HUD and the legend do.
+ */
+export const TIMELINE_BAND_PX = 112
+
+// ── Docking (decision 0287) ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** The canvas keeps at least this width (px) beside the columns docked next to it */
+export const MIN_CANVAS_PX = 560
+/** The right column: the findings, the properties card when it docks, the assistant (px) */
+export const RIGHT_COLUMN_PX = 320
+/** Below this window width (px) the properties card docks into the right column as a tab instead of floating */
+export const CARD_DOCK_BELOW_PX = 1400
+/** What the floating properties card takes at the canvas' right edge (px): its width and its margin. The bottom bar
+ *  ends left of it, and framing leaves it free. */
+export const CARD_FLOAT_PX = 240 + 16
+
+/**
+ * Where the properties card goes: into the right column as a tab while that column is open (the findings, the
+ * assistant) and the window is narrower than CARD_DOCK_BELOW_PX or the column lies over the canvas; else it floats over
+ * the canvas' right edge. With the column closed it floats in every window: a selection never makes the canvas
+ * narrower under the pointer.
+ */
+export function cardDocks(windowWidth: number, column: 'docked' | 'overlay' | 'closed'): boolean {
+  return column !== 'closed' && (windowWidth < CARD_DOCK_BELOW_PX || column === 'overlay')
+}
+
+/**
+ * How the right column sits: docked beside the canvas while the canvas keeps MIN_CANVAS_PX, else laid over the
+ * canvas' right edge. `space` is the width the canvas has without the column (what canvas and column share), so the
+ * answer does not change with the answer.
+ */
+export function rightColumnMode(space: number): 'docked' | 'overlay' {
+  return space - RIGHT_COLUMN_PX >= MIN_CANVAS_PX ? 'docked' : 'overlay'
+}
+
+/** What the right column can show, one at a time, as tabs: the docked properties card, the findings, the assistant */
+export const RIGHT_PANES = ['card', 'findings', 'chat'] as const
+export type RightPane = typeof RIGHT_PANES[number]
+
+/**
+ * Which pane the right column shows after a change. A pane the person opens (the findings, the assistant) comes
+ * forward. The card comes forward when a part is chosen anywhere but in the list of findings (`cardAsked`), so a click
+ * on a finding, which selects its part, keeps the findings in front, while a click on the model shows the part. When
+ * the pane in front closes, the next open one takes its place.
+ */
+export function nextRightPane(before: readonly RightPane[], open: readonly RightPane[], current: RightPane | null, cardAsked = false): RightPane | null {
+  const opened = open.filter((p) => !before.includes(p))
+  const asked = [...opened].reverse().find((p) => p !== 'card')
+  if (asked) return asked
+  if (open.includes('card') && cardAsked) return 'card'
+  if (current && open.includes(current)) return current
+  return RIGHT_PANES.find((p) => open.includes(p)) ?? null
+}
+
 /** Snap grid sizes offered in the status bar (mm). */
 export const SNAP_SIZES = [1, 5, 10, 25, 50, 100] as const
 

@@ -27,8 +27,9 @@ export const CANVAS = {
 } as const
 
 /**
- * z-index range of every drei <Html> label. DOM cards and panels sit at z-30
- * and above (modals z-50), so scene labels never show through them.
+ * z-index range of every drei <Html> label: the scene layer of index.css (--z-index-scene, decision 0286). The
+ * canvas overlays are the HUD layer above it (--z-index-hud), dialogs the modal layer, so scene labels never show
+ * through them.
  */
 export const HTML_Z_RANGE: [number, number] = [20, 0]
 

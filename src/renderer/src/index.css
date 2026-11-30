@@ -96,4 +96,16 @@ button, input, select, textarea, a, [role="button"] {
      values in components/canvasTheme.ts. */
   --color-canvas:           #222226;  /* viewport background            */
   --color-canvas-label:     rgba(24, 24, 27, 0.88); /* scene label pill  */
+
+  /* Layers, named (decision 0286): what lies over what. The scene's labels stay below the HUD
+     (components/canvasTheme.ts HTML_Z_RANGE); the canvas overlays (tool strip, the bottom bar, the
+     floating card, the timeline) are the HUD; a column laid over the canvas edge is a drawer. */
+  --z-index-scene:     20;
+  --z-index-hud:       30;
+  --z-index-toast:     40;
+  --z-index-drawer:    45;
+  --z-index-modal:     50;
+  --z-index-modal-top: 60;
+  --z-index-palette:   500;
+  --z-index-crash:     1000;
 }

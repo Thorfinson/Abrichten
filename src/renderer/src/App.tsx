@@ -7,7 +7,6 @@ import { SettingsDialog } from './components/layout/SettingsDialog'
 import { AssemblyDrawer } from './components/layout/AssemblyDrawer'
 import { UnifiedCanvas } from './components/UnifiedCanvas'
 import { CuttingList } from './components/panels/CuttingList'
-import { ChatPanel } from './components/ai/ChatPanel'
 import { ContextMenu } from './components/ui/ContextMenu'
 import { ParametersPanel } from './components/panels/ParametersPanel'
 import { HardwarePanel } from './components/panels/HardwarePanel'
@@ -40,8 +39,6 @@ import { FileChecksDialog } from './components/onboarding/FileChecksDialog'
 import { FloatingPropertiesCard } from './components/overlays/FloatingPropertiesCard'
 import { AssemblyModePanel } from './components/panels/AssemblyModePanel'
 import { AssemblyBand, AssemblyStepList, AssemblyTimeline } from './components/panels/AssemblyWorkspace'
-import { ContextHUD } from './components/overlays/ContextHUD'
-import { FindingsPanel } from './components/findings/FindingsPanel'
 import { ManufacturingBand, ManufacturingColumn } from './components/manufacturing/ManufacturingWorkspace'
 import { ShortcutsOverlay } from './components/overlays/ShortcutsOverlay'
 import { QuadLayout } from './components/layout/QuadLayout'
@@ -52,9 +49,9 @@ import { useKeyboard } from './hooks/useKeyboard'
 import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
 import { useUnsavedChanges } from './hooks/useUnsavedChanges'
-import { StaticLegend } from './components/overlays/StaticLegend'
 import { WebPageNotice } from './components/web/WebPageNotice'
-import { IS_WEB_PAGE } from './services/webPage'
+import { CanvasBottomBar } from './components/layout/CanvasBottomBar'
+import { RightColumn, useCanvasLayout } from './components/layout/RightColumn'
 import { lockedNoticeText, setDesignLockedNotice } from './store/designLock'
 import i18n from './i18n'
 
@@ -63,9 +60,9 @@ export default function App() {
   useAutoSave()
   useUnsavedChanges()
   const unsaved = useProjectStore(isProjectDirty)
-  const showChatPanel = useUIStore((s) => s.showChatPanel)
   const viewLayout    = useUIStore((s) => s.viewLayout)
-  const workspace     = useUIStore((s) => s.workspace)
+  // where the right column, the properties card and the bottom bar go (components/layout/RightColumn, decision 0287)
+  const layout = useCanvasLayout()
 
   // Restore project from IndexedDB on startup (an unreadable save is kept as a backup)
   useEffect(() => { restoreAutoSave() }, [])
@@ -99,41 +96,39 @@ export default function App() {
         <AssemblyStepList />
         <ManufacturingColumn />
 
-        <main className="flex-1 flex flex-col min-w-0">
+        <main ref={layout.mainRef} className="flex-1 flex flex-col min-w-0">
           {/* View tabs */}
           <ViewTabs />
 
-          {/* Canvas area — overlays positioned absolutely inside */}
-          <div className="flex-1 relative overflow-hidden bg-canvas">
+          {/* Canvas area — overlays positioned inside, in the named layers of index.css (decision 0286) */}
+          <div className="flex-1 relative overflow-hidden bg-canvas" data-canvas-area="">
             {viewLayout === 'quad' ? <QuadLayout /> : <UnifiedCanvas />}
             {/* an empty project says how to start; it goes with the first part */}
             <EmptyProjectHint />
-            {/* Floating cards over the canvas (z-30) */}
+            {/* Floating cards over the canvas (the HUD layer) */}
             <ToolStrip />
             {/* Messages sit at the top of the canvas, under the view tabs: they never cover a control */}
             <SaveToast />
-            <FloatingPropertiesCard />
-            <ContextHUD />
+            {/* the properties card floats while no right column is open, or in a wide window (decision 0287) */}
+            {layout.cardFloats && <FloatingPropertiesCard />}
+            {/* one bar along the bottom: the HUD, the statics legend; it leaves the card and the timeline their places */}
+            <CanvasBottomBar reserveRight={layout.reserveRight} />
+            {/* the assembly timeline places itself (bottom-14, centred); the bar stands above its band there */}
             <AssemblyTimeline />
-            {/* Static legend (renders only while the static overlay is on); in the
-                assembly workspace above the step timeline, so colour and legend go together */}
-            <div className={`absolute ${workspace === 'assembly' ? 'bottom-28' : 'bottom-3'} left-1/2 -translate-x-1/2 z-30`}>
-              <StaticLegend />
-            </div>
+            {/* the right column, laid over the canvas' edge when docking it would leave the canvas too narrow */}
+            {layout.column === 'overlay' && <RightColumn overlay cardDocked={layout.cardDocked} />}
           </div>
         </main>
 
         {/* Right column of the assembly workspace: the shown step */}
         <AssemblyModePanel />
-        {/* The one list of findings, docked beside the model in every workspace (decision 0180) */}
-        <FindingsPanel />
+        {/* The one list of findings (decision 0180), the assistant and, in a narrow window, the properties card:
+            docked beside the model, one at a time (decision 0287) */}
+        {layout.column === 'docked' && <RightColumn overlay={false} cardDocked={layout.cardDocked} />}
       </div>
 
       {/* Status bar, with the unsaved-changes marker */}
       <StatusBar unsaved={unsaved} />
-
-      {/* AI drawer (fixed, overlays the canvas) */}
-      {showChatPanel && workspace === 'design' && !IS_WEB_PAGE && <ChatPanel />}
 
       {/* Modals & overlays */}
       <ShortcutsOverlay />

@@ -1,6 +1,6 @@
 # 0250. The views draw the key dimensions not within their limits, with short labels that give way; a switch says which
 
-- **Status:** Accepted, 2026-11-29. Supersedes [0102](0102-a-key-dimension-is-an-annotation-checked-against-the-model.md) in where a key dimension shows in 3D and how its label reads; what a key dimension is, how it is checked, and where else it shows are unchanged.
+- **Status:** Accepted, 2026-11-29. Supersedes [0102](0102-a-key-dimension-is-an-annotation-checked-against-the-model.md) in where a key dimension shows in 3D and how its label reads; what a key dimension is, how it is checked, and where else it shows are unchanged. Superseded in part by [0284](0284-the-hud-starts-folded-and-each-light-says-what-it-counts.md): the light says those not checked as "N offen", not "?N".
 - **Code:** `utils/keyDimView.ts` (`KEY_DIMS_SHOWN`, `keyDimsInView`, `keyDimShortText`, `labelOrder`, `keyDimCounts`), `components/layout/layoutRules.ts` (`labelAnchor`, `placeLabels`), `components/overlays/KeyDimensions3D.tsx`, `components/overlays/KeyDimsHudPill.tsx`, store `keyDimsShown`, `setKeyDimsShown`, the command palette (`key-dims-shown-*`); `utils/keyDims.ts` `namesPart`
 - **Guard:** `tests/unit/key-dim-view.test.mjs`, `tests/e2e/190-calm-interface.spec.ts`, `tests/e2e/97-key-dimensions.spec.ts`
 

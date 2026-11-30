@@ -60,11 +60,11 @@ test('key dimensions: only those not within their limits by default, short, insi
     for (const o of boxes.slice(i + 1)) expect(overlap(b, o)).toBe(false)
   }
 
-  // the light: the setting, out of limits in red, not checked as ?1
+  // the light: the setting, out of limits in red, not checked as "1 offen" (decision 0284)
   const light = page.getByTestId('hud-key-dims')
   await expect(light).toHaveAttribute('data-shown', 'open')
   await expect(page.getByTestId('hud-key-dims-count')).toHaveText('1')
-  await expect(page.getByTestId('hud-key-dims-unknown')).toHaveText('?1')
+  await expect(page.getByTestId('hud-key-dims-unknown')).toHaveText('1 offen')
   await expect(light).toHaveAttribute('title', /^Schlüsselmaße in den Ansichten: nur die nicht in ihren Grenzen\n/)
   await expect(light).toHaveAttribute('title', /1 außerhalb seiner Grenzen:\nK2 284 ✗ Lichte Höhe oben/)
 

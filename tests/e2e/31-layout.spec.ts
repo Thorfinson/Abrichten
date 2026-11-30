@@ -141,21 +141,23 @@ test.describe('Layout chrome', () => {
     await expect(bar.getByText(/^(Automatisch gesichert ✓|Auto-saved ✓)$/)).toBeVisible()
   })
 
-  test('HUD: joints layer off by default, fold state remembered, compact in quad', async ({ page }) => {
+  test('HUD: joints layer off by default, folded until unfolded, fold state remembered, compact in quad', async ({ page }) => {
     await bootWithSample(page)
     expect(await page.evaluate(() => window.__uiStore.getState().showJointMarkers)).toBe(false)
     const hud = page.getByTestId('context-hud')
-    await expect(hud).toHaveAttribute('data-expanded', 'true')
-
-    await hud.getByRole('button', { name: /Kürzel ausblenden|Hide shortcuts/ }).click()
+    // it starts folded to its lights (decision 0284)
     await expect(hud).toHaveAttribute('data-expanded', 'false')
     await expect(hud.getByRole('switch', { name: /Verbindungen|Joints/ })).toHaveAttribute('aria-checked', 'false')
 
+    await hud.getByRole('button', { name: /Kürzel einblenden|Show shortcuts/ }).click()
+    await expect(hud).toHaveAttribute('data-expanded', 'true')
+
     await page.reload()
     await page.getByRole('button', { name: /Kleines Beispiel|Small sample/i }).click()
+    await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'true')
+    await page.getByTestId('context-hud').getByRole('button', { name: /Kürzel ausblenden|Hide shortcuts/ }).click()
     await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'false')
     await page.getByTestId('context-hud').getByRole('button', { name: /Kürzel einblenden|Show shortcuts/ }).click()
-    await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'true')
 
     await page.evaluate(() => window.__uiStore.getState().setViewLayout('quad'))
     await expect(page.getByTestId('context-hud')).toHaveAttribute('data-expanded', 'false')
@@ -186,7 +188,8 @@ test.describe('Layout chrome', () => {
     const anchor = await projectToCanvas(page, { x: 300, y: 720, z: 150 })
     expect(anchor.y - 80).toBeLessThan(rect.y)
 
-    const pill = page.locator('div.rounded-full.whitespace-nowrap', { hasText: 'Deckel' }).first()
+    // the tag no longer names the part (the card does, decision 0287): found by its id
+    const pill = page.getByTestId('selection-pill')
     await expect(pill).toBeVisible()
     const box = (await pill.boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(rect.y)

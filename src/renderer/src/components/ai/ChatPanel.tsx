@@ -268,7 +268,8 @@ export function ChatPanel() {
   )
 
   return (
-    <div role="dialog" aria-label={t('ai.title')} className="fixed right-0 z-50 w-80 border-l border-chrome-border bg-chrome-bg text-chrome-text flex flex-col shadow-2xl select-text top-9 bottom-7 [color-scheme:dark]">
+    // docked: it fills its pane of the right column, beside the findings, never over them (decision 0287)
+    <div role="dialog" aria-label={t('ai.title')} data-testid="chat-panel" className="w-full flex-1 min-h-0 bg-chrome-bg text-chrome-text flex flex-col select-text [color-scheme:dark]">
       {/* Header: the AI purple is the accent (top rule + icon), the rest is chrome */}
       <div className="h-10 px-3 flex items-center justify-between border-b border-chrome-border border-t-2 border-t-ai shrink-0">
         <span className="flex items-center gap-1.5 text-sm font-semibold">

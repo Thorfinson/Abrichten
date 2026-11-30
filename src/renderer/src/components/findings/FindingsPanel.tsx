@@ -155,7 +155,8 @@ export function FindingsPanel() {
       role="complementary"
       aria-label={t('findings.title')}
       data-testid="findings-panel"
-      className="w-96 shrink-0 min-h-0 border-l border-chrome-border bg-chrome-bg text-chrome-text flex flex-col"
+      // it fills its pane of the right column, which gives it its width (components/layout/RightColumn, decision 0287)
+      className="w-full flex-1 min-h-0 bg-chrome-bg text-chrome-text flex flex-col"
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         const tag = (e.target as HTMLElement).tagName

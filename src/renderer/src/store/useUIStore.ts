@@ -163,7 +163,8 @@ export interface UIState {
   setShowShortcutsOverlay: (show: boolean) => void
   showGrid: boolean
   toggleGrid: () => void
-  /** The shortcut HUD is folded to its overlay row — the user's choice, remembered */
+  /** The shortcut HUD is folded to its overlay row — the user's choice, remembered; folded until a choice is made
+   *  (decision 0284) */
   hudCollapsed: boolean
   setHudCollapsed: (collapsed: boolean) => void
   /** The static legend is folded to its head line — remembered like hudCollapsed, folded until a choice is made
@@ -406,7 +407,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   showAssemblyDrawer: false,
   showShortcutsOverlay: false,
   showGrid: true,
-  hudCollapsed: storedFlag(HUD_COLLAPSED_KEY),
+  hudCollapsed: storedFlag(HUD_COLLAPSED_KEY, true),
   staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY, true),
   inputDevice: storedInputDevice(),
   keyDimsShown: storedKeyDimsShown(),
