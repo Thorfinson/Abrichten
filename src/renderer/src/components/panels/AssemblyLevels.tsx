@@ -5,7 +5,7 @@ import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState } from '../../utils/buildStates'
-import { checkLines, fastenerLabel, holdPoint, insertionLines, insertionWayLines, keyDimensionStepLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, lineText, lineWarns, needSupportLine, reachLines, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { cannotBeUndone, fastenersOfPart, jointsOfLine, partsOfLine, stepTraits, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
@@ -33,7 +33,7 @@ import { StepName } from './AssemblyWorkspace'
 export const LABEL = SECTION_LABEL_CLASS
 /** A button of the step panel: the shared button, compact */
 export const BTN = buttonClass('secondary', 'xs')
-const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
+const lineClass = (l: StepLine): string => (lineWarns(l) ? STATE_CLASSES.warning.soft : 'text-white/70')
 
 /** Breadcrumbs of the levels: Overview › Step n › the hand move */
 export function LevelCrumbs({ index, total, grip }: { index: number; total: number; grip?: string }) {
@@ -110,21 +110,20 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
  *  measure): why, what to do before, who, what to check, what if it does not fit — the words of the print
  *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step */
 export function HoldPoint({ project, plan, index, state, labelOf }: { project: Project; plan: AssemblyPlan; index: number; state: BuildState | null; labelOf: (id: string) => string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const tr = t as unknown as Translate
-  const lang = i18n.language as 'de' | 'en'
   const step = plan.steps[index]
   if (!step) return null
   const checks = stepChecks(project, plan, index, state ?? undefined)
-  const hold = holdPoint(checks, tr, labelOf, lang)
+  const hold = holdPoint(checks, tr)
   if (!hold) return null
   const traits = stepTraits(checks, fastenerLines(step.joints), state ?? undefined)
   return (
     <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
       <h3 className={`text-meta font-semibold ${STATE_CLASSES.warning.soft}`}>{hold.title}</h3>
-      {hold.intro.map((x, i) => <p key={i} className="text-meta text-white/75">{x}</p>)}
+      {hold.intro.map((x, i) => <p key={i} className="text-meta text-white/75">{lineText(x, labelOf)}</p>)}
       <ul className="space-y-0.5 text-meta text-white/80">
-        {hold.items.map((x, i) => <li key={i}>☐ {x}</li>)}
+        {hold.items.map((x, i) => <li key={i}>☐ {lineText(x, labelOf)}</li>)}
       </ul>
       <WorkshopTips tips={tipsFor({ traits })} tier="hint" testId="assembly-hold-tips" />
     </section>
@@ -158,23 +157,21 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   const key = `${index}|${ids.join(',')}|${project.updatedAt}|${JSON.stringify(step.step.view ?? null)}`
   const checks: StepLine[] = []
   if (board) {
-    checks.push(...insertionLines(insertion.filter((p) => p.id === board.id), index, tr, labelOf))
-    // the way it comes in: the arrow of its picture
-    checks.push(...insertionWayLines(insertion.filter((p) => p.id === board.id), index, tr, labelOf))
+    const own = insertion.filter((p) => p.id === board.id)
+    checks.push(...insertionProblemLines(own, index, tr))
+    // its place in the order within the step, and the way it comes in: the arrow of its picture
+    checks.push(...own.flatMap((p) => { const l = p.step === index ? goesInBeforeLine(p, tr) : null; return l ? [l] : [] }))
+    checks.push(...insertionWayLines(own, index, tr))
     const support = state?.needSupport.find((n) => n.id === board.id)
-    if (support) checks.push({ warn: true, text: t('montage.state.needSupport', { parts: labelOf(board.id) }) + (support.until !== undefined ? t('montage.state.until', { step: support.until + 1 }) : '') })
+    if (support) checks.push(needSupportLine([board.id], support.until, tr))
     const two = stepChecks(project, plan, index, state ?? undefined)
-    if (two.twoPeople?.id === board.id) checks.push(checkLines({ ...two, items: [], weightUnknown: [] }, tr, labelOf, lang)[0])
-    checks.push(...keyDimensionStepLines(keyChecks.filter((c) => c.dim.a.boardId === board.id || c.dim.b.boardId === board.id), step.step.id, tr, lang, labelOf))
-    for (const r of reach.filter((x) => x.step === index && x.throughId === board.id)) {
-      checks.push({ warn: true, text: t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', { fastener: t(`joints.f_${r.fastenerType}`), part: labelOf(r.throughId), blocker: labelOf(r.blockerId), step: r.blockerStep + 1, count: r.count }) })
-    }
+    if (two.twoPeople?.id === board.id) checks.push(checkLines({ ...two, items: [], weightUnknown: [] }, tr, lang)[0])
+    checks.push(...keyDimensionStepLines(keyChecks.filter((c) => c.dim.a.boardId === board.id || c.dim.b.boardId === board.id), step.step.id, tr, lang))
+    checks.push(...reachLines(reach.filter((x) => x.throughId === board.id), index, tr))
   } else {
     const jointIds = new Set(joints.map((j) => j.id))
-    for (const r of reach.filter((x) => x.step === index && jointIds.has(x.jointId) && (line!.kind !== 'fastener' || x.fastenerType === line!.type))) {
-      checks.push({ warn: true, text: t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', { fastener: t(`joints.f_${r.fastenerType}`), part: labelOf(r.throughId), blocker: labelOf(r.blockerId), step: r.blockerStep + 1, count: r.count }) })
-    }
-    for (const n of notes) checks.push({ warn: true, text: t('montage.grip.notDrilled', { line: `${labelOf(n.boardId)}: ${drillingNoteText(n, tr, lang, labelOf)}` }) })
+    checks.push(...reachLines(reach.filter((x) => jointIds.has(x.jointId) && (line!.kind !== 'fastener' || x.fastenerType === line!.type)), index, tr))
+    for (const n of notes) checks.push(stepLine(undefined, 'warning', undefined, t('montage.grip.notDrilled', { line: `${labelOf(n.boardId)}: ${drillingNoteText(n, tr, lang, labelOf)}` })))
   }
   const glued = line?.kind === 'joint' && ['glued', 'dowel', 'biscuit', 'dovetail', 'lap'].includes(line.jointType)
   const tips = board
@@ -201,7 +198,7 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
       <section data-testid="assembly-handgrip-checks">
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.check')}</h3>
         <ul className="space-y-0.5 text-meta">
-          {checks.length === 0 ? <li className="text-white/60">{t('montage.grip.nothing')}</li> : checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
+          {checks.length === 0 ? <li className="text-white/60">{t('montage.grip.nothing')}</li> : checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={lineWarns(l) || undefined}>{lineText(l, labelOf)}</li>)}
         </ul>
       </section>
       {tips.length > 0 && (

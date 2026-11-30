@@ -1,4 +1,4 @@
-import type { Board, Project } from '../types/furniture'
+import type { Board, Compensation, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
@@ -60,59 +60,171 @@ export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en'):
   return `${name}${l.articleNo ? ` (${t('montage.articleNo', { no: l.articleNo })})` : ''}${l.missing ? ` (${t('montage.hardwareMissing')})` : ''}`
 }
 
-/** What a line of the check list is about: an item of the list (utils/buildStates CheckItem), or who does the step */
+// ── A line of a step: structure first, its words from it (decision 0322) ─────────
+
+/** The state a line carries as its marker (utils/stateColors); a line without one informs and asks for nothing */
+export type LineState = 'critical' | 'warning' | 'unknown' | 'notChecked'
+
+/** A piece of a line's sentence: words, or the parts that stand there (by id, never by name) */
+export type LineSeg = string | { parts: string[] }
+
+/** What a line is about: an item of the check list (utils/buildStates CheckItem), who does the step, what stands after
+ *  it, how its parts come in, the reach of the tool, a key dimension, a wall fixing, a line of the hold point, or a
+ *  line of the optional design module */
 export type StepLineKind = CheckItem['kind'] | 'crew' | 'weightUnknown'
+  | 'needSupport' | 'pathBroken' | 'tips' | 'held' | 'notChecked' | 'stands'
+  | 'blocked' | 'unknownWay' | 'order' | 'way' | 'reach' | 'keyDim' | 'wallFixing' | 'hold' | 'design'
 
-/** One line of a step's build state or check list: its words, whether it asks for attention, and what it is about */
-export interface StepLine { text: string; warn: boolean; kind?: StepLineKind }
+/**
+ * One line of a step, as structure: what it is about, the state it asks attention with, a short lead ("Two people",
+ * "Level", "Do not load yet"), and the rest of its sentence as words and parts. The parts are ids: the window shows
+ * them as chips (components/ui/PartRef), the print by number and short name, and `lineText` writes the whole sentence
+ * with their names — one sentence for the print, the list of findings and the tests. A line never holds a part's name.
+ */
+export interface StepLine {
+  kind?: StepLineKind
+  /** missing: the line informs and asks for nothing */
+  state?: LineState
+  lead?: string
+  body: LineSeg[]
+  /** Its parts are many and only information ("not checked at this step"): the words of their count ("98 parts"),
+   *  which the window shows in place of the list until it is unfolded */
+  fold?: string
+}
 
-/** A step's build state (utils/buildStates) in words, the same in the window and the print. */
-export function buildStateLines(s: BuildState, t: Translate, nameOf: (id: string) => string): StepLine[] {
-  const names = (ids: string[]): string => ids.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
-  const out: StepLine[] = []
-  for (const n of s.needSupport) out.push({ warn: true, text: t('montage.state.needSupport', { parts: nameOf(n.id) }) + (n.until !== undefined ? t('montage.state.until', { step: n.until + 1 }) : '') })
-  if (s.pathBroken.length) out.push({ warn: true, text: t('montage.state.pathBroken', { parts: names(s.pathBroken) }) })
-  for (const x of s.tips) out.push({ warn: true, text: t('montage.state.tips', { parts: names(x.ids), dirs: x.dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }) })
-  for (const ids of s.held) out.push({ warn: true, text: t('montage.state.held', { parts: names(ids) }) })
-  if (s.notChecked.length) out.push({ warn: true, text: t('montage.state.notChecked', { parts: names(s.notChecked) }) })
-  if (!out.length) out.push({ warn: false, text: t('montage.state.stands') })
+// A list of parts as a value of a sentence's words: three characters of the private use area mark where it stands, so
+// the words of each language decide where the parts are in the sentence; `segments` cuts the sentence there again.
+const OPEN = '', NEXT = '', CLOSE = ''
+const MARK = /([^]*)/g
+
+/** These parts as a value of a sentence's words (`t(key, { parts: partsMark(ids) })`); `segments` finds them again */
+export const partsMark = (ids: readonly string[]): string => `${OPEN}${ids.join(NEXT)}${CLOSE}`
+
+/** A sentence with marked parts (partsMark) as the pieces of a line */
+export function segments(text: string): LineSeg[] {
+  const out: LineSeg[] = []
+  let at = 0
+  for (const m of text.matchAll(MARK)) {
+    if (m.index > at) out.push(text.slice(at, m.index))
+    out.push({ parts: m[1] ? m[1].split(NEXT) : [] })
+    at = m.index + m[0].length
+  }
+  if (at < text.length) out.push(text.slice(at))
   return out
 }
 
-/** A step's check list and crew (utils/buildStates stepChecks) in words, the same in the window and the print. */
-export function checkLines(c: StepChecks, t: Translate, nameOf: (id: string) => string, lang: 'de' | 'en'): StepLine[] {
-  const names = (ids: string[]): string => ids.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+/** A line from its words; `text` may hold marked parts */
+export function stepLine(kind: StepLineKind | undefined, state: LineState | undefined, lead: string | undefined, text: string, fold?: string): StepLine {
+  return { ...(kind ? { kind } : {}), ...(state ? { state } : {}), ...(lead ? { lead } : {}), body: segments(text), ...(fold ? { fold } : {}) }
+}
+
+/** Every part a line names, each once, in the order of the sentence */
+export const lineParts = (l: Pick<StepLine, 'body'>): string[] => [...new Set(l.body.flatMap((s) => (typeof s === 'string' ? [] : s.parts)))]
+
+/** Does the line ask for attention: critical, a warning, or not known? What is only not checked informs. */
+export const lineWarns = (l: Pick<StepLine, 'state'>): boolean => l.state === 'critical' || l.state === 'warning' || l.state === 'unknown'
+
+/** The ids in the order of their names, as every list of parts in a sentence stands ("Regal 2" before "Regal 10") */
+export function sortedParts(ids: readonly string[], nameOf: (id: string) => string): string[] {
+  return ids.map((id) => ({ id, key: nameOf(id) })).sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true })).map((x) => x.id)
+}
+
+/**
+ * A line's whole sentence, its parts by `nameOf` in the order of their names: "Level: Regal 3 Boden, Regal 4 Deckel –
+ * a spirit level along and across". The one function that turns a line into a sentence. `list` writes a list of parts
+ * another way (the print's short names with "+N more": linePrintText).
+ */
+export function lineText(l: StepLine, nameOf: (id: string) => string, list: (ids: string[], line: StepLine) => string = (ids) => ids.map(nameOf).join(', ')): string {
+  const body = l.body.map((s) => (typeof s === 'string' ? s : list(sortedParts(s.parts, nameOf), l))).join('')
+  return l.lead ? (body ? `${l.lead}: ${body}` : l.lead) : body
+}
+
+/** Groups, in the order their key first comes up */
+function groupsOf<T>(list: readonly T[], key: (x: T) => string): T[][] {
+  const by = new Map<string, T[]>()
+  for (const x of list) by.set(key(x), [...(by.get(key(x)) ?? []), x])
+  return [...by.values()]
+}
+const unique = <T>(list: readonly T[]): T[] => [...new Set(list)]
+
+// ── What stands after a step (utils/buildStates BuildState) ───────────────────────
+
+/** Parts without support now that the finished piece carries, until step `until` (0-based; missing: not known) */
+export const needSupportLine = (ids: readonly string[], until: number | undefined, t: Translate): StepLine =>
+  stepLine('needSupport', 'warning', t('montage.lead.needSupport'), t('montage.state.needSupport', { parts: partsMark(ids) }) + (until !== undefined ? t('montage.state.until', { step: until + 1 }) : ''))
+/** Parts whose load does not reach the floor yet */
+export const pathBrokenLine = (ids: readonly string[], t: Translate): StepLine =>
+  stepLine('pathBroken', 'warning', t('montage.lead.needSupport'), t('montage.state.pathBroken', { parts: partsMark(ids) }))
+/** A piece that tips on its own, with the directions */
+export const tipsLine = (ids: readonly string[], dirs: readonly string[], t: Translate): StepLine =>
+  stepLine('tips', 'warning', t('montage.lead.tips'), t('montage.state.tips', { parts: partsMark(ids), dirs: dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }))
+/** A piece only a wall fixing of unknown capacity keeps from tipping: not known, never ok */
+export const heldLine = (ids: readonly string[], t: Translate): StepLine =>
+  stepLine('held', 'unknown', t('montage.lead.held'), partsMark(ids))
+/** Parts the check cannot rate at this step: information, with their count, which the window shows folded */
+export const notCheckedLine = (ids: readonly string[], t: Translate): StepLine =>
+  stepLine('notChecked', 'notChecked', t('montage.lead.notChecked'), partsMark(ids), t('montage.level.partsCount', { count: ids.length }))
+
+/** A step's build state (utils/buildStates) as lines, the same in the window and the print. Parts that need a
+ *  temporary support until the same step are one line. */
+export function buildStateLines(s: BuildState, t: Translate): StepLine[] {
+  const out: StepLine[] = []
+  for (const g of groupsOf(s.needSupport, (n) => String(n.until))) out.push(needSupportLine(g.map((n) => n.id), g[0].until, t))
+  if (s.pathBroken.length) out.push(pathBrokenLine(s.pathBroken, t))
+  for (const x of s.tips) out.push(tipsLine(x.ids, x.dirs, t))
+  for (const ids of s.held) out.push(heldLine(ids, t))
+  if (s.notChecked.length) out.push(notCheckedLine(s.notChecked, t))
+  if (!out.length) out.push(stepLine('stands', undefined, undefined, t('montage.state.stands')))
+  return out
+}
+
+// ── The check list and the crew (utils/buildStates StepChecks) ────────────────────
+
+/** The compensating parts of a step, those that take up the same in one line: "Set the compensation here: A, B (shim,
+ *  height −7 / +7 mm)", where there was one sentence per part */
+export function compensationLines(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string): StepLine[] {
+  return groupsOf(parts.map((p) => ({ id: p.id, text: compensationText(p.compensation, t, lang) })), (p) => p.text)
+    .map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.map((p) => p.id))} (${g[0].text})`))
+}
+
+/** A step's check list and crew (utils/buildStates stepChecks) as lines, the same in the window and the print. */
+export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en'): StepLine[] {
   const n = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
+  const lead = (kind: string): string => t(`montage.lead.${kind}`)
+  const until = (step: number | undefined): string => (step !== undefined ? t('montage.state.until', { step: step + 1 }) : '')
   const out: StepLine[] = []
   if (c.twoPeople) {
-    out.push({ warn: true, kind: 'crew', text: c.twoPeople.reason === 'weight'
-      ? t('montage.twoPeople', { part: nameOf(c.twoPeople.id), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
-      : t('montage.twoPeopleSize', { part: nameOf(c.twoPeople.id), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM }) })
-  } else if (c.heaviestKg > 0) out.push({ warn: false, kind: 'crew', text: t('montage.onePerson', { kg: n(c.heaviestKg) }) })
-  if (c.weightUnknown.length) out.push({ warn: true, kind: 'weightUnknown', text: t('montage.weightUnknown', { parts: names(c.weightUnknown) }) })
-  const from = out.length
+    out.push(stepLine('crew', 'warning', lead('twoPeople'), c.twoPeople.reason === 'weight'
+      ? t('montage.twoPeople', { parts: partsMark([c.twoPeople.id]), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
+      : t('montage.twoPeopleSize', { parts: partsMark([c.twoPeople.id]), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM })))
+  } else if (c.heaviestKg > 0) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
+  if (c.weightUnknown.length) out.push(stepLine('weightUnknown', 'unknown', lead('weightUnknown'), t('montage.weightUnknown', { parts: partsMark(c.weightUnknown) })))
   for (const i of c.items) {
     switch (i.kind) {
-      case 'joints': out.push({ warn: false, text: t('montage.check.joints', { joints: i.joints, fasteners: i.fasteners }) }); break
-      case 'glue': out.push({ warn: true, text: t('montage.check.glue', { joints: i.joints }) }); break
-      case 'plumb': out.push({ warn: false, text: t('montage.check.plumb', { parts: names(i.ids) }) }); break
-      case 'level': out.push({ warn: false, text: t('montage.check.level', { parts: names(i.ids) }) }); break
-      case 'square': out.push({ warn: false, text: t('montage.check.square', { w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }) }); break
-      case 'wall': out.push({ warn: i.unknownCapacity > 0, text: t('montage.check.wall', { pieces: i.pieces }) + (i.unknownCapacity ? t('montage.check.wallUnknown', { count: i.unknownCapacity }) : '') }); break
-      case 'support': out.push({ warn: true, text: t(i.tips ? 'montage.check.supportTips' : 'montage.check.support', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.state.until', { step: i.until + 1 }) : '') }); break
-      case 'noLoad': out.push({ warn: true, text: t('montage.check.noLoad', { parts: names(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : t('montage.check.noLoadEnd')) }); break
-      case 'later': out.push({ warn: false, text: t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
-      case 'earlier': out.push({ warn: false, text: t('montage.check.earlier', { steps: i.steps.map((s) => s + 1).join(', ') }) }); break
-      case 'placed': out.push({ warn: true, text: t('montage.check.placed', { parts: names(i.ids), step: i.at + 1 }) }); break
-      case 'propFree': out.push({ warn: false, text: t('montage.check.propFree', { parts: names(i.ids) }) }); break
-      case 'brittle': out.push({ warn: true, text: t('montage.check.brittle', { parts: names(i.ids) }) }); break
-      case 'toMeasure': out.push({ warn: true, text: t('montage.check.toMeasure', { parts: names(i.ids) }) }); break
-      case 'play': out.push({ warn: false, text: t('montage.check.play', { parts: names(i.ids) }) }); break
-      case 'adjust': out.push({ warn: false, text: t('montage.check.adjust', { parts: i.parts.map((p) => `${nameOf(p.id)} (${compensationText(p.compensation, t, lang)})`).join('; ') }) }); break
+      // counts as each language counts them (plural keys): "48 joints, no fasteners"
+      case 'joints': out.push(stepLine('joints', undefined,
+        `${t('montage.lead.joints', { count: i.joints })}, ${i.fasteners ? t('montage.level.fastenersCount', { count: i.fasteners }) : t('montage.lead.noFasteners')}`,
+        t(i.fasteners ? 'montage.check.joints' : 'montage.check.jointsOnly'))); break
+      case 'glue': out.push(stepLine('glue', 'warning', t('montage.lead.glue', { count: i.joints }), t('montage.check.glue'))); break
+      case 'plumb': out.push(stepLine('plumb', undefined, lead('plumb'), t('montage.check.plumb', { parts: partsMark(i.ids) }))); break
+      case 'level': out.push(stepLine('level', undefined, lead('level'), t('montage.check.level', { parts: partsMark(i.ids) }))); break
+      case 'square': out.push(stepLine('square', undefined, lead('square'), t('montage.check.square', { w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }))); break
+      // a capacity that is not entered is not known, never ok
+      case 'wall': out.push(stepLine('wall', i.unknownCapacity > 0 ? 'unknown' : undefined, lead('wall'),
+        t('montage.check.wall', { count: i.pieces }) + (i.unknownCapacity ? t('montage.check.wallUnknown', { count: i.unknownCapacity }) : ''))); break
+      case 'support': out.push(stepLine('support', 'warning', lead(i.tips ? 'supportTips' : 'support'), partsMark(i.ids) + until(i.until))); break
+      case 'noLoad': out.push(stepLine('noLoad', 'warning', lead('noLoad'),
+        t('montage.check.noLoad', { parts: partsMark(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : t('montage.check.noLoadEnd')))); break
+      case 'later': out.push(stepLine('later', undefined, lead('later'), t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }))); break
+      case 'earlier': out.push(stepLine('earlier', undefined, lead('earlier'), t('montage.check.earlier', { steps: i.steps.map((s) => s + 1).join(', ') }))); break
+      case 'placed': out.push(stepLine('placed', 'warning', lead('placed'), t('montage.check.placed', { parts: partsMark(i.ids), step: i.at + 1 }))); break
+      case 'propFree': out.push(stepLine('propFree', undefined, lead('propFree'), t('montage.check.propFree', { parts: partsMark(i.ids) }))); break
+      case 'brittle': out.push(stepLine('brittle', 'warning', lead('brittle'), t('montage.check.brittle', { parts: partsMark(i.ids) }))); break
+      case 'toMeasure': out.push(stepLine('toMeasure', 'warning', lead('toMeasure'), t('montage.check.toMeasure', { parts: partsMark(i.ids) }))); break
+      case 'play': out.push(stepLine('play', undefined, lead('play'), t('montage.check.play', { parts: partsMark(i.ids) }))); break
+      case 'adjust': out.push(...compensationLines(i.parts, t, lang)); break
     }
   }
-  // each line of an item says which item it is of (one line per item, in the items' order)
-  c.items.forEach((i, k) => { out[from + k].kind = i.kind })
   return out
 }
 
@@ -136,41 +248,38 @@ export function phaseLines(lines: readonly StepLine[], phase: StepPhase): StepLi
 
 /**
  * The hold point of a step that cannot be undone (utils/assemblyLevels IRREVERSIBLE: it glues, it sets a slab of stone
- * or glass, it installs a part cut to measure on site), in words, the same in the window and the print: why, what to
- * do before, who, what to check, and what if it does not fit. Null for a step that can be undone.
+ * or glass, it installs a part cut to measure on site), as lines, the same in the window and the print: why, what to
+ * do before, who, what to check, and what if it does not fit. Null for a step that can be undone. What the step's own
+ * lines say with their parts — who lifts, the support, the parts cut to measure under "Before", what is level and plumb
+ * under "Check" — the hold point names by its lead and does not list again (decision 0322).
  */
-export interface HoldPointText { reasons: ('glue' | 'brittle' | 'toMeasure')[]; title: string; intro: string[]; items: string[] }
+export interface HoldPointText { reasons: ('glue' | 'brittle' | 'toMeasure')[]; title: string; intro: StepLine[]; items: StepLine[] }
 
-export function holdPoint(c: StepChecks, t: Translate, nameOf: (id: string) => string, lang: 'de' | 'en'): HoldPointText | null {
-  const names = (ids: string[]): string => ids.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+export function holdPoint(c: StepChecks, t: Translate): HoldPointText | null {
   const item = <K extends CheckItem['kind']>(kind: K): Extract<CheckItem, { kind: K }> | undefined => c.items.find((i): i is Extract<CheckItem, { kind: K }> => i.kind === kind)
   const glue = item('glue'), brittle = item('brittle'), toMeasure = item('toMeasure')
   const reasons = [...(glue ? ['glue' as const] : []), ...(brittle ? ['brittle' as const] : []), ...(toMeasure ? ['toMeasure' as const] : [])]
   if (!reasons.length) return null
-  // each line in the check list's own words (checkLines): the crew, and single items
-  const lines = checkLines(c, t, nameOf, lang)
-  const line = (kind: StepLineKind): StepLine | undefined => lines.find((l) => l.kind === kind)
-  const crew = c.twoPeople ? line('crew') : undefined
-  const support = line('support')
-  const toCheck = (['square', 'plumb', 'level'] as const).flatMap((k) => { const l = line(k); return l ? [l] : [] })
+  const hold = (text: string): StepLine => stepLine('hold', undefined, undefined, text)
+  const toCheck = (['square', 'plumb', 'level'] as const).filter((k) => item(k)).map((k) => t(`montage.lead.${k}`))
   return {
     reasons,
     title: t('montage.hold.title'),
     intro: [
-      ...(glue ? [t('montage.hold.intro')] : []),
-      ...(brittle ? [t('montage.hold.introBrittle', { parts: names(brittle.ids) })] : []),
-      ...(toMeasure ? [t('montage.hold.introMeasure', { parts: names(toMeasure.ids) })] : [])
+      ...(glue ? [hold(t('montage.hold.intro'))] : []),
+      ...(brittle ? [hold(t('montage.hold.introBrittle', { parts: partsMark(brittle.ids) }))] : []),
+      ...(toMeasure ? [hold(t('montage.hold.introMeasure'))] : [])
     ],
     items: [
-      ...(glue ? [t('montage.hold.dry')] : []),
-      ...(brittle ? [t('montage.hold.bearing')] : []),
-      ...(toMeasure ? [t('montage.hold.measure')] : []),
-      ...(crew ? [t('montage.hold.twoPeople', { line: crew.text })] : []),
-      ...(support ? [t('montage.hold.support', { line: support.text })] : []),
-      ...toCheck.map((l) => t(glue ? 'montage.hold.check' : 'montage.hold.checkAfter', { line: l.text })),
-      ...(glue ? [t('montage.hold.ifNot')] : []),
-      ...(brittle ? [t('montage.hold.ifNotBrittle')] : []),
-      ...(toMeasure ? [t('montage.hold.ifNotMeasure')] : [])
+      ...(glue ? [hold(t('montage.hold.dry'))] : []),
+      ...(brittle ? [hold(t('montage.hold.bearing'))] : []),
+      ...(toMeasure ? [hold(t('montage.hold.measure'))] : []),
+      ...(c.twoPeople ? [hold(t('montage.hold.twoPeople'))] : []),
+      ...(item('support') ? [hold(t('montage.hold.support'))] : []),
+      ...(toCheck.length ? [hold(t(glue ? 'montage.hold.check' : 'montage.hold.checkAfter', { what: toCheck.join(', ') }))] : []),
+      ...(glue ? [hold(t('montage.hold.ifNot'))] : []),
+      ...(brittle ? [hold(t('montage.hold.ifNotBrittle'))] : []),
+      ...(toMeasure ? [hold(t('montage.hold.ifNotMeasure'))] : [])
     ]
   }
 }
@@ -182,8 +291,8 @@ export interface StepBlock {
   lines: StepLine[]
   /** lines to tick off (a box before each) */
   box?: boolean
-  /** the words above the lines (a hold point: why) */
-  intro?: string[]
+  /** the lines above them (a hold point: why) */
+  intro?: StepLine[]
 }
 
 /**
@@ -192,7 +301,8 @@ export interface StepBlock {
  * the same order. Built from the checks the step has (missing ones leave their lines out):
  *  before  the earlier steps it builds on, who does it, parts cut to measure, the temporary support to have at hand,
  *          and the hold point of a step that cannot be undone
- *  do      how its parts come in (what is wrong first, then each part's way), what cannot be undone, the wall fixings
+ *  do      how its parts come in (what is wrong first, then the order within the step, then each way), what cannot be
+ *          undone, the wall fixings
  *  check   the joints, plumb, level, square, the wall, where there is play, and the key dimensions to measure here
  *  after   the build state (does it stand on its own), what must not be loaded yet, what is only placed, the support
  *          that can go, the later steps that depend on it
@@ -200,28 +310,30 @@ export interface StepBlock {
  * what the optional design module says at the step is its own block below it.
  */
 export function stepForm(
-  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; keys?: StepLine[]; fixings?: string[] },
-  t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string
+  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; keys?: StepLine[]; fixings?: StepLine[] },
+  t: Translate, lang: 'de' | 'en'
 ): Record<StepPhase, StepBlock[]> {
-  const lines = input.list ? checkLines(input.list, t, nameOf, lang) : []
-  const hold = input.list ? holdPoint(input.list, t, nameOf, lang) : null
-  const insert = input.insertion ? [...insertionLines(input.insertion, input.step, t, nameOf), ...insertionWayLines(input.insertion, input.step, t, nameOf)] : []
+  const lines = input.list ? checkLines(input.list, t, lang) : []
+  const hold = input.list ? holdPoint(input.list, t) : null
+  const insert = input.insertion ? [...insertionLines(input.insertion, input.step, t), ...insertionWayLines(input.insertion, input.step, t)] : []
   const plain = (phase: StepPhase): StepBlock[] => { const l = phaseLines(lines, phase); return l.length ? [{ id: 'lines', lines: l }] : [] }
   const block = (id: StepBlock['id'], label: string, list: StepLine[], box = false): StepBlock[] => (list.length ? [{ id, label, lines: list, ...(box ? { box } : {}) }] : [])
   return {
-    before: [...plain('before'), ...(hold ? [{ id: 'hold' as const, label: hold.title, intro: hold.intro, lines: hold.items.map((text) => ({ text, warn: false })), box: true }] : [])],
-    do: [...block('insert', t('montage.insert.title'), insert), ...plain('do'), ...block('wall', t('montage.wallFixings'), (input.fixings ?? []).map((text) => ({ text, warn: false })))],
+    before: [...plain('before'), ...(hold ? [{ id: 'hold' as const, label: hold.title, intro: hold.intro, lines: hold.items, box: true }] : [])],
+    do: [...block('insert', t('montage.insert.title'), insert), ...plain('do'), ...block('wall', t('montage.wallFixings'), input.fixings ?? [])],
     check: [...plain('check'), ...block('keyDims', t('keyDims.stepChecks'), input.keys ?? [], true)],
-    after: [...(input.state ? [{ id: 'state' as const, lines: buildStateLines(input.state, t, nameOf) }] : []), ...plain('after')]
+    after: [...(input.state ? [{ id: 'state' as const, lines: buildStateLines(input.state, t) }] : []), ...plain('after')]
   }
 }
 
-/** The wall fixings made with these parts, one line per fixing: "2 × Schrankaufhänger (hinten), hält je 40 kg" */
-export function wallFixingLines(boards: Board[], t: Translate, nameOf: (id: string) => string, lang: 'de' | 'en'): string[] {
-  return boards.flatMap((b) => (b.wallFixings ?? []).map((f) => `${nameOf(b.id)}: ${t('montage.wallFixingLine', {
+/** The wall fixings made with these parts: "Regal 2 Seite: 2 × Schrankaufhänger, hinten, hält je 40 kg"; parts with
+ *  the same fixings share a line */
+export function wallFixingLines(boards: Board[], t: Translate, lang: 'de' | 'en'): StepLine[] {
+  const all = boards.flatMap((b) => (b.wallFixings ?? []).map((f) => ({ id: b.id, text: `${t('montage.wallFixingLine', {
     count: f.quantity, kind: t(`wallFixing.kinds.${f.kind}`), side: t(`wallFixing.sides.${f.side ?? 'back'}`),
     cap: f.capacityKg !== undefined ? t('montage.wallCap', { kg: f.capacityKg.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') }) : t('montage.wallCapUnknown')
-  })}${f.note ? `, ${f.note}` : ''}`))
+  })}${f.note ? `, ${f.note}` : ''}` })))
+  return groupsOf(all, (x) => x.text).map((g) => stepLine('wallFixing', undefined, undefined, `${partsMark(unique(g.map((x) => x.id)))}: ${g[0].text}`))
 }
 
 /**
@@ -229,7 +341,7 @@ export function wallFixingLines(boards: Board[], t: Translate, nameOf: (id: stri
  * (utils/buildStates, decision 0093), the project's key dimensions, of which each step lists those checked at it
  * (utils/keyDims, decision 0102), and how its parts can be put in (utils/insertionPaths, decision 0141). The step
  * panel's print and the workshop binder take the same (instructionChecks), so both say the same. `design`: what the
- * optional design module says at each step (by index), already in words; only the step panel's print has it.
+ * optional design module says at each step (by index), as lines; only the step panel's print has it.
  */
 export interface InstructionChecks {
   states?: BuildState[]
@@ -250,42 +362,104 @@ export function instructionChecks(project: Project, plan: AssemblyPlan, states: 
   }
 }
 
+// ── How the parts of a step come in (utils/insertionPaths) ────────────────────────
+
 /**
- * How the parts of step `step` can be put in (utils/insertionPaths), in words, the same in the window and the print:
- * a part that cannot any more, with the step before which it must go in; one whose way may be blocked by a part
- * turned at an angle (not known); and one whose way passes a part of its own step (the order within the step).
+ * What is wrong with putting in the parts of step `step`: a part that cannot go in any more, with the step before
+ * which it must go in and the parts that close its last way there; and one whose way may be blocked by a part turned
+ * at an angle (not known, never free). Parts that share the step and the parts in their way are one line.
  */
-export function insertionLines(list: PartInsertion[], step: number, t: Translate, nameOf: (id: string) => string): StepLine[] {
-  const names = (ids: string[]): string => [...new Set(ids)].map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
-  return list.filter((p) => p.step === step).flatMap((p): StepLine[] => {
-    if (p.state === 'blocked') return [{ warn: true, text: t('montage.insert.blocked', { part: nameOf(p.id), step: (p.closedAt ?? p.step) + 1, by: names(p.closedBy ?? []) }) }]
-    if (p.state === 'unknown') return [{ warn: true, text: t('montage.insert.unknown', { part: nameOf(p.id), by: names(INSERT_WAYS.flatMap((w) => p.ways[w].state === 'unknown' ? p.ways[w].by.map((b) => b.id) : [])) }) }]
-    if (p.orderInStep) return [{ warn: false, text: t('montage.insert.orderInStep', { part: nameOf(p.id), by: names(INSERT_WAYS.flatMap((w) => p.ways[w].state === 'free' ? p.ways[w].sameStep : [])) }) }]
-    return []
-  })
+export function insertionProblemLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
+  const here = list.filter((p) => p.step === step)
+  const closedBy = (p: PartInsertion): string[] => unique(p.closedBy ?? []).sort()
+  const maybe = (p: PartInsertion): string[] => unique(INSERT_WAYS.flatMap((w) => (p.ways[w].state === 'unknown' ? p.ways[w].by.map((b) => b.id) : []))).sort()
+  return [
+    ...groupsOf(here.filter((p) => p.state === 'blocked'), (p) => `${p.closedAt ?? p.step}|${closedBy(p).join('|')}`).map((g) => stepLine('blocked', 'critical', t('montage.lead.blocked'),
+      t('montage.insert.blocked', { parts: partsMark(g.map((p) => p.id)), step: (g[0].closedAt ?? g[0].step) + 1, by: partsMark(closedBy(g[0])) }))),
+    ...groupsOf(here.filter((p) => p.state === 'unknown'), (p) => maybe(p).join('|')).map((g) => stepLine('unknownWay', 'unknown', t('montage.lead.unknownWay'),
+      t('montage.insert.unknown', { parts: partsMark(g.map((p) => p.id)), by: partsMark(maybe(g[0])) })))
+  ]
+}
+
+/** The parts of its own step a part must go in before: those its way in passes (utils/insertionPaths wayIn, the way
+ *  its line and the arrow in the picture show). Empty where the order within the step does not matter for it. */
+export function goesInBefore(p: PartInsertion): string[] {
+  const way = p.orderInStep ? wayIn(p) : undefined
+  return way ? unique(p.ways[way].sameStep) : []
+}
+
+/**
+ * The order within step `step`, where it matters: the parts that must go in before others of the same step
+ * (goesInBefore), in groups — those nothing waits for first, then those that wait only for the groups before. One line
+ * per group, where each part had a sentence that named every part after it. Parts that wait for each other in a
+ * circle (no order can be given) are the last group together.
+ */
+export function insertionOrderLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
+  const first = list.filter((p) => p.step === step && goesInBefore(p).length > 0)
+  const before = new Map(first.map((p) => [p.id, new Set(goesInBefore(p))]))
+  const groups: string[][] = []
+  for (let left = first.map((p) => p.id); left.length;) {
+    const waiting = left.filter((id) => left.some((other) => other !== id && before.get(other)!.has(id)))
+    const group = waiting.length < left.length ? left.filter((id) => !waiting.includes(id)) : left
+    groups.push(group)
+    left = left.filter((id) => !group.includes(id))
+  }
+  return groups.map((ids, i) => stepLine('order', undefined, t(i === 0 ? 'montage.lead.first' : 'montage.lead.then'), i === 0 ? t('montage.insert.first', { parts: partsMark(ids) }) : partsMark(ids)))
+}
+
+/** One part's place in the order within its step: the parts of the same step it goes in before (a hand move) */
+export function goesInBeforeLine(p: PartInsertion, t: Translate): StepLine | null {
+  const ids = goesInBefore(p)
+  return ids.length ? stepLine('order', undefined, t('montage.lead.before'), t('montage.insert.before', { parts: partsMark(ids) })) : null
+}
+
+/**
+ * How the parts of step `step` can be put in (utils/insertionPaths), as lines, the same in the window and the print:
+ * what is wrong first (insertionProblemLines), then the order within the step (insertionOrderLines).
+ */
+export function insertionLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
+  return [...insertionProblemLines(list, step, t), ...insertionOrderLines(list, step, t)]
 }
 
 /**
  * The way each part of step `step` comes in (utils/insertionPaths wayIn: a free way that passes no part of its own
- * step where there is one), in words, the same in the window and the print: the parts that share a way in one line,
- * in the order of the ways ("from above: Regal 3 Boden, Regal 4 Deckel"). Parts without a free way are not named
- * here: insertionLines says what is wrong with them.
+ * step where there is one), the same in the window and the print: the parts that share a way in one line, in the order
+ * of the ways ("From above: Regal 3 Boden, Regal 4 Deckel"). The arrow in the step's picture shows the same way. Parts
+ * without a free way are not named here: insertionProblemLines says what is wrong with them.
  */
-export function insertionWayLines(list: PartInsertion[], step: number, t: Translate, nameOf: (id: string) => string): StepLine[] {
+export function insertionWayLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
   const by = new Map<InsertWay, string[]>()
   for (const p of list) {
     const way = p.step === step ? wayIn(p) : undefined
     if (way) by.set(way, [...(by.get(way) ?? []), p.id])
   }
-  return INSERT_WAYS.filter((w) => by.has(w)).map((w) => ({
-    warn: false,
-    text: t('montage.insert.way', { way: t(`montage.insert.from.${w}`), parts: by.get(w)!.map(nameOf).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ') })
-  }))
+  return INSERT_WAYS.filter((w) => by.has(w)).map((w) => stepLine('way', undefined, t(`montage.insert.from.${w}`), partsMark(by.get(w)!)))
 }
 
-/** The key dimensions to check at a step (its id), in words, the same in the window and the print; not ok asks for attention. */
-export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string): StepLine[] {
-  return keyDimensionsAtStep(checks, stepId).map((c) => ({ warn: c.state !== 'ok', text: keyDimensionLine(c, t, lang, nameOf) }))
+/** The state of a key dimension's line: out of its limits is critical, to mark a warning, not known not known */
+const KEY_DIM_STATE: Record<KeyDimCheck['state'], LineState | undefined> = { ok: undefined, out: 'critical', mark: 'warning', unknown: 'unknown' }
+
+/** The key dimensions to check at a step (its id) as lines, the same in the window and the print: "K1 name" the lead,
+ *  the parts of its two ends as parts. */
+export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, lang: 'de' | 'en'): StepLine[] {
+  return keyDimensionsAtStep(checks, stepId).map((c) => {
+    const head = `K${c.n} ${c.dim.name}`
+    const text = keyDimensionLine(c, t, lang, (id) => partsMark([id]))
+    return text.startsWith(`${head}: `) ? stepLine('keyDim', KEY_DIM_STATE[c.state], head, text.slice(head.length + 2)) : stepLine('keyDim', KEY_DIM_STATE[c.state], undefined, text)
+  })
+}
+
+/**
+ * The fasteners of step `step` the tool cannot reach (utils/drillingReach): a part installed before is in its path
+ * (critical), or a part of the same step if it goes in first (a warning: the order within the step decides). The
+ * through-parts a fastener type shares with one part in the way are one line, their pieces summed.
+ */
+export function reachLines(reach: readonly ReachProblem[], step: number, t: Translate): StepLine[] {
+  return groupsOf(reach.filter((r) => r.step === step), (r) => `${r.fastenerType}|${r.blockerId}|${r.blockerStep}|${r.sameStep}`).map((g) =>
+    stepLine('reach', g[0].sameStep ? 'warning' : 'critical', undefined, t(g[0].sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
+      fastener: t(`joints.f_${g[0].fastenerType}`), part: partsMark(unique(g.map((r) => r.throughId))), blocker: partsMark([g[0].blockerId]),
+      step: g[0].blockerStep + 1, count: g.reduce((n, r) => n + r.count, 0)
+    })))
 }
 
 /**
@@ -305,17 +479,18 @@ export function stepChecksHtml(
     list: checks.lists?.[i],
     insertion: checks.insertion,
     step: i,
-    keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang, nameOf) : [],
-    fixings: wallFixingLines(step.boards.map((p) => p.board), t, nameOf, lang)
-  }, t, lang, nameOf)
+    keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang) : [],
+    fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang)
+  }, t, lang)
   const design = checks.design?.[i] ?? []
+  const say = (l: StepLine): string => e(lineText(l, nameOf))
   const SUB = 'font-size:9px;font-weight:bold;margin:6px 0 2px'
   const blockHtml = (b: StepBlock): string =>
-    (b.label ? `<h4 style="${SUB}"${b.id === 'hold' || b.lines.some((l) => l.warn) ? ' class="warn"' : ''} data-block="${b.id}">${e(b.label)}</h4>` : '')
-    + (b.intro ?? []).map((x) => `<p>${e(x)}</p>`).join('')
-    + `<ul class="fx"${b.id === 'keyDims' ? ' data-step-checks' : b.id === 'hold' ? ' data-hold-point' : ''}>${b.lines.map((l) => `<li${l.warn ? ' class="warn"' : ''}>${b.box ? '☐ ' : ''}${e(l.text)}</li>`).join('')}</ul>`
+    (b.label ? `<h4 style="${SUB}"${b.id === 'hold' || b.lines.some(lineWarns) ? ' class="warn"' : ''} data-block="${b.id}">${e(b.label)}</h4>` : '')
+    + (b.intro ?? []).map((x) => `<p>${say(x)}</p>`).join('')
+    + `<ul class="fx"${b.id === 'keyDims' ? ' data-step-checks' : b.id === 'hold' ? ' data-hold-point' : ''}>${b.lines.map((l) => `<li${lineWarns(l) ? ' class="warn"' : ''}>${b.box ? '☐ ' : ''}${say(l)}</li>`).join('')}</ul>`
   return STEP_PHASES.map((phase) => (form[phase].length ? `<h3 data-phase="${phase}">${e(t(`montage.phase.${phase}`))}</h3>${form[phase].map(blockHtml).join('')}` : '')).join('')
-    + (design.length ? `<h3>${e(t('design.step.title'))}</h3><ul class="fx">${design.map((l) => `<li${l.warn ? ' class="warn"' : ''}>${e(l.text)}</li>`).join('')}</ul>` : '')
+    + (design.length ? `<h3>${e(t('design.step.title'))}</h3><ul class="fx">${design.map((l) => `<li${lineWarns(l) ? ' class="warn"' : ''}>${say(l)}</li>`).join('')}</ul>` : '')
 }
 
 /** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
@@ -368,9 +543,7 @@ export function assemblyInstructionHtml(
   const reachList = (i: number): string => {
     const list = reach.filter((r) => r.step === i)
     if (!list.length) return ''
-    return `<h3 class="warn">${e(t('montage.reachTitle'))}</h3><ul class="fx">${list.map((r) => `<li class="warn">${e(t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
-      fastener: t(`joints.f_${r.fastenerType}`), part: partWord(r.throughId), blocker: partWord(r.blockerId), step: r.blockerStep + 1, count: r.count
-    }))}</li>`).join('')}</ul><p class="muted">${images.steps[i] && list.some((r) => r.at) ? `${e(t('montage.reachMarked'))} ` : ''}${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
+    return `<h3 class="warn">${e(t('montage.reachTitle'))}</h3><ul class="fx">${reachLines(reach, i, t).map((l) => `<li class="warn">${e(lineText(l, partWord))}</li>`).join('')}</ul><p class="muted">${images.steps[i] && list.some((r) => r.at) ? `${e(t('montage.reachMarked'))} ` : ''}${e(t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }))}</p>`
   }
   // the build state, the check list, the key dimensions and the wall fixings of a step: the block the binder prints too
   const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, partWord)

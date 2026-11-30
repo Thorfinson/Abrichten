@@ -20,7 +20,7 @@ registerHooks({
 globalThis.performance ??= { now: () => Date.now() }
 const { planAssembly, fastenerLines } = await import('../../src/renderer/src/utils/assemblySteps.ts')
 const { stepChecks, buildStates } = await import('../../src/renderer/src/utils/buildStates.ts')
-const { checkLines, holdPoint, instructionChecks, phaseLines, stepChecksHtml, stepForm, STEP_PHASES } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
+const { checkLines, holdPoint, instructionChecks, lineText, phaseLines, stepChecksHtml, stepForm, STEP_PHASES } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
 const { cannotBeUndone, stepTraits, IRREVERSIBLE } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
 const { translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
 const deWords = (await import('../../src/renderer/src/i18n/de.json', { with: { type: 'json' } })).default
@@ -55,6 +55,8 @@ const project = (boards = BOARDS, joints = JOINTS, steps = STEPS) => ({
 })
 const t = translateFrom(deWords)
 const name = (id) => id
+/** A line's sentence, its parts by their names (utils/assemblyInstructions lineText) */
+const say = (l) => lineText(l, name)
 const item = (list, kind) => list.items.find((i) => i.kind === kind)
 
 test('every line of the check list stands in exactly one phase of the form: none is lost, none is said twice', () => {
@@ -62,16 +64,16 @@ test('every line of the check list stands in exactly one phase of the form: none
   const plan = planAssembly(p)
   const states = buildStates(p)
   for (const [i] of plan.steps.entries()) {
-    const lines = checkLines(stepChecks(p, plan, i, states[i], states[i - 1]), t, name, 'de')
+    const lines = checkLines(stepChecks(p, plan, i, states[i], states[i - 1]), t, 'de')
     assert.ok(lines.every((l) => l.kind), `step ${i + 1}: a line without what it is about`)
     const placed = STEP_PHASES.flatMap((phase) => phaseLines(lines, phase))
-    assert.deepEqual(placed.map((l) => l.text).sort(), lines.map((l) => l.text).sort(), `step ${i + 1}`)
+    assert.deepEqual(placed.map(say).sort(), lines.map(say).sort(), `step ${i + 1}`)
   }
   // who does it and what it builds on come before, the joints and the level under check, what follows after
-  const second = checkLines(stepChecks(p, plan, 1, states[1], states[0]), t, name, 'de')
+  const second = checkLines(stepChecks(p, plan, 1, states[1], states[0]), t, 'de')
   assert.deepEqual(phaseLines(second, 'before').map((l) => l.kind), ['earlier', 'crew'])
   assert.deepEqual(phaseLines(second, 'check').map((l) => l.kind), ['joints', 'level', 'square', 'play'])
-  assert.ok(phaseLines(checkLines(stepChecks(p, plan, 0, states[0]), t, name, 'de'), 'after').some((l) => l.kind === 'later'))
+  assert.ok(phaseLines(checkLines(stepChecks(p, plan, 0, states[0]), t, 'de'), 'after').some((l) => l.kind === 'later'))
 })
 
 test('a slab of stone or glass and a part cut to measure cannot be undone either: a hold point each, in the print too', () => {
@@ -82,27 +84,28 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   assert.deepEqual(item(slab, 'brittle'), { kind: 'brittle', ids: ['platte'] })
   const traits = stepTraits(slab, fastenerLines(plan.steps[2].joints))
   assert.ok(traits.includes('brittle') && cannotBeUndone(traits))
-  const hold = holdPoint(slab, t, name, 'de')
+  const hold = holdPoint(slab, t)
   assert.deepEqual(hold.reasons, ['brittle'])
-  assert.match(hold.intro.join(' '), /Platte aus Stein oder Glas \(platte\)/)
-  assert.ok(hold.items.some((x) => /Auflager ist eben, sauber und vollständig/.test(x)))
-  assert.ok(hold.items.some((x) => /zu zweit abheben/.test(x)), 'what if it does not fit')
-  assert.ok(!hold.items.some((x) => /Leim/.test(x)), 'no word about glue where nothing is glued')
+  assert.match(hold.intro.map(say).join(' '), /Platte aus Stein oder Glas \(platte\)/)
+  assert.deepEqual(hold.intro[0].body.filter((s) => typeof s !== 'string'), [{ parts: ['platte'] }], 'the slab by its id, not by its name')
+  assert.ok(hold.items.some((x) => /Auflager ist eben, sauber und vollständig/.test(say(x))))
+  assert.ok(hold.items.some((x) => /zu zweit abheben/.test(say(x))), 'what if it does not fit')
+  assert.ok(!hold.items.some((x) => /Leim/.test(say(x))), 'no word about glue where nothing is glued')
   // a light glass shelf that is only laid in can be lifted out again: no hold point; a heavy slab has one without a bed
   const glass = (extra) => project([...BOARDS.slice(0, 5), board('glas', 564, 6, 280, [18, 500, 18], { materialId: 'esg', ...extra })],
     [...JOINTS.slice(0, 5), joint('glas', 'links', 'loose', [])], [STEPS[0], STEPS[1], ['glas']])
   const light = glass({})
   assert.equal(item(stepChecks(light, planAssembly(light), 2), 'brittle'), undefined)
-  assert.equal(holdPoint(stepChecks(light, planAssembly(light), 2), t, name, 'de'), null)
+  assert.equal(holdPoint(stepChecks(light, planAssembly(light), 2), t), null)
   const heavy = glass({ weightKg: 40 })
   assert.deepEqual(item(stepChecks(heavy, planAssembly(heavy), 2), 'brittle'), { kind: 'brittle', ids: ['glas'] })
   // the facing strip: cut to measure after a survey, and glued
   const strip = stepChecks(p, plan, 3)
   assert.deepEqual(item(strip, 'toMeasure'), { kind: 'toMeasure', ids: ['blende'] })
-  assert.deepEqual(holdPoint(strip, t, name, 'de').reasons, ['glue', 'toMeasure'])
+  assert.deepEqual(holdPoint(strip, t).reasons, ['glue', 'toMeasure'])
   assert.deepEqual([...IRREVERSIBLE], ['glue', 'brittle', 'toMeasure'])
   // a step that only screws has none
-  assert.equal(holdPoint(stepChecks(p, plan, 0), t, name, 'de'), null)
+  assert.equal(holdPoint(stepChecks(p, plan, 0), t), null)
   assert.ok(!cannotBeUndone(stepTraits(stepChecks(p, plan, 0), fastenerLines(plan.steps[0].joints))))
   // the print carries the hold point, before the step is done, with boxes to tick
   const html = stepChecksHtml(p, plan, 2, instructionChecks(p, plan), t, 'de', name)
@@ -129,9 +132,9 @@ test('where there is play: parts whose joints made here only press, and parts th
   const withFoot = project([...BOARDS, board('fuss', 40, 30, 40, [0, -30, 0], { compensation: foot })], JOINTS, [['fuss'], ...STEPS])
   const list = stepChecks(withFoot, planAssembly(withFoot), 0)
   assert.deepEqual(item(list, 'adjust'), { kind: 'adjust', parts: [{ id: 'fuss', compensation: foot }] })
-  const line = checkLines(list, t, name, 'de').find((l) => l.kind === 'adjust')
-  assert.match(line.text, /Ausgleich hier einstellen: fuss \(.*−5 \/ \+15 mm\)/)
-  assert.deepEqual(phaseLines(checkLines(list, t, name, 'de'), 'check').map((l) => l.kind).slice(-1), ['adjust'])
+  const line = checkLines(list, t, 'de').find((l) => l.kind === 'adjust')
+  assert.match(say(line), /Ausgleich hier einstellen: fuss \(.*−5 \/ \+15 mm\)/)
+  assert.deepEqual(phaseLines(checkLines(list, t, 'de'), 'check').map((l) => l.kind).slice(-1), ['adjust'])
 })
 
 test('the printed block of a step is ordered before, do, check, after; the build state closes it', () => {
@@ -150,9 +153,9 @@ test('the printed block of a step is ordered before, do, check, after; the build
   assert.match(part('check'), /Spiel: fach/)
   assert.match(part('after'), /steht für sich/)
   // the same form as data, for the window: the blocks of each phase
-  const form = stepForm({ state: checks.states[1], list: checks.lists[1], insertion: checks.insertion, step: 1 }, t, 'de', name)
+  const form = stepForm({ state: checks.states[1], list: checks.lists[1], insertion: checks.insertion, step: 1 }, t, 'de')
   assert.deepEqual(STEP_PHASES.map((phase) => form[phase].map((b) => b.id)), [['lines'], ['insert'], ['lines'], ['state', 'lines']])
   // what the design module says at the step stays its own block below the form
-  const design = stepChecksHtml(p, plan, 1, { ...checks, design: [[], [{ text: 'E-1: Fach 18 mm', warn: false }]] }, t, 'de', name)
+  const design = stepChecksHtml(p, plan, 1, { ...checks, design: [[], [{ body: ['E-1: Fach 18 mm'] }]] }, t, 'de', name)
   assert.ok(design.indexOf('<h3>Entwurf an diesem Schritt</h3>') > design.indexOf('data-phase="after"'))
 })
