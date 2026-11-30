@@ -106,7 +106,9 @@ test('level 3: why and what to do; breadcrumbs between the levels, Esc one level
 test('the four-view layout shows each label once (S30); only what fails is loud', async ({ page }) => {
   await bootWithLooseShelf(page)
   await page.evaluate(() => { const ui = window.__uiStore.getState(); if (!ui.showStaticOverlay) ui.toggleStaticOverlay() })
-  await page.waitForTimeout(150)
+  // the statics are worked out in a worker (decision 0260): wait for the result of the model now, then for its labels
+  await expect(page.getByTestId('hud-statics')).not.toHaveAttribute('data-computing', 'true', { timeout: 15_000 })
+  await expect(page.locator('[data-testid="static-label"][data-board-id="b-einlegeboden"]')).toHaveCount(1, { timeout: 15_000 })
   const single = await page.getByTestId('static-label').evaluateAll((els) => els.map((e) => e.getAttribute('data-board-id')))
   expect(single.length).toBeGreaterThan(0)
   await page.evaluate(() => window.__uiStore.getState().setViewLayout('quad'))
@@ -119,6 +121,9 @@ test('the four-view layout shows each label once (S30); only what fails is loud'
   // they are drawn in the 3D quadrant only
   const quadrants = await page.evaluate(() => [...document.querySelectorAll('div.isolate')].map((d) => d.querySelectorAll('[data-testid="static-label"]').length))
   expect(quadrants).toEqual([0, 0, 0, single.length])
+  // so are the quiet markers (decision 0285): one per part, in the 3D quadrant only
+  const markers = await page.evaluate(() => [...document.querySelectorAll('div.isolate')].map((d) => d.querySelectorAll('[data-testid="static-marker"]').length))
+  expect(markers.slice(0, 3)).toEqual([0, 0, 0])
   // the loose shelf has no support and reports its contacts: loud
   await expect(page.locator('[data-testid="static-label"][data-board-id="b-einlegeboden"]')).toHaveAttribute('data-loud', 'true')
 })

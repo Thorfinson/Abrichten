@@ -84,9 +84,9 @@ After the rating, a label shows the most serious of its notes, also on a board r
 4. **unsure: …** (**unsicher: …**) with the reason in a few words, for example "parts carry each other", "elastic bed", "tipping not checked", "hangs as a cantilever", see [The self-check](#the-self-check).
 5. **contact: class unknown**, then **contact: detachable or moving on purpose**. A harmless contact is never put on the label.
 
-A board without adequate support or not checked gets no rating text unless it is selected; its colour and the legend say it. Its notes still show. A click on a label selects its part.
+A board without adequate support says so on its label (**Kein ausreichendes Auflager**); a board not checked gets no rating text unless it is selected, its grey and the legend say it. A click on a label selects its part.
 
-Only what fails is loud: a label is bright, with a shadow, for a part that breaks or bends too far, has no adequate support, overloads its shelf pins, whose load does not reach the floor, that has a joint across air or a contact that is a real problem. A warning, a doubt or a contact to look at gets a quiet, grey label: it is still there, nothing is hidden. In the four-view layout the labels (and the gap and load tags) are drawn in the 3D view only, so each shows once.
+Only what fails gets a label: a part that breaks or bends too far, has no adequate support, overloads its shelf pins or wall fixings, whose load does not reach the floor, that has a joint across air or a contact that is a real problem — and the selected part and the parts on the load path the statics view shows. A warning, a doubt or a contact to look at is a small dot on the part, amber for a warning, violet for a doubt; point at it and its text opens, click it and its part is selected. Nothing is hidden: the statics view and the list of findings say it too. Labels that would cover each other move a row up or down, or give way to a dot whose text opens on hover ([decision 0285](../decisions-log/0285-the-statics-say-quietly-with-a-marker-what-is-quiet.md)). In the four-view layout the labels, the dots (and the gap and load tags) are drawn in the 3D view only, so each shows once.
 
 ### The selected board
 
@@ -97,9 +97,9 @@ Only what fails is loud: a label is bright, with a shadow, for a part that break
 
 ### The legend
 
-It sits at the bottom centre of the canvas while the check is on. From top to bottom:
+It sits in the bar along the bottom of the canvas, beside the HUD (above it when both do not fit), while the check is on. It starts folded to its head. From top to bottom:
 
-- The title **Load simulation** (**Statik-Simulation**) and the counts: "2 critical · 1 warning · 0 unsupported" (**kritisch · Warnung · ohne Auflager**), then, when there are any, "· 3 not checked", "· 2 unsure" (**unsicher**), "· 1 load path broken" (**Lastweg unterbrochen**) and "· 5 contacts without proof (…)" (**Kontakte ohne Nachweis**).
+- The head: **Load simulation:** (**Statik-Simulation:**) and the short answer — **does not hold**, **not sure**, **holds, near its limits**, **holds by this calculation** (**hält nicht**, **nicht sicher**, **hält, nahe an Grenzen**, **hält nach dieser Rechnung**) — and a chip per count in its colour: "2 critical", "6 unsupported", "4 load path broken", "1 warning", "45 unsure", "69 not checked", "59 contacts" (the contacts by class in its tooltip).
 - A violet line — not known, the colour of what is unsure ([colours](features.md#colours)) — when load does not reach the floor: "Unsure: 12.5 of 340 kg do not reach the floor" (**Unsicher: … von … kg kommen nicht am Boden an**), one when parts of unknown weight are in no number, and one when several parts share an id (only one of them can be computed).
 - One line on what is not checked; its tooltip has the full text.
 - Result, Colour scale, a line that says what the colours mean, and a key to the markers: **Maximum** (**Höchstwert**), the two support markers, purple and grey.
@@ -108,7 +108,7 @@ It sits at the bottom centre of the canvas while the check is on. From top to bo
 - **Leaning 27.2 / 4.5 kg …** (**Anlehnen 27,2 / 4,5 kg …**), beside **Place load** and in both workspaces: the outside load of the [stability](#stability) check. A click opens its fields above the legend: the vertical load at the piece's furthest point (kg), the horizontal push (kg) and its height above the floor (mm). Like the payload it starts at the defaults when the app starts, is not saved with the project, and applies once you pause; **Default** (**Vorgabe**) sets it back.
 - **Place load** (**Last setzen**) and **Load per click** (**Last je Klick**, 10 kg to start with). While it is on, a click on the top of a lying board puts that load there as a patch of 100 × 100 mm (smaller on a small board), drawn as an arrow with its weight. Esc ends it. Up to 50 loads per board. Change or remove them in the properties card.
 
-The arrow next to the × folds the legend to its title row; the app remembers that. In the assembly workspace the legend sits above the step timeline, and Place load, Weight and Payload are not offered: they change the design.
+The arrow next to the × unfolds the legend and folds it to its head again; the app remembers that. Unfolded, its body scrolls within the canvas. In the assembly workspace the bar with the legend stands above the step timeline, and Place load, Weight and Payload are not offered: they change the design.
 
 ### The static summary (overview)
 

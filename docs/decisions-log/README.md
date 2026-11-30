@@ -186,6 +186,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0280](0280-settings-apply-at-once-and-the-shortcuts-have-one-place.md) | Every setting applies at once and the settings close with one "Close"; the shortcuts have one place, the overview, which is a dialog like every other | UI |
 | [0281](0281-the-panel-hub-names-each-panel-as-its-dialog-does.md) | The panel hub names each panel by its dialog's own title key, gives each item its own icon and shows the release gate first under Production with its state | UI |
 | [0282](0282-the-room-list-says-first-what-it-finds.md) | The room list says first what it finds — a line of counts, the findings, the cutouts — and folds its elements to their open values, their history behind "Verlauf (n)" | room |
+| [0285](0285-the-statics-say-quietly-with-a-marker-what-is-quiet.md) | On the model the statics label what fails, also a part without support, and mark what is quiet with a dot in its state colour whose text opens on hover; one mark per part; labels give way to each other; the legend starts folded to a short answer and a chip per count (supersedes 0082 in part) | statics |
 
 ## When to write one
 

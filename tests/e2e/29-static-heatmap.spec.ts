@@ -55,6 +55,8 @@ async function hotspot(page: Page, boardId: string): Promise<{ x: number; y: num
 async function showOverlay(page: Page, scaleMode: 'model' | 'board' | 'absolute' = 'absolute'): Promise<void> {
   await page.evaluate((mode) => {
     const ui = window.__uiStore.getState(); if (!ui.showStaticOverlay) ui.toggleStaticOverlay()
+    // the legend starts folded to its head (decision 0285): these tests use its controls
+    ui.setStaticLegendCollapsed(false)
     ;(window as any).__staticStore.getState().setScaleMode(mode)
   }, scaleMode)
   await page.waitForTimeout(150)
@@ -64,6 +66,8 @@ const label = (page: Page, boardId: string) => page.locator(`[data-testid="stati
 const setPayload = async (page: Page, kg: number) => {
   await page.evaluate((v) => window.__uiStore.getState().setStaticLoadKg(v), kg)
   await page.waitForTimeout(150)
+  // the statics are worked out in a worker (decision 0260): the run of this payload, not the one before
+  await expect(page.getByTestId('hud-statics')).not.toHaveAttribute('data-computing', 'true', { timeout: 15_000 })
 }
 const staticState = (page: Page) => page.evaluate(() => {
   const s = (window as any).__staticStore.getState()
@@ -445,15 +449,20 @@ test.describe('Static heat map', () => {
     await expect(page.getByTestId('static-pin-load')).toContainText('einer hält 20 kg')
   })
 
-  test('the legend folds to its title row (remembered) and its × switches the overlay off', async ({ page }) => {
+  test('the legend starts folded to its head, folds and unfolds (remembered) and its × switches the overlay off', async ({ page }) => {
     await bootWithSample(page)
     await setView(page, '3d')
-    await showOverlay(page)
+    await page.evaluate(() => window.__uiStore.getState().toggleStaticOverlay())
     const legend = page.getByTestId('static-legend')
-    await expect(legend.getByTestId('static-result-stress')).toBeVisible()
-    await page.getByTestId('static-legend-fold').click()
+    // folded until the person unfolds it (decision 0285): its head says the answer
+    await expect(legend).toHaveAttribute('data-collapsed', 'true')
     await expect(legend.getByTestId('static-result-stress')).toHaveCount(0)
     await expect(legend).toContainText(/Statik-Simulation|Load simulation/)
+    await page.getByTestId('static-legend-fold').click()
+    await expect(legend.getByTestId('static-result-stress')).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('abrichten-static-legend-collapsed'))).toBe('0')
+    await page.getByTestId('static-legend-fold').click()
+    await expect(legend.getByTestId('static-result-stress')).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.getItem('abrichten-static-legend-collapsed'))).toBe('1')
     await page.getByTestId('static-legend-fold').click()
     await expect(legend.getByTestId('static-result-stress')).toBeVisible()
