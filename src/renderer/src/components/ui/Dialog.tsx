@@ -1,4 +1,4 @@
-import { useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 
@@ -144,8 +144,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary: the one main action · secondary: everything else ·
    *  danger: destructive · ghost: low-key inline action (icons, "bearbeiten") */
   variant?: ButtonVariant
-  size?: 'sm' | 'md'
+  /** xs: 24 px high, 11 px — a compact panel (the step panel, the parts column); sm; md: a dialog's footer */
+  size?: ButtonSize
 }
+
+export type ButtonSize = 'xs' | 'sm' | 'md'
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary:   'bg-action text-action-text enabled:hover:bg-action-hover',
@@ -154,21 +157,42 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   ghost:     'text-chrome-secondary enabled:hover:bg-chrome-hover enabled:hover:text-chrome-text'
 }
 
-const SIZE_CLASS = { sm: 'px-2 py-1 text-xs', md: 'px-3.5 py-1.5 text-sm' } as const
+const SIZE_CLASS: Record<ButtonSize, string> = { xs: 'h-6 px-2 text-meta', sm: 'px-2 py-1 text-xs', md: 'px-3.5 py-1.5 text-sm' }
 
-export function Button({ variant = 'secondary', size = 'md', className = '', type = 'button', ...props }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center gap-1.5 rounded font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-action disabled:cursor-not-allowed disabled:opacity-40 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
-      {...props}
-    />
-  )
+/** The classes of a Button, for a raw `<button>` that cannot be one (a const shared by many sites) */
+export function buttonClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md'): string {
+  return `inline-flex items-center justify-center gap-1.5 rounded font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-action disabled:cursor-not-allowed disabled:opacity-40 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]}`
 }
 
-/** Text inputs, number inputs and selects inside a dialog */
+export function Button({ variant = 'secondary', size = 'md', className = '', type = 'button', ...props }: ButtonProps) {
+  return <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...props} />
+}
+
+/**
+ * A button that shows only a sign (×, ‹, ›, an icon): its name is required, as its accessible name and its tooltip
+ * (decision 0297), so no button is named by nothing or by its tooltip alone.
+ */
+export function IconButton({ label, variant = 'ghost', size = 'xs', className = '', ...props }: Omit<ButtonProps, 'aria-label' | 'title'> & { label: string }) {
+  return <Button variant={variant} size={size} aria-label={label} title={label} className={`${size === 'xs' ? 'w-6 px-0!' : ''} ${className}`} {...props} />
+}
+
+/** Text inputs, number inputs and selects inside a dialog: 12 px; the border turns the action blue with a ring on focus */
 export const FIELD_CLASS =
-  'rounded border border-chrome-border bg-chrome-deep px-2 py-1 text-xs text-chrome-text outline-none placeholder:text-chrome-hint focus:border-action disabled:opacity-50'
+  'rounded border border-chrome-border bg-chrome-deep px-2 py-1 text-xs text-chrome-text outline-none placeholder:text-chrome-hint focus:border-action focus-visible:ring-1 focus-visible:ring-action disabled:opacity-50'
+
+/** The same field, dense: the properties card, the step panel, the statics legend (11 px). Every field shows its focus. */
+export const FIELD_SM_CLASS =
+  'rounded border border-chrome-border bg-chrome-deep px-1.5 py-0.5 text-meta text-chrome-text outline-none placeholder:text-chrome-hint focus:border-action focus-visible:ring-1 focus-visible:ring-action disabled:opacity-50'
+
+/** A text or number field on the one recipe; `dense` for a compact panel */
+export function TextField({ dense = false, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { dense?: boolean }) {
+  return <input className={`${dense ? FIELD_SM_CLASS : FIELD_CLASS} ${className}`} {...props} />
+}
+
+/** A select on the one recipe; `dense` for a compact panel */
+export function Select({ dense = false, className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement> & { dense?: boolean }) {
+  return <select className={`${dense ? FIELD_SM_CLASS : FIELD_CLASS} ${className}`} {...props} />
+}
 
 /** The one uppercase label (decision 0297): a section, a group, a column's head — the `section-label` utility of
  *  index.css (10 px, semibold, uppercase, wider tracking) in the hint grey */

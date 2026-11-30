@@ -9,6 +9,7 @@ import { DEFLECTION_CASES, type Board, type DeflectionCase, type PlacedLoad } fr
 import { DEFLECTION_CASES as DEFLECTION_CASES_LIMITS, isDeflectionLimit, OWN_DEFLECTION_RANGE } from '../../services/static-calc'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
 interface BoardLoadFieldProps {
   assemblyId: string
@@ -80,7 +81,7 @@ function KgField({ id, value, optional, placeholder, ariaLabel, step = 1, testId
           e.currentTarget.blur()
         }
       }}
-      className="w-16 text-right text-meta bg-chrome-deep border border-chrome-border text-chrome-text placeholder:text-chrome-hint rounded px-1.5 py-1 outline-none focus:border-action"
+      className={`${FIELD_SM_CLASS} w-16 text-right`}
     />
   )
 }
@@ -217,7 +218,7 @@ export function BoardDeflectionField({ assemblyId, board }: BoardLoadFieldProps)
           const c = e.target.value
           set(c === '' ? undefined : c === 'own' ? (typeof v === 'number' ? v : DEFLECTION_CASES_LIMITS.shelf.warning) : (c as DeflectionCase))
         }}
-        className="min-w-0 flex-1 text-meta bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-1 outline-none focus:border-action"
+        className={`${FIELD_SM_CLASS} min-w-0 flex-1`}
       >
         <option value="">{t('sim.deflectionCase.default')}</option>
         {DEFLECTION_CASES.map((c) => <option key={c} value={c}>{t(`sim.deflectionCase.${c}`)}</option>)}

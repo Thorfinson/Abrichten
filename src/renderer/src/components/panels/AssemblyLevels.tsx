@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SECTION_LABEL_CLASS, buttonClass } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
 import type { Project } from '../../types/furniture'
@@ -28,11 +29,10 @@ import { StepName } from './AssemblyWorkspace'
  * gets a hold point with more help on level 2 (HoldPoint). Everything here is read from the checks the step panel shows.
  */
 
-/** The label of a section of the step panel, one for its levels and the step's picture view: 11 px, readable on the
- *  chrome (9 px at white/35 before, 3.2:1) */
-export const LABEL = 'section-label text-chrome-hint'
-/** A button of the step panel */
-export const BTN = 'text-[11px] font-medium px-2 py-1 rounded bg-white/8 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
+/** The label of a section of the step panel, one for its levels and the step's picture view: the one label (decision 0297) */
+export const LABEL = SECTION_LABEL_CLASS
+/** A button of the step panel: the shared button, compact */
+export const BTN = buttonClass('secondary', 'xs')
 const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
 
 /** Breadcrumbs of the levels: Overview › Step n › the hand move */

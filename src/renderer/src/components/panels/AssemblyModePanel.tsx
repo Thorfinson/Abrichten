@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CloseButton } from '../ui/Dialog'
+import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -319,7 +319,7 @@ export function AssemblyModePanel() {
                   value={current.step.title}
                   onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
                   aria-label={t('montage.stepTitle')}
-                  className="flex-1 min-w-0 bg-white/8 border border-white/15 rounded px-1.5 py-1 text-[11px] font-medium outline-none focus:border-action"
+                  className={`${FIELD_SM_CLASS} flex-1 min-w-0 font-medium`}
                 />
               </div>
               <CommitField
@@ -329,7 +329,7 @@ export function AssemblyModePanel() {
                 onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
                 placeholder={t('montage.notePlaceholder')}
                 aria-label={t('montage.stepNote')}
-                className="w-full resize-y bg-white/8 border border-white/15 rounded px-1.5 py-1 text-meta outline-none focus:border-action placeholder:text-white/30"
+                className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
               />
               <div className="flex flex-wrap gap-1">
                 <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>

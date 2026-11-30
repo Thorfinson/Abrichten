@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, TH_CLASS, TD_CLASS } from '../ui/Dialog'
+import { Dialog, Button, FIELD_CLASS, IconButton, TH_CLASS, TD_CLASS } from '../ui/Dialog'
 import { useProjectStore } from '../../store/useProjectStore'
 import { hardwareById, getHardwareByCategory, cleanBridgesMm, HARDWARE_CATEGORIES, isKnownCategory, ownCopyOf } from '../../data/hardware'
 import type { HardwareCategory, HardwareItem } from '../../data/hardware'
@@ -282,14 +282,8 @@ function CustomHardwareSection({
                   >+</Button>
                 </td>
                 <td className={`${TD_CLASS} text-center`}>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    disabled={locked}
-                    onClick={() => askRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn)}
-                    aria-label={t('hardware.remove')}
-                    title={t('hardware.remove')}
-                  >×</Button>
+                  <IconButton variant="danger" label={t('hardware.remove')} disabled={locked}
+                    onClick={() => askRemoval('hardware', item.id, lang === 'de' ? item.name : item.nameEn)}>×</IconButton>
                 </td>
                 <td className={`${TD_CLASS} text-center`}>
                   <Button variant="ghost" size="sm" aria-expanded={open === item.id}

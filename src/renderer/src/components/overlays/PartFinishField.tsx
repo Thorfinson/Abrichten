@@ -8,9 +8,10 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { roleKey } from '../../utils/boardRole'
 import { CardField, type ShowField } from './CardField'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
-const SELECT = 'w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+const SELECT = `${FIELD_SM_CLASS} w-full`
 
 /**
  * The selected part's surface finish (decision 0136): its own, or its role's for every part of that role; whether its

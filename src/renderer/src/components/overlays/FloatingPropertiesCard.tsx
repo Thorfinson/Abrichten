@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CloseButton } from '../ui/Dialog'
+import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { activeJoints } from '../../utils/activeParts'
 import { assemblyPath } from '../../utils/assemblyTree'
@@ -184,7 +184,7 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
             else if (v !== null && v > 0 && v <= 10 && v !== eb.thickness) onChange({ ...eb, thickness: v })
             else e.target.value = String(eb.thickness ?? '')
           }}
-          className="w-12 text-right text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none"
+          className={`${FIELD_SM_CLASS} w-12 text-right`}
         />
         mm
       </label>
@@ -246,7 +246,7 @@ function RolePicker({ value, mixed = false, onChange }: { value: BoardRole | und
           const v = e.target.value
           if (v !== MIXED_ROLE) onChange(v === '' ? undefined : (v as BoardRole))
         }}
-        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className={`${FIELD_SM_CLASS} w-full`}
         aria-label={t('role.label')}
       >
         {mixed && <option value={MIXED_ROLE} disabled className={OPTION_DARK}>{t('role.mixed')}</option>}
@@ -337,7 +337,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
       <select
         value={assembly.id}
         onChange={(e) => handleChangeAssembly(e.target.value)}
-        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className={`${FIELD_SM_CLASS} w-full`}
         title={lang === 'de' ? 'In andere Baugruppe verschieben' : 'Move to another building group'}
       >
         {assemblies.map((a) => (
@@ -534,8 +534,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           title={lang === 'de' ? 'Geometrie' : 'Geometry'}
           summary={`${fmt(board.width)} × ${fmt(board.height)} × ${fmt(board.depth)}`}
         >
-          {/* Wrap DimInput in a dark-styled div; DimInput uses its own gray/white classes */}
-          <CardField id="sizes" show={show} className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_label]:text-white/50 [&_span]:text-white/40">
+          <CardField id="sizes" show={show}>
             <DimInput
               label={lang === 'de' ? 'Breite' : 'Width'}
               value={board.width}
@@ -577,7 +576,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         >
           <CardField id="position" show={show}>
             <div className="text-meta text-chrome-hint mb-1">{lang === 'de' ? 'Position (mm)' : 'Position (mm)'}</div>
-            <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
+            <div>
               <Vec3Input
                 name="position"
                 value={board.position}
@@ -587,7 +586,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           </CardField>
           <CardField id="rotation" show={show}>
             <div className="text-meta text-chrome-hint mb-1 mt-2">{lang === 'de' ? 'Rotation (°)' : 'Rotation (°)'}</div>
-            <div className="[&_input]:bg-white/8 [&_input]:border-white/15 [&_input]:text-white [&_span]:text-white/40">
+            <div>
               <Vec3Input
                 name="rotation"
                 value={board.rotation}
@@ -617,7 +616,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
                 const m = getMaterialById(e.target.value, customMaterials)
                 if (m) handleUpdate({ materialId: m.id, color: m.color })
               }}
-              className="flex-1 min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+              className={`${FIELD_SM_CLASS} flex-1 min-w-0`}
               aria-label={lang === 'de' ? 'Material' : 'Material'}
             >
               {customMaterials.length > 0 && (
@@ -650,7 +649,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           <select
             value={board.thicknessAxis ?? ''}
             onChange={(e) => handleUpdate({ thicknessAxis: (e.target.value || undefined) as Board['thicknessAxis'] })}
-            className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+            className={`${FIELD_SM_CLASS} w-full`}
             aria-label={t('board.thicknessAxis')}
             title={t('board.thicknessAxisTitle')}
           >
