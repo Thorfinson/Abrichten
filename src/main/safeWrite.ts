@@ -250,12 +250,13 @@ function withLeftBehind(err: unknown, tmp: string): unknown {
  *  - fh.sync() is a full flush on macOS: libuv (Electron 45.2.1: libuv 1.52.1, src/unix/fs.c
  *    uv__fs_fsync) calls fcntl F_FULLFSYNC, falling back to F_BARRIERFSYNC, then fsync.
  * Not kept: the owner when another user owned the file (it is now the saving user's), the creation date.
+ * `data`: text, written as UTF-8, or the bytes of a file that is none (a bundle, an attachment), written as they are.
  */
-export async function safeWriteFile(filePath: string, data: string): Promise<SaveNote[]> {
+export async function safeWriteFile(filePath: string, data: string | Uint8Array): Promise<SaveNote[]> {
   return replaceFile(filePath, await writeTarget(filePath), data)
 }
 
-async function replaceFile(filePath: string, target: string, data: string, beforeRename?: () => Promise<void>): Promise<SaveNote[]> {
+async function replaceFile(filePath: string, target: string, data: string | Uint8Array, beforeRename?: () => Promise<void>): Promise<SaveNote[]> {
   const old = await stat(target).catch((err) => {
     if (codeOf(err) === 'ENOENT') return null
     throw err
