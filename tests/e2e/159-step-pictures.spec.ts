@@ -63,7 +63,7 @@ test('the picture of a hand move is still drawn at a step with a fastener out of
   await expect(panel.getByTestId('assembly-step-reach')).toContainText(/ist im Weg|is in the way/)
   await panel.getByTestId('assembly-open-part').first().click()
   const grip = panel.getByTestId('assembly-handgrip')
-  await grip.getByTestId('assembly-handgrip-draw').click()
+  // its picture is drawn without asking (decision 0325)
   // (drawn with its mark and the dashed edges where WebGL is there; the words say so where it is not)
   await expect(grip.getByTestId('assembly-handgrip-picture').or(grip.getByText(/WebGL/))).toBeVisible()
 })

@@ -72,10 +72,11 @@ test('each chip filters; all steps is one more chip; a step is one click away', 
   await loadShelf(page)
   const panel = page.getByTestId('assembly-panel')
   const overview = panel.getByTestId('assembly-overview')
-  await expect(filter(page, 'support')).toHaveAttribute('data-count', '2', { timeout: 30_000 })
-  // a temporary support: the top that hangs before the sides are in, the shelf that rests on nothing
+  await expect(filter(page, 'support')).toHaveAttribute('data-count', '1', { timeout: 30_000 })
+  await expect(filter(page, 'support').locator('[data-state-dot="warning"]')).toHaveCount(1)
+  // a temporary support: the top that hangs before the sides are in
   await filter(page, 'support').click()
-  expect(await shown(page)).toEqual([1, 4])
+  expect(await shown(page)).toEqual([1])
   await expect(overview.getByTestId('assembly-overview-about').first().locator('[data-lead]')).toHaveText(/^(Braucht eine Hilfsstütze|Needs a temporary support):$/)
   await expect(overview.getByTestId('assembly-overview-about').first().getByTestId('part-ref')).toHaveText('Regal 4')
   // two people: the stone top, with its weight
@@ -93,7 +94,7 @@ test('each chip filters; all steps is one more chip; a step is one click away', 
   const rows = overview.getByTestId('assembly-overview-step')
   await expect(rows.nth(3).locator('[data-mark="insert"]')).toHaveAttribute('data-state', 'critical')
   await expect(rows.nth(4).locator('[data-mark="glue"]')).toHaveCount(1)
-  await expect(overview.locator('li').nth(1)).toContainText(/3 (Teile|parts) · 4 (Verbindungsmittel|fasteners)/)
+  await expect(overview.locator('li').nth(1)).toContainText(/3 (Teile|parts) · 8 (Verbindungsmittel|fasteners)/)
   // a click shows the step; back on the overview the chosen chip is still the one
   await rows.nth(1).click()
   await expect(page.getByTestId('assembly-levels')).toHaveAttribute('data-level', '2')
