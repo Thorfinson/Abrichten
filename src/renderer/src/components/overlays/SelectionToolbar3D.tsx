@@ -19,8 +19,9 @@ const LIFT_PX = 80
 const projected = new THREE.Vector3()
 
 /**
- * Floating label tag rendered above the selected board in 3D view.
- * Shows the board name and a quick delete button directly in 3D space.
+ * Floating tag rendered above the selected board in 3D view: quick actions (duplicate, turn, delete) directly in 3D
+ * space. In the design the properties card names the part, so the tag does not (decision 0287); where the design is
+ * read only (the assembly and manufacturing workspaces) there is no card and no action, and the tag names the part.
  * Only active in perspective (3D) view mode.
  */
 export function SelectionToolbar3D() {
@@ -93,6 +94,7 @@ export function SelectionToolbar3D() {
     <Html position={[px, py, pz]} center zIndexRange={HTML_Z_RANGE} calculatePosition={calculatePosition}>
       <div
         ref={pillRef}
+        data-testid="selection-pill"
         className={`flex items-center gap-0.5 pl-2.5 ${locked ? 'pr-2.5' : 'pr-1'} py-0.5 rounded-full border border-chrome-border bg-chrome-deep/95 shadow-lg text-chrome-text whitespace-nowrap`}
         style={{ pointerEvents: 'auto', userSelect: 'none' }}
         onPointerDown={(e) => e.stopPropagation()}
@@ -102,14 +104,14 @@ export function SelectionToolbar3D() {
           className="w-2 h-2 rounded-full shrink-0 mr-1"
           style={{ background: board.color }}
         />
-        {/* Board name */}
-        <span className="text-[11px] font-medium max-w-[180px] truncate" data-testid="selection-pill-name">
-          <PartName label={labels.get(board.id)} name={board.name} labelClassName="text-chrome-muted" />
-        </span>
+        {/* The part's name only where no card names it */}
+        {locked && (
+          <span className="text-[11px] font-medium max-w-[180px] truncate" data-testid="selection-pill-name">
+            <PartName label={labels.get(board.id)} name={board.name} labelClassName="text-chrome-muted" />
+          </span>
+        )}
         {!locked && (
           <>
-            {/* Divider */}
-            <span className="w-px h-3.5 bg-chrome-divider mx-1" />
             <button
               onClick={handleDuplicate}
               title={t('ui.duplicate')}

@@ -259,12 +259,28 @@ function RolePicker({ value, mixed = false, onChange }: { value: BoardRole | und
   )
 }
 
+/** Whether the properties card shows: one or more parts selected in the design (the assembly and manufacturing
+ *  workspaces read the design only, store/designLock.ts). App and the right column place it by this. */
+export function useCardShown(): boolean {
+  const locked = useDesignLocked()
+  const shown = useUIStore((s) => s.selectedBoardIds.length > 0 && !!s.selectedAssemblyId)
+  const assemblyId = useUIStore((s) => s.selectedAssemblyId)
+  const exists = useProjectStore((s) => s.project.assemblies.some((a) => a.id === assemblyId))
+  return !locked && shown && exists
+}
+
+/** Where the card sits (decision 0287): floating over the canvas' bottom-right corner, or docked as a tab of the right
+ *  column — then it fills its pane and the column gives it its width */
+const FLOAT_SINGLE = 'absolute bottom-4 right-4 z-hud w-60 max-h-[calc(100%-2rem)] rounded-xl border border-white/10 shadow-2xl bg-gray-900/92 backdrop-blur-md text-white flex flex-col'
+const FLOAT_MULTI = 'absolute bottom-4 right-4 z-hud w-52 rounded-xl border border-white/10 shadow-2xl bg-gray-900/92 backdrop-blur-md text-white flex flex-col overflow-hidden'
+const DOCKED = 'w-full flex-1 min-h-0 bg-gray-900/92 text-white flex flex-col overflow-y-auto'
+
 /**
- * Floating glass card anchored to bottom-right of the canvas.
- * Appears only when one or more boards are selected; hosts the most
- * common editing actions (name, dimensions, material, duplicate, delete).
+ * The properties card: shown when one or more boards are selected; hosts the most common editing actions (name,
+ * dimensions, material, duplicate, delete). It floats over the bottom-right corner of the canvas, or, docked, fills the
+ * part's tab in the right column (components/layout/RightColumn, decision 0287).
  */
-export function FloatingPropertiesCard() {
+export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } = {}) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
 
@@ -341,7 +357,11 @@ export function FloatingPropertiesCard() {
 
     return (
       <div
-        className="absolute bottom-4 right-4 z-30 w-52 rounded-xl border border-white/10 shadow-2xl bg-gray-900/92 backdrop-blur-md text-white flex flex-col overflow-hidden"
+        className={docked ? DOCKED : FLOAT_MULTI}
+        data-testid="properties-card"
+        data-docked={docked ? 'true' : 'false'}
+        // floating, framing keeps the model clear of it (CameraController, decision 0288)
+        data-canvas-inset={docked ? undefined : ''}
         onPointerDown={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -479,7 +499,11 @@ export function FloatingPropertiesCard() {
 
   return (
     <div
-      className="absolute bottom-4 right-4 z-30 w-60 max-h-[calc(100%-2rem)] rounded-xl border border-white/10 shadow-2xl bg-gray-900/92 backdrop-blur-md text-white flex flex-col"
+      className={docked ? DOCKED.replace(' overflow-y-auto', '') : FLOAT_SINGLE}
+      data-testid="properties-card"
+      data-docked={docked ? 'true' : 'false'}
+      // floating, framing keeps the model clear of it (CameraController, decision 0288)
+      data-canvas-inset={docked ? undefined : ''}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* Header: color swatch + name + close */}

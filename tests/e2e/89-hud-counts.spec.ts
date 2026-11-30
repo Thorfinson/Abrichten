@@ -32,8 +32,9 @@ test('the statics light counts what fails with the overlay off, and what is not 
   // a part whose material is not known is not checked: amber, never a clean light (the bottom on the floor:
   // nothing else carries it, so no other part turns unsure for its unknown weight)
   await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-boden', { materialId: 'gibt-es-nicht' }))
-  await expect(page.getByTestId('hud-statics-unknown')).toHaveText(/^\?\d+$/)
-  await expect(light).toHaveAttribute('title', /\?\d+: \d+ Teile? nicht geprüft oder unsicher/)
+  // worded, in the unknown colour: "N offen", never a bare "?N" (decision 0284)
+  await expect(page.getByTestId('hud-statics-unknown')).toHaveText(/^\d+ offen$/)
+  await expect(light).toHaveAttribute('title', /\d+ offen: \d+ Teile? nicht geprüft oder unsicher/)
   await expect(light).not.toHaveAttribute('data-warn', 'true')
 })
 

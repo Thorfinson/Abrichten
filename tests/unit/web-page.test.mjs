@@ -105,8 +105,12 @@ test('guard: the page loads the web page\'s rule first, and only services/storag
   assert.deepEqual(reach, [], 'no other file keeps anything in the browser')
   // "auto-saved" is said only when something was stored
   assert.match(await source('hooks/useAutoSave.ts'), /\.then\(\(stored\) => \{\s*if \(!stored\) return/)
-  // the assistant is not on the web page: neither its panel nor its key
-  assert.match(await source('App.tsx'), /showChatPanel && workspace === 'design' && !IS_WEB_PAGE && <ChatPanel \/>/)
+  // the assistant is not on the web page: neither its panel nor its key. Its panel is a pane of the right column
+  // (decision 0287), shown only while useChatShown says so, which is false on the web page
+  const column = await source('components/layout/RightColumn.tsx')
+  assert.match(column, /const useChatShown = \(\): boolean => useUIStore\(\(s\) => s\.showChatPanel && s\.workspace === 'design'\) && !IS_WEB_PAGE/)
+  assert.match(column, /const chat = useChatShown\(\)[\s\S]*\{chat && <div [^\n]*?><ChatPanel \/><\/div>\}/)
+  assert.equal(column.split('<ChatPanel').length, 2, 'mounted once in the column')
   assert.match(await source('components/layout/SettingsDialog.tsx'), /IS_WEB_PAGE \? \[\] : \[\{ id: 'ai'/)
 })
 
@@ -130,7 +134,7 @@ test('guard: the assistant\'s list of findings is made in its panel only, which 
   }
   assert.deepEqual(where.text, ['components/findings/useFindingsContext.ts'], 'one hook makes the text')
   assert.deepEqual(where.hook, ['components/ai/ChatPanel.tsx'], 'the hook lives in the assistant\'s panel only')
-  assert.deepEqual(where.panel, ['App.tsx'], 'the panel is mounted in one place (not on the web page: the guard above)')
+  assert.deepEqual(where.panel, ['components/layout/RightColumn.tsx'], 'the panel is mounted in one place (not on the web page: the guard above)')
   // made when a message is sent, from the list as it is then: the hook hands back a function and works out nothing
   assert.match(await source('components/findings/useFindingsContext.ts'), /return useCallback\(\(\) => findingsContextText\(list, /)
   const panel = await source('components/ai/ChatPanel.tsx')

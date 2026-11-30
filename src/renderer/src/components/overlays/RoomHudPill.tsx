@@ -4,12 +4,14 @@ import { useUIStore } from '../../store/useUIStore'
 import { useRoomWords } from '../../hooks/useRoomWords'
 import { isCutoutProblem, isCutoutUnknown, roomCounts, roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText, roomFindingText } from '../../utils/roomText'
-import { lightClass, lightDot, UNKNOWN_COUNT } from './hudLight'
+import { lightClass, lightDot } from './hudLight'
+import { LightCounts } from './LightCounts'
 
 /**
  * The room's light in the HUD (spec 07), next to the collision light: it switches the room on and off in the
  * views (its own switch; the room is checked either way), turns red and counts what the check finds against
- * the room, and shows in amber how many checks are unknown because a value is open — never green for those.
+ * the room, and shows in violet, worded, how many checks are unknown because a value is open ("2 offen", decision
+ * 0284) — never green for those.
  * Its tooltip lists them with both names; the list button opens the room list. Only shown when the project
  * has a room.
  */
@@ -49,8 +51,7 @@ export function RoomHudPill() {
       >
         <span aria-hidden="true" className={lightDot(warn ? 'critical' : null, showRoom)} />
         {t('room.label')}
-        {problems ? <span className="font-mono tabular-nums" data-testid="hud-room-count">{problems}</span> : null}
-        {unknown ? <span className={UNKNOWN_COUNT} data-testid="hud-room-unknown">?{unknown}</span> : null}
+        <LightCounts count={problems} unknown={unknown} testId="hud-room" />
       </button>
       <button
         onClick={() => setShowRoomPanel(true)}

@@ -23,7 +23,10 @@ test.describe('Part labels everywhere', () => {
     const { assemblyId } = await bootWithSample(page)
     await page.evaluate(() => window.__uiStore.getState().setActiveView('3d'))
     await selectBoard(page, assemblyId, 'b-links')
-    await expect(page.getByTestId('selection-pill-name')).toHaveText(`${await label(page, 'b-links')} Seitenwand Links`)
+    // in the design the card names the part, with its label; the tag in 3D no longer repeats it (decision 0287)
+    await expect(page.getByTestId('card-part-label')).toHaveText(await label(page, 'b-links'))
+    await expect(page.getByTestId('selection-pill')).toBeVisible()
+    await expect(page.getByTestId('selection-pill-name')).toHaveCount(0)
 
     // the joints of the selected part: each partner with its label
     const card = page.getByTestId('card-part-label').locator('xpath=ancestor::div[contains(@class,"rounded-xl")]')

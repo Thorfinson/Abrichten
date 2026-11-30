@@ -1,6 +1,6 @@
 # 0084. The statics light counts what fails also while its overlay is off, a moment after the last change
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0284](0284-the-hud-starts-folded-and-each-light-says-what-it-counts.md): the light counts the failing parts with their unit ("12 Teile") and says the parts not known as "N offen" in the unknown colour, not "?N".
 - **Code:** `components/overlays/ContextHUD.tsx` (`useHudStatics`, `hudStaticCounts`), on `store/useStaticStore.ts` `staticSimulation`
 - **Guard:** `tests/e2e/89-hud-counts.spec.ts`
 
