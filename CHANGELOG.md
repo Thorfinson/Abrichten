@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Supports and niches (w11/supports)
-- The depth of an appliance's niche no longer depends on the order of the parts in the file. It runs to the frontmost front face of every part that frames the niche at its sides — on each side all parts within 10 mm of the nearest, so a bay's posts a few millimetres behind a plinth rail that stands proud at the floor count — where before only the first part found in the nearest plane did: a recessed plinth rail could make a bay read 70 mm shallower than its posts. Of several parts in one plane the key dimension names the first by id ([decision 0300](docs/decisions-log/0300-a-niches-front-is-the-frontmost-of-every-part-that-frames-it.md)).
+- The depth of an appliance's niche no longer depends on the order of the parts in the file. It runs to the frontmost front face of every part that frames the niche at its sides — on each side all parts within 10 mm of the nearest, so a bay's posts a few millimetres behind a plinth rail that stands proud at the floor count — where before only the first part found in the nearest plane did: a recessed plinth rail could make a bay read 70 mm shallower than its posts. Of several parts in one plane the one that overlaps the appliance most is named, and on a fixing side one the appliance is joined to, so a fixing no longer reads "no joint yet" because a strip beside the joined part came first in the file ([decision 0300](docs/decisions-log/0300-a-niches-front-is-the-frontmost-of-every-part-that-frames-it.md)).
 
 ### Design system (w10/design-system)
 From the UI review of 2026-11-29.
