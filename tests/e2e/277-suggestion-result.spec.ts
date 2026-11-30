@@ -33,9 +33,9 @@ test('the first suggestion says how many steps it has, and marks the order as a 
   await load(page)
   expect((await plan(page)).state).toBeUndefined()
   await suggest(page)
-  await expect(page.getByTestId('app-toast')).toHaveText(/^(Vorschlag|Suggestion): 14 (Schritte|steps) · 0 (mit Stütze|with a support)$/, { timeout: 20_000 })
+  await expect(page.getByTestId('app-toast')).toHaveText(/^(Vorschlag|Suggestion): 16 (Schritte|steps) · 0 (mit Stütze|with a support)$/, { timeout: 20_000 })
   const got = await plan(page)
-  expect(got.steps).toHaveLength(14)
+  expect(got.steps).toHaveLength(16)
   expect(got.state).toBe('suggested')
   // one undo takes the steps and the mark back
   await page.evaluate(() => window.__projectStore.temporal.getState().undo())
@@ -59,9 +59,9 @@ test('a suggestion that replaces a plan says both, and undo gives the plan back 
 
   await suggest(page)
   await expect(page.getByTestId('app-toast')).toHaveText(
-    /^(Vorschlag|Suggestion): 14 (Schritte|steps) · 0 (mit Stütze|with a support) · (vorher|before) 2 (Schritte|steps) · 1 (mit Stütze|with a support)$/, { timeout: 20_000 })
+    /^(Vorschlag|Suggestion): 16 (Schritte|steps) · 0 (mit Stütze|with a support) · (vorher|before) 2 (Schritte|steps) · 1 (mit Stütze|with a support)$/, { timeout: 20_000 })
   const got = await plan(page)
-  expect(got.steps).toHaveLength(14)
+  expect(got.steps).toHaveLength(16)
   expect(got.state).toBe('suggested')
   // it never blocks: the window goes on at once, and one undo takes the suggestion back
   await page.evaluate(() => window.__projectStore.temporal.getState().undo())

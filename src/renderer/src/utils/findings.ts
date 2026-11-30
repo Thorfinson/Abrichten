@@ -10,7 +10,7 @@ import type { DrillingPlan, DrillingNote } from './drillings'
 import { describeMachining, jointMachining, machiningRefs } from './machining'
 import { cutoutWarnings } from './geometry'
 import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
-import { heldLine, insertionProblemLines, lineText, needSupportLine, notCheckedLine, pathBrokenLine, tipsLine } from './assemblyInstructions'
+import { heldLine, insertionProblemLines, lineText, needSupportLine, notCheckedLine, pathBrokenLine, restsOnMissingLine, tipsLine } from './assemblyInstructions'
 import { INSERT_WAYS, type PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
@@ -458,6 +458,10 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       if (s.pathBroken.length) add({ key: `build:${sid}:path`, kind: 'buildState', severity: 'warning', partIds: s.pathBroken, ...at, text: lineText(pathBrokenLine(s.pathBroken, t), w.part) })
       s.tips.forEach((x) => add({ key: `build:${sid}:tips:${joined(x.ids)}`, kind: 'buildState', severity: 'warning', partIds: x.ids, ...at,
         text: lineText(tipsLine(x.ids, x.dirs, t), w.part) }))
+      // a part laid on a part that is not installed yet (decision 0339): the step list marks its step, so the list says it
+      for (const r of s.restsOnMissing ?? []) {
+        add({ key: `build:${sid}:restsOn:${r.id}`, kind: 'buildState', severity: 'warning', partIds: [r.id, ...r.on], ...at, text: lineText(restsOnMissingLine([r.id], r.on, r.until, t), w.part) })
+      }
       s.held.forEach((ids) => add({ key: `build:${sid}:held:${joined(ids)}`, kind: 'buildState', severity: 'unknown', partIds: ids, ...at, text: lineText(heldLine(ids, t), w.part) }))
       if (s.notChecked.length) add({ key: `build:${sid}:notChecked`, kind: 'buildState', severity: 'notChecked', partIds: s.notChecked, ...at, text: lineText(notCheckedLine(s.notChecked, t), w.part) })
     }

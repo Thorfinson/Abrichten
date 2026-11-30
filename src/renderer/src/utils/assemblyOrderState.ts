@@ -37,20 +37,24 @@ export function assemblyOrderLine(project: Pick<Project, 'assemblySteps' | 'asse
 }
 
 /** A plan in the numbers the result of a suggestion is told by; a number that is not known is left out, never 0 */
-export interface PlanCounts { steps: number; withSupport?: number; partsShutOut?: number }
+export interface PlanCounts { steps: number; withSupport?: number; partsShutOut?: number; partsAfterTheirLoad?: number }
 
 /**
  * What a suggestion did, in one line, for the window to say after applying it (decision 0337):
  * "Vorschlag: 24 Schritte · 2 mit Stütze · vorher 31 Schritte · 5 mit Stütze". `before`: the plan it replaced, where
  * there was one. The steps that need a temporary support and the parts that cannot be put in are said for both sides
- * where they are known; no parts shut out on either side: not said. `t`: montage.suggestion.*, with plurals.
+ * where they are known; no parts shut out on either side: not said. The same for the parts installed after a part that
+ * rests on them (decision 0339). `t`: montage.suggestion.*, with plurals.
  */
 export function suggestionLine(t: (key: string, values?: Record<string, unknown>) => string, now: PlanCounts, before?: PlanCounts): string {
   const shut = (now.partsShutOut ?? 0) > 0 || (before?.partsShutOut ?? 0) > 0
+  // parts installed after a part that rests on them (decision 0339): said as soon as either side has any
+  const late = (now.partsAfterTheirLoad ?? 0) > 0 || (before?.partsAfterTheirLoad ?? 0) > 0
   const words = (p: PlanCounts): string => [
     t('montage.suggestion.steps', { count: p.steps }),
     ...(p.withSupport !== undefined ? [t('montage.suggestion.withSupport', { count: p.withSupport })] : []),
-    ...(shut && p.partsShutOut !== undefined ? [t('montage.suggestion.shutOut', { count: p.partsShutOut })] : [])
+    ...(shut && p.partsShutOut !== undefined ? [t('montage.suggestion.shutOut', { count: p.partsShutOut })] : []),
+    ...(late && p.partsAfterTheirLoad !== undefined ? [t('montage.suggestion.afterLoad', { count: p.partsAfterTheirLoad })] : [])
   ].join(t('montage.suggestion.and'))
   return before && before.steps > 0 ? t('montage.suggestion.lineBefore', { now: words(now), before: words(before) }) : t('montage.suggestion.line', { now: words(now) })
 }
