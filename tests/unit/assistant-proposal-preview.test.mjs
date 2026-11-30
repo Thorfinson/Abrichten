@@ -51,9 +51,9 @@ test('what would be added, where a part was, and what would go are drawn apart b
 test('the card and the preview are mounted once each beside the other overlays, apart from the findings and the chat', async () => {
   const app = await source('App.tsx')
   const canvas = await source('components/UnifiedCanvas.tsx')
-  assert.equal(app.match(/<ProposalCard \/>/g)?.length, 1)
+  assert.equal(app.match(/<ProposalCard [^>]*\/>/g)?.length, 1)
   assert.equal(canvas.match(/<ProposalPreview3D \/>/g)?.length, 1)
-  assert.match(app, /<SaveToast \/>[\s\S]{0,300}<ProposalCard \/>/)
+  assert.match(app, /<SaveToast \/>[\s\S]{0,300}<ProposalCard columnOver=\{layout\.column === 'overlay'\} \/>/)
   assert.match(canvas, /<FindingHover3D \/>\s*<ProposalPreview3D \/>/)
   for (const file of await readdir(join(ROOT, 'components/findings'))) assert.doesNotMatch(await source(`components/findings/${file}`), /assistant\//, `components/findings/${file}`)
   assert.doesNotMatch(await source('components/ai/ChatPanel.tsx'), /ProposalCard|ProposalPreview3D/)
@@ -75,7 +75,10 @@ test('what is always loaded imports none of what a tool runs', async () => {
   }
   // and nothing else in the window loads them with itself: what a tool runs is imported by the three files of it alone
   // (the folder holds the conversation's files too: its loop takes the list of tools, never a reader)
-  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts']
+  // (spec 11 parts 5 and 7 add two files of tools, loaded like the others when a tool of theirs is first called, and one
+  // that says what a proposal's card notes: it is part of making a proposal; a finding explained reads the list
+  // through the readers' own function: a tool's runner like them, loaded when asked)
+  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts', 'assistant/research.ts', 'assistant/build.ts', 'assistant/explain.ts']
   const importers = []
   const walk = async (dir) => {
     for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {
@@ -93,5 +96,7 @@ test('what is always loaded imports none of what a tool runs', async () => {
   const tools = await source('assistant/tools.ts')
   assert.match(tools, /const readings = \(\): Promise<typeof import\('\.\/readings'\)> => import\('\.\/readings'\)/)
   assert.match(tools, /const propose = \(\): Promise<typeof import\('\.\/propose'\)> => import\('\.\/propose'\)/)
+  assert.match(tools, /const research = \(\): Promise<typeof import\('\.\/research'\)> => import\('\.\/research'\)/)
+  assert.match(tools, /const build = \(\): Promise<typeof import\('\.\/build'\)> => import\('\.\/build'\)/)
   assert.ok(relative(ROOT, join(ROOT, 'assistant/tools.ts')).endsWith('assistant/tools.ts'))
 })

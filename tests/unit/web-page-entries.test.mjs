@@ -155,7 +155,7 @@ test('in a project of one\'s own an entry is written into the tab through the pa
     useDesignStore.setState({ ...OFF })
     await readDesignNow()
     assert.equal(useDesignStore.getState().status, 'none', 'a project file comes without entries')
-    assert.deepEqual(files.state(), { own: true, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
+    assert.deepEqual(files.state(), { own: true, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
     // the first entry makes the entries, in the tab (the window does that when a finding is accepted)
     assert.equal(await writeInWindow((apply) => { apply('addEntry', [{ kind: 'decision', statement: 'Seiten aus 18 mm Multiplex' }]) }, true), true, useUIStore.getState().exportStatus)
     const held = useDesignStore.getState()
@@ -166,7 +166,7 @@ test('in a project of one\'s own an entry is written into the tab through the pa
     assert.equal(await applyInWindow('updateEntry', ['E1', { reason: 'Die Kanten bleiben sichtbar.' }]), true, useUIStore.getState().exportStatus)
     assert.equal(useDesignStore.getState().hash, (await files.designRead(revision.target)).hash)
     // the tab holds them, unsaved, and "Save" is the bundle now
-    assert.deepEqual({ ...files.state(), bytes: 0 }, { own: true, entries: true, attachments: 0, saves: 'bundle', unsaved: true, bytes: 0, large: false })
+    assert.deepEqual({ ...files.state(), bytes: 0 }, { own: true, entries: true, attachments: 0, documents: 0, saves: 'bundle', unsaved: true, bytes: 0, large: false })
     const saved = await files.save('Mein Regal.abrichten.json', PROJECT)
     assert.equal(saved.name, 'Mein Regal.abrichten.zip')
     const bundle = await unpackBundle(saved.bytes)
@@ -218,7 +218,8 @@ test('guard: one rule for "this is the web page", one for "the published example
   }
   // the entries panel shows the reason and offers a new entry, an entry's form and its actions only where it may write
   const panel = await source('design/DesignPanel.tsx')
-  assert.match(panel, /const why = notWritable\(\)/)
+  // (where the project has no entries yet the panel may make their file with the first entry: decision 0362)
+  assert.match(panel, /const why = notWritable\(first\)/)
   assert.match(panel, /data-testid="design-read-only">\{t\('design\.panel\.readOnly', \{ why \}\)\}/)
   assert.match(panel, /\{report && !why && \(/)
   assert.match(panel, /writable=\{!why\}/)

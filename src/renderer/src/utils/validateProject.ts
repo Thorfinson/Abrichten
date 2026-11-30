@@ -3,7 +3,7 @@ import type {
   AttachedHardware, Vec3, GrainDirection, Material, MaterialCategory, CustomHardwareItem, PlacedLoad, AssemblyStep,
   EdgeBanding, Room, RoomElement, RoomPosition, RoomValue, RoomValueRecord, RoomKeepFree, RoomKeepFreeZone, HardwareAccessory, DrawerBoxRules,
   MachiningStep, MachiningKind, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
-  Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, WorkshopSettings, WorkshopTolerances
+  Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, ValueBasis, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
 import { cleanStepView } from './stepView'
@@ -21,6 +21,7 @@ import { isPartFront } from './partFront'
 import { cleanMaterialStock, cleanStockOnHand, isPartOrigin } from './stockForms'
 import { cleanFinish, cleanRoleFinishes } from './surfaceFinish'
 import { cleanInstallation } from './installation'
+import { cleanValueBasis } from './estimatedValues'
 import { cleanCompensation } from './compensation'
 import { cleanConsumables } from './consumables'
 import { cleanFindingNotes } from './findingNotes'
@@ -78,7 +79,7 @@ export const KNOWN_FIELDS = {
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
     'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
   // a part that takes up a tolerance (decision 0153, utils/compensation cleanCompensation)
   compensation: fieldsOf<Compensation>()(['kind', 'axis', 'minusMm', 'plusMm', 'note']),
@@ -96,7 +97,9 @@ export const KNOWN_FIELDS = {
   // a surface finish (decision 0136), on a part and per role (Project.roleFinishes, a map by role)
   finish: fieldsOf<SurfaceFinish>()(['kind', 'sealedEdges', 'note', 'faces']),
   // an appliance's installation requirements (decision 0137, utils/installation cleanInstallation)
-  installation: fieldsOf<ApplianceInstallation>()(['source', 'niche', 'gaps', 'connections', 'fixings']),
+  installation: fieldsOf<ApplianceInstallation>()(['source', 'status', 'niche', 'gaps', 'connections', 'fixings']),
+  // where a value comes from and how it is known (decision 0364, utils/estimatedValues cleanValueBasis): a part's weight, a hardware item
+  valueBasis: fieldsOf<ValueBasis>()(['status', 'source']),
   niche: fieldsOf<NonNullable<ApplianceInstallation['niche']>>()(['width', 'height', 'depth']),
   sizeRange: fieldsOf<SizeRange>()(['min', 'max']),
   installationGap: fieldsOf<NonNullable<ApplianceInstallation['gaps']>[number]>()(['side', 'mm', 'note']),
@@ -114,7 +117,7 @@ export const KNOWN_FIELDS = {
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain', 'look']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
-    'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'accessories', 'drawerBox']),
+    'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'basis', 'accessories', 'drawerBox']),
   accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
   drawerBox: fieldsOf<DrawerBoxRules>()(['sideDeductionMm', 'lengthDeductionMm', 'heightDeductionMm', 'bottomRaiseMm', 'sideThicknessMm', 'pushGapMm']),
   step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view']),
@@ -149,13 +152,13 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
     release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings' },
   assembly: { boards: 'board', joints: 'joint' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
-    compensation: 'compensation' },
-  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {}, workshopSettings: {},
+    compensation: 'compensation', weightBasis: 'valueBasis' },
+  compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {}, workshopSettings: {}, valueBasis: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
   joint: { position: 'vec3', fasteners: 'fastener' },
-  customHardware: { accessories: 'accessory', drawerBox: 'drawerBox' },
+  customHardware: { accessories: 'accessory', drawerBox: 'drawerBox', basis: 'valueBasis' },
   edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: { view: 'stepView' }, stepView: { from: 'vec3' }, wallFixing: {}, finish: {},
   room: { elements: 'roomElement' },
   roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone' },
@@ -329,6 +332,8 @@ export function validateBoard(b: unknown, path: string): Board {
     hardware: Array.isArray(b.hardware) ? b.hardware.filter(isHardware).map(cleanAttached) : undefined,
     loadKg: isLoadKg(b.loadKg) ? b.loadKg : undefined,
     weightKg: isLoadKg(b.weightKg) ? b.weightKg : undefined,
+    // where that weight comes from and how it is known (decision 0364): nothing without a weight of the part's own
+    weightBasis: isLoadKg(b.weightKg) ? cleanValueBasis(b.weightBasis) : undefined,
     deflectionLimit: isDeflectionLimit(b.deflectionLimit) ? b.deflectionLimit : undefined,
     wallFixings: Array.isArray(b.wallFixings) ? b.wallFixings.flatMap(validateWallFixing) : undefined,
     // the tolerance it takes up (decision 0153) and the reason its material differs (decision 0152); else dropped (reported)
@@ -540,8 +545,10 @@ function cleanBridgeMap(v: unknown): Record<string, [number, number]> | undefine
 function validateHardwareItem(h: unknown): CustomHardwareItem[] {
   if (!isRecord(h) || typeof h.id !== 'string') return []
   const de = cleanName(h.name, h.id)
-  const { bridgesMm: rawBridges, articleNo: _a, nominalLengthMm: _n, loadCapacityKg: _l, accessories: _x, drawerBox: _d, ...rest } = h
+  const { bridgesMm: rawBridges, articleNo: _a, nominalLengthMm: _n, loadCapacityKg: _l, accessories: _x, drawerBox: _d, basis: rawBasis, ...rest } = h
   const bridgesMm = cleanBridgesMm(rawBridges)
+  // where the item's data come from and how they are known (decision 0364)
+  const basis = cleanValueBasis(rawBasis)
   return [{
     ...rest,
     id: h.id,
@@ -552,6 +559,7 @@ function validateHardwareItem(h: unknown): CustomHardwareItem[] {
     unitPrice: isFiniteNum(h.unitPrice) && h.unitPrice >= 0 ? h.unitPrice : 0,
     manufacturer: cleanName(h.manufacturer, '') || undefined,
     ...(bridgesMm ? { bridgesMm } : {}),
+    ...(basis ? { basis } : {}),
     ...cleanHardwareData(h)
   }]
 }

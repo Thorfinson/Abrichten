@@ -19,8 +19,9 @@ import { OFF, useDesignStore } from './useDesignStore'
  * may write it next to the running app), and an unchanged file is not read again. A change made in the window
  * is written at once, through the guarded write, over exactly the version read: one that changed outside is
  * refused, read again, and said. Without a project file or without an entries file nothing happens and
- * nothing is shown. The one write that makes an entries file is the first acceptance of a finding (writeInWindow
- * with `create`, decision 0233): beside a project file the window holds, where there is none yet.
+ * nothing is shown. A write that makes an entries file is the first entry of a project (writeInWindow with `create`):
+ * a finding accepted (decision 0233), an entry a person writes in the entries panel, or a proposal of the assistant's
+ * the person accepts (decisions 0342, 0362) — beside a project file the window holds, where there is none yet.
  * On the web page (services/webPage.ts, decision 0240) the bridge is the page's own (services/webFiles.ts): the entries
  * of a project of one's own are written into the tab and leave it with "Save", as part of the bundle (decision 0356).
  * The entries of the published example are shown and never written; that is said before a person types anything
@@ -183,7 +184,8 @@ export function notWritable(create = false): string | null {
  * entries stay as they were. True when written.
  */
 export function applyInWindow(action: DesignActionName, args: unknown[]): Promise<boolean> {
-  return writeInWindow((apply) => { apply(action, args) })
+  // a new entry may be the project's first: it then makes the entries file (decision 0362)
+  return writeInWindow((apply) => { apply(action, args) }, action === 'addEntry')
 }
 
 /**

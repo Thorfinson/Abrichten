@@ -1,7 +1,7 @@
 import type { Project } from '../types/furniture'
 import { board3DAABB } from './collision'
 import type { AssemblyPlan } from './assemblySteps'
-import { reachProblems } from './drillingReach'
+import { reachProblems, type ReachProblem } from './drillingReach'
 import { STATE_COLORS } from './stateColors'
 
 /**
@@ -48,8 +48,17 @@ export function markRadius(plan: AssemblyPlan): number {
 /** The marks of step `index`: one per place a fastener out of reach goes in, the worst first */
 export function stepPictureMarks(project: Project, plan: AssemblyPlan, index: number): PictureMark[] {
   if (!plan.steps[index]) return []
+  return marksOfReach(reachProblems(project), index)
+}
+
+/**
+ * The marks of step `index` from the reach check's reports: the one marking rule of stepPictureMarks, for a caller
+ * that has the reports already — the step view takes them from the checks worked out in the background
+ * (components/views3d/StepPicture3D, decision 0350) and never asks the reach check on the window's thread.
+ */
+export function marksOfReach(reach: readonly ReachProblem[], index: number): PictureMark[] {
   const at = new Map<string, PictureMark>()
-  for (const r of reachProblems(project)) {
+  for (const r of reach) {
     if (r.step !== index || !r.at) continue
     const key = r.at.map((v) => Math.round(v)).join('|')
     const prev = at.get(key)

@@ -17,6 +17,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
 import { useFindings } from './useFindings'
 import { openFindingDetail, showFindingPart } from './findingJump'
+import { AskAssistant } from '../ai/AskAssistant'
 import { acceptFinding, openDesignEntry, useAcceptBlocked } from './designFindings'
 import { useSeenFindings } from './seenFindings'
 
@@ -306,6 +307,7 @@ export function FindingsPanel() {
                   )}
                   {st === 'seen' && <button type="button" className={NOTE_BTN} title={t('findings.note.reopenTitle')} onClick={() => see(f, false)} data-testid="finding-reopen">{t('findings.note.reopen')}</button>}
                   {entry && <button type="button" className={NOTE_BTN} title={t('findings.accept.entryTitle', { entry })} onClick={() => openDesignEntry(entry)} data-testid="finding-entry">{t('findings.accept.entry', { entry })}</button>}
+                  <AskAssistant finding={f} className={NOTE_BTN} />
                 </div>
               )}
             </li>

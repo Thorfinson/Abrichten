@@ -2,7 +2,7 @@ import type { Board, Project } from '../types/furniture'
 import { projectFileContent } from '../../../shared/projectFile'
 import { isDesignLocked, lockedNoticeText } from '../store/designLock'
 import { setClock } from '../store/idSource'
-import { ActionRefusal, checkActionCalls, editOutcome, orderAfterRun, runActions, type ActionCall } from '../store/projectActions'
+import { ActionRefusal, checkActionCalls, editOutcome, estimatedAfterRun, orderAfterRun, runActions, type ActionCall } from '../store/projectActions'
 import { inOneUndoStep } from '../store/undoStep'
 import { scratchProjectStore, useProjectStore } from '../store/useProjectStore'
 import { assemblyCounts } from '../utils/activeParts'
@@ -10,8 +10,10 @@ import { evaluate, withEntries, type EvaluatedFinding } from '../utils/evaluatio
 import { keyDimensionChecks, keyDimensionLine } from '../utils/keyDims'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { TOOL_BUDGET, withinBudget } from './budget'
+import { withModelBoards } from './newBoards'
 import { entriesRead, entriesStale, tryEntries, writeEntries } from './entries'
 import { newProposalId, useProposals, type CheckEffect, type DesignProposal, type EffectFinding, type PartChange, type Proposal } from './proposals'
+import { proposalNotes, researchNotes } from './proposalNotes'
 import type { AssistantToolResult } from './toolTypes'
 import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
 
@@ -102,7 +104,7 @@ export async function checkEffect(before: Project, after: Project, w: Words): Pr
 }
 
 /** The effect in lines, for the assistant's answer */
-function effectLines(e: CheckEffect, w: Words): string[] {
+export function effectLines(e: CheckEffect, w: Words): string[] {
   const f = (x: EffectFinding): string => `  - [${x.severity}] ${x.text.replace(/\s+/g, ' ').trim()} {${x.key}}`
   return [
     `effect on the checks (payload ${payloadNow()} kg per shelf), the model as it is against the model as proposed:`,
@@ -133,12 +135,27 @@ function atOneTime<R>(at: string, run: () => R): R {
   }
 }
 
+/** What a tool that builds a proposal of its own hands over besides the actions (assistant/build.ts, research.ts) */
+export interface DesignProposalOptions {
+  /**
+   * The model the checks are compared for, made from the model as proposed. For a variant, which counts in no check:
+   * the model with the variant counting in place of what it copies, so the card shows what the checks would say of it.
+   * Missing: the model as proposed.
+   */
+  compared?: (after: Project) => Project
+  /** said with the proposal on its card and in the answer, before the door's own notes */
+  notes?: string[]
+}
+
 /**
  * Proposes a change to the design: `input.actions` is a list of actions of the shared list, as a script's request
  * holds them. They are run on a store beside the window's; the window's model is not touched. The answer says what
  * would change and what it would do to the checks, and names the proposal the person now sees at the card.
  */
-export async function proposeChanges(input: unknown): Promise<AssistantToolResult> {
+export const proposeChanges = (input: unknown): Promise<AssistantToolResult> => makeDesignProposal(input)
+
+/** proposeChanges, for a tool that built the actions itself: with what it compares and what it says besides */
+export async function makeDesignProposal(input: unknown, o: DesignProposalOptions = {}): Promise<AssistantToolResult> {
   const w = words()
   // the design lock: where the design is read only, no change to it is proposed
   if (isDesignLocked()) return { ok: false, text: lockedText(w) }
@@ -148,17 +165,20 @@ export async function proposeChanges(input: unknown): Promise<AssistantToolResul
   let proposal: DesignProposal
   try {
     checkActionCalls(q.actions, 'assistant')
-    const actions = q.actions as ActionCall[]
+    // a new part a model made up is held to what a part may be before the store is asked (./newBoards.ts)
+    const actions = withModelBoards(q.actions as ActionCall[], basis)
     const scratch = scratchProjectStore(basis)
     const at = new Date().toISOString()
-    // the actions, and after them the door's rule for a confirmed assembly order that they changed (decision 0338)
-    const { runs, order } = atOneTime(at, () => {
+    // the actions, and after them the door's rules: a confirmed assembly order that they changed is a suggestion again
+    // (decision 0338), and a value the assistant filled in is estimated until a person confirms it (decision 0364)
+    const { runs, order, estimated } = atOneTime(at, () => {
       const ran = runActions(scratch, actions, { t: w.t, lang: w.lang, door: 'assistant' })
-      return { runs: ran, order: orderAfterRun(scratch, basis, w.t, 'assistant') }
+      return { runs: ran, order: orderAfterRun(scratch, basis, w.t, 'assistant'), estimated: estimatedAfterRun(scratch, basis, w.t) }
     })
     const after = scratch.getState().project
     const outcome = editOutcome(basis, after, w.t, w.lang)
-    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, changes: outcome.changes.map((c) => c.text), notes: order ? [order.text] : [],
+    const notes = [...(o.notes ?? []), ...(order ? [order.text] : []), ...(estimated ? [estimated.text] : []), ...proposalNotes(basis, after, w)]
+    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, changes: outcome.changes.map((c) => c.text), notes,
       parts: partChanges(basis, after), effect: null }
   } catch (err) {
     if (err instanceof ActionRefusal) return { ok: false, text: `${w.t('proposal.refused')}\n${refusedText(err)}` }
@@ -169,7 +189,7 @@ export async function proposeChanges(input: unknown): Promise<AssistantToolResul
   let effect: CheckEffect | null = null
   let failed: string | undefined
   try {
-    effect = await checkEffect(basis, proposal.after, w)
+    effect = await checkEffect(basis, o.compared ? o.compared(proposal.after) : proposal.after, w)
     useProposals.getState().update(proposal.id, { effect })
   } catch (err) {
     failed = err instanceof Error ? err.message : String(err)
@@ -204,16 +224,23 @@ export async function proposeEntries(input: unknown): Promise<AssistantToolResul
     if (!isObj(a) || typeof a.action !== 'string' || (a.args !== undefined && !Array.isArray(a.args))) return { ok: false, text: `Action ${i + 1}: { "action": name, "args": [...] } expected.` }
     actions.push({ action: a.action, args: (a.args as unknown[] | undefined) ?? [] })
   }
-  const tried = tryEntries(title, actions, w)
+  // a result from the web is taken over by the tool that holds it against what the conversation read (decision 0363)
+  if (actions.some((a) => (a.action === 'addEntry' || a.action === 'updateEntry') && a.args.some((x) => isObj(x) && x.web !== undefined))) {
+    return { ok: false, text: 'An entry\'s "web" (address, title, day read, passage) is written by propose_source, which takes it from what this conversation read. Nothing was proposed.' }
+  }
+  const tried = tryEntries(title, actions, w, { notes: researchNotes(w) })
   if ('refused' in tried) return { ok: false, text: `${w.t('proposal.refusedEntries')}\n${tried.refused}` }
   const p = tried.proposal
   const head = [
     `proposal ${p.id} ("${title}") is made and NOT written: the person accepts or discards it at the card over the canvas. Accepted, an entry is proposed, by an AI, and reads "${w.t('design.door.assistant')}" until the person confirms it in the entries panel; it decides nothing.`,
     `entries (${p.entries.length}):`
   ]
-  const items = p.entries.map((e) => `- ${e.what} ${e.id} [${e.kind}, ${e.status}] ${e.statement.replace(/\s+/g, ' ').trim()}${e.points.length ? ` → ${e.points.join('; ')}` : ''}`)
-  return { ok: true, proposalId: p.id, text: withinBudget(head, items, { what: 'entries', narrow: 'The card over the canvas lists them all.' }).text }
+  return { ok: true, proposalId: p.id, text: withinBudget(head, entryLines(p), { what: 'entries', narrow: 'The card over the canvas lists them all.', tail: p.notes ?? [] }).text }
 }
+
+/** The entries of a proposal, one line each, for the assistant's answer */
+export const entryLines = (p: Pick<Extract<Proposal, { kind: 'entries' }>, 'entries'>): string[] =>
+  p.entries.map((e) => `- ${e.what} ${e.id} [${e.kind}, ${e.status}] ${e.statement.replace(/\s+/g, ' ').trim()}${e.points.length ? ` → ${e.points.join('; ')}` : ''}${e.criterion ? ` · criterion: ${e.criterion}` : ''}${e.web ? ` · from the web: ${e.web.line}` : ''}`)
 
 /** How accepting or discarding a proposal came out. `stale`: it was made for another state and must be made again */
 export interface ProposalResult {
@@ -248,6 +275,8 @@ export async function acceptProposal(id: string): Promise<ProposalResult> {
       runActions(useProjectStore, p.actions, { t: w.t, lang: w.lang, door: 'assistant', ids: p.runs.map((r) => r.ids) })
       // a confirmed assembly order that the proposal changed is a suggestion again, as the proposal said (decision 0338)
       orderAfterRun(useProjectStore, p.basis, w.t, 'assistant')
+      // and what the assistant filled in is estimated, as the proposal showed it (decision 0364)
+      estimatedAfterRun(useProjectStore, p.basis, w.t)
       // what was applied is what was shown: the same file content but for the time of the change
       const shown = projectFileContent(p.after).split(new Date(p.at).toISOString()).join(at)
       if (projectFileContent(projectNow()) !== shown) throw new ActionRefusal('internal', w.t('proposal.notAsShown'))

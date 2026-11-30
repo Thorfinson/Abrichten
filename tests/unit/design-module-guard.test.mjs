@@ -29,6 +29,9 @@ const MOUNTS = {
   'components/overlays/FloatingPropertiesCard.tsx': 'the entries of the selected part',
   'components/overlays/ContextHUD.tsx': 'the module\'s light',
   'components/ai/ChatPanel.tsx': 'the entries in the AI context, only when the module is there',
+  // a project without entries gets its first one in the entries panel (decision 0362): the command that opens the panel
+  // is the one way to it while the module shows nothing of itself
+  'components/layout/CommandPalette.tsx': 'the command that opens the entries panel, also before a project has entries: the first entry is written there',
   'components/panels/CuttingList.tsx': 'the check list per part and the "not OK yet" marks, handed to the list as utils/partNotes',
   'components/panels/ShopDrawingsPanel.tsx': 'the same notes, handed to the drawings\' builder (utils/binderDrawings DrawingContext.notes)',
   'components/panels/OrderListPanel.tsx': 'the same notes, handed to the order list: a line whose part has an entry not OK yet is not ready to order (decision 0204)',

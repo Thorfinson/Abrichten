@@ -202,6 +202,8 @@
     "nicheUnknown": "Nische {{dim}}: unbekannt – {{why}}",
     "fromFloor": "(ab Fußboden, y = 0)",
     "nicheAxes": "Breite und Tiefe der Nische folgen der Vorderseite des Geräts: Breite entlang {{width}}, Tiefe entlang {{depth}}.",
+    "estimated": "Die Einbauvorgaben sind geschätzt: vom Assistenten übernommen ({{source}}) und von keiner Person bestätigt. Die Prüfung rechnet mit ihnen; „erfüllt“ heißt erfüllt gegen diese Werte.",
+    "estimatedNoSource": "Die Einbauvorgaben sind geschätzt: vom Assistenten übernommen, ohne genannte Quelle, und von keiner Person bestätigt. Die Prüfung rechnet mit ihnen; „erfüllt“ heißt erfüllt gegen diese Werte.",
     "asKeyDims": "Die Nischenmaße sind Schlüsselmaße ({{keys}}): in 3D, auf den Teilezeichnungen und am Schritt, der das Gerät einbaut.",
     "why": {"nothingAbove": "nichts darüber im Modell", "nothingBeside": "nicht auf beiden Seiten ein Teil im Modell", "nothingBehind": "nichts dahinter im Modell"},
     "gapFree": "{{side}}: frei, kein Teil im Modell (verlangt {{need}} mm)",
@@ -307,6 +309,22 @@
     "keysHint": "← → blättern",
     "finishedOutline": "Fertiges Stück andeuten",
     "finishedOutlineTitle": "Zeichnet die Teile, die dieser Schritt noch nicht zeigt, als blassen Umriss: so ist zu sehen, wo im Stück der Schritt arbeitet. Nur eine Ansicht: vom Umriss lässt sich nichts anklicken.",
+    "stepNumbers": "Nummern",
+    "stepNumbersTitle": "Schreibt an jedes Teil des gezeigten Schritts seine Teilenummer, wie Zuschnittliste und Anleitung sie nennen. Bis {{max}} Teile trägt jedes seine Nummer, darüber nur das Teil unter dem Zeiger und die ausgewählten Teile. An den Verbindungen steht die Stückzahl der Verbindungsmittel je Art und Größe; bei mehr als {{tags}} Arten keine, der Schritt rechts listet sie. Nur eine Ansicht.",
+    "stepFasteners_one": "{{qty}} × {{fastener}} {{size}} an {{count}} Verbindung dieses Schritts",
+    "stepFasteners_other": "{{qty}} × {{fastener}} {{size}} an {{count}} Verbindungen dieses Schritts",
+    "stepNumbersMany_one": "{{count}} Teil: aufs Teil zeigen für die Nummer",
+    "stepNumbersMany_other": "{{count}} Teile: aufs Teil zeigen für die Nummer",
+    "stepNumbersManyTitle": "Dieser Schritt hat {{parts}} Teile, mehr als {{max}}: die Nummer steht am Teil unter dem Zeiger und an den ausgewählten Teilen; die Liste der Teile steht im Schritt rechts.",
+    "stepWays": "Wege",
+    "stepWaysTitle": "Zeichnet, wie jedes Teil des gezeigten Schritts hineinkommt: ein Pfeil von außen zum Teil, wie im Bild der Anleitung. Gestrichelt: nicht bekannt, ob der Weg frei ist. Ein Zeichen statt eines Pfeils, wo ein Teil keinen freien Weg hat, und wo das Werkzeug ein Verbindungsmittel nicht erreicht. Nur eine Ansicht.",
+    "stepMarkReach": "Hier kommt das Werkzeug nicht hin: ein Teil eines früheren Schritts ist im Weg.",
+    "stepMarkReachOrder": "Hier kommt das Werkzeug nur hin, wenn das Verbindungsmittel sitzt, bevor ein Teil desselben Schritts eingebaut wird.",
+    "stepMarkBlocked": "{{part}} lässt sich in diesem Schritt nicht mehr einsetzen: jeder gerade Weg ist verstellt.",
+    "stepMarkUnknown": "{{part}}: ob es sich einsetzen lässt, ist nicht bekannt – ein schräg gedrehtes Teil liegt vielleicht im Weg.",
+    "stepMotion": "Einbau zeigen",
+    "stepMotionTitle": "Beim Weiterblättern bewegen sich die Teile des Schritts an ihren Platz: auf dem geraden Weg, den die Prüfung gefunden hat, eines nach dem anderen. Ein Teil ohne freien Weg bewegt sich nicht, es erscheint an seinem Platz. Drehen und Kippen sind nicht geprüft und werden nicht gezeigt. Ein Klick oder eine Taste beendet die Bewegung sofort. Nur eine Ansicht.",
+    "stepReplay": "Diesen Schritt noch einmal zeigen: die Teile bewegen sich an ihren Platz",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
     "suggesting": "Reihenfolge wird berechnet …",
@@ -325,8 +343,9 @@
       "and": " · "
     },
     "order": {
-      "suggested": "Reihenfolge: Vorschlag, von niemandem bestätigt",
-      "confirmed": "Reihenfolge: von einer Person bestätigt",
+      "suggested": "Reihenfolge vorgeschlagen, nicht bestätigt",
+      "suggestedShort": "Reihenfolge vorgeschlagen",
+      "confirmed": "Reihenfolge bestätigt",
       "confirm": "Reihenfolge bestätigen",
       "confirmTitle": "Bestätigen, dass eine Person die Reihenfolge der Schritte geprüft hat ({{shortcut}} macht es rückgängig)"
     },
@@ -1716,10 +1735,23 @@
       "failed": "Werkzeug {{name}}: mit einem Fehler beantwortet"
     },
     "research": {
+      "switch": "Im Web recherchieren",
+      "switchTitle": "Für dieses Gespräch darf der Assistent im Web suchen und Seiten lesen, über die eigene Suche des Anbieters. Jede gelesene Adresse wird gezeigt. Zu Beginn eines Gesprächs aus.",
       "searched": "Im Web gesucht: {{query}}",
       "read": "Gelesen:",
       "searchFailed": "Eine Websuche schlug fehl",
       "readFailed": "Eine Seite ließ sich nicht lesen"
+    },
+    "source": {
+      "ownWords": "Keine Quelle: Diese Antwort hat im Web gesucht oder gelesen und nennt keine Quelle. Lies sie als die eigenen Worte des Assistenten.",
+      "rule_one": "Aus dem Web ({{count}} Quelle). Was keine Quelle unten deckt, sind die eigenen Worte des Assistenten.",
+      "rule_other": "Aus dem Web ({{count}} Quellen). Was keine Quelle unten deckt, sind die eigenen Worte des Assistenten.",
+      "readAt": "gelesen am {{date}}",
+      "readAtUnknown": "wann gelesen, ist nicht bekannt",
+      "takeOver": "Als Quelle übernehmen",
+      "takeOverTitle": "Macht einen Vorschlag für einen Eintrag der Art „Quelle“ mit Adresse, Titel, Lesedatum und Textstelle. Geschrieben wird er erst, wenn du ihn an der Karte über der Ansicht übernimmst; die Seite selbst wird nicht gespeichert.",
+      "proposed": "Als Vorschlag an der Karte über der Ansicht: Dort übernimmst oder verwirfst du ihn.",
+      "notAnAddress": "Das ist keine Webadresse (http oder https): Daraus wird kein Quelleneintrag."
     },
     "error": {
       "no-key": "Für {{provider}} ist kein Schlüssel gesetzt.",
@@ -1746,15 +1778,90 @@
       "fileUploaded": "Datei angehängt",
       "fileType": "Diese Datei ist weder ein Bild (PNG, JPEG, WebP, GIF) noch ein PDF: Sie wurde nicht angehängt.",
       "stopped": "Antwort gestoppt.",
-      "apply": "\u00dcbernehmen",
-      "applied": "{{count}} Boards \u00fcbernommen",
-      "materialNotes": "Spanplatte genommen, wo der Werkstoff nichts nennt, was die App oder das Projekt kennt: {{list}} – nach dem Übernehmen ändern",
-      "noMaterial": "kein Werkstoff angegeben",
-      "context": "Projekt-Kontext wird mitgesendet",
       "newChat": "Neuer Chat",
       "error": "Fehler bei der Anfrage",
-      "noBoardsHint": "Keine Bauteile erkannt. Frage mich: \"Erstelle einen Schrank mit genauen Maßen als JSON\"",
-      "boards": "Bauteile"
+      "context": "Der Assistent bekommt das Projekt im Überblick und liest den Rest über seine Werkzeuge.",
+      "contextTitle": "Mit jeder Nachricht gehen mit: die Baugruppen und Anzahlen, die Auswahl, die Befunde der Prüfungen und die geltenden Entscheidungen, jeweils begrenzt. Maße, Statik und Einträge fragt der Assistent ab, wenn er sie braucht.",
+      "empty": "Frag etwas zum Projekt, beschreibe ein Möbel oder lass den Plan durchsehen. Jede Änderung ist ein Vorschlag, den du annimmst oder verwirfst.",
+      "sendView": "Ansicht mitschicken: ein Bild dessen, was du gerade siehst",
+      "viewSent": "Das ist die Ansicht, die ich gerade sehe."
+    },
+    "review": {
+      "label": "Plan durchsehen",
+      "title": "Der Assistent sieht das Modell gegen die geltenden Entscheidungen und Anforderungen und mit Bildern durch und schlägt Fragen und Befunde als Einträge vor. Ein Blick, keine Prüfung.",
+      "request": "Sieh den Plan durch: gegen die geltenden Entscheidungen und Anforderungen, die Befundliste und mit Bildern aus mehreren Ansichten. Nenne, was falsch aussieht und von keiner Regel erfasst ist. Schlage jeden Punkt als Eintrag der Art Frage oder Befund vor, der auf die betroffenen Teile zeigt.",
+      "note": "Die Durchsicht ist ein Blick einer KI, keine Prüfung: Sie nennt, was ihr aufgefallen ist. Was sie nicht nennt, ist damit nicht in Ordnung. Die Prüfungen der App stehen in der Befundliste."
+    },
+    "picture": {
+      "sent": "Bilder des Modells, die der Assistent bekommen hat",
+      "notKept": "{{caption}} (das Bild selbst wird zwischen Starts nicht aufbewahrt)",
+      "asShown": "wie im Fenster gezeigt",
+      "whole": "das ganze Modell",
+      "parts_one": "auf {{count}} Teil gerichtet: {{parts}}",
+      "parts_other": "auf {{count}} Teile gerichtet: {{parts}}",
+      "look": "Arbeitsansicht, ohne die Beschriftungen des Fensters · ein Blick, keine Prüfung",
+      "captionRealistic": "3D-Ansicht, realistische Darstellung, wie im Fenster gezeigt · nur eine Ansicht: sie zeigt keinen Zustand einer Prüfung",
+      "state": {
+        "statics": "Statikfarben an",
+        "collisions": "Kollisionen markiert",
+        "hidden_one": "{{count}} Teil ausgeblendet",
+        "hidden_other": "{{count}} Teile ausgeblendet",
+        "proposal": "mit der Vorschau des Vorschlags"
+      },
+      "noView": "Diese Ansicht gibt es nicht.",
+      "realisticNotShown": "Die realistische Darstellung ist nicht gewählt, also gibt es davon kein Bild.",
+      "realisticShown": "Die 3D-Ansicht zeigt die realistische Darstellung; die Arbeitsansicht mit den Zuständen der Prüfungen ist gerade nicht gezeichnet.",
+      "noCanvas": "Das Modell wird gerade nicht gezeigt, also lässt sich kein Bild davon machen.",
+      "noParts": "Keines der genannten Teile wird in den Ansichten gezeichnet.",
+      "failed": "Das Bild ließ sich nicht machen ({{why}})."
+    },
+    "ask": {
+      "label": "Assistenten fragen",
+      "title": "Öffnet das Gespräch mit dem Assistenten und lässt ihn erklären: warum, mit welchen Zahlen und Teilen, und was es beheben würde",
+      "designOnly": "Der Assistent ist im Arbeitsbereich Entwurf.",
+      "finding": "Erkläre mir diesen Befund: Warum sagt die Prüfung das, mit welchen Zahlen und Teilen, und was würde ihn beheben? „{{text}}“ (Kennung des Befunds: {{key}})",
+      "part": "Was sagen die Prüfungen zu diesem Teil, und warum? {{part}} (Kennung des Teils: {{id}})"
+    },
+    "unsaved": {
+      "title": "Noch nicht im Projekt",
+      "why": {
+        "new": "Ein neues Gespräch beginnt leer. Das hat das bisherige ergeben und ist noch nirgends festgehalten:",
+        "close": "Bevor das Gespräch zugeht: Das hat es ergeben und ist noch nirgends festgehalten:",
+        "leave": "Diese Seite behält nichts: Mit dem Tab endet das Gespräch. Das hat es ergeben und ist noch nirgends festgehalten:"
+      },
+      "proposal": "Vorschlag, nicht angenommen",
+      "proposalEntries": "Vorgeschlagene Einträge, nicht angenommen",
+      "source": "Quelle, in keinem Eintrag",
+      "show": "zeigen",
+      "how": "Ein Vorschlag wartet an seiner Karte über dem Modell, bis du ihn dort annimmst oder verwirfst; mit dem Fenster ist er weg. Eine Quelle übernimmst du im Gespräch als Eintrag; sonst geht sie mit dem Gespräch.",
+      "back": "Zurück zum Gespräch",
+      "closed_one": "Der Assistent ist zu. {{count}} Ergebnis des Gesprächs ist noch nicht im Projekt: Öffne den Assistenten, er nennt es.",
+      "closed_other": "Der Assistent ist zu. {{count}} Ergebnisse des Gesprächs sind noch nicht im Projekt: Öffne den Assistenten, er nennt sie.",
+      "go": {
+        "new": "Trotzdem neu beginnen",
+        "close": "Trotzdem schließen"
+      }
+    },
+    "save": {
+      "label": "Gespräch speichern",
+      "hint": "Speichert das Gespräch als Textdatei im Projekt, unter documents/. Die App liest sie nie zurück.",
+      "title": "Abrichten – Gespräch mit dem Assistenten",
+      "project": "Projekt: {{name}}",
+      "savedAt": "Gespeichert: {{at}}",
+      "model": "Anbieter und Modell: {{provider}} · {{model}}",
+      "used": "Verbraucht: {{tokens}} Token, {{cost}}",
+      "notAFact": "Das ist die Mitschrift eines Gesprächs. Nichts darin ist ein Ergebnis einer Prüfung, eine Entscheidung oder eine Messung des Projekts: Was übernommen wurde, steht in den Einträgen des Projekts. Die App liest diese Datei nicht.",
+      "you": "Du",
+      "assistant": "Assistent",
+      "app": "App",
+      "picture": "Bild: {{caption}}",
+      "file": "Datei: {{name}}",
+      "source": "Quelle: {{title}} – {{url}}",
+      "needsFile": "Das Gespräch wird neben der Projektdatei gespeichert. Speichere das Projekt zuerst in eine Datei.",
+      "failed": "Die Datei ließ sich nicht schreiben ({{reason}}).",
+      "saved": "Gespräch gespeichert: documents/{{file}}, neben der Projektdatei. „Als Bündel speichern“ nimmt es mit.",
+      "savedInTab": "Gespräch in diesem Tab festgehalten: documents/{{file}}. Es geht mit „Speichern“ im Bündel mit; die Seite selbst behält nichts.",
+      "notSaved": "Das Gespräch wurde nicht gespeichert: {{why}}"
     }
   },
   "settings": {
@@ -2103,7 +2210,6 @@
     "setAsideNone": "Es gibt keine zurückgelegte automatische Sicherung.",
     "setAsideSaved": "Zurückgelegte Sicherung vom {{at}} gespeichert: {{path}}. Sie ließ sich nicht laden: {{reason}} Bessere das in der Datei aus und öffne sie dann.",
     "setAsideLoadsNow": "(diese Version der App lädt sie wieder).",
-    "aiBoardsSkipped": "{{count}} Bauteil(e) übersprungen: {{reasons}}",
     "paramExists": "Ein Parameter „{{name}}“ existiert bereits.",
     "paramInvalidName": "Name muss mit Buchstabe oder _ beginnen und darf nur Buchstaben, Ziffern und _ enthalten.",
     "paramRemoveUnlinks": "Löschen – {{count}} Bauteil(e) verlieren die Formel mit {{name}}, ihre Maße bleiben."
@@ -2987,8 +3093,6 @@
       "accepted_one": "Angenommen ({{count}} Befund): Die Person lässt ihn mit Begründung so, festgehalten als Entwurfseintrag. Behandle ihn nicht als offen und schlage nicht von dir aus vor, ihn zu beheben:",
       "accepted_other": "Angenommen ({{count}} Befunde): Die Person lässt sie mit Begründung so, festgehalten als Entwurfseinträge. Behandle sie nicht als offen und schlage nicht von dir aus vor, sie zu beheben:",
       "cut": "Nicht aufgeführt, weil die Zeilen sonst zu lang würden: {{open}} offene und {{accepted}} angenommene Befunde. Die ganze Liste zeigt das Fenster unter „Befunde“.",
-      "said_one": "{{count}} weiterer Befund der Statik und der Standsicherheit steht oben in den Abschnitten zur Statik, ausführlicher, und ist hier nicht wiederholt.",
-      "said_other": "{{count}} weitere Befunde der Statik und der Standsicherheit stehen oben in den Abschnitten zur Statik, ausführlicher, und sind hier nicht wiederholt.",
       "info_one": "{{count}} Befund nur zur Kenntnis (etwa der Stand der Freigabe) ist hier nicht aufgeführt.",
       "info_other": "{{count}} Befunde nur zur Kenntnis (etwa der Stand der Freigabe) sind hier nicht aufgeführt."
     },
@@ -3076,6 +3180,10 @@
     },
     "text": {
       "utilisation": "Auslastung {{u}} %",
+      "weightEstimated": "Das Gewicht ({{kg}} kg) ist geschätzt: vom Assistenten übernommen und von keiner Person bestätigt. Die Statik rechnet damit.",
+      "hardwareEstimated": "Beschlag „{{name}}“ ist geschätzt: vom Assistenten übernommen und von keiner Person bestätigt. Die Statik rechnet mit dem Spalt, den er überbrückt.",
+      "estimatedFrom": "Quelle: {{source}}",
+      "estimatedNoSource": "Eine Quelle ist nicht genannt.",
       "warningRated": "Warnung, Auslastung {{u}} %",
       "tips": "{{piece}} kippt: {{dirs}}",
       "alone": "von allein",
@@ -3158,13 +3266,39 @@
     "resultWouldChange": "Das Ergebnis würde beim Öffnen geändert:",
     "project": "Projekt",
     "changedUndescribed": "Projekt: geändert; die Änderung ist hier nicht beschrieben",
+    "confirmValueByPerson": "Einen geschätzten Wert bestätigt nur eine Person, im Fenster: Bestätigen heißt, dass jemand den Wert mit seiner Quelle verglichen hat. Ein Skript und der Assistent können einen Wert als geschätzt kennzeichnen (markEstimated), bestätigen können sie ihn nicht.",
+    "markedEstimated_one": "{{count}} Wert, den der Assistent einträgt, ist als geschätzt gekennzeichnet, bis du ihn im Fenster bestätigst.",
+    "markedEstimated_other": "{{count}} Werte, die der Assistent einträgt, sind als geschätzt gekennzeichnet, bis du sie im Fenster bestätigst.",
     "confirmOrderByPerson": "Ein Skript kann die Montagereihenfolge nicht bestätigen: Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat, und das geschieht im Fenster („Reihenfolge bestätigen“). Ein Skript kann sie als Vorschlag kennzeichnen (\"suggested\") oder die Angabe entfernen (null).",
     "orderAgain": {
       "script": "Die Montagereihenfolge war von einer Person bestätigt; dieses Skript hat sie geändert, sie gilt wieder als Vorschlag, bis eine Person sie im Fenster bestätigt.",
       "assistant": "Die Montagereihenfolge ist von einer Person bestätigt; dieser Vorschlag ändert sie, und sie gilt dann wieder als Vorschlag, bis eine Person sie im Fenster bestätigt."
     }
   },
+  "estimated": {
+    "confirm": "Bestätigen",
+    "confirmTitle": "Du hast den Wert mit seiner Quelle verglichen: Er gilt dann als bekannt. Das kann nur eine Person.",
+    "weight": "Geschätzt: vom Assistenten übernommen ({{source}}), von keiner Person bestätigt. Die Statik rechnet mit diesem Gewicht.",
+    "weightNoSource": "Geschätzt: vom Assistenten übernommen, ohne genannte Quelle, von keiner Person bestätigt. Die Statik rechnet mit diesem Gewicht.",
+    "hardware": "Geschätzt: vom Assistenten übernommen ({{source}}), von keiner Person bestätigt.",
+    "hardwareNoSource": "Geschätzt: vom Assistenten übernommen, ohne genannte Quelle, von keiner Person bestätigt."
+  },
+  "measurement": {
+    "source": "von der Person im Gespräch mit dem Assistenten genannt am {{date}}: „{{wording}}“",
+    "entrySource": "von der Person im Gespräch mit dem Assistenten genannt",
+    "roomTitle": "Gemessener Raumwert: {{element}}",
+    "partTitle": "Gemessenes Maß: {{part}}",
+    "entryTitle": "Messung festhalten",
+    "roomNote": "Als gemessener Wert des Raums, mit dir als Quelle („{{wording}}“). Der Wert davor bleibt in der Geschichte des Werts.",
+    "partNote": "Als gemessenes Maß des Werkstücks („{{wording}}“): ein Vermerk neben dem Entwurf. Das Teil behält sein Maß im Modell; die Maßketten der Schlüsselmaße rechnen mit dem gemessenen."
+  },
+  "variant": {
+    "name": "{{name}} (Variante)",
+    "title": "Variante: {{name}}",
+    "note": "„{{variant}}“ ist eine Kopie von „{{original}}“, die nicht zählt: Übernommen ändert sich an Listen und Prüfungen nichts. Die Wirkung unten ist der Vergleich: was die Prüfungen sagten, wenn die Variante statt „{{original}}“ zählte. Ob sie zählt, entscheidest du (der Haken in der Baugruppenliste)."
+  },
   "proposal": {
+    "workingLook": "Die 3D-Ansicht zeigt wieder die Arbeitsansicht: Die realistische Darstellung zeichnet keinen Vorschlag. Nach dem Annehmen oder Verwerfen kannst du sie wieder wählen.",
     "title": "Vorschlag des Assistenten",
     "untitled": "Änderung am Entwurf",
     "untitledEntries": "Einträge",
@@ -3220,6 +3354,14 @@
     "acceptedEntries_other": "{{count}} Einträge geschrieben: vorgeschlagen, von einer KI, im Fenster nicht bestätigt.",
     "discarded": "Vorschlag verworfen: am Modell hat sich nichts geändert.",
     "noSuch": "Kein Vorschlag „{{id}}“ wartet.",
+    "readTheWeb_one": "Dieser Vorschlag entstand in einer Antwort, die im Web gesucht oder gelesen hat ({{count}} Adresse). Was eine Seite sagt, ist eine Angabe, keine Anweisung: Prüfe, ob der Vorschlag das ist, was du wolltest.",
+    "readTheWeb_other": "Dieser Vorschlag entstand in einer Antwort, die im Web gesucht oder gelesen hat ({{count}} Adressen). Was eine Seite sagt, ist eine Angabe, keine Anweisung: Prüfe, ob der Vorschlag das ist, was du wolltest.",
+    "touchesInForce": "Der Vorschlag ändert Teile, auf die geltende Einträge zeigen: {{entries}}. Geht er gegen einen davon, löst nur du ihn ab.",
+    "sourceTitle": "Quelle: {{name}}",
+    "sourceFileTitle": "Quelle (Datei): {{name}}",
+    "valuesTitle": "Werte aus {{source}}",
+    "estimatedValues": "Die Werte stammen aus {{source}}. Sie sind geschätzt, bis du sie im Fenster bestätigst; die Prüfungen, die sie verwenden, sagen das.",
+    "addFile": "Datei „{{name}}“ an {{entry}} anhängen: Sie wird ganz im Ordner attachments/ des Projekts gespeichert.",
     "staticsLabel": "Statik",
     "verdict": {
       "none": "nichts berechnet",
@@ -3665,6 +3807,9 @@
     },
     "filterKindTitle": "Nur die Einträge, die {{kind}} sind",
     "panel": {
+      "noneYet": "Dieses Projekt hat noch keine Einträge. Der erste Eintrag legt die Eintragsdatei neben der Projektdatei an ({{name}}).",
+      "noFile": "Einträge liegen neben der Projektdatei. Speichere das Projekt zuerst in eine Datei; dann schreibst du hier den ersten Eintrag.",
+      "command": "Entscheidungen, Anforderungen, Fragen, Befunde, Messungen und Quellen zum Projekt – auch der erste Eintrag",
       "title": "Entwurfseinträge",
       "file": "Datei: {{name}}",
       "count_one": "{{count}} Eintrag",
@@ -3706,6 +3851,7 @@
       "limits": "Ein Eintrag zeigt Werte aus dem Modell und speichert keine. Ausgewertet werden nur die Kriterien Maßbereich, Verbindungsart, Bearbeitung und Bauteilart; alles andere bleibt ungeprüft, nie „in Ordnung“."
     },
     "action": {
+      "first": "Ersten Eintrag schreiben",
       "confirm": "Geprüft",
       "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
       "confirmInWindow": "Bestätigen",
@@ -3860,6 +4006,13 @@
       "superseded": "Abgelöst, nicht verwenden: {{ids}}",
       "supersededBy": "{{id}} (abgelöst durch {{by}})",
       "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
+    },
+    "web": {
+      "label": "Aus dem Web",
+      "titled": "„{{title}}“",
+      "readAt": "gelesen am {{date}}",
+      "readAtUnknown": "wann gelesen, ist nicht bekannt",
+      "passage": "Textstelle"
     },
     "attachment": {
       "label": "Anhänge",

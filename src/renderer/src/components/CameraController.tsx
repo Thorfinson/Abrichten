@@ -14,12 +14,12 @@ import { assemblyCounts } from '../utils/activeParts'
  * Orthographic camera configuration per 2D view.
  * Position is far along the viewing axis; up defines screen-Y.
  */
-interface OrthoConfig {
+export interface OrthoConfig {
   position: [number, number, number]
   up: [number, number, number]
 }
 
-const ORTHO_CONFIGS: Record<Exclude<ViewMode, '3d'>, OrthoConfig> = {
+export const ORTHO_CONFIGS: Record<Exclude<ViewMode, '3d'>, OrthoConfig> = {
   front: { position: [0, 0, 10000], up: [0, 1, 0] },
   side:  { position: [10000, 0, 0], up: [0, 1, 0] },
   top:   { position: [0, 10000, 0], up: [0, 0, -1] }
@@ -31,13 +31,15 @@ const ORTHO_ZOOM_MIN = 0.01
 const ORTHO_ZOOM_MAX = 300
 /** Fit view: room around the model for dimension lines (mm); the overlays over the view are left free by insets
  *  (fitInsets, decision 0288) */
-const FIT_PAD_MM = 60
+export const FIT_PAD_MM = 60
+/** Where the 3D view looks from when it frames the model: from the front right, a little above (a direction, not a length) */
+export const FIT_3D_FROM: readonly [number, number, number] = [0.6, 0.5, 0.8]
 /**
  * What lies over a view and is left free by framing (decision 0288): the overlays the canvas marks `data-canvas-inset`
  * (the HUD, the statics legend, the floating properties card), the tool strip, the assembly timeline and the right
  * column where it lies over the canvas
  */
-const OVERLAYS = '[data-canvas-inset], [role="toolbar"][aria-orientation="vertical"], [data-testid="assembly-timeline"], [data-testid="right-column"][data-mode="overlay"]'
+export const OVERLAYS = '[data-canvas-inset], [role="toolbar"][aria-orientation="vertical"], [data-testid="assembly-timeline"], [data-testid="right-column"][data-mode="overlay"]'
 /** Ortho zoom per mouse wheel notch */
 const WHEEL_ZOOM_STEP = 1.08
 /** 3D: how much nearer one mouse wheel notch brings the camera (as OrbitControls had it: 0.95 of the distance) */
@@ -210,7 +212,7 @@ export function CameraController({ orbitRef, containerRef }: {
     const inset = viewInsets()
     const usableW = Math.max(1, w - inset.left - inset.right), usableH = Math.max(1, h - inset.top - inset.bottom)
     const camDist = Math.max(500, radius * 2.5) * (w > 0 && h > 0 ? Math.max(1, h / Math.min(usableH, usableW)) : 1)
-    const offset = new THREE.Vector3(0.6, 0.5, 0.8).multiplyScalar(camDist)
+    const offset = new THREE.Vector3(...FIT_3D_FROM).multiplyScalar(camDist)
     // the middle of the model lies in the middle of what the insets leave free
     const cam = controls.object as THREE.PerspectiveCamera
     const perPx = h > 0 ? (2 * offset.length() * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h : 0

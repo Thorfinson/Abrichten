@@ -16,7 +16,7 @@ Shortcuts do nothing while you type in a text field, except `Ctrl+S`: it hands o
 | `B` | Show/hide the parts column (in the assembly workspace the column shows the steps) |
 | `?` | Shortcut overview (press again to close) |
 | `Ctrl+K` | Command palette |
-| `Esc` | Cancel a running drag. Otherwise close the topmost dialog or menu, or end "Place load". With the focus in the AI chat, close the chat. Otherwise deselect, switch back to the Select tool and clear all measurements |
+| `Esc` | Cancel a running drag. Otherwise close the topmost dialog or menu, or end "Place load". With the focus in the AI chat, close the chat (what the conversation leaves that is not in the project yet is then named in the message line). Otherwise deselect, switch back to the Select tool and clear all measurements |
 | `+` / `−` | Larger / smaller dimension labels (`=` works as `+`) |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` or `Ctrl+Y` | Redo |

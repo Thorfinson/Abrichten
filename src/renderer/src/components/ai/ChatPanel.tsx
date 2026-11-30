@@ -2,13 +2,14 @@ import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { saidByStaticsSections } from '../../services/chat'
 import { designAiContext } from '../../design/designAi'
+import { entriesHeld, entriesStatus, useEntriesHeld } from '../../assistant/entries'
 import { useFindingsContext } from '../findings/useFindingsContext'
-import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 import { Button, CloseButton, FIELD_CLASS } from '../ui/Dialog'
+import { SwitchTrack } from '../layout/Switch'
 import { restoreChat, restoreUsage, storedChat, type DisplayMessage } from './chatHistory'
 import { ExternalLink } from './ExternalLink'
+import { AnswerSources } from './AnswerSources'
 import type { ContentPart, ConversationMessage, ImageType, ModelInfo, TurnEvent, Usage } from '../../../../shared/assistant/seam'
 import { NO_USAGE, ProviderError, addUsage } from '../../../../shared/assistant/seam'
 import { providerInfo } from '../../../../shared/assistant/providers'
@@ -16,11 +17,16 @@ import { assistantTransport } from '../../assistant/transport'
 import { assistantContext } from '../../assistant/context'
 import { limitReached, runAssistant, type Limits, type RunResult } from '../../assistant/loop'
 import { assistantRefusal, canDo, priceKnown } from '../../assistant/modelUse'
-import { chosenModel, loadModels } from '../../assistant/models'
+import { chosenModel, loadModels, useAssistantModels } from '../../assistant/models'
 import { useAppSettings } from '../../assistant/assistantSettings'
 import { useAssistantReady } from '../../assistant/keyStates'
 import { DEFAULT_TOKEN_LIMIT, tokenLimitKey } from '../../assistant/settingsShape'
 import { formatPlain, formatUsd, parseNumber } from '../../utils/units'
+import { useAssistantAsk } from '../../assistant/ask'
+import { conversationText, saveConversation } from '../../assistant/conversationFile'
+import { outcomeCount, unsavedOutcomes, useConversationOutcomes, type Ending, type UnsavedOutcomes } from '../../assistant/outcomes'
+import { useProposals } from '../../assistant/proposals'
+import { IS_WEB_PAGE } from '../../services/webPage'
 
 const CHAT_STORAGE_KEY = 'abrichten-chat-history'
 const IMAGE_TYPES: readonly ImageType[] = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
@@ -28,16 +34,17 @@ const IMAGE_TYPES: readonly ImageType[] = ['image/png', 'image/jpeg', 'image/web
 /** A message being written carries this mark until its answer is whole */
 type Shown = DisplayMessage & { live?: boolean }
 /** What the person attached to the next message */
-type Attachment = { kind: 'image'; mediaType: ImageType; dataBase64: string; preview: string } | { kind: 'pdf'; name: string; dataBase64: string }
+type Attachment = { kind: 'image'; mediaType: ImageType; dataBase64: string; preview: string; /** a picture of the model: what it shows */ caption?: string } | { kind: 'pdf'; name: string; dataBase64: string }
+/** A message given without typing: "Ask the assistant", "Review the plan" (assistant/ask.ts) */
+interface Given { text: string; review?: boolean }
 
-/** Load chat from localStorage: proposals read again (parser fixes apply, with the project's own materials), whether
- *  each was applied kept (components/ai/chatHistory restoreChat, E32), and what the conversation used so far */
+/** Load chat from localStorage (components/ai/chatHistory restoreChat), and what the conversation used so far */
 function loadChatHistory(): { messages: Shown[]; history: ConversationMessage[]; usage: Usage } {
   try {
     const raw = localStorage.getItem(CHAT_STORAGE_KEY)
     if (raw) {
       const data = JSON.parse(raw)
-      return { ...restoreChat(data, useProjectStore.getState().project.customMaterials ?? []), usage: restoreUsage(data) }
+      return { ...restoreChat(data), usage: restoreUsage(data) }
     }
   } catch { /* ignore */ }
   return { messages: [], history: [], usage: NO_USAGE }
@@ -66,17 +73,21 @@ const patchLive = (list: Shown[], change: (m: Shown) => Shown): Shown[] => {
 }
 
 /**
- * The assistant's conversation (spec 11, parts 1 and 10). The window holds the conversation and runs its loop
- * (assistant/loop.ts); a provider is asked through the transport, which never hands the window a key. What the
+ * The assistant's conversation (spec 11, parts 1, 2, 4, 6, 8 and 10). The window holds the conversation and runs its
+ * loop (assistant/loop.ts); a provider is asked through the transport, which never hands the window a key. What the
  * assistant writes and what a provider returns is shown as text: nothing of it becomes markup. Every answer shows
  * what it used, the conversation its total, and a limit stops a run and says so.
+ *  - The assistant is told the project in outline and reads the rest through its tools (assistant/context.ts); a
+ *    change is a proposal on the card over the model, never something this panel applies.
+ *  - A picture of the model that leaves — one a tool was handed, or the view the person sends — is shown here.
+ *  - "Review the plan" and "Ask the assistant" (assistant/ask.ts) send a request without typing.
+ *  - Before the conversation ends, what it leaves unsaved is named (assistant/outcomes.ts), and it can be saved into
+ *    the project as a text file (assistant/conversationFile.ts).
  */
 export function ChatPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const project = useProjectStore((s) => s.project)
-  // design-lock-ok: App.tsx shows the AI chat only in the design workspace; the store refuses its parts anyway
-  const addAssemblyWithBoards = useProjectStore((s) => s.addAssemblyWithBoards)
   const setShowChatPanel = useUIStore((s) => s.setShowChatPanel)
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen)
   const settings = useAppSettings((s) => s.assistant)
@@ -93,6 +104,16 @@ export function ChatPanel() {
   const [streaming, setStreaming] = useState(false)
   /** The chosen model has no known price and no limit in tokens yet: asked before the first request (part 10) */
   const [askTokens, setAskTokens] = useState<ModelInfo | null>(null)
+  /** Research on the web, for this conversation: off at its start (part 5; what research returns is shown below) */
+  const [research, setResearch] = useState(false)
+  /** The conversation is being saved into the project */
+  const [saving, setSaving] = useState(false)
+  // the chosen model as the provider's list names it, once that list is read: what it can do decides what is offered
+  const listed = useAssistantModels((s) => s.lists[settings.provider])
+  const model = chosenModel(settings, listed)
+  useEffect(() => { if (ready && !listed) void loadModels(settings.provider).catch(() => undefined) }, [ready, settings.provider, listed])
+  const canResearch = canDo(model, 'research') === 'yes'
+  const cannotSee = canDo(model, 'images') === 'no'
   const abortRef = useRef<AbortController | null>(null)
   /** Counts the conversations of this panel: what a run of an earlier one still reports is dropped */
   const talkRef = useRef(0)
@@ -105,9 +126,8 @@ export function ChatPanel() {
   /** A message waits for the limit in tokens the app asked for */
   const waited = useRef(false)
 
-  // the list of findings as the window shows it, as text, when a message is sent (decision 0236); what the statics
-  // sections of the context say already is not repeated
-  const findingsContext = useFindingsContext(saidByStaticsSections)
+  // the list of findings as the window shows it, as text, when a message is sent (decision 0236)
+  const findingsContext = useFindingsContext()
   const findingsRef = useRef(findingsContext)
   findingsRef.current = findingsContext
 
@@ -189,8 +209,8 @@ export function ChatPanel() {
     }
   }, [failureText, lang, t])
 
-  const send = useCallback(async () => {
-    const text = input.trim()
+  const send = useCallback(async (given?: Given) => {
+    const text = given ? given.text : input.trim()
     if (!text && !attachment) return
     if (!ready) return
     if (streaming) return
@@ -217,13 +237,13 @@ export function ChatPanel() {
       return
     }
 
-    const userContent = text || (attachment?.kind === 'pdf' ? t('ai.chat.fileUploaded') : attachment ? t('ai.chat.imageUploaded') : '')
+    const userContent = text || (attachment?.kind === 'pdf' ? t('ai.chat.fileUploaded') : attachment?.caption ? t('ai.chat.viewSent') : attachment ? t('ai.chat.imageUploaded') : '')
 
     // Add user message to display
     setMessages((prev) => [...prev, {
       role: 'user',
       content: userContent,
-      ...(attachment?.kind === 'image' ? { image: attachment.preview } : {}),
+      ...(attachment?.kind === 'image' ? { image: attachment.preview, ...(attachment.caption ? { imageCaption: attachment.caption } : {}) } : {}),
       ...(attachment?.kind === 'pdf' ? { file: attachment.name } : {})
     }])
 
@@ -236,8 +256,8 @@ export function ChatPanel() {
     const newHistory: ConversationMessage[] = [...chatHistory, { role: 'user', parts }]
     setChatHistory(newHistory)
 
-    // Clear input
-    setInput('')
+    // Clear input (what was typed stays when the message was given without typing)
+    if (!given) setInput('')
     removeAttachment()
 
     // Start streaming
@@ -264,20 +284,22 @@ export function ChatPanel() {
     }
 
     try {
-      // the tools the assistant has (spec 11, part 2), loaded with the first message: the window's start pays nothing for them
-      const tools = (await import('../../assistant/tools')).assistantTools()
-      // what the assistant is told before the conversation, taken once per run (assistant/context.ts): the project with
-      // its statics, the one list of findings of every check with where the person stands with each
-      // (components/findings/useFindingsContext), then the design module's decisions in force and its entries around
-      // the selection, only when the project has them (design/designAi.ts)
+      // the tools the assistant has (spec 11, part 2), loaded with the first message: the window's start pays nothing
+      // for them. A model that cannot read images gets no tool for a picture (assistant/tools.ts toolsFor)
+      const tools = (await import('../../assistant/tools')).toolsFor(model)
+      // what the assistant is told before the conversation, taken once per run (assistant/context.ts): its rules, then
+      // the project in outline with what is selected, the one list of findings of every check with where the person
+      // stands with each (components/findings/useFindingsContext), and the design module's decisions in force with its
+      // entries around the selection, only when the project has them (design/designAi.ts)
+      const ui = useUIStore.getState()
       const system = assistantContext({
-        project, language: project.language, payloadKg: useUIStore.getState().staticLoadKg, outsideLoad: useUIStore.getState().staticOutsideLoad,
-        findings: findingsRef.current(),
-        entries: designAiContext(project, useUIStore.getState().selectedBoardIds, project.language)
+        project, language: project.language, workspace: ui.workspace, selection: ui.selectedBoardIds, entriesState: entriesStatus(),
+        findings: findingsRef.current(), entries: designAiContext(project, ui.selectedBoardIds, project.language),
+        model: { pictures: canDo(model, 'images') !== 'no' }
       })
       let total = spent
       const result = await runAssistant({
-        transport: assistantTransport(), provider: settings.provider, model, system, history: newHistory, tools, research: false, limits, spent,
+        transport: assistantTransport(), provider: settings.provider, model, system, history: newHistory, tools, research: research && canDo(model, 'research') === 'yes', limits, spent,
         signal: controller.signal,
         onEvent,
         onUsage: (usage) => { total = addUsage(total, usage); if (shown()) setSpent((prev) => addUsage(prev, usage)) },
@@ -297,7 +319,11 @@ export function ChatPanel() {
           if (at < 0 || !shown()) return prev
           const out = [...prev]
           const first = out[at].tools!.findIndex((x) => x.name === call.name && x.state === 'running')
-          out[at] = { ...out[at], tools: out[at].tools!.map((x, i) => (i === first ? { ...x, state: ran.ok ? 'ok' : 'failed' } : x)) }
+          out[at] = {
+            ...out[at], tools: out[at].tools!.map((x, i) => (i === first ? { ...x, state: ran.ok ? 'ok' : 'failed' } : x)),
+            // every picture a tool handed the model is shown here, with the line that says what it is (part 4)
+            ...(ran.images?.length ? { pictures: [...(out[at].pictures ?? []), ...ran.images.map((p) => ({ caption: p.caption ?? '', src: `data:${p.mediaType};base64,${p.dataBase64}` }))] } : {})
+          }
           return out
         })
       })
@@ -308,66 +334,56 @@ export function ChatPanel() {
         .map((m) => (m.live ? { ...m, live: false } : m))
         .filter((m) => m.role !== 'assistant' || m.content !== '' || !!m.tools?.length || !!m.usage))
 
-      const lastAnswer = result.added[lastIndex(result.added, (m) => m.role === 'assistant')]
-      const fullText = result.end === 'end' && lastAnswer?.role === 'assistant' ? lastAnswer.text : ''
-      if (fullText) {
-        // Parse board actions from complete response; the project's own materials are words it knows too (E32)
-        const actions = extractBoardActions(fullText, project.customMaterials ?? [])
-        setMessages((prev) => {
-          const at = lastIndex(prev, (m) => m.role === 'assistant')
-          if (at < 0) return prev
-          const updated = [...prev]
-          updated[at] = { ...updated[at], actions }
-          return updated
-        })
-        // 20c: If no board actions parsed, add a hint message (while the assistant has no tools to work with)
-        if (!actions && fullText.length > 50 && tools.length === 0) note(t('ai.chat.noBoardsHint'))
-      }
       const said = endNote(result, limits, total)
       if (said) note(said.text, said.alert)
+      // a review is a look by an AI, never a check: said by the app itself, whatever the answer says (part 6)
+      if (given?.review && result.end !== 'model-refused') note(t('ai.review.note'))
     } catch (err) {
       if (shown()) note(`${t('ai.chat.error')}: ${err instanceof Error ? err.message : String(err)}`, true)
     } finally {
       setStreaming(false)
       if (abortRef.current === controller) abortRef.current = null
     }
-  }, [input, attachment, ready, streaming, settings, spent, chatHistory, project, t, note, removeAttachment, endNote, failureText])
+  }, [input, attachment, ready, streaming, settings, spent, chatHistory, project, research, t, note, removeAttachment, endNote, failureText])
 
   /** One message at a time: a second key press while the first is on its way does nothing */
-  const handleSend = useCallback(async () => {
+  const handleSend = useCallback(async (given?: Given) => {
     if (sendingRef.current) return
     sendingRef.current = true
     try {
-      await send()
+      await send(given)
     } finally {
       sendingRef.current = false
     }
   }, [send])
+  const sendRef = useRef(handleSend)
+  sendRef.current = handleSend
+
+  // a request that needs no typing ("Ask the assistant" at a finding or a part): taken once and sent as the person's
+  // message; without a key it waits in the field, under what the panel says is missing
+  const waiting = useAssistantAsk((s) => s.waiting)
+  useEffect(() => {
+    if (!waiting || streaming || sendingRef.current) return
+    const request = useAssistantAsk.getState().take()
+    if (!request) return
+    if (!ready) { setInput(request.text); return }
+    void sendRef.current({ text: request.text, review: request.review })
+  }, [waiting, ready, streaming])
+
+  /** "Send the view": a picture of what the person is looking at, attached to the next message and shown here first */
+  const attachView = useCallback(async () => {
+    const made = await (await import('../../assistant/picture')).modelPicture({ view: 'current', look: useUIStore.getState().viewLook === 'realistic' ? 'realistic' : 'working' })
+    if (!made.ok) { note(made.why, true); return }
+    const p = made.picture
+    setAttachment({ kind: 'image', mediaType: p.mediaType, dataBase64: p.dataBase64, preview: `data:${p.mediaType};base64,${p.dataBase64}`, caption: p.caption })
+    textareaRef.current?.focus()
+  }, [note])
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort()
   }, [])
 
-  const handleApplyBoards = useCallback((action: BoardAction, msgIdx: number) => {
-    // the assembly and its boards in one undo step
-    addAssemblyWithBoards(action.name, action.boards)
-    // Mark the action as applied so the button changes
-    setMessages((prev) => {
-      const updated = [...prev]
-      if (updated[msgIdx]) {
-        updated[msgIdx] = { ...updated[msgIdx], actionsApplied: true }
-      }
-      return [
-        ...updated,
-        {
-          role: 'system' as const,
-          content: t('ai.chat.applied', { count: action.boards.length })
-        }
-      ]
-    })
-  }, [addAssemblyWithBoards, t])
-
-  const handleNewChat = useCallback(() => {
+  const startNewChat = useCallback(() => {
     talkRef.current++
     waited.current = false
     setMessages([])
@@ -375,6 +391,7 @@ export function ChatPanel() {
     setSpent(NO_USAGE)
     setInput('')
     setAskTokens(null)
+    setResearch(false)
     removeAttachment()
     localStorage.removeItem(CHAT_STORAGE_KEY)
     if (streaming) {
@@ -382,6 +399,51 @@ export function ChatPanel() {
       abortRef.current = null
     }
   }, [removeAttachment, streaming])
+
+  // what the conversation leaves that is not in the project yet (part 8, assistant/outcomes.ts): the proposals that
+  // wait, and the sources it showed that no entry names. Named before the conversation ends.
+  const pending = useProposals((s) => s.pending)
+  const entries = useEntriesHeld()
+  const sources = useConversationOutcomes((s) => s.sources)
+  const ending = useConversationOutcomes((s) => s.ending)
+  const setEnding = useConversationOutcomes((s) => s.setEnding)
+  useEffect(() => { useConversationOutcomes.getState().setSources(messages.flatMap((m) => m.sources ?? [])) }, [messages])
+  const outcomes = unsavedOutcomes(sources, pending, entries)
+  const unsaved = outcomeCount(outcomes)
+  /** Ends the conversation the way asked; with unsaved outcomes it names them first, and `sure` goes on */
+  const closedSure = useRef(false)
+  const end = useCallback((how: Exclude<Ending, 'leave'>, sure = false) => {
+    if (unsaved > 0 && !sure) { setEnding(how); return }
+    setEnding(null)
+    if (how === 'new') startNewChat()
+    else { closedSure.current = true; setShowChatPanel(false) }
+  }, [unsaved, setEnding, startNewChat, setShowChatPanel])
+  // the panel goes another way — Esc, the toolbar, another workspace — while something is not in the project yet: it
+  // cannot ask then, so the message line says it. (The conversation itself is kept, and a proposal waits at its card.)
+  useEffect(() => () => {
+    const ui = useUIStore.getState()
+    if (closedSure.current || (ui.showChatPanel && ui.workspace === 'design')) return
+    const left = outcomeCount(unsavedOutcomes(useConversationOutcomes.getState().sources, useProposals.getState().pending, entriesHeld()))
+    if (left > 0) ui.setExportStatus(t('ai.unsaved.closed', { count: left }))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // nothing left to name: the question goes with it; and it is asked anew each time, not kept while the panel is away
+  useEffect(() => { if (ending && unsaved === 0) setEnding(null) }, [ending, unsaved, setEnding])
+  useEffect(() => () => { if (useConversationOutcomes.getState().ending !== 'leave') useConversationOutcomes.getState().setEnding(null) }, [])
+
+  /** "Save conversation": into the project, as a text file of documents/ (assistant/conversationFile.ts) */
+  const handleSave = useCallback(async () => {
+    if (saving || messages.length === 0) return
+    setSaving(true)
+    try {
+      const at = new Date()
+      const text = conversationText(messages, { project: project.name, provider: provider.name, model: model?.name ?? '', at, usage: spent }, t)
+      const saved = await saveConversation(text, at, useUIStore.getState().projectFile?.target, t)
+      if (saved.saved) note(t(IS_WEB_PAGE ? 'ai.save.savedInTab' : 'ai.save.saved', { file: saved.file }))
+      else note(t('ai.save.notSaved', { why: saved.why }), true)
+    } finally {
+      setSaving(false)
+    }
+  }, [saving, messages, project.name, provider.name, model, spent, t, note])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -421,16 +483,34 @@ export function ChatPanel() {
           {t('ai.title')}
         </span>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={handleNewChat} title={t('ai.chat.newChat')}>
+          <Button variant="ghost" size="sm" onClick={() => end('new')} title={t('ai.chat.newChat')}>
             {t('ai.chat.newChat')}
           </Button>
-          <CloseButton onClose={() => setShowChatPanel(false)} />
+          {/* "Save conversation", as an icon: the header of a 320 px column has no room for three words more */}
+          <Button variant="ghost" size="sm" className="w-7 px-0!" onClick={() => { void handleSave() }} disabled={saving || messages.length === 0}
+            aria-label={t('ai.save.label')} title={`${t('ai.save.label')}: ${t('ai.save.hint')}`} data-testid="chat-save">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 4v10m0 0l-4-4m4 4l4-4" /><path d="M5 17v2a1 1 0 001 1h12a1 1 0 001-1v-2" />
+            </svg>
+          </Button>
+          <CloseButton onClose={() => end('close')} />
         </div>
       </div>
 
       {/* Context indicator, and what the conversation used so far (part 10) */}
       <div className="px-3 py-1 text-meta text-chrome-hint border-b border-chrome-border bg-chrome-deep/60">
-        <div>{t('ai.chat.context')}</div>
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1" title={t('ai.chat.contextTitle')}>{t('ai.chat.context')}</span>
+          {/* research on the web, per conversation, off at its start; offered only where the model can (part 5) */}
+          {canResearch && (
+            <button type="button" role="switch" aria-checked={research} onClick={() => setResearch(!research)} title={t('ai.research.switchTitle')} data-testid="chat-research-switch"
+              className="flex shrink-0 items-center gap-1.5 rounded px-1 text-chrome-secondary outline-none hover:text-chrome-text focus-visible:ring-1 focus-visible:ring-action">
+              <SwitchTrack on={research} />
+              {t('ai.research.switch')}
+            </button>
+          )}
+        </div>
+        {ready && model && canDo(model, 'research') === 'no' && <div data-testid="chat-research-unavailable">{t('ai.model.noResearch')}</div>}
         {totalTokens > 0 && (
           <div data-testid="chat-total" data-cost={spent.costUsd ?? ''} data-tokens={totalTokens}>
             {t('ai.usage.total', { tokens: formatPlain(totalTokens, lang, { digits: 0 }) })}
@@ -463,23 +543,33 @@ export function ChatPanel() {
             </Button>
           </div>
         ) : messages.length === 0 ? (
-          <p className="text-xs text-chrome-hint mt-4 text-center">{t('ai.chat.placeholder')}</p>
+          <p className="text-xs text-chrome-hint mt-4 text-center" data-testid="chat-empty">{t('ai.chat.empty')}</p>
         ) : (
           messages.map((msg, i) => (
             <MessageBubble
               key={i}
               message={msg}
-              msgIdx={i}
-              onApply={handleApplyBoards}
             />
           ))
         )}
         <div ref={messagesEndRef} />
       </div>
 
+      {/* before the conversation ends: what it leaves that is not in the project yet (part 8) */}
+      {ending && unsaved > 0 && (
+        <Unsaved outcomes={outcomes} ending={ending} saving={saving} canSave={messages.length > 0}
+          onSave={() => { void handleSave() }} onBack={() => setEnding(null)} onGo={ending === 'leave' ? undefined : () => end(ending, true)} />
+      )}
+
       {/* Input area */}
       {ready && (
         <div className="border-t border-chrome-border p-2 shrink-0">
+          {/* requests that need no typing (part 6) */}
+          <div className="mb-1.5 flex flex-wrap gap-1">
+            <Button size="sm" variant="ghost" disabled={streaming} onClick={() => { void handleSend({ text: t('ai.review.request'), review: true }) }} title={t('ai.review.title')} data-testid="chat-review">
+              {t('ai.review.label')}
+            </Button>
+          </div>
           {/* a model without a known price: a limit in tokens is asked for before the first request (part 10) */}
           {askTokens && (
             <form onSubmit={handleTokenLimit} className="mb-2 rounded border border-chrome-border bg-chrome-deep p-2 text-xs" data-testid="chat-token-limit">
@@ -496,11 +586,15 @@ export function ChatPanel() {
           {attachment && (
             <div className="mb-2 relative inline-block">
               {attachment.kind === 'image' ? (
-                <img
-                  src={attachment.preview}
-                  alt="Upload"
-                  className="h-16 rounded border border-chrome-border object-cover"
-                />
+                <>
+                  <img
+                    src={attachment.preview}
+                    alt={attachment.caption ?? 'Upload'}
+                    className="h-16 rounded border border-chrome-border object-cover"
+                    data-testid="chat-attached-picture"
+                  />
+                  {attachment.caption && <span className="mt-0.5 block max-w-[16rem] text-meta text-chrome-muted" data-testid="chat-attached-caption">{attachment.caption}</span>}
+                </>
               ) : (
                 <span className="block rounded border border-chrome-border bg-chrome-deep px-2 py-1 text-xs text-chrome-secondary" data-testid="chat-attached-file">{attachment.name}</span>
               )}
@@ -535,6 +629,20 @@ export function ChatPanel() {
               </svg>
             </button>
 
+            {/* the view the person is looking at, as a picture for the next message (part 4) */}
+            <button
+              onClick={() => { void attachView() }}
+              disabled={cannotSee}
+              className="shrink-0 w-8 h-8 flex items-center justify-center rounded bg-chrome-surface enabled:hover:bg-chrome-hover text-chrome-secondary disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-action"
+              title={cannotSee ? t('ai.model.noImages') : t('ai.chat.sendView')}
+              aria-label={t('ai.chat.sendView')}
+              data-testid="chat-send-view"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.75" />
+              </svg>
+            </button>
+
             {/* Text input */}
             <textarea
               ref={textareaRef}
@@ -561,7 +669,7 @@ export function ChatPanel() {
               </button>
             ) : (
               <button
-                onClick={handleSend}
+                onClick={() => { void handleSend() }}
                 disabled={!input.trim() && !attachment}
                 className="shrink-0 w-8 h-8 flex items-center justify-center rounded bg-action enabled:hover:bg-action-hover text-action-text disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-action-hover"
                 title={t('ai.chat.send')}
@@ -575,6 +683,45 @@ export function ChatPanel() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * What the conversation leaves that is not in the project yet, named before it ends (part 8): the proposals that wait
+ * and the sources no entry names. The person takes them over where each lives — a proposal at its card, a source at
+ * its line in the conversation — or lets them go; the conversation itself can be saved as it is.
+ */
+function Unsaved({ outcomes, ending, saving, canSave, onSave, onBack, onGo }: {
+  outcomes: UnsavedOutcomes; ending: Ending; saving: boolean; canSave: boolean; onSave: () => void; onBack: () => void; onGo?: () => void
+}) {
+  const { t } = useTranslation()
+  const show = useProposals((s) => s.show)
+  return (
+    <div role="alertdialog" aria-label={t('ai.unsaved.title')} data-testid="chat-unsaved" data-ending={ending}
+      className="shrink-0 border-t border-ai/60 bg-chrome-deep px-3 py-2 text-xs">
+      <p className="font-semibold text-chrome-text">{t('ai.unsaved.title')}</p>
+      <p className="mt-0.5 text-chrome-muted">{t(`ai.unsaved.why.${ending}`)}</p>
+      <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
+        {outcomes.proposals.map((p) => (
+          <li key={p.id} data-testid="chat-unsaved-proposal" data-id={p.id}>
+            <span className="text-chrome-secondary">{t(p.kind === 'design' ? 'ai.unsaved.proposal' : 'ai.unsaved.proposalEntries')}:</span> {p.title}{' '}
+            <button type="button" className="rounded px-1 underline decoration-chrome-divider underline-offset-2 hover:bg-chrome-surface" onClick={() => show(p.id)}>{t('ai.unsaved.show')}</button>
+          </li>
+        ))}
+        {outcomes.sources.map((s) => (
+          <li key={s.url} data-testid="chat-unsaved-source">
+            <span className="text-chrome-secondary">{t('ai.unsaved.source')}:</span> {s.title} <ExternalLink href={s.url} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-chrome-muted">{t('ai.unsaved.how')}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <Button size="sm" disabled={saving || !canSave} onClick={onSave} data-testid="chat-unsaved-save">{t('ai.save.label')}</Button>
+        <span className="flex-1" />
+        <Button size="sm" onClick={onBack} data-testid="chat-unsaved-back">{t('ai.unsaved.back')}</Button>
+        {onGo && <Button size="sm" variant="primary" onClick={onGo} data-testid="chat-unsaved-go">{t(`ai.unsaved.go.${ending}`)}</Button>}
+      </div>
     </div>
   )
 }
@@ -600,13 +747,9 @@ function UsageLine({ usage }: { usage: Usage }) {
 
 /** Single chat message bubble. Everything in it is text: what a provider returns never becomes markup */
 function MessageBubble({
-  message,
-  msgIdx,
-  onApply
+  message
 }: {
   message: Shown
-  msgIdx: number
-  onApply: (action: BoardAction, msgIdx: number) => void
 }) {
   const { t } = useTranslation()
 
@@ -640,10 +783,12 @@ function MessageBubble({
         {message.image && (
           <img
             src={message.image}
-            alt="Upload"
+            alt={message.imageCaption ?? 'Upload'}
             className="max-h-32 rounded mb-1 object-contain"
           />
         )}
+        {/* a picture of the model the person sent: what it shows, also once the picture itself is no longer kept */}
+        {message.imageCaption && <div className="mb-1 text-meta text-chrome-muted" data-testid="chat-picture-caption">{message.imageCaption}</div>}
         {message.file && <div className="mb-1 text-xs text-chrome-muted" data-testid="chat-file">{message.file}</div>}
 
         {/* what the provider searched and read on the web: every address shown */}
@@ -670,45 +815,21 @@ function MessageBubble({
           </ul>
         ) : null}
 
-        {/* where a statement from the web is from: the address, the title and the passage */}
-        {message.sources?.length ? (
-          <ul className="mt-2 space-y-1.5 border-t border-chrome-border pt-1.5 text-xs" data-testid="chat-sources" aria-label={t('ai.sources')}>
-            {message.sources.map((s, i) => (
-              <li key={i}>
-                <div className="font-medium text-chrome-secondary">{s.title}</div>
-                <ExternalLink href={s.url} />
-                {s.passage && <div className="mt-0.5 border-l-2 border-chrome-divider pl-2 text-chrome-muted whitespace-pre-wrap break-words">{s.passage}</div>}
+        {/* where a statement from the web is from: the address, the title, the day it was read and the passage, and
+            the control that takes a source over into the project (part 5, components/ai/AnswerSources) */}
+        {!isUser && <AnswerSources sources={message.sources} researched={!message.live && !!message.research?.length} />}
+
+        {/* the pictures of the model the answer's tools were handed: every picture that leaves is shown (part 4) */}
+        {message.pictures?.length ? (
+          <ul className="mt-2 space-y-1.5" data-testid="chat-pictures" aria-label={t('ai.picture.sent')}>
+            {message.pictures.map((p, i) => (
+              <li key={i} data-testid="chat-picture">
+                {p.src ? <img src={p.src} alt={p.caption} className="max-h-48 w-full rounded border border-chrome-border object-contain" /> : null}
+                <div className="mt-0.5 text-meta text-chrome-muted" data-testid="chat-picture-caption">{p.src ? p.caption : t('ai.picture.notKept', { caption: p.caption })}</div>
               </li>
             ))}
           </ul>
         ) : null}
-
-        {/* Apply boards button — always available for re-import */}
-        {/* Boards the parser had to drop (unusable values) — say why instead of hiding them */}
-        {message.actions?.skipped?.length ? (
-          <div className="mt-2 text-xs text-accent">
-            {t('store.aiBoardsSkipped', { count: message.actions.skipped.length, reasons: message.actions.skipped.join('; ') })}
-          </div>
-        ) : null}
-        {/* boards given chipboard because their word named no known material, or none: said, not silent (E32) */}
-        {message.actions?.materialNotes?.length ? (
-          <div className="mt-2 text-xs text-accent" data-testid="ai-material-notes">
-            {t('ai.chat.materialNotes', { list: message.actions.materialNotes.map((n) => `${n.board}: ${n.word === null ? t('ai.chat.noMaterial') : `„${n.word}“`}`).join('; ') })}
-          </div>
-        ) : null}
-
-        {message.actions && message.actions.boards.length > 0 && (
-          <Button
-            size="sm"
-            onClick={() => onApply(message.actions!, msgIdx)}
-            className={`mt-2 w-full ${message.actionsApplied ? 'text-chrome-muted' : 'ring-1 ring-ai/50'}`}
-          >
-            {message.actionsApplied
-              ? `↻ ${t('ai.chat.apply')} (${message.actions.boards.length} ${t('ai.chat.boards')})`
-              : `${t('ai.chat.apply')} (${message.actions.boards.length} ${t('ai.chat.boards')})`
-            }
-          </Button>
-        )}
 
         {message.usage && <UsageLine usage={message.usage} />}
       </div>

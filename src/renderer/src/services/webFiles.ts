@@ -1,7 +1,7 @@
 import { designFileName, type DesignObservation } from '../../../shared/designFile'
 import type { ElectronAPI, FileRevision } from '../../../shared/projectFile'
 import {
-  BUNDLE_MAX_BYTES, BUNDLE_WARN_BYTES, BundleRefusal, attachmentFileName, attachmentTypeOf, bundleFileName, isSafeName, isZip, packBundle, unpackBundle,
+  BUNDLE_MAX_BYTES, BUNDLE_WARN_BYTES, BundleRefusal, attachmentFileName, attachmentTypeOf, bundleFileName, isConversationFile, isSafeName, isZip, keptDocuments, packBundle, unpackBundle,
   type AttachmentAdded, type AttachmentFile, type BundleObservation
 } from '../../../shared/bundle'
 
@@ -18,8 +18,10 @@ import {
  *  - a project of one's own — a file or a bundle opened, or a project saved from this tab — can have entries written
  *    and files attached: they are held here, in the tab, until "Save" hands them over (decision 0356). The entries
  *    of the published example are shown and never written;
- *  - "Save" is a download: the project file while there is nothing else, and the bundle as soon as there are entries
- *    or attachments (saved). The page that asks does the download; nothing here leaves the page.
+ *  - a conversation with the assistant that the person saves is held here too, as a text file of documents/
+ *    (decision 0362), and so is one that came with an opened bundle; the generated documents of a bundle are not kept;
+ *  - "Save" is a download: the project file while there is nothing else, and the bundle as soon as there are entries,
+ *    attachments or saved conversations (saved). The page that asks does the download; nothing here leaves the page.
  * It leaves out what a browser cannot do: saving into a file, noticing a change on disk, remembering the last file.
  * Without those members the window falls back by itself, as it does in the end-to-end harness. The page keeps
  * nothing: what is held here is in the page's memory and ends with the tab.
@@ -66,9 +68,11 @@ export interface WebHeld {
   entries: boolean
   /** The files of attachments/, in the tab */
   attachments: number
+  /** The conversations with the assistant saved into documents/, in the tab */
+  documents: number
   /** What "Save" downloads now: the project file alone, or the bundle */
   saves: 'file' | 'bundle'
-  /** Entries or attachments changed in the tab since the project was opened or saved */
+  /** Entries, attachments or saved conversations changed in the tab since the project was opened or saved */
   unsaved: boolean
   /** The bytes held: the project file as opened or saved, the entries, the attachments */
   bytes: number
@@ -87,7 +91,7 @@ export interface WebSaved {
 
 /** What the web page offers in the place of the desktop app's bridge, and the calls of its own */
 export interface WebFiles extends Pick<ElectronAPI, 'startFile' | 'acceptFile' | 'withdrawFile' | 'detachFile' | 'designRead' | 'designWrite'>,
-  Required<Pick<ElectronAPI, 'attachmentList' | 'attachmentAdd' | 'attachmentRead' | 'attachmentRemove'>> {
+  Required<Pick<ElectronAPI, 'attachmentList' | 'attachmentAdd' | 'attachmentRead' | 'attachmentRemove' | 'documentSave'>> {
   /** "Open": the chosen project file as read, or the project file of the chosen bundle. Nothing is held until acceptFile */
   fileOpen: () => Promise<BundleObservation | null>
   /** The published example `name` as read now. Nothing is held until acceptFile */
@@ -113,13 +117,15 @@ interface Seen {
   entries: HeldEntries
   /** the files of attachments/ by name */
   attachments: Map<string, { bytes: Uint8Array; hash: string }>
+  /** the conversations saved into documents/, by name (src/shared/bundle.ts keptDocuments) */
+  documents: Map<string, Uint8Array>
   /** the size of the project file as opened or saved */
   projectBytes: number
   /** the entries and attachments as opened or saved (markOf): what differs from it is unsaved */
   saved: string
 }
 
-const NOTHING: WebHeld = Object.freeze({ own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
+const NOTHING: WebHeld = Object.freeze({ own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
 
 const reasonOf = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text)
@@ -131,9 +137,10 @@ function decode(bytes: Uint8Array): string | null {
     return null
   }
 }
-/** The entries and the attachments of a held file, as one word: what tells a change since it was opened or saved */
-const markOf = (s: Pick<Seen, 'entries' | 'attachments'>): string =>
-  `${s.entries.kind === 'file' ? s.entries.hash : ''}|${Array.from(s.attachments.keys()).sort().join(',')}`
+/** The entries, the attachments and the saved conversations of a held file, as one word: what tells a change since it
+ *  was opened or saved */
+const markOf = (s: Pick<Seen, 'entries' | 'attachments' | 'documents'>): string =>
+  `${s.entries.kind === 'file' ? s.entries.hash : ''}|${Array.from(s.attachments.keys()).sort().join(',')}|${Array.from(s.documents.keys()).sort().join(',')}`
 
 export function createWebFiles({ examples, read, pick, hash, hashBytes, startExample, t, warnBytes = BUNDLE_WARN_BYTES }: WebFilesDeps): WebFiles {
   let count = 0
@@ -156,8 +163,9 @@ export function createWebFiles({ examples, read, pick, hash, hashBytes, startExa
       // the entries by their characters: near enough their bytes for a size to warn at
       let bytes = held.projectBytes + (held.entries.kind === 'file' ? held.entries.content.length : 0)
       held.attachments.forEach((a) => { bytes += a.bytes.length })
+      held.documents.forEach((d) => { bytes += d.length })
       next = {
-        own, entries, attachments: held.attachments.size, saves: entries || held.attachments.size > 0 ? 'bundle' : 'file',
+        own, entries, attachments: held.attachments.size, documents: held.documents.size, saves: entries || held.attachments.size > 0 || held.documents.size > 0 ? 'bundle' : 'file',
         unsaved: own && markOf(held) !== held.saved, bytes, large: bytes > warnBytes
       }
     }
@@ -166,9 +174,9 @@ export function createWebFiles({ examples, read, pick, hash, hashBytes, startExa
     listeners.forEach((listener) => listener())
   }
 
-  async function observe(path: string, target: string, content: string, modifiedAt: number, entries: HeldEntries, attachments: Seen['attachments'] = new Map()): Promise<BundleObservation & { kind: 'file' }> {
+  async function observe(path: string, target: string, content: string, modifiedAt: number, entries: HeldEntries, attachments: Seen['attachments'] = new Map(), documents: Seen['documents'] = new Map()): Promise<BundleObservation & { kind: 'file' }> {
     const revision = { path, target, hash: await hash(content) }
-    const seen: Seen = { token: `web:${++count}`, revision, entries, attachments, projectBytes: encode(content).length, saved: '' }
+    const seen: Seen = { token: `web:${++count}`, revision, entries, attachments, documents, projectBytes: encode(content).length, saved: '' }
     seen.saved = markOf(seen)
     last = seen
     return { kind: 'file', token: seen.token, revision, content, modifiedAt }
@@ -215,9 +223,13 @@ export function createWebFiles({ examples, read, pick, hash, hashBytes, startExa
     }
     const attachments: Seen['attachments'] = new Map()
     for (const a of reading.attachments) attachments.set(a.name, { bytes: a.bytes, hash: await bytesHash(a.bytes) })
-    const seen = await observe(reading.project.name, `web:file:${reading.project.name}`, content, file.modifiedAt, entries, attachments)
+    // a conversation a person saved cannot be made again: it stays with the project, in the tab (decision 0362)
+    const kept = keptDocuments(reading.documents)
+    const documents: Seen['documents'] = new Map(kept.map((d) => [d.name, d.bytes]))
+    const seen = await observe(reading.project.name, `web:file:${reading.project.name}`, content, file.modifiedAt, entries, attachments, documents)
     // generated documents are never read back, and the page does not keep them: said, with what is no part of a project
-    return { ...seen, bundle: { leftOut: reading.leftOut, ...(reading.documents.length ? { documentsNotKept: reading.documents.length } : {}) } }
+    const notKept = reading.documents.length - kept.length
+    return { ...seen, bundle: { leftOut: reading.leftOut, ...(notKept ? { documentsNotKept: notKept } : {}) } }
   }
 
   /** The held file, when it is the one the window names; else the bridge's refusal for a file it does not hold */
@@ -317,6 +329,20 @@ export function createWebFiles({ examples, read, pick, hash, hashBytes, startExa
       changed()
     },
 
+    async documentSave(projectTarget, name, text) {
+      const seen = ownFor(projectTarget)
+      if (typeof name !== 'string' || !isConversationFile(name)) throw new BundleRefusal('unsafeName', String(name))
+      const bytes = encode(String(text))
+      if (current.bytes + bytes.length > BUNDLE_MAX_BYTES) throw new BundleRefusal('tooLarge', String(current.bytes + bytes.length))
+      // never over one that is there: a second one of the same second gets a count
+      const stem = name.replace(/(?:-[1-9]\d?)?\.txt$/, '')
+      let file = `${stem}.txt`
+      for (let n = 2; seen.documents.has(file); n++) file = `${stem}-${n}.txt`
+      seen.documents.set(file, bytes)
+      changed()
+      return { file }
+    },
+
     async save(fileName, data) {
       if (!isSafeName(fileName)) throw new BundleRefusal('unsafeName', fileName)
       const from = held
@@ -324,19 +350,20 @@ export function createWebFiles({ examples, read, pick, hash, hashBytes, startExa
       // the entries go with the project under its name now; entries that cannot be read are not handed on as entries
       const entries: HeldEntries = from?.entries.kind === 'file' ? { ...from.entries, name: entriesName } : { kind: 'none', name: entriesName }
       const attachments: Seen['attachments'] = new Map(from?.attachments ?? [])
+      const documents: Seen['documents'] = new Map(from?.documents ?? [])
       const project = encode(data)
       let bytes: Uint8Array | null = null
-      if (entries.kind === 'file' || attachments.size > 0) {
+      if (entries.kind === 'file' || attachments.size > 0 || documents.size > 0) {
         bytes = await packBundle({
           project: { name: fileName, bytes: project },
           entries: entries.kind === 'file' ? { name: entriesName, bytes: encode(entries.content) } : null,
           attachments: Array.from(attachments, ([name, a]) => ({ name, bytes: a.bytes })),
-          documents: []
+          documents: Array.from(documents, ([name, d]) => ({ name, bytes: d }))
         })
       }
       // packed without a refusal: the tab holds what was saved, as a project of one's own
       const revision = { path: fileName, target: `web:file:${fileName}`, hash: await hash(data) }
-      const seen: Seen = { token: `web:${++count}`, revision, entries, attachments, projectBytes: project.length, saved: '' }
+      const seen: Seen = { token: `web:${++count}`, revision, entries, attachments, documents, projectBytes: project.length, saved: '' }
       seen.saved = markOf(seen)
       last = seen
       held = seen

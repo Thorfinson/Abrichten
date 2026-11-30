@@ -2,7 +2,7 @@ import type { OpenDialogOptions, OpenDialogReturnValue, SaveDialogOptions, SaveD
 import { basename, dirname, join } from 'path'
 import { safeWriteFile, writeTarget } from './safeWrite'
 import { designPathFor } from './designFile'
-import { addAttachment, attachmentPath, listAttachments, packProjectFolder, readAttachment, readBundleFile, unpackFolderFor, unpackInto } from './bundleFolder'
+import { addAttachment, attachmentPath, listAttachments, packProjectFolder, readAttachment, readBundleFile, saveConversationFile, unpackFolderFor, unpackInto } from './bundleFolder'
 import { BundleRefusal, attachmentOfFileName, bundleFileName, type BundleDocument, type BundleObservation, type BundleSaved } from '../shared/bundle'
 import type { FileObservation } from '../shared/projectFile'
 
@@ -63,6 +63,9 @@ export function registerBundleIpc<E>(deps: BundleIpcDeps<E>): {
     if (failed) throw new Error(failed)
   })
   deps.handle('attachment:remove', (event: E, projectTarget: string, file: string) => deps.trash(attachmentPath(pathFor(event, projectTarget), file)))
+
+  // a conversation with the assistant, saved on request as a text file in documents/ (decision 0362)
+  deps.handle('document:save', (event: E, projectTarget: string, name: string, text: string) => saveConversationFile(pathFor(event, projectTarget), String(name), String(text)))
 
   deps.handle('bundle:save', async (event: E, projectTarget: string, documents: BundleDocument[] | null): Promise<BundleSaved | null> => {
     const path = pathFor(event, projectTarget)

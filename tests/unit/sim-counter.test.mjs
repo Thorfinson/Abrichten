@@ -18,7 +18,7 @@ registerHooks({
 globalThis.performance ??= { now: () => Date.now() }
 const sim = await import('../../src/renderer/src/services/static-sim.ts')
 const { runnerText, carriedByLines, translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 const { appValuesPerPart } = await import('../../scripts/check-cases.mjs')
@@ -90,7 +90,7 @@ test('2. a runner pair without a capacity: what hangs on it says "not known" and
   // the script output (scripts/check-cases.mjs appValuesPerPart): the part is marked
   assert.deepEqual(appValuesPerPart(project).parts.get('boxBottom').unsure, ['schiene'])
   // the assistant's context: the pair, and that its capacity is not entered
-  const ctx = serializeProjectContext(project, 'en', 0)
+  const ctx = staticsInWords(project, 'en', 0)
   assert.match(ctx, /runner pair: carries the drawer/)
   assert.match(ctx, /on its runner pair – not known/)
   // control: with a capacity the support is proven against what reaches the pair, and nothing is unsure. Before, a box
@@ -230,7 +230,7 @@ test('6. joints across air whose parts are of an unknown material: the parts are
   const known = pair('multiplex-birke')
   assert.deepEqual(known.results.get('oben').air.map((a) => [a.kind, a.by, a.mm]), [['joint', 'unten', 3]])
   // …and in the assistant's context, for the parts that are not checked
-  const ctx = serializeProjectContext({ id: 'p', name: 'Muster', displayUnit: 'mm', language: 'en', createdAt: '', updatedAt: '',
+  const ctx = staticsInWords({ id: 'p', name: 'Muster', displayUnit: 'mm', language: 'en', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'Regal', visible: true, boards: [board('unten', 400, 100, 300, [0, 0, 0], { materialId: 'gibt-es-nicht' }), board('oben', 400, 100, 300, [0, 103, 0], { materialId: 'gibt-es-nicht' })], joints: [joint('oben', 'unten')] }] }, 'en', 0)
   assert.match(ctx, /joint of type screw across 3\.0 mm of air/)
 })

@@ -33,10 +33,14 @@ test('a message to the assistant carries the decisions in force, also one no sel
   expect(requests).toHaveLength(1)
   // what the assistant is told before the conversation: its rules, then the project with its findings and entries
   const prompt: string = systemOf(requests[0])
-  expect(requests[0].system.stable).toContain('5. **Entscheidungen trifft die Person**')
+  // (the rules are written once, in English, for the model: spec 11 part 2, decision 0359)
+  expect(requests[0].system.stable).toContain('1. **You decide nothing.**')
   expect(requests[0].system.changing).toContain('Geltende Entscheidungen (')
   // the rule, where the assistant's rules are
-  expect(prompt).toContain('5. **Entscheidungen trifft die Person**: Du entscheidest nichts.')
+  expect(requests[0].system.stable).toContain('6. **Decisions in force** (listed below when the project has entries) hold for the whole piece, also for parts that are not selected. If a suggestion of yours goes against one of them, say so first and name its id')
+  // the project comes in outline, with what is selected: the left side, not the other parts with their sizes
+  expect(requests[0].system.changing).toMatch(/selected \(1; what the person points at\):\n- Regal 1 Seite links \[id sl\] · assembly Regal · 18 × 700 × 300 mm/)
+  expect(requests[0].system.changing).not.toContain('[id sr]')
   // the decisions in force, in short: the whole-piece decision and the decided requirement on the shelf, neither linked to the selection
   expect(prompt).toContain('Geltende Entscheidungen (entschieden oder im Modell, nicht abgelöst; kurz, höchstens 8000 Zeichen)')
   expect(prompt).toContain('\n- E6 [Entscheidung, entschieden] Alles sichtbare Holz ist Multiplex – Grund: Ein Material, eine Kante.\n')
@@ -44,8 +48,12 @@ test('a message to the assistant carries the decisions in force, also one no sel
   // the entries around the selection stay, with their detail
   expect(prompt).toContain('Ausgewählt: Einträge um Regal 1 Seite links')
   expect(prompt).toContain('- E1 [Entscheidung, vorgeschlagen] Seiten aus 18 mm Multiplex (weil: betrifft Regal 1 Seite links)')
-  // a proposal is not in force, and the superseded entry's statement is not sent at all
-  expect(prompt).not.toContain('Fachboden 19 mm')
+  // a proposal is not in force, and the superseded entry's statement is not sent at all. (The proposed entry may stand
+  // among the findings once the window's list is worked out — "never checked against the model" —, which is no claim
+  // that it is in force: the list of the decisions in force is what is asked here.)
+  const inForce = prompt.slice(prompt.indexOf('Geltende Entscheidungen ('), prompt.indexOf('Ausgewählt: Einträge um'))
+  expect(inForce).toContain('E6 [Entscheidung, entschieden]')
+  expect(inForce).not.toContain('Fachboden 19 mm')
   expect(prompt).not.toContain('Fachboden 16 mm')
   // the fixture's file was written before the door was recorded (decision 0194): said in one line, never as "window"
   expect(prompt).toContain('\nBei 3 der geltenden Einträge ist nicht bekannt, ob sie im Fenster oder per Skript eingetragen wurden.\n')

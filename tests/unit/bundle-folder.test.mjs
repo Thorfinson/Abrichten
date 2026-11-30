@@ -209,12 +209,12 @@ function mainProcess({ held = null, save = [], open = [] } = {}) {
 test('the channels answer for the project file the window holds, and for no other', async (t) => {
   const p = await filled(t)
   const main = mainProcess({ held: { path: p.file, target: p.file } })
-  assert.deepEqual([...main.channels.keys()].sort(), ['attachment:add', 'attachment:list', 'attachment:open', 'attachment:read', 'attachment:remove', 'bundle:save'])
+  assert.deepEqual([...main.channels.keys()].sort(), ['attachment:add', 'attachment:list', 'attachment:open', 'attachment:read', 'attachment:remove', 'bundle:save', 'document:save'])
   assert.deepEqual((await main.call('attachment:list', p.file)).map((f) => f.name).sort(), ['Datenblatt alt.pdf', p.sheet, p.photo].sort())
   // another file than the held one: nothing to list, and nothing is read, written, opened or removed
   const other = join(p.root, 'Anderes.abrichten.json')
   assert.deepEqual(await main.call('attachment:list', other), [])
-  for (const [channel, ...args] of [['attachment:add', other, 'x.pdf', SHEET], ['attachment:read', other, p.sheet], ['attachment:open', other, p.sheet], ['attachment:remove', other, p.sheet], ['bundle:save', other, null]]) {
+  for (const [channel, ...args] of [['attachment:add', other, 'x.pdf', SHEET], ['attachment:read', other, p.sheet], ['attachment:open', other, p.sheet], ['attachment:remove', other, p.sheet], ['bundle:save', other, null], ['document:save', other, 'assistant-conversation-2026-01-01-120000.txt', 'x']]) {
     await assert.rejects(async () => main.call(channel, ...args), /abrichten:design-no-project/, channel)
   }
   // a sender that is not the project window's page is refused by the main process's own rule
