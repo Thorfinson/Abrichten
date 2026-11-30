@@ -38,7 +38,7 @@ export function ChangedFileDialog() {
       role="alertdialog"
       closeOnBackdrop={false}
       onClose={postponeChangedFile}
-      className="w-[560px]"
+      size="md"
       footer={<>
         <Button onClick={postponeChangedFile}>{t('fileChanged.later')}</Button>
         <Button onClick={() => setComparing((c) => !c)} aria-pressed={comparing}>{t('fileChanged.compare')}</Button>

@@ -48,7 +48,7 @@ export function ContactJointsDialog() {
   const toggle = (k: string): void => setSkip((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
 
   return (
-    <ToolDialog title={t('modelling.contacts.title')} testId="modelling-contacts" className="w-[760px]" footer={<>
+    <ToolDialog title={t('modelling.contacts.title')} testId="modelling-contacts" size="lg" footer={<>
       <span className="mr-auto text-xs text-chrome-muted">{t('modelling.contacts.count', { count: chosen.length, total: proposals.length })}</span>
       <Button onClick={close}>{t('ui.close')}</Button>
       <Button variant="primary" onClick={apply} disabled={locked || !fieldsOk || chosen.length === 0} data-testid="contacts-apply">{t('modelling.contacts.apply', { count: chosen.length })}</Button>

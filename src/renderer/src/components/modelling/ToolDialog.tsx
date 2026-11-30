@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Dialog, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
+import { Dialog, FIELD_CLASS, LABEL_CLASS, type DialogSize } from '../ui/Dialog'
 import { useModellingStore } from '../../store/useModellingStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
@@ -12,11 +12,11 @@ import type { NumberField } from '../../hooks/useNumberField'
  * a click beside it, or Esc — handled here, since the tools keep their own small store (store/useModellingStore) and
  * the window's Esc closes only the UI store's panels.
  */
-export function ToolDialog({ title, testId, children, footer, className = 'w-[720px]' }: { title: string; testId: string; children: ReactNode; footer?: ReactNode; className?: string }) {
+export function ToolDialog({ title, testId, children, footer, size = 'lg' }: { title: string; testId: string; children: ReactNode; footer?: ReactNode; size?: DialogSize }) {
   const close = useModellingStore((s) => s.close)
   return (
     <div data-testid={testId} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); close() } }}>
-      <Dialog title={title} onClose={close} className={className} footer={footer}>{children}</Dialog>
+      <Dialog title={title} onClose={close} size={size} footer={footer}>{children}</Dialog>
     </div>
   )
 }

@@ -94,7 +94,7 @@ export function OrderListPanel() {
       title={t('order.title')}
       titleId="order-list-title"
       onClose={() => setShow(false)}
-      className="w-[900px]"
+      size="lg"
       footer={<>
         <div className="mr-auto flex items-baseline gap-3">
           <span className="text-sm font-semibold text-chrome-secondary">{t('order.totalKnown')}</span>

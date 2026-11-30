@@ -13,6 +13,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { formatNumber, numberFieldValue } from '../../utils/units'
 import { BoxRulesFields } from './HardwareFields'
 import { DrawerTravelCheck } from './DrawerTravelCheck'
+import { Button, Dialog } from '../ui/Dialog'
 
 /** Generated drawers are birch plywood; the gap to the selection they are placed next to */
 const DRAWER_MATERIAL_ID = 'multiplex-birke'
@@ -176,14 +177,17 @@ export function DrawerCalcPanel() {
   const undetermined = plan?.issues.filter((i) => NOT_DETERMINED.has(i.kind) && !asked(i)) ?? []
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="drawer-calc-title" className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-[520px] max-w-[calc(100vw-2rem)] max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="p-4 border-b border-chrome-border flex items-center justify-between">
-          <h2 id="drawer-calc-title" className="text-sm font-bold">{t('drawer.title')}</h2>
-          <button onClick={close} aria-label={t('calc.close')} className="text-chrome-muted hover:text-chrome-text text-lg">×</button>
-        </div>
-
-        <div className="p-4 space-y-4 overflow-y-auto">
+    <Dialog
+      title={t('drawer.title')}
+      titleId="drawer-calc-title"
+      onClose={close}
+      size="md"
+      bodyClassName="overflow-y-auto p-4 space-y-4"
+      footer={<>
+        <Button onClick={close}>{t('ui.close')}</Button>
+        <Button variant="primary" onClick={createDrawer} disabled={!plan?.fits}>{t('func.drawerCreate')}</Button>
+      </>}
+    >
           {/* Inputs */}
           <div className="bg-chrome-deep/60 border border-chrome-border rounded p-3 space-y-2">
             <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">{t('drawer.opening')}</h3>
@@ -252,25 +256,6 @@ export function DrawerCalcPanel() {
 
           {/* the selected drawer moved along its travel: what it hits (utils/drawerTravel) */}
           <DrawerTravelCheck />
-
-        </div>
-
-        <div className="p-3 border-t border-chrome-border flex justify-end gap-2">
-          <button
-            onClick={close}
-            className="text-sm px-4 py-1.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
-          >
-            {t('ui.close')}
-          </button>
-          <button
-            onClick={createDrawer}
-            disabled={!plan?.fits}
-            className="text-sm px-4 py-1.5 rounded bg-action text-action-text hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {t('func.drawerCreate')}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

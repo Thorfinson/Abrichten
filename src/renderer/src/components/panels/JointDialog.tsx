@@ -9,7 +9,7 @@ import { fastenerPlaces, jointContact } from '../../utils/drillings'
 import { fastenerRule } from '../../data/fasteners'
 import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
 import { parseNumberList } from '../../utils/units'
-import { useDialogFocus } from '../../hooks/useKeyboard'
+import { Button, Dialog } from '../ui/Dialog'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
@@ -155,7 +155,6 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   const [placeText, setPlaceText] = useState<Record<string, string>>(() =>
     Object.fromEntries((joint?.fasteners ?? []).map((f) => [f.id, positionsText(f.positions, i18n.language)])))
   const [placeBad, setPlaceBad] = useState<Record<string, string>>({})
-  const dialogRef = useDialogFocus<HTMLDivElement>(true)
 
   const editing = joint !== undefined
   const owner = project.assemblies.find((a) => a.id === ownerId)
@@ -207,43 +206,31 @@ function JointForm({ ownerId, joint }: JointFormProps) {
     close()
   }
 
-  const title = editing ? t('func.jointEditTitle') : (lang === 'de' ? 'Verbindung hinzufügen' : 'Add Joint')
+  const title = editing ? t('func.jointEditTitle') : t('joints.addTitle')
   const readonlyBoard = 'text-xs text-chrome-text bg-chrome-surface border border-chrome-border rounded px-2 py-1.5 truncate'
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center"
-      // pointer-down, not click: a text selection dragged out of the dialog must not close it
-      onPointerDown={(e) => { if (e.target === e.currentTarget) close() }}
+    <Dialog
+      title={title}
+      titleId="joint-dialog-title"
+      onClose={close}
+      size="sm"
+      bodyClassName="p-4 flex flex-col gap-3 overflow-y-auto"
+      footer={<>
+        {editing && <Button variant="danger" className="mr-auto" onClick={handleDelete}>{t('joints.delete')}</Button>}
+        <Button onClick={close}>{t('actions.cancel')}</Button>
+        <Button variant="primary" onClick={handleSave} disabled={!boardA || (!boardB && !wallMode)}>
+          {editing ? t('func.save') : wallMode ? t('wallFixing.save') : t('sidebar.createJoint')}
+        </Button>
+      </>}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="joint-dialog-title"
-        tabIndex={-1}
-        className="w-[26rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] flex flex-col bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl overflow-hidden outline-none"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-chrome-border shrink-0">
-          <span id="joint-dialog-title" className="text-sm font-semibold">{title}</span>
-          <button
-            onClick={close}
-            aria-label={t('ui.close')}
-            title={t('ui.close')}
-            className="text-chrome-muted hover:text-chrome-text text-lg leading-none"
-          >×</button>
-        </div>
-
-        {/* Body */}
-        <div className="p-4 flex flex-col gap-3 overflow-y-auto">
           <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0">
-              <div className="text-xs text-chrome-secondary mb-1">{lang === 'de' ? 'Bauteil A' : 'Board A'}</div>
+              <div className="text-xs text-chrome-secondary mb-1">{t('joints.partA')}</div>
               <div className={readonlyBoard}>{boardA ? <PartName label={labels.get(boardA.id)} name={boardA.name} /> : '?'}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-xs text-chrome-secondary mb-1">{lang === 'de' ? 'Bauteil B' : 'Board B'}</div>
+              <div className="text-xs text-chrome-secondary mb-1">{t('joints.partB')}</div>
               {editing || preselectedB ? (
                 <div className={readonlyBoard}>{boardB ? <PartName label={labels.get(boardB.id)} name={boardB.name} /> : '?'}</div>
               ) : (
@@ -251,9 +238,9 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                   value={partnerBoardId}
                   onChange={(e) => setPartnerBoardId(e.target.value)}
                   className={`w-full ${INPUT}`}
-                  aria-label={lang === 'de' ? 'Bauteil B' : 'Board B'}
+                  aria-label={t('joints.partB')}
                 >
-                  <option value="">{lang === 'de' ? '— Bauteil wählen —' : '— Select board —'}</option>
+                  <option value="">{t('joints.choosePart')}</option>
                   {otherBoards.map((b) => (
                     <option key={b.id} value={b.id}>{partTitle(labels.get(b.id), b.name)}</option>
                   ))}
@@ -268,7 +255,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
           {!wallMode && <>
           {/* Joint type */}
           <label className="block">
-            <span className="block text-xs text-chrome-secondary mb-1">{lang === 'de' ? 'Verbindungstyp' : 'Joint type'}</span>
+            <span className="block text-xs text-chrome-secondary mb-1">{t('joints.typeField')}</span>
             <select
               value={jointType}
               onChange={(e) => setJointType(e.target.value as JointType)}
@@ -459,35 +446,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             />
           </label>
           </>}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center gap-2 px-4 py-3 border-t border-chrome-border shrink-0">
-          {editing && (
-            <button
-              onClick={handleDelete}
-              className="h-7 px-3 rounded text-xs text-danger hover:bg-chrome-surface transition-colors mr-auto"
-            >
-              {t('joints.delete')}
-            </button>
-          )}
-          <button
-            onClick={close}
-            className={`h-7 px-3 rounded text-xs bg-chrome-surface hover:bg-chrome-hover text-chrome-text transition-colors ${editing ? '' : 'ml-auto'}`}
-          >
-            {lang === 'de' ? 'Abbrechen' : 'Cancel'}
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={!boardA || (!boardB && !wallMode)}
-            className="h-7 px-3 rounded text-xs bg-action text-action-text hover:bg-action-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {editing ? t('func.save') : wallMode ? t('wallFixing.save') : (lang === 'de' ? 'Verbindung erstellen' : 'Create Joint')}
-
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }
 

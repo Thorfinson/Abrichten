@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { CloseButton } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { activeJoints } from '../../utils/activeParts'
 import { assemblyPath } from '../../utils/assemblyTree'
@@ -369,12 +370,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           <span className="text-[11px] text-white/70 flex-1">
             {count}&thinsp;{lang === 'de' ? 'Teile gewählt' : 'parts selected'}
           </span>
-          <button
-            onClick={deselectAll}
-            className="text-white/40 hover:text-white/80 text-sm leading-none w-5 h-5 flex items-center justify-center rounded hover:bg-white/10"
-            title={t('ui.deselect')}
-            aria-label={t('ui.deselect')}
-          >×</button>
+          <CloseButton onClose={deselectAll} label={t('ui.deselect')} size="sm" />
         </div>
 
         {/* Building group */}
@@ -527,12 +523,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           aria-label={lang === 'de' ? 'Name' : 'Name'}
         />
         </CardField>
-        <button
-          onClick={deselectAll}
-          className="text-white/40 hover:text-white/80 text-sm leading-none w-5 h-5 flex items-center justify-center rounded hover:bg-white/10 shrink-0"
-          title={t('ui.deselect')}
-          aria-label={t('ui.deselect')}
-        >×</button>
+        <CloseButton onClose={deselectAll} label={t('ui.deselect')} size="sm" />
       </div>
 
       {/* Scrolls inside the card, so it never covers more than the canvas */}

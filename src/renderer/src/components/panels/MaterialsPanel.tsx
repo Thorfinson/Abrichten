@@ -296,7 +296,7 @@ export function MaterialsPanel() {
       title={t('materials.title')}
       titleId="materials-title"
       onClose={handleClose}
-      className="w-[700px]"
+      size="lg"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">
           {t('materials.footer', { own: customMaterials.length, builtin: builtinMaterials.length })}

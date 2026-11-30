@@ -54,7 +54,7 @@ function ModellingHub() {
   const locked = useDesignLocked()
   const { inDesign } = useDesignHint()
   return (
-    <ToolDialog title={t('modelling.hub.title')} testId="modelling-hub" className="w-[520px]" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
+    <ToolDialog title={t('modelling.hub.title')} testId="modelling-hub" size="md" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
       <ul className="space-y-1">
         {TOOLS.map(({ tool, needs, design }) => {
           const missing = needs !== undefined && (needs === 1 ? selected !== 1 : selected !== 2)

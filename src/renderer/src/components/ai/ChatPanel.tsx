@@ -8,7 +8,7 @@ import { saidByStaticsSections, serializeProjectContext } from '../../services/c
 import { designAiContext } from '../../design/designAi'
 import { useFindingsContext } from '../findings/useFindingsContext'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
-import { Button } from '../ui/Dialog'
+import { Button, CloseButton } from '../ui/Dialog'
 import { restoreChat, type DisplayMessage } from './chatHistory'
 
 const CHAT_STORAGE_KEY = 'abrichten-chat-history'
@@ -282,17 +282,7 @@ export function ChatPanel() {
           <Button variant="ghost" size="sm" onClick={handleNewChat} title={t('ai.chat.newChat')}>
             {t('ai.chat.newChat')}
           </Button>
-          <button
-            type="button"
-            onClick={() => setShowChatPanel(false)}
-            aria-label={t('ui.close')}
-            title={t('ui.close')}
-            className="flex h-7 w-7 items-center justify-center rounded text-chrome-muted outline-none hover:bg-chrome-hover hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action"
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
+          <CloseButton onClose={() => setShowChatPanel(false)} />
         </div>
       </div>
 

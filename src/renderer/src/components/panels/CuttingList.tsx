@@ -172,7 +172,7 @@ export function CuttingList() {
       title={t('cutting.title')}
       titleId="cutting-list-title"
       onClose={() => setShowCuttingList(false)}
-      className="w-[1120px]"
+      size="xl"
       bodyClassName="flex flex-col"
       headerExtra={<>
         {/* a file written: said calmly, it is no state */}

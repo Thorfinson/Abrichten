@@ -65,7 +65,7 @@ export function PlanSetPanel() {
       title={t('planSet.title')}
       titleId="plan-set-title"
       onClose={() => setShow(false)}
-      className="h-[88vh] w-[1100px]"
+      size="xl" tall
       bodyClassName="flex min-h-0 flex-col gap-2 bg-chrome-deep p-3"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" data-testid="plan-set-revision">{line(pending, false)}</span>

@@ -15,6 +15,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useNumberField } from '../../hooks/useNumberField'
 import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES, knownClass } from '../../utils/stateColors'
+import { Button, Dialog } from '../ui/Dialog'
 
 /**
  * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
@@ -250,14 +251,18 @@ export function HingeCalcPanel() {
   const rec = doorHeight !== null && doorHeight > 0 && doorWeightKg !== null ? recommendHingeCount(doorHeight, doorWeightKg) : null
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) close() }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="hinge-calc-title" className="bg-chrome-bg text-chrome-text border border-chrome-border rounded-lg shadow-2xl w-[500px] max-w-[calc(100vw-2rem)] max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="p-4 border-b border-chrome-border flex items-center justify-between">
-          <h2 id="hinge-calc-title" className="text-sm font-bold">{t('hinge.title')}</h2>
-          <button onClick={close} aria-label={t('calc.close')} className="text-chrome-muted hover:text-chrome-text text-lg">×</button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <Dialog
+      title={t('hinge.title')}
+      titleId="hinge-calc-title"
+      onClose={close}
+      size="md"
+      bodyClassName="overflow-y-auto p-4 space-y-4"
+      footer={<>
+        <Button onClick={close}>{t('ui.close')}</Button>
+        <Button variant="primary" onClick={applyToDoor} disabled={!canApply}
+          title={!door ? t('func.hingeSelectDoor') : !canApply ? t('hinge.fieldEmpty') : undefined}>{t('func.hingeApply')}</Button>
+      </>}
+    >
           {/* Door from the selection */}
           <div className="text-xs text-chrome-muted">
             {door
@@ -394,25 +399,6 @@ export function HingeCalcPanel() {
 
           {/* Epic 18b — hinge position diagram */}
           <HingeDiagram doorHeight={doorHeight !== null && doorHeight > 0 ? doorHeight : 1} hingePositions={hingePositions} lang={lang} side={hingeSide} />
-        </div>
-
-        <div className="p-3 border-t border-chrome-border flex justify-end gap-2">
-          <button
-            onClick={close}
-            className="text-sm px-4 py-1.5 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover"
-          >
-            {t('ui.close')}
-          </button>
-          <button
-            onClick={applyToDoor}
-            disabled={!canApply}
-            title={!door ? t('func.hingeSelectDoor') : !canApply ? t('hinge.fieldEmpty') : undefined}
-            className="text-sm px-4 py-1.5 rounded bg-action text-action-text hover:bg-action-hover disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {t('func.hingeApply')}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

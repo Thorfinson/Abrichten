@@ -72,7 +72,7 @@ export function WelcomeDialog() {
       titleId="welcome-title"
       onClose={dismiss}
       closeOnBackdrop={false}
-      className="w-[600px]"
+      size="md"
       footer={<>
         <span className="mr-auto text-xs text-chrome-hint">{t('dlg.welcomePaletteHint', { shortcut: keyCombo('K', ['cmd']) })}</span>
         <Button variant="ghost" size="sm" onClick={handleShortcuts}>

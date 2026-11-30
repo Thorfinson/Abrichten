@@ -1,4 +1,5 @@
 import { contactCountList } from '../../services/contactText'
+import { CloseButton } from '../ui/Dialog'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
@@ -204,15 +205,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
         >
           <Icon name={collapsed ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5" />
         </button>
-        <button
-          data-testid="static-legend-close"
-          onClick={toggleStaticOverlay}
-          aria-label={t('sim.legendClose')}
-          title={t('sim.legendClose')}
-          className="w-5 h-5 shrink-0 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-hover transition-colors"
-        >
-          <Icon name="close" className="w-3.5 h-3.5" />
-        </button>
+        <CloseButton onClose={toggleStaticOverlay} label={t('sim.legendClose')} size="sm" testId="static-legend-close" />
       </div>
       {/* a duplicate id makes every count unsure: said also while folded */}
       {sim.duplicateIds.length > 0 && (

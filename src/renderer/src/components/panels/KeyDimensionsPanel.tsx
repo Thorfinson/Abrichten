@@ -166,7 +166,7 @@ export function KeyDimensionsPanel() {
       title={t('keyDims.title')}
       titleId="key-dimensions-title"
       onClose={() => setShow(false)}
-      className="max-h-[85vh] w-[920px]"
+      size="xl"
       footer={<>
         {/* one row: the hint gives way, the whole of it in its title */}
         <span className="mr-auto min-w-0 flex-1 truncate text-xs text-chrome-muted" title={locked ? readOnly : t('keyDims.hint')} data-testid="key-dimension-hint">{locked ? readOnly : t('keyDims.hint')}</span>

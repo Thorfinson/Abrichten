@@ -197,6 +197,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0292](0292-a-steps-parts-move-by-checked-rows-and-deleting-a-step-asks-twice.md) | A step's parts move to another step by checked rows and one action, one part through its row's menu; deleting a step asks twice; one paging hint; one word for leaving a workspace | assembly |
 | [0293](0293-the-statics-overview-says-its-answer-first-and-fits-its-table.md) | The statics overview says its answer and counts first; payload, limits, load balance and stability are one closed disclosure, a piece that tips one line that opens it; the table fits its dialog with the rating after the part, a part's notes a row under it; the palette's colours, one weight format, the shared dialog, crumbs only once reachable (supersedes 0082 in part) | statics |
 | [0295](0295-the-rooms-open-values-are-short-labels-on-the-model-that-give-way.md) | The room's open values are short labels on the model — the name, cut, and an "offen" mark in the unknown colour —, the sentence on hover and for the room list's open row; the labels give way to each other or to a dot (supersedes 0255 in part) | room |
+| [0296](0296-text-can-be-copied-and-every-modal-is-the-one-dialog.md) | Text can be selected and copied except on the strips that take clicks and drags; every modal is the one dialog (the calculators, the joint dialogs and the panel hub too) in one of four widths, with one close button, closed by a click beside it only when the press began there; one menu at a point | UI |
 
 ## When to write one
 

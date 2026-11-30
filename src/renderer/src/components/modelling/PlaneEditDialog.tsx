@@ -61,7 +61,7 @@ export function PlaneEditDialog() {
   }
 
   return (
-    <ToolDialog title={t('modelling.plane.title')} testId="modelling-plane" className="w-[820px]" footer={<>
+    <ToolDialog title={t('modelling.plane.title')} testId="modelling-plane" size="lg" footer={<>
       <span className="mr-auto text-xs text-chrome-muted">{t('modelling.plane.undo')}</span>
       <Button onClick={close}>{t('ui.close')}</Button>
       <Button variant="primary" onClick={apply} disabled={locked || !plan || planChangesNothing(plan)} data-testid="plane-apply">{t('modelling.plane.apply')}</Button>

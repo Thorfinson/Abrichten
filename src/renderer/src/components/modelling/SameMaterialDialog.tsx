@@ -57,7 +57,7 @@ export function SameMaterialDialog() {
   )
 
   return (
-    <ToolDialog title={t('modelling.sameMaterial.title')} testId="modelling-same" className="w-[760px]" footer={<>
+    <ToolDialog title={t('modelling.sameMaterial.title')} testId="modelling-same" size="lg" footer={<>
       <span className="mr-auto text-xs text-chrome-muted" data-testid="same-summary">{t('modelling.same.summary', { open, total: result.findings.length, groups: result.groups })}</span>
       <Button onClick={close}>{t('ui.close')}</Button>
     </>}>

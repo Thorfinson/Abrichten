@@ -85,7 +85,7 @@ export function ParametersPanel() {
       title={t('parameters.title')}
       titleId="parameters-title"
       onClose={() => setShowParametersPanel(false)}
-      className="w-[520px]"
+      size="md"
       footer={<Button onClick={() => setShowParametersPanel(false)}>{t('ui.close')}</Button>}
     >
       <p className="mb-3 text-xs leading-relaxed text-chrome-secondary">

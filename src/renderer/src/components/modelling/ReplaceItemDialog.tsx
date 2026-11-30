@@ -47,7 +47,7 @@ export function ReplaceItemDialog() {
   const label = (x: { name: string; nameEn: string }): string => (lang === 'de' ? x.name : x.nameEn)
 
   return (
-    <ToolDialog title={t(isMaterial ? 'modelling.replace.titleMaterial' : 'modelling.replace.titleHardware', { name: request.name })} testId="modelling-replace" className="w-[560px]" footer={<>
+    <ToolDialog title={t(isMaterial ? 'modelling.replace.titleMaterial' : 'modelling.replace.titleHardware', { name: request.name })} testId="modelling-replace" size="md" footer={<>
       <Button onClick={close}>{t('modelling.replace.keep')}</Button>
       <Button variant="primary" onClick={apply} disabled={locked || (isMaterial && !to)} data-testid="replace-apply">{t('modelling.replace.apply')}</Button>
     </>}>

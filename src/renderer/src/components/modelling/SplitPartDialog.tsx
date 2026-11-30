@@ -47,7 +47,7 @@ export function SplitPartDialog() {
   const plan = board && options ? splitPlan(project, board.id, options) : null
 
   if (!board || !assemblyId) {
-    return <ToolDialog title={t('modelling.split.title')} testId="modelling-split" className="w-[520px]" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
+    return <ToolDialog title={t('modelling.split.title')} testId="modelling-split" size="md" footer={<Button onClick={close}>{t('ui.close')}</Button>}>
       <p className="text-xs text-chrome-muted">{t('modelling.hub.needsOne')}</p>
     </ToolDialog>
   }

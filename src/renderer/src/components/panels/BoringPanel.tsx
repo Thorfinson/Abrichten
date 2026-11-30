@@ -151,7 +151,7 @@ export function BoringPanel() {
       title={t('boring.title')}
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
-      className="w-[980px]"
+      size="xl"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">
           {t('cutting.total')}: <span className="font-mono text-chrome-text">{holes.length}</span> {t('dlg.holes')}

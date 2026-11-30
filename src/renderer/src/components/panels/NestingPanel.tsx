@@ -87,7 +87,7 @@ export function NestingPanel() {
       title={t('nesting.title')}
       titleId="nesting-panel-title"
       onClose={() => setShowNestingPanel(false)}
-      className="h-[85vh] w-[1180px]"
+      size="xl" tall
       bodyClassName="flex flex-col"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" role="status">

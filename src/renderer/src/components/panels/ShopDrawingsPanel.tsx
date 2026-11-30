@@ -55,7 +55,7 @@ export function ShopDrawingsPanel() {
       title={t('shopDrawings.title')}
       titleId="shop-drawings-title"
       onClose={() => setShowShopDrawingsPanel(false)}
-      className="h-[85vh] w-[960px]"
+      size="xl" tall
       bodyClassName="flex flex-col bg-chrome-deep p-3"
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('dlg.shopSummary', { count: totalBoards })}</span>
