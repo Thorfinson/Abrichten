@@ -111,7 +111,7 @@ export interface FastenerGroup { label: string; qty: number; lines: { line: Fast
 
 /**
  * The fastener lines of a step as the step panel lists them: one by one while they are few, else those of the same
- * kind and size as one group with its count — "28 × Elastic bed", its lines (they differ by the joints' notes) a click
+ * kind and size as one group with its count — "12 × Glued", its lines (they differ by the joints' notes) a click
  * away. A kind with one line stays that line. The order is the lines' own.
  */
 export function fastenerGroups(lines: readonly FastenerLine[], labelOf: (l: FastenerLine) => string, max = FASTENER_LINES_SHOWN): FastenerGroup[] {

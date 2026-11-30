@@ -6,7 +6,7 @@
 
 ## Context
 
-The hand move, level 3 of the step panel ([decision 0183](0183-the-assembly-workspace-has-three-levels.md)), is one part or one line of fasteners of a step. Opened on the published example it showed one line of small text with the part's name and size, a button "Draw the picture", and one sentence under "Check". The picture is the point of the level, and it was behind a button because drawing it was thought to hold the window. The breadcrumbs broke into three lines ("Step / 74 › Workto…"). The UI review of 2026-11-30 asked to draw the picture without asking, or to fold the level into the parts table.
+The hand move, level 3 of the step panel ([decision 0183](0183-the-assembly-workspace-has-three-levels.md)), is one part or one line of fasteners of a step. Opened on the published example it showed one line of small text with the part's name and size, a button "Draw the picture", and one sentence under "Check". The picture is the point of the level, and it was behind a button because drawing it was thought to hold the window. The breadcrumbs broke into three lines, the step's number under the word "Step" and the part's name cut. The UI review of 2026-11-30 asked to draw the picture without asking, or to fold the level into the parts table.
 
 ## Decision
 
@@ -16,7 +16,7 @@ The hand move, level 3 of the step panel ([decision 0183](0183-the-assembly-work
   - Once the window is idle: the picture as the print draws it (WebGL, `renderStepPicture`), in a room kept for it, so nothing jumps when it comes. Where WebGL draws none, that is said.
 - **The limit is the window's:** no task over 400 ms on its thread ([decision 0260](0260-the-checks-that-cost-a-run-are-worked-out-in-workers-once-per-version-and-only-while-shown.md)). Measured on the example in a headless browser with software rendering, the picture as the print draws it is one task of 123 to 173 ms; an end-to-end test opens a hand move on the large fixture and holds the limit.
 - **Its checks are lines** with a marker, a lead and chips ([decisions 0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md), [0323](0323-a-state-colours-a-marker-never-a-paragraph.md)). The way in is said with the part, not as a check.
-- **The breadcrumbs are one line:** "Overview › Step 74 › Regal 3"; a line of fasteners with a long name gives way with "…".
+- **The breadcrumbs are one line:** "Overview › Step 3 › Regal 3"; a line of fasteners with a long name gives way with "…".
 
 ## Consequences
 

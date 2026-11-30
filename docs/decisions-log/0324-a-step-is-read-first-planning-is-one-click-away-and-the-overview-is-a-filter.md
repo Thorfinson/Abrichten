@@ -12,12 +12,12 @@ The overview (level 1) listed every step with its parts and fasteners. The step 
 
 ## Decision
 
-- **A step is read first.** Its title is a heading with its number and the count ("74 / 76"); its note is text. No field and no planning button stand on a step as it is shown.
+- **A step is read first.** Its title is a heading with its number and the count ("3 / 7"); its note is text. No field and no planning button stand on a step as it is shown.
 - **"Edit" shows the planning tools:** the title and the note as fields, earlier, later, "+ Step", "Split", "Merge", "Suggest from here" and "Delete step" (it still asks twice), each part row's "move to step" menu, and the step's picture view. The switch stays on from step to step, since someone planning plans every step; it is not saved. The boxes of the part rows and their one "move to step" stay as they are.
 - **A step without parts starts with the tools,** since there is nothing to read yet, and keeps them while it is shown, also once parts are added. They can be closed.
 - **The tools are two rows that do not wrap,** also in German at 1280 × 720. The bottom bar keeps one button, "Print instructions".
 - **"Suggest an order" replaces the whole plan,** so it stands with the overview. "Suggest from here" belongs to a step and stands with its tools.
-- **The step's number stands once in the panel:** in the step's heading. The breadcrumbs say "Overview › Step" on one line; beside a hand move, where the heading is not shown, they say "Step 74" and the hand move by the part's number. The pager is ‹ ›. The band above the canvas keeps its own line.
+- **The step's number stands once in the panel:** in the step's heading. The breadcrumbs say "Overview › Step" on one line; beside a hand move, where the heading is not shown, they say "Step 3" and the hand move by the part's number. The pager is ‹ ›. The band above the canvas keeps its own line.
 - **The overview is a filter.** The plan's summary is a row of chips, each with its count: needs attention (a part that cannot be put in or may not, a fastener the tool cannot reach), temporary support, two people, cannot be undone, and all steps. Below them stand only the steps the chosen chip matches, each with what it is about in one line: the lead of the step's own line and its parts as chips, the weight for two people, why it cannot be undone. It starts on what needs attention; "all steps" is one more chip.
 - **Never a false OK in a count.** A chip that reads the checks of the steps shows "…" while they are worked out, never 0; a filter that matches nothing says what the checks found, with "no proof".
 

@@ -25,7 +25,7 @@ async function loadShelf(page: Page): Promise<void> {
         { id: 'j', type: 'screw', boardA: 'deckel', boardB: 'links', position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 'f', type: 'wood_screw', diameter: 4.5, length: 60, quantity: 2, headType: 'countersunk', material: 'steel' }] }
       ] }],
       assemblySteps: [
-        { id: 's1', title: 'Unterkonstruktion: Musterregal › Gestell, Feld 4 (5) – verschrauben', note: 'Erst ausrichten,\ndann verschrauben', boardIds: ['links', 'rechts', 'boden'] },
+        { id: 's1', title: 'Unterkonstruktion: Musterregal › Musterrahmen, Abschnitt 4 (5) – verschrauben', note: 'Erst ausrichten,\ndann verschrauben', boardIds: ['links', 'rechts', 'boden'] },
         { id: 's2', title: 'Deckel', boardIds: ['deckel'] },
         { id: 's3', title: 'Rückwand', boardIds: ['rueck'] }
       ]
@@ -49,7 +49,7 @@ test('a step is read first: a heading with its number, the note as text, one but
   // the note of a step is text, with its line break
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
   await expect(panel.getByTestId('assembly-step-note')).toHaveText('Erst ausrichten,\ndann verschrauben')
-  await expect(heading).toContainText('Unterkonstruktion: Musterregal › Gestell, Feld 4 (5) – verschrauben')
+  await expect(heading).toContainText('Unterkonstruktion: Musterregal › Musterrahmen, Abschnitt 4 (5) – verschrauben')
   // the bottom bar: the instruction, nothing else; "suggest an order" is on the overview, where the whole plan is
   const footer = panel.locator('> div').last()
   await expect(footer.getByRole('button')).toHaveCount(1)
