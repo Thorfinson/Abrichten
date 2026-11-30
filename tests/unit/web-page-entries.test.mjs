@@ -155,7 +155,7 @@ test('in a project of one\'s own an entry is written into the tab through the pa
     useDesignStore.setState({ ...OFF })
     await readDesignNow()
     assert.equal(useDesignStore.getState().status, 'none', 'a project file comes without entries')
-    assert.deepEqual(files.state(), { own: true, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
+    assert.deepEqual(files.state(), { own: true, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
     // the first entry makes the entries, in the tab (the window does that when a finding is accepted)
     assert.equal(await writeInWindow((apply) => { apply('addEntry', [{ kind: 'decision', statement: 'Seiten aus 18 mm Multiplex' }]) }, true), true, useUIStore.getState().exportStatus)
     const held = useDesignStore.getState()
@@ -166,7 +166,7 @@ test('in a project of one\'s own an entry is written into the tab through the pa
     assert.equal(await applyInWindow('updateEntry', ['E1', { reason: 'Die Kanten bleiben sichtbar.' }]), true, useUIStore.getState().exportStatus)
     assert.equal(useDesignStore.getState().hash, (await files.designRead(revision.target)).hash)
     // the tab holds them, unsaved, and "Save" is the bundle now
-    assert.deepEqual({ ...files.state(), bytes: 0 }, { own: true, entries: true, attachments: 0, saves: 'bundle', unsaved: true, bytes: 0, large: false })
+    assert.deepEqual({ ...files.state(), bytes: 0 }, { own: true, entries: true, attachments: 0, documents: 0, saves: 'bundle', unsaved: true, bytes: 0, large: false })
     const saved = await files.save('Mein Regal.abrichten.json', PROJECT)
     assert.equal(saved.name, 'Mein Regal.abrichten.zip')
     const bundle = await unpackBundle(saved.bytes)
