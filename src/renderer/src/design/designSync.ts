@@ -121,7 +121,8 @@ export function notWritable(create = false): string | null {
   const s = ds()
   if (s.status === 'invalid') return t('design.panel.readOnlyProblems')
   if (s.newer) return t('design.panel.readOnlyNewer')
-  if (isDesignLocked()) return t('design.panel.readOnlyAssembly')
+  // named after the workspace shown: the manufacturing workspace reads the entries as the assembly workspace does
+  if (isDesignLocked()) return t(ui().workspace === 'manufacturing' ? 'design.panel.readOnlyManufacturing' : 'design.panel.readOnlyAssembly')
   if (create && s.status === 'none' && !!s.projectTarget && s.projectTarget === ui().projectFile?.target) return null
   if (s.status !== 'loaded' || !s.design) return t('design.refused.noProject')
   return null
