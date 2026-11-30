@@ -208,6 +208,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `edgeBanding` | EdgeBanding | – | Which edges are banded (`e1`–`e4`, true or missing) and `thickness`, the band thickness in mm on every banded edge: each banded edge is sawn that much smaller (`utils/cuttingDims.ts` `cutFace`). Without `thickness` the cut size is the model size. An older build ignores `thickness`. | no | Kept if it is an object; a `thickness` that is not a number above 0 and at most 10 is dropped (reported); the rest is not checked |
 | `cutouts` | array of BoardCutout | – | Openings through the thickness | no | Not an array: dropped. Bad entries dropped. |
 | `machining` | array of MachiningStep | – | Grooves, rebates, chamfers and rounds that do not go through (spec 08). See [Machining step](#machining-step). An older build keeps the field unread and does not show the steps. | no | Not an array: dropped. Bad entries dropped (reported). |
+| `endCuts` | array of EndCut | – | The ends of the part that are sawn at an angle, at most one entry per end ([decision 0378](../decisions-log/0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)). See [End cut](#end-cut). The part keeps its sizes: its box is the stock piece and its length the length over the long points. Missing: both ends square. An older build keeps the field unread and reads the part as its box. | no | Not an array: dropped. An entry that does not read is dropped whole (reported with its rule); one that reads but does not fit the part is kept and said where it is read. |
 | `hardware` | array of AttachedHardware | – | Hardware on this board | no | Not an array: dropped. Bad entries dropped. |
 | `loadKg` | number | kg | Payload on this board in the statics. Missing: the global payload per shelf. | no | Dropped unless 0 to 1,000 |
 | `loads` | array of PlacedLoad | – | Loads placed on the board | no | Bad entries dropped; at most 50 kept |
@@ -280,6 +281,43 @@ A groove, rebate, chamfer or round that does not go through ([decision 0032](../
 | `start`, `startFrom` | number, `"min"` / `"max"` | mm | A stopped groove's start, from the edge's start (`"max"`: from its end) | no | `start`: entry dropped unless 0 to 100,000; `startFrom`: dropped |
 
 Loading does not check whether the step fits the board. Where it is used (`utils/machining.ts` `placeStep`), a step as deep as the board is thick or deeper, one past the face, or a chamfer or round larger than the board is not built, and one longer than its edge is built to the end of the edge; every output says so.
+
+### End cut
+
+An end of a part sawn at an angle ([decision 0378](../decisions-log/0378-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md)), stated in the workpiece's own terms: moving or turning the part changes nothing of it. A cut only takes material away from the part's box, so the part's sizes stay the stock piece and its length is the length over the long points.
+
+**The part's own frame.** `l` runs along the part's length, `w` along its width, `t` through its thickness, each from 0 at the start of that size's own axis to the size. The sizes' own axes are the part's x (`width`), y (`height`) and z (`depth`) before its `rotation`; an unrotated part has them along the room's. Which size is which follows the cut list (`utils/endCuts.ts` `partFrame`, from `utils/cuttingDims.ts` and `utils/boardFace.ts`): the thickness is the size `thicknessAxis` names, else the smallest (of equal smallest ones `height` before `depth` before `width`); of the other two the longer is the length and the shorter the width (at a tie the one that comes first of `width`, `height`, `depth` is the length; a banded edge counts less its band's thickness, as the cut list has it). A part whose sizes are changed so that these change places has its cuts read in the new frame.
+
+| Field | Type | Unit | Meaning | Required | If missing or invalid |
+|---|---|---|---|---|---|
+| `end` | `"min"`, `"max"` | – | Which end: `"min"` at `l = 0`, `"max"` at `l = L`. One entry per end. | **yes** | Entry dropped; so is a second entry for the same end |
+| `across` | `"width"`, `"thickness"` | – | The section size the saw line runs across. `"width"`: the cut plane is square to the face, the cut is seen at an angle on the face, its long and short point lie on the two edges (the cut list's width, not the field `width`). `"thickness"`: square to the edge, the points lie on the two faces. Below, `a` is that coordinate (`w` or `t`) and `S` its size. | **yes** | Entry dropped |
+| `cuts` | array of `{ angle, long }` | – | One cut, or two that meet in a ridge. | **yes** | Entry dropped unless one or two entries, each with both fields |
+| `cuts[].angle` | number | ° | The angle from the square end: 0 would be square. | **yes** | Entry dropped unless above 0 and at most 89 |
+| `cuts[].long` | `"min"`, `"max"` | – | The side of `a` the cut's long point lies toward (`"min"`: `a = 0`, `"max"`: `a = S`). The cut sets the end back toward the other side. Of two cuts one has `"max"` and the other `"min"`. | **yes** | Entry dropped; two cuts toward the same side: entry dropped |
+| `ridge` | number | mm | Two cuts: where their ridge lies, from the `"min"` side of `a`. Above 0 and below `S`. | with two cuts | Two cuts without a ridge above 0, or a ridge with one cut: entry dropped. A ridge at `S` or beyond does not fit: kept, said, the end not cut |
+
+**Where a cut passes.** A cut keeps the full length at its long point, `a = p`, and sets the end back by `|a − p| · tan(angle)` on the side it covers: with `long: "max"` it covers `a ≤ p`, with `long: "min"` it covers `a ≥ p`.
+
+- One cut: `p = S` for `long: "max"`, `p = 0` for `long: "min"`. Its short point lies `S · tan(angle)` back.
+- Two cuts: `p = ridge` for both. The cut with `long: "max"` lies between the `"min"` side and the ridge, the one with `long: "min"` between the ridge and the `"max"` side.
+- At end `"max"` the part is kept where `l ≤ L − setback(a)`, at end `"min"` where `l ≥ setback(a)`.
+
+**What reads and what fits** ([decision 0380](../decisions-log/0380-an-end-cut-that-does-not-read-or-fit-is-refused-where-it-is-set-and-one-the-part-outgrew-is-kept-and-said.md)). An entry that does not read (the last column above) is refused where it is set — the store's `updateBoard`, so the window, `scripts/edit-project.mjs` and a proposal of the assistant, each with the rule in words — and dropped whole on loading. An entry that reads but does not fit the part is refused where it is set and kept on loading: a ridge at `S` or beyond leaves that end square; cuts of the two ends that meet (along one of the part's four long edges nothing would be left) leave both ends square. Every output says so and it is a finding. `"endCuts": null` through a script takes the field away.
+
+**What follows it** ([decision 0379](../decisions-log/0379-what-follows-the-body-of-a-part-with-cut-ends-and-what-still-reads-its-box.md)): the 3D view in both looks, the plan set and the pictures, the collision check, the cut list and bar plan, the shop drawing and the DXF. The statics, the joints, the drillings, snapping and key dimensions read the part as its box.
+
+**A worked example in numbers.** A batten 60 × 40 that is to run at 50° from the floor up into a corner: its head lies against a plumb face and under a level one, its foot stands on a level face.
+
+- The part: `{ "width": L, "height": 60, "depth": 40, "rotation": { "x": 0, "y": 0, "z": 50 } }`. Its length is its `width` (the part's x), its width its `height` (60, the part's y), its thickness its `depth` (40). Turned +50° about z, its length points up to the right, (cos 50°, sin 50°, 0) = (0.6428, 0.7660, 0), and `w` grows up to the left, along (−0.7660, 0.6428, 0): the side `w = 0` is the lower right one.
+- The head is end `"max"`, two cuts across the width with the ridge in the middle of it:
+  `{ "end": "max", "across": "width", "cuts": [{ "angle": 50, "long": "max" }, { "angle": 40, "long": "min" }], "ridge": 30 }`
+  - the first cut (50°, the angle of the turn, between `w = 0` and the ridge) is plumb, its face looks along +x; its edge at `w = 0` lies 30 · tan 50° = 35.75 back;
+  - the second (40° = 90° − 50°, between the ridge and `w = 60`) is level, its face looks up; its edge at `w = 60` lies 30 · tan 40° = 25.17 back.
+- The foot is end `"min"`, one level cut: `{ "end": "min", "across": "width", "cuts": [{ "angle": 40, "long": "max" }] }`. Its long point is the edge at `w = 60`, which stands on the level face; the edge at `w = 0` lies 60 · tan 40° = 50.35 back.
+- The length over the points, for a rise `H` from the level face under the foot to the level face over the head: from the foot's long point (`l = 0`, `w = 60`) to the ridge (`l = L`, `w = ridge`) the part rises `L · sin 50° − (60 − ridge) · cos 50°`, so `L = (H + (60 − ridge) · cos 50°) / sin 50°`. For `H = 1000` and `ridge = 30`: `L = (1000 + 30 · 0.6428) / 0.7660 = 1330.58`. In general, with the turn θ about one axis, the width `W` across which the part leans and a level foot: `L = (H + (W − ridge) · cos θ) / sin θ`, the plumb cut is θ and the level cut 90° − θ.
+- Where the box lies: the ridge is the point of the corner, `(xc, yc)`. The corner of the box at `l = 0`, `w = 0` is then `o = (xc, yc) − L · (0.6428, 0.7660) − ridge · (−0.7660, 0.6428)`, the middle of the box `c = o + L/2 · (0.6428, 0.7660) + 30 · (−0.7660, 0.6428)` (half the width across), and `position` (the min corner of the box as stored, before the rotation about its middle) `(c.x − L/2, c.y − 30, z)`.
+- A part that leans the other way (turned −50°, or by 130°) has the sides swapped: `utils/endCuts.ts` `roomCut(part, end, "plumb" | "level")` gives the size across, the angle and the side for any rotation, and the card's buttons use it. `tests/unit/end-cuts.test.mjs` holds this example.
 
 ### Placed load
 
@@ -760,6 +798,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Board.weightKg` | Volume × density |
 | `Board.weightBasis`, `Board.installation.status`, `CustomHardwareItem.basis` | The value is as a person entered it: known, and no check says otherwise |
 | `Board.loads`, `cutouts`, `machining`, `hardware`, `edgeBanding` | None |
+| `Board.endCuts` | Both ends square: the part is its box, as before |
 | `Board.wallFixings` | Not fixed to any wall: no wall carries it |
 | `WallFixing.side`, `capacityKg`, `heightMm` | The wall behind; capacity not known; at the part's top |
 | `Joint.fastenFrom` | From the boards: through the one that touches with its face |
