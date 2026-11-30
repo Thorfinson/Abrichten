@@ -1,6 +1,6 @@
 # 0031. A fastener needs a free tool path at its step
 
-- **Status:** Accepted, 2026-11-28. A first version.
+- **Status:** Accepted, 2026-11-28. A first version. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): fasteners of one kind behind one part are one line, and what the check covers stands once per section (in print once per document).
 - **Code:** `utils/drillingReach.ts` (`reachProblems`, `toolPath`), shown in `components/panels/AssemblyModePanel.tsx` and `utils/assemblyInstructions.ts`
 - **Guard:** `tests/unit/drilling-reach.test.mjs`, `tests/e2e/62-assembly-reach.spec.ts`
 
