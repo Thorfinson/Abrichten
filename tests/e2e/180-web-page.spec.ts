@@ -149,12 +149,19 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
   await page.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: 'AI / API' }).click()
   const section = page.getByTestId('assistant-settings')
   // the providers whose hosts take a request from a browser; an endpoint of one's own is the desktop app's, in words
-  await expect(section.getByRole('group', { name: 'Provider' }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter'])
+  // (Google's and OpenAI's hosts take one too, tried without a key: decision 0367)
+  await expect(section.getByRole('group', { name: 'Provider' }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter', 'Google', 'OpenAI'])
   await expect(section.getByTestId('assistant-desktop-only')).toHaveText('An own OpenAI-compatible endpoint is offered in the desktop app only.')
   await expect(section.getByTestId('assistant-key')).toHaveAttribute('data-set', 'no')
   await expect(section.getByTestId('assistant-model-start')).toContainText('Claude Opus 5.5')
+  // a provider whose start model is found in its list is named with it before the list is read (decision 0368; before,
+  // the line said only that the models are listed once a key is set)
   await section.getByTestId('assistant-provider-openrouter').click()
-  await expect(section.getByTestId('assistant-model-start')).toHaveText('The provider’s models are listed once a key is set.')
+  await expect(section.getByTestId('assistant-model-start')).toHaveText('Starts with Claude Opus 5.5: the model is looked up in the provider’s list once a key is set.')
+  await section.getByTestId('assistant-provider-google').click()
+  await expect(section.getByTestId('assistant-model-start')).toHaveText('Starts with Gemini Neon: the model is looked up in the provider’s list once a key is set.')
+  await section.getByTestId('assistant-provider-openai').click()
+  await expect(section.getByTestId('assistant-model-start')).toHaveText('Starts with Sol 6.2: the model is looked up in the provider’s list once a key is set.')
   await section.getByTestId('assistant-provider-anthropic').click()
   await page.getByRole('button', { name: 'Close' }).last().click()
   // the band reads as before while no key is entered
@@ -162,7 +169,7 @@ test('under a sub-path the page starts, asks for nothing outside its folder, and
 
   // the page's policy names the providers' hosts and no other (acceptance criterion 3)
   const policy = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')!.getAttribute('content')!)
-  expect(policy).toBe("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai; object-src 'none'; base-uri 'none'")
+  expect(policy).toBe("default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com; object-src 'none'; base-uri 'none'")
   // without a key the page asked none of them: every request went to the page's own folder
   expect(requests.length).toBeGreaterThanOrEqual(3)
   expect(requests.filter((u) => !u.startsWith(`${origin}${SITE}`))).toEqual([])
