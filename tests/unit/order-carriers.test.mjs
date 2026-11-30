@@ -256,3 +256,34 @@ test('a suggestion from a kept step that has the board already counts the batten
   assert.equal(line(de, { steps: 2, withSupport: 0, partsShutOut: 0, partsAfterTheirLoad: 0 }, { steps: 3, withSupport: 0, partsShutOut: 0, partsAfterTheirLoad: 0 }),
     'Vorschlag: 2 Schritte · 0 mit Stütze · vorher 3 Schritte · 0 mit Stütze')
 })
+
+test('a sheet laid into rabbets is no bearing for what only touches its edge: a carcass does not wait for its back panel', () => {
+  // a carcass "Musterschrank": two sides, a bottom and a top between them, and a thin back panel standing on the
+  // bottom and reaching up to the top's underside
+  const sides = [board('seiteL', [18, 720, 300], [0, 0, 0]), board('seiteR', [18, 720, 300], [582, 0, 0])]
+  const bottom = board('boden', [564, 18, 300], [18, 0, 0]), top = board('deckel', [564, 18, 300], [18, 702, 0])
+  const back = board('rueckwand', [564, 684, 8], [18, 18, 0])
+  const box = [joint('boden', 'seiteL'), joint('boden', 'seiteR'), joint('deckel', 'seiteL'), joint('deckel', 'seiteR')]
+  const rabbet = (a, b, extra = {}) => joint(a, b, { type: 'rabbet', fasteners: [], ...extra })
+  const rabbeted = model([...sides, bottom, top, back], [...box, rabbet('rueckwand', 'seiteL'), rabbet('rueckwand', 'seiteR')])
+  // the back stands on the bottom; the top touches the back's edge and does not rest on it
+  assert.deepEqual(pairs(restingOn(rabbeted)), [['rueckwand', ['boden']]])
+  // so the back may come last: no part is installed after what rests on it
+  assert.deepEqual(partsAfterTheirLoad(rabbeted, [{ id: 'a', title: '', boardIds: ['seiteL', 'seiteR', 'boden', 'deckel'] }, { id: 'b', title: '', boardIds: ['rueckwand'] }]), [])
+  // which part a joint names first does not matter: the sheet is the thinner one
+  assert.deepEqual(pairs(restingOn(model([...sides, bottom, top, back], [...box, rabbet('seiteL', 'rueckwand'), rabbet('seiteR', 'rueckwand')]))), [['rueckwand', ['boden']]])
+  // in a groove (a dado joint) the back must be in before the top closes the groove: the top rests on it
+  const dado = (a, b) => joint(a, b, { type: 'dado', fasteners: [] })
+  assert.deepEqual(pairs(restingOn(model([...sides, bottom, top, back], [...box, dado('rueckwand', 'seiteL'), dado('rueckwand', 'seiteR')]))), [['deckel', ['rueckwand']], ['rueckwand', ['boden']]])
+  // fastened down onto the back, the top rests on it, rabbets or not
+  assert.deepEqual(pairs(restingOn(model([...sides, bottom, top, back], [...box, rabbet('rueckwand', 'seiteL'), rabbet('rueckwand', 'seiteR'), joint('deckel', 'rueckwand')]))),
+    [['deckel', ['rueckwand']], ['rueckwand', ['boden']]])
+  // a sheet lying in rabbets (a thin bottom let into the sides, screwed) is a bearing: a divider standing on it rests on it
+  const lying = board('einlage', [564, 8, 300], [18, 100, 0]), divider = board('steg', [18, 200, 300], [291, 108, 0])
+  assert.deepEqual(pairs(restingOn(model([...sides, lying, divider], [rabbet('einlage', 'seiteL', { fasteners: screws() }), rabbet('einlage', 'seiteR', { fasteners: screws() })]))), [['steg', ['einlage']]])
+  // and the suggestion keeps the carcass in one step, the back panel after it
+  const roles = { seiteL: 'carcass', seiteR: 'carcass', boden: 'carcass', deckel: 'carcass', rueckwand: 'back' }
+  const withRoles = model([...sides, bottom, top, back].map((b) => ({ ...b, role: roles[b.id] })), [...box, rabbet('rueckwand', 'seiteL'), rabbet('rueckwand', 'seiteR')])
+  const order = suggested(withRoles)
+  assert.deepEqual(order.map((s) => [...s.boardIds].sort()), [['boden', 'deckel', 'seiteL', 'seiteR'], ['rueckwand']])
+})

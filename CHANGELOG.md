@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### After the full run (w12/full-run-fixes)
+- "Suggest an order" keeps a carcass in one step and lays its back panel in afterwards: a sheet laid into rabbets and standing on edge is no bearing, so the top of a cabinet does not wait for the back panel whose edge it touches. Fastened down onto it, in a groove, or lying, a sheet counts as before ([decision 0352](docs/decisions-log/0352-a-sheet-laid-into-rabbets-is-no-bearing-for-the-order.md)). The small sample's suggestion is two steps again.
+- Three end-to-end specs met pieces of this wave that no branch had run them against, and say what they mean now: the card's check "every control is a field of the list" leaves part chips out, the parts tree is found by its name beside the card's tree of findings, and the motion spec waits until the canvas has drawn the earlier step before it steps forward.
+
 ### Findings as a summary (w12/findings-groups)
 From the UI review of 2026-11-30.
 - The list of findings opens as its checks: one row per check with how many findings of each severity it has, as dots with numbers, the worst check first, folded. A check unfolds to its findings, and a part with several findings of the check to one row first, with its number and their count. A filter that leaves one check unfolds it; a list of at most eight findings opens unfolded. On the example kitchen the list opens as 12 rows in one screen height (1.1 at 1280 × 720 in German), where it was 690 rows and 240 screen heights; only what is unfolded is built ([decision 0334](docs/decisions-log/0334-the-list-of-findings-has-a-summary-level-and-a-finding-is-one-line.md)).

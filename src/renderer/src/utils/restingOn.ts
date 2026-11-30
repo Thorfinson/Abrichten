@@ -15,6 +15,10 @@ import { worldAligned } from './projection'
  *    on a part itself, or is joined to a part that does not lie on it. A part below that has none of these hangs on what
  *    lies on it (a batten glued under a beam and held by nothing else): it cannot be there first, so the beam does not
  *    rest on it.
+ * Not rested on: a sheet let into rabbets that stands on edge (the thinner part of a rabbet joint: a back panel). A
+ * rabbet is open to one side, and the sheet is laid in from there once the parts around it stand. A part that only
+ * touches its edge from above, without a joint down onto it, does not rest on it: the top of a carcass does not wait
+ * for its back panel. A sheet in a groove (a dado joint) is no such case: it must be in before the groove is closed.
  * This is not who carries whom in the statics. There a batten screwed under a board that lies on other supports too
  * hangs on that board (decisions 0312, 0315), which is right for the forces and wrong for the bench: the board is laid
  * on the batten, so the batten is there first. The limits are the statics' own (CONTACT_LIMITS): air up to touchMm is
@@ -67,6 +71,18 @@ function read(project: Model): Read {
     joined.set(b, (joined.get(b) ?? new Set()).add(a))
   }
 
+  // a sheet let into rabbets and standing on edge: the thinner part of a rabbet joint whose thickness is not its
+  // height. It is laid in from the rabbet's open side afterwards, so what only touches its edge does not rest on it
+  const thin = (b: Box): number => Math.min(ext(b, 'x'), ext(b, 'y'), ext(b, 'z'))
+  const laidIn = new Set<string>()
+  for (const { joint } of activeJoints(project)) {
+    if (joint.type !== 'rabbet' || joint.boardA === joint.boardB) continue
+    const P = boxes.get(joint.boardA), Q = boxes.get(joint.boardB)
+    if (!P || !Q || Math.abs(thin(P) - thin(Q)) < 1e-9) continue
+    const sheet = thin(P) < thin(Q) ? P : Q
+    if (ext(sheet, 'y') > thin(sheet) + 1e-9) laidIn.add(sheet.id)
+  }
+
   // ── what lies on what, by contact from above or a joint down onto it ──
   const below = new Map<string, Set<string>>(), above = new Map<string, Set<string>>()
   // sorted by their tops, so that only the parts whose top can meet an underside are looked at
@@ -81,6 +97,8 @@ function read(project: Model): Read {
       if (shared(upper, lower, 'x') <= MIN_OVERLAP_MM || shared(upper, lower, 'z') <= MIN_OVERLAP_MM) continue
       // with contact, or fastened down onto it across what a joint may bridge
       if (gap > CONTACT_LIMITS.touchMm && !joined.get(upper.id)?.has(lower.id)) continue
+      // the edge of a sheet laid into rabbets is no bearing, unless the part is fastened down onto it
+      if (laidIn.has(lower.id) && !joined.get(upper.id)?.has(lower.id)) continue
       below.set(upper.id, (below.get(upper.id) ?? new Set()).add(lower.id))
       above.set(lower.id, (above.get(lower.id) ?? new Set()).add(upper.id))
     }
