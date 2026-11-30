@@ -3723,6 +3723,13 @@
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
     },
+    "web": {
+      "label": "From the web",
+      "titled": "“{{title}}”",
+      "readAt": "read on {{date}}",
+      "readAtUnknown": "when it was read is not known",
+      "passage": "Passage"
+    },
     "attachment": {
       "label": "Attachments",
       "add": "Add file…",
