@@ -1,6 +1,6 @@
 # 0025. Loops are closed by repeated passes, and the worse order is shown
 
-- **Status:** Accepted. Supersedes in part [0009](0009-same-input-same-statics.md) (load lost in loops; the first order shown).
+- **Status:** Accepted. Supersedes in part [0009](0009-same-input-same-statics.md) (load lost in loops; the first order shown). Superseded in part by [0311](0311-a-part-the-two-orders-of-a-loop-rate-differently-is-not-known.md): a part the two orders rate differently is not known, with both ratings; the worse is no longer its rating.
 - **Code:** `services/static-sim.ts` (`loopPasses`, `simulateStatics`)
 - **Guard:** `tests/unit/statics-selfcheck.test.mjs`
 - **Model sheet:** [statics-self-check.md](../dev/model/statics-self-check.md)

@@ -25,7 +25,7 @@ export function contactClasses(r: Pick<BoardStatic, 'unproven'>): Set<ContactCla
 }
 
 /** Which unsure reason a label names first: what most likely changes the result */
-const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'zug', 'eingespannt', 'einspannung', 'wand', 'schiene', 'spalt', 'kippen', 'bett', 'schief']
+const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'zug', 'eingespannt', 'einspannung', 'wand', 'schiene', 'spalt', 'konsolmoment', 'konsole', 'kippen', 'bett', 'schief']
 
 const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits })
 
