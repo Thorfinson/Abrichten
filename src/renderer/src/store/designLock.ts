@@ -1,4 +1,5 @@
 import type { Project } from '../types/furniture'
+import type { Workspace } from './useUIStore'
 import { keyCombo } from '../utils/shortcutKeys'
 
 /**
@@ -53,6 +54,15 @@ export function setDesignLockedNotice(fn: (kind: LockedKind) => void): void {
 
 export function tellDesignLocked(kind: LockedKind): void {
   notice(kind)
+}
+
+/**
+ * The hint of a control the lock greys, naming the workspace shown ("In der Montage nur zum Lesen – …", "In der Fertigung
+ * nur zum Lesen – …"): the manufacturing workspace reads the design as the assembly workspace does, and says so in its
+ * own name (useDesignHint). `mac`: name ⌘ instead of Ctrl (default: the platform the page runs on).
+ */
+export function readOnlyHintText(t: (key: string, values: Record<string, string>) => string, workspace: Workspace, mac?: boolean): string {
+  return t(workspace === 'manufacturing' ? 'designLock.readOnlyManufacturing' : 'designLock.readOnly', { key: keyCombo('1', ['cmd'], mac) })
 }
 
 /**

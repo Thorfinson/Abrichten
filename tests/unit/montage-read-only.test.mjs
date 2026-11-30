@@ -31,7 +31,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 const { useUIStore } = await import('../../src/renderer/src/store/useUIStore.ts')
-const { designChanged, setDesignLockedNotice } = await import('../../src/renderer/src/store/designLock.ts')
+const { designChanged, setDesignLockedNotice, readOnlyHintText } = await import('../../src/renderer/src/store/designLock.ts')
 const { undo, redo } = await import('../../src/renderer/src/services/history.ts')
 const { materials } = await import('../../src/renderer/src/data/materials.ts')
 const { hardwareItems } = await import('../../src/renderer/src/data/hardware.ts')
@@ -214,6 +214,27 @@ test('in the manufacturing workspace every design action is refused as in the as
   store().recordPlanSet()
   assert.notEqual(store().project, before, 'a printed plan set is recorded')
   assert.ok(!designChanged(before, store().project))
+})
+
+// The hint of what the lock greys names the workspace shown: the manufacturing workspace showed "In der Montage nur zum
+// Lesen" (in the release dialog and the sheet layout). So did the entries panel's reason.
+test('the read-only hint names the workspace shown, in both languages; the entries panel\'s reason too', async () => {
+  for (const lang of ['de', 'en']) {
+    const json = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8'))
+    const t = (key, values = {}) => key.split('.').reduce((o, k) => o[k], json).replace(/\{\{(\w+)\}\}/g, (_, k) => values[k])
+    const manufacturing = readOnlyHintText(t, 'manufacturing', false)
+    const assembly = readOnlyHintText(t, 'assembly', false)
+    assert.match(manufacturing, lang === 'de' ? /^In der Fertigung nur zum Lesen – ändern im Entwurf \(Ctrl\+1\)$/ : /^Read only in manufacturing – change it in the design \(Ctrl\+1\)$/)
+    assert.doesNotMatch(manufacturing, /Montage|assembly/i)
+    assert.match(assembly, lang === 'de' ? /Montage/ : /assembly/)
+    assert.doesNotMatch(assembly, /Fertigung|manufacturing/i)
+    assert.match(t('design.panel.readOnlyManufacturing'), lang === 'de' ? /Fertigung/ : /manufacturing/)
+    assert.doesNotMatch(t('design.panel.readOnlyManufacturing'), /Montage|assembly/i)
+  }
+  const sync = await readFile(new URL('../../src/renderer/src/design/designSync.ts', import.meta.url), 'utf8')
+  assert.match(sync, /workspace === 'manufacturing' \? 'design\.panel\.readOnlyManufacturing' : 'design\.panel\.readOnlyAssembly'/, 'the entries panel names the workspace shown')
+  const hook = await readFile(new URL('../../src/renderer/src/hooks/useDesignLocked.ts', import.meta.url), 'utf8')
+  assert.match(hook, /readOnly: readOnlyHintText\(/, 'every greyed control takes its hint from readOnlyHintText')
 })
 
 test('in the assembly workspace the plan and the file data change, the design does not', () => {

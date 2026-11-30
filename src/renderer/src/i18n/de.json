@@ -2776,7 +2776,8 @@
     "outOfRange": "Nicht übernommen: Jedes Maß eines Teils muss größer als 0 und höchstens 100 m sein, und ein Teil darf höchstens 100 m vom Nullpunkt liegen, sonst ließe sich die Datei nicht mehr öffnen.",
     "hint": "Teile ändern im Entwurf ({{key}})",
     "inDesign": "im Entwurf ({{key}})",
-    "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})"
+    "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})",
+    "readOnlyManufacturing": "In der Fertigung nur zum Lesen – ändern im Entwurf ({{key}})"
   },
   "eye": {
     "hide": "Im Bild ausblenden – zählt weiter mit",
@@ -3239,6 +3240,7 @@
       "groups": "Sicht von",
       "readOnly": "Nur lesen: {{why}}",
       "readOnlyAssembly": "in der Montage werden Einträge nicht geändert",
+      "readOnlyManufacturing": "in der Fertigung werden Einträge nicht geändert",
       "readOnlyProblems": "die Datei hat Fehler",
       "readOnlyNewer": "von einer neueren Version der App geschrieben",
       "problems": "Die Eintragsdatei {{name}} wird so nicht verwendet; nichts wird geändert. Bitte die Datei berichtigen:",

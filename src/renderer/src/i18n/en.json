@@ -2778,7 +2778,8 @@
     "outOfRange": "Not taken: every size of a part must be above 0 and at most 100 m, and a part may lie at most 100 m from the origin, or the file could not be opened again.",
     "hint": "Change parts in the design ({{key}})",
     "inDesign": "in the design ({{key}})",
-    "readOnly": "Read only in assembly – change it in the design ({{key}})"
+    "readOnly": "Read only in assembly – change it in the design ({{key}})",
+    "readOnlyManufacturing": "Read only in manufacturing – change it in the design ({{key}})"
   },
   "eye": {
     "hide": "Hide in the view – still counts",
@@ -3241,6 +3242,7 @@
       "groups": "View of",
       "readOnly": "Read only: {{why}}",
       "readOnlyAssembly": "entries are not changed in the assembly workspace",
+      "readOnlyManufacturing": "entries are not changed in the manufacturing workspace",
       "readOnlyProblems": "the file has errors",
       "readOnlyNewer": "written by a newer version of the app",
       "problems": "The entries file {{name}} is not used as it is; nothing is changed. Please correct the file:",
