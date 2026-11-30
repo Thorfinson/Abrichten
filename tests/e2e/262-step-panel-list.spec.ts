@@ -121,6 +121,10 @@ test('a state colours a marker and a lead, never a sentence; marks stand in the 
   await expect(hold.getByTestId('part-ref')).toHaveCount(0)
   await expect(panel.getByTestId('assembly-step-before').locator('[data-kind="toMeasure"]').getByTestId('part-ref')).toHaveText('Regal 15')
   await expect(hold.locator('li').first()).toContainText('☐')
+  // what to do before is the tick list; what if it does not fit is a click away, said by its own words
+  await expect(hold.getByText(/^(Wenn es nicht passt: vor dem Leimen aufhören|If it does not fit: stop before gluing)/)).toBeHidden()
+  await hold.getByTestId('assembly-hold-if-not').locator('summary').click()
+  await expect(hold.getByText(/^(Wenn es nicht passt: vor dem Leimen aufhören|If it does not fit: stop before gluing)/)).toBeVisible()
   // on every step: nothing longer than a lead is painted in a state's colour
   for (const i of [0, 1, 2, 3]) {
     await toStep(page, i)

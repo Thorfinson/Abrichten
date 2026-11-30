@@ -89,8 +89,8 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   assert.match(hold.intro.map(say).join(' '), /Platte aus Stein oder Glas \(platte\)/)
   assert.deepEqual(hold.intro[0].body.filter((s) => typeof s !== 'string'), [{ parts: ['platte'] }], 'the slab by its id, not by its name')
   assert.ok(hold.items.some((x) => /Auflager ist eben, sauber und vollständig/.test(say(x))))
-  assert.ok(hold.items.some((x) => /zu zweit abheben/.test(say(x))), 'what if it does not fit')
-  assert.ok(!hold.items.some((x) => /Leim/.test(say(x))), 'no word about glue where nothing is glued')
+  assert.ok(hold.ifNot.some((x) => /zu zweit abheben/.test(say(x))), 'what if it does not fit: its own list (the window keeps it a click away)')
+  assert.ok(![...hold.items, ...hold.ifNot].some((x) => /Leim/.test(say(x))), 'no word about glue where nothing is glued')
   // a light glass shelf that is only laid in can be lifted out again: no hold point; a heavy slab has one without a bed
   const glass = (extra) => project([...BOARDS.slice(0, 5), board('glas', 564, 6, 280, [18, 500, 18], { materialId: 'esg', ...extra })],
     [...JOINTS.slice(0, 5), joint('glas', 'links', 'loose', [])], [STEPS[0], STEPS[1], ['glas']])

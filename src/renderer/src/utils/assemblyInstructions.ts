@@ -264,9 +264,11 @@ export function phaseLines(lines: readonly StepLine[], phase: StepPhase): StepLi
  * or glass, it installs a part cut to measure on site), as lines, the same in the window and the print: why, what to
  * do before, who, what to check, and what if it does not fit. Null for a step that can be undone. What the step's own
  * lines say with their parts — who lifts, the support, the parts cut to measure under "Before", what is level and plumb
- * under "Check" — the hold point names by its lead and does not list again (decision 0322).
+ * under "Check" — the hold point names by its lead and does not list again (decision 0322). `items`: what to do and
+ * check before, to tick off; `ifNot`: what if it does not fit — the print has both in one list, the window keeps the
+ * second a click away.
  */
-export interface HoldPointText { reasons: ('glue' | 'brittle' | 'toMeasure')[]; title: string; intro: StepLine[]; items: StepLine[] }
+export interface HoldPointText { reasons: ('glue' | 'brittle' | 'toMeasure')[]; title: string; intro: StepLine[]; items: StepLine[]; ifNot: StepLine[] }
 
 export function holdPoint(c: StepChecks, t: Translate): HoldPointText | null {
   const item = <K extends CheckItem['kind']>(kind: K): Extract<CheckItem, { kind: K }> | undefined => c.items.find((i): i is Extract<CheckItem, { kind: K }> => i.kind === kind)
@@ -289,7 +291,9 @@ export function holdPoint(c: StepChecks, t: Translate): HoldPointText | null {
       ...(toMeasure ? [hold(t('montage.hold.measure'))] : []),
       ...(c.twoPeople ? [hold(t('montage.hold.twoPeople'))] : []),
       ...(item('support') ? [hold(t('montage.hold.support'))] : []),
-      ...(toCheck.length ? [hold(t(glue ? 'montage.hold.check' : 'montage.hold.checkAfter', { what: toCheck.join(', ') }))] : []),
+      ...(toCheck.length ? [hold(t(glue ? 'montage.hold.check' : 'montage.hold.checkAfter', { what: toCheck.join(', ') }))] : [])
+    ],
+    ifNot: [
       ...(glue ? [hold(t('montage.hold.ifNot'))] : []),
       ...(brittle ? [hold(t('montage.hold.ifNotBrittle'))] : []),
       ...(toMeasure ? [hold(t('montage.hold.ifNotMeasure'))] : [])
@@ -332,7 +336,7 @@ export function stepForm(
   const plain = (phase: StepPhase): StepBlock[] => { const l = phaseLines(lines, phase); return l.length ? [{ id: 'lines', lines: l }] : [] }
   const block = (id: StepBlock['id'], label: string, list: StepLine[], box = false): StepBlock[] => (list.length ? [{ id, label, lines: list, ...(box ? { box } : {}) }] : [])
   return {
-    before: [...plain('before'), ...(hold ? [{ id: 'hold' as const, label: hold.title, intro: hold.intro, lines: hold.items, box: true }] : [])],
+    before: [...plain('before'), ...(hold ? [{ id: 'hold' as const, label: hold.title, intro: hold.intro, lines: [...hold.items, ...hold.ifNot], box: true }] : [])],
     do: [...block('insert', t('montage.insert.title'), insert), ...plain('do'), ...block('wall', t('montage.wallFixings'), input.fixings ?? [])],
     check: [...plain('check'), ...block('keyDims', t('keyDims.stepChecks'), input.keys ?? [], true)],
     after: [...(input.state ? [{ id: 'state' as const, lines: buildStateLines(input.state, t) }] : []), ...plain('after')]

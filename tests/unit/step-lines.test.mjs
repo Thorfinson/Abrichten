@@ -210,7 +210,10 @@ test('the hold point does not list again what the step\'s own lines say with the
   assert.ok(slab.twoPeople, 'the slab needs two people')
   const hold = holdPoint(slab, de)
   assert.deepEqual(hold.intro.map(partsOf), [[['platte']]], 'the slab that is set is named, by id')
-  assert.ok(hold.items.every((l) => lineParts(l).length === 0 && l.kind === 'hold'), 'the tick list names no part again')
+  assert.ok([...hold.items, ...hold.ifNot].every((l) => lineParts(l).length === 0 && l.kind === 'hold'), 'the tick list names no part again')
+  // what to do before, and what if it does not fit, are two lists: the print has both, the window folds the second
+  assert.deepEqual(hold.ifNot.map((l) => lineText(l, (id) => id).slice(0, 26)), ['Wenn die Platte nicht pass'])
+  assert.ok(hold.items.every((l) => !/^Wenn /.test(lineText(l, (id) => id))))
   assert.ok(hold.items.some((l) => lineText(l, (id) => id) === 'Zwei Personen sind da (oben genannt).'))
   assert.ok(hold.items.some((l) => /^Prüfen: Winkel, Waage – wie unter „Prüfen“ aufgeführt\.$/.test(lineText(l, (id) => id))), hold.items.map((l) => lineText(l, (id) => id)).join(' | '))
   // the strip cut to measure stands under "Before" with its part; the hold point says why and what to do
