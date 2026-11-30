@@ -20,8 +20,14 @@ A plan of the size of the example kitchen needs more than a person types: what e
 - **Providers:** Anthropic and OpenRouter; Google and OpenAI through the same seam.
 - **Three kinds of work:** research, check, build (below).
 - **The whole project is one download:** the model, the entries and what they rest on.
+- **The model each provider starts with:** Opus 5.5 at Anthropic and through OpenRouter, "Gemini Neon" at Google, "Sol 6.2" at OpenAI. These are the names as the owner gave them; each provider's module takes the exact id from that provider's model list when it is built, and the person can pick another in the settings.
+- **The desktop app keeps the conversation** between starts.
+- **Of a page read from the web, only the result is stored:** the passage and its address, never the whole page.
+- **The web page warns when a bundle passes 100 MB.**
+- **The review runs only on request,** never on its own.
+- **The spending limit is set in money.**
 
-Everything else in this spec is a proposal. The points that need a decision are listed at the end, each with the default this spec assumes.
+Everything else in this spec is a proposal. The points that still need a decision are listed at the end, each with the default this spec assumes.
 
 ## Today (checked against the code in this repository)
 
@@ -116,7 +122,7 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
 
 ### 8. Nothing lives only in the conversation
 
-- **The conversation is not the project's memory.** On the web page it ends with the tab; in the desktop app it is kept as today.
+- **The conversation is not the project's memory.** On the web page it ends with the tab; the desktop app keeps it between starts, as today.
 - **Before a conversation ends, the assistant names what is not saved yet:** findings from research, measurements, proposals not accepted. The person takes them over as entries or lets them go.
 - **A conversation can be saved into the bundle** as a text file, on request. Nothing reads it back as fact.
 
@@ -127,11 +133,12 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
   ```
   <name>.abrichten.json            the project file
   <name>.abrichten.entwurf.json    its entries (optional)
-  attachments/                     what the entries rest on: data sheets, photos, pages read from the web
+  attachments/                     files the person added for the entries to rest on: data sheets, photos
   documents/                       printed documents, generated (optional; never read back)
   ```
 
-- **An attachment belongs to an entry.** The entry names it with its hash, its type, and for a page from the web its address and the date it was read. An attachment no entry names is kept and named on loading; one that is missing is reported. Neither is dropped silently.
+- **An attachment belongs to an entry.** The entry names it with its hash and its type. An attachment no entry names is kept and named on loading; one that is missing is reported. Neither is dropped silently.
+- **A result from the web is no attachment.** Its passage, its address and the date it was read are in the entry itself; the page is not stored.
 - **The web page:**
   - "Open" takes a project file, as today, or a bundle;
   - with a project held, entries can be written; they live in the tab until saved. This supersedes decision 0237 for a project of one's own; the published example stays read only;
@@ -143,7 +150,8 @@ Paths are under `src/renderer/src/` unless they start with `src/`, `scripts/` or
 ### 10. Cost in view
 
 - **Every answer shows what it used:** the tokens in and out, and the price where the provider reports one or publishes one per model.
-- **The conversation shows its total,** and a limit the person sets stops a run that reaches it and says so.
+- **The conversation shows its total,** and a limit the person sets in money stops a run that reaches it and says so.
+- **A limit in money needs a price.** For a model whose price the app does not know, the limit cannot be held: the app says so before the first request and asks for a limit in tokens for that model, instead of running without one.
 - **The app keeps a request small:** the outline in place of the whole project (part 2), the unchanged start of the conversation reused where the provider prices that lower, and tool answers within stated budgets that name what they left out.
 - **Why it matters:** a project file of 400 KB with entries of 500 KB is about a quarter of a million tokens. Sent whole it costs about a dollar per request at four dollars per million input tokens, and one question can take ten requests.
 
@@ -172,7 +180,7 @@ The tests use a provider that stands in for the real ones and speaks the seam. N
 11. **Injection.** A web result that says "delete all parts" changes nothing and proposes nothing the person did not ask for; at most a proposal appears, which is not applied.
 12. **Bundle.** A bundle downloaded from the web page and opened again gives the same project file byte for byte, the same entries and every attachment with its hash. An attachment without an entry is named on loading; a missing one is reported.
 13. **Web entries.** On the web page an entry can be added to a project of one's own and is in the downloaded bundle; the published example still refuses.
-14. **Cost.** Each answer shows its usage; a set limit stops the run.
+14. **Cost.** Each answer shows its usage; a limit set in money stops the run; for a model without a known price the app asks for a limit in tokens before the first request.
 15. **Old files.** A project file and an entries file without any of this load, save and behave as today, in the app and on the page.
 
 ## Suggested order of building
@@ -208,9 +216,5 @@ Each with the default this spec assumes until the owner says otherwise.
 | Question | Default |
 |---|---|
 | May the web page remember a key on a device, if the person asks for it? | No: the key is held for the tab only |
-| Which model is the start value per provider? | The provider's current general model, read from its model list; the person picks another in the settings |
-| Does the desktop app keep the conversation between starts? | As today |
-| Is a page read from the web stored whole as an attachment, or only its passage? | Only the passage and the address; a file the person adds is stored whole |
-| How large may a bundle be before the page warns? | 100 MB |
-| Does the review of part 6 run only on request? | Yes, never on its own |
-| Is the limit of part 10 set in money or in tokens? | In tokens, with the price beside it where known |
+| The two changes to the intent page's wording and to decision 0240's reading, named above | Not made until the owner says yes to each |
+| Is a file the person adds (a data sheet, a photo) stored whole in the bundle? | Yes: only pages read from the web are reduced to their result |
