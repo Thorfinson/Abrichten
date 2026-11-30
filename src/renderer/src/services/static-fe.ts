@@ -313,6 +313,12 @@ const SHORT_SPAN_THICKNESSES = 4
 /** Below this many thicknesses across, a lying board's bending across is left out entirely (see acrossShare) */
 const BEAM_ACROSS_FROM = 2
 
+/**
+ * A board under layers is held along a support at grid lines at most this many base elements apart (max(20 mm, longest
+ * side / 24) each; decision 0307), whatever the coarsening for the element budget leaves of the grid there
+ */
+const SUPPORT_HELD_ELEMENTS = 2
+
 /** Reference lengths with spans shorter than `min` left out (see SHORT_SPAN_THICKNESSES). */
 function deepSpansOff(refs: LineRef[], min: number): LineRef[] {
   return refs.map((r) => (r && r.span > 0 && r.span < min ? { ref: 0, span: 0, cantilever: false } : r))
@@ -459,6 +465,11 @@ export interface LyingInput {
   layers: { rect: Rect; D: PlateRigidity; t: number }[]
   /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
   limits?: DeflectionLimits
+  /**
+   * A section of lying parts side by side (services/static-composite, decision 0305): the width of its narrowest part
+   * across its length. Across, it bends as its parts do: a pair of battens stays a beam (see acrossShare in solveLyingWith)
+   */
+  partsAcross?: number
 }
 
 /**
@@ -497,6 +508,18 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (s.pins) for (const p of s.pins) { fa.push(p.x - box.x0); fb.push(p.z - box.z0) }
     else feature(s.rect)
     if (s.kind === 'joint') { fa.push((s.rect.x0 + s.rect.x1) / 2 - box.x0); fb.push((s.rect.z0 + s.rect.z1) / 2 - box.z0) }
+  }
+  // a board under layers (a carrier under a stone top) is held along each support at least every SUPPORT_HELD_ELEMENTS base
+  // elements (decision 0307): the stiff layers make it a chain of stiff pieces joined at their ends, and held only where
+  // the coarsened grid happens to put a line, a support a few hundred millimetres long held at its two ends is bridged
+  if (inp.layers.length) {
+    const step = SUPPORT_HELD_ELEMENTS * Math.max(MIN_ELEMENT_MM, Math.max(La, Lb) / ELEMENTS_ALONG_LONGEST)
+    for (const s of inp.supports) {
+      if (s.pins) continue
+      const [p0, p1, lines] = s.rect.x1 - s.rect.x0 >= s.rect.z1 - s.rect.z0 ? [s.rect.x0 - box.x0, s.rect.x1 - box.x0, fa] : [s.rect.z0 - box.z0, s.rect.z1 - box.z0, fb]
+      const n = Math.ceil((p1 - p0) / step)
+      for (let k = 1; k < n; k++) lines.push(p0 + ((p1 - p0) * k) / n)
+    }
   }
   const { xa, xb } = buildLines(La, Lb, fa, fb, PLATE_MAX_ELEMENTS)
   const na = xa.length, nb = xb.length
@@ -653,7 +676,9 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   // counts in proportion, so a board a few millimetres wider does not jump from a beam to a plate (decision 0120)
   const acrossShare = (narrow: number, wide: number): number => (narrow >= wide ? 1
     : Math.min(1, Math.max(0, (narrow / t - BEAM_ACROSS_FROM) / (SHORT_SPAN_THICKNESSES - BEAM_ACROSS_FROM))))
-  const wa = acrossShare(La, Lb), wb = acrossShare(Lb, La)
+  // a section of parts side by side bends across as its narrowest part does (decision 0305)
+  const across = (narrow: number, wide: number): number => (inp.partsAcross !== undefined && narrow <= wide ? Math.min(narrow, inp.partsAcross) : narrow)
+  const wa = acrossShare(across(La, Lb), Lb), wb = acrossShare(across(Lb, La), La)
   const nodes = na * nb
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0
@@ -894,6 +919,14 @@ export interface StandingInput {
   limits?: DeflectionLimits
   /** Cutouts through it, in its plane: from a0 to a1 along it, from y0 to y1 in world height */
   cutouts?: { a0: number; a1: number; y0: number; y1: number }[]
+  /**
+   * Parts joined into one section in this plane (services/static-composite, decision 0305): each part's rectangle in the
+   * plane (along, world height) with its thickness. A cell has the thickness of the parts over it, none where there is
+   * no part; a support holds at its own height and line, not at the outline of the whole. Missing: one board, its box.
+   */
+  parts?: { a0: number; a1: number; y0: number; y1: number; t: number }[]
+  /** The thickness buckling out of the plane is computed with, where it is not the thickness (parts screwed beside each other) */
+  bucklingT?: number
 }
 
 /**
@@ -965,6 +998,9 @@ function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: 
   return out
 }
 
+/** How far beyond its contact timber pressed across the grain bears on each side, mm (EN 1995-1-1 6.1.5: l + 2 × 30 mm) */
+const BEARING_SPREAD_MM = 30
+
 /**
  * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
  * it hands down there, in all, over the area it touches the edge in, in compression against the strength along the board's
@@ -1004,9 +1040,13 @@ function bearingOnTop(inp: StandingInput, props: InPlane, xa: number[], xb: numb
     g.a0 = Math.min(g.a0, lo(region, along) - lo(box, along)); g.a1 = Math.max(g.a1, hi(region, along) - lo(box, along))
     byGiver.set(l.from, g)
   }
+  // timber pressed across its grain (a post on a batten on edge) bears over the contact and up to BEARING_SPREAD_MM on each
+  // side where the timber goes on: the effective length of EN 1995-1-1 6.1.5, k_c,90 taken as 1 (decision 0306)
+  const spread = props.wood && props.fb.c < props.fa.c ? BEARING_SPREAD_MM : 0
   for (const g of byGiver.values()) {
     if (!(g.F > 0)) continue
-    const u = utilisationAt(props, 0, -g.F / g.area, 0)
+    const len = g.a1 - g.a0, grown = len > 0 ? len + Math.min(spread, Math.max(0, g.a0)) + Math.min(spread, Math.max(0, xa[na - 1] - g.a1)) : len
+    const u = utilisationAt(props, 0, -g.F / (len > 0 ? (g.area * grown) / len : g.area), 0)
     for (let i = 0; i < na; i++) if (inside(xa[i], g.a0, g.a1)) out[top + i] = Math.max(out[top + i], u)
   }
   return out
@@ -1056,14 +1096,20 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   // cutouts: their edges are grid lines, their cells carry nothing
   const holes = (inp.cutouts ?? []).map((c) => ({ a0: c.a0 - a0, a1: c.a1 - a0, b0: c.y0 - box.y0, b1: c.y1 - box.y0 }))
   for (const c of holes) { fa.push(c.a0, c.a1); fb.push(c.b0, c.b1) }
+  // the parts of one section (decision 0305): their edges are grid lines too
+  const parts = (inp.parts ?? []).map((p) => ({ a0: p.a0 - a0, a1: p.a1 - a0, b0: p.y0 - box.y0, b1: p.y1 - box.y0, t: p.t }))
+  for (const p of parts) { fa.push(p.a0, p.a1); fb.push(p.b0, p.b1) }
   const { xa, xb } = buildLines(La, H, fa, fb)
   const na = xa.length, nb = xb.length
   const cells = new Uint8Array((na - 1) * (nb - 1)).fill(1)
+  const cellT = parts.length ? new Float64Array((na - 1) * (nb - 1)) : undefined
+  // the area of the plane with material, at the nominal thickness t (a cell of a section counts by its own thickness)
   let solidArea = 0
   for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
-    const x = (xa[i] + xa[i + 1]) / 2, y = (xb[j] + xb[j + 1]) / 2
-    if (holes.some((c) => x > c.a0 && x < c.a1 && y > c.b0 && y < c.b1)) cells[j * (na - 1) + i] = 0
-    else solidArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j])
+    const x = (xa[i] + xa[i + 1]) / 2, y = (xb[j] + xb[j + 1]) / 2, c = j * (na - 1) + i
+    if (cellT) cellT[c] = parts.reduce((s, p) => s + (x > p.a0 && x < p.a1 && y > p.b0 && y < p.b1 ? p.t : 0), 0)
+    if (holes.some((h) => x > h.a0 && x < h.a1 && y > h.b0 && y < h.b1) || (cellT && !(cellT[c] > 0))) cells[c] = 0
+    else solidArea += (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j]) * (cellT ? cellT[c] / t : 1)
   }
   // a node holds only where there is material around it (a notch at the foot stands on nothing)
   const solidNode = (n: number): boolean => {
@@ -1100,14 +1146,17 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       }
       return
     }
+    // of a section of parts (decision 0305), a part's end and a part's foot hold at their own line, inside the whole
+    const lineAt = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
     if (s.kind === 'end') {
-      const i = Math.abs(lo(s.rect, along) - a0) < Math.abs(lo(s.rect, along) - (a0 + La)) ? 0 : na - 1
+      const i = parts.length ? lineAt(xa, lo(s.rect, along) - a0) : Math.abs(lo(s.rect, along) - a0) < Math.abs(lo(s.rect, along) - (a0 + La)) ? 0 : na - 1
       const y0 = snap(Math.max(s.y0, box.y0) - box.y0), y1 = snap(Math.min(s.y1, box.y1) - box.y0)
       for (let j = 0; j < nb; j++) if (inside(xb[j], y0, y1)) cover[j * na + i].push(si)
       return
     }
     const r0 = s.kind === 'floor' ? 0 : lo(s.rect, along) - a0, r1 = s.kind === 'floor' ? La : hi(s.rect, along) - a0
-    for (let i = 0; i < na; i++) if (inside(xa[i], r0, r1)) cover[i].push(si)
+    const row = parts.length ? lineAt(xb, s.y0 - box.y0) * na : 0
+    for (let i = 0; i < na; i++) if (inside(xa[i], r0, r1)) cover[row + i].push(si)
   })
   for (let n = 0; n < cover.length; n++) if (cover[n].length && !solidNode(n)) cover[n] = []
   const supportNodes = cover.flatMap((c, n) => (c.length ? [n] : []))
@@ -1124,7 +1173,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const props = inPlane(inp.material, inp.grain, along, 'y', false)
   const loads: LineLoad[] = inp.received.map((l) => ({ a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F }))
   const res = solvePlaneStress({
-    xa, xb, cells, t, C: planeMaterial(props), weight: solidArea > 0 ? inp.weightN / solidArea : 0, loads,
+    xa, xb, cells, t, ...(cellT ? { cellT } : {}), C: planeMaterial(props), weight: solidArea > 0 ? inp.weightN / solidArea : 0, loads,
     supports: [{ nodes: contactNodes, unilateral: !inp.fastened }, { nodes: jointNodes, unilateral: false, holdU: mode === 'clamped' }],
     fixU,
     // no warm start: the contact problem can have several solutions, and starting from an earlier one made
@@ -1140,8 +1189,9 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   let uBuckling = 0
   const [g0, g1] = inp.bucklingGap ?? [box.y0, box.y1]
   const gap = g1 - g0
-  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * t) {
-    const nCrit = (Math.PI ** 2 * props.Eb * ((La * t ** 3) / 12)) / (gap * gap)
+  const tb = inp.bucklingT ?? t
+  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * tb) {
+    const nCrit = (Math.PI ** 2 * props.Eb * ((La * tb ** 3) / 12)) / (gap * gap)
     uBuckling = inp.bucklingN / nCrit
   }
   const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
@@ -1186,10 +1236,12 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       return { rect: along === 'x' ? { x0: q0, x1: q1, z0: c0, z1: c1 } : { x0: c0, x1: c1, z0: q0, z1: q1 }, y: bw[j] }
     }
     const q0 = sup.kind === 'floor' ? p0 : Math.max(p0, lo(sup.rect, along)), q1 = sup.kind === 'floor' ? p1 : Math.min(p1, hi(sup.rect, along))
-    const c0 = lo(box, across), c1 = hi(box, across)
+    // a section of parts hands down where the part resting there rests (decision 0305)
+    const c0 = parts.length ? Math.max(lo(box, across), lo(sup.rect, across)) : lo(box, across)
+    const c1 = parts.length ? Math.max(c0, Math.min(hi(box, across), hi(sup.rect, across))) : hi(box, across)
     return {
       rect: along === 'x' ? { x0: q0, x1: Math.max(q0, q1), z0: c0, z1: c1 } : { x0: c0, x1: c1, z0: q0, z1: Math.max(q0, q1) },
-      y: box.y0
+      y: parts.length ? sup.y0 : box.y0
     }
   }, (si) => inp.fastened === true || pulls(inp.supports[si]))
   return {
