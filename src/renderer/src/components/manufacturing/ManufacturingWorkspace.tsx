@@ -4,7 +4,7 @@ import { dockedOutput, useUIStore, type OutputFlag, type UIState } from '../../s
 import { useProjectStore } from '../../store/useProjectStore'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
-import { ATTENTION, SEVERITY_STATE, type Finding, type FindingKind } from '../../utils/findings'
+import { SEVERITY_STATE, type Finding, type FindingKind } from '../../utils/findings'
 import { crossCheckCounts, crossCheckSettingsOf, crossCheckSettingsText } from '../../utils/outputCrossCheck'
 import { releaseCardState } from './releaseCard'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
@@ -14,7 +14,8 @@ import { useReleaseMark } from '../release/ReleaseMark'
 import { useFindings } from '../findings/useFindings'
 import { useCrossCheckRun } from './crossCheckRun'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
-import { openFindingDetail, showFindingPart } from '../findings/findingJump'
+import { WorkshopFindings } from './WorkshopFindings'
+import { workshopFindings } from './workshopKinds'
 import { Icon, type IconName } from '../layout/Icon'
 
 /*
@@ -23,15 +24,11 @@ import { Icon, type IconName } from '../layout/Icon'
  * of the outputs, and the findings that concern the workshop. Like the assembly workspace it reads the design and
  * changes nothing of it (store/designLock.ts); releasing waits for the design workspace (decision 0081). A cyan band
  * under the toolbar, the column on the left. The column is the index of the outputs: the one it opens docks in the main
- * area beside the model (OutputDock, OutputFrame, decision 0328), one at a time, and is marked in the column.
+ * area beside the model (OutputDock, OutputFrame, decision 0328), one at a time, and is marked in the column. Its
+ * section of findings is a component of its own (WorkshopFindings).
  */
 
 const on = (s: Pick<UIState, 'workspace'>): boolean => s.workspace === 'manufacturing'
-
-/** The kinds of findings the workshop acts on */
-const WORKSHOP_KINDS: readonly FindingKind[] = ['collision', 'drilling', 'machining', 'cutout', 'glue', 'keyDimension', 'installation', 'release', 'crossCheck']
-/** How many of them the column lists; the rest are in the list of findings */
-const SHOWN = 8
 
 /** Cyan band under the toolbar: the manufacturing workspace is on, the release state with the way to the release gate
  *  (an output docked below it has no band of its own, decision 0329), the design read only, how to leave */
@@ -85,7 +82,8 @@ export function ManufacturingColumn() {
   // the output docked in the main area: marked in the column, which is its index (decision 0328)
   const docked = useUIStore(dockedOutput)
   const [exported, setExported] = useState<string | null>(null)
-  const workshop = useMemo(() => (findings?.findings ?? []).filter((f) => WORKSHOP_KINDS.includes(f.kind) && ATTENTION.includes(f.severity)), [findings])
+  // the findings the workshop acts on (WorkshopFindings): listed in their own section, and counted per output here
+  const workshop = useMemo(() => workshopFindings(findings?.findings), [findings])
   if (!shown) return null
 
   const of = (kinds: FindingKind[] | undefined): Finding[] => (kinds ? workshop.filter((f) => kinds.includes(f.kind)) : [])
@@ -113,16 +111,6 @@ export function ManufacturingColumn() {
   const relState = releaseCardState(mark.state)
   const rel = relState ? STATE_CLASSES[relState] : null
   const crossCounts = crossCheckCounts(cross.report, cross.pending)
-  const row = (f: Finding) => {
-    const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
-    return (
-      <li key={f.key} className="flex items-start gap-1.5" data-testid="manufacturing-finding" data-kind={f.kind} data-severity={f.severity}>
-        <span aria-hidden="true" className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${c.dot}`} />
-        <button type="button" className="flex-1 min-w-0 text-left text-chrome-secondary hover:text-chrome-text break-words" onClick={() => showFindingPart(f)}>{f.text}</button>
-        <button type="button" className="shrink-0 text-chrome-muted hover:text-chrome-text" onClick={() => openFindingDetail(f)} title={t(`findings.detail.${f.detail.view}`)}>{t('findings.toDetail')}</button>
-      </li>
-    )
-  }
 
   return (
     <aside aria-label={t('manufacturing.title')} data-testid="manufacturing-column"
@@ -190,17 +178,8 @@ export function ManufacturingColumn() {
         </button>
       </section>
 
-      {/* The findings the workshop acts on, worst first */}
-      <section className="px-3 mt-3 mb-3">
-        <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.findings')}</h3>
-        {!findings ? <p className="text-chrome-hint">{t('findings.hudPending')}</p>
-          : workshop.length === 0 ? <p className="text-chrome-hint">{t('manufacturing.findingsNone')}</p>
-          : <ul className="space-y-1">{workshop.slice(0, SHOWN).map(row)}</ul>}
-        {workshop.length > SHOWN && <p className="mt-1 text-chrome-hint">{t('manufacturing.more', { count: workshop.length - SHOWN })}</p>}
-        <button type="button" onClick={() => ui().setShowFindingsPanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta">
-          {t('manufacturing.allFindings')}
-        </button>
-      </section>
+      {/* The findings the workshop acts on, worst first: a section of its own (WorkshopFindings) */}
+      <WorkshopFindings findings={workshop} pending={!findings} />
     </aside>
   )
 }
