@@ -264,3 +264,186 @@ test('the row\'s end reads as columns: the mark, two people and the number of pa
   await expect(row(2).getByTestId('assembly-step-mark-open')).toHaveText('?')
   expect(await row(2).getByTestId('assembly-step-mark-open').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(196, 181, 253)')
 })
+
+/** 60 steps of one block each: runs of eleven steps of one path, a step of its own between them (longer than the column) */
+async function loadLong(page: Page): Promise<void> {
+  await bootWithSample(page)
+  await page.evaluate(() => {
+    const boards = Array.from({ length: 60 }, (_, i) => ({
+      id: `k${i}`, name: `Musterklotz ${i + 1}`, width: 100, height: 50, depth: 100,
+      position: { x: (i % 10) * 150, y: 0, z: Math.floor(i / 10) * 150 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#eeddcc'
+    }))
+    window.__projectStore.getState().loadProject({
+      id: 'muster-lang', name: 'Musterschrank', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'a', name: 'Musterschrank', shortName: 'Schrank', visible: true, boards, joints: [] }],
+      assemblySteps: boards.map((b, i) => ({ id: `st-${i}`, title: i % 12 === 11 ? `Sockel (${i})` : `Unterbau: Musterschrank › Musterklotz ${i + 1}`, boardIds: [b.id] }))
+    })
+    window.__uiStore.getState().setWorkspace('assembly')
+    window.__uiStore.getState().setAssemblyLevel(2)
+  })
+  await expect(page.getByTestId('assembly-step-row')).toHaveCount(60)
+}
+
+const shownStep = (page: Page) => page.evaluate(() => window.__uiStore.getState().assemblyStep + 1)
+/** What has the focus: the step of a row, "run" for a run's header, else null */
+const focused = (page: Page) => page.evaluate(() => {
+  const el = document.activeElement as HTMLElement | null
+  return el?.dataset.testid === 'assembly-step-row' ? Number(el.dataset.step) : el?.dataset.testid === 'assembly-step-run-head' ? 'run' : null
+})
+
+test('the list is one tab stop with the keys of a tree; outside it the arrow keys go on stepping through the plan', async ({ page }) => {
+  await loadPlan(page)
+  const list = page.getByTestId('assembly-step-list')
+  const rows = list.getByTestId('assembly-step-row')
+  const head = list.getByTestId('assembly-step-run-head').nth(0)
+  const stops = list.locator('[role="treeitem"][tabindex="0"]')
+  await expect(list.getByRole('tree')).toHaveCount(1)
+  await expect(list.getByRole('treeitem')).toHaveCount(TITLES.length + 2)
+
+  // one tab stop: the shown step's row; every other row is reached with the list's keys
+  await expect(stops).toHaveCount(1)
+  await expect(stops).toHaveAttribute('data-step', '1')
+  await expect(list.locator('[role="treeitem"][tabindex="-1"]')).toHaveCount(TITLES.length + 1)
+  await stops.focus()
+  expect(await focused(page)).toBe(1)
+
+  // ↓ moves to the row below, the header of the run; moving shows no step
+  await page.keyboard.press('ArrowDown')
+  expect(await focused(page)).toBe('run')
+  expect(await shownStep(page)).toBe(1)
+  await expect(stops).toHaveCount(1)
+  await expect(stops).toHaveAttribute('data-testid', 'assembly-step-run-head')
+  // ← folds an open run, → unfolds it; on an open run → moves into it, and ← from a row back to its header
+  await page.keyboard.press('ArrowLeft')
+  await expect(head).toHaveAttribute('aria-expanded', 'false')
+  await expect(rows).toHaveCount(TITLES.length - 4)
+  await page.keyboard.press('ArrowDown')
+  expect(await focused(page), 'a folded run is one row: the step after it comes next').toBe(6)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowRight')
+  await expect(head).toHaveAttribute('aria-expanded', 'true')
+  await expect(rows).toHaveCount(TITLES.length)
+  await page.keyboard.press('ArrowRight')
+  expect(await focused(page)).toBe(2)
+  await page.keyboard.press('ArrowDown')
+  expect(await focused(page)).toBe(3)
+  await page.keyboard.press('ArrowLeft')
+  expect(await focused(page)).toBe('run')
+  // none of these keys stepped through the plan
+  expect(await shownStep(page)).toBe(1)
+
+  // Enter shows the row's step, Space too; the row keeps the focus
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  expect(await shownStep(page)).toBe(3)
+  expect(await focused(page)).toBe(3)
+  await expect(rows.nth(2)).toHaveAttribute('aria-current', 'step')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Space')
+  expect(await shownStep(page)).toBe(4)
+  expect(await focused(page)).toBe(4)
+  // the run that holds the shown step does not fold, by the keys either
+  await page.keyboard.press('ArrowLeft')
+  expect(await focused(page)).toBe('run')
+  await page.keyboard.press('ArrowLeft')
+  await expect(head).toHaveAttribute('aria-expanded', 'true')
+  // Home and End
+  await page.keyboard.press('End')
+  expect(await focused(page)).toBe(TITLES.length)
+  await page.keyboard.press('Home')
+  expect(await focused(page)).toBe(1)
+  expect(await shownStep(page)).toBe(4)
+
+  // the focus leaves the list: its tab stop is the shown step's row again, and the arrow keys step through the plan
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await expect(stops).toHaveCount(1)
+  await expect(stops).toHaveAttribute('data-step', '4')
+  await page.keyboard.press('ArrowRight')
+  expect(await shownStep(page)).toBe(5)
+  await page.keyboard.press('ArrowDown')
+  expect(await shownStep(page)).toBe(6)
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowUp')
+  expect(await shownStep(page)).toBe(4)
+
+  // a click with the pointer shows the step and leaves the keys with the workspace: → goes on to the next step
+  await rows.nth(6).click()
+  expect(await shownStep(page)).toBe(7)
+  expect(await focused(page)).toBe(null)
+  await page.keyboard.press('ArrowRight')
+  expect(await shownStep(page)).toBe(8)
+  await page.keyboard.press('ArrowRight')
+  expect(await shownStep(page)).toBe(9)
+  // folding with the pointer does not take the keys either
+  await head.click()
+  await expect(head).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('ArrowLeft')
+  expect(await shownStep(page)).toBe(8)
+})
+
+test('the shown step is brought into view when it changes from elsewhere, and the row the keyboard moves to', async ({ page }) => {
+  await loadLong(page)
+  const list = page.getByTestId('assembly-step-list')
+  const scroll = list.getByTestId('assembly-step-scroll')
+  await expect.poll(() => scroll.evaluate((el) => el.scrollHeight > el.clientHeight * 2), 'the list is longer than two views').toBe(true)
+  /** The row of step n shows whole: under the list's heading and above the list's lower edge */
+  const inView = (n: number) => page.evaluate((n) => {
+    const box = document.querySelector('[data-testid="assembly-step-scroll"]')!.getBoundingClientRect()
+    const head = document.querySelector('[data-testid="assembly-step-list-head"]')!.getBoundingClientRect()
+    const row = document.querySelector(`[data-testid="assembly-step-row"][data-step="${n}"]`)?.getBoundingClientRect()
+    return !!row && row.height > 0 && row.top >= head.bottom - 0.5 && row.bottom <= box.bottom + 0.5
+  }, n)
+  expect(await inView(1)).toBe(true)
+  expect(await inView(56)).toBe(false)
+
+  // from the store, as a finding's "Open" or the step panel's pager shows a step
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(55))
+  await expect.poll(() => inView(56)).toBe(true)
+  // the timeline
+  await page.getByTestId('assembly-timeline-step').nth(0).click()
+  await expect.poll(() => inView(1)).toBe(true)
+  await page.getByTestId('assembly-timeline-step').nth(29).click()
+  await expect.poll(() => inView(30)).toBe(true)
+  // the arrow keys, one step after another past the lower edge
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  for (let n = 31; n <= 52; n++) {
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => inView(n), `step ${n} in view after →`).toBe(true)
+  }
+  // a step in a folded run: its run opens and its row is in view
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
+  await expect.poll(() => inView(1)).toBe(true)
+  const lastRun = list.getByTestId('assembly-step-run-head').nth(4)
+  await lastRun.scrollIntoViewIfNeeded()
+  await lastRun.click()
+  await expect(lastRun).toHaveAttribute('aria-expanded', 'false')
+  await scroll.evaluate((el) => { el.scrollTop = 0 })
+  await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(54))
+  await expect(lastRun).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(() => inView(55)).toBe(true)
+
+  // the person scrolls away to look: the list stays where they put it while the shown step does not change
+  await scroll.evaluate((el) => { el.scrollTop = 0 })
+  await page.waitForTimeout(300)
+  expect(await scroll.evaluate((el) => el.scrollTop)).toBe(0)
+  expect(await inView(55)).toBe(false)
+
+  // the keyboard in the list: the row it moves to is in view, never under the list's heading
+  await list.locator('[role="treeitem"][tabindex="0"]').focus()
+  await page.keyboard.press('End')
+  await expect.poll(() => inView(60)).toBe(true)
+  await page.keyboard.press('Home')
+  expect(await focused(page), 'the first row is the header of the first run').toBe('run')
+  await expect.poll(() => inView(1)).toBe(true)
+  expect(await scroll.evaluate((el) => el.scrollTop)).toBe(0)
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown')
+  // 20 rows down from that header: its eleven steps, the step between, the next header, seven steps
+  expect(await focused(page)).toBe(19)
+  expect(await inView(19)).toBe(true)
+  for (let i = 0; i < 19; i++) await page.keyboard.press('ArrowUp')
+  expect(await focused(page)).toBe(1)
+  expect(await inView(1)).toBe(true)
+  // moving the focus showed no step
+  expect(await shownStep(page)).toBe(55)
+})
