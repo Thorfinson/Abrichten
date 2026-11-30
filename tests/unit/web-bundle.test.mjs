@@ -76,7 +76,7 @@ test('"Open" takes a bundle: its project file is observed as a file is, its entr
   })
   // nothing is held until the window accepts
   assert.deepEqual(await api.attachmentList(seen.revision.target), [])
-  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
+  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
   await api.acceptFile(seen.token)
   assert.deepEqual(await api.designRead(seen.revision.target), { kind: 'file', name: 'Musterregal.abrichten.entwurf.json', hash: sha(ENTRIES), content: ENTRIES })
   // every attachment with its hash
@@ -88,7 +88,7 @@ test('"Open" takes a bundle: its project file is observed as a file is, its entr
   // what the entries name against what is there: one named and present, one no entry names — kept, and named
   const report = attachmentReport(namedAttachments(JSON.parse(ENTRIES)), await api.attachmentList(seen.revision.target))
   assert.deepEqual([report.named.map((a) => [a.file, a.state]), report.unnamed.map((f) => f.name)], [[[sheetFile, 'present']], [photoFile]])
-  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: true, entries: true, attachments: 2, saves: 'bundle', unsaved: false, bytes: 0, large: false })
+  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: true, entries: true, attachments: 2, documents: 0, saves: 'bundle', unsaved: false, bytes: 0, large: false })
 })
 
 test('a bundle with a missing attachment, with more than a project in it, or with documents says so on opening', async () => {
@@ -120,7 +120,7 @@ test('a zip that is no bundle, and a bundle whose project file is no text, are s
   const two = await api.fileOpen()
   assert.deepEqual([two.kind, bundleRefusalOf(two.reason)], ['unavailable', { code: 'severalProjects', detail: 'a.abrichten.json, b.abrichten.json' }])
   assert.deepEqual(await api.fileOpen(), { kind: 'unavailable', path: 'a.abrichten.json', reason: 'not UTF-8' })
-  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
+  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
 })
 
 test('a project file without any of this opens and saves as before: the project file, byte for byte the text given', async () => {
@@ -130,7 +130,7 @@ test('a project file without any of this opens and saves as before: the project 
   assert.equal('bundle' in seen, false)
   await api.acceptFile(seen.token)
   assert.deepEqual(await api.designRead(seen.revision.target), { kind: 'none', name: 'Musterregal.abrichten.entwurf.json' })
-  assert.deepEqual(api.state(), { own: true, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
+  assert.deepEqual(api.state(), { own: true, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: PROJECT.length, large: false })
   // "Save": no bundle. The page downloads the text it gave, under the name it gave
   const changed = PROJECT.replace('Musterregal"', 'Mein Regal"')
   const saved = await api.save('Mein Regal.abrichten.json', changed)
@@ -183,7 +183,7 @@ test('files are attached in the tab: stored once, removed on purpose, and never 
   assert.deepEqual(await api.attachmentAdd(target, 'Kopie.PDF', SHEET), added)
   assert.deepEqual(await api.attachmentList(target), [{ name: sheetFile, size: SHEET.length, hash: sha(SHEET) }])
   // attachments alone make "Save" the bundle, with no entries file in it
-  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: true, entries: false, attachments: 1, saves: 'bundle', unsaved: true, bytes: 0, large: false })
+  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: true, entries: false, attachments: 1, documents: 0, saves: 'bundle', unsaved: true, bytes: 0, large: false })
   const saved = await api.save('Musterregal.abrichten.json', PROJECT)
   assert.deepEqual(Object.keys(unzipSync(saved.bytes)).sort(), ['Musterregal.abrichten.json', `attachments/${sheetFile}`])
   // a kind of file an entry does not take
@@ -201,7 +201,7 @@ test('files are attached in the tab: stored once, removed on purpose, and never 
   await assert.rejects(api.attachmentAdd(example.revision.target, 'a.pdf', SHEET), /^Error: webPage\.entriesNotWritten$/)
   await assert.rejects(api.attachmentRemove(example.revision.target, sheetFile), /^Error: webPage\.entriesNotWritten$/)
   await assert.rejects(api.designWrite(example.revision.target, ENTRIES, null), /^Error: webPage\.entriesNotWritten$/)
-  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
+  assert.deepEqual({ ...api.state(), bytes: 0 }, { own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
 })
 
 test('a saved project is held: a new project gets its entries after its first save, and they go with it under its name', async () => {
@@ -222,7 +222,7 @@ test('a saved project is held: a new project gets its entries after its first sa
   assert.deepEqual(await api.designRead(saved.revision.target), { kind: 'noProject' }, 'the name before is no longer held')
   // the project let go (New, the sample): nothing is held, and nothing is unsaved in the tab
   await api.detachFile()
-  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
+  assert.deepEqual(api.state(), { own: false, entries: false, attachments: 0, documents: 0, saves: 'file', unsaved: false, bytes: 0, large: false })
   // a name that is no file name is refused before anything is packed or held
   await assert.rejects(api.save('a/b.abrichten.json', PROJECT), (err) => bundleRefusalOf(err)?.code === 'unsafeName')
 })
