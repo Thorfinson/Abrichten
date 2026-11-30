@@ -1854,7 +1854,7 @@
     "openExampleNamed": "The example published with this page ({{name}}), with the decisions behind it",
     "exampleNotPublished": "the example “{{name}}” is not published on this page",
     "exampleMissing": "the example “{{name}}” could not be read from this page",
-    "entriesNotWritten": "the web page shows entries and cannot write any, as it keeps nothing; the desktop app can"
+    "entriesNotWritten": "the published example is shown and not changed; in a project of your own you write entries here, and they stay in this tab until you save"
   },
   "crossCheck": {
     "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
@@ -3374,6 +3374,8 @@
       "findingMissing": "The checks give no finding {{id}}; a new link points only at a finding they give now.",
       "findingByPlace": "The finding {{id}} is told from another one only by its place in the list; no entry points at it, because its key can come to mean the other one.",
       "seenGiven": "The state in the model ({{id}}) is found by the app itself; it is not given.",
+      "attachmentsNotRead": "An attachment ({{file}}) is written only against the project's attachments/ folder; it was not read here.",
+      "attachmentMissing": "The file {{file}} is not in the project's attachments/ folder (or its content is not what its name says); an entry names only an attachment that is there.",
       "noBundle": "There is no bundle {{id}}.",
       "releaseByPerson": "Only a person releases a bundle ({{id}}).",
       "confirmInWindowOnly": "Only a person confirms, and only in the window; a script cannot ({{id}}).",
@@ -3404,6 +3406,30 @@
       "supersededBy": "{{id}} (superseded by {{by}})",
       "leftOut": "Left out: {{superseded}} more superseded and {{others}} more entries."
     },
+    "attachment": {
+      "label": "Attachments",
+      "add": "Add file…",
+      "addTitle": "A file this entry rests on: a data sheet (PDF), a photo (JPEG, PNG, WebP, GIF, HEIC) or a text file. It is kept whole in the project's attachments/ folder, and in its project bundle (the zip file).",
+      "open": "Open",
+      "save": "Save…",
+      "detach": "Take from the entry: {{name}}",
+      "state": {
+        "missing": "missing: the file is not in attachments/",
+        "damaged": "not the file the entry names: its content is another"
+      },
+      "typeRefused": "{{name}}: an entry does not take this kind of file. Taken are {{endings}}.",
+      "failed": "The attachment did not go through: {{reason}}",
+      "remove": "Delete file",
+      "removeTitle": "No entry names this file. The desktop app moves it to the bin; on the web page it leaves the tab.",
+      "removed": "File deleted: {{name}}",
+      "unnamed": "Files in attachments/ that no entry names. They are kept, in the folder and in the project bundle, until you delete them here:",
+      "said": {
+        "missing": "Attachments missing (an entry names them, the file is not there): {{names}}.",
+        "damaged": "Attachments whose content is not what the entry names: {{names}}.",
+        "unnamed": "Attachments no entry names are kept: {{names}}.",
+        "foreign": "In attachments/ and not named as an attachment is (left where it is, in no project bundle): {{names}}."
+      }
+    },
     "log": {
       "title": "Decisions log: {{project}}",
       "intro": "Generated from the design entries ({{name}}), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model.",
@@ -3426,6 +3452,49 @@
       "exportTitle": "The entries as a page to read: every entry in the order written; superseded ones stay and are marked as such",
       "noProvenance": "without provenance",
       "noProvenanceTitle": "Leave out names, times, sources and wording – for a log that may be published"
+    }
+  },
+  "bundle": {
+    "refused": {
+      "notZip": "not a bundle: the file is no zip file that reads",
+      "noProject": "not a bundle: the zip file holds no project file",
+      "severalProjects": "not a bundle: the zip file holds several project files ({{detail}}); a bundle is one project",
+      "tooLarge": "too large for a bundle ({{detail}}): a bundle is packed and read in memory",
+      "unsafeName": "a name the layout of a project does not have: {{detail}}",
+      "twice": "the same file twice: {{detail}}",
+      "folderNotEmpty": "nothing is written over what is there: {{detail}}",
+      "overProject": "a bundle is never written over a file of the project itself ({{detail}})",
+      "noFolder": "not a folder: {{detail}}"
+    },
+    "opened": {
+      "unpacked": "Bundle unpacked into {{folder}}; the app works on that folder now.",
+      "leftOut": "In the zip file and no part of a project, not read: {{names}}.",
+      "documentsNotKept": "{{count}} generated documents (documents/) were not read: the page keeps none; export them again from the project."
+    },
+    "web": {
+      "saves": "With its entries and attachments, as one bundle (.abrichten.zip).",
+      "savesTitle": "“Save” downloads the project's folder as one zip file: the project file, its entries, and the files attached to them. The desktop app unpacks it into a folder; this page opens it again with “Open”.",
+      "large": "Over 100 MB ({{size}}): this page holds a bundle in memory, and it may get slow. The desktop app works on the folder.",
+      "saved": "Downloaded as a bundle: {{name}} ({{size}})"
+    },
+    "save": {
+      "command": "Save as bundle…",
+      "commandDesc": "The project's folder as one zip file: project file, entries, attachments",
+      "title": "Save as bundle",
+      "intro": "A bundle is the project's folder as one zip file: the project file as it is on disk, its entries and the files attached to them. The web page opens it, and the desktop app unpacks it into a folder.",
+      "holds": "{{bundle}} will hold {{project}}, {{entries}} (when there are entries) and the files of attachments/.",
+      "documents": "Also the workshop documents, generated now (documents/)",
+      "documentsTitle": "Cut list, drilling list, sheet layout, drawings, order list, instruction, plan set, binder, the list of findings and the decisions log, as the export writes them. This takes a moment. They are not read back from a bundle later.",
+      "never": "Never in a bundle: a key, the settings, the window's own marks.",
+      "needsFile": "Save or open the project as a file first: a bundle is the folder of a project file.",
+      "unsaved": "Save the project first: a bundle holds the project file as it is on disk.",
+      "go": "Save as bundle…",
+      "working": "Packing…",
+      "workingDocuments": "Generating the documents…",
+      "saved": "Bundle saved: {{path}} ({{size}})",
+      "missing": "Not in it, because the file is not there: {{names}}.",
+      "leftOut": "Not in it, because it is no part of a project: {{names}}.",
+      "failed": "Bundle not saved: {{reason}}"
     }
   },
   "cutout": {
