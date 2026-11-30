@@ -14,7 +14,8 @@ import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
-import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
+import { bindSections, partReactions, partResult, planSections, sectionOwn, type SectionOf } from './static-composite'
+import { bodiesOf, type Bodies } from './static-bodies'
 import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
 import { turnedGap } from '../utils/orientedBox'
 import { realContacts } from './static-turned'
@@ -1134,7 +1135,7 @@ function separation(a: StaticBox, b: StaticBox): number {
   return Math.max(0, b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1, b.z0 - a.z1, a.z0 - b.z1)
 }
 
-function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain: Explain): void {
+function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain: Explain, sections: number[][]): void {
   const n = members.length
   const index = new Map(members.map((m) => [m.raw.id, m.index]))
   const pairs = new Map<string, { a: number; b: number; region: StaticBox; gap: number; why: GapReason | null }>()
@@ -1174,51 +1175,6 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
   }
   if (pairs.size === 0) return
 
-  // Standing boards: on the floor, or steadily on standing boards by their contacts. A
-  // standing panel whose centre is not over its contacts (a side panel on a rail at its
-  // front edge) stands, but not steadily: its joints with steady standing boards carry it
-  const standing = new Uint8Array(n), steady = new Uint8Array(n)
-  for (const m of members) if (m.supports.some((s) => s.kind === 'floor' || s.by === WALL)) { standing[m.index] = 1; steady[m.index] = 1 }
-  // in rounds: a board sees only what stood after the previous round, never a neighbour that happened to come
-  // earlier in the file within the same round
-  for (let changed = true; changed;) {
-    changed = false
-    const now: { i: number; steady: boolean }[] = []
-    for (const m of members) {
-      if (standing[m.index]) continue
-      const on = m.supports.filter((s) => s.by >= 0 && standing[s.by])
-      if (!on.length || !standsOn(m, on)) continue
-      now.push({ i: m.index, steady: steadyInPlane(m, on) })
-    }
-    for (const x of now) { standing[x.i] = 1; steady[x.i] = x.steady ? 1 : 0; changed = true }
-  }
-  // Distance from the standing boards: a joint is one step, resting steadily on boards none
-  // (0-1 BFS). A board that would tip on its contacts (a drawer bottom touching a rail with
-  // its front edge) gets its place from its joints; the contacts still push.
-  const steps: { to: number; w: number }[][] = members.map(() => [])
-  for (const m of members) {
-    const resting = m.supports.filter((s) => s.by >= 0)
-    if (resting.length && standsOn(m, resting)) for (const s of resting) steps[s.by].push({ to: m.index, w: 0 })
-  }
-  // a part that carries nothing gives no other part its place (decision 0220)
-  for (const { a, b } of pairs.values()) {
-    if (!members[a].raw.carriesNothing) steps[a].push({ to: b, w: 1 })
-    if (!members[b].raw.carriesNothing) steps[b].push({ to: a, w: 1 })
-  }
-  /** The distances from the standing boards over `steps`, leaving out the boards `skip` */
-  const walk = (skip?: Set<number>): number[] => {
-    const d = members.map((m) => (standing[m.index] && !skip?.has(m.index) ? 0 : Infinity))
-    const deque: number[] = members.filter((m) => d[m.index] === 0).map((m) => m.index)
-    for (let head = 0; head < deque.length; head++) {
-      const i = deque[head]
-      for (const { to, w } of steps[i]) {
-        if (!skip?.has(to) && d[i] + w < d[to]) { d[to] = d[i] + w; deque.push(to) }
-      }
-    }
-    return d
-  }
-  const dist = walk()
-
   const jointSupport = (by: number, region: StaticBox): Support => {
     const ext = [region.x1 - region.x0, region.y1 - region.y0, region.z1 - region.z0].sort((p, q) => q - p)
     return {
@@ -1228,37 +1184,98 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
       area: Math.max(1, ext[0]) * Math.max(1, ext[1])
     }
   }
-  // a part held at its side by a part that would tip alone, while it stands steadily on what is under it without that
-  // part: it carries the other, not the other it (decision 0310). The contacts as they were found, before joints replace them
+  // The contacts as they were found, before joints replace them
   const found = members.map((m) => m.supports.slice())
-  const carriesBeside = (x: number, y: number): boolean => {
-    if (!standing[x] || !standing[y] || !steady[x] || steady[y]) return false
-    const at = found[x].filter((s) => s.by === y)
-    if (!at.length || at.some((s) => s.kind !== 'end') || found[y].some((s) => s.by === x)) return false
-    const on = found[x].filter((s) => s.by >= 0 && s.by !== y && standing[s.by])
-    return on.length > 0 && standsOn(members[x], on) && steadyInPlane(members[x], on)
-  }
-  // A part that counts as farther from what stands than the part lying on it still carries that part, where that part
-  // does not stand without it and it has a way of its own to what stands (decision 0312, S41): a block screwed to a post
-  // carries the rail that lies on it and is screwed to it, and does not hang on the rail. A way of its own goes through
-  // its joints, not through a part that rests on it and needs it to stand (`needing`). A part held only by what rests
-  // on it (a batten screwed under a top, a post with air under its foot) has no such way and hangs, as before; so does a
-  // part under one that stands without it, and two parts that meet end to side at one level are decided by their distance
+  /** The contacts of x on y, where y does not rest on x as well */
   const restsOn = (x: number, y: number): Support[] => (found[y].some((s) => s.by === x) ? [] : found[x].filter((s) => s.by === y))
-  const needing: number[][] = members.map(() => [])
-  for (const x of members) {
-    const resting = found[x.index].filter((s) => s.by >= 0)
-    if (!resting.length || !standsOn(x, resting)) continue
-    for (const y of new Set(resting.map((s) => s.by))) {
-      const rest = resting.filter((s) => s.by !== y)
-      if (restsOn(x.index, y).length && !(rest.length > 0 && standsOn(x, rest))) needing[y].push(x.index)
+  /**
+   * What stands, how far each part is from it, and who carries whom by more than that distance, for the bodies `body`
+   * (services/static-bodies): every part alone, or the parts of one section as one body.
+   */
+  const judge = (body: Bodies<Member, Support>) => {
+    // Standing boards: on the floor, or steadily on standing boards by their contacts. A
+    // standing panel whose centre is not over its contacts (a side panel on a rail at its
+    // front edge) stands, but not steadily: its joints with steady standing boards carry it
+    const standing = new Uint8Array(n), steady = new Uint8Array(n)
+    for (const m of members) if (m.supports.some((s) => s.kind === 'floor' || s.by === WALL)) { standing[m.index] = 1; steady[m.index] = 1 }
+    // in rounds: a board sees only what stood after the previous round, never a neighbour that happened to come
+    // earlier in the file within the same round
+    for (let changed = true; changed;) {
+      changed = false
+      const now: { i: number; steady: boolean }[] = []
+      for (const m of members) {
+        if (standing[m.index]) continue
+        const on = body.supports(m.index).filter((s) => s.by >= 0 && standing[s.by])
+        if (!on.length || !standsOn(body.as(m.index), on)) continue
+        now.push({ i: m.index, steady: steadyInPlane(body.as(m.index), on) })
+      }
+      for (const x of now) { standing[x.i] = 1; steady[x.i] = x.steady ? 1 : 0; changed = true }
     }
+    // Distance from the standing boards: a joint is one step, resting steadily on boards none
+    // (0-1 BFS). A board that would tip on its contacts (a drawer bottom touching a rail with
+    // its front edge) gets its place from its joints; the contacts still push.
+    const steps: { to: number; w: number }[][] = members.map(() => [])
+    for (const m of members) {
+      const resting = body.supports(m.index).filter((s) => s.by >= 0)
+      if (resting.length && standsOn(body.as(m.index), resting)) for (const s of resting) steps[s.by].push({ to: m.index, w: 0 })
+    }
+    // a part that carries nothing gives no other part its place (decision 0220); the parts of one body are equally far
+    for (const { a, b } of pairs.values()) {
+      const w = body.same(a, b) ? 0 : 1
+      if (!members[a].raw.carriesNothing) steps[a].push({ to: b, w })
+      if (!members[b].raw.carriesNothing) steps[b].push({ to: a, w })
+    }
+    /** The distances from the standing boards over `steps`, leaving out the boards `skip` */
+    const walk = (skip?: Set<number>): number[] => {
+      const d = members.map((m) => (standing[m.index] && !skip?.has(m.index) ? 0 : Infinity))
+      const deque: number[] = members.filter((m) => d[m.index] === 0).map((m) => m.index)
+      for (let head = 0; head < deque.length; head++) {
+        const i = deque[head]
+        for (const { to, w } of steps[i]) {
+          if (!skip?.has(to) && d[i] + w < d[to]) { d[to] = d[i] + w; deque.push(to) }
+        }
+      }
+      return d
+    }
+    const dist = walk()
+    // a part held at its side by a part that would tip alone, while it stands steadily on what is under it without that
+    // part: it carries the other, not the other it (decision 0310)
+    const carriesBeside = (x: number, y: number): boolean => {
+      if (!standing[x] || !standing[y] || !steady[x] || steady[y]) return false
+      const at = found[x].filter((s) => s.by === y)
+      if (!at.length || at.some((s) => s.kind !== 'end') || found[y].some((s) => s.by === x)) return false
+      const on = body.supports(x).filter((s) => s.by >= 0 && !body.same(s.by, y) && standing[s.by])
+      return on.length > 0 && standsOn(body.as(x), on) && steadyInPlane(body.as(x), on)
+    }
+    // A part that counts as farther from what stands than the part lying on it still carries that part, where that part
+    // does not stand without it and it has a way of its own to what stands (decision 0312, S41): a block screwed to a post
+    // carries the rail that lies on it and is screwed to it, and does not hang on the rail. A way of its own goes through
+    // its joints, not through a part that rests on it and needs it to stand (`needing`). A part held only by what rests
+    // on it (a batten screwed under a top, a post with air under its foot) has no such way and hangs, as before; so does a
+    // part under one that stands without it, and two parts that meet end to side at one level are decided by their distance
+    const needing: number[][] = members.map(() => [])
+    for (const x of members) {
+      const resting = body.supports(x.index).filter((s) => s.by >= 0)
+      if (!resting.length || !standsOn(body.as(x.index), resting)) continue
+      for (const y of new Set(found[x.index].filter((s) => s.by >= 0).map((s) => s.by))) {
+        const rest = resting.filter((s) => !body.same(s.by, y))
+        if (restsOn(x.index, y).length && !(rest.length > 0 && standsOn(body.as(x.index), rest))) needing[y].push(...body.parts(x.index))
+      }
+    }
+    const carriesAbove = (x: number, y: number): boolean => {
+      const at = restsOn(x, y)
+      if (!at.length || at.some((s) => s.kind !== 'below') || !needing[y].includes(x) || !(dist[y] > dist[x])) return false
+      return Number.isFinite(walk(new Set(body.parts(y).flatMap((k) => needing[k])))[y])
+    }
+    return { standing, steady, dist, needing, carriesBeside, carriesAbove }
   }
-  const carriesAbove = (x: number, y: number): boolean => {
-    const at = restsOn(x, y)
-    if (!at.length || at.some((s) => s.kind !== 'below') || !needing[y].includes(x) || !(dist[y] > dist[x])) return false
-    return Number.isFinite(walk(new Set(needing[y]))[y])
-  }
+  // The parts of one section stand and are held as one body (decision 0316): on the contacts of all of them, in the box
+  // around them. Two battens glued along their length, one held at one end and the other at the other end, stand
+  // together, though neither stands alone, and carry what lies on them. Standing together only adds: a part that carries
+  // a part of a section resting on it when each is judged alone (`alone`) still carries it, though the section as a whole
+  // is nearer to what stands (a seat block under the lower of two battens, the upper of which lies on posts)
+  const { standing, steady, dist, needing, carriesBeside, carriesAbove } = judge(bodiesOf<Support, Member>(members, sections))
+  const alone = sections.length ? judge(bodiesOf<Support, Member>(members, [])) : null
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom
     const aOnB = members[a].supports.some((s) => s.by === b), bOnA = members[b].supports.some((s) => s.by === a)
@@ -1267,10 +1284,10 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     let carrier = -1, held = -1
     if (carriesBeside(a, b)) { carrier = a; held = b }
     else if (carriesBeside(b, a)) { carrier = b; held = a }
-    else if (carriesAbove(a, b)) { carrier = b; held = a }
-    else if (carriesAbove(b, a)) { carrier = a; held = b }
-    else if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
-    else if (bOnA && dist[a] <= dist[b]) { carrier = a; held = b }
+    else if (carriesAbove(a, b) || alone?.carriesAbove(a, b)) { carrier = b; held = a }
+    else if (carriesAbove(b, a) || alone?.carriesAbove(b, a)) { carrier = a; held = b }
+    else if (aOnB && (dist[b] <= dist[a] || (alone && alone.dist[b] <= alone.dist[a]))) { carrier = b; held = a }
+    else if (bOnA && (dist[a] <= dist[b] || (alone && alone.dist[a] <= alone.dist[b]))) { carrier = a; held = b }
     else if (standing[a] && standing[b] && steady[a] !== steady[b]) [carrier, held] = steady[a] ? [a, b] : [b, a]
     else if (dist[a] !== dist[b] && !(standing[a] && standing[b])) {
       ;[carrier, held] = dist[a] < dist[b] ? [a, b] : [b, a]
@@ -1323,18 +1340,17 @@ function heldAlong(m: Member, on: Support[]): boolean {
  * do not hold it along its length. Whether such a part carries the part on it or hangs on it follows from how stiff both
  * are, which is not computed: it is not known. A part with no support of its own hangs (a batten screwed under a top), and
  * one its own supports hold along its length is held by them. A support of its own is neither a part that lies on it nor
- * one that rests on it and does not stand without it (Support.needsIt), nor a part of its own section (decision 0305).
- * `judged`: each part's supports as who carries whom was decided, before the sections were bound.
+ * one that rests on it and does not stand without it (Support.needsIt). A section is judged as the one body it stands as
+ * (decision 0316): on the supports of all its parts, in the box around them, and all its parts are not known together.
+ * Read once the sections are bound (bindSections).
  */
-function heldByItsLoad(members: Member[], judged: Support[][]): void {
+function heldByItsLoad(members: Member[]): void {
   for (const m of members) {
-    if (m.vertical) continue
-    const mates = new Set((m.section ?? (m.inSection !== undefined ? members[m.inSection].section : undefined))?.parts ?? [])
-    const all = judged[m.index].filter((s) => !mates.has(s.by))
-    const on = all.filter((s) => s.lyingOn), own = all.filter((s) => !s.lyingOn && !s.needsIt)
-    if (!on.length || !own.length || heldAlong(m, own)) continue
+    if (m.inSection !== undefined || m.vertical) continue
+    const on = m.supports.filter((s) => s.lyingOn), own = m.supports.filter((s) => !s.lyingOn && !s.needsIt)
+    if (!on.length || !own.length || heldAlong(m.section ? { ...m, box: m.section.shape.box } : m, own)) continue
     const ids = (list: Support[]): number[] => [...new Set(list.map((s) => s.by))].sort((p, q) => p - q)
-    m.onItsLoad = { on: ids(on), own: ids(own) }
+    for (const i of m.section?.parts ?? [m.index]) members[i].onItsLoad = { on: ids(on), own: ids(own) }
   }
 }
 
@@ -2439,7 +2455,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
   bindRunners(members, pairs, options)
-  applyJoints(members, pairs, explain)
+  // the sections are read before who carries whom is decided: their parts stand and are held as one body (decision 0316)
+  const sections = planSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
+  applyJoints(members, pairs, explain, sections.groups)
   reportLooseJoints(members, pairs)
   reportBareContacts(members, pairs)
   // a part turned at an angle touches where its real box does, not its bounding box (decision 0309)
@@ -2451,10 +2469,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // a layer of a layer bends with the board under both (decision 0306)
   flattenLayers(members)
   // parts joined along their length are computed as one section during the run (decision 0305)
-  const judged = members.map((m) => m.supports)
-  const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
+  const unbindSections = bindSections(members, sections)
   // a part with a support of its own at one place only that hangs for the rest on what lies on it is not known (decision 0315)
-  heldByItsLoad(members, judged)
+  heldByItsLoad(members)
   // the stone limit goes down the build-up to the parts that carry it (decision 0308)
   for (const i of stoneCarriers(members)) members[i].underStone = true
   // a block fixed to the side of another part is carried in shear by its joint (decision 0313)
@@ -2509,14 +2526,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       }
       processed[i] = true
       if (outcome.result) p.results.set(m.raw.id, finite(outcome.result))
-      // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment
-      if (outcome.result && outcome.fe?.fastened) p.assumed.push([m.raw.id, { reason: 'kippen', withId: '', kg: 0 }])
+      // what the model assumes but does not check: a base held by the carcass, a cantilever held by its joints' moment;
+      // of a section it is assumed of every part (decision 0316)
+      const ownIds = (m.section?.parts ?? [i]).map((k) => members[k].raw.id)
+      if (outcome.result && outcome.fe?.fastened) for (const id of ownIds) p.assumed.push([id, { reason: 'kippen', withId: '', kg: 0 }])
       const onWall = m.supports.some((s) => s.by === WALL)
       // clamped by its joints to other parts: that moment is not checked. Clamped only at the wall, its wall fixings take
       // it, which their capacity covers or 'wand' says is not known
       if (outcome.result && outcome.fe?.jointMode === 'clamped') {
         const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
-        if (carriers.length || !onWall) p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
+        if (carriers.length || !onWall) for (const id of ownIds) p.assumed.push([id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
         for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
       }
       // a block carried in shear by its joint: what its fasteners hold is not checked; where the part it is fixed to does not
@@ -2573,8 +2592,15 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       // holds it down (a contact only presses, a base held by the carcass assumption hands down only what presses). On
       // the floor that is the carcass assumption ('kippen'): the floor's share is then less, the balance still closes
       if (rest < -UNHELD_N && !down) {
-        const by = new Set(m.received.filter((l) => l.F < 0).flatMap((l) => (indexById.has(l.from) ? [indexById.get(l.from)!] : [])))
-        if (by.size) p.unheld.set(i, by)
+        // a section is lifted as one body (decision 0316): the pulls are those on each of its parts, by the parts outside
+        // it (what a part of it hands on to the part it is computed with is no pull of its own)
+        for (const k of m.section?.parts ?? [i]) {
+          const by = new Set(members[k].received.filter((l) => l.F < 0).flatMap((l) => {
+            const g = indexById.get(l.from)
+            return g !== undefined && members[g].inSection !== i ? [g] : []
+          }))
+          if (by.size) p.unheld.set(k, by)
+        }
       }
     }
     // what reached the floor includes what was fed in; what is lost is what went round less what came back
