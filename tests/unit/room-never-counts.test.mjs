@@ -131,7 +131,9 @@ const ALLOWED = {
   // the plan set shows the room as reference behind and beside the parts (decision 0201)
   'utils/planSetRoom.ts': 'what of the room a plan sheet shows, and the dimensions from the room corner; reference geometry, counts nothing',
   'utils/planSet.ts': 'draws the room on the plan sheets and dimensions from it; the parts, their chains and the scale of a project without a room are unchanged',
-  'utils/planSetLog.ts': 'a hash of the room the sheets showed, so the next set says "room changed"; not in the model fingerprint'
+  'utils/planSetLog.ts': 'a hash of the room the sheets showed, so the next set says "room changed"; not in the model fingerprint',
+  // the door a script and the assistant change the design through (spec 11): the room's own actions among them
+  'store/projectActions.ts': 'the ids a request names for new room elements (setRoom, setRoomElement), checked against those the room has; counts nothing'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/
